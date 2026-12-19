@@ -185,3 +185,14 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-wave-report>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;font-size:11px}
 .td-wave-report b{color:#fff;font-size:14px}
 .td-wave-report small{display:block;color:#b8c7dc;font-size:10px;margin-top:6px}
+
+.td-brief-toggle{margin-bottom:8px}
+.td-terrain-brief{background:#182238;border:1px solid #566b925e;border-radius:12px;margin:0 0 10px;padding:10px;color:#e5efff}
+.td-brief-head{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px}
+.td-brief-head h4{text-align:center;font-size:12px;margin:0}
+.td-brief-head button{flex:none}
+.td-brief-content{display:grid;grid-template-columns:minmax(75px,1fr) minmax(0,1.6fr);gap:10px;align-items:center}
+.td-brief-content svg{width:100%;max-height:107px;background:#11192a;border:1px solid #50638980;border-radius:6px}
+.td-brief-content polyline{fill:none;stroke:var(--route);stroke-width:.27;stroke-linecap:round;stroke-linejoin:round}
+.td-brief-content p{margin:0 0 5px;font-size:11px;line-height:1.25}
+.td-brief-content small{color:#afbdd6;font-size:10px}

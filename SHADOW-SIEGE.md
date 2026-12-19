@@ -137,9 +137,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le test comprend les combos héroïques, le Voile d’éclipse interruptible et le bilan de vague.
 - Le workflow contrôle les régressions, la signature, l’identifiant et la version Android, et compare les ressources de l’APK au code de la V40.
 
+## V41 · Reconnaissance des terrains de campagne
+
+- La carte miniature trace la route réelle entre la porte et le sanctuaire, avant de commencer une mission.
+- Le briefing indique les vagues, l’or et les vies de départ pour la difficulté sélectionnée, ainsi que les effets de terrain.
+- On peut consulter les missions encore verrouillées sans les débloquer ni toucher à la sauvegarde.
+
 ## Jalons suivants
 
-- V41–50 : cartes, campagnes et mécaniques stratégiques.
+- V42–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
