@@ -98,7 +98,20 @@ const skillDefs={attack:['Attack','+10% basic attack damage per rank'],magic:['M
 function heroSkills(p,id){const v=p.skills?.[id]||{};return Object.fromEntries(Object.keys(skillDefs).map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(v[k])||0)))]));}
 function skillPoints(p,id){return Math.max(0,rankOf(profile(p,id))-1-Object.values(heroSkills(p,id)).reduce((a,b)=>a+b,0));}
 function trainSkill(p,id,k){if(!Object.hasOwn(skillDefs,k)||skillPoints(p,id)<1)return false;const v=heroSkills(p,id);if(v[k]>=5)return false;v[k]++;p.skills=p.skills||{};p.skills[id]=v;saveProgress(p);return true;}
-function skillPanel(p,id){const v=heroSkills(p,id),points=skillPoints(p,id);return '<div class="td-training"><h3>Skill mastery · '+points+' points</h3><small>Earn one point per permanent hero rank.</small>'+Object.entries(skillDefs).map(([k,[name,desc]])=>'<div class="td-training-row"><div><strong>'+name+' · '+v[k]+'/5</strong><small style="display:block">'+desc+'</small><div class="td-stars">'+('★'.repeat(v[k])+'☆'.repeat(5-v[k]))+'</div></div><button class="td-mini" data-td-skilltrain="'+k+'" '+(points<1||v[k]>=5?'disabled':'')+'>Train</button></div>').join('')+'</div>';}
+function skillPanel(p,id){
+ const v=heroSkills(p,id),points=skillPoints(p,id),permanent=profile(p,id);
+ const h={type:id,rank:rankOf(permanent),level:1,gear:permanent.gear,loot:lootBonus(p,id),skills:v};
+ const base=TD.heroCombatStats(h),fields={attack:'attackDamage',magic:'skillDamage',support:'skillCooldown'};
+ const rows=Object.entries(skillDefs).map(([k,[name,desc]])=>{
+  const field=fields[k],capped=v[k]>=5;
+  const format=n=>n.toFixed(k==='support'?2:1)+(k==='support'?'s cooldown':' damage');
+  const next=capped?null:TD.heroCombatStats({...h,skills:{...v,[k]:v[k]+1}})[field];
+  return '<div class="td-training-row" data-td-mastery="'+k+'"><div><strong>'+name+' · '+v[k]+'/5</strong><small style="display:block">'+desc+'</small>'+
+   '<small class="td-training-preview">'+format(base[field])+(next===null?' · Max rank':' → '+format(next))+'</small>'+
+   '<div class="td-stars">'+('★'.repeat(v[k])+'☆'.repeat(5-v[k]))+'</div></div><button class="td-mini" data-td-skilltrain="'+k+'" '+(points<1||capped?'disabled':'')+'>Train</button></div>';
+ }).join('');
+ return '<section class="td-training" aria-label="Skill mastery"><h3>Skill mastery · '+points+' point'+(points===1?'':'s')+'</h3><small>Stats at the start of battle with your current gear, before armor or relics.</small>'+rows+'</section>';
+}
 function awardHero(s){if(!s.hero)return;const p=progress(),id=s.hero.type,v=profile(p,id);p.heroes=p.heroes||{};v.xp+=Math.min(3000,s.kills*2+(s.phase==='won'?100:0));p.heroes[id]=v;lootDrop(p,s);questBattle(p,s);p.shards=(Number(p.shards)||0)+Math.floor(s.kills/20)+(s.phase==='won'?5:0);saveProgress(p);}
 function forge(p,id){const v=profile(p,id),cost=10*(v.gear+1);if(v.gear>=4||(p.shards||0)<cost)return false;p.shards-=cost;v.gear++;p.heroes=p.heroes||{};p.heroes[id]=v;saveProgress(p);return true;}
 const FOREST_FIRE_NOTE='Burning enemies cannot regenerate from Spirit Forest’s terrain. Shaman healing still works.';

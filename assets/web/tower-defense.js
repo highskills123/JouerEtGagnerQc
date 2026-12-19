@@ -10,9 +10,9 @@ const TOWERS={
  flame:{name:'Ember Witch',symbol:'♨',cost:135,damage:26,range:2.05,interval:.9,color:'#ff8265',desc:'Ignites enemies for sustained damage; ideal against shields.'}
 };
 const HEROES={
- akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
- yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
- ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'}
+ akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
+ yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',skillDamage:80,cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
+ ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'}
 };
 const ENEMIES={
  phantom:{name:'Phantom',hp:145,speed:1.65,bounty:36,color:'#b3aaff',symbol:'◇',leak:2,slowResist:.85},
@@ -186,16 +186,24 @@ function heroSkillArea(s){
  }
  return counts;
 }
+function heroCombatStats(h,s=null){
+ const spec=HEROES[h.type],level=h.level||1;
+ const equipment=1+((h.rank||1)-1)*.035+(h.gear||0)*.08+(h.loot||0)*.035;
+ const relic=1+.2*countRelic(s,'hero');
+ const skillMultiplier=(1+.12*(h.skills?.magic||0))*(1+(level-1)*.18)*equipment*relic;
+ return {attackDamage:spec.damage*(1+.10*(h.skills?.attack||0))*(1+.22*(level-1))*equipment*relic,
+  skillDamage:spec.skillDamage*skillMultiplier,skillMultiplier,skillCooldown:spec.cooldown*(1-.06*(h.skills?.support||0))};
+}
 function heroSkill(s,cell){
  const h=s.hero;if(!heroSkillReady(s)||!validCell(cell))return 'Skill unavailable.';
  const spec=HEROES[h.type],origin=xy(cell),targets=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=heroSkillRadius(h));
  if(!targets.length)return 'Target a group of enemies.';
- const mult=(1+.12*(h.skills?.magic||0))*(1+(h.level-1)*.18)*(1+(h.rank-1)*.035+h.gear*.08+(h.loot||0)*.035)*(1+.2*countRelic(s,'hero'));
+ const power=heroCombatStats(h,s);
  let interrupted=false;
- for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira'&&e.hp>0){burn(e,22*mult,4);e.dragonEmber=4;}if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;
+ for(const e of targets){hitFx(s,e,hurt(s,e,power.skillDamage,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira'&&e.hp>0){burn(e,22*power.skillMultiplier,4);e.dragonEmber=4;}if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;
   if(e.eclipseCharge>0){e.eclipseCharge=0;interrupted=true;}
  }
- h.skillCd=spec.cooldown*(1-.06*(h.skills?.support||0));effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
+ h.skillCd=power.skillCooldown;effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
  if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
 }
 const EMBER_RADIUS=1.1,EMBER_DAMAGE=24;
@@ -231,7 +239,7 @@ function aimAttack(s,t,dt){
 function stepHero(s,dt){
  const h=s.hero;if(!h)return;h.cooldown=Math.max(0,h.cooldown-dt);h.skillCd=Math.max(0,h.skillCd-dt);h.moveCd=Math.max(0,h.moveCd-dt);if(h.cooldown>0)return;
  const b=HEROES[h.type],o=xy(h.cell),candidate=select(s,o,b.range+.14*(h.level-1),'first')[0];if(!candidate)return;
- h.cooldown=b.interval;const p=point(s,candidate);h.aim=p;hitFx(s,candidate,hurt(s,candidate,b.damage*(1+.10*(h.skills?.attack||0))*(1+.22*(h.level-1))*(1+(h.rank-1)*.035+h.gear*.08+(h.loot||0)*.035)*(1+.2*countRelic(s,'hero')),.7),b.color);if(h.type==='yuki')candidate.slow=Math.max(candidate.slow||0,1.5);effect(s,{from:o,to:p,color:b.color,kind:'hero',ttl:.25});
+ h.cooldown=b.interval;const p=point(s,candidate);h.aim=p;hitFx(s,candidate,hurt(s,candidate,heroCombatStats(h,s).attackDamage,.7),b.color);if(h.type==='yuki')candidate.slow=Math.max(candidate.slow||0,1.5);effect(s,{from:o,to:p,color:b.color,kind:'hero',ttl:.25});
 }
 function step(s,dt){
  if(s.phase!=='wave'||s.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);s.elapsed+=dt;s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
@@ -294,5 +302,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroCombatStats,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

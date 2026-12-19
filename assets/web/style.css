@@ -229,3 +229,4 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-salvage-review strong{flex:1 0 100%}
 .td-salvage-confirm{border-color:#edb38d}
 .td-loot-notice{display:block;padding:4px 0;color:#aaf2c4}
+.td-training-preview{display:block;color:#b5e2ff;font-weight:700;padding:2px 0}

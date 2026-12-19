@@ -431,3 +431,21 @@ test('Wardbreaker Seals boost shield damage without amplifying health damage',()
  s.towers[0].cooldown=0;
  TD.step(s,.025);assert.equal(e.hp,66);
 });
+
+test('hero mastery stats match equipped heroes in real combat',()=>{
+ for(const hero of Object.keys(TD.HEROES)){
+  const s=TD.create(0,{hero,rank:7,gear:3,loot:7,skills:{attack:2,magic:2,support:2}});
+  s.relics.push('hero');TD.startWave(s);s.spawnTimer=99;s.hero.cell=21;
+  const stats=TD.heroCombatStats(s.hero,s);
+  const old=TD.heroCombatStats({...s.hero,skills:{attack:1,magic:1,support:1}},s);
+  assert.ok(stats.attackDamage>old.attackDamage&&stats.skillDamage>old.skillDamage&&stats.skillCooldown<old.skillCooldown);
+  const e={id:100,type:'scout',progress:1,hp:1000,maxHp:1000};
+  s.enemies=[e];
+  assert.equal(TD.heroSkill(s,21),'');
+  assert.ok(Math.abs(1000-e.hp-stats.skillDamage)<1e-9);
+  assert.equal(s.hero.skillCd,stats.skillCooldown);
+  const later=e.hp;e.burn=0;e.burnDps=0;
+  TD.step(s,.025);
+  assert.ok(Math.abs(later-e.hp-stats.attackDamage)<1e-9);
+ }
+});

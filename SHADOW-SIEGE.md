@@ -209,9 +209,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Recycler demande une confirmation qui indique la pièce et les fragments reçus. Annuler ne change ni l’inventaire ni les fragments.
 - On ne peut recycler une pièce équipée ou protégée; les anciennes sauvegardes restent utilisables.
 
+## V53 · Comparer un rang de compétence avant de l’acheter
+
+- La maîtrise du héros affiche les dégâts d’attaque, les dégâts du pouvoir et son délai de recharge, avant et après le prochain rang.
+- Le calcul utilise le héros et l’équipement réellement sélectionnés. Il affiche les valeurs du début du combat, avant l’armure des ennemis et les reliques.
+- Le moteur de combat et l’aperçu utilisent le même calcul. Les coûts, effets et plafonds existants ne changent pas.
+
 ## Jalons suivants
 
-- V53–60 : équipements, compétences et progression.
+- V54–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
