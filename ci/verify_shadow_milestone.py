@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from prepare_shadow_milestone import milestone_identity
 
-CORE_ASSETS = ("index.html","style.css","app.js","tower-defense.js","tower-ui.js",
+CORE_ASSETS = ("index.html","style.css","config.js","core.js","app.js","tower-defense.js","tower-ui.js",
                "art/td-enemy-atlas.svg","art/td-hero-atlas.svg","art/td-guardian-atlas.svg")
 
 

@@ -191,9 +191,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le bonus est réservé aux boucliers : il ne renforce ni les coups sur un ennemi sans protection, ni la portion du coup qui atteint sa vie après la rupture du bouclier.
 - Les sceaux sont visibles au briefing et sur le terrain. Les boucliers de départ, les coûts et les pouvoirs des héros ne changent pas.
 
+## V50 · APK Android de test des terrains
+
+- **Shadow Siege V50 Test** s’installe séparément de V17, V30 et V40 et a ses propres sauvegardes.
+- Ce jalon regroupe la reconnaissance de carte, la couverture du trajet, les suggestions de placement et les règles des six premiers terrains.
+- En plus des tests de régression, le flux Android vérifie la signature, l’identité de l’APK et l’intégrité des fichiers web embarqués.
+
 ## Jalons suivants
 
-- V50 : APK de test des nouvelles cartes et mécaniques de terrain.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.

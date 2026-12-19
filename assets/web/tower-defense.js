@@ -114,7 +114,7 @@ function placementSuggestions(s,type){
   const plan=deploymentPlan(s,type,cell);
   if(!plan?.covered.length)continue;
   const newTiles=plan.covered.filter(([x,y])=>!coveredCells.has(y*COLS+x)).length;
-  const furthest=s.path.findLastIndex(step=>plan.covered.includes(step));
+  const furthest=s.path.indexOf(plan.covered[plan.covered.length-1]);
   choices.push({cell,newTiles,total:plan.covered.length,furthest});
  }
  return choices.sort((a,b)=>b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
