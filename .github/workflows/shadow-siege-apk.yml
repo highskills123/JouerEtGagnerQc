@@ -18,6 +18,21 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Generate missing Android platform
+        run: |
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --org com.joueretgagner --project-name jouer_et_gagner .
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'com.google.android.gms.ads.APPLICATION_ID' not in s:
+              s = s.replace('</application>', '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" /></application>')
+          if 'android.permission.INTERNET' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET" /><application', 1)
+          p.write_text(s)
+          PY
       - run: flutter pub get
       - run: flutter build apk --debug --build-name=17.0.0 --build-number=17
       - run: cp build/app/outputs/flutter-apk/app-debug.apk ShadowSiege-V17.apk
