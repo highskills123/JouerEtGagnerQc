@@ -143,9 +143,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le briefing indique les vagues, l’or et les vies de départ pour la difficulté sélectionnée, ainsi que les effets de terrain.
 - On peut consulter les missions encore verrouillées sans les débloquer ni toucher à la sauvegarde.
 
+## V42 · Couverture du trajet
+
+- Avant une vague, l’option **Route coverage** affiche le nombre de gardiens à portée au centre de chaque case du chemin.
+- Les cases sans défense et celles couvertes par plusieurs gardiens se distinguent par leur nombre et leur contour.
+- La portée intègre les améliorations, les spécialisations et les reliques. Les déplacements du héros et le lancement de la vague ne sont pas modifiés.
+
 ## Jalons suivants
 
-- V42–50 : cartes, campagnes et mécaniques stratégiques.
+- V43–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.

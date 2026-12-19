@@ -196,3 +196,8 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-brief-content polyline{fill:none;stroke:var(--route);stroke-width:.27;stroke-linecap:round;stroke-linejoin:round}
 .td-brief-content p{margin:0 0 5px;font-size:11px;line-height:1.25}
 .td-brief-content small{color:#afbdd6;font-size:10px}
+
+.td-coverage-dot{position:absolute;left:3px;bottom:3px;z-index:1;display:grid;place-items:center;min-width:16px;height:16px;padding-inline:2px;border:1px solid currentColor;border-radius:5px;color:#e5f7ff;background:#173343;line-height:1;font:bold 10px system-ui;pointer-events:none}
+.td-coverage-dot.uncovered{color:#ffd2ce;background:#501d30;border-style:dashed}
+.td-coverage-dot.overlap{color:#fff2af;background:#49390f}
+.td-coverage-caption{flex-basis:100%;color:#d5e4ff;font-size:11px}

@@ -288,3 +288,17 @@ test('last wave report keeps the correct lives lost and excludes nonexistent cle
   assert.equal(s.waveReport.bonus,0);
  }
 });
+
+test('route coverage uses live ranges including ascension and relics without modifying the save',()=>{
+ for(let map=0;map<TD.MAPS.length;map++){
+  const s=TD.create(map);s.gold=1000;
+  const cell=Array.from({length:80},(_,n)=>n).find(n=>!s.pathSet.has(n));
+  assert.ok(TD.routeCoverage(s).every(x=>x.count===0));
+  TD.place(s,'blade',cell);
+  s.towers[0].level=4;s.towers[0].spec='spread';s.relics.push('reach');
+  const range=TD.stats(s.towers[0],s).range,origin=TD.xy(cell),before=TD.checkpoint(s);
+  assert.deepEqual(TD.routeCoverage(s),s.path.map(([x,y])=>({cell:y*TD.COLS+x,count:Number(Math.hypot(x+.5-origin.x,y+.5-origin.y)<=range)})));
+  assert.deepEqual(TD.checkpoint(s),before);
+  TD.sell(s,cell);assert.ok(TD.routeCoverage(s).every(x=>x.count===0));
+ }
+});
