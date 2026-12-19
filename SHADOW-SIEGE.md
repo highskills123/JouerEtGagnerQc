@@ -215,9 +215,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le calcul utilise le héros et l’équipement réellement sélectionnés. Il affiche les valeurs du début du combat, avant l’armure des ennemis et les reliques.
 - Le moteur de combat et l’aperçu utilisent le même calcul. Les coûts, effets et plafonds existants ne changent pas.
 
+## V54 · Comparer les armes à la forge
+
+- Avant de dépenser des fragments, on voit la prochaine rareté, les nouveaux dégâts d’attaque et de pouvoir, et les fragments qui resteront.
+- Si le solde est insuffisant, la forge affiche le nombre de fragments qui manque. Aucun achat n’est fait sans confirmation dans le jeu.
+- Les prix, la puissance et la rareté maximale restent inchangés.
+
 ## Jalons suivants
 
-- V54–60 : équipements, compétences et progression.
+- V55–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.

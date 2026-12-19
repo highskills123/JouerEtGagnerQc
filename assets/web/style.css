@@ -230,3 +230,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-salvage-confirm{border-color:#edb38d}
 .td-loot-notice{display:block;padding:4px 0;color:#aaf2c4}
 .td-training-preview{display:block;color:#b5e2ff;font-weight:700;padding:2px 0}
+
+.td-forge-preview{padding:8px;border:1px solid #78619c88;border-radius:8px;background:#252141;color:#e9ddff}
+.td-forge-preview p{margin:4px 0;font-size:11px}
+.td-forge-preview>div{display:flex;gap:6px;margin-top:7px}
