@@ -167,9 +167,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le planificateur affiche le délai exact avant l’achat. Les suggestions signalent les cases de terrain spéciales lorsqu’elles figurent dans le classement.
 - L’effet s’applique à Moon District, pas aux autres cartes du même thème.
 
+## V46 · Courant de Crimson Shrine
+
+- Trois cases marquées d’un chevron annoncent un tronçon où les ennemis avancent 18 % plus vite.
+- Le bonus cesse à la sortie et les pouvoirs de gel fonctionnent encore. On peut couvrir le tronçon avec du contrôle ou concentrer les gardiens à la sortie.
+- Les cases sont visibles dans le briefing et sur le terrain; le trajet, les vagues et les récompenses restent inchangés.
+
 ## Jalons suivants
 
-- V46–50 : cartes, campagnes et mécaniques stratégiques.
+- V47–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.

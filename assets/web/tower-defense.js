@@ -29,10 +29,13 @@ const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
  lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85}
 };
+const PATH_TERRAIN={
+ rush:{name:'Crimson Current',symbol:'»',label:'+18% enemy speed on this stretch',color:'#ffd1a1',speed:1.18}
+};
 const MAPS=[
  {name:'Sakura Gate',subtitle:'Spring garden',color:'#db85b4',ground:'#343f3a',road:'#bf9b93',theme:'sakura',buildTerrain:{kind:'perch',cells:[12,44,47]},points:[[0,2],[3,2],[3,5],[6,5],[6,1],[9,1]],scale:1,waves:10,gold:245},
  {name:'Moon District',subtitle:'Lantern-lit city',color:'#95b8ff',ground:'#26364c',road:'#777f9b',theme:'moon',buildTerrain:{kind:'lantern',cells:[23,46,52]},points:[[0,1],[4,1],[4,4],[1,4],[1,6],[7,6],[7,3],[9,3]],scale:1.23,waves:10,gold:280},
- {name:'Crimson Shrine',subtitle:'Sacred crossing',color:'#ffa37b',ground:'#543332',road:'#b88c69',theme:'crimson',points:[[0,5],[2,5],[2,1],[5,1],[5,6],[8,6],[8,2],[9,2]],scale:1.45,waves:10,gold:320},
+ {name:'Crimson Shrine',subtitle:'Sacred crossing',color:'#ffa37b',ground:'#543332',road:'#b88c69',theme:'crimson',pathTerrain:{kind:'rush',cells:[25,35,45]},points:[[0,5],[2,5],[2,1],[5,1],[5,6],[8,6],[8,2],[9,2]],scale:1.45,waves:10,gold:320},
  {name:'Frozen Peaks',subtitle:'Glacial fortress · chill resistance',color:'#91e9ff',ground:'#28465a',road:'#a5c4d4',theme:'ice',points:[[0,1],[2,1],[2,6],[5,6],[5,2],[7,2],[7,5],[9,5]],scale:1.64,waves:12,gold:345},
  {name:'Spirit Forest',subtitle:'Bewitched woodland · regeneration',color:'#9ef1b8',ground:'#20483e',road:'#8ab3a4',theme:'forest',points:[[0,6],[3,6],[3,2],[6,2],[6,6],[8,6],[8,1],[9,1]],scale:1.82,waves:12,gold:375},
  {name:'Void Citadel',subtitle:'The shadow throne · elite shields',color:'#d2a2ff',ground:'#352548',road:'#806a97',theme:'void',points:[[0,1],[3,1],[3,6],[6,6],[6,1],[8,1],[8,5],[9,5]],scale:2.05,waves:15,gold:420}
@@ -71,6 +74,14 @@ function create(map=0,opts={}){
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
  return terrain?.cells.includes(cell)?BUILD_TERRAIN[terrain.kind]:null;
+}
+function pathTerrainAt(s,cell){
+ const terrain=MAPS[s?.map]?.pathTerrain;
+ return terrain?.cells.includes(cell)?PATH_TERRAIN[terrain.kind]:null;
+}
+function activePathTerrain(s,progress){
+ const tile=s.path[Math.floor(progress)];
+ return tile?pathTerrainAt(s,tile[1]*COLS+tile[0]):null;
 }
 const countRelic=(s,key)=>s?.relics?.filter(x=>x===key).length||0;
 function stats(t,s=null){
@@ -243,8 +254,8 @@ function step(s,dt){
  const surviving=[];
  for(const e of s.enemies){
   if(e.hp<=0){s.kills++;const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
-  const b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,MAPS[s.map].theme==='ice'?.45:0),slow=e.slow>0?(.58+resist*.42):1;
-  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
+  const terrain=activePathTerrain(s,e.progress),b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,MAPS[s.map].theme==='ice'?.45:0),slow=e.slow>0?(.58+resist*.42):1;
+  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
  }
  s.enemies=surviving;if(s.lives<=0){finishWaveReport(s,0);s.phase='lost';s.notice='The shrine has fallen.';return;}
@@ -280,5 +291,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,BUILD_TERRAIN,buildTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

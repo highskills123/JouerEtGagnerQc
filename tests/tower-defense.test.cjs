@@ -361,3 +361,21 @@ test('Moon Lanterns shorten attack cooldown using the same stats in battle and p
  for(let i=0;i<18;i++)TD.step(s,.025);
  assert.equal(s.enemies[0].hp,58);
 });
+
+test('Crimson Current accelerates enemies only within its marked route segment, preserving freeze',()=>{
+ const s=TD.create(2);
+ assert.ok(TD.MAPS[2].pathTerrain.cells.every(i=>s.pathSet.has(i)));
+ assert.equal(TD.pathTerrainAt(s,25)?.name,'Crimson Current');
+ assert.equal(TD.pathTerrainAt(TD.create(7),25),null);
+ TD.startWave(s);s.spawnTimer=99;
+ const mark=s.path.findIndex(([x,y])=>x===5&&y===2);
+ const scout=(id,progress,freeze=0)=>({id,type:'scout',progress,hp:100,maxHp:100,freeze});
+ const normal=scout(90,mark-1),rush=scout(91,mark),frozen=scout(92,mark,1);
+ const last=scout(93,mark+2+.99);
+ s.enemies=[normal,rush,frozen,last];TD.step(s,.025);
+ assert.ok(Math.abs((rush.progress-mark)/(normal.progress-(mark-1))-1.18)<1e-9);
+ assert.ok(Math.abs((frozen.progress-mark)/(rush.progress-mark)-.05)<1e-9);
+ const old=last.progress;assert.ok(old>mark+3);
+ TD.step(s,.025);
+ assert.ok(Math.abs((last.progress-old)-TD.ENEMIES.scout.speed*.025)<1e-9);
+});

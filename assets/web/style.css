@@ -210,3 +210,6 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 .td-terrain-marker{position:absolute;left:2px;top:2px;min-width:15px;height:15px;display:grid;place-items:center;border-radius:4px;color:var(--terrain);background:#221427e8;border:1px solid currentColor;font:bold 11px/1 system-ui;pointer-events:none}
 .td-terrain-note{display:block;color:#f3d5ed;font-size:11px;padding:3px 0}
+
+.td-path-marker{top:2px;right:2px;left:auto;background:#252039e8}
+.td-path-note{color:#e6d8fd}
