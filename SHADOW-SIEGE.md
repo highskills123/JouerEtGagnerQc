@@ -197,9 +197,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Ce jalon regroupe la reconnaissance de carte, la couverture du trajet, les suggestions de placement et les règles des six premiers terrains.
 - En plus des tests de régression, le flux Android vérifie la signature, l’identité de l’APK et l’intégrité des fichiers web embarqués.
 
+## V51 · Équipement et comparaison par héros
+
+- L’inventaire affiche les trois emplacements du héros sélectionné ainsi que la puissance de chaque objet équipé.
+- Avant d’équiper une pièce, le joueur voit le gain ou la perte de puissance et si l’objet appartient à un autre héros.
+- Les filtres affichent tout, les objets non équipés ou ceux du héros actuel. Ils ne changent ni les objets ni les sauvegardes.
+
 ## Jalons suivants
 
-- V51–60 : équipements, compétences et progression.
+- V52–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.

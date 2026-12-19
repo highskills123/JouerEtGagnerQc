@@ -214,3 +214,11 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-path-marker{top:2px;right:2px;left:auto;background:#252039e8}
 .td-path-note{color:#e6d8fd}
 .td-forest-note{color:#ffd9b9}
+
+.td-loot-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;gap:6px;margin:8px 0;padding:0}
+.td-loot-slots li{border:1px solid #5d6c8a7a;background:#19233a;padding:6px;border-radius:8px;min-width:0}
+.td-loot-slots strong,.td-loot-slots span{display:block;font-size:11px;line-height:1.3}
+.td-loot-slots span{color:#c4d1ea;margin-top:3px}
+.td-loot-filters{display:flex;gap:5px;flex-wrap:wrap;padding-bottom:4px}
+.td-loot-filters button[aria-pressed="true"]{border-color:#b4b3ff;background:#424370}
+.td-loot-row small{display:block;color:#c7d5ef;line-height:1.3}
