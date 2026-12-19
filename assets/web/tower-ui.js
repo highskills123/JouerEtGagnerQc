@@ -79,8 +79,20 @@ function battleCell(s,i,targeting,unit){
  const branch=unit&&ASCENSION_INFO[unit.spec],name=unit?TD.TOWERS[unit.type].name+', level '+unit.level+(branch?', '+branch.name+' ascension':''):(isPath?'Enemy path':'Build tile');
  return '<button class="td-cell '+(isPath?'td-path':'')+'" data-td-cell="'+i+'" aria-label="'+name+' at '+coord+'" '+(isPath&&!targeting?'disabled':'')+'>'+(branch?'<span class="td-cell-branch td-branch-'+unit.spec+'" aria-hidden="true">'+branch.mark+'</span>':'')+'</button>';
 }
+const TARGET_COPY={
+ first:['First','Closest to your shrine.'],
+ strong:['Strong','Most health and shield remaining.'],
+ near:['Near','Closest to this guardian.'],
+ weak:['Weak','Least health and shield remaining.'],
+ healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
+ boss:['Boss','Attack the boss in range first, otherwise target the enemy closest to the shrine.'],
+};
+function targetPanel(t){
+ const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
+ return '<div class="td-target" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'">'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help">'+TARGET_COPY[selected][1]+'</small></div>';
+}
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec;
- return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small></div></div><div class="td-target"><small>Target</small>'+['first','strong','near','weak'].map(k=>'<button class="td-mini '+(t.target===k?'active':'')+'" data-td-target="'+k+'">'+k+'</button>').join('')+'</div>'+(t.level===3&&!spec?
+ return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small></div></div>' +targetPanel(t)+(t.level===3&&!spec?
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }

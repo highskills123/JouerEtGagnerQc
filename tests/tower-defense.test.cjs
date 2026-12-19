@@ -103,3 +103,27 @@ test('boss finale takes one slot at the effect limit and does not delay simulati
  assert.deepEqual(s.effects.slice(-1).map(f=>[f.style,f.ttl]),[['eclipse',.8]]);
  assert.equal(s.phase,'won');assert.equal(s.kills,1);assert.equal(s.hero.xp,40);
 });
+
+test('healer and boss priority honor range, fall back to first, and persist',()=>{
+ const build=TD.create(0);
+ assert.equal(TD.place(build,'blade',11),'');
+ const unit=TD.towerAt(build,11);
+ const enemy=(id,type,progress,hp=900)=>({id,type,progress,hp,maxHp:900,shield:0,maxShield:0,phase:0,healCd:50,freeze:0,burn:0});
+ for(const type of ['healer','boss']){
+  assert.equal(TD.setTarget(build,11,type),true);
+  const s=TD.restore(TD.checkpoint(build));
+  assert.equal(TD.towerAt(s,11).target,type);
+  TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=99;
+  const lead=enemy(1,'scout',2),priority=enemy(2,type,.3),outOfRange=enemy(3,type,6);
+  s.enemies=[lead,priority,outOfRange];TD.step(s,.025);
+  assert.ok(priority.hp<900);assert.equal(outOfRange.hp,900);assert.equal(lead.hp,900);
+  priority.hp=0;TD.towerAt(s,11).cooldown=0;TD.step(s,.025);
+  assert.ok(lead.hp<900);assert.equal(outOfRange.hp,900);
+ }
+ assert.equal(TD.setTarget(build,11,'unknown'),false);
+ const legacy=TD.checkpoint(build);legacy.towers[0].target='weak';
+ assert.equal(TD.restore(legacy).towers[0].target,'weak');
+ delete legacy.towers[0].target;
+ assert.equal(TD.restore(legacy).towers[0].target,'first');
+ assert.equal(unit.target,'boss');
+});

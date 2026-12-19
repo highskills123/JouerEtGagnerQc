@@ -169,3 +169,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-boss-bar .td-boss-shield{height:3px;background:#193340;margin-top:2px}
 .td-boss-shield[hidden]{display:none}
 .td-boss-shield i{background:linear-gradient(90deg,#5ac4cc,#c1fff5)}
+
+.td-target .td-mini{min-height:32px}.td-target .td-target-help{flex:1 0 100%;color:var(--muted);line-height:1.3;margin:2px 0 0}

@@ -81,7 +81,8 @@ function place(s,type,cell){
 }
 function upgrade(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';if(t.level>=maxLevel(t))return t.spec?'Max level reached.':'Max level reached. Choose an ascension path.';const cost=upgradeCost(t);if(s.gold<cost)return 'Not enough battle gold.';s.gold-=cost;t.spent+=cost;t.level++;return '';}
 function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t||t.level!==3||t.spec||!['focus','spread'].includes(spec))return 'Ascension unavailable.';t.spec=spec;return '';}
-function setTarget(s,cell,mode){const t=towerAt(s,cell);if(!t||!['first','strong','near','weak'].includes(mode))return false;t.target=mode;return true;}
+const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','boss']);
+function setTarget(s,cell,mode){const t=towerAt(s,cell);if(!t||!TARGET_MODES.includes(mode)||!['build','wave'].includes(s.phase))return false;t.target=mode;return true;}
 function sell(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';s.gold+=Math.floor(t.spent*.6);s.towers=s.towers.filter(x=>x!==t);return '';}
 function waveQueue(w,map=0,mode='campaign'){if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode))count[type]=(count[type]||0)+1;return count;}
@@ -112,6 +113,7 @@ function defeatEffect(s,e){
 function hitFx(s,e,amount,color){if(amount>=25)effect(s,{to:point(s,e),kind:'number',amount,color,ttl:.5});}
 function burn(e,dps,duration){e.burn=Math.max(e.burn||0,duration);e.burnDps=Math.max(e.burnDps||0,dps);}
 function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=range);
+ if(target==='healer'||target==='boss')return es.sort((a,b)=>(Number(b.type===target)-Number(a.type===target))||b.progress-a.progress);
  const sort=target==='strong'?(a,b)=>b.hp+(b.shield||0)-a.hp-(a.shield||0):target==='weak'?(a,b)=>a.hp+(a.shield||0)-b.hp-(b.shield||0):target==='near'?(a,b)=>dist(origin,point(s,a))-dist(origin,point(s,b)):(a,b)=>b.progress-a.progress;return es.sort(sort);}
 function moveHero(s,cell){const h=s.hero;if(!h||!validCell(cell)||!['build','wave'].includes(s.phase))return 'Hero unavailable.';if(s.phase==='wave'&&h.moveCd>0)return 'Hero movement cooling down.';h.cell=cell;h.moveCd=s.phase==='wave'?3:0;s.notice=HEROES[h.type].name+' repositioned.';return '';}
 function heroSkill(s,cell){
@@ -179,11 +181,11 @@ function restore(v){
  if(!Number.isInteger(v.wave)||v.wave<0||v.wave>=s.totalWaves||!Number.isFinite(v.gold)||v.gold<0||!Number.isFinite(v.lives)||v.lives<=0||v.lives>s.maxLives||!Array.isArray(v.towers))return null;
  const seen=new Set();
  for(const t of v.towers){if(!t||!TOWERS[t.type]||!validCell(t.cell)||s.pathSet.has(t.cell)||seen.has(t.cell)||!Number.isInteger(t.level)||t.level<1||t.level>5||t.level>3&&!['focus','spread'].includes(t.spec)||!Number.isFinite(t.spent)||t.spent<0)return null;seen.add(t.cell);}
- s.wave=v.wave;s.gold=v.gold;s.lives=v.lives;s.towers=v.towers.map(t=>({...t,cooldown:0}));s.nextId=Math.max(1,...s.towers.map(t=>t.id||0))+1;
+ s.wave=v.wave;s.gold=v.gold;s.lives=v.lives;s.towers=v.towers.map(t=>({...t,cooldown:0,target:TARGET_MODES.includes(t.target)?t.target:'first'}));s.nextId=Math.max(1,...s.towers.map(t=>t.id||0))+1;
  s.kills=Math.max(0,Math.floor(v.kills||0));s.elapsed=Math.max(0,Number(v.elapsed)||0);
  s.relics=Array.isArray(v.relics)?v.relics.filter(k=>RELICS[k]).slice(0,5):[];s.relicChoices=Array.isArray(v.relicChoices)?v.relicChoices.filter(k=>RELICS[k]).slice(0,3):[];s.relicAwarded=Array.isArray(v.relicAwarded)?v.relicAwarded.slice(0,5):[];
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,setTarget,startWave,step,pathFor,waveQueue,wavePreview,chooseRelic,moveHero,heroSkill,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,chooseRelic,moveHero,heroSkill,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

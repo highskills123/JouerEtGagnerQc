@@ -77,10 +77,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le workflow vérifie l'identifiant, la version, la signature et les ressources avant de déposer l'APK dans GitHub Actions. Cette vérification n'est pas un test sur téléphone.
 - Téléchargement : ouvrir la compilation V30 dans Actions et télécharger **ShadowSiege-V30-Test** en étant connecté à GitHub, puis extraire l'APK.
 
+## V31 · Priorités de tir tactiques
+
+- Chaque gardien peut prioriser les soigneurs ou le boss, en plus des quatre réglages existants.
+- Si la cible souhaitée est absente, hors de portée ou vaincue, le gardien attaque l'ennemi qui menace le plus le sanctuaire.
+- Les réglages se retrouvent après une reprise. Les anciennes sauvegardes gardent leurs priorités et les valeurs inconnues reviennent à « First ».
+
 ## Jalons suivants
 
-- V30 : premier jalon Android.
-- V31–40 : combat, pouvoirs, gardiens et boss.
+- V32–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
