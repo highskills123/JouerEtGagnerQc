@@ -27,7 +27,8 @@ const ENEMIES={
 };
 const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
- lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85}
+ lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85},
+ breaker:{name:'Wardbreaker Seal',symbol:'✶',label:'+25% guardian damage against shields',color:'#d2b4ff',shieldMultiplier:1.25}
 };
 const PATH_TERRAIN={
  rush:{name:'Crimson Current',symbol:'»',label:'+18% enemy speed on this stretch',color:'#ffd1a1',speed:1.18},
@@ -39,7 +40,7 @@ const MAPS=[
  {name:'Crimson Shrine',subtitle:'Sacred crossing',color:'#ffa37b',ground:'#543332',road:'#b88c69',theme:'crimson',pathTerrain:{kind:'rush',cells:[25,35,45]},points:[[0,5],[2,5],[2,1],[5,1],[5,6],[8,6],[8,2],[9,2]],scale:1.45,waves:10,gold:320},
  {name:'Frozen Peaks',subtitle:'Glacial fortress · chill resistance',color:'#91e9ff',ground:'#28465a',road:'#a5c4d4',theme:'ice',pathTerrain:{kind:'thaw',cells:[22,32,42]},points:[[0,1],[2,1],[2,6],[5,6],[5,2],[7,2],[7,5],[9,5]],scale:1.64,waves:12,gold:345},
  {name:'Spirit Forest',subtitle:'Bewitched woodland · regeneration',color:'#9ef1b8',ground:'#20483e',road:'#8ab3a4',theme:'forest',burnStopsRegen:true,points:[[0,6],[3,6],[3,2],[6,2],[6,6],[8,6],[8,1],[9,1]],scale:1.82,waves:12,gold:375},
- {name:'Void Citadel',subtitle:'The shadow throne · elite shields',color:'#d2a2ff',ground:'#352548',road:'#806a97',theme:'void',points:[[0,1],[3,1],[3,6],[6,6],[6,1],[8,1],[8,5],[9,5]],scale:2.05,waves:15,gold:420}
+ {name:'Void Citadel',subtitle:'The shadow throne · elite shields',color:'#d2a2ff',ground:'#352548',road:'#806a97',theme:'void',buildTerrain:{kind:'breaker',cells:[24,45,57]},points:[[0,1],[3,1],[3,6],[6,6],[6,1],[8,1],[8,5],[9,5]],scale:2.05,waves:15,gold:420}
 ,
 {"name":"Neon Harbor","subtitle":"Cyberpunk waterfront","color":"#73e5ff","ground":"#25384b","road":"#647e98","theme":"moon","points":[[0,3],[2,3],[2,1],[5,1],[5,5],[8,5],[8,2],[9,2]],"scale":2.15,"waves":15,"gold":460},
 {"name":"Ashen Temple","subtitle":"Ember sanctuary","color":"#ff9270","ground":"#49302e","road":"#a87962","theme":"crimson","points":[[0,6],[2,6],[2,2],[4,2],[4,5],[7,5],[7,1],[9,1]],"scale":2.25,"waves":15,"gold":490},
@@ -87,7 +88,7 @@ function activePathTerrain(s,progress){
 const countRelic=(s,key)=>s?.relics?.filter(x=>x===key).length||0;
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1),splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1),shieldMultiplier:terrain?.shieldMultiplier||1,splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -145,10 +146,10 @@ function waveIntel(s){
 }
 function spawn(s,type){const {hp,shield}=startingVitals(s,type,s.wave);s.enemies.push({id:s.nextId++,type,hp,maxHp:hp,shield,maxShield:shield,progress:0,slow:0,freeze:0,burn:0,burnDps:0,healCd:2,phase:0,flash:0});}
 function point(s,e){const p=s.path,idx=Math.min(p.length-2,Math.max(0,Math.floor(e.progress))),f=Math.max(0,Math.min(1,e.progress-idx));return {x:p[idx][0]+(p[idx+1][0]-p[idx][0])*f+.5,y:p[idx][1]+(p[idx+1][1]-p[idx][1])*f+.5};}
-function hurt(s,e,amount,pierce=0,bypass=false){
+function hurt(s,e,amount,pierce=0,bypass=false,shieldMultiplier=1){
  if(e.hp<=0)return 0;
  let hit=amount*(1-(ENEMIES[e.type].armor||0)*(1-pierce)),used=0;
- if(!bypass&&(e.shield||0)>0){used=Math.min(e.shield,hit);e.shield-=used;hit-=used;}
+ if(!bypass&&(e.shield||0)>0){used=Math.min(e.shield,hit*shieldMultiplier);e.shield-=used;hit=Math.max(0,hit-used/shieldMultiplier);}
  e.hp-=hit;e.flash=.13;return Math.round(hit+used);
 }
 function effect(s,f){if(s.effects.length<160)s.effects.push(f);}
@@ -220,7 +221,7 @@ function aimAttack(s,t,dt){
   const e=hits[i],shatter=e.frostSigil&&e.freeze>0;
   const damage=spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
-  hitFx(s,e,hurt(s,e,damage,spec.pierce),spec.color);
+  hitFx(s,e,hurt(s,e,damage,spec.pierce,false,spec.shieldMultiplier),spec.color);
   if(i===0)releaseEmber(s,e,p);
   if(t.type==='frost')e.slow=Math.max(e.slow||0,t.spec==='spread'?3:2);
   if(t.type==='flame')burn(e,spec.damage*.37,3.2);

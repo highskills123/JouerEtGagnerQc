@@ -416,3 +416,18 @@ test('Spirit Forest burn suspends terrain regen only until the last burn tick, n
   assert.ok(Math.abs(burning.hp-after-regen)<1e-9);
  }
 });
+
+test('Wardbreaker Seals boost shield damage without amplifying health damage',()=>{
+ const s=TD.create(5);
+ assert.equal(TD.buildTerrainAt(s,24)?.name,'Wardbreaker Seal');
+ assert.ok(TD.MAPS[5].buildTerrain.cells.every(i=>!s.pathSet.has(i)));
+ assert.equal(TD.buildTerrainAt(TD.create(11),24),null);
+ TD.place(s,'blade',24);TD.startWave(s);s.spawnTimer=99;
+ const e={id:80,type:'shield',progress:4,hp:100,maxHp:100,shield:50};
+ s.enemies=[e];
+ TD.step(s,.025);assert.equal(e.shield,23.75);assert.equal(e.hp,100);
+ s.towers[0].cooldown=0;e.shield=10;
+ TD.step(s,.025);assert.equal(e.shield,0);assert.equal(e.hp,87); // 10 shield uses 8 of the normal 21 hit.
+ s.towers[0].cooldown=0;
+ TD.step(s,.025);assert.equal(e.hp,66);
+});

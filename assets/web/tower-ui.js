@@ -78,7 +78,7 @@ function terrainBrief(g,p,difficulty){
    :'<circle class="td-brief-path-mark" cx="'+x+'" cy="'+y+'" r=".21" fill="'+routeTerrain.color+'"/>';
  }).join(''):'';
  const terrainNotes=[TERRAIN_BRIEF[m.theme],m.burnStopsRegen&&FOREST_FIRE_NOTE,terrain&&terrain.symbol+' '+terrain.name+' · '+terrain.label+' for the guardian on that tile.',routeTerrain&&routeTerrain.symbol+' '+routeTerrain.name+' · '+routeTerrain.label+'.'].filter(Boolean);
- const marks=terrain?layout.cells.map(cell=>{const {x,y}=TD.xy(cell);if(layout.kind==='lantern')return '<circle class="td-brief-terrain-mark" cx="'+x+'" cy="'+y+'" r=".24" fill="'+terrain.color+'"/>';return '<rect class="td-brief-terrain-mark" x="'+(x-.23)+'" y="'+(y-.23)+'" width=".46" height=".46" fill="'+terrain.color+'" transform="rotate(45 '+x+' '+y+')"/>';}).join(''):'';
+ const marks=terrain?layout.cells.map(cell=>{const {x,y}=TD.xy(cell);if(layout.kind==='breaker')return '<path class="td-brief-terrain-mark" d="M '+x+' '+(y-.31)+' l .28 .15 v .18 q -.07 .18 -.28 .29 q -.21 -.11 -.28 -.29 v -.18 z" fill="'+terrain.color+'"/>';if(layout.kind==='lantern')return '<circle class="td-brief-terrain-mark" cx="'+x+'" cy="'+y+'" r=".24" fill="'+terrain.color+'"/>';return '<rect class="td-brief-terrain-mark" x="'+(x-.23)+'" y="'+(y-.23)+'" width=".46" height=".46" fill="'+terrain.color+'" transform="rotate(45 '+x+' '+y+')"/>';}).join(''):'';
  const [start,end]=[battle.path[0],battle.path.at(-1)];
  const route=battle.path.map(([x,y])=>(x+.5)+','+(y+.5)).join(' ');
  const bendCount=battle.path.slice(1,-1).filter(([x,y],n)=>battle.path[n][0]!==battle.path[n+2][0]&&battle.path[n][1]!==battle.path[n+2][1]).length;

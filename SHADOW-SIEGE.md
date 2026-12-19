@@ -185,9 +185,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les soins des chamans fonctionnent encore. Une fois le feu éteint, la régénération du terrain reprend.
 - Le briefing et le terrain expliquent la règle. Jade Labyrinth garde son comportement actuel.
 
+## V49 · Sceaux brise-boucliers de Void Citadel
+
+- Trois cases violettes augmentent de 25 % les dégâts que les gardiens infligent aux boucliers.
+- Le bonus est réservé aux boucliers : il ne renforce ni les coups sur un ennemi sans protection, ni la portion du coup qui atteint sa vie après la rupture du bouclier.
+- Les sceaux sont visibles au briefing et sur le terrain. Les boucliers de départ, les coûts et les pouvoirs des héros ne changent pas.
+
 ## Jalons suivants
 
-- V49–50 : cartes, campagnes et mécaniques stratégiques.
+- V50 : APK de test des nouvelles cartes et mécaniques de terrain.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
