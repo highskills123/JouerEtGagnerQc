@@ -11,7 +11,7 @@ const TOWERS={
 };
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',cooldown:22,desc:'A devastating radial slash and burn.'},
- yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',cooldown:25,desc:'Freezes a targeted area, then shatters enemies.'},
+ yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
  ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'}
 };
 const ENEMIES={
@@ -150,7 +150,7 @@ function heroSkill(s,cell){
  const spec=HEROES[h.type],origin=xy(cell),targets=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=heroSkillRadius(h));
  if(!targets.length)return 'Target a group of enemies.';
  const mult=(1+.12*(h.skills?.magic||0))*(1+(h.level-1)*.18)*(1+(h.rank-1)*.035+h.gear*.08+(h.loot||0)*.035)*(1+.2*countRelic(s,'hero'));
- for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'){e.freeze=2.8;e.slow=4;}if(h.type==='akira')burn(e,22*mult,4);if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;}
+ for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira')burn(e,22*mult,4);if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;}
  h.skillCd=spec.cooldown*(1-.06*(h.skills?.support||0));effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
  if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}return '';
 }
@@ -163,7 +163,14 @@ function aimAttack(s,t,dt){
   hits=[target];let from=target;
   for(let n=1;n<(t.spec==='spread'?5:3);n++){const next=s.enemies.filter(e=>e.hp>0&&!hits.includes(e)&&dist(point(s,from),point(s,e))<=1.7).sort((a,b)=>dist(point(s,from),point(s,a))-dist(point(s,from),point(s,b)))[0];if(!next)break;effect(s,{from:point(s,from),to:point(s,next),color:spec.color,kind:'thunder',ttl:.28});hits.push(next);from=next;}
  }
- for(let i=0;i<hits.length;i++){const e=hits[i],damage=spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1);hitFx(s,e,hurt(s,e,damage,spec.pierce),spec.color);if(t.type==='frost')e.slow=Math.max(e.slow||0,t.spec==='spread'?3:2);if(t.type==='flame')burn(e,spec.damage*.37,3.2);}
+ for(let i=0;i<hits.length;i++){
+  const e=hits[i],shatter=e.frostSigil&&e.freeze>0;
+  const damage=spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
+  if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
+  hitFx(s,e,hurt(s,e,damage,spec.pierce),spec.color);
+  if(t.type==='frost')e.slow=Math.max(e.slow||0,t.spec==='spread'?3:2);
+  if(t.type==='flame')burn(e,spec.damage*.37,3.2);
+ }
  effect(s,{from:origin,to:p,color:spec.color,kind:t.type,ttl:.25,radius:t.type==='nova'?spec.splash:0});
 }
 function stepHero(s,dt){
@@ -187,7 +194,7 @@ function step(s,dt){
  for(const e of s.enemies){
   if(e.hp<=0){s.kills++;s.gold+=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,MAPS[s.map].theme==='ice'?.45:0),slow=e.slow>0?(.58+resist*.42):1;
-  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);
+  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
  }
  s.enemies=surviving;if(s.lives<=0){s.phase='lost';s.notice='The shrine has fallen.';return;}

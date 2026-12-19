@@ -202,3 +202,15 @@ test('Stormfall marks survivors and only buffs guardian damage, without stacking
  const other=TD.create(0,{hero:'yuki'});TD.startWave(other);other.enemies=[{...e,hp:1000}];
  assert.equal(TD.heroSkill(other,21),'');assert.equal(other.enemies[0].stormMark,0);
 });
+
+test('Frozen Realm shatters once per surviving enemy before thaw, preserving the original freeze',()=>{
+ const s=TD.create(0,{hero:'yuki'});
+ TD.place(s,'blade',11);TD.startWave(s);s.spawnTimer=99;s.hero.cooldown=99;
+ const e={id:81,type:'scout',progress:1,hp:1000,maxHp:1000,shield:0};
+ s.enemies=[e];assert.equal(TD.heroSkill(s,21),'');
+ assert.equal(e.hp,920);assert.equal(e.freeze,2.8);assert.equal(e.frostSigil,true);
+ TD.step(s,.025);assert.equal(e.hp,920-21*1.25);assert.equal(e.frostSigil,false);assert.ok(e.freeze>0);
+ const after=e.hp;s.towers[0].cooldown=0;TD.step(s,.025);assert.equal(after-e.hp,21);
+ e.freeze=.01;e.frostSigil=true;s.towers[0].cooldown=99;TD.step(s,.025);
+ assert.equal(e.freeze,0);assert.equal(e.frostSigil,false);
+});

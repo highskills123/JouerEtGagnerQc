@@ -107,9 +107,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les gardiens leur infligent 15 % de dégâts de plus pendant cette fenêtre. L'armure et les boucliers continuent de s'appliquer; la marque ne s'empile pas.
 - Un éclair doré signale la marque sur le terrain. Les dégâts directs des trois pouvoirs restent identiques.
 
+## V36 · Fracture de glace de Yuki
+
+- Frozen Realm pose un cristal sur les survivants gelés. Le prochain coup d'un gardien leur inflige 25 % de dégâts supplémentaires et brise le cristal.
+- Le bonus ne s'applique qu'une fois par ennemi et disparaît à la fin du gel. Les dégâts directs du pouvoir ne changent pas.
+- Un cristal bleu distingue les cibles prêtes à être fracturées.
+
 ## Jalons suivants
 
-- V36–40 : combat, pouvoirs, gardiens et boss.
+- V37–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
