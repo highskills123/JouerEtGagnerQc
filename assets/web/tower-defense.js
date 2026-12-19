@@ -30,6 +30,13 @@ const MAPS=[
  {name:'Frozen Peaks',subtitle:'Glacial fortress · chill resistance',color:'#91e9ff',ground:'#28465a',road:'#a5c4d4',theme:'ice',points:[[0,1],[2,1],[2,6],[5,6],[5,2],[7,2],[7,5],[9,5]],scale:1.64,waves:12,gold:345},
  {name:'Spirit Forest',subtitle:'Bewitched woodland · regeneration',color:'#9ef1b8',ground:'#20483e',road:'#8ab3a4',theme:'forest',points:[[0,6],[3,6],[3,2],[6,2],[6,6],[8,6],[8,1],[9,1]],scale:1.82,waves:12,gold:375},
  {name:'Void Citadel',subtitle:'The shadow throne · elite shields',color:'#d2a2ff',ground:'#352548',road:'#806a97',theme:'void',points:[[0,1],[3,1],[3,6],[6,6],[6,1],[8,1],[8,5],[9,5]],scale:2.05,waves:15,gold:420}
+,
+{"name":"Neon Harbor","subtitle":"Cyberpunk waterfront","color":"#73e5ff","ground":"#25384b","road":"#647e98","theme":"moon","points":[[0,3],[2,3],[2,1],[5,1],[5,5],[8,5],[8,2],[9,2]],"scale":2.15,"waves":15,"gold":460},
+{"name":"Ashen Temple","subtitle":"Ember sanctuary","color":"#ff9270","ground":"#49302e","road":"#a87962","theme":"crimson","points":[[0,6],[2,6],[2,2],[4,2],[4,5],[7,5],[7,1],[9,1]],"scale":2.25,"waves":15,"gold":490},
+{"name":"Jade Labyrinth","subtitle":"Ancient woodland","color":"#83edba","ground":"#23463d","road":"#779d89","theme":"forest","points":[[0,1],[1,1],[1,6],[4,6],[4,2],[7,2],[7,5],[9,5]],"scale":2.35,"waves":16,"gold":520},
+{"name":"Crystal Abyss","subtitle":"Frozen ruins","color":"#a5caff","ground":"#293950","road":"#8198bd","theme":"ice","points":[[0,4],[3,4],[3,1],[6,1],[6,6],[8,6],[8,3],[9,3]],"scale":2.45,"waves":16,"gold":550},
+{"name":"Scarlet Skyline","subtitle":"Midnight metropolis","color":"#ff759d","ground":"#3b2944","road":"#99718e","theme":"moon","points":[[0,2],[2,2],[2,6],[5,6],[5,1],[8,1],[8,4],[9,4]],"scale":2.55,"waves":18,"gold":580},
+{"name":"Eclipse Throne","subtitle":"Final shadow realm","color":"#e0aaff","ground":"#332344","road":"#88699d","theme":"void","points":[[0,5],[1,5],[1,1],[4,1],[4,6],[7,6],[7,2],[9,2]],"scale":2.7,"waves":20,"gold":620}
 ];
 const DIFFICULTIES={normal:{name:'Story',hp:1,speed:1,lives:15,gold:1},hard:{name:'Elite',hp:1.55,speed:1.13,lives:12,gold:.96},nightmare:{name:'Nightmare',hp:2.15,speed:1.26,lives:10,gold:.94}};
 const RELICS={
@@ -81,7 +88,7 @@ function startWave(s){
  s.relicChoices=[];s.wave++;s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — Void Lord incoming!':'Wave '+s.wave+' incoming!';return true;
 }
 function chooseRelic(s,key){if(s.phase!=='build'||!s.relicChoices.includes(key)||!RELICS[key])return false;s.relicAwarded.push(s.wave);s.relics.push(key);s.relicChoices=[];if(key==='ward')s.lives=Math.min(s.maxLives,s.lives+4);s.notice=RELICS[key].name+' acquired!';return true;}
-function spawn(s,type){const b=ENEMIES[type],factor=MAPS[s.map].scale*DIFFICULTIES[s.difficulty].hp*(1+.125*(s.wave-1));const hp=Math.round(b.hp*factor*modifier(s.wave,s.totalWaves).hp),shield=Math.round(((b.shield||0)+(s.map===5&&['armor','boss','shield'].includes(type)?22:0))*factor);s.enemies.push({id:s.nextId++,type,hp,maxHp:hp,shield,maxShield:shield,progress:0,slow:0,freeze:0,burn:0,burnDps:0,healCd:2,phase:0,flash:0});}
+function spawn(s,type){const b=ENEMIES[type],factor=MAPS[s.map].scale*DIFFICULTIES[s.difficulty].hp*(1+.125*(s.wave-1));const hp=Math.round(b.hp*factor*modifier(s.wave,s.totalWaves).hp),shield=Math.round(((b.shield||0)+(MAPS[s.map].theme==='void'&&['armor','boss','shield'].includes(type)?22:0))*factor);s.enemies.push({id:s.nextId++,type,hp,maxHp:hp,shield,maxShield:shield,progress:0,slow:0,freeze:0,burn:0,burnDps:0,healCd:2,phase:0,flash:0});}
 function point(s,e){const p=s.path,idx=Math.min(p.length-2,Math.max(0,Math.floor(e.progress))),f=Math.max(0,Math.min(1,e.progress-idx));return {x:p[idx][0]+(p[idx+1][0]-p[idx][0])*f+.5,y:p[idx][1]+(p[idx+1][1]-p[idx][1])*f+.5};}
 function hurt(s,e,amount,pierce=0,bypass=false){
  if(e.hp<=0)return 0;
@@ -127,15 +134,16 @@ function step(s,dt){
  for(const e of s.enemies){
   if(e.hp<=0)continue;e.flash=Math.max(0,(e.flash||0)-dt);
   if(e.burn>0){hurt(s,e,e.burnDps*Math.min(dt,e.burn),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
-  if(s.map===4&&e.hp>0)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
+  if(MAPS[s.map].theme==='forest'&&e.hp>0)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
   if(e.type==='healer'){e.healCd=(e.healCd||0)-dt;if(e.healCd<=0){e.healCd=2.3;for(const a of s.enemies){if(a!==e&&a.hp>0&&dist(point(s,e),point(s,a))<1.45)a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.08));}effect(s,{to:point(s,e),kind:'heal',color:'#abf4a4',ttl:.4,radius:1.45});}}
   if(e.type==='boss'&&e.hp<e.maxHp*.5&&!e.phase&&e.hp>0){e.phase=1;e.shield=(e.shield||0)+Math.round(e.maxHp*.12);e.maxShield=Math.max(e.shield,e.maxShield||0);effect(s,{to:point(s,e),kind:'heroSkill',color:'#ff547c',ttl:.7,radius:1.4});s.notice='Void Lord enraged! Shield restored.';}
+  if(e.type==='boss'&&e.phase===1&&e.hp>0&&e.hp<e.maxHp*.22){e.phase=2;e.shield+=Math.round(e.maxHp*.08);e.maxShield=Math.max(e.maxShield,e.shield);effect(s,{to:point(s,e),kind:'heroSkill',color:'#d6a0ff',ttl:.7,radius:2});s.notice='Void Lord enters eclipse phase!';}
  }
  const surviving=[];
  for(const e of s.enemies){
   if(e.hp<=0){s.kills++;s.gold+=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}effect(s,{to:point(s,e),kind:'burst',ttl:.35,color:ENEMIES[e.type].color});continue;}
-  const b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,s.map===3?.45:0),slow=e.slow>0?(.58+resist*.42):1;
-  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase?1.3:1)*slow*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);
+  const b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,MAPS[s.map].theme==='ice'?.45:0),slow=e.slow>0?(.58+resist*.42):1;
+  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);
   if(e.progress>=s.path.length-1){s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
  }
  s.enemies=surviving;if(s.lives<=0){s.phase='lost';s.notice='The shrine has fallen.';return;}
