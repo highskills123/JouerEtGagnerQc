@@ -61,7 +61,7 @@ function create(map=0,opts={}){
  if(!Number.isInteger(map)||!MAPS[map])throw Error('Unknown battlefield');
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
- const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),cooldown:0,skillCd:0,moveCd:0}:null;
+ const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
  return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:Math.round(m.gold*d.gold)+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode:opts.mode==='survival'?'survival':'campaign',totalWaves:opts.mode==='survival'?Number.MAX_SAFE_INTEGER:m.waves,difficulty,talent,hero,relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 const countRelic=(s,key)=>s?.relics?.filter(x=>x===key).length||0;
@@ -108,9 +108,9 @@ function heroSkill(s,cell){
  const h=s.hero;if(!h||s.phase!=='wave'||s.paused||!validCell(cell)||h.skillCd>0)return 'Skill unavailable.';
  const spec=HEROES[h.type],origin=xy(cell),targets=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=(h.type==='yuki'?2.25:2.1));
  if(!targets.length)return 'Target a group of enemies.';
- const mult=(1+(h.level-1)*.18)*(1+(h.rank-1)*.035+h.gear*.08)*(1+.2*countRelic(s,'hero'));
+ const mult=(1+.12*(h.skills?.magic||0))*(1+(h.level-1)*.18)*(1+(h.rank-1)*.035+h.gear*.08)*(1+.2*countRelic(s,'hero'));
  for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'){e.freeze=2.8;e.slow=4;}if(h.type==='akira')burn(e,22*mult,4);}
- h.skillCd=spec.cooldown;effect(s,{to:origin,kind:'heroSkill',color:spec.color,ttl:.7,radius:2.1});s.notice=spec.skill+' unleashed!';return '';
+ h.skillCd=spec.cooldown*(1-.06*(h.skills?.support||0));effect(s,{to:origin,kind:'heroSkill',color:spec.color,ttl:.7,radius:2.1});s.notice=spec.skill+' unleashed!';return '';
 }
 function aimAttack(s,t,dt){
  t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)return;
@@ -127,7 +127,7 @@ function aimAttack(s,t,dt){
 function stepHero(s,dt){
  const h=s.hero;if(!h)return;h.cooldown=Math.max(0,h.cooldown-dt);h.skillCd=Math.max(0,h.skillCd-dt);h.moveCd=Math.max(0,h.moveCd-dt);if(h.cooldown>0)return;
  const b=HEROES[h.type],o=xy(h.cell),candidate=select(s,o,b.range+.14*(h.level-1),'first')[0];if(!candidate)return;
- h.cooldown=b.interval;const p=point(s,candidate);h.aim=p;hitFx(s,candidate,hurt(s,candidate,b.damage*(1+.22*(h.level-1))*(1+(h.rank-1)*.035+h.gear*.08)*(1+.2*countRelic(s,'hero')),.7),b.color);if(h.type==='yuki')candidate.slow=Math.max(candidate.slow||0,1.5);effect(s,{from:o,to:p,color:b.color,kind:'hero',ttl:.25});
+ h.cooldown=b.interval;const p=point(s,candidate);h.aim=p;hitFx(s,candidate,hurt(s,candidate,b.damage*(1+.10*(h.skills?.attack||0))*(1+.22*(h.level-1))*(1+(h.rank-1)*.035+h.gear*.08)*(1+.2*countRelic(s,'hero')),.7),b.color);if(h.type==='yuki')candidate.slow=Math.max(candidate.slow||0,1.5);effect(s,{from:o,to:p,color:b.color,kind:'hero',ttl:.25});
 }
 function step(s,dt){
  if(s.phase!=='wave'||s.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);s.elapsed+=dt;s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
@@ -165,7 +165,7 @@ function checkpoint(s){
 }
 function restore(v){
  if(!v||v.phase!=='build'||!MAPS[v.map]||!DIFFICULTIES[v.difficulty])return null;
- const s=create(v.map,{difficulty:v.difficulty,hero:v.hero?.type,talents:v.talent,mode:v.mode,rank:v.hero?.rank,gear:v.hero?.gear});
+ const s=create(v.map,{difficulty:v.difficulty,hero:v.hero?.type,talents:v.talent,mode:v.mode,rank:v.hero?.rank,gear:v.hero?.gear,skills:v.hero?.skills});
  if(!Number.isInteger(v.wave)||v.wave<0||v.wave>=s.totalWaves||!Number.isFinite(v.gold)||v.gold<0||!Number.isFinite(v.lives)||v.lives<=0||v.lives>s.maxLives||!Array.isArray(v.towers))return null;
  const seen=new Set();
  for(const t of v.towers){if(!TOWERS[t.type]||!validCell(t.cell)||s.pathSet.has(t.cell)||seen.has(t.cell)||!Number.isInteger(t.level)||t.level<1||t.level>5||t.level>3&&!['focus','spread'].includes(t.spec)||!Number.isFinite(t.spent)||t.spent<0)return null;seen.add(t.cell);}
