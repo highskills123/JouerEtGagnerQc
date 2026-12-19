@@ -2,7 +2,8 @@
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
 const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss'];
-let enemyAtlas=null,heroAtlas=null;
+let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const atlas=new Image();
@@ -12,6 +13,9 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const heroes=new Image();
  heroes.onload=()=>{if(heroes.naturalWidth===256&&heroes.naturalHeight===192)heroAtlas=heroes;};
  heroes.src=artRoot+'td-hero-atlas.svg';
+ const guardians=new Image();
+ guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===384)guardianAtlas=guardians;};
+ guardians.src=artRoot+'td-guardian-atlas.svg';
  for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-'+name+'.webp';}for(let i=0;i<TD.MAPS.length;i++){const img=new Image();img.onload=()=>{imgs['realm-'+i]=img;if(active?.td?.map===i)base=null;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'waifu_roadmap-v3_'+String(21+i).padStart(5,'0')+'_.webp';}}
 function progress(){try{
  const v=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2')||'null');if(v?.records&&v?.talents&&typeof v.records==='object'&&typeof v.talents==='object'&&!Array.isArray(v.records)&&!Array.isArray(v.talents)){v.loot=Array.isArray(v.loot)?v.loot.filter(x=>x&&typeof x.id==='string'&&['Armor','Ring','Amulet'].includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=0&&x.tier<=4).slice(0,60):[];v.spent=Math.max(0,Number(v.spent)||0);return v;}
@@ -279,7 +283,7 @@ function drawBase(s){
 }
 const PALETTES={blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
- const reduced=hero&&root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const motion=reduced?0:attack;
  const sp=PALETTES[key]||['#caa4ea','#7d5a96','#39273e'],bob=reduced?0:Math.sin(t*4+x*.06)*(hero?2:1),scale=r/23;
  c.save();c.translate(x+Math.cos(angle)*motion*8,y+bob+Math.sin(angle)*motion*8);c.scale(scale*(1+motion*.12),scale*(1-motion*.08));
@@ -293,6 +297,16 @@ function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
   if(level>=5)circ(c,0,-5,25,null,sp[0]+'9a',2);
   c.save();c.scale(Math.cos(angle)<-.15?-1:1,1);
   c.drawImage(heroAtlas,pose*64,heroRow*64,64,64,-27,-28,54,54);
+  c.restore();
+ }
+ else if(guardianAtlas&&!hero&&GUARDIAN_ROWS.includes(key)){
+  const row=GUARDIAN_ROWS.indexOf(key),pose=attack>0?(reduced||attack<.8?2:1):0;
+  if(level>=3){
+   for(const side of [-1,1])poly(c,[[side*10,5],[side*20,6],[side*22,14],[side*13,17]],sp[1],sp[0],1.3);
+  }
+  if(level>=5)circ(c,0,-1,25,null,sp[0]+'99',2);
+  c.save();c.scale(Math.cos(angle)<-.15?-1:1,1);
+  c.drawImage(guardianAtlas,pose*64,row*64,64,64,-28,-26,56,56);
   c.restore();
  }
  else if(imgs[key]){circ(c,0,-2,21,'#181626',sp[0]);c.save();c.beginPath();c.arc(0,-2,19,0,Math.PI*2);c.clip();c.drawImage(imgs[key],-20,-22,40,40);c.restore();}

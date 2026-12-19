@@ -44,9 +44,17 @@ Test mobile de la scène de combat : servir `assets/web` sur le port 8765, puis 
 
 Régénération : `python3 tools/draw-hero-atlas.py`.
 
+## V26 · Les six gardiens ont leurs propres sprites
+
+- Épéiste, mage de glace, archer, sanctuaire, moine et sorcière ont des silhouettes reconnaissables et des poses de frappe distinctes.
+- L'orientation suit la cible pendant la frappe; les niveaux et les signaux de combat restent visibles.
+- La planche se charge localement. Le jeu conserve son ancien rendu si elle ne charge pas.
+
+Régénération : `python3 tools/draw-guardian-atlas.py`.
+
 ## Jalons suivants
 
-- V26–30 : gardiens et animations du boss.
+- V27–30 : évolutions des gardiens et animations du boss.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
