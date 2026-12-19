@@ -1,0 +1,79 @@
+# Play & Earn — US V4 Manga
+Reconstruction américaine de Jouer et Gagner. Identifiant Android conservé : **com.bproy.joueretgagner**.
+Nouveau nom affiché proposé : Play & Earn (nom commercial provisoire, disponibilité non vérifiée).
+
+## Essayer
+1. Extraire le ZIP dans un **nouveau dossier**. Ne pas écraser l'ancien projet.
+2. Double-cliquer sur **PREVIEW_US.html** : aperçu autonome, sans installation ni serveur. Selon le navigateur, le stockage des fichiers locaux peut être restreint; APERCU_WEB.cmd offre une alternative avec Python 3 et un serveur local.
+3. Pour Android, lancer **INSTALLER_ANDROID.cmd** sur ton ordinateur Windows avec Flutter stable 3.38.1+ (Dart 3.10+) et Android SDK installés, Flutter et ADB dans le PATH. Le script génère le dossier Android, conserve le package officiel, ajoute la nouvelle icône, lance flutter analyze, compile un APK debug et installe l'APK via ADB si un seul appareil est connecté et que l'ancien package n'est pas installé.
+4. APK : build/app/outputs/flutter-apk/app-debug.apk. Ne désinstalle pas l'application précédente sans sauvegarder ses données. Pour une publication ultérieure, utiliser le bon numéro de version supérieur à celui enregistré et la bonne clé de signature. Le code de version 4 est provisoire; la V4 n'est pas un AAB de production signé.
+
+## Tes images générées avec Waifu Addiction Studio
+Dépose les fichiers WebP dans `assets/web/art/` (voir README.txt du dossier).
+Slots : hero, memory, math, sequence, word, color, trivia, missions, profile, sponsors, tower, td-map-0/1/2, td-blade/frost/spirit/nova et portraits td-scout/swift/armor/boss.
+Sans images, l'interface utilise des graphismes manga abstraits maison. Les illustrations de personnages ne sont pas fournies. Utilise tes personnages originaux, non explicites et adaptés à Google Play. Relancer l'installateur après modification. Pour prévisualiser tes images locales, utiliser APERCU_WEB.cmd.
+
+## AdMob — les six blocs existants
+Le SDK Google Mobile Ads Flutter 9.3.0 est intégré dans le code Android. L'installation debug utilise exclusivement l'app ID et les blocs de démonstration Google. L'UMP demande le consentement avant les requêtes; un choix de confidentialité est disponible dans Profile. Aucune publicité n'est simulée dans l'aperçu web.
+| Nom dans ton AdMob | Config JSON | Emplacement |
+|---|---|---|
+| bande pub | banner | Accueil / Arcade, bandeau séparé de l'interface |
+| Monteniveau | interstitial | Retour à Arcade toutes les 3 victoires, pause minimale de 120 s |
+| Video Reward | rewarded | Bonus stage, option explicite, 20 coins |
+| Rewardsurre… | rewardedInterstitial | Bonus stage, opt-in avec retour sans publicité |
+| aiads | native | Bonus stage, petit modèle natif Google |
+| reviens | appOpen | Retour après au moins 30 s en arrière-plan, désactivé par défaut |
+Dans Bonus stage, les coins sont non transférables et non encaissables. Limite 5 crédits par jour, temporisation native de 120 s entre les annonces plein écran. Une vidéo ignorée ou sans annonce ne donne rien. Les tests n'alimentent jamais le compte réel.
+La production demande les sept identifiants complets (app ID et six blocs), l'examen AdMob, la configuration des messages de consentement et un compte correctement configuré. Recopie les IDs dans config.json; **ne pas activer productionReady avant validation**. PREPARER_RELEASE.ps1 valide les IDs et prépare la commande Flutter release. Il ne compile, ne signe et ne publie rien automatiquement. Configurer au préalable la signature officielle et le versionCode supérieur à celui enregistré dans la Play Console. Les adresses de test Google ne génèrent pas de revenus.
+Le crédit vidéo du compte connecté a des limites SQL mais repose sur le signal client; une intégration SSV AdMob authentifiée est recommandée avant production. Il ne peut jamais modifier le solde en USD.
+Backend : si un projet US V2 existe déjà, sauvegarder puis appliquer `backend/migrate_v2_to_v3.sql` (une fois), au lieu de refaire setup.sql. Puis appliquer `backend/migrate_v3_to_v4.sql` (une fois). Si la V3 existe déjà, appliquer uniquement le script V3 vers V4. Si nouveau projet, utiliser directement setup.sql. La part des nouveaux revenus nets confirmés devient 40 % joueur / 60 % propriétaire; aucun ancien solde n'est modifié. Les partenaires réels et le paiement ne sont pas raccordés.
+
+## La V4
+- Toutes les interfaces en anglais américain, dates en-US, solde exprimé en USD.
+- Nouvelle identité manga rose/indigo avec motifs de bande dessinée, nouvelle icône Android et navigation Home / Arcade / Earn / Wallet / Profile.
+- Sept jeux : Shadow Siege (tower defense), Memory Match, Number Rush, Next Up, Word Shuffle, Color Clash, USA Quiz. Récompense non monétaire de 25 arcade coins pour une victoire (10 vagues de Shadow Siege, 3 réponses justes sur 5 ou toutes les paires).
+- Bonus de connexion de 50 coins par jour et streak; défi quotidien de 3 jeux réussis pour 75 coins, limitation de 20 jeux récompensés par jour. Réinitialisation à minuit UTC, pas au fuseau local.
+- Niveaux, 5 achievements, 4 thèmes cosmétiques, équipement et débits du nombre de coins sans lien avec les retraits.
+- Cinq missions de pratique fictives : sondages, découverte d'app, jalon de jeu et autres offres. Filtres, détail et formulaire de simulation. Les chiffres sont des exemples fictifs, et aucune conversion ou publicité réelle n'a lieu.
+- Portefeuille séparé : solde disponible, montant réservé, retraits, historique filtrable; test PayPal et carte-cadeau (carte-cadeau exclusivement en mode démo, PayPal manuel pour le futur compte réel).
+- Admin : revenus confirmés, récompenses attribuées, marge brute avant frais, retraits et statuts filtrables. Les paiements ne sont jamais exécutés par l'app.
+
+## Shadow Siege — nouveau tower defense
+Dans Arcade, ouvrir Shadow Siege. Trois cartes originales (Sakura Gate, Moon District et Crimson Shrine), chacune avec dix vagues de difficulté croissante et un boss final.
+- Placer les Blade Guardians, Frost Mages, Spirit Archers et Nova Shrines hors du chemin des ennemis. Chaque unité a sa portée, cadence, coût et effet propres. Les tours peuvent monter au niveau 3 ou être revendues pour 60 % de l'or investi.
+- Lancer les vagues manuellement; utiliser pause ou accélérer le combat à 2×/3×. Les ennemis rapportent de l'or de bataille, les vagues donnent des bonus. Les ombres, wisps, oni et boss ont des caractéristiques distinctes.
+- Une carte commence avec 15 vies. Les ennemis qui atteignent le sanctuaire retirent des vies. Une victoire après les 10 vagues permet de réclamer 25 arcade coins une seule fois par partie (limite existante : 20 victoires récompensées par jour). Une défaite donne zéro. L'or de bataille est indépendant des coins et du cash.
+- Le meilleur nombre de vies restant après la victoire est sauvegardé localement. La progression de campagne est locale à cet appareil; une partie en cours n'est pas sauvegardée si tu quittes le jeu. Aucun classement mondial ni synchronisation réseau du score.
+- Les portraits et images de cartes sont optionnels et personnalisables avec Waifu Addiction Studio. Les Graphismes de combat utilisent par défaut des symboles originaux.
+- Aucun bloc publicitaire n'est ajouté au milieu d'une vague; l'intégration AdMob existante utilise les transitions normales de l'arcade. Les annonces restent en mode test.
+
+## Essai rapide
+1. Réclamer le bonus quotidien. Réussir 3 parties puis réclamer le défi.
+2. Profil > Theme shop : acheter Mint Rush pour 200 jetons, puis sélectionner un thème déjà acquis gratuitement.
+3. Earn > Try demo : remplir les 5 missions simulées, jusqu'à 8,20 $ US fictifs.
+4. Wallet > Cash out : demander 5 $ fictifs (utiliser uniquement les données de démo).
+5. Profile > Admin dashboard : tester Decline (remboursement du montant réservé) ou Simulate paid.
+6. Profile > Reset demo data : remettre l'état initial. La V1 CAD n'est jamais importée comme USD.
+
+## Backend Supabase US
+**Ne jamais transformer l'ancienne base CAD en USD par simple changement d'affichage.** V4 a ses propres fonctions jg_us_* et un schéma privé jg_us_private. Créer un projet de développement Supabase séparé; exécuter backend/setup.sql UNE seule fois dans ce nouveau projet. Ne pas exposer le schéma privé dans le Data API. Auth email / mot de passe, confirmation de courriel, connexions anonymes désactivées.
+- Copier config.example.json vers config.json; renseigner l'URL HTTPS du nouveau projet et sa clé **publique** sb_publishable_. Jamais de clé service_role, secrète ou privée. Lancer l'installateur pour générer config.js et compiler.
+- Dans Profile > Sign in to live account, créer un compte puis confirmer le courriel. L'application refuse un backend qui ne renvoie pas les marqueurs US et USD.
+- L'opérateur de la base désigne un administrateur de test :
+  INSERT INTO jg_us_private.admins(uid) VALUES ('UUID-ADMIN');
+  Utiliser un UUID réel vérifié dans Auth > Users, jamais un compte joueur arbitraire.
+- Les jeux, objectifs et thèmes sont enregistrés côté serveur (score du jeu non vérifié de manière inviolable; limite de crédits et aucune conversion possible en cash).
+- Le programme monétaire est **désactivé par défaut**. Pour toute future activation, prévoir un contrôle d'admissibilité documenté (âge, territoire, éligibilité aux récompenses), un réseau explicitement autorisé et une revue de sécurité. L'opérateur devra vérifier les utilisateurs et renseigner jg_us_private.eligible_users ainsi que les partenaires autorisés dans jg_us_private.approved_providers. Ces tables ne sont pas accessibles aux joueurs.
+- Les conversions manuelles sont des enregistrements administrateur de revenus NETS effectivement confirmés par un partenaire. La part prévue est 40 % des cents USD confirmés (arrondi inférieur) avant autres frais; aucune rentabilité garantie. L'identifiant de conversion est unique par partenaire. Il faut intégrer les postbacks authentifiés, rapprochements, annulations et chargebacks avec le fournisseur réel avant lancement.
+- Le retrait réel PayPal sera traité EN DEHORS de l'application par un administrateur autorisé; l'app enregistre et rapproche une référence externe déjà payée, ou restitue un refus. Pas d'API PayPal ni de fournisseur de cartes-cadeaux intégrés. Le backend vérifie l'état du programme, l'admissibilité approuvée, le solde, les doublons et le statut de la demande.
+- Les offres de production affichent uniquement les activités inscrites par un opérateur. Aucun lancement externe, lien d'affiliation ou SDK offerwall n'est raccordé dans V4. La démo est indépendante.
+
+## Avant publication US
+Choisir et contractualiser des partenaires compatibles avec le modèle. Les annonces ordinaires ne doivent pas être récompensées en argent. Les jeux donnent des coins cosmétiques; les missions partenaires autorisées peuvent donner des récompenses séparées après vérification. Ne jamais déployer des récompenses financées par du trafic publicitaire artificiel.
+Préparer la politique de confidentialité, les conditions d'utilisation, critères d'âge et de résidence, procédure de suppression de compte / données, support, règles de paiement, fiscalité et contrôle des abus. Vérifier la disponibilité commerciale du nom et les politiques Google Play, nationales et locales. La V4 ne constitue pas une validation juridique ou Google Play.
+Utiliser STORE_US_DRAFT.md comme ébauche marketing uniquement quand les fonctions décrites sont effectivement disponibles.
+
+## Tests et limites
+- Commande : node --test tests/*.test.cjs : 24 tests réussis (mécanique, sept jeux via événements, trois campagnes tower defense, double crédit, streak, défis, thèmes, simulation de missions, retraits, admin, isolation CAD/USD, assertions statiques SQL).
+- Le test Playwright tests/ui_test.py est prêt pour l'exécution sur une machine avec Chromium/Playwright. Pas de navigateur headless exécutable dans cet environnement, donc pas de vérification visuelle réelle.
+- Pas de SDK Flutter ni de serveur PostgreSQL local disponibles ici : compilation Android, SQL exécuté sur Supabase, intégration réseau et sécurité de production restent à tester. Rien n'a été publié ni modifié dans la Play Console.

@@ -1,0 +1,15 @@
+{
+  "url": "",
+  "key": "",
+  "ads": {
+    "productionReady": false,
+    "appId": "",
+    "banner": "",
+    "interstitial": "",
+    "rewarded": "",
+    "rewardedInterstitial": "",
+    "appOpen": "",
+    "native": "",
+    "enableAppOpen": false
+  }
+}

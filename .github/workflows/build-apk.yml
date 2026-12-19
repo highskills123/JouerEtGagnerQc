@@ -1,0 +1,51 @@
+name: Build Play and Earn V4 test APK
+on:
+  push:
+    branches: [apk-v4-manga]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Test seven games
+        run: node --test tests/*.test.cjs
+      - name: Generate Android scaffold
+        shell: bash
+        run: |
+          set -eux
+          flutter create --platforms=android --org com.bproy --project-name joueretgagner --no-pub "$RUNNER_TEMP/jg-scaffold"
+          cp -a "$RUNNER_TEMP/jg-scaffold/android" .
+          cp "$RUNNER_TEMP/jg-scaffold/.metadata" .
+          python3 ci/prepare_android.py
+      - name: Build debug ARM64 APK (Google example ads only)
+        run: |
+          flutter pub get
+          flutter build apk --debug --target-platform android-arm64
+          mkdir -p delivery
+          cp build/app/outputs/flutter-apk/app-debug.apk delivery/PlayAndEarn_Manga_V4_TEST.apk
+      - name: Validate APK
+        run: |
+          APK=delivery/PlayAndEarn_Manga_V4_TEST.apk
+          test -s "$APK"
+          unzip -t "$APK" | tail -1
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$apksigner" verify --verbose "$APK"
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlayAndEarn_Manga_V4_TEST
+          path: delivery/PlayAndEarn_Manga_V4_TEST.apk
+          compression-level: 0
+          retention-days: 14
