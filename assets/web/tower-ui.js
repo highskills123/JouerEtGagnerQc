@@ -1,8 +1,13 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss'];
+let enemyAtlas=null;
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
+ const atlas=new Image();
+ atlas.onload=()=>{if(atlas.naturalWidth===384&&atlas.naturalHeight===576)enemyAtlas=atlas;};
+ atlas.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-enemy-atlas.svg';
  for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-'+name+'.webp';}for(let i=0;i<TD.MAPS.length;i++){const img=new Image();img.onload=()=>{imgs['realm-'+i]=img;if(active?.td?.map===i)base=null;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'waifu_roadmap-v3_'+String(21+i).padStart(5,'0')+'_.webp';}}
 function progress(){try{
  const v=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2')||'null');if(v?.records&&v?.talents&&typeof v.records==='object'&&typeof v.talents==='object'&&!Array.isArray(v.records)&&!Array.isArray(v.talents)){v.loot=Array.isArray(v.loot)?v.loot.filter(x=>x&&typeof x.id==='string'&&['Armor','Ring','Amulet'].includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=0&&x.tier<=4).slice(0,60):[];v.spent=Math.max(0,Number(v.spent)||0);return v;}
@@ -135,10 +140,22 @@ function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
  else {for(let i=0;i<Math.min(level,5);i++)circ(c,(i-(Math.min(level,5)-1)/2)*6,25,2.4,level>=4?'#ffb6f0':'#ffe19c');}
  c.restore();
 }
-function enemyUnit(c,e,p,time){
+function enemyUnit(c,e,p,time,direction){
  const b=TD.ENEMIES[e.type],big=e.type==='boss',r=big?30:e.type==='titan'?26:e.type==='armor'||e.type==='shield'?20:15,scale=r/20;
  const x=p.x*60,y=p.y*60+Math.sin(time*9+e.id)*1.6,ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
- c.save();c.translate(x,y);const stride=e.freeze>0?0:Math.sin(time*12+e.id);c.scale(scale*(1+stride*.055),scale*(1-stride*.08));ellipse(c,0,14,18,6,'#06091570');if(!['phantom','swift','wraith'].includes(e.type)){for(const side of [-1,1]){const foot=side*stride*5;line(c,side*7,8,side*9+foot,18,'#20152d',6);ellipse(c,side*9+foot,18,5,3,b.color,ink,1);}}else{for(let j=0;j<3;j++)ellipse(c,Math.sin(time*5+j)*8,17+j*4,5-j,2,b.color+'55');}
+ c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
+ const spriteRow=SPRITE_ROWS.indexOf(e.type);
+ if(enemyAtlas&&spriteRow>=0){
+  const flying=['phantom','swift','wraith','boss'].includes(e.type);
+  const animation=flying?time*(big?6:11):e.progress*20;
+  const frame=e.freeze>0?0:(Math.floor(animation)+e.id)%6;
+  const size=52*scale;
+  if(big){const aura=e.phase===2?'#e0aaff':e.phase===1?'#ff597d':'#a25edb';circ(c,0,0,29+Math.sin(time*5)*3,null,aura,2);}
+  c.save();c.scale(direction,1);c.drawImage(enemyAtlas,frame*64,spriteRow*64,64,64,-size/2,-size*.61,size,size);c.restore();
+  c.scale(scale,scale);
+  if(e.flash>0)circ(c,0,-2,3,'#fff3da');
+ }else{
+const stride=e.freeze>0?0:Math.sin(time*12+e.id);c.scale(scale*(1+stride*.055),scale*(1-stride*.08));if(!['phantom','swift','wraith'].includes(e.type)){for(const side of [-1,1]){const foot=side*stride*5;line(c,side*7,8,side*9+foot,18,'#20152d',6);ellipse(c,side*9+foot,18,5,3,b.color,ink,1);}}else{for(let j=0;j<3;j++)ellipse(c,Math.sin(time*5+j)*8,17+j*4,5-j,2,b.color+'55');}
  if(imgs[e.type]){circ(c,0,0,17,'#171126',col);c.save();c.beginPath();c.arc(0,0,15,0,Math.PI*2);c.clip();c.drawImage(imgs[e.type],-16,-16,32,32);c.restore();}
  else {
  if(big){const aura=e.phase===2?'#e0aaff':e.phase===1?'#ff597d':'#a25edb';circ(c,0,0,28+Math.sin(time*5)*3,null,aura,2);poly(c,[[-25,17],[-23,-13],[-10,-24],[0,-17],[10,-24],[23,-13],[25,17],[0,26]],'#29142f',aura,2);for(const side of [-1,1]){poly(c,[[side*8,-10],[side*29,-25],[side*24,5],[side*12,16]],'#6d326d',aura,1);line(c,side*16,8,side*23,20,'#ffb6e4',3);}circ(c,0,10,6,aura,'#fff',1);}
@@ -152,6 +169,7 @@ function enemyUnit(c,e,p,time){
  ellipse(c,0,-7,11,10,e.flash>0?'#fff1cf':'#3b2b53',ink);poly(c,[[-9,-10],[-2,-7],[-3,-4],[-9,-6]],col);poly(c,[[9,-10],[2,-7],[3,-4],[9,-6]],col);
  if(e.type==='healer'){circ(c,16,-15,7,'#234632','#a4f89a');label(c,'+',16,-15,'#baf6a1',12);}
  }
+ }
  if(e.shield>0)circ(c,0,-1,23,null,'#91f5d6',2);if(e.freeze>0)circ(c,0,0,22,'#81dcff28','#86e8ff',1);if(e.burn>0){for(let i=0;i<3;i++)poly(c,[[-10+i*10,15],[-13+i*10,4],[-4+i*10,13]],'#ffae6d');}
  c.restore();const bar=r*2;c.fillStyle='#1b1126';c.fillRect(x-r,y-r-10,bar,5);c.fillStyle=e.hp>e.maxHp*.4?'#85f0a6':'#ff6a8c';c.fillRect(x-r,y-r-10,bar*Math.max(0,e.hp/e.maxHp),5);
  if(e.shield>0){c.fillStyle='#88f3dc';c.fillRect(x-r,y-r-13,bar*Math.min(1,e.shield/Math.max(1,e.maxShield)),2);}
@@ -163,7 +181,11 @@ function draw(g){
  const attacks=new Map();for(const f of s.effects){if(!f.from||!f.to)continue;const k=Math.floor(f.from.y)*TD.COLS+Math.floor(f.from.x);attacks.set(k,{power:Math.min(1,f.ttl*5),angle:Math.atan2(f.to.y-f.from.y,f.to.x-f.from.x)});}
  for(const unit of s.towers){const p=TD.xy(unit.cell),a=attacks.get(unit.cell);mangaUnit(c,unit.type,p.x*60,p.y*60,23,unit.level,visualTime,false,a?.power||0,a?.angle||0);}
  if(s.hero){const p=TD.xy(s.hero.cell);mangaUnit(c,s.hero.type,p.x*60,p.y*60-4,26,s.hero.level,visualTime,true,attacks.get(s.hero.cell)?.power||0,attacks.get(s.hero.cell)?.angle||0);}
- for(const e of s.enemies.slice().sort((a,b)=>TD.point(s,a).y-TD.point(s,b).y))enemyUnit(c,e,TD.point(s,e),visualTime);
+ const visible=s.enemies.map(e=>({e,p:TD.point(s,e)})).sort((a,b)=>a.p.y-b.p.y);
+ for(const {e,p} of visible){
+  const i=Math.max(0,Math.min(s.path.length-2,Math.floor(e.progress))), a=s.path[i],b=s.path[i+1];
+  enemyUnit(c,e,p,visualTime,b[0]<a[0]?-1:1);
+ }
  for(const f of s.effects){const a=f.from,b=f.to,x=b.x*60,y=b.y*60;c.save();c.globalAlpha=Math.min(1,f.ttl*5);
  if(f.kind==='number'){label(c,String(f.amount),x,y-22-(.5-f.ttl)*33,f.color,15);c.restore();continue;}
  if(a&&['blade','hero','flame','frost'].includes(f.kind)){

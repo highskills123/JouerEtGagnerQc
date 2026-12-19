@@ -1,0 +1,42 @@
+"""Rebuild the original Shadow Siege enemy sprite sheet (no dependencies)."""
+from pathlib import Path
+from math import sin, tau
+from html import escape
+
+# Body, light plane, design accent, and glowing face/core on each distinct model.
+models = {
+ 'phantom': ('#524487','#8d83c3','#dddbff', 'M4 40 12 28 17 13 27 7 37 13 42 28 50 41 38 36 35 52 27 45 19 52 15 38Z','M13 34 23 14 27 14 19 38 18 45 17 34Z','M23 25h8l-2 5h-4Z'),
+ 'titan': ('#6a4939','#c58d5d','#ffe49b', 'M3 21 10 12 19 16 20 8 34 8 36 16 44 12 51 21 46 37 38 43 16 43 8 37Z','M9 22 17 19 20 31 34 31 37 19 45 22 42 34 34 39h-14l-8-5Z','M21 19h12l-2 5h-8Z'),
+ 'scout': ('#713b39','#d97067','#fff0b6','M11 35 15 25 13 11 23 17 27 13 32 17 43 11 39 27 47 37 36 44 17 44Z','M15 29 23 22 27 26 32 22 42 31 36 37 27 42 17 37Z','M20 29 25 31 22 34ZM34 29l-5 2 3 3Z'),
+ 'swift': ('#264b57','#43a6a4','#baffc0','M3 24 14 8 23 21 27 17 31 21 41 8 51 24 45 39 35 36 27 48 19 36 9 39Z','M7 25 15 13 20 25 16 32ZM47 25 39 13 34 25 38 32Z','M21 27l6-4 6 4-6 5Z'),
+ 'armor': ('#613c4a','#dd7866','#ffdf94','M7 36 13 22 6 7 20 14 27 10 35 14 48 7 41 22 47 36 37 44 17 44Z','M15 23 27 17 39 23 41 34 34 39 27 35 20 39 13 34Z','M18 26l7 2-3 4ZM36 26l-7 2 3 4Z'),
+ 'shield': ('#2a5556','#79bfae','#d3ffeb','M9 16 16 10 38 10 45 16 48 36 40 48 27 55 14 48 6 36Z','M14 21 27 16 40 21 39 36 34 44 27 48 19 44 15 36Z','M27 22 33 30 27 39 21 30Z'),
+ 'healer': ('#38523f','#7eab60','#e4ffa0','M7 44 14 29 13 20 24 7 37 21 35 29 41 44 23 49ZM43 17H48V50H43Z','M17 22 24 13 33 22 29 28H21ZM10 44l13-11 15 11-15 3Z','M19 22h10v3h-10ZM41 14l4-9 5 9-5 6Z'),
+ 'wraith': ('#42244e','#a45b98','#fdc4ed','M4 30 12 12 21 24 27 6 33 24 42 12 50 30 40 34 45 47 34 41 27 53 20 41 9 47 14 34Z','M10 28 14 20 23 31 17 36ZM44 28 40 20 31 31 37 36Z','M21 28l6-5 6 5-6 8Z'),
+ 'boss': ('#50243d','#bb4d64','#ffd4a0','M2 32 3 11 15 19 18 6 23 14 27 3 31 14 36 6 39 19 51 11 52 32 42 39 38 48 27 54 16 48 12 39Z','M6 16l11 9-3 11-8-6ZM48 16l-11 9 3 11 8-6ZM20 22l7-4 7 4 4 13-11 12-11-12Z','M20 28h14l-3 5h-8ZM27 36l4 4-4 4-4-4Z'),
+}
+flying = {'phantom','swift','wraith','boss'}
+size, count = 64, 6
+out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{count*size}" height="{len(models)*size}" viewBox="0 0 {count*size} {len(models)*size}">']
+out.append('<defs>')
+for key,(dark,light,glow,body,facet,core) in models.items():
+    out.append(f'<g id="{escape(key)}" stroke-linejoin="round"><path d="{body}" fill="{dark}" stroke="#100e20" stroke-width="3"/><path d="{facet}" fill="{light}" stroke="#241a35" stroke-width="1.2"/><path d="{core}" fill="{glow}"/></g>')
+out.append('</defs>')
+for row,(key,(dark,light,glow,*_)) in enumerate(models.items()):
+    for frame in range(count):
+        swing = sin(frame*tau/count)
+        rise = abs(swing)*2 if key not in flying else swing*3
+        out.append(f'<g transform="translate({frame*size+5},{row*size+4})">')
+        if key not in flying:
+            for side in (-1,1):
+                x = 27+side*9
+                dx, dy = side*swing*5, max(0,side*swing)*4
+                out.append(f'<path d="M{x} 39l{dx:.2f} {11-dy:.2f}" stroke="#171426" stroke-width="7" stroke-linecap="round"/><ellipse cx="{x+dx:.2f}" cy="{51-dy:.2f}" rx="5" ry="2.6" fill="{light}" stroke="#171426" stroke-width="1.3"/>')
+        else:
+            for side in (-1,1):
+                x=27+side*15
+                out.append(f'<path d="M{x} 34q{side*(7+swing*3):.2f} 3 {side*6} {9+swing*4:.2f}" fill="none" stroke="{glow}" stroke-opacity=".32" stroke-width="2"/>')
+        out.append(f'<use href="#{key}" transform="translate(0,{-rise:.2f})"/>')
+        out.append('</g>')
+out.append('</svg>')
+Path(__file__).resolve().parents[1].joinpath('assets/web/art/td-enemy-atlas.svg').write_text('\n'.join(out)+'\n',encoding='utf-8')

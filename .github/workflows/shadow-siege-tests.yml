@@ -13,4 +13,4 @@ jobs:
           node-version: '22'
       - run: node --check assets/web/tower-defense.js
       - run: node --check assets/web/tower-ui.js
-      - run: node tests/shadow-siege-v17.cjs
+      - run: node --test tests/*.test.cjs

@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 test('canvas render loop, HUD updates and RAF cleanup with simulated frame clock',()=>{
  let callbacks=new Map(),next=0,draws=0;
- const ctx2d=new Proxy({}, {get:(t,k)=>t[k]??((...a)=>{draws++}),set:(t,k,v)=>{t[k]=v;return true}});
+ const ctx2d=new Proxy({}, {get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop:()=>{}}):t[k]??((...a)=>{draws++}),set:(t,k,v)=>{t[k]=v;return true}});
  const canvas={width:600,height:480,getContext:()=>ctx2d};
  const elements={};for(const id of ['td-wave','td-gold','td-lives','td-kills','td-notice'])elements[id]={textContent:''};elements['td-canvas']=canvas;
  const launch={disabled:false,textContent:''},pause={disabled:false};
