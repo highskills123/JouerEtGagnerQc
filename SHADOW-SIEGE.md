@@ -95,9 +95,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les meilleures zones affichent le nombre de cibles et utilisent la portée exacte du héros, y compris la zone plus large de Yuki.
 - Le pouvoir part toujours en un seul tap. Une case sans cible ne consomme rien. Les dégâts et les temps de recharge ne changent pas.
 
+## V34 · Reconnaissance avant chaque vague
+
+- Le panneau annonce la taille de la prochaine vague, sa composition, les points de vie, le bouclier et l'armure au départ.
+- La reconnaissance réutilise les valeurs du moteur, y compris les modificateurs de difficulté, le mode Survie et le thème des cartes.
+- Un conseil dépend des ennemis à venir. Ouvrir le détail ne lance pas la vague et ne dépense rien.
+
 ## Jalons suivants
 
-- V34–40 : combat, pouvoirs, gardiens et boss.
+- V35–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.

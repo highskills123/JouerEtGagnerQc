@@ -164,3 +164,20 @@ test('hero skill coverage matches actual hits for all heroes without spending co
   s.paused=true;assert.equal(TD.heroSkillArea(s),null);
  }
 });
+
+test('wave reconnaissance uses the same starting health and shield as the wave queue',()=>{
+ const cases=[{map:0,wave:1},{map:5,wave:5,difficulty:'hard'},{map:5,wave:15,difficulty:'nightmare'},{map:0,wave:20,mode:'survival'}];
+ for(const {map,wave,...opts} of cases){
+  const s=TD.create(map,opts);s.wave=wave-1;
+  const before=TD.checkpoint(s),intel=TD.waveIntel(s);
+  assert.equal(intel.wave,wave);assert.equal(intel.total,TD.waveQueue(wave,map,s.mode).length);
+  assert.deepEqual(TD.checkpoint(s),before);
+  assert.ok(TD.startWave(s));assert.equal(TD.waveIntel(s),null);
+  for(const {type,hp,shield,count} of intel.groups){
+   assert.equal(s.spawnQueue.filter(k=>k===type).length,count);
+   const clone=structuredClone(s);clone.spawnQueue=[type];clone.spawnTimer=0;
+   TD.step(clone,.025);
+   assert.equal(clone.enemies[0].maxHp,hp);assert.equal(clone.enemies[0].maxShield,shield);
+  }
+ }
+});

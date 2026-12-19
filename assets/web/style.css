@@ -175,3 +175,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-plan{display:flex;flex-wrap:wrap;gap:6px;padding:5px 0;align-items:center}.td-plan>.td-mini{min-height:38px}.td-plan-details{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1 1 100%;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:var(--panel)}.td-plan-details .btn{flex:none;padding:6px 9px;font-size:12px}
 
 .td-game>.td-field-hint{position:static;gap:7px;margin:0;z-index:auto}
+
+.td-next-wave .td-wave-mod{font-size:11px;margin-top:3px}.td-recon{margin-top:7px;min-height:34px}.td-next-wave .td-wave-intel{display:block;margin-top:7px;padding:8px;border:1px solid var(--line);border-radius:8px}.td-wave-intel p{margin:0 0 6px;font-size:12px}.td-wave-intel ul{list-style:none;padding:0;margin:3px 0}.td-wave-intel li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:3px 0}.td-wave-intel li small{letter-spacing:0}
