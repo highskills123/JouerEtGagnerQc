@@ -1,4 +1,4 @@
-name: Shadow Siege V18 APK
+name: Shadow Siege V19 APK
 on:
   push:
     branches: [shadow-siege]
@@ -34,16 +34,16 @@ jobs:
           p.write_text(s)
           PY
       - run: flutter pub get
-      - run: flutter build apk --debug --build-name=18.0.0 --build-number=18
-      - run: cp build/app/outputs/flutter-apk/app-debug.apk ShadowSiege-V18.apk
+      - run: flutter build apk --debug --build-name=19.0.0 --build-number=19
+      - run: cp build/app/outputs/flutter-apk/app-debug.apk ShadowSiege-V19.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V18
-          path: ShadowSiege-V18.apk
+          name: ShadowSiege-V19
+          path: ShadowSiege-V19.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: shadow-siege-v18-test
+          tag_name: shadow-siege-v19-test
           target_commitish: ${{ github.sha }}
-          name: Shadow Siege V18 Android Test
+          name: Shadow Siege V19 Android Test
           prerelease: true
-          files: ShadowSiege-V18.apk
+          files: ShadowSiege-V19.apk
