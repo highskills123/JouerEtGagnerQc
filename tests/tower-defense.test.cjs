@@ -379,3 +379,23 @@ test('Crimson Current accelerates enemies only within its marked route segment, 
  TD.step(s,.025);
  assert.ok(Math.abs((last.progress-old)-TD.ENEMIES.scout.speed*.025)<1e-9);
 });
+
+test('Frozen Peaks thaw vents remove only terrain slow resistance on the marked segment',()=>{
+ const s=TD.create(3);
+ assert.ok(TD.MAPS[3].pathTerrain.cells.every(i=>s.pathSet.has(i)));
+ assert.equal(TD.pathTerrainAt(s,22)?.name,'Thaw Vents');
+ assert.equal(TD.pathTerrainAt(TD.create(9),22),null);
+ TD.startWave(s);s.spawnTimer=99;
+ const i=s.path.findIndex(([x,y])=>x===2&&y===2);
+ const samples=[
+  {progress:i-1,type:'scout',slow:2,mult:.58+.45*.42},
+  {progress:i,type:'scout',slow:2,mult:.58},
+  {progress:i,type:'phantom',slow:2,mult:.58+.85*.42},
+  {progress:i,type:'scout',slow:0,freeze:1,mult:.05}
+ ];
+ s.enemies=samples.map((e,n)=>({...e,id:40+n,hp:100,maxHp:100}));
+ TD.step(s,.025);
+ samples.forEach(({progress,type,mult},n)=>{
+  assert.ok(Math.abs(s.enemies[n].progress-progress-TD.ENEMIES[type].speed*mult*.025)<1e-9);
+ });
+});

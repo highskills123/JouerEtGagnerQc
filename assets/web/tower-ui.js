@@ -72,7 +72,9 @@ function terrainBrief(g,p,difficulty){
  const routeLayout=m.pathTerrain,routeTerrain=routeLayout&&TD.PATH_TERRAIN[routeLayout.kind];
  const routeMarks=routeTerrain?routeLayout.cells.map(cell=>{
   const {x,y}=TD.xy(cell);
-  return '<circle class="td-brief-path-mark" cx="'+x+'" cy="'+y+'" r=".21" fill="'+routeTerrain.color+'"/>';
+  return routeLayout.kind==='thaw'
+   ?'<rect class="td-brief-path-mark" x="'+(x-.2)+'" y="'+(y-.2)+'" width=".4" height=".4" rx=".09" fill="'+routeTerrain.color+'"/>'
+   :'<circle class="td-brief-path-mark" cx="'+x+'" cy="'+y+'" r=".21" fill="'+routeTerrain.color+'"/>';
  }).join(''):'';
  const terrainNotes=[TERRAIN_BRIEF[m.theme],terrain&&terrain.symbol+' '+terrain.name+' · '+terrain.label+' for the guardian on that tile.',routeTerrain&&routeTerrain.symbol+' '+routeTerrain.name+' · '+routeTerrain.label+'.'].filter(Boolean);
  const marks=terrain?layout.cells.map(cell=>{const {x,y}=TD.xy(cell);if(layout.kind==='lantern')return '<circle class="td-brief-terrain-mark" cx="'+x+'" cy="'+y+'" r=".24" fill="'+terrain.color+'"/>';return '<rect class="td-brief-terrain-mark" x="'+(x-.23)+'" y="'+(y-.23)+'" width=".46" height=".46" fill="'+terrain.color+'" transform="rotate(45 '+x+' '+y+')"/>';}).join(''):'';

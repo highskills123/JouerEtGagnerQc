@@ -173,9 +173,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le bonus cesse à la sortie et les pouvoirs de gel fonctionnent encore. On peut couvrir le tronçon avec du contrôle ou concentrer les gardiens à la sortie.
 - Les cases sont visibles dans le briefing et sur le terrain; le trajet, les vagues et les récompenses restent inchangés.
 
+## V47 · Évents de dégel de Frozen Peaks
+
+- Sur le tronçon balisé, le terrain ne protège plus les ennemis contre le ralentissement. Un gardien de givre peut mieux y contrôler le passage.
+- Les résistances propres à certains ennemis et le pouvoir de gel de Yuki restent inchangés.
+- Le briefing indique l’exception. Crystal Abyss conserve sa résistance de terrain sur tout son trajet.
+
 ## Jalons suivants
 
-- V47–50 : cartes, campagnes et mécaniques stratégiques.
+- V48–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
