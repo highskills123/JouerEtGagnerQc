@@ -416,6 +416,11 @@ const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+strid
  if(e.shield>0)circ(c,0,-1,23,null,'#91f5d6',2);if(e.freeze>0)circ(c,0,0,22,'#81dcff28','#86e8ff',1);if(e.burn>0){for(let i=0;i<3;i++)poly(c,[[-10+i*10,15],[-13+i*10,4],[-4+i*10,13]],'#ffae6d');}
  c.restore();const bar=r*2;c.fillStyle='#1b1126';c.fillRect(x-r,y-r-10,bar,5);c.fillStyle=e.hp>e.maxHp*.4?'#85f0a6':'#ff6a8c';c.fillRect(x-r,y-r-10,bar*Math.max(0,e.hp/e.maxHp),5);
  if(e.shield>0){c.fillStyle='#88f3dc';c.fillRect(x-r,y-r-13,bar*Math.min(1,e.shield/Math.max(1,e.maxShield)),2);}
+ if(e.stormMark>0){
+  const mx=x+r-4,my=y-r+2;
+  circ(c,mx,my,7,'#251e33','#ffe59b',1.4);
+  poly(c,[[mx+1,my-5],[mx-3,my+1],[mx,my+1],[mx-1,my+5],[mx+3,my-1],[mx,my-1]],'#fff2a6');
+ }
 }
 function defeatFx(c,x,y,f,reduced){
  const q=Math.max(0,Math.min(1,1-f.ttl/f.duration)),fade=1-q,color=f.color;

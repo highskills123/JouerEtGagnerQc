@@ -181,3 +181,24 @@ test('wave reconnaissance uses the same starting health and shield as the wave q
   }
  }
 });
+
+test('Stormfall marks survivors and only buffs guardian damage, without stacking or persisting',()=>{
+ const s=TD.create(0,{hero:'ren'});
+ TD.place(s,'blade',11);TD.startWave(s);
+ s.hero.cooldown=99;s.spawnTimer=99;
+ const e={id:80,type:'scout',progress:1,hp:1000,maxHp:1000,shield:0};
+ s.enemies=[e];assert.equal(TD.heroSkill(s,21),'');
+ assert.equal(e.hp,845);assert.equal(e.stormMark,4);
+ s.hero.skillCd=0;assert.equal(TD.heroSkill(s,21),'');assert.equal(e.stormMark,4);
+ const start=e.hp;
+ TD.step(s,.025);assert.ok(Math.abs((start-e.hp)-TD.TOWERS.blade.damage*1.15)<1e-9);
+ assert.ok(e.stormMark<4);
+ s.towers[0].cooldown=99;
+ e.freeze=99;
+ for(let i=0;i<41;i++)TD.step(s,.1);
+ assert.equal(e.stormMark,0);
+ const later=e.hp;s.towers[0].cooldown=0;TD.step(s,.025);
+ assert.equal(later-e.hp,TD.TOWERS.blade.damage);
+ const other=TD.create(0,{hero:'yuki'});TD.startWave(other);other.enemies=[{...e,hp:1000}];
+ assert.equal(TD.heroSkill(other,21),'');assert.equal(other.enemies[0].stormMark,0);
+});

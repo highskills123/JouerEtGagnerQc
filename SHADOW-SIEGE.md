@@ -101,9 +101,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - La reconnaissance réutilise les valeurs du moteur, y compris les modificateurs de difficulté, le mode Survie et le thème des cartes.
 - Un conseil dépend des ennemis à venir. Ouvrir le détail ne lance pas la vague et ne dépense rien.
 
+## V35 · Marque de foudre de Ren
+
+- Les ennemis qui survivent à Stormfall portent une marque pendant quatre secondes.
+- Les gardiens leur infligent 15 % de dégâts de plus pendant cette fenêtre. L'armure et les boucliers continuent de s'appliquer; la marque ne s'empile pas.
+- Un éclair doré signale la marque sur le terrain. Les dégâts directs des trois pouvoirs restent identiques.
+
 ## Jalons suivants
 
-- V35–40 : combat, pouvoirs, gardiens et boss.
+- V36–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
