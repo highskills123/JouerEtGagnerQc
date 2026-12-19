@@ -89,9 +89,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le terrain affiche la portée réelle, y compris les reliques actives, et marque les cases du chemin dont le centre est couvert.
 - La prévisualisation ne coûte rien. Seul « Deploy » confirme l'achat; les anciens raccourcis de pose restent disponibles.
 
+## V33 · Visée des pouvoirs héroïques
+
+- Pendant la visée, le terrain indique en direct les cases où un pouvoir toucherait un ennemi.
+- Les meilleures zones affichent le nombre de cibles et utilisent la portée exacte du héros, y compris la zone plus large de Yuki.
+- Le pouvoir part toujours en un seul tap. Une case sans cible ne consomme rien. Les dégâts et les temps de recharge ne changent pas.
+
 ## Jalons suivants
 
-- V33–40 : combat, pouvoirs, gardiens et boss.
+- V34–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.

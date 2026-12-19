@@ -145,3 +145,22 @@ test('deployment plan previews actual range and placement costs without mutating
  assert.equal(TD.deploymentPlan(s,'blade',11),null);
  TD.startWave(s);assert.equal(TD.deploymentPlan(s,'blade',12),null);
 });
+
+test('hero skill coverage matches actual hits for all heroes without spending cooldown',()=>{
+ for(const hero of Object.keys(TD.HEROES)){
+  const s=TD.create(0,{hero});
+  assert.equal(TD.heroSkillArea(s),null);
+  TD.startWave(s);
+  s.enemies=[0,1.7,4.6,8.3,10].map((progress,id)=>({id,type:'scout',hp:id===4?0:1000,maxHp:1000,progress}));
+  const grid=TD.heroSkillArea(s);
+  assert.equal(s.hero.skillCd,0);
+  for(let cell=0;cell<grid.length;cell++){
+   const cast=structuredClone(s);
+   const error=TD.heroSkill(cast,cell);
+   assert.equal(cast.enemies.filter((e,i)=>e.hp<s.enemies[i].hp).length,grid[cell],hero+' '+cell);
+   assert.equal(!error,grid[cell]>0);
+   assert.equal(cast.hero.skillCd>0,grid[cell]>0);
+  }
+  s.paused=true;assert.equal(TD.heroSkillArea(s),null);
+ }
+});

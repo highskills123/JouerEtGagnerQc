@@ -122,13 +122,29 @@ function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp
  if(target==='healer'||target==='boss')return es.sort((a,b)=>(Number(b.type===target)-Number(a.type===target))||b.progress-a.progress);
  const sort=target==='strong'?(a,b)=>b.hp+(b.shield||0)-a.hp-(a.shield||0):target==='weak'?(a,b)=>a.hp+(a.shield||0)-b.hp-(b.shield||0):target==='near'?(a,b)=>dist(origin,point(s,a))-dist(origin,point(s,b)):(a,b)=>b.progress-a.progress;return es.sort(sort);}
 function moveHero(s,cell){const h=s.hero;if(!h||!validCell(cell)||!['build','wave'].includes(s.phase))return 'Hero unavailable.';if(s.phase==='wave'&&h.moveCd>0)return 'Hero movement cooling down.';h.cell=cell;h.moveCd=s.phase==='wave'?3:0;s.notice=HEROES[h.type].name+' repositioned.';return '';}
+const heroSkillRadius=h=>h.type==='yuki'?2.25:2.1;
+const heroSkillReady=s=>!!s.hero&&s.phase==='wave'&&!s.paused&&s.hero.skillCd<=0;
+function heroSkillArea(s){
+ if(!heroSkillReady(s))return null;
+ const radius=heroSkillRadius(s.hero),counts=new Uint16Array(COLS*ROWS);
+ for(const e of s.enemies){
+  if(e.hp<=0)continue;
+  const p=point(s,e);
+  for(let y=Math.max(0,Math.ceil(p.y-radius-.5));y<=Math.min(ROWS-1,Math.floor(p.y+radius-.5));y++){
+   for(let x=Math.max(0,Math.ceil(p.x-radius-.5));x<=Math.min(COLS-1,Math.floor(p.x+radius-.5));x++){
+    if(dist(p,{x:x+.5,y:y+.5})<=radius)counts[y*COLS+x]++;
+   }
+  }
+ }
+ return counts;
+}
 function heroSkill(s,cell){
- const h=s.hero;if(!h||s.phase!=='wave'||s.paused||!validCell(cell)||h.skillCd>0)return 'Skill unavailable.';
- const spec=HEROES[h.type],origin=xy(cell),targets=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=(h.type==='yuki'?2.25:2.1));
+ const h=s.hero;if(!heroSkillReady(s)||!validCell(cell))return 'Skill unavailable.';
+ const spec=HEROES[h.type],origin=xy(cell),targets=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=heroSkillRadius(h));
  if(!targets.length)return 'Target a group of enemies.';
  const mult=(1+.12*(h.skills?.magic||0))*(1+(h.level-1)*.18)*(1+(h.rank-1)*.035+h.gear*.08+(h.loot||0)*.035)*(1+.2*countRelic(s,'hero'));
  for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'){e.freeze=2.8;e.slow=4;}if(h.type==='akira')burn(e,22*mult,4);}
- h.skillCd=spec.cooldown*(1-.06*(h.skills?.support||0));effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:2.1});s.notice=spec.skill+' unleashed!';return '';
+ h.skillCd=spec.cooldown*(1-.06*(h.skills?.support||0));effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';return '';
 }
 function aimAttack(s,t,dt){
  t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)return;
@@ -193,5 +209,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,deploymentPlan,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,chooseRelic,moveHero,heroSkill,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,deploymentPlan,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);
