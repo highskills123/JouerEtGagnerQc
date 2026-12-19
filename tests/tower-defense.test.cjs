@@ -232,3 +232,30 @@ test('Dragon Slash embers burst only on a direct guardian hit near up to three e
  s.towers[0].cooldown=0;TD.step(s,.025);
  assert.ok(isolated.dragonEmber>0);assert.ok(isolated.dragonEmber<4);
 });
+
+test('Eclipse Ward telegraphs a one-time shield and pauses with combat',()=>{
+ const s=TD.create(0,{hero:"akira"});TD.startWave(s);s.spawnTimer=99;s.hero.cooldown=99;
+ const boss={id:100,type:'boss',progress:1,hp:210,maxHp:1000,shield:0,maxShield:0,phase:1};
+ s.enemies=[boss];TD.step(s,.025);
+ assert.equal(boss.eclipseCharge,3);assert.equal(boss.shield,80);
+ s.paused=true;TD.step(s,.1);assert.equal(boss.eclipseCharge,3);s.paused=false;
+ for(let i=0;i<31;i++)TD.step(s,.1);
+ assert.equal(boss.eclipseCharge,0);assert.equal(boss.shield,180);
+ assert.equal(boss.maxShield,180);
+ for(let i=0;i<32;i++)TD.step(s,.1);
+ assert.equal(boss.shield,180);
+});
+
+test('each hero can interrupt Eclipse Ward only by hitting the boss',()=>{
+ for(const hero of Object.keys(TD.HEROES)){
+  const s=TD.create(0,{hero});TD.startWave(s);s.spawnTimer=99;s.hero.cooldown=99;
+  const boss={id:100,type:'boss',progress:1,hp:210,maxHp:1000,shield:0,maxShield:0,phase:1};
+  s.enemies=[boss];TD.step(s,.025);
+  assert.ok(TD.heroSkill(s,79));assert.equal(boss.eclipseCharge,3);
+  assert.equal(TD.heroSkill(s,21),'');assert.equal(boss.eclipseCharge,0);
+  assert.match(s.notice,/interrupted/);
+  const shield=boss.shield;
+  for(let i=0;i<31;i++)TD.step(s,.1);
+  assert.equal(boss.shield,shield);
+ }
+});

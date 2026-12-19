@@ -119,9 +119,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Si un gardien cible directement un porteur près d'un groupe, la braise se consume et touche jusqu'à trois ennemis voisins. Elle ne déclenche pas d'autre braise.
 - Le bouclier et l'armure protègent normalement contre l'explosion. Le coup direct et la brûlure d'Akira gardent leurs valeurs.
 
+## V38 · Interrompre le Voile d’éclipse
+
+- Lorsque le Seigneur du Vide entre en phase Éclipse, il prépare pendant trois secondes un deuxième gain de bouclier, annoncé en haut du terrain.
+- Un pouvoir de n’importe quel héros qui touche le boss interrompt le Voile. Les tirs normaux n’interrompent pas la charge. Le premier bouclier de la phase reste inchangé.
+- La pause arrête la charge. Le conseil avant une vague de boss recommande de garder un pouvoir prêt.
+
 ## Jalons suivants
 
-- V38–40 : combat, pouvoirs, gardiens et boss.
+- V39–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.

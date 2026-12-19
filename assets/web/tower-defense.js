@@ -150,9 +150,12 @@ function heroSkill(s,cell){
  const spec=HEROES[h.type],origin=xy(cell),targets=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=heroSkillRadius(h));
  if(!targets.length)return 'Target a group of enemies.';
  const mult=(1+.12*(h.skills?.magic||0))*(1+(h.level-1)*.18)*(1+(h.rank-1)*.035+h.gear*.08+(h.loot||0)*.035)*(1+.2*countRelic(s,'hero'));
- for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira'&&e.hp>0){burn(e,22*mult,4);e.dragonEmber=4;}if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;}
+ let interrupted=false;
+ for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira'&&e.hp>0){burn(e,22*mult,4);e.dragonEmber=4;}if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;
+  if(e.eclipseCharge>0){e.eclipseCharge=0;interrupted=true;}
+ }
  h.skillCd=spec.cooldown*(1-.06*(h.skills?.support||0));effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
- if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}return '';
+ if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
 }
 const EMBER_RADIUS=1.1,EMBER_DAMAGE=24;
 function releaseEmber(s,enemy,impact){
@@ -199,7 +202,15 @@ function step(s,dt){
   if(MAPS[s.map].theme==='forest'&&e.hp>0)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
   if(e.type==='healer'){e.healCd=(e.healCd||0)-dt;if(e.healCd<=0){e.healCd=2.3;for(const a of s.enemies){if(a!==e&&a.hp>0&&dist(point(s,e),point(s,a))<1.45)a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.08));}effect(s,{to:point(s,e),kind:'heal',color:'#abf4a4',ttl:.4,radius:1.45});}}
   if(e.type==='boss'&&e.hp<e.maxHp*.5&&!e.phase&&e.hp>0){e.phase=1;e.shield=(e.shield||0)+Math.round(e.maxHp*.12);e.maxShield=Math.max(e.shield,e.maxShield||0);effect(s,{to:point(s,e),kind:'heroSkill',color:'#ff547c',ttl:.7,radius:1.4});s.notice='Void Lord enraged! Shield restored.';}
-  if(e.type==='boss'&&e.phase===1&&e.hp>0&&e.hp<e.maxHp*.22){e.phase=2;e.shield+=Math.round(e.maxHp*.08);e.maxShield=Math.max(e.maxShield,e.shield);effect(s,{to:point(s,e),kind:'heroSkill',color:'#d6a0ff',ttl:.7,radius:2});s.notice='Void Lord enters eclipse phase!';}
+  if(e.type==='boss'&&e.eclipseCharge>0&&e.hp>0){
+   e.eclipseCharge=Math.max(0,e.eclipseCharge-dt);
+   if(!e.eclipseCharge){
+    e.shield+=Math.round(e.maxHp*.1);e.maxShield=Math.max(e.maxShield,e.shield);
+    effect(s,{to:point(s,e),kind:'heroSkill',color:'#e6caff',ttl:.7,radius:1.6});
+    s.notice='Eclipse Ward restored the Void Lord’s shield.';
+   }
+  }
+  if(e.type==='boss'&&e.phase===1&&e.hp>0&&e.hp<e.maxHp*.22){e.eclipseCharge=3;e.phase=2;e.shield+=Math.round(e.maxHp*.08);e.maxShield=Math.max(e.maxShield,e.shield);effect(s,{to:point(s,e),kind:'heroSkill',color:'#d6a0ff',ttl:.7,radius:2});s.notice='Eclipse Ward charging. Hit the Void Lord with a hero skill to interrupt!';}
  }
  const surviving=[];
  for(const e of s.enemies){

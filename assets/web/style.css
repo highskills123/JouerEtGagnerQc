@@ -177,3 +177,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-game>.td-field-hint{position:static;gap:7px;margin:0;z-index:auto}
 
 .td-next-wave .td-wave-mod{font-size:11px;margin-top:3px}.td-recon{margin-top:7px;min-height:34px}.td-next-wave .td-wave-intel{display:block;margin-top:7px;padding:8px;border:1px solid var(--line);border-radius:8px}.td-wave-intel p{margin:0 0 6px;font-size:12px}.td-wave-intel ul{list-style:none;padding:0;margin:3px 0}.td-wave-intel li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:3px 0}.td-wave-intel li small{letter-spacing:0}
+
+.td-eclipse-alert{margin:4px 0 0;color:#fff0b8;font-size:11px;font-weight:750;line-height:1.15}
