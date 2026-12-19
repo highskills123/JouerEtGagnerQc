@@ -79,9 +79,76 @@ function ellipse(c,x,y,rx,ry,fill,stroke,lw=2){c.beginPath();c.ellipse(x,y,rx,ry
 function poly(c,points,fill,stroke,lw=1.8){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}}
 function line(c,x,y,a,b,color,w=2){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.stroke();}
 function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y);}
-function pathDraw(c,s){const m=TD.MAPS[s.map],p=s.path;
- function stroke(w,col){c.beginPath();p.forEach(([x,y],i)=>(i?c.lineTo((x+.5)*60,(y+.5)*60):c.moveTo((x+.5)*60,(y+.5)*60)));c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.lineWidth=w;c.stroke();}
- stroke(59,'#090c19a8');stroke(54,m.road);stroke(44,m.road);c.save();c.globalAlpha=.25;for(const [x,y] of p){const a=x*60,b=y*60;line(c,a+10,b+18,a+50,b+18,'#fff',1);line(c,a+4,b+40,a+54,b+40,'#352841',2);line(c,a+22,b+18,a+24,b+40,'#382941',1);}c.restore();stroke(2,'#fff3');
+// Palette + material for each campaign realm, independent of simulation and hitboxes.
+const ROUTE_STYLES=[
+ ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
+ ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],
+];
+function pathDraw(c,s){
+ const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
+ function stroke(w,col){
+  c.beginPath();p.forEach(([x,y],i)=>(i?c.lineTo((x+.5)*60,(y+.5)*60):c.moveTo((x+.5)*60,(y+.5)*60)));
+  c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.lineWidth=w;c.stroke();
+ }
+ stroke(59,'#090c19bb');stroke(54,light+'99');stroke(49,m.road);stroke(41,'#11132426');
+ for(let i=1;i<p.length-1;i++){
+  const [x,y]=p[i],[ax,ay]=p[i-1],[bx,by]=p[i+1],n=((i*53+s.map*17)%7)-3;
+  const turn=ax!==bx&&ay!==by;
+  c.save();c.translate(x*60+30,y*60+30);c.rotate(Math.atan2(by-y,bx-x));
+  c.globalAlpha=.72;
+  switch(material){
+  case 'stone':
+   for(let k=-1;k<=1;k++){
+    const seam=k*13+n;
+    line(c,seam,-20,seam,18,'#2d233c88',1.4);
+    line(c,seam+1,-20,seam+1,18,light+'88',1);
+   }
+   line(c,-24,n,24,n,'#503b4988',1.25);break;
+  case 'rails':
+   for(const side of [-1,1]){
+    line(c,-19,side*18,19,side*18,'#111525cc',4);
+    line(c,-17,side*18,17,side*18,light,1.3);
+   }
+   for(const xx of [-14,0,14])line(c,xx,-13,xx,13,'#1a18396b',1.6);
+   break;
+  case 'wood':
+   for(const xx of [-20,-9,3,15]){
+    line(c,xx,-20,xx+n*.45,20,'#2c223c90',2);
+    line(c,xx+2,-19,xx+2+n*.45,18,light+'66',1);
+   }
+   for(const side of [-1,1]){circ(c,-18,side*16,1.3,'#1b142a');circ(c,16,side*16,1.3,'#1b142a');}
+   break;
+  case 'ice':
+   poly(c,[[-22,-12],[n,-19],[18,0],[5,17],[-13,15]],light+'62','#527091',1);
+   line(c,-19,-8,n,2,light,1.6);line(c,n,2,14,-13,'#476587',1.1);
+   line(c,n,2,-4,16,'#476587',1.1);break;
+  case 'roots':
+   for(const side of [-1,1]){
+    line(c,-19,side*19,-9,side*13,'#314138',2.2);
+    line(c,-9,side*13,12,side*17,'#314138',1.7);
+    for(let k=0;k<3;k++)ellipse(c,-17+k*15,side*(18+k%2*2),4,2,light+'aa');
+   }
+   break;
+  case 'basalt':
+   for(let k=0;k<3;k++){
+    const xx=-18+k*16+n;
+    poly(c,[[xx-6,-16+k*9],[xx+5,-18+k*10],[xx+10,-7+k*9],[xx,-3+k*8]],'#443447',light+'99',1);
+   }
+   break;
+  default:
+   for(const side of [-1,1]){
+    poly(c,[[0,side*9],[5,side*15],[0,side*22],[-5,side*15]],light+'77','#261335',1.4);
+    line(c,-17,side*17,-9,side*17,light,1.5);line(c,9,side*17,17,side*17,light,1.5);
+   }
+  }
+  // At corners and periodic intervals, point toward the next tile, not the previous tile.
+  if(turn||i%4===2){
+   c.globalAlpha=.92;ellipse(c,0,0,10,8,'#14152bcb');
+   line(c,-3,-4,2,0,'#fff4d6',1.7);line(c,2,0,-3,4,'#fff4d6',1.7);
+  }
+  c.restore();
+ }
 }
 function shrine(c,x,y,color){c.save();c.translate(x,y);ellipse(c,0,17,25,9,'#11101c99');poly(c,[[-20,16],[-14,-3],[14,-3],[20,16]],'#c9c0b1','#3e3047');poly(c,[[-24,-8],[0,-27],[24,-8],[17,-4],[-17,-4]],color,'#241a35',2.8);line(c,-14,-4,-14,14,'#5d3550',6);line(c,14,-4,14,14,'#5d3550',6);circ(c,0,6,9,'#ffe19c','#9b723f');c.restore();}
 function scenery(c,m){

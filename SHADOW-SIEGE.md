@@ -23,9 +23,15 @@ Test mobile de la scène de combat : servir `assets/web` sur le port 8765, puis 
 - Le Void Lord a une animation de fin distincte. Le mode mouvement réduit garde un effet discret, sans retarder le résultat.
 - Les effets peuvent finir après la vague sans changer le gain d'or, les règles de combat ni les sauvegardes.
 
+## V23 · Routes lisibles dans les douze royaumes
+
+- Le parcours se démarque des cases de construction, même sur les cartes sombres.
+- Pierre, rails, bois, glace, racines, basalte ou runes donnent à chaque royaume sa propre piste, avec une palette par carte.
+- Des chevrons signalent le sens aux virages. Les chemins et cases jouables restent identiques.
+
 ## Jalons suivants
 
-- V23–30 : décors, héros, gardiens et animations du boss.
+- V24–30 : décors, héros, gardiens et animations du boss.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
