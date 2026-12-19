@@ -92,7 +92,7 @@ function html(g){
  if(!g.td)return choose(g);settle(g);const s=g.td,map=TD.MAPS[s.map],selected=TD.towerAt(s,g.tdCell);if(g.finished)return result(g);if(s.phase==='build')checkpoint(s);
  const targeting=['move','skill'].includes(g.tdMode);
  const occupants=new Map(s.towers.map(t=>[t.cell,t]));
- return '<section class="td-game td-ascension"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div>'+action('campaign','Maps')+'</div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div><div class="td-wave-progress"><i id="td-wave-progress" style="width:0%"></i></div><div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i))).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><b>VOID LORD</b><div><i id="td-boss-life"></i></div></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Select impact zone')+' · '+action('cancelTarget','Cancel')+'</div>':'')+'</div>'+heroPanel(s,g)+'<div class="td-wave-controls">'+
+ return '<section class="td-game td-ascension"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div>'+action('campaign','Maps')+'</div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div><div class="td-wave-progress"><i id="td-wave-progress" style="width:0%"></i></div><div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i))).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Select impact zone')+' · '+action('cancelTarget','Cancel')+'</div>':'')+'</div>'+heroPanel(s,g)+'<div class="td-wave-controls">'+
  '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveInfo(s)+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
  upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div><div class="td-description">'+TD.TOWERS[g.tdType].desc+'</div></div></section>';
 }
@@ -460,6 +460,25 @@ function draw(g){
  else circ(c,x,y,9,null,f.color,3);c.restore();}
  for(let i=0;i<24;i++){const x=(i*73+visualTime*(m.theme==='ice'?9:5))%600,y=(i*49+visualTime*(m.theme==='ice'?14:3)+Math.sin(visualTime+i)*10)%480;if(m.theme==='ice')circ(c,x,y,1+i%3*.5,'#e4faff99');else if(m.theme==='crimson')circ(c,x,y,1+i%2,'#ffad6677');else if(m.theme==='sakura'){c.save();c.translate(x,y);c.rotate(visualTime+i);ellipse(c,0,0,3,1.5,'#ffc4df88');c.restore();}else ellipse(c,x,y,2,1.2,m.color+'77');}
 }
+const BOSS_CUES=['Armored','Enraged','Eclipse'];
+function bossHud(s,el,write){
+ const boss=s.enemies.find(e=>e.type==='boss'&&e.hp>0),bar=el('td-boss-bar');
+ if(!bar)return;
+ bar.hidden=!boss;
+ if(!boss)return;
+ const phase=BOSS_CUES[boss.phase]?boss.phase:0;
+ if(bar.getAttribute('data-phase')!==String(phase))bar.setAttribute('data-phase',phase);
+ write('td-boss-phase',BOSS_CUES[phase]);
+ const meter=(id,fill,amount,capacity)=>{
+  const node=el(id),ink=el(fill);
+  const percent=Math.round(Math.min(100,Math.max(0,(amount||0)/Math.max(1,capacity||0)*100)));
+  if(node&&node.getAttribute('aria-valuenow')!==String(percent))node.setAttribute('aria-valuenow',percent);
+  if(ink&&ink.style.width!==percent+'%')ink.style.width=percent+'%';
+ };
+ meter('td-boss-health','td-boss-life',boss.hp,boss.maxHp);
+ const shield=el('td-boss-shield');
+ if(shield){shield.hidden=!(boss.shield>0);if(!shield.hidden)meter('td-boss-shield','td-boss-shield-fill',boss.shield,boss.maxShield);}
+}
 function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimationFrame!=='function'||typeof document.createElement!=='function')return;
  canvas=document.getElementById('td-canvas');if(!canvas)return;context=canvas.getContext('2d');if(!context)return;active=g;loadArt();base=drawBase(g.td);const s=g.td;
  const el=id=>document.getElementById(id),write=(id,v)=>{const e=el(id);if(e&&e.textContent!==String(v))e.textContent=v;};let phase=s.phase,lastPaint=0;
@@ -473,7 +492,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  write('td-wave',s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves));write('td-gold',s.gold);write('td-lives',s.lives+'/'+s.maxLives);write('td-kills',s.kills);write('td-notice',s.notice);
  const wavebar=el('td-wave-progress');if(wavebar){const total=s.wave?TD.waveQueue(s.wave,s.map,s.mode).length:1;wavebar.style.width=100*Math.max(0,1-(s.spawnQueue.length+s.enemies.length)/total)+'%';if(!s.wave)wavebar.style.width='0%';}
  if(s.hero){const h=s.hero;write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
- const boss=s.enemies.find(e=>e.type==='boss'),bar=el('td-boss-bar');if(bar)bar.hidden=!boss;if(boss&&el('td-boss-life'))el('td-boss-life').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%';
+ bossHud(s,el,write);
  const finale=!document.hidden&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
  if(finale&&finaleStart===null)finaleStart=now;
  if(!(finale&&now-finaleStart<800)&&(settle(g)||phase!==s.phase)){stop();rerender();return;}

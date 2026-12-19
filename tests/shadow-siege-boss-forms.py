@@ -1,7 +1,7 @@
 """Follow all three Void Lord forms through engine HP thresholds in mobile Chromium."""
 import os
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"))
@@ -34,8 +34,21 @@ with sync_playwright() as p:
             else:
                 raise AssertionError(f"No atlas row for boss phase {phase}: {frames}")
             assert page.evaluate("() => game.td.enemies.map(e=>[e.phase,e.shield])") == [[phase,shield]]
+            expect(page.locator("#td-boss-phase")).to_have_text(["Armored","Enraged","Eclipse"][phase])
+            expect(page.get_by_role("meter", name="Void Lord health")).to_have_attribute("aria-valuenow",str(hp))
+            shield_meter=page.locator("#td-boss-shield")
+            if phase==0:
+                expect(shield_meter).to_be_hidden()
+            else:
+                expect(shield_meter).to_have_attribute("aria-valuenow","100")
+                expect(shield_meter).to_be_visible()
             if motion=="reduce":
                 assert all(x==0 for x,y in frames)
+        page.evaluate("() => {game.td.enemies[0].shield=5;}")
+        expect(shield_meter).to_have_attribute("aria-valuenow","25")
+        page.evaluate("() => {game.td.enemies[0].shield=0;}")
+        expect(shield_meter).to_be_hidden()
+
         assert not errors, errors
         page.close()
     browser.close()

@@ -159,3 +159,13 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-branch-current{font-weight:750;font-size:12px}
 .td-grid .td-cell{position:relative}
 .td-cell-branch{position:absolute;display:grid;place-items:center;inset:2px 2px auto auto;width:clamp(11px,3.1vw,17px);aspect-ratio:1;border:1px solid var(--branch);border-radius:4px;background:#151326;color:var(--branch);font-size:clamp(7px,2vw,11px);line-height:1;pointer-events:none}
+
+.td-boss-head{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.td-boss-head small{color:#ffcfdb;font-weight:800;font-size:10px}
+.td-boss-bar[data-phase="1"] .td-boss-head small{color:#ffc2a0}
+.td-boss-bar[data-phase="2"] .td-boss-head small{color:#e6caff}
+.td-boss-bar .td-boss-track{position:relative}
+.td-boss-thresholds{position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(22% - 1px),#fff9 calc(22% - 1px),#fff9 22%,transparent 22%,transparent calc(50% - 1px),#fff9 calc(50% - 1px),#fff9 50%,transparent 50%)}
+.td-boss-bar .td-boss-shield{height:3px;background:#193340;margin-top:2px}
+.td-boss-shield[hidden]{display:none}
+.td-boss-shield i{background:linear-gradient(90deg,#5ac4cc,#c1fff5)}

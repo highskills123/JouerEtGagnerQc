@@ -64,9 +64,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les auras accompagnent chaque transformation sans changer la vitesse, les boucliers ou les seuils de combat.
 - Le mouvement réduit conserve la silhouette et les marqueurs de phase, sans rotation ni battement.
 
+## V29 · Santé, bouclier et phases lisibles
+
+- Le panneau du Void Lord nomme la forme actuelle et sépare santé et bouclier.
+- Deux repères montrent les seuils de transformation sur la barre de santé.
+- Le lecteur d'écran annonce les changements de phase, sans annoncer chaque variation des points de vie.
+
 ## Jalons suivants
 
-- V29–30 : signaux de combat du boss et premier jalon Android.
+- V30 : premier jalon Android.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
