@@ -29,9 +29,15 @@ Test mobile de la scène de combat : servir `assets/web` sur le port 8765, puis 
 - Pierre, rails, bois, glace, racines, basalte ou runes donnent à chaque royaume sa propre piste, avec une palette par carte.
 - Des chevrons signalent le sens aux virages. Les chemins et cases jouables restent identiques.
 
+## V24 · Portes et sanctuaires de chaque carte
+
+- Le passage ennemi et le sanctuaire à protéger ont chacun un dessin adapté au décor, du torii de Sakura à l'anneau d'Éclipse.
+- Des symboles constants distinguent l'entrée et l'objectif à petite taille.
+- Les éléments restent dans leur case et sont mis en cache avec le terrain; ils ne changent pas le chemin ni les collisions.
+
 ## Jalons suivants
 
-- V24–30 : décors, héros, gardiens et animations du boss.
+- V25–30 : héros, gardiens et animations du boss.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.

@@ -150,7 +150,94 @@ function pathDraw(c,s){
   c.restore();
  }
 }
-function shrine(c,x,y,color){c.save();c.translate(x,y);ellipse(c,0,17,25,9,'#11101c99');poly(c,[[-20,16],[-14,-3],[14,-3],[20,16]],'#c9c0b1','#3e3047');poly(c,[[-24,-8],[0,-27],[24,-8],[17,-4],[-17,-4]],color,'#241a35',2.8);line(c,-14,-4,-14,14,'#5d3550',6);line(c,14,-4,14,14,'#5d3550',6);circ(c,0,6,9,'#ffe19c','#9b723f');c.restore();}
+const REALM_LANDMARKS=[
+ ['torii','#783554','#ffc8df'],['lantern','#253759','#ffd691'],
+ ['forge','#792f36','#ffb56e'],['crystal','#355377','#bdf5ff'],
+ ['grove','#2d5a46','#aaf2ad'],['rift','#432d63','#d6b5ff'],
+ ['gantry','#19485d','#73f0ef'],['forge','#56303e','#ffeeab'],
+ ['grove','#375649','#ebff8f'],['crystal','#43417a','#d2bfff'],
+ ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],
+];
+function realmLandmark(c,cell,map,isGoal,s){
+ const [kind,deep,light]=REALM_LANDMARKS[s.map]||REALM_LANDMARKS[0];
+ const ink='#151327',trim=map.color;
+ const [x,y]=cell;
+ c.save();c.translate(x*60+30,y*60+30);
+ ellipse(c,0,17,25,9,'#0c0d1ab0');
+ if(isGoal){
+  poly(c,[[-23,13],[-18,6],[18,6],[23,13],[19,20],[-19,20]],deep,ink,2);
+  line(c,-16,13,16,13,trim,1.5);
+ }else{
+  ellipse(c,0,10,23,13,deep,ink,2);
+  ellipse(c,0,10,18,8,null,light+'a0',1.5);
+ }
+ switch(kind){
+ case 'torii':
+  for(const side of [-1,1]){
+   line(c,side*15,-20,side*16,12,ink,8);line(c,side*15,-20,side*16,12,deep,5);
+   line(c,side*15,-17,side*15,1,trim,1);
+  }
+  poly(c,[[-23,-21],[-19,-24],[-12,-21],[12,-21],[19,-24],[23,-21],[18,-15],[-18,-15]],trim,ink,2);
+  line(c,-18,-9,18,-9,deep,4);break;
+ case 'lantern':
+  poly(c,[[-22,-13],[0,-25],[22,-13],[14,-10],[-14,-10]],deep,ink,2);
+  line(c,-15,-12,15,-12,trim,1.5);
+  for(const side of [-1,1]){
+   line(c,side*16,-11,side*16,11,ink,5);
+   c.fillStyle=light;c.fillRect(side*17-4,-6,8,8);
+   c.strokeStyle=deep;c.strokeRect(side*17-4,-6,8,8);
+  }
+  break;
+ case 'forge':
+  poly(c,[[-24,12],[-22,-11],[-12,-23],[12,-23],[22,-11],[24,12],[13,11],[12,-6],[6,-12],[-6,-12],[-12,-6],[-13,11]],deep,ink,2.4);
+  for(const side of [-1,1]){
+   poly(c,[[side*18,8],[side*21,-6],[side*15,-1],[side*16,3]],trim);
+   line(c,side*19,-8,side*11,-20,light+'aa',1.4);
+  }
+  break;
+ case 'crystal':
+  for(const side of [-1,1]){
+   const offset=s.map===9?3:0;
+   poly(c,[[side*22,11],[side*(18+offset),-19],[side*8,-25+offset],[side*9,10],[side*14,15]],deep,ink,2);
+   poly(c,[[side*(18+offset),-19],[side*8,-25+offset],[side*12,7],[side*15,0]],trim,light,1);
+   poly(c,[[side*24,9],[side*22,-8],[side*17,10]],light,deep,1);
+  }
+  break;
+ case 'grove':
+  for(const side of [-1,1]){
+   const big=s.map===8;
+   poly(c,[[side*23,12],[side*14,1],[side*17,-17],[side*9,-22],[side*6,-17],[side*12,-10],[side*9,1],[side*14,12]],deep,ink,2);
+   if(big)poly(c,[[side*10,-18],[side*14,-25],[side*21,-22],[side*21,-16]],trim,ink,1);
+   else for(let i=0;i<3;i++)ellipse(c,side*(11+i*4),-18+i%2*4,5,3,i===0?light:trim);
+  }
+  break;
+ case 'gantry':
+  for(const side of [-1,1]){
+   poly(c,[[side*23,13],[side*22,-12],[side*14,-19],[side*9,-17],[side*13,-10],[side*13,13]],deep,ink,2);
+   line(c,side*18,-9,side*18,3,light,2);
+  }
+  line(c,-15,-17,15,-17,ink,6);line(c,-12,-17,12,-17,trim,2.2);
+  if(s.map===10){line(c,0,-17,0,-25,ink,3);circ(c,0,-24,2,light);}
+  break;
+ default:
+  circ(c,0,-5,22,deep,ink,2.5);
+  for(let i=0;i<6;i++){
+   const a=Math.PI*i/3,xx=Math.cos(a)*20,yy=-5+Math.sin(a)*20;
+   poly(c,[[xx-4,yy],[xx,yy-4],[xx+4,yy],[xx,yy+4]],light,ink,1);
+  }
+  circ(c,0,-5,15,ink,trim,1.7);
+ }
+ // Common markers remain legible across every theme.
+ if(isGoal){
+  circ(c,0,1,10,ink,trim,1.4);
+  poly(c,[[0,-7],[6,-2],[4,5],[0,8],[-4,5],[-6,-2]],light,deep,1);
+  line(c,0,-3,0,4,'#fff7dc',2);
+ }else{
+  circ(c,0,1,10,ink,trim,1.4);
+  line(c,-3,-4,3,1,'#fff7dc',2);line(c,3,1,-3,6,'#fff7dc',2);
+ }
+ c.restore();
+}
 function scenery(c,m){
  const g=c.createLinearGradient(0,0,0,480);g.addColorStop(0,m.color+'55');g.addColorStop(.55,m.ground);g.addColorStop(1,'#090b20');c.fillStyle=g;c.fillRect(0,0,600,480);
  for(let i=0;i<9;i++){const x=i*83-35,h=55+(i*47)%105;
@@ -181,8 +268,10 @@ function drawBase(s){
  for(let i=0;i<3;i++)circ(c,tx+(i-1)*6,ty-3+(i%2)*5,6,m.color+'b0','#10151d55',1);}
  if(rand===1){poly(c,[[cx+13,cy+13],[cx+24,cy+12],[cx+18,cy+2]],m.color+'65','#0003',1);}
  }}
- pathDraw(c,s);const start=s.path[0],end=s.path.at(-1);const sx=start[0]*60+30,sy=start[1]*60+30;
- ellipse(c,sx,sy,23,19,'#191126',m.color,3);circ(c,sx,sy,12,m.color+'60');label(c,'›',sx,sy,'#fff1d7',29);shrine(c,end[0]*60+30,end[1]*60+30,m.color);return cv;
+ pathDraw(c,s);
+ realmLandmark(c,s.path[0],m,false,s);
+ realmLandmark(c,s.path.at(-1),m,true,s);
+ return cv;
 }
 const PALETTES={blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){

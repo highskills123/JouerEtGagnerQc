@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.goto(os.getenv("SHADOW_SIEGE_URL", "http://127.0.0.1:8765/"))
     page.locator('nav [data-nav="games"]').click()
     page.locator('[data-game="tower"]').click()
-    fingerprints = set()
+    fingerprints, entrances, goals = set(), set(), set()
     for realm in range(12):
         page.locator(f'[data-td-map="{realm}"]').click()
         assert page.locator('#td-canvas').is_visible(), (realm, page.locator('main').inner_text()[:650], errors)
@@ -26,7 +26,16 @@ with sync_playwright() as p:
             const [x,y]=s.path[i],cx=x*60+30,cy=y*60+30;
             const image=c.getImageData(cx-8,cy-8,16,16).data;
             const arrow=image.some((v,k)=>k%4===0&&v>225&&image[k+1]>211&&image[k+2]>178);
+            const landmark=([x,y])=>{
+                const pixels=c.getImageData(x*60+6,y*60+3,48,49).data;
+                const central=c.getImageData(x*60+25,y*60+26,10,12).data;
+                return {
+                    hash:pixels.reduce((a,b)=>Math.imul(a,31)+b|0,0),
+                    mark:central.some((v,k)=>k%4===0&&v>=246&&central[k+1]>=235&&central[k+2]>=205)
+                };
+            };
             return {
+                entrance:landmark(s.path[0]), goal:landmark(s.path.at(-1)),
                 realm:s.map, arrow, hash:image.reduce((a,b)=>Math.imul(a,31)+b|0,0),
                 path:s.path.length, blocked:s.pathSet.size,
                 rejection:TowerDefense.place(s,'blade',y*10+x)
@@ -35,8 +44,12 @@ with sync_playwright() as p:
         assert state["realm"] == realm and state["arrow"], state
         assert state["path"] == state["blocked"] and "off the enemy path" in state["rejection"]
         fingerprints.add(state["hash"])
+        assert state["entrance"]["mark"] and state["goal"]["mark"], state
+        entrances.add(state["entrance"]["hash"])
+        goals.add(state["goal"]["hash"])
         page.locator('[data-td-action="campaign"]').click()
     assert len(fingerprints) == 12, fingerprints
+    assert len(entrances) == len(goals) == 12, (entrances, goals)
     assert not errors, errors
     browser.close()
-    print("Mobile Chromium: all 12 routes, chevrons and placement rules passed.")
+    print("Mobile Chromium: all 12 routes, landmarks, chevrons and placement rules passed.")
