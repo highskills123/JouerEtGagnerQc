@@ -99,3 +99,34 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-ascension .td-towers{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.td-ascension .td-tower{min-height:86px;display:grid;grid-template-columns:33px minmax(0,1fr);grid-template-rows:1fr auto;align-items:center;gap:3px;padding:6px}.td-ascension .td-tower .td-unit-art{width:32px;height:32px;font-size:20px;grid-row:span 2}.td-ascension .td-tower strong{text-align:left}.td-ascension .td-tower small{text-align:left}.td-ascension .td-select{padding:9px;gap:6px}.td-ascension .td-select h3{margin-bottom:8px}
 .td-upgrade .td-unit-detail{display:flex;gap:10px;align-items:center}.td-target{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.td-target small{margin-right:4px}.td-target .td-mini{font-size:10px;padding:5px;text-transform:capitalize;min-width:0}.td-ascend small{font-size:11px}.td-ascend>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px}.td-ascend .btn{line-height:1.2;min-width:0}.td-ascend .btn small{font-size:9px;color:#fbe2cf}.td-result-stars{font-size:26px;color:#ffdb88;letter-spacing:6px;text-shadow:0 0 18px #d8a35c}
 @media(max-width:380px){.td-campaign-copy h2{font-size:30px}.td-hero-card .td-unit-art{width:54px;height:54px}.td-ascension .td-tower{display:flex;min-height:83px}.td-ascension .td-tower strong,.td-ascension .td-tower small{text-align:center}.td-level{grid-template-columns:76px minmax(0,1fr) 20px}.td-hero-panel{gap:4px}.td-hero-panel>.td-unit-art{flex-basis:34px;height:34px}.td-skill{max-width:84px;font-size:10px}}
+
+/* V10 — Eclipse premium interface */
+.td-campaign,.td-game,.td-result{color:#f6efff;max-width:680px;margin-inline:auto}
+.td-ascension-hero{min-height:230px;border-radius:22px;border-color:#a98bc4;box-shadow:0 12px 32px #08061299;padding:22px}
+.td-campaign-art{background-image:linear-gradient(0deg,#100d20 0%,#100d2080 42%,transparent 85%),url('art/tower.webp');opacity:1}
+.td-campaign-art span{display:none}
+.td-campaign-copy h2{font-size:clamp(32px,8vw,52px);letter-spacing:-1px;text-shadow:0 3px 18px #10081c;color:#fff1d2}
+.td-campaign-copy small,.td-act{letter-spacing:2px;color:#c6a8ff}
+.td-loadout,.td-training,.td-select,.td-next-wave,.td-upgrade{background:linear-gradient(145deg,#221a38,#141222);border-color:#51456c;border-radius:16px}
+.td-hero-card{min-height:128px;border-radius:14px;background:radial-gradient(ellipse at 50% 15%,#51416a,#151222 75%)}
+.td-hero-card.active,.td-tower.active{outline:1px solid var(--unit);box-shadow:0 0 16px #c2a4ff33}
+.td-level{border-radius:14px;overflow:hidden;min-height:102px;background:linear-gradient(120deg,#27213b,#161322);border-color:#51456c}
+.td-level .td-map-art{border-radius:9px;background-size:cover}
+.td-map-6 .td-map-art{background-image:linear-gradient(135deg,#251b4260,#0b0b2066),url('art/td-map-0.webp'),radial-gradient(ellipse,#805eaa,#23223e)}
+.td-map-7 .td-map-art{background-image:linear-gradient(135deg,#251b4260,#0b0b2066),url('art/td-map-1.webp'),radial-gradient(ellipse,#805eaa,#23223e)}
+.td-map-8 .td-map-art{background-image:linear-gradient(135deg,#251b4260,#0b0b2066),url('art/td-map-2.webp'),radial-gradient(ellipse,#805eaa,#23223e)}
+.td-map-9 .td-map-art{background-image:linear-gradient(135deg,#251b4260,#0b0b2066),url('art/td-map-3.webp'),radial-gradient(ellipse,#805eaa,#23223e)}
+.td-map-10 .td-map-art{background-image:linear-gradient(135deg,#251b4260,#0b0b2066),url('art/td-map-4.webp'),radial-gradient(ellipse,#805eaa,#23223e)}
+.td-map-11 .td-map-art{background-image:linear-gradient(135deg,#251b4260,#0b0b2066),url('art/td-map-5.webp'),radial-gradient(ellipse,#805eaa,#23223e)}
+.td-ascension .td-hud>div{background:linear-gradient(160deg,#27233e,#151322);border:1px solid #4c4368;border-radius:12px;padding:10px 3px}
+.td-hud b{font-size:19px;color:#f7f2ff}.td-hud b.gold{color:#ffd58a}
+.td-ascension .td-field{border-radius:16px;box-shadow:0 8px 28px #080612aa}
+.td-wave-controls .td-launch,.td-campaign .btn.wide{min-height:46px;border-radius:12px}
+.td-wave-controls .td-mini,.td-campaign-tabs .td-mini,.td-difficulty .td-mini{min-height:44px}
+.td-hero-panel{border-radius:14px;background:linear-gradient(120deg,#2d2445,#161322)}
+.td-ascension .td-tower{border-radius:12px;min-height:78px}
+.td-tower:disabled{opacity:.55}
+.td-wave-progress{height:7px}
+.td-result{border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#43305c,#171323 70%)}
+@media(max-width:380px){.td-ascension-hero{min-height:190px;padding:15px}.td-hud b{font-size:15px}.td-hero-card{min-height:110px}}
+@media(prefers-reduced-motion:reduce){.td-wave-progress i{transition:none}.td-campaign *,.td-game *{scroll-behavior:auto}}
