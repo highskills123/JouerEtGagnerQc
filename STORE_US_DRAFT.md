@@ -6,7 +6,7 @@
 **Description:**
 Enter a manga-inspired arcade and play a little every day. Try seven arcade games, build a check-in streak, level up, and use arcade coins to customize your experience.
 
-- Memory Match, Number Rush, Next Up, Word Shuffle, Color Clash, USA Quiz, and Shadow Siege (tower defense with three maps, ten waves each, and a final boss)
+- Memory Match, Number Rush, Next Up, Word Shuffle, Color Clash, USA Quiz, and Shadow Siege (Ascension tower defense: six maps, three heroes, three difficulties, guardian ascensions and relics)
 - Daily challenges and progress milestones
 - Unlockable visual themes
 - Practice partner offers and explore a simulated USD wallet

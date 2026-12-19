@@ -5,9 +5,9 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('three original maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,3);
- for(let m=0;m<3;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
+test('all six maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,6);
+ for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
  const s=TD.create(0),start=s.gold;assert.match(TD.place(s,'blade',20),/path/);assert.match(TD.place(s,'nope',0),/empty/);assert.equal(TD.place(s,'blade',0),'');assert.equal(s.gold,start-70);assert.match(TD.place(s,'blade',0),/already/);
@@ -37,3 +37,40 @@ for(let map=0;map<3;map++)test('campaign '+map+' is winnable through all ten wav
  }
  assert.ok(s.kills>100);assert.equal(TD.startWave(s),false);
 });
+test('ascension adds two paths, targeting, and levels 4 and 5',()=>{
+ const s=TD.create(),cell=0;s.gold=1500;assert.equal(TD.place(s,'thunder',cell),'');assert.equal(TD.specialize(s,cell,'focus'),'Ascension unavailable.');TD.upgrade(s,cell);TD.upgrade(s,cell);
+ const t=TD.towerAt(s,cell),before=TD.stats(t).damage;assert.equal(TD.maxLevel(t),3);assert.equal(TD.specialize(s,cell,'focus'),'');assert.ok(TD.stats(t).damage>before);assert.equal(TD.maxLevel(t),5);assert.equal(TD.specialize(s,cell,'spread'),'Ascension unavailable.');
+ assert.equal(TD.upgrade(s,cell),'');assert.equal(TD.upgrade(s,cell),'');assert.equal(t.level,5);assert.match(TD.upgrade(s,cell),/Max/);assert.equal(TD.setTarget(s,cell,'strong'),true);assert.equal(t.target,'strong');assert.equal(TD.setTarget(s,cell,'invalid'),false);
+});
+test('hero movement, targeted skill, cooldown, XP and no false reward',()=>{
+ const s=TD.create(0,{hero:'yuki'});assert.equal(TD.moveHero(s,20),'');assert.equal(s.hero.cell,20);assert.equal(TD.startWave(s),true);
+ for(let i=0;i<60;i++)TD.step(s,.025);
+ assert.ok(s.enemies.length>0);const e=s.enemies[0],p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);
+ assert.equal(TD.heroSkill(s,cell),'');assert.ok(s.hero.skillCd>0);assert.match(TD.heroSkill(s,cell),/unavailable/);assert.equal(TD.moveHero(s,22),'');assert.match(TD.moveHero(s,23),/cooling/);
+ assert.ok(s.enemies.some(x=>x.freeze>0||x.hp<=0));const cd=s.hero.skillCd;s.paused=true;TD.step(s,.1);assert.equal(s.hero.skillCd,cd);s.paused=false;TD.step(s,.05);assert.ok(s.hero.skillCd<cd);assert.ok(s.hero.xp>=0);
+});
+test('shield, armor, burn, chain and wave modifiers interact with battle',()=>{
+ const s=TD.create(0);s.gold=800;TD.place(s,'flame',11);TD.place(s,'thunder',12);TD.startWave(s);
+ s.enemies=[{id:50,type:'shield',hp:100,maxHp:100,shield:50,maxShield:50,progress:1,slow:0},{id:51,type:'armor',hp:100,maxHp:100,progress:1.3,slow:0},{id:52,type:'scout',hp:100,maxHp:100,progress:1.6,slow:0}];
+ TD.step(s,.05);assert.ok(s.enemies[0].shield<50);assert.ok(s.enemies.some(e=>e.burn>0));assert.ok(s.enemies[1].hp<100||s.enemies[2].hp<100);assert.equal(TD.modifier(4,10).name,'SHADOW RUSH');assert.equal(TD.modifier(5,10).hp,1.2);
+});
+test('relics one choice per milestone, persistent upgrades and safe checkpoint roundtrip',()=>{
+ const s=TD.create(0,{hero:'ren',talents:{power:2,wealth:2,sanctuary:1}});assert.equal(s.gold,285);assert.equal(s.maxLives,16);buy(s,'spirit');buy(s,'blade');
+ for(let w=1;w<=3;w++){TD.startWave(s);finishWave(s);assert.equal(s.phase,'build');}
+ assert.equal(s.relicChoices.length,3);const k=s.relicChoices[0];assert.equal(TD.chooseRelic(s,k),true);assert.equal(TD.chooseRelic(s,k),false);
+ const v=TD.checkpoint(s),r=TD.restore(v);assert.equal(r.wave,3);assert.equal(r.gold,s.gold);assert.equal(r.hero.type,'ren');assert.deepEqual(r.relics,s.relics);assert.equal(r.towers.length,s.towers.length);assert.equal(TD.restore({...v,wave:99}),null);TD.startWave(r);assert.equal(TD.checkpoint(r),null);
+});
+function playNew(map,difficulty){
+ const s=TD.create(map,{difficulty,hero:'ren',talents:{power:1,wealth:1,sanctuary:1}});buy(s,'spirit');buy(s,'blade');buy(s,'frost');
+ for(let w=1;w<=s.totalWaves;w++){
+  if(s.relicChoices.length)TD.chooseRelic(s,s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+  if(w>1){for(const type of ['frost','nova','thunder','flame'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)buy(s,type);
+   for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}
+   while(s.gold>=125&&s.towers.length<25)if(buy(s,'spirit'))break;
+  }
+  assert.equal(TD.startWave(s),true);let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);let e=s.enemies.find(e=>e.type==='boss')||s.enemies[0];if(e&&s.hero.skillCd<=0&&s.enemies.length>=3){let p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}
+  assert.ok(n<40000);if(s.phase==='lost')break;
+ }return s;
+}
+for(const map of [3,4,5])test('new campaign '+map+' is winnable with hero, relics and ascension',()=>{const s=playNew(map,'normal');assert.equal(s.phase,'won');assert.ok(s.lives>0);assert.equal(s.wave,s.totalWaves);assert.ok(s.hero.level>=3);assert.ok(s.relics.length>=3);});
+test('elite and nightmare are challenging but winnable with an advanced strategy',()=>{for(const diff of ['hard','nightmare']){const s=playNew(5,diff);assert.equal(s.phase,'won');assert.ok(s.lives>0);assert.equal(s.difficulty,diff);}});

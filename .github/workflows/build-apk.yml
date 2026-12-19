@@ -1,7 +1,7 @@
-name: Build Play and Earn V4 test APK
+name: Build Play and Earn V5 Ascension test APK
 on:
   push:
-    branches: [apk-v4-manga]
+    branches: [apk-v5-manga]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Test seven games
+      - name: Test seven games including Ascension
         run: node --test tests/*.test.cjs
       - name: Generate Android scaffold
         shell: bash
@@ -34,10 +34,10 @@ jobs:
           flutter pub get
           flutter build apk --debug --target-platform android-arm64
           mkdir -p delivery
-          cp build/app/outputs/flutter-apk/app-debug.apk delivery/PlayAndEarn_Manga_V4_TEST.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk delivery/PlayAndEarn_Manga_V5_ASCENSION_TEST.apk
       - name: Validate APK
         run: |
-          APK=delivery/PlayAndEarn_Manga_V4_TEST.apk
+          APK=delivery/PlayAndEarn_Manga_V5_ASCENSION_TEST.apk
           test -s "$APK"
           unzip -t "$APK" | tail -1
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
@@ -45,7 +45,7 @@ jobs:
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: PlayAndEarn_Manga_V4_TEST
-          path: delivery/PlayAndEarn_Manga_V4_TEST.apk
+          name: PlayAndEarn_Manga_V5_ASCENSION_TEST
+          path: delivery/PlayAndEarn_Manga_V5_ASCENSION_TEST.apk
           compression-level: 0
           retention-days: 14

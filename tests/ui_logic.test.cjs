@@ -49,3 +49,10 @@ test('Shadow Siege campaign, placement, defeat lock and a win reward once',async
  assert.match(h.app.innerHTML,/REALM DEFENDED/);await h.click({action:'finish'});assert.equal(h.val().coins,145);assert.equal(h.val().cash,0);await h.click({action:'finish'});assert.equal(h.val().coins,145);assert.equal(h.val().plays,1);
  await h.click({nav:'games'});await h.click({game:'tower'});assert.match(h.app.innerHTML,/Best: 15\/15 lives/);
 });
+test('Ascension loadout, locked stages, saved checkpoint and training are functional',async()=>{
+ const h=harness({'play-earn-td-campaign-v1':JSON.stringify({'2':15})});await h.click({nav:'games'});await h.click({game:'tower'});assert.match(h.app.innerHTML,/ASCENSION/);assert.match(h.app.innerHTML,/Frozen Peaks/);assert.equal(h.read('TowerUI.unlocked(TowerUI.progress(),3)'),true);assert.equal(h.read('TowerUI.unlocked(TowerUI.progress(),4)'),false);
+ await h.click({tdAction:'talentTab'});assert.match(h.app.innerHTML,/Guardian training/);await h.click({tdTrain:'wealth'});assert.equal(h.read('TowerUI.progress().talents.wealth'),1);await h.click({tdTrain:'power'});assert.equal(h.read('TowerUI.progress().talents.power'),0);
+ await h.click({tdAction:'battleTab'});await h.click({tdHero:'yuki'});await h.click({tdDifficulty:'hard'});await h.click({tdMap:'3'});assert.equal(h.read('game.td.hero.type'),'yuki');assert.equal(h.read('game.td.difficulty'),'hard');
+ await h.click({tdType:'flame'});await h.click({tdCell:'0'});assert.equal(h.read('game.td.towers[0].type'),'flame');await h.click({tdAction:'moveHero'});await h.click({tdCell:'10'});assert.equal(h.read('game.td.hero.cell'),10);
+ await h.click({tdAction:'campaign'});assert.match(h.app.innerHTML,/Resume Frozen Peaks/);await h.click({tdAction:'resume'});assert.equal(h.read('game.td.towers[0].type'),'flame');assert.equal(h.read('game.td.hero.cell'),10);assert.equal(h.read('game.td.difficulty'),'hard');assert.equal(h.read('demo.cash'),0);
+});
