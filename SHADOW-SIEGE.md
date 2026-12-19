@@ -131,9 +131,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - L’or de combat sépare les primes des ennemis du bonus de vague et ne compte pas la vente d’un gardien.
 - Le bilan est informatif : ni l’économie ni le format de sauvegarde ne changent. Il se renouvelle au prochain combat.
 
+## V40 · APK Android de test du nouveau combat
+
+- Version de test dédiée : **Shadow Siege V40 Test**. Elle s’installe à côté de V17 et de V30, avec ses propres sauvegardes.
+- Le test comprend les combos héroïques, le Voile d’éclipse interruptible et le bilan de vague.
+- Le workflow contrôle les régressions, la signature, l’identifiant et la version Android, et compare les ressources de l’APK au code de la V40.
+
 ## Jalons suivants
 
-- V40 : jalon Android du combat.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.

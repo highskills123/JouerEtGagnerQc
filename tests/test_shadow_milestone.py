@@ -3,9 +3,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
 from prepare_shadow_milestone import ADS_ID, BASE_ID, configure, milestone_identity
+from verify_shadow_milestone import CORE_ASSETS, verify_assets
 
 
 class MilestoneTests(unittest.TestCase):
@@ -34,6 +36,23 @@ class MilestoneTests(unittest.TestCase):
                 before=gradle.read_text(),manifest.read_text()
                 configure(root,"30")
                 self.assertEqual(before,(gradle.read_text(),manifest.read_text()))
+
+    def test_packaged_core_assets_must_match_checkout(self):
+        with tempfile.TemporaryDirectory() as direct:
+            root = Path(direct)
+            apk = root / "test.apk"
+            with ZipFile(apk, "w") as archive:
+                for asset in CORE_ASSETS:
+                    contents = f"current version of {asset}".encode()
+                    src = root / asset
+                    src.parent.mkdir(parents=True, exist_ok=True)
+                    src.write_bytes(contents)
+                    archive.writestr("assets/flutter_assets/assets/web/"+asset, contents)
+            with ZipFile(apk) as archive:
+                verify_assets(archive, root)
+                (root/"tower-defense.js").write_text("newer than APK")
+                with self.assertRaisesRegex(ValueError, "stale packaged bytes"):
+                    verify_assets(archive, root)
 
     def test_wrong_package_is_not_changed(self):
         with tempfile.TemporaryDirectory() as direct:

@@ -8,8 +8,15 @@ from zipfile import ZipFile
 
 from prepare_shadow_milestone import milestone_identity
 
-CORE_ASSETS = ("index.html","app.js","tower-defense.js","tower-ui.js",
+CORE_ASSETS = ("index.html","style.css","app.js","tower-defense.js","tower-ui.js",
                "art/td-enemy-atlas.svg","art/td-hero-atlas.svg","art/td-guardian-atlas.svg")
+
+
+def verify_assets(archive, web_root):
+    for asset in CORE_ASSETS:
+        packaged = archive.read("assets/flutter_assets/assets/web/"+asset)
+        if not packaged or packaged != (web_root/asset).read_bytes():
+            raise ValueError(f"Missing or stale packaged bytes in {asset}")
 
 
 def verify(apk, version, build_tools):
@@ -21,10 +28,7 @@ def verify(apk, version, build_tools):
     if not re.search(r"^launchable-activity: name=",badging,re.M):
         raise ValueError("APK has no launchable activity")
     with ZipFile(apk) as archive:
-        for asset in CORE_ASSETS:
-            data=archive.getinfo("assets/flutter_assets/assets/web/"+asset)
-            if not data.file_size:
-                raise ValueError(f"Missing bytes in {asset}")
+        verify_assets(archive, Path(__file__).resolve().parents[1]/"assets/web")
     cert=subprocess.check_output([str(build_tools/"apksigner"),"verify","--print-certs",str(apk)],text=True)
     print(f"Verified {label} | package {package} | versionCode {version} | {len(CORE_ASSETS)} required web assets")
     print(cert)

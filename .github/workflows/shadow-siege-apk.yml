@@ -1,4 +1,4 @@
-name: Shadow Siege V30 test APK
+name: Shadow Siege V40 test APK
 on:
   push:
     branches: [shadow-siege]
@@ -11,9 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SHADOW_MILESTONE: '30'
+      SHADOW_MILESTONE: '40'
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Shadow Siege regression tests
+        run: node --test tests/*.test.cjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -44,9 +49,9 @@ jobs:
           sha256sum "$apk" >> Android-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V30-Test
+          name: ShadowSiege-V40-Test
           path: |
-            ShadowSiege-V30-Test.apk
+            ShadowSiege-V40-Test.apk
             Android-verification.txt
           if-no-files-found: error
           compression-level: 0
