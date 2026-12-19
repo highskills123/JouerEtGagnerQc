@@ -70,6 +70,13 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Deux repères montrent les seuils de transformation sur la barre de santé.
 - Le lecteur d'écran annonce les changements de phase, sans annoncer chaque variation des points de vie.
 
+## V30 · APK de test Android séparé
+
+- Le jalon Android regroupe les nouveaux sprites, les décors et les signaux du boss.
+- L'application **Shadow Siege V30 Test** utilise un identifiant Android différent de celui de la V17; elle ne remplace pas la V17 et ne reprend pas sa sauvegarde.
+- Le workflow vérifie l'identifiant, la version, la signature et les ressources avant de déposer l'APK dans GitHub Actions. Cette vérification n'est pas un test sur téléphone.
+- Téléchargement : ouvrir la compilation V30 dans Actions et télécharger **ShadowSiege-V30-Test** en étant connecté à GitHub, puis extraire l'APK.
+
 ## Jalons suivants
 
 - V30 : premier jalon Android.
