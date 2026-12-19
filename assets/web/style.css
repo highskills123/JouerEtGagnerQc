@@ -130,3 +130,23 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-result{border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#43305c,#171323 70%)}
 @media(max-width:380px){.td-ascension-hero{min-height:190px;padding:15px}.td-hud b{font-size:15px}.td-hero-card{min-height:110px}}
 @media(prefers-reduced-motion:reduce){.td-wave-progress i{transition:none}.td-campaign *,.td-game *{scroll-behavior:auto}}
+
+/* V11 — original supplied artwork; existing art remains fallback */
+.td-campaign-art{background-image:linear-gradient(0deg,#100d20 0%,#100d2070 50%,transparent 100%),url('art/waifu_roadmap-v3_00020_.webp'),url('art/tower.webp');background-position:center 35%}
+.td-map-0 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00021_.webp'),url('art/td-map-0.webp');background-position:center 30%}
+.td-map-1 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00022_.webp'),url('art/td-map-1.webp');background-position:center 30%}
+.td-map-2 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00023_.webp'),url('art/td-map-2.webp');background-position:center 30%}
+.td-map-3 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00024_.webp'),url('art/td-map-3.webp');background-position:center 30%}
+.td-map-4 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00025_.webp'),url('art/td-map-4.webp');background-position:center 30%}
+.td-map-5 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00026_.webp'),url('art/td-map-5.webp');background-position:center 30%}
+.td-map-6 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00027_.webp'),url('art/td-map-0.webp');background-position:center 30%}
+.td-map-7 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00028_.webp'),url('art/td-map-1.webp');background-position:center 30%}
+.td-map-8 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00029_.webp'),url('art/td-map-2.webp');background-position:center 30%}
+.td-map-9 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00030_.webp'),url('art/td-map-3.webp');background-position:center 30%}
+.td-map-10 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00031_.webp'),url('art/td-map-4.webp');background-position:center 30%}
+.td-map-11 .td-map-art{background-image:linear-gradient(0deg,#100d2044,transparent),url('art/waifu_roadmap-v3_00032_.webp'),url('art/td-map-5.webp');background-position:center 30%}
+.td-unit-akira{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00033_.webp'),url('art/td-akira.webp');background-position:center 30%}
+.td-unit-yuki{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00034_.webp'),url('art/td-yuki.webp');background-position:center 30%}
+.td-unit-ren{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00035_.webp'),url('art/td-ren.webp');background-position:center 30%}
+.td-unit-blade{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00036_.webp'),url('art/td-blade.webp');background-position:center 30%}
+.td-unit-frost{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00037_.webp'),url('art/td-frost.webp');background-position:center 30%}
