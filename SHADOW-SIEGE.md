@@ -203,9 +203,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Avant d’équiper une pièce, le joueur voit le gain ou la perte de puissance et si l’objet appartient à un autre héros.
 - Les filtres affichent tout, les objets non équipés ou ceux du héros actuel. Ils ne changent ni les objets ni les sauvegardes.
 
+## V52 · Protection des objets et recyclage confirmé
+
+- Un bouton protège les pièces qu’on veut garder, même quand elles ne sont plus équipées. L’état est conservé à la reprise.
+- Recycler demande une confirmation qui indique la pièce et les fragments reçus. Annuler ne change ni l’inventaire ni les fragments.
+- On ne peut recycler une pièce équipée ou protégée; les anciennes sauvegardes restent utilisables.
+
 ## Jalons suivants
 
-- V52–60 : équipements, compétences et progression.
+- V53–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
