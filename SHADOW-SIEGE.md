@@ -58,9 +58,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une forme et une couleur signalent chaque voie sur le terrain; les commandes vocales et lecteurs d'écran disposent d'un libellé de case avec le gardien et son niveau.
 - Les marqueurs survivent à la reprise d'un point de contrôle. Les règles et coûts restent identiques.
 
+## V28 · Les trois formes du Void Lord
+
+- Le boss change de silhouette aux seuils existants : armure, forme enragée à pointes et forme Éclipse à couronne.
+- Les auras accompagnent chaque transformation sans changer la vitesse, les boucliers ou les seuils de combat.
+- Le mouvement réduit conserve la silhouette et les marqueurs de phase, sans rotation ni battement.
+
 ## Jalons suivants
 
-- V28–30 : animations du boss et finition visuelle.
+- V29–30 : signaux de combat du boss et premier jalon Android.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.

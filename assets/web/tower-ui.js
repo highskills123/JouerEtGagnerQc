@@ -1,13 +1,13 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const atlas=new Image();
- atlas.onload=()=>{if(atlas.naturalWidth===384&&atlas.naturalHeight===576)enemyAtlas=atlas;};
+ atlas.onload=()=>{if(atlas.naturalWidth===384&&atlas.naturalHeight===SPRITE_ROWS.length*64)enemyAtlas=atlas;};
  const artRoot=root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
  atlas.src=artRoot+'td-enemy-atlas.svg';
  const heroes=new Image();
@@ -344,23 +344,37 @@ function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
 }
 function enemyUnit(c,e,p,time,direction){
  const b=TD.ENEMIES[e.type],big=e.type==='boss',r=big?30:e.type==='titan'?26:e.type==='armor'||e.type==='shield'?20:15,scale=r/20;
- const x=p.x*60,y=p.y*60+Math.sin(time*9+e.id)*1.6,ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
+ const reduced=big&&root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
- const spriteRow=SPRITE_ROWS.indexOf(e.type);
+ const bossPhase=big&&[1,2].includes(e.phase)?e.phase:0;
+ const spriteKey=big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
+ const spriteRow=SPRITE_ROWS.indexOf(spriteKey);
  if(enemyAtlas&&spriteRow>=0){
   const flying=['phantom','swift','wraith','boss'].includes(e.type);
-  const animation=flying?time*(big?6:11):e.progress*20;
-  const frame=e.freeze>0?0:(Math.floor(animation)+e.id)%6;
+  const animation=flying?time*(big?6+bossPhase*2:11):e.progress*20;
+  const frame=e.freeze>0||reduced?0:(Math.floor(animation)+e.id)%6;
   const size=52*scale;
-  if(big){const aura=e.phase===2?'#e0aaff':e.phase===1?'#ff597d':'#a25edb';circ(c,0,0,29+Math.sin(time*5)*3,null,aura,2);}
+  if(big){
+   const aura=['#a25edb','#ff597d','#e0aaff'][bossPhase];
+   const radius=29+(reduced?0:Math.sin(time*5)*2);
+   circ(c,0,0,radius,null,aura,2);
+   if(bossPhase>0){
+    for(let i=0,n=bossPhase===1?4:6;i<n;i++){
+     const a=i*Math.PI*2/n+(reduced?0:time*(bossPhase===1?-.8:.55));
+     const px=Math.cos(a)*radius,py=Math.sin(a)*radius;
+     poly(c,[[px,py-4],[px+3,py],[px,py+4],[px-3,py]],aura,'#221730',1);
+    }
+   }
+  }
   c.save();c.scale(direction,1);c.drawImage(enemyAtlas,frame*64,spriteRow*64,64,64,-size/2,-size*.61,size,size);c.restore();
   c.scale(scale,scale);
   if(e.flash>0)circ(c,0,-2,3,'#fff3da');
  }else{
-const stride=e.freeze>0?0:Math.sin(time*12+e.id);c.scale(scale*(1+stride*.055),scale*(1-stride*.08));if(!['phantom','swift','wraith'].includes(e.type)){for(const side of [-1,1]){const foot=side*stride*5;line(c,side*7,8,side*9+foot,18,'#20152d',6);ellipse(c,side*9+foot,18,5,3,b.color,ink,1);}}else{for(let j=0;j<3;j++)ellipse(c,Math.sin(time*5+j)*8,17+j*4,5-j,2,b.color+'55');}
+const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+stride*.055),scale*(1-stride*.08));if(!['phantom','swift','wraith'].includes(e.type)){for(const side of [-1,1]){const foot=side*stride*5;line(c,side*7,8,side*9+foot,18,'#20152d',6);ellipse(c,side*9+foot,18,5,3,b.color,ink,1);}}else{for(let j=0;j<3;j++)ellipse(c,Math.sin(time*5+j)*8,17+j*4,5-j,2,b.color+'55');}
  if(imgs[e.type]){circ(c,0,0,17,'#171126',col);c.save();c.beginPath();c.arc(0,0,15,0,Math.PI*2);c.clip();c.drawImage(imgs[e.type],-16,-16,32,32);c.restore();}
  else {
- if(big){const aura=e.phase===2?'#e0aaff':e.phase===1?'#ff597d':'#a25edb';circ(c,0,0,28+Math.sin(time*5)*3,null,aura,2);poly(c,[[-25,17],[-23,-13],[-10,-24],[0,-17],[10,-24],[23,-13],[25,17],[0,26]],'#29142f',aura,2);for(const side of [-1,1]){poly(c,[[side*8,-10],[side*29,-25],[side*24,5],[side*12,16]],'#6d326d',aura,1);line(c,side*16,8,side*23,20,'#ffb6e4',3);}circ(c,0,10,6,aura,'#fff',1);}
+ if(big){const aura=e.phase===2?'#e0aaff':e.phase===1?'#ff597d':'#a25edb';circ(c,0,0,28+(reduced?0:Math.sin(time*5)*3),null,aura,2);poly(c,[[-25,17],[-23,-13],[-10,-24],[0,-17],[10,-24],[23,-13],[25,17],[0,26]],'#29142f',aura,2);for(const side of [-1,1]){poly(c,[[side*8,-10],[side*29,-25],[side*24,5],[side*12,16]],'#6d326d',aura,1);line(c,side*16,8,side*23,20,'#ffb6e4',3);}circ(c,0,10,6,aura,'#fff',1);}
  else if(e.type==='shield'){poly(c,[[-18,-18],[18,-18],[21,3],[0,24],[-21,3]],'#416c70',ink,2);poly(c,[[0,-15],[14,-8],[12,9],[0,18],[-12,9],[-14,-8]],'#9debd4','#d5fff1',2);line(c,0,-13,0,14,'#376e77',3);}
  else if(e.type==='healer'){poly(c,[[-17,16],[-12,-12],[0,-24],[12,-12],[17,16]],'#375d43',ink,2);line(c,18,18,18,-22,'#b5e8a0',3);circ(c,18,-23,5,'#eaffb4');}
  else if(e.type==='phantom'){c.globalAlpha=.75+.2*Math.sin(time*5+e.id);poly(c,[[-20,8],[-12,-15],[0,-23],[12,-15],[20,8],[7,3],[0,20],[-7,3]],b.color,ink);c.globalAlpha=1;}

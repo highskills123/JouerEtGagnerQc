@@ -31,7 +31,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(50)
     else:
         raise AssertionError(f"Sprite atlas did not cycle through frames: {calls[:6]}")
-    assert all(0 <= x <= 320 and 0 <= y <= 512 and x % 64 == y % 64 == 0 and w == h == 64
+    assert all(0 <= x <= 320 and 0 <= y <= 640 and x % 64 == y % 64 == 0 and w == h == 64
                for x, y, w, h in calls)
     page.locator('[data-td-action="pause"]').click()
     assert page.locator('#td-paused').is_visible()
