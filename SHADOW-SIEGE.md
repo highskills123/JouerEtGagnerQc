@@ -179,9 +179,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les résistances propres à certains ennemis et le pouvoir de gel de Yuki restent inchangés.
 - Le briefing indique l’exception. Crystal Abyss conserve sa résistance de terrain sur tout son trajet.
 
+## V48 · Le feu contre Spirit Forest
+
+- Les brûlures de l’Ember Witch ou d’Akira arrêtent temporairement la régénération naturelle des ennemis sur cette carte.
+- Les soins des chamans fonctionnent encore. Une fois le feu éteint, la régénération du terrain reprend.
+- Le briefing et le terrain expliquent la règle. Jade Labyrinth garde son comportement actuel.
+
 ## Jalons suivants
 
-- V48–50 : cartes, campagnes et mécaniques stratégiques.
+- V49–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.

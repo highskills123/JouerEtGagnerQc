@@ -38,7 +38,7 @@ const MAPS=[
  {name:'Moon District',subtitle:'Lantern-lit city',color:'#95b8ff',ground:'#26364c',road:'#777f9b',theme:'moon',buildTerrain:{kind:'lantern',cells:[23,46,52]},points:[[0,1],[4,1],[4,4],[1,4],[1,6],[7,6],[7,3],[9,3]],scale:1.23,waves:10,gold:280},
  {name:'Crimson Shrine',subtitle:'Sacred crossing',color:'#ffa37b',ground:'#543332',road:'#b88c69',theme:'crimson',pathTerrain:{kind:'rush',cells:[25,35,45]},points:[[0,5],[2,5],[2,1],[5,1],[5,6],[8,6],[8,2],[9,2]],scale:1.45,waves:10,gold:320},
  {name:'Frozen Peaks',subtitle:'Glacial fortress · chill resistance',color:'#91e9ff',ground:'#28465a',road:'#a5c4d4',theme:'ice',pathTerrain:{kind:'thaw',cells:[22,32,42]},points:[[0,1],[2,1],[2,6],[5,6],[5,2],[7,2],[7,5],[9,5]],scale:1.64,waves:12,gold:345},
- {name:'Spirit Forest',subtitle:'Bewitched woodland · regeneration',color:'#9ef1b8',ground:'#20483e',road:'#8ab3a4',theme:'forest',points:[[0,6],[3,6],[3,2],[6,2],[6,6],[8,6],[8,1],[9,1]],scale:1.82,waves:12,gold:375},
+ {name:'Spirit Forest',subtitle:'Bewitched woodland · regeneration',color:'#9ef1b8',ground:'#20483e',road:'#8ab3a4',theme:'forest',burnStopsRegen:true,points:[[0,6],[3,6],[3,2],[6,2],[6,6],[8,6],[8,1],[9,1]],scale:1.82,waves:12,gold:375},
  {name:'Void Citadel',subtitle:'The shadow throne · elite shields',color:'#d2a2ff',ground:'#352548',road:'#806a97',theme:'void',points:[[0,1],[3,1],[3,6],[6,6],[6,1],[8,1],[8,5],[9,5]],scale:2.05,waves:15,gold:420}
 ,
 {"name":"Neon Harbor","subtitle":"Cyberpunk waterfront","color":"#73e5ff","ground":"#25384b","road":"#647e98","theme":"moon","points":[[0,3],[2,3],[2,1],[5,1],[5,5],[8,5],[8,2],[9,2]],"scale":2.15,"waves":15,"gold":460},
@@ -238,8 +238,9 @@ function step(s,dt){
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  for(const e of s.enemies){
   if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);
-  if(e.burn>0){hurt(s,e,e.burnDps*Math.min(dt,e.burn),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
-  if(MAPS[s.map].theme==='forest'&&e.hp>0)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
+  const burning=e.burn>0;
+  if(burning){hurt(s,e,e.burnDps*Math.min(dt,e.burn),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
+  if(MAPS[s.map].theme==='forest'&&e.hp>0&&!(MAPS[s.map].burnStopsRegen&&burning))e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
   if(e.type==='healer'){e.healCd=(e.healCd||0)-dt;if(e.healCd<=0){e.healCd=2.3;for(const a of s.enemies){if(a!==e&&a.hp>0&&dist(point(s,e),point(s,a))<1.45)a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.08));}effect(s,{to:point(s,e),kind:'heal',color:'#abf4a4',ttl:.4,radius:1.45});}}
   if(e.type==='boss'&&e.hp<e.maxHp*.5&&!e.phase&&e.hp>0){e.phase=1;e.shield=(e.shield||0)+Math.round(e.maxHp*.12);e.maxShield=Math.max(e.shield,e.maxShield||0);effect(s,{to:point(s,e),kind:'heroSkill',color:'#ff547c',ttl:.7,radius:1.4});s.notice='Void Lord enraged! Shield restored.';}
   if(e.type==='boss'&&e.eclipseCharge>0&&e.hp>0){

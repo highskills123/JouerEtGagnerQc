@@ -399,3 +399,20 @@ test('Frozen Peaks thaw vents remove only terrain slow resistance on the marked 
   assert.ok(Math.abs(s.enemies[n].progress-progress-TD.ENEMIES[type].speed*mult*.025)<1e-9);
  });
 });
+
+test('Spirit Forest burn suspends terrain regen only until the last burn tick, not Shaman healing',()=>{
+ for(const map of [4,8]){
+  const s=TD.create(map);TD.startWave(s);s.spawnTimer=99;
+  const burning={id:91,type:'scout',hp:50,maxHp:100,progress:1,burn:.025,burnDps:10};
+  const other={id:92,type:'scout',hp:50,maxHp:100,progress:1.1};
+  const shaman={id:93,type:'healer',hp:100,maxHp:100,progress:1.2,healCd:0};
+  s.enemies=[burning,other,shaman];
+  TD.step(s,.025);
+  const damage=10*.025*(1-(TD.ENEMIES.scout.armor||0)*.2),regen=100*.009*.025;
+  assert.ok(Math.abs(burning.hp-(58-damage+(map===4?0:regen)))<1e-9);
+  assert.ok(Math.abs(other.hp-(58+regen))<1e-9);
+  const after=burning.hp;
+  TD.step(s,.025);
+  assert.ok(Math.abs(burning.hp-after-regen)<1e-9);
+ }
+});
