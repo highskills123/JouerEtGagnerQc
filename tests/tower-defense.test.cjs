@@ -259,3 +259,32 @@ test('each hero can interrupt Eclipse Ward only by hitting the boss',()=>{
   assert.equal(boss.shield,shield);
  }
 });
+
+test('wave report separates combat rewards from guardian sales and stays out of checkpoints',()=>{
+ const s=TD.create(0);
+ TD.place(s,'blade',11);TD.startWave(s);s.spawnQueue=[];
+ s.enemies=[
+  {id:8,type:'scout',hp:0,maxHp:110,progress:1},
+  {id:9,type:'swift',hp:100,maxHp:100,progress:s.path.length-1}
+ ];
+ const gold=s.gold;
+ assert.equal(TD.sell(s,11),'');const sale=s.gold-gold;
+ TD.step(s,.1);
+ assert.equal(s.phase,'build');
+ assert.deepEqual(s.waveReport,{wave:1,kills:1,livesLost:1,seconds:0,bounty:TD.ENEMIES.scout.bounty,bonus:48});
+ assert.equal(s.gold-gold-sale,s.waveReport.bounty+48);
+ assert.ok(!Object.hasOwn(TD.checkpoint(s),'waveReport'));
+ assert.ok(TD.restore(TD.checkpoint(s)));
+ TD.startWave(s);assert.equal(s.waveReport,null);
+});
+
+test('last wave report keeps the correct lives lost and excludes nonexistent clear bonuses',()=>{
+ for(const outcome of ['won','lost']){
+  const s=TD.create(0);s.wave=s.totalWaves-1;s.lives=1;TD.startWave(s);s.spawnQueue=[];
+  s.enemies=[{id:8,type:'scout',hp:outcome==='won'?0:100,maxHp:110,progress:s.path.length-1}];
+  TD.step(s,.1);
+  assert.equal(s.phase,outcome);assert.equal(s.waveReport.wave,s.totalWaves);
+  assert.equal(s.waveReport.livesLost,outcome==='lost'?1:0);
+  assert.equal(s.waveReport.bonus,0);
+ }
+});

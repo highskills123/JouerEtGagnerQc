@@ -125,9 +125,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Un pouvoir de n’importe quel héros qui touche le boss interrompt le Voile. Les tirs normaux n’interrompent pas la charge. Le premier bouclier de la phase reste inchangé.
 - La pause arrête la charge. Le conseil avant une vague de boss recommande de garder un pouvoir prêt.
 
+## V39 · Bilan après chaque vague
+
+- Le bilan affiche les ennemis éliminés, les vies perdues, l’or de combat et le temps de la vague. Le résultat final inclut le bilan de la dernière vague.
+- L’or de combat sépare les primes des ennemis du bonus de vague et ne compte pas la vente d’un gardien.
+- Le bilan est informatif : ni l’économie ni le format de sauvegarde ne changent. Il se renouvelle au prochain combat.
+
 ## Jalons suivants
 
-- V39–40 : combat, pouvoirs, gardiens et boss.
+- V40 : jalon Android du combat.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.

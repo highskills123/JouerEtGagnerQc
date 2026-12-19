@@ -94,7 +94,7 @@ function waveQueue(w,map=0,mode='campaign'){if(mode==='survival'){const q=[];for
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
- s.relicChoices=[];s.wave++;s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — Void Lord incoming!':'Wave '+s.wave+' incoming!';return true;
+ s.relicChoices=[];s.wave++;s.waveReport=null;s.waveStart={kills:s.kills,lives:s.lives,elapsed:s.elapsed,bounty:0};s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — Void Lord incoming!':'Wave '+s.wave+' incoming!';return true;
 }
 function chooseRelic(s,key){if(s.phase!=='build'||!s.relicChoices.includes(key)||!RELICS[key])return false;s.relicAwarded.push(s.wave);s.relics.push(key);s.relicChoices=[];if(key==='ward')s.lives=Math.min(s.maxLives,s.lives+4);s.notice=RELICS[key].name+' acquired!';return true;}
 function startingVitals(s,type,wave){const b=ENEMIES[type],factor=MAPS[s.map].scale*DIFFICULTIES[s.difficulty].hp*(1+.125*(wave-1))*(s.mode==='survival'?Math.pow(1.045,Math.min(wave,200)):1);const hp=Math.round(b.hp*factor*modifier(wave,s.totalWaves).hp),shield=Math.round(((b.shield||0)+(MAPS[s.map].theme==='void'&&['armor','boss','shield'].includes(type)?22:0))*factor);return {hp,shield};}
@@ -214,24 +214,30 @@ function step(s,dt){
  }
  const surviving=[];
  for(const e of s.enemies){
-  if(e.hp<=0){s.kills++;s.gold+=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+  if(e.hp<=0){s.kills++;const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,MAPS[s.map].theme==='ice'?.45:0),slow=e.slow>0?(.58+resist*.42):1;
   e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
  }
- s.enemies=surviving;if(s.lives<=0){s.phase='lost';s.notice='The shrine has fallen.';return;}
+ s.enemies=surviving;if(s.lives<=0){finishWaveReport(s,0);s.phase='lost';s.notice='The shrine has fallen.';return;}
  if(!s.enemies.length&&!s.spawnQueue.length){
-  if(s.wave===s.totalWaves){s.phase='won';s.notice='The realm is safe!';return;}
-  const bonus=40+s.wave*8;s.gold+=bonus;s.phase='build';s.effects=s.effects.filter(f=>f.kind==='defeat');s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
+  if(s.wave===s.totalWaves){finishWaveReport(s,0);s.phase='won';s.notice='The realm is safe!';return;}
+  const bonus=40+s.wave*8;s.gold+=bonus;finishWaveReport(s,bonus);s.phase='build';s.effects=s.effects.filter(f=>f.kind==='defeat');s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
   if(s.wave%3===0&&s.relics.length<5){const keys=Object.keys(RELICS),idx=(s.wave/3-1+s.map)%keys.length;s.relicChoices=[keys[idx],keys[(idx+2)%keys.length],keys[(idx+4)%keys.length]];}
   if(s.hero)s.hero.moveCd=0;
  }
+}
+function finishWaveReport(s,bonus){
+ const start=s.waveStart;if(!start)return;
+ s.waveReport={wave:s.wave,kills:s.kills-start.kills,livesLost:start.lives-s.lives,
+  seconds:Math.round(s.elapsed-start.elapsed),bounty:start.bounty,bonus};
+ s.waveStart=null;
 }
 function stars(s){return s.phase==='won'?(s.lives>=s.maxLives*.8?3:s.lives>=s.maxLives*.4?2:1):0;}
 // A checkpoint is exclusively the preparation state; never serializes an active wave or a victory.
 function checkpoint(s){
  if(s.phase!=='build')return null;
- const {path,pathSet,enemies,spawnQueue,effects,...rest}=s;
+ const {path,pathSet,enemies,spawnQueue,effects,waveStart,waveReport,...rest}=s;
  return JSON.parse(JSON.stringify(rest));
 }
 function restore(v){
