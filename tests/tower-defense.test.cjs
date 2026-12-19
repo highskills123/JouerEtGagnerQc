@@ -340,3 +340,24 @@ test('Sakura perches add range in planning, checkpoints, and live combat only on
  s.enemies=[{id:91,type:'scout',progress:target,hp:100,maxHp:100}];
  TD.step(s,.025);assert.equal(s.enemies[0].hp,79);
 });
+
+test('Moon Lanterns shorten attack cooldown using the same stats in battle and planning',()=>{
+ const s=TD.create(1),cell=23,normal=22;
+ assert.ok(TD.MAPS[1].buildTerrain.cells.every(i=>!s.pathSet.has(i)));
+ assert.equal(TD.buildTerrainAt(s,cell)?.name,'Moon Lantern');
+ assert.equal(TD.buildTerrainAt(TD.create(6),cell),null);
+ const normalPlan=TD.deploymentPlan(s,'blade',normal),lantern=TD.deploymentPlan(s,'blade',cell);
+ assert.equal(lantern.range,normalPlan.range);
+ assert.equal(lantern.interval,normalPlan.interval*.85);
+ s.relics.push('haste');
+ const expected=TD.TOWERS.blade.interval*.88*.85;
+ assert.equal(TD.deploymentPlan(s,'blade',cell).interval,expected);
+ TD.place(s,'blade',cell);
+ TD.startWave(s);s.spawnTimer=99;
+ s.enemies=[{id:20,type:'scout',progress:5,hp:100,maxHp:100}];
+ TD.step(s,.025);
+ assert.equal(s.enemies[0].hp,79);
+ assert.equal(s.towers[0].cooldown,expected);
+ for(let i=0;i<18;i++)TD.step(s,.025);
+ assert.equal(s.enemies[0].hp,58);
+});

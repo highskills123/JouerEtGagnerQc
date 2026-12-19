@@ -69,7 +69,7 @@ function terrainBrief(g,p,difficulty){
  const i=Number.isInteger(g.tdBriefMap)?g.tdBriefMap:0,m=TD.MAPS[i];
  const battle=TD.create(i,{difficulty,talents:p.talents});
  const layout=m.buildTerrain,terrain=layout&&TD.BUILD_TERRAIN[layout.kind];
- const marks=terrain?layout.cells.map(cell=>{const {x,y}=TD.xy(cell);return '<rect class="td-brief-terrain-mark" x="'+(x-.23)+'" y="'+(y-.23)+'" width=".46" height=".46" fill="'+terrain.color+'" transform="rotate(45 '+x+' '+y+')"/>';}).join(''):'';
+ const marks=terrain?layout.cells.map(cell=>{const {x,y}=TD.xy(cell);if(layout.kind==='lantern')return '<circle class="td-brief-terrain-mark" cx="'+x+'" cy="'+y+'" r=".24" fill="'+terrain.color+'"/>';return '<rect class="td-brief-terrain-mark" x="'+(x-.23)+'" y="'+(y-.23)+'" width=".46" height=".46" fill="'+terrain.color+'" transform="rotate(45 '+x+' '+y+')"/>';}).join(''):'';
  const [start,end]=[battle.path[0],battle.path.at(-1)];
  const route=battle.path.map(([x,y])=>(x+.5)+','+(y+.5)).join(' ');
  const bendCount=battle.path.slice(1,-1).filter(([x,y],n)=>battle.path[n][0]!==battle.path[n+2][0]&&battle.path[n][1]!==battle.path[n+2][1]).length;
@@ -149,11 +149,11 @@ function planPanel(g,coverage){
  const suggestions=active?TD.placementSuggestions(s,g.tdType):[];
  const hints=suggestions.length?'<div class="td-plan-suggestions"><small>Suggested tiles · Most new route coverage first</small><div>'+
   suggestions.map(({cell,newTiles,total})=>{
-   const coord=(cell%TD.COLS+1)+', '+(Math.floor(cell/TD.COLS)+1);
-   return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+newTiles+' new · '+total+' in range</small></button>';
+   const coord=(cell%TD.COLS+1)+', '+(Math.floor(cell/TD.COLS)+1),spot=TD.buildTerrainAt(s,cell);
+   return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+newTiles+' new · '+total+' in range</small>'+(spot?'<small>'+spot.symbol+' '+spot.name+'</small>':'')+'</button>';
   }).join('')+'</div></div>':'';
 
- const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.covered.length+' path tiles in range'+(terrain?' · '+terrain.name+' '+terrain.label:'')+(p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
+ const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.covered.length+' path tiles in range · '+p.interval.toFixed(2)+'s per attack'+(terrain?' · '+terrain.name+' '+terrain.label:'')+(p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
  return '<div class="td-plan"><button class="td-mini '+(active?'active':'')+'" data-td-action="plan" aria-pressed="'+active+'">Plan placement</button><button class="td-mini '+(coverage?'active':'')+'" data-td-action="coverage" aria-pressed="'+!!coverage+'">Route coverage</button>'+panel+hints+details+'</div>';
 }
 function html(g){

@@ -26,11 +26,12 @@ const ENEMIES={
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
 const BUILD_TERRAIN={
- perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35}
+ perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
+ lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85}
 };
 const MAPS=[
  {name:'Sakura Gate',subtitle:'Spring garden',color:'#db85b4',ground:'#343f3a',road:'#bf9b93',theme:'sakura',buildTerrain:{kind:'perch',cells:[12,44,47]},points:[[0,2],[3,2],[3,5],[6,5],[6,1],[9,1]],scale:1,waves:10,gold:245},
- {name:'Moon District',subtitle:'Lantern-lit city',color:'#95b8ff',ground:'#26364c',road:'#777f9b',theme:'moon',points:[[0,1],[4,1],[4,4],[1,4],[1,6],[7,6],[7,3],[9,3]],scale:1.23,waves:10,gold:280},
+ {name:'Moon District',subtitle:'Lantern-lit city',color:'#95b8ff',ground:'#26364c',road:'#777f9b',theme:'moon',buildTerrain:{kind:'lantern',cells:[23,46,52]},points:[[0,1],[4,1],[4,4],[1,4],[1,6],[7,6],[7,3],[9,3]],scale:1.23,waves:10,gold:280},
  {name:'Crimson Shrine',subtitle:'Sacred crossing',color:'#ffa37b',ground:'#543332',road:'#b88c69',theme:'crimson',points:[[0,5],[2,5],[2,1],[5,1],[5,6],[8,6],[8,2],[9,2]],scale:1.45,waves:10,gold:320},
  {name:'Frozen Peaks',subtitle:'Glacial fortress · chill resistance',color:'#91e9ff',ground:'#28465a',road:'#a5c4d4',theme:'ice',points:[[0,1],[2,1],[2,6],[5,6],[5,2],[7,2],[7,5],[9,5]],scale:1.64,waves:12,gold:345},
  {name:'Spirit Forest',subtitle:'Bewitched woodland · regeneration',color:'#9ef1b8',ground:'#20483e',road:'#8ab3a4',theme:'forest',points:[[0,6],[3,6],[3,2],[6,2],[6,6],[8,6],[8,1],[9,1]],scale:1.82,waves:12,gold:375},
@@ -73,8 +74,8 @@ function buildTerrainAt(s,cell){
 }
 const countRelic=(s,key)=>s?.relics?.filter(x=>x===key).length||0;
 function stats(t,s=null){
- const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread';
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(buildTerrainAt(s,t.cell)?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste')),splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
+ const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1),splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -88,9 +89,9 @@ function routeCoverage(s){
 }
 function deploymentPlan(s,type,cell){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type)||!validCell(cell)||s.pathSet.has(cell)||towerAt(s,cell))return null;
- const kind=TOWERS[type],origin=xy(cell),range=stats({type,level:1,cell},s).range;
+ const kind=TOWERS[type],origin=xy(cell),{range,interval}=stats({type,level:1,cell},s);
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
- return {cell,origin,range,covered,cost:kind.cost,affordable:s.gold>=kind.cost};
+ return {cell,origin,range,interval,covered,cost:kind.cost,affordable:s.gold>=kind.cost};
 }
 function placementSuggestions(s,type){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];

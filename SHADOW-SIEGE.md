@@ -161,9 +161,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - La carte de reconnaissance, le planificateur, les statistiques du gardien et le combat utilisent le même bonus de terrain.
 - Aucun coût supplémentaire. Les sauvegardes restent compatibles : le bonus dépend de la carte et de la case, pas d’une nouvelle donnée enregistrée.
 
+## V45 · Lanternes de Moon District
+
+- Trois cases marquées d’un croissant réduisent de 15 % le délai entre les attaques d’un gardien. Le bonus se cumule avec les reliques et les améliorations, sans changer les dégâts d’un coup.
+- Le planificateur affiche le délai exact avant l’achat. Les suggestions signalent les cases de terrain spéciales lorsqu’elles figurent dans le classement.
+- L’effet s’applique à Moon District, pas aux autres cartes du même thème.
+
 ## Jalons suivants
 
-- V45–50 : cartes, campagnes et mécaniques stratégiques.
+- V46–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
