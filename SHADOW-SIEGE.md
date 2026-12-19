@@ -83,9 +83,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Si la cible souhaitée est absente, hors de portée ou vaincue, le gardien attaque l'ennemi qui menace le plus le sanctuaire.
 - Les réglages se retrouvent après une reprise. Les anciennes sauvegardes gardent leurs priorités et les valeurs inconnues reviennent à « First ».
 
+## V32 · Planifier la défense avant de dépenser
+
+- « Plan placement » permet de comparer plusieurs cases et plusieurs gardiens avant le début d'une vague.
+- Le terrain affiche la portée réelle, y compris les reliques actives, et marque les cases du chemin dont le centre est couvert.
+- La prévisualisation ne coûte rien. Seul « Deploy » confirme l'achat; les anciens raccourcis de pose restent disponibles.
+
 ## Jalons suivants
 
-- V32–40 : combat, pouvoirs, gardiens et boss.
+- V33–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.

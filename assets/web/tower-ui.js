@@ -100,11 +100,20 @@ function result(g){const s=g.td,w=s.phase==='won',hero=s.hero;return '<section c
 function waveInfo(s){return s.phase==='build'?'<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+(s.wave+1)+' · '+TD.modifier(s.wave+1,s.totalWaves).name+'</small><p class="muted" style="font-size:11px;margin-top:3px">'+TD.modifier(s.wave+1,s.totalWaves).desc+'</p><div>'+Object.entries(TD.wavePreview(s)).map(([key,n])=>'<span style="--enemy:'+TD.ENEMIES[key].color+'">'+TD.ENEMIES[key].symbol+' '+n+' '+TD.ENEMIES[key].name+'</span>').join('')+'</div></div>':'';}
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
 function heroPanel(s,g){const h=s.hero;if(!h)return '';const v=TD.HEROES[h.type];return '<div class="td-hero-panel">'+heroPortrait(h.type,v)+'<div class="td-hero-panel-info"><strong>'+v.name+' <span id="td-hero-lv">Lv. '+h.level+'</span></strong><small>'+v.title+'</small><div class="td-hero-xp"><i id="td-xp" style="width:'+Math.min(100,h.level>=5?100:h.xp%100)+'%"></i></div></div><button class="td-mini '+(g.tdMode==='move'?'active':'')+'" data-td-action="moveHero" id="td-move">Move</button><button class="td-skill '+(g.tdMode==='skill'?'active':'')+'" style="--skill:'+v.color+'" data-td-action="heroSkill" id="td-skill" '+(s.phase!=='wave'||h.skillCd>0||s.paused?'disabled':'')+'>'+v.symbol+' <span id="td-skill-text">'+(h.skillCd>0?Math.ceil(h.skillCd)+'s':v.skill)+'</span></button></div>';}
+function currentPlan(g){
+ return g.tdMode==='plan'?TD.deploymentPlan(g.td,g.tdType,g.tdCell):null;
+}
+function planPanel(g){
+ const s=g.td;if(s.phase!=='build')return '';
+ const active=g.tdMode==='plan',p=currentPlan(g);
+ const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.covered.length+' path tiles in range'+(p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
+ return '<div class="td-plan"><button class="td-mini '+(active?'active':'')+'" data-td-action="plan" aria-pressed="'+active+'">Plan placement</button>'+panel+'</div>';
+}
 function html(g){
  if(!g.td)return choose(g);settle(g);const s=g.td,map=TD.MAPS[s.map],selected=TD.towerAt(s,g.tdCell);if(g.finished)return result(g);if(s.phase==='build')checkpoint(s);
  const targeting=['move','skill'].includes(g.tdMode);
  const occupants=new Map(s.towers.map(t=>[t.cell,t]));
- return '<section class="td-game td-ascension"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div>'+action('campaign','Maps')+'</div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div><div class="td-wave-progress"><i id="td-wave-progress" style="width:0%"></i></div><div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i))).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Select impact zone')+' · '+action('cancelTarget','Cancel')+'</div>':'')+'</div>'+heroPanel(s,g)+'<div class="td-wave-controls">'+
+ return '<section class="td-game td-ascension"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div>'+action('campaign','Maps')+'</div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div><div class="td-wave-progress"><i id="td-wave-progress" style="width:0%"></i></div><div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i))).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Select impact zone')+' · '+action('cancelTarget','Cancel')+'</div>':'')+'</div>'+heroPanel(s,g)+planPanel(g)+'<div class="td-wave-controls">'+
  '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveInfo(s)+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
  upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div><div class="td-description">'+TD.TOWERS[g.tdType].desc+'</div></div></section>';
 }
@@ -437,6 +446,13 @@ function defeatFx(c,x,y,f,reduced){
 function draw(g){
  if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map];if(!base)base=drawBase(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
  const t=TD.towerAt(s,g.tdCell);if(t){const p=TD.xy(t.cell),color=TD.TOWERS[t.type].color;circ(c,p.x*60,p.y*60,TD.stats(t,s).range*60,color+'13',color+'a0',2);}
+ const preview=currentPlan(g);
+ if(preview){
+  const {origin,range,covered}=preview,color=TD.TOWERS[g.tdType].color,px=origin.x*60,py=origin.y*60;
+  c.save();c.setLineDash([5,4]);circ(c,px,py,range*60,color+'19',color,2);c.setLineDash([]);
+  for(const [x,y] of covered)circ(c,x*60+30,y*60+30,5,'#fff6d3',color,2);
+  c.globalAlpha=.65;mangaUnit(c,g.tdType,px,py,23,1,0);c.restore();
+ }
  if(g.tdMode==='move'||g.tdMode==='skill'){for(const [x,y] of s.path)circ(c,x*60+30,y*60+30,5,m.color+'b0');}
  let heroAttack=null;
  const attacks=new Map();for(const f of s.effects){
@@ -527,14 +543,32 @@ function handle(g,d){
  if(d.tdAction==='resume'&&!g.td){const saved=resume();if(saved){g.td=saved;g.tdDifficulty=saved.difficulty;g.tdHero=saved.hero?.type||'akira';g.tdType='blade';g.tdCell=null;g.tdMode='build';g.finished=false;g.awarded=false;g.score=0;}return true;}
  if(d.tdAction==='campaign'){if(g.td&&!g.finished&&g.td.wave>0&&!confirm('Leave this battle?'))return true;g.td=null;g.finished=false;g.awarded=false;g.score=0;return true;}
  if(!g.td||g.finished)return false;const s=g.td;
- if(d.tdType&&TD.TOWERS[d.tdType]){g.tdMode='build';g.tdType=d.tdType;g.tdCell=null;s.notice='Tap a free tile to deploy '+TD.TOWERS[g.tdType].name+'.';return true;}
+ if(d.tdType&&TD.TOWERS[d.tdType]){
+  g.tdType=d.tdType;
+  if(g.tdMode==='plan')return true;
+  g.tdMode='build';g.tdCell=null;s.notice='Tap a free tile to deploy '+TD.TOWERS[g.tdType].name+'.';return true;
+ }
  if(d.tdRelic){TD.chooseRelic(s,d.tdRelic);return true;}if(d.tdSpec){s.notice=TD.specialize(s,g.tdCell,d.tdSpec)||'Guardian ascended!';return true;}if(d.tdTarget){TD.setTarget(s,g.tdCell,d.tdTarget);return true;}
  if(d.tdCell!==undefined){const n=Number(d.tdCell);if(!Number.isInteger(n)||n<0||n>=TD.COLS*TD.ROWS)return true;
  if(g.tdMode==='move'){const err=TD.moveHero(s,n);if(err)s.notice=err;else g.tdMode='build';return true;}
  if(g.tdMode==='skill'){const err=TD.heroSkill(s,n);if(err)s.notice=err;else g.tdMode='build';return true;}
+ if(g.tdMode==='plan'){
+  if(!TD.deploymentPlan(s,g.tdType,n)){g.tdCell=null;s.notice='Choose an empty build tile, off the enemy path.';return true;}
+  g.tdCell=n;s.notice='Preview only. No gold spent.';return true;
+ }
  if(s.pathSet.has(n))return true;
  if(TD.towerAt(s,n)){g.tdCell=n;s.notice='Guardian selected.';}else{const err=TD.place(s,g.tdType,n);g.tdCell=err?null:n;s.notice=err||'Guardian deployed.';}return true;}
  switch(d.tdAction){
+ case 'plan':
+  if(s.phase==='build'){g.tdMode=g.tdMode==='plan'?'build':'plan';g.tdCell=null;s.notice=g.tdMode==='plan'?'Preview placement before spending gold.':'Tap a free tile to deploy.';}
+  return true;
+ case 'deployPlan':{
+  const p=currentPlan(g);
+  if(!p?.affordable)return true;
+  const err=TD.place(s,g.tdType,p.cell);s.notice=err||'Guardian deployed.';
+  if(!err)g.tdMode='build';
+  return true;
+ }
  case 'wave':if(s.relicChoices.length&&!confirm('Start without choosing a relic?'))return true;g.tdMode='build';checkpoint(s);TD.startWave(s);return true;
  case 'speed':s.speed=s.speed===3?1:s.speed+1;return true;
  case 'pause':if(s.phase==='wave')s.paused=!s.paused;return true;

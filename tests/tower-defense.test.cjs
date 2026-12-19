@@ -127,3 +127,21 @@ test('healer and boss priority honor range, fall back to first, and persist',()=
  assert.equal(TD.restore(legacy).towers[0].target,'first');
  assert.equal(unit.target,'boss');
 });
+
+test('deployment plan previews actual range and placement costs without mutating state',()=>{
+ const s=TD.create(0);
+ s.relics=['reach'];const before=TD.checkpoint(s);
+ const p=TD.deploymentPlan(s,'blade',11);
+ assert.equal(p.range,TD.stats({type:'blade',level:1},s).range);
+ assert.deepEqual(p.covered,s.path.filter(([x,y])=>Math.hypot(p.origin.x-x-.5,p.origin.y-y-.5)<=p.range));
+ assert.deepEqual(TD.checkpoint(s),before);
+ assert.equal(TD.deploymentPlan(s,'blade',null),null);
+ assert.equal(TD.deploymentPlan(s,'__proto__',11),null);
+ assert.equal(TD.deploymentPlan(s,'blade',20),null);
+ s.gold=p.cost-1;
+ assert.equal(TD.deploymentPlan(s,'blade',11).affordable,false);
+ s.gold=p.cost;
+ assert.equal(TD.place(s,'blade',11),'');assert.equal(s.gold,0);
+ assert.equal(TD.deploymentPlan(s,'blade',11),null);
+ TD.startWave(s);assert.equal(TD.deploymentPlan(s,'blade',12),null);
+});

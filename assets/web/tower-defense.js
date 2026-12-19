@@ -72,6 +72,12 @@ function stats(t,s=null){
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
 const maxLevel=t=>t.spec?5:3;
+function deploymentPlan(s,type,cell){
+ if(s.phase!=='build'||!Object.hasOwn(TOWERS,type)||!validCell(cell)||s.pathSet.has(cell)||towerAt(s,cell))return null;
+ const kind=TOWERS[type],origin=xy(cell),range=stats({type,level:1},s).range;
+ const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
+ return {cell,origin,range,covered,cost:kind.cost,affordable:s.gold>=kind.cost};
+}
 function place(s,type,cell){
  if(!['build','wave'].includes(s.phase))return 'Battle is over.';
  if(!TOWERS[type]||!validCell(cell)||s.pathSet.has(cell))return 'Choose an empty build tile, off the enemy path.';
@@ -187,5 +193,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,chooseRelic,moveHero,heroSkill,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,deploymentPlan,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,chooseRelic,moveHero,heroSkill,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);
