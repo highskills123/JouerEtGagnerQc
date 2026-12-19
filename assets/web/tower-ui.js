@@ -39,7 +39,7 @@ const action=(id,t,extra='',disabled=false)=>'<button class="td-mini '+extra+'" 
 const heroPortrait=(id,h,cl='')=>'<span class="td-unit-art td-unit-'+id+' '+cl+'" style="--unit:'+h.color+'">'+h.symbol+'</span>';
 const rarity=['Common','Rare','Epic','Legendary','Mythic'];
 function profile(p,id){const v=p.heroes?.[id]||{};return {xp:Math.max(0,Number(v.xp)||0),gear:Math.max(0,Math.min(4,Math.floor(Number(v.gear)||0)))};}
-const rankOf=v=>Math.min(20,1+Math.floor(Math.sqrt(v.xp/100)));
+const rankOf=v=>TD.heroRankProgress(v.xp).rank;
 const lootSlots=['Armor','Ring','Amulet'];
 function lootBag(p){return Array.isArray(p.loot)?p.loot:[];}
 function lootDrop(p,s){if(s.kills<10||lootBag(p).length>=60)return;const roll=Math.random(),tier=roll<.015?4:roll<.06?3:roll<.2?2:roll<.5?1:0; p.loot=lootBag(p);p.loot.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),slot:lootSlots[Math.floor(Math.random()*3)],tier,owner:null});}
@@ -112,7 +112,27 @@ function skillPanel(p,id){
  }).join('');
  return '<section class="td-training" aria-label="Skill mastery"><h3>Skill mastery · '+points+' point'+(points===1?'':'s')+'</h3><small>Stats at the start of battle with your current gear, before armor or relics.</small>'+rows+'</section>';
 }
-function awardHero(s){if(!s.hero)return;const p=progress(),id=s.hero.type,v=profile(p,id);p.heroes=p.heroes||{};v.xp+=Math.min(3000,s.kills*2+(s.phase==='won'?100:0));p.heroes[id]=v;lootDrop(p,s);questBattle(p,s);p.shards=(Number(p.shards)||0)+Math.floor(s.kills/20)+(s.phase==='won'?5:0);saveProgress(p);}
+function awardHero(s){
+ if(!s.hero)return null;
+ const p=progress(),id=s.hero.type,v=profile(p,id),before=rankOf(v);
+ const earned=Math.min(3000,s.kills*2+(s.phase==='won'?100:0));
+ p.heroes=p.heroes||{};v.xp+=earned;p.heroes[id]=v;lootDrop(p,s);questBattle(p,s);
+ p.shards=(Number(p.shards)||0)+Math.floor(s.kills/20)+(s.phase==='won'?5:0);
+ saveProgress(p);
+ return {id,earned,before,...TD.heroRankProgress(v.xp)};
+}
+function rankProgressMarkup(r){
+ if(r.target===null)return '<small>Maximum permanent rank reached.</small>';
+ return '<progress aria-label="Progress to the next permanent rank" value="'+(r.xp-r.start)+'" max="'+(r.target-r.start)+'"></progress>'+
+  '<small>'+Math.ceil(r.remaining)+' XP to rank '+(r.rank+1)+'</small>';
+}
+function rankReward(g){
+ const r=g.tdRankReward;if(!r)return '';
+ const ranks=r.rank-r.before;
+ return '<section class="td-rank-progress td-rank-reward" aria-label="Permanent hero progress"><strong>'+TD.HEROES[r.id].name+' · +'+r.earned+' hero XP</strong>'+
+  (ranks>0?'<p>Rank '+r.before+' → '+r.rank+' · +'+ranks+' mastery point'+(ranks===1?'':'s')+'</p>':'<p>Permanent rank '+r.rank+'/20</p>')+
+  rankProgressMarkup(r)+'</section>';
+}
 function forgeOffer(p,id){
  const v=profile(p,id),from=v.gear;
  if(from>=rarity.length-1)return null;
@@ -136,7 +156,8 @@ function equipmentPanel(p,id,g){
   '<small>'+(offer.shortfall?'Need '+offer.shortfall+' more forge shards.':(offer.balance-offer.cost)+' forge shards left after upgrade.')+'</small>'+
   '<div><button class="td-mini" data-td-action="forgeCancel">Cancel</button> <button class="td-mini" data-td-action="forgeConfirm" '+(offer.shortfall?'disabled':'')+'>Upgrade · '+offer.cost+' shards</button></div></div>':'';
  return '<section class="td-training card" aria-label="Hero equipment"><h3>Hero equipment</h3>'+
-  '<p>Permanent rank '+rankOf(permanent)+'/20 · '+permanent.xp+' XP · Equipment power '+lootBonus(p,id)+'/15</p>'+
+  '<div class="td-rank-progress"><strong>Permanent rank '+rankOf(permanent)+'/20 · '+permanent.xp+' XP</strong>'+rankProgressMarkup(TD.heroRankProgress(permanent.xp))+'</div>'+
+  '<p>Equipment power '+lootBonus(p,id)+'/15</p>'+
   '<p>Weapon: '+rarity[permanent.gear]+' · '+(Number(p.shards)||0)+' forge shards</p>'+
   (g.tdForgeNotice?'<small class="td-loot-notice" role="status">'+E(g.tdForgeNotice)+'</small>':'')+
   (open?preview:offer?'<button class="btn secondary wide" data-td-action="forge">Preview forge upgrade</button>':'<small>Maximum weapon rarity</small>')+'</section>';
@@ -179,7 +200,7 @@ function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHer
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
  '<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g.tdLootFilter,g.tdPendingSalvage,g.tdLootNotice)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button><h3>Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
-function settle(g){if(!g?.td||g.finished||!['won','lost'].includes(g.td.phase))return false;g.finished=true;awardHero(g.td);g.score=g.td.phase==='won'?3:0;if(g.td.mode==='survival'){const p=progress();p.survival=p.survival||{};p.survival[g.td.difficulty]=Math.max(p.survival[g.td.difficulty]||0,g.td.wave-1);saveProgress(p);}else if(g.td.phase==='won')record(g.td);clearCheckpoint();return true;}
+function settle(g){if(!g?.td||g.finished||!['won','lost'].includes(g.td.phase))return false;g.finished=true;g.tdRankReward=awardHero(g.td);g.score=g.td.phase==='won'?3:0;if(g.td.mode==='survival'){const p=progress();p.survival=p.survival||{};p.survival[g.td.difficulty]=Math.max(p.survival[g.td.difficulty]||0,g.td.wave-1);saveProgress(p);}else if(g.td.phase==='won')record(g.td);clearCheckpoint();return true;}
 const ASCENSION_INFO={
  focus:{name:'Focus',mark:'◆',tip:'Damage and armor penetration'},
  spread:{name:'Spread',mark:'✦',tip:'Range and attack speed'},
@@ -211,7 +232,7 @@ function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
-function result(g){const s=g.td,w=s.phase==='won',hero=s.hero;return '<section class="td-result card"><div class="td-trophy">'+(w?'✦':'◈')+'</div><h2>'+(w?'REALM DEFENDED':'SHRINE FALLEN')+'</h2><div class="td-result-stars">'+(w?'★'.repeat(TD.stars(s))+'☆'.repeat(3-TD.stars(s)):'☆☆☆')+'</div><p>'+TD.MAPS[s.map].name+' · '+TD.DIFFICULTIES[s.difficulty].name+' · Wave '+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</p><div class="td-results"><span><b>'+s.kills+'</b>Enemies defeated</span><span><b>'+s.lives+'/'+s.maxLives+'</b>Lives left</span><span><b>'+s.towers.length+'</b>Guardians</span><span><b>'+(hero?hero.level:'—')+'</b>Hero level</span></div>'+waveSummary(s)+(w?(g.awarded?'<h3 class="gold">+25 arcade coins claimed</h3>':root.tdCanClaim()?'<button class="btn wide" data-action="finish">Claim 25 arcade coins</button>':'<p>Daily arcade coin limit reached.</p>'):'<p>No reward for a defeat. Try a different formation.</p>')+'<button class="btn secondary wide" '+(s.mode==='survival'?'data-td-action="survival"':'data-td-map="'+s.map+'"')+'>Play again</button><button class="btn outline wide" data-td-action="campaign">Campaign</button><button class="btn outline wide" data-nav="games">Back to arcade</button></section>';}
+function result(g){const s=g.td,w=s.phase==='won',hero=s.hero;return '<section class="td-result card"><div class="td-trophy">'+(w?'✦':'◈')+'</div><h2>'+(w?'REALM DEFENDED':'SHRINE FALLEN')+'</h2><div class="td-result-stars">'+(w?'★'.repeat(TD.stars(s))+'☆'.repeat(3-TD.stars(s)):'☆☆☆')+'</div><p>'+TD.MAPS[s.map].name+' · '+TD.DIFFICULTIES[s.difficulty].name+' · Wave '+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</p><div class="td-results"><span><b>'+s.kills+'</b>Enemies defeated</span><span><b>'+s.lives+'/'+s.maxLives+'</b>Lives left</span><span><b>'+s.towers.length+'</b>Guardians</span><span><b>'+(hero?hero.level:'—')+'</b>Battle level</span></div>'+waveSummary(s)+rankReward(g)+(w?(g.awarded?'<h3 class="gold">+25 arcade coins claimed</h3>':root.tdCanClaim()?'<button class="btn wide" data-action="finish">Claim 25 arcade coins</button>':'<p>Daily arcade coin limit reached.</p>'):'<p>No arcade coins for a defeat. Try a different formation.</p>')+'<button class="btn secondary wide" '+(s.mode==='survival'?'data-td-action="survival"':'data-td-map="'+s.map+'"')+'>Play again</button><button class="btn outline wide" data-td-action="campaign">Campaign</button><button class="btn outline wide" data-nav="games">Back to arcade</button></section>';}
 function waveSummary(s){
  const r=s.waveReport;if(!r||s.phase==='wave')return '';
  return '<section class="td-wave-report" aria-label="Last wave report"><h3>Wave '+r.wave+' report</h3><div>'+

@@ -449,3 +449,12 @@ test('hero mastery stats match equipped heroes in real combat',()=>{
   assert.ok(Math.abs(later-e.hp-stats.attackDamage)<1e-9);
  }
 });
+
+test('permanent hero progress follows existing XP thresholds and rank cap',()=>{
+ assert.deepEqual(TD.heroRankProgress(0),{xp:0,rank:1,start:0,target:100,remaining:100});
+ assert.deepEqual(TD.heroRankProgress(99),{xp:99,rank:1,start:0,target:100,remaining:1});
+ assert.deepEqual(TD.heroRankProgress(100),{xp:100,rank:2,start:100,target:400,remaining:300});
+ assert.deepEqual(TD.heroRankProgress(110),{xp:110,rank:2,start:100,target:400,remaining:290});
+ assert.equal(TD.heroRankProgress(36099).rank,19);
+ assert.deepEqual(TD.heroRankProgress(36100),{xp:36100,rank:20,start:36100,target:null,remaining:0});
+});

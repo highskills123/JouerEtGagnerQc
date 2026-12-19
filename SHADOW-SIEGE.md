@@ -221,9 +221,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Si le solde est insuffisant, la forge affiche le nombre de fragments qui manque. Aucun achat n’est fait sans confirmation dans le jeu.
 - Les prix, la puissance et la rareté maximale restent inchangés.
 
+## V55 · Progression permanente du héros
+
+- L’équipement affiche l’XP manquante pour le prochain rang et la progression depuis le dernier.
+- En fin de bataille, le bilan distingue le niveau de combat de l’XP permanente et annonce les rangs et points de maîtrise gagnés.
+- Les seuils, le plafond et les récompenses restent les mêmes. Revenir sur le résultat ne crédite pas l’XP une deuxième fois.
+
 ## Jalons suivants
 
-- V55–60 : équipements, compétences et progression.
+- V56–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
