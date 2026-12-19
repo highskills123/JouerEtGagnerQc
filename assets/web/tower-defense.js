@@ -10,7 +10,7 @@ const TOWERS={
  flame:{name:'Ember Witch',symbol:'♨',cost:135,damage:26,range:2.05,interval:.9,color:'#ff8265',desc:'Ignites enemies for sustained damage; ideal against shields.'}
 };
 const HEROES={
- akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',cooldown:22,desc:'A devastating radial slash and burn.'},
+ akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
  yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
  ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'}
 };
@@ -150,9 +150,19 @@ function heroSkill(s,cell){
  const spec=HEROES[h.type],origin=xy(cell),targets=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=heroSkillRadius(h));
  if(!targets.length)return 'Target a group of enemies.';
  const mult=(1+.12*(h.skills?.magic||0))*(1+(h.level-1)*.18)*(1+(h.rank-1)*.035+h.gear*.08+(h.loot||0)*.035)*(1+.2*countRelic(s,'hero'));
- for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira')burn(e,22*mult,4);if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;}
+ for(const e of targets){const damage=h.type==='akira'?120:h.type==='ren'?155:80;hitFx(s,e,hurt(s,e,damage*mult,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira'&&e.hp>0){burn(e,22*mult,4);e.dragonEmber=4;}if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;}
  h.skillCd=spec.cooldown*(1-.06*(h.skills?.support||0));effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
  if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}return '';
+}
+const EMBER_RADIUS=1.1,EMBER_DAMAGE=24;
+function releaseEmber(s,enemy,impact){
+ if(!(enemy.dragonEmber>0))return;
+ const neighbors=s.enemies.filter(e=>e!==enemy&&e.hp>0).map(e=>({e,d:dist(impact,point(s,e))}))
+  .filter(({d})=>d<=EMBER_RADIUS).sort((a,b)=>a.d-b.d||a.e.id-b.e.id).slice(0,3);
+ if(!neighbors.length)return;
+ enemy.dragonEmber=0;
+ for(const {e} of neighbors)hitFx(s,e,hurt(s,e,EMBER_DAMAGE,0),'#ffc078');
+ effect(s,{to:impact,kind:'emberSplash',color:'#ff9b6b',ttl:.4,radius:EMBER_RADIUS});
 }
 function aimAttack(s,t,dt){
  t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)return;
@@ -168,6 +178,7 @@ function aimAttack(s,t,dt){
   const damage=spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   hitFx(s,e,hurt(s,e,damage,spec.pierce),spec.color);
+  if(i===0)releaseEmber(s,e,p);
   if(t.type==='frost')e.slow=Math.max(e.slow||0,t.spec==='spread'?3:2);
   if(t.type==='flame')burn(e,spec.damage*.37,3.2);
  }
@@ -183,7 +194,7 @@ function step(s,dt){
  s.spawnTimer-=dt;while(s.spawnQueue.length&&s.spawnTimer<=0){spawn(s,s.spawnQueue.shift());s.spawnTimer+=Math.max(.30,.84-s.wave*.038);}
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  for(const e of s.enemies){
-  if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);e.flash=Math.max(0,(e.flash||0)-dt);
+  if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);
   if(e.burn>0){hurt(s,e,e.burnDps*Math.min(dt,e.burn),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
   if(MAPS[s.map].theme==='forest'&&e.hp>0)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
   if(e.type==='healer'){e.healCd=(e.healCd||0)-dt;if(e.healCd<=0){e.healCd=2.3;for(const a of s.enemies){if(a!==e&&a.hp>0&&dist(point(s,e),point(s,a))<1.45)a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.08));}effect(s,{to:point(s,e),kind:'heal',color:'#abf4a4',ttl:.4,radius:1.45});}}

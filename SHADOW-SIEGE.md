@@ -113,9 +113,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le bonus ne s'applique qu'une fois par ennemi et disparaît à la fin du gel. Les dégâts directs du pouvoir ne changent pas.
 - Un cristal bleu distingue les cibles prêtes à être fracturées.
 
+## V37 · Braises du Dragon d'Akira
+
+- Dragon Slash laisse des braises pendant quatre secondes sur les survivants.
+- Si un gardien cible directement un porteur près d'un groupe, la braise se consume et touche jusqu'à trois ennemis voisins. Elle ne déclenche pas d'autre braise.
+- Le bouclier et l'armure protègent normalement contre l'explosion. Le coup direct et la brûlure d'Akira gardent leurs valeurs.
+
 ## Jalons suivants
 
-- V37–40 : combat, pouvoirs, gardiens et boss.
+- V38–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.

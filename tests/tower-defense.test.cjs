@@ -214,3 +214,21 @@ test('Frozen Realm shatters once per surviving enemy before thaw, preserving the
  e.freeze=.01;e.frostSigil=true;s.towers[0].cooldown=99;TD.step(s,.025);
  assert.equal(e.freeze,0);assert.equal(e.frostSigil,false);
 });
+
+test('Dragon Slash embers burst only on a direct guardian hit near up to three enemies',()=>{
+ const s=TD.create(0,{hero:'akira'});
+ TD.place(s,'blade',11);TD.startWave(s);s.spawnTimer=99;s.hero.cooldown=99;
+ const make=(id,progress)=>({id,type:'scout',progress,hp:1000,maxHp:1000,shield:0});
+ const main=make(41,1.75),others=[1.6,1.4,1.2,.95,.1].map((n,i)=>make(44+i,n));
+ s.enemies=[main,...others];assert.equal(TD.heroSkill(s,21),'');assert.equal(main.hp,880);
+ assert.ok(s.enemies.every(e=>e.dragonEmber===4));
+ TD.step(s,.025);const first=others.map(e=>e.hp);
+ assert.equal(main.dragonEmber,0);assert.equal(first.filter(hp=>hp<860).length,3);
+ assert.ok(others.every(e=>e.dragonEmber>0));
+ assert.equal(s.effects.filter(f=>f.kind==='emberSplash').length,1);
+ s.towers[0].cooldown=0;TD.step(s,.025);
+ assert.equal(s.effects.filter(f=>f.kind==='emberSplash').length,1);
+ const isolated=make(100,1.75);isolated.dragonEmber=4;s.enemies=[isolated];
+ s.towers[0].cooldown=0;TD.step(s,.025);
+ assert.ok(isolated.dragonEmber>0);assert.ok(isolated.dragonEmber<4);
+});

@@ -416,6 +416,11 @@ const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+strid
  if(e.shield>0)circ(c,0,-1,23,null,'#91f5d6',2);if(e.freeze>0)circ(c,0,0,22,'#81dcff28','#86e8ff',1);if(e.burn>0){for(let i=0;i<3;i++)poly(c,[[-10+i*10,15],[-13+i*10,4],[-4+i*10,13]],'#ffae6d');}
  c.restore();const bar=r*2;c.fillStyle='#1b1126';c.fillRect(x-r,y-r-10,bar,5);c.fillStyle=e.hp>e.maxHp*.4?'#85f0a6':'#ff6a8c';c.fillRect(x-r,y-r-10,bar*Math.max(0,e.hp/e.maxHp),5);
  if(e.shield>0){c.fillStyle='#88f3dc';c.fillRect(x-r,y-r-13,bar*Math.min(1,e.shield/Math.max(1,e.maxShield)),2);}
+ if(e.dragonEmber>0){
+  const mx=x+r-4,my=y-r+2;
+  circ(c,mx,my,7,'#3a1c28','#ffb984',1.4);
+  poly(c,[[mx,my-5],[mx+4,my+1],[mx+2,my+4],[mx-2,my+4],[mx-4,my+1]],'#ffba79');
+ }
  if(e.frostSigil&&e.freeze>0){
   const mx=x+r-4,my=y-r+2;
   circ(c,mx,my,7,'#172637','#b5eeff',1.4);
