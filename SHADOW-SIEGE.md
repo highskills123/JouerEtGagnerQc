@@ -17,9 +17,15 @@ Régression : `node --test tests/*.test.cjs`.
 Test mobile de la scène de combat : servir `assets/web` sur le port 8765, puis exécuter
 `python tests/shadow-siege-sprites.py` avec Playwright et Chromium.
 
+## V22 · Effets de défaite
+
+- Les ennemis se dispersent, éclatent ou laissent des runes selon leur type; un ennemi gelé se brise en glace.
+- Le Void Lord a une animation de fin distincte. Le mode mouvement réduit garde un effet discret, sans retarder le résultat.
+- Les effets peuvent finir après la vague sans changer le gain d'or, les règles de combat ni les sauvegardes.
+
 ## Jalons suivants
 
-- V22–30 : effets de défaite, décors, héros, gardiens et animations du boss.
+- V23–30 : décors, héros, gardiens et animations du boss.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.

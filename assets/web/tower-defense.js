@@ -99,6 +99,16 @@ function hurt(s,e,amount,pierce=0,bypass=false){
  e.hp-=hit;e.flash=.13;return Math.round(hit+used);
 }
 function effect(s,f){if(s.effects.length<160)s.effects.push(f);}
+function defeatEffect(s,e){
+ const style=e.type==='boss'?'eclipse':e.freeze>0?'ice':
+  ['phantom','wraith','swift'].includes(e.type)?'mist':
+  ['armor','titan','shield'].includes(e.type)?'shards':e.type==='healer'?'runes':'ember';
+ const duration=style==='eclipse'?.8:style==='mist'?.48:.38;
+ // Give the boss finale priority, without exceeding the global effects limit.
+ if(style==='eclipse'&&s.effects.length>=160)s.effects.shift();
+ effect(s,{to:point(s,e),kind:'defeat',style,duration,ttl:duration,seed:e.id,
+  color:style==='ice'?'#b5eeff':ENEMIES[e.type].color});
+}
 function hitFx(s,e,amount,color){if(amount>=25)effect(s,{to:point(s,e),kind:'number',amount,color,ttl:.5});}
 function burn(e,dps,duration){e.burn=Math.max(e.burn||0,duration);e.burnDps=Math.max(e.burnDps||0,dps);}
 function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=range);
@@ -143,7 +153,7 @@ function step(s,dt){
  }
  const surviving=[];
  for(const e of s.enemies){
-  if(e.hp<=0){s.kills++;s.gold+=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}effect(s,{to:point(s,e),kind:'burst',ttl:.35,color:ENEMIES[e.type].color});continue;}
+  if(e.hp<=0){s.kills++;s.gold+=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,MAPS[s.map].theme==='ice'?.45:0),slow=e.slow>0?(.58+resist*.42):1;
   e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);
   if(e.progress>=s.path.length-1){s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
@@ -151,7 +161,7 @@ function step(s,dt){
  s.enemies=surviving;if(s.lives<=0){s.phase='lost';s.notice='The shrine has fallen.';return;}
  if(!s.enemies.length&&!s.spawnQueue.length){
   if(s.wave===s.totalWaves){s.phase='won';s.notice='The realm is safe!';return;}
-  const bonus=40+s.wave*8;s.gold+=bonus;s.phase='build';s.effects=[];s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
+  const bonus=40+s.wave*8;s.gold+=bonus;s.phase='build';s.effects=s.effects.filter(f=>f.kind==='defeat');s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
   if(s.wave%3===0&&s.relics.length<5){const keys=Object.keys(RELICS),idx=(s.wave/3-1+s.map)%keys.length;s.relicChoices=[keys[idx],keys[(idx+2)%keys.length],keys[(idx+4)%keys.length]];}
   if(s.hero)s.hero.moveCd=0;
  }

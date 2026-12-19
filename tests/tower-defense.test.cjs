@@ -74,3 +74,32 @@ function playNew(map,difficulty){
 }
 for(const map of [3,4,5])test('new campaign '+map+' is winnable with hero, relics and ascension',()=>{const s=playNew(map,'normal');assert.equal(s.phase,'won');assert.ok(s.lives>0);assert.equal(s.wave,s.totalWaves);assert.ok(s.hero.level>=3);assert.ok(s.relics.length>=3);});
 test('elite and nightmare are challenging but winnable with an advanced strategy',()=>{for(const diff of ['hard','nightmare']){const s=playNew(5,diff);assert.equal(s.phase,'won');assert.ok(s.lives>0);assert.equal(s.difficulty,diff);}});
+
+test('defeat styles distinguish spectral, armored, frozen and boss enemies without altering rewards',()=>{
+ const s=TD.create(0,{hero:'akira'});
+ TD.startWave(s);s.spawnQueue=[];s.spawnTimer=100;
+ s.enemies=[
+  {id:1,type:'phantom',hp:0,progress:0},
+  {id:2,type:'armor',hp:0,progress:1},
+  {id:3,type:'healer',hp:0,progress:2,freeze:1},
+  {id:4,type:'healer',hp:0,progress:3},
+  {id:5,type:'scout',hp:0,progress:4},
+ ];
+ const before=s.gold, expected=s.enemies.reduce((sum,e)=>sum+TD.ENEMIES[e.type].bounty,0);
+ TD.step(s,.025);
+ assert.deepEqual(s.effects.map(f=>f.style),['mist','shards','ice','runes','ember']);
+ assert.ok(s.effects.every(f=>f.kind==='defeat'&&f.ttl>0));
+ assert.equal(s.phase,'build');assert.equal(s.kills,5);assert.equal(s.hero.xp,20);
+ assert.equal(s.gold,before+expected+48);
+ const resumed=TD.restore(TD.checkpoint(s));
+ assert.deepEqual(resumed.effects,[]);assert.equal(resumed.gold,s.gold);
+});
+test('boss finale takes one slot at the effect limit and does not delay simulation victory',()=>{
+ const s=TD.create(0,{hero:'akira'});s.wave=s.totalWaves-1;TD.startWave(s);
+ s.spawnQueue=[];s.spawnTimer=100;s.enemies=[{id:41,type:'boss',hp:0,progress:1,freeze:1}];
+ s.effects=Array.from({length:160},()=>({kind:'number',ttl:1}));
+ TD.step(s,.025);
+ assert.equal(s.effects.length,160);
+ assert.deepEqual(s.effects.slice(-1).map(f=>[f.style,f.ttl]),[['eclipse',.8]]);
+ assert.equal(s.phase,'won');assert.equal(s.kills,1);assert.equal(s.hero.xp,40);
+});
