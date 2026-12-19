@@ -144,8 +144,15 @@ function planPanel(g,coverage){
 
  const s=g.td;if(s.phase!=='build')return '';
  const active=g.tdMode==='plan',p=currentPlan(g);
+ const suggestions=active?TD.placementSuggestions(s,g.tdType):[];
+ const hints=suggestions.length?'<div class="td-plan-suggestions"><small>Suggested tiles · Most new route coverage first</small><div>'+
+  suggestions.map(({cell,newTiles,total})=>{
+   const coord=(cell%TD.COLS+1)+', '+(Math.floor(cell/TD.COLS)+1);
+   return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+newTiles+' new · '+total+' in range</small></button>';
+  }).join('')+'</div></div>':'';
+
  const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.covered.length+' path tiles in range'+(p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
- return '<div class="td-plan"><button class="td-mini '+(active?'active':'')+'" data-td-action="plan" aria-pressed="'+active+'">Plan placement</button><button class="td-mini '+(coverage?'active':'')+'" data-td-action="coverage" aria-pressed="'+!!coverage+'">Route coverage</button>'+panel+details+'</div>';
+ return '<div class="td-plan"><button class="td-mini '+(active?'active':'')+'" data-td-action="plan" aria-pressed="'+active+'">Plan placement</button><button class="td-mini '+(coverage?'active':'')+'" data-td-action="coverage" aria-pressed="'+!!coverage+'">Route coverage</button>'+panel+hints+details+'</div>';
 }
 function html(g){
  if(!g.td)return choose(g);settle(g);const s=g.td,map=TD.MAPS[s.map],selected=TD.towerAt(s,g.tdCell);if(g.finished)return result(g);if(s.phase==='build')checkpoint(s);
@@ -636,6 +643,12 @@ function handle(g,d){
  case 'plan':
   if(s.phase==='build'){g.tdMode=g.tdMode==='plan'?'build':'plan';g.tdCell=null;s.notice=g.tdMode==='plan'?'Preview placement before spending gold.':'Tap a free tile to deploy.';}
   return true;
+ case 'suggestPlacement':{
+  if(g.tdMode!=='plan')return true;
+  const cell=Number(d.tdSuggest);
+  if(!TD.placementSuggestions(s,g.tdType).some(p=>p.cell===cell))return true;
+  g.tdCell=cell;s.notice='Suggested tile preview. No gold spent.';return true;
+ }
  case 'deployPlan':{
   const p=currentPlan(g);
   if(!p?.affordable)return true;

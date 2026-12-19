@@ -302,3 +302,23 @@ test('route coverage uses live ranges including ascension and relics without mod
   TD.sell(s,cell);assert.ok(TD.routeCoverage(s).every(x=>x.count===0));
  }
 });
+
+test('placement suggestions prefer new coverage across all maps without spending gold',()=>{
+ for(let map=0;map<TD.MAPS.length;map++){
+  const s=TD.create(map);
+  const first=TD.placementSuggestions(s,'blade')[0];
+  assert.ok(first.newTiles>0&&first.total===first.newTiles);
+  assert.equal(TD.place(s,'blade',first.cell),'');
+  const covered=new Set(TD.routeCoverage(s).filter(t=>t.count).map(t=>t.cell));
+  const score=plan=>plan.covered.filter(([x,y])=>!covered.has(y*TD.COLS+x)).length;
+  const best=Math.max(...Array.from({length:TD.COLS*TD.ROWS},(_,i)=>TD.deploymentPlan(s,'blade',i)).filter(Boolean).map(score));
+  const before=TD.checkpoint(s),suggestions=TD.placementSuggestions(s,'blade');
+  assert.equal(suggestions.length,3);
+  assert.equal(suggestions[0].newTiles,best);
+  assert.equal(new Set(suggestions.map(x=>x.cell)).size,3);
+  for(const {cell,newTiles,total} of suggestions){const p=TD.deploymentPlan(s,'blade',cell);assert.equal(newTiles,score(p));assert.equal(total,p.covered.length);}
+  assert.deepEqual(TD.checkpoint(s),before);
+  assert.deepEqual(TD.placementSuggestions(s,'__proto__'),[]);
+  TD.startWave(s);assert.deepEqual(TD.placementSuggestions(s,'blade'),[]);
+ }
+});

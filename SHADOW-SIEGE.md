@@ -149,9 +149,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les cases sans défense et celles couvertes par plusieurs gardiens se distinguent par leur nombre et leur contour.
 - La portée intègre les améliorations, les spécialisations et les reliques. Les déplacements du héros et le lancement de la vague ne sont pas modifiés.
 
+## V43 · Meilleurs emplacements en un tap
+
+- Le mode de planification suggère trois cases pour le gardien sélectionné.
+- Le classement privilégie les nouvelles cases de trajet couvertes, puis la portée totale sur le trajet. À égalité, il favorise une position qui couvre plus loin vers le sanctuaire.
+- Toucher une suggestion ouvre une prévisualisation sans dépense. Il faut toujours confirmer l’achat.
+
 ## Jalons suivants
 
-- V43–50 : cartes, campagnes et mécaniques stratégiques.
+- V44–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.

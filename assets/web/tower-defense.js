@@ -85,6 +85,19 @@ function deploymentPlan(s,type,cell){
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
  return {cell,origin,range,covered,cost:kind.cost,affordable:s.gold>=kind.cost};
 }
+function placementSuggestions(s,type){
+ if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];
+ const coveredCells=new Set(routeCoverage(s).filter(tile=>tile.count>0).map(tile=>tile.cell));
+ const choices=[];
+ for(let cell=0;cell<COLS*ROWS;cell++){
+  const plan=deploymentPlan(s,type,cell);
+  if(!plan?.covered.length)continue;
+  const newTiles=plan.covered.filter(([x,y])=>!coveredCells.has(y*COLS+x)).length;
+  const furthest=s.path.findLastIndex(step=>plan.covered.includes(step));
+  choices.push({cell,newTiles,total:plan.covered.length,furthest});
+ }
+ return choices.sort((a,b)=>b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
+}
 function place(s,type,cell){
  if(!['build','wave'].includes(s.phase))return 'Battle is over.';
  if(!TOWERS[type]||!validCell(cell)||s.pathSet.has(cell))return 'Choose an empty build tile, off the enemy path.';
@@ -259,5 +272,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

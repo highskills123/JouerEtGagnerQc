@@ -201,3 +201,9 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-coverage-dot.uncovered{color:#ffd2ce;background:#501d30;border-style:dashed}
 .td-coverage-dot.overlap{color:#fff2af;background:#49390f}
 .td-coverage-caption{flex-basis:100%;color:#d5e4ff;font-size:11px}
+
+.td-plan-suggestions{flex-basis:100%;padding:5px 0;color:#d0ddf4}
+.td-plan-suggestions>small{font-size:11px}
+.td-plan-suggestions>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
+.td-plan-suggestions button{padding:6px 3px;min-width:0;min-height:43px;color:#e8f1ff}
+.td-plan-suggestions button small{display:block;font-size:9px;font-weight:600;color:#adbfdf;margin-top:2px}
