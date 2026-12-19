@@ -2,12 +2,16 @@
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
 const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss'];
-let enemyAtlas=null;
+let enemyAtlas=null,heroAtlas=null;
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const atlas=new Image();
  atlas.onload=()=>{if(atlas.naturalWidth===384&&atlas.naturalHeight===576)enemyAtlas=atlas;};
- atlas.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-enemy-atlas.svg';
+ const artRoot=root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
+ atlas.src=artRoot+'td-enemy-atlas.svg';
+ const heroes=new Image();
+ heroes.onload=()=>{if(heroes.naturalWidth===256&&heroes.naturalHeight===192)heroAtlas=heroes;};
+ heroes.src=artRoot+'td-hero-atlas.svg';
  for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-'+name+'.webp';}for(let i=0;i<TD.MAPS.length;i++){const img=new Image();img.onload=()=>{imgs['realm-'+i]=img;if(active?.td?.map===i)base=null;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'waifu_roadmap-v3_'+String(21+i).padStart(5,'0')+'_.webp';}}
 function progress(){try{
  const v=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2')||'null');if(v?.records&&v?.talents&&typeof v.records==='object'&&typeof v.talents==='object'&&!Array.isArray(v.records)&&!Array.isArray(v.talents)){v.loot=Array.isArray(v.loot)?v.loot.filter(x=>x&&typeof x.id==='string'&&['Armor','Ring','Amulet'].includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=0&&x.tier<=4).slice(0,60):[];v.spent=Math.max(0,Number(v.spent)||0);return v;}
@@ -275,10 +279,23 @@ function drawBase(s){
 }
 const PALETTES={blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
- const sp=PALETTES[key]||['#caa4ea','#7d5a96','#39273e'],bob=Math.sin(t*4+x*.06)*(hero?2:1),scale=r/23;
- c.save();c.translate(x+Math.cos(angle)*attack*8,y+bob+Math.sin(angle)*attack*8);c.scale(scale*(1+attack*.12),scale*(1-attack*.08));
+ const reduced=hero&&root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const motion=reduced?0:attack;
+ const sp=PALETTES[key]||['#caa4ea','#7d5a96','#39273e'],bob=reduced?0:Math.sin(t*4+x*.06)*(hero?2:1),scale=r/23;
+ c.save();c.translate(x+Math.cos(angle)*motion*8,y+bob+Math.sin(angle)*motion*8);c.scale(scale*(1+motion*.12),scale*(1-motion*.08));
  ellipse(c,0,19,22,7,'#08081380');ellipse(c,0,13,20,7,'#202038',sp[0]+'99',2);
- if(imgs[key]){circ(c,0,-2,21,'#181626',sp[0]);c.save();c.beginPath();c.arc(0,-2,19,0,Math.PI*2);c.clip();c.drawImage(imgs[key],-20,-22,40,40);c.restore();}
+ const heroRow=hero?HERO_LIST.indexOf(key):-1;
+ if(heroAtlas&&heroRow>=0){
+  const pose=reduced?(attack>0?3:0):attack>.92?2:attack>0?3:Math.floor(t*2)%2;
+  if(level>=3){
+   for(const side of [-1,1])poly(c,[[side*8,-3],[side*17,-8],[side*21,2],[side*14,4]],sp[1],sp[0],1.4);
+  }
+  if(level>=5)circ(c,0,-5,25,null,sp[0]+'9a',2);
+  c.save();c.scale(Math.cos(angle)<-.15?-1:1,1);
+  c.drawImage(heroAtlas,pose*64,heroRow*64,64,64,-27,-28,54,54);
+  c.restore();
+ }
+ else if(imgs[key]){circ(c,0,-2,21,'#181626',sp[0]);c.save();c.beginPath();c.arc(0,-2,19,0,Math.PI*2);c.clip();c.drawImage(imgs[key],-20,-22,40,40);c.restore();}
  else {
  // Hand-drawn chibi silhouettes with distinct equipment, cloak, anime eyes and ink outlines.
  poly(c,[[-11,0],[-19,16],[-8,14],[0,19],[10,14],[18,16],[11,0]],sp[1],'#171322');
@@ -366,9 +383,18 @@ function draw(g){
  if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map];if(!base)base=drawBase(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
  const t=TD.towerAt(s,g.tdCell);if(t){const p=TD.xy(t.cell),color=TD.TOWERS[t.type].color;circ(c,p.x*60,p.y*60,TD.stats(t,s).range*60,color+'13',color+'a0',2);}
  if(g.tdMode==='move'||g.tdMode==='skill'){for(const [x,y] of s.path)circ(c,x*60+30,y*60+30,5,m.color+'b0');}
- const attacks=new Map();for(const f of s.effects){if(!f.from||!f.to)continue;const k=Math.floor(f.from.y)*TD.COLS+Math.floor(f.from.x);attacks.set(k,{power:Math.min(1,f.ttl*5),angle:Math.atan2(f.to.y-f.from.y,f.to.x-f.from.x)});}
+ let heroAttack=null;
+ const attacks=new Map();for(const f of s.effects){
+ if(f.actor===s.hero?.type&&f.kind==='heroSkill')heroAttack={power:Math.min(1,f.ttl*3),angle:0};
+ if(!f.from||!f.to)continue;const k=Math.floor(f.from.y)*TD.COLS+Math.floor(f.from.x);const attack={power:Math.min(1,f.ttl*5),angle:Math.atan2(f.to.y-f.from.y,f.to.x-f.from.x)};
+ if(f.kind==='hero'){if(!heroAttack||heroAttack.power<=attack.power)heroAttack=attack;}
+ else attacks.set(k,attack);}
  for(const unit of s.towers){const p=TD.xy(unit.cell),a=attacks.get(unit.cell);mangaUnit(c,unit.type,p.x*60,p.y*60,23,unit.level,visualTime,false,a?.power||0,a?.angle||0);}
- if(s.hero){const p=TD.xy(s.hero.cell);mangaUnit(c,s.hero.type,p.x*60,p.y*60-4,26,s.hero.level,visualTime,true,attacks.get(s.hero.cell)?.power||0,attacks.get(s.hero.cell)?.angle||0);}
+ if(s.hero){
+  const p=TD.xy(s.hero.cell),aim=s.hero.aim;
+  const facing=aim?Math.atan2(aim.y-p.y,aim.x-p.x):0;
+  mangaUnit(c,s.hero.type,p.x*60,p.y*60-4,26,s.hero.level,visualTime,true,heroAttack?.power||0,heroAttack?.angle??facing);
+ }
  const visible=s.enemies.map(e=>({e,p:TD.point(s,e)})).sort((a,b)=>a.p.y-b.p.y);
  for(const {e,p} of visible){
   const i=Math.max(0,Math.min(s.path.length-2,Math.floor(e.progress))), a=s.path[i],b=s.path[i+1];

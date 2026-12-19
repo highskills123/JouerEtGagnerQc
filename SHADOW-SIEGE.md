@@ -35,9 +35,18 @@ Test mobile de la scène de combat : servir `assets/web` sur le port 8765, puis 
 - Des symboles constants distinguent l'entrée et l'objectif à petite taille.
 - Les éléments restent dans leur case et sont mis en cache avec le terrain; ils ne changent pas le chemin ni les collisions.
 
+## V25 · Sprites d'Akira, Yuki et Ren
+
+- Trois silhouettes inédites, avec quatre poses chacune et une arme qui se reconnaît au premier coup d'œil.
+- Les héros changent de pose lorsqu'ils frappent et se tournent vers leur cible; une tour sur la même case ne déclenche plus leur pose.
+- Le mouvement réduit conserve une pose d'attaque sans rebond ni déplacement du sprite.
+- Aucun changement aux dégâts, au déblocage des héros ni aux sauvegardes.
+
+Régénération : `python3 tools/draw-hero-atlas.py`.
+
 ## Jalons suivants
 
-- V25–30 : héros, gardiens et animations du boss.
+- V26–30 : gardiens et animations du boss.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
