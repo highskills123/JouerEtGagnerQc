@@ -52,9 +52,15 @@ Régénération : `python3 tools/draw-hero-atlas.py`.
 
 Régénération : `python3 tools/draw-guardian-atlas.py`.
 
+## V27 · Comparaison des voies d'ascension
+
+- Avant de choisir Focus ou Spread, les cartes de choix affichent les dégâts, la portée et l'intervalle réels du gardien après spécialisation.
+- Une forme et une couleur signalent chaque voie sur le terrain; les commandes vocales et lecteurs d'écran disposent d'un libellé de case avec le gardien et son niveau.
+- Les marqueurs survivent à la reprise d'un point de contrôle. Les règles et coûts restent identiques.
+
 ## Jalons suivants
 
-- V27–30 : évolutions des gardiens et animations du boss.
+- V28–30 : animations du boss et finition visuelle.
 - V31–40 : combat, pouvoirs, gardiens et boss.
 - V41–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.

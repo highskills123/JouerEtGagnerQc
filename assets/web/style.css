@@ -150,3 +150,12 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-unit-ren{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00035_.webp'),url('art/td-ren.webp');background-position:center 30%}
 .td-unit-blade{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00036_.webp'),url('art/td-blade.webp');background-position:center 30%}
 .td-unit-frost{background-image:linear-gradient(#100d2010,#100d2030),url('art/waifu_roadmap-v3_00037_.webp'),url('art/td-frost.webp');background-position:center 30%}
+/* Ascension choices and in-field markers */
+.td-branch-focus{--branch:#ffd78c}.td-branch-spread{--branch:#a2eee6}
+.td-ascend .td-branch{display:grid;gap:3px;min-width:0;padding:7px 5px;border-color:var(--branch);white-space:normal;line-height:1.15}
+.td-branch strong,.td-branch-current{color:var(--branch)}
+.td-branch-stats{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font-size:10px;font-variant-numeric:tabular-nums}
+.td-branch-stats span{background:#131123;border-radius:4px;padding:3px}
+.td-branch-current{font-weight:750;font-size:12px}
+.td-grid .td-cell{position:relative}
+.td-cell-branch{position:absolute;display:grid;place-items:center;inset:2px 2px auto auto;width:clamp(11px,3.1vw,17px);aspect-ratio:1;border:1px solid var(--branch);border-radius:4px;background:#151326;color:var(--branch);font-size:clamp(7px,2vw,11px);line-height:1;pointer-events:none}
