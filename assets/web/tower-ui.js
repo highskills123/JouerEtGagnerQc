@@ -68,6 +68,8 @@ function terrainBrief(g,p,difficulty){
  if(!g.tdBriefOpen)return '';
  const i=Number.isInteger(g.tdBriefMap)?g.tdBriefMap:0,m=TD.MAPS[i];
  const battle=TD.create(i,{difficulty,talents:p.talents});
+ const layout=m.buildTerrain,terrain=layout&&TD.BUILD_TERRAIN[layout.kind];
+ const marks=terrain?layout.cells.map(cell=>{const {x,y}=TD.xy(cell);return '<rect class="td-brief-terrain-mark" x="'+(x-.23)+'" y="'+(y-.23)+'" width=".46" height=".46" fill="'+terrain.color+'" transform="rotate(45 '+x+' '+y+')"/>';}).join(''):'';
  const [start,end]=[battle.path[0],battle.path.at(-1)];
  const route=battle.path.map(([x,y])=>(x+.5)+','+(y+.5)).join(' ');
  const bendCount=battle.path.slice(1,-1).filter(([x,y],n)=>battle.path[n][0]!==battle.path[n+2][0]&&battle.path[n][1]!==battle.path[n+2][1]).length;
@@ -76,9 +78,9 @@ function terrainBrief(g,p,difficulty){
  action('briefPrev','‹ Previous','',i===0)+'<h4>Chapter '+(i+1)+' · '+m.name+'</h4>'+action('briefNext','Next ›','',i===TD.MAPS.length-1)+'</div>'+
  '<div class="td-brief-content"><svg viewBox="0 0 10 8" role="img" aria-label="Enemy route: '+bendCount+' bends from the blue gate to the gold shrine" style="--route:'+m.color+'">'+
  '<defs><pattern id="td-brief-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M 1 0 H 0 V 1" fill="none" stroke="#ffffff26" stroke-width=".06"/></pattern></defs><rect width="10" height="8" fill="url(#td-brief-grid)"/>'+
- '<polyline points="'+route+'"/>'+badge(start,'#a2efff')+badge(end,'#ffd081')+'</svg>'+
+ '<polyline points="'+route+'"/>'+badge(start,'#a2efff')+badge(end,'#ffd081')+marks+'</svg>'+
  '<div><p><strong>'+battle.gold+' gold</strong> · '+battle.lives+' shrine lives · '+battle.totalWaves+' waves</p>'+
- '<p>'+(TERRAIN_BRIEF[m.theme]||'No realm modifier. Look for bends to cover more of the route.')+'</p>'+
+ '<p>'+(TERRAIN_BRIEF[m.theme]||(terrain?terrain.symbol+' '+terrain.name+' · '+terrain.label+' for the guardian on that tile.':'No realm modifier. Look for bends to cover more of the route.'))+'</p>'+
  '<small>'+(unlocked(p,i)?'Unlocked':'Clear '+TD.MAPS[i-1].name+' to unlock')+'</small></div></div></section>';
 }
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
@@ -96,10 +98,10 @@ function ascensionPreview(s,t,id){
  return '<button class="btn secondary td-branch td-branch-'+id+'" data-td-spec="'+id+'"><strong><span aria-hidden="true">'+info.mark+'</span> '+info.name+'</strong><small>'+info.tip+'</small><span class="td-branch-stats"><span>'+stats.damage+' DMG</span><span>'+stats.range.toFixed(2)+' RNG</span><span>'+stats.interval.toFixed(2)+' SEC</span></span></button>';
 }
 function battleCell(s,i,targeting,unit,coverage){
- const isPath=s.pathSet.has(i);
+ const isPath=s.pathSet.has(i),terrain=TD.buildTerrainAt(s,i);
  const coord=(i%TD.COLS+1)+', '+(Math.floor(i/TD.COLS)+1);
  const tally=coverage?.get(i),branch=unit&&ASCENSION_INFO[unit.spec],name=unit?TD.TOWERS[unit.type].name+', level '+unit.level+(branch?', '+branch.name+' ascension':''):(isPath?'Enemy path':'Build tile');
- return '<button class="td-cell '+(isPath?'td-path':'')+'" data-td-cell="'+i+'" aria-label="'+name+' at '+coord+(tally===undefined?'':' · '+tally+' guardians in range')+'" '+(isPath&&!targeting?'disabled':'')+'>'+(branch?'<span class="td-cell-branch td-branch-'+unit.spec+'" aria-hidden="true">'+branch.mark+'</span>':'')+(tally===undefined?'':'<span class="td-coverage-dot '+(tally===0?'uncovered':tally>1?'overlap':'covered')+'" aria-hidden="true">'+tally+'</span>')+'</button>';
+ return '<button class="td-cell '+(isPath?'td-path':'')+'" data-td-cell="'+i+'" aria-label="'+name+' at '+coord+(terrain?' · '+terrain.name+' · '+terrain.label:'')+(tally===undefined?'':' · '+tally+' guardians in range')+'" '+(isPath&&!targeting?'disabled':'')+'>'+(terrain?'<span class="td-terrain-marker" aria-hidden="true" style="--terrain:'+terrain.color+'">'+terrain.symbol+'</span>':'')+(branch?'<span class="td-cell-branch td-branch-'+unit.spec+'" aria-hidden="true">'+branch.mark+'</span>':'')+(tally===undefined?'':'<span class="td-coverage-dot '+(tally===0?'uncovered':tally>1?'overlap':'covered')+'" aria-hidden="true">'+tally+'</span>')+'</button>';
 }
 const TARGET_COPY={
  first:['First','Closest to your shrine.'],
@@ -113,8 +115,8 @@ function targetPanel(t){
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
  return '<div class="td-target" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'">'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help">'+TARGET_COPY[selected][1]+'</small></div>';
 }
-function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec;
- return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small></div></div>' +targetPanel(t)+(t.level===3&&!spec?
+function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
+ return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+'</div></div>' +targetPanel(t)+(t.level===3&&!spec?
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
@@ -143,7 +145,7 @@ function planPanel(g,coverage){
  const details=coverage?'<small class="td-coverage-caption" role="status">'+counts.filter(n=>n>0).length+'/'+counts.length+' path tiles covered · '+counts.filter(n=>n>1).length+' in multiple ranges. Numbers show guardians in range at each tile center.</small>':'';
 
  const s=g.td;if(s.phase!=='build')return '';
- const active=g.tdMode==='plan',p=currentPlan(g);
+ const active=g.tdMode==='plan',p=currentPlan(g),terrain=p&&TD.buildTerrainAt(s,p.cell);
  const suggestions=active?TD.placementSuggestions(s,g.tdType):[];
  const hints=suggestions.length?'<div class="td-plan-suggestions"><small>Suggested tiles · Most new route coverage first</small><div>'+
   suggestions.map(({cell,newTiles,total})=>{
@@ -151,15 +153,16 @@ function planPanel(g,coverage){
    return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+newTiles+' new · '+total+' in range</small></button>';
   }).join('')+'</div></div>':'';
 
- const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.covered.length+' path tiles in range'+(p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
+ const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.covered.length+' path tiles in range'+(terrain?' · '+terrain.name+' '+terrain.label:'')+(p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
  return '<div class="td-plan"><button class="td-mini '+(active?'active':'')+'" data-td-action="plan" aria-pressed="'+active+'">Plan placement</button><button class="td-mini '+(coverage?'active':'')+'" data-td-action="coverage" aria-pressed="'+!!coverage+'">Route coverage</button>'+panel+hints+details+'</div>';
 }
 function html(g){
  if(!g.td)return choose(g);settle(g);const s=g.td,map=TD.MAPS[s.map],selected=TD.towerAt(s,g.tdCell);if(g.finished)return result(g);if(s.phase==='build')checkpoint(s);
  const targeting=['move','skill'].includes(g.tdMode);
  const coverage=s.phase==='build'&&g.tdCoverage?new Map(TD.routeCoverage(s).map(({cell,count})=>[cell,count])):null;
+ const buildTerrain=map.buildTerrain&&TD.BUILD_TERRAIN[map.buildTerrain.kind];
  const occupants=new Map(s.towers.map(t=>[t.cell,t]));
- return '<section class="td-game td-ascension"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div>'+action('campaign','Maps')+'</div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div><div class="td-wave-progress"><i id="td-wave-progress" style="width:0%"></i></div><div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
+ return '<section class="td-game td-ascension"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div>'+action('campaign','Maps')+'</div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div><div class="td-wave-progress"><i id="td-wave-progress" style="width:0%"></i></div><div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+(s.phase==='build'&&buildTerrain?'<small class="td-terrain-note">'+buildTerrain.symbol+' '+buildTerrain.name+' · '+buildTerrain.label+' for the guardian on that tile</small>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
  '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveSummary(s)+waveInfo(s,g)+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
  upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div><div class="td-description">'+TD.TOWERS[g.tdType].desc+'</div></div></section>';
 }

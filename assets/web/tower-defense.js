@@ -25,8 +25,11 @@ const ENEMIES={
  wraith:{name:'Wraith',hp:92,speed:1.38,bounty:31,color:'#d4baf8',symbol:'◈',leak:2,slowResist:.55},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
+const BUILD_TERRAIN={
+ perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35}
+};
 const MAPS=[
- {name:'Sakura Gate',subtitle:'Spring garden',color:'#db85b4',ground:'#343f3a',road:'#bf9b93',theme:'sakura',points:[[0,2],[3,2],[3,5],[6,5],[6,1],[9,1]],scale:1,waves:10,gold:245},
+ {name:'Sakura Gate',subtitle:'Spring garden',color:'#db85b4',ground:'#343f3a',road:'#bf9b93',theme:'sakura',buildTerrain:{kind:'perch',cells:[12,44,47]},points:[[0,2],[3,2],[3,5],[6,5],[6,1],[9,1]],scale:1,waves:10,gold:245},
  {name:'Moon District',subtitle:'Lantern-lit city',color:'#95b8ff',ground:'#26364c',road:'#777f9b',theme:'moon',points:[[0,1],[4,1],[4,4],[1,4],[1,6],[7,6],[7,3],[9,3]],scale:1.23,waves:10,gold:280},
  {name:'Crimson Shrine',subtitle:'Sacred crossing',color:'#ffa37b',ground:'#543332',road:'#b88c69',theme:'crimson',points:[[0,5],[2,5],[2,1],[5,1],[5,6],[8,6],[8,2],[9,2]],scale:1.45,waves:10,gold:320},
  {name:'Frozen Peaks',subtitle:'Glacial fortress · chill resistance',color:'#91e9ff',ground:'#28465a',road:'#a5c4d4',theme:'ice',points:[[0,1],[2,1],[2,6],[5,6],[5,2],[7,2],[7,5],[9,5]],scale:1.64,waves:12,gold:345},
@@ -64,10 +67,14 @@ function create(map=0,opts={}){
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
  return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:Math.round(m.gold*d.gold)+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode:opts.mode==='survival'?'survival':'campaign',totalWaves:opts.mode==='survival'?Number.MAX_SAFE_INTEGER:m.waves,difficulty,talent,hero,relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
+function buildTerrainAt(s,cell){
+ const terrain=MAPS[s?.map]?.buildTerrain;
+ return terrain?.cells.includes(cell)?BUILD_TERRAIN[terrain.kind]:null;
+}
 const countRelic=(s,key)=>s?.relics?.filter(x=>x===key).length||0;
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread';
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach'),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste')),splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(buildTerrainAt(s,t.cell)?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste')),splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -81,7 +88,7 @@ function routeCoverage(s){
 }
 function deploymentPlan(s,type,cell){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type)||!validCell(cell)||s.pathSet.has(cell)||towerAt(s,cell))return null;
- const kind=TOWERS[type],origin=xy(cell),range=stats({type,level:1},s).range;
+ const kind=TOWERS[type],origin=xy(cell),range=stats({type,level:1,cell},s).range;
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
  return {cell,origin,range,covered,cost:kind.cost,affordable:s.gold>=kind.cost};
 }
@@ -272,5 +279,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,BUILD_TERRAIN,buildTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

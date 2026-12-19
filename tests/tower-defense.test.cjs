@@ -322,3 +322,21 @@ test('placement suggestions prefer new coverage across all maps without spending
   TD.startWave(s);assert.deepEqual(TD.placementSuggestions(s,'blade'),[]);
  }
 });
+
+test('Sakura perches add range in planning, checkpoints, and live combat only on marked cells',()=>{
+ const s=TD.create(0),cell=44,normal=45;
+ assert.equal(TD.buildTerrainAt(s,cell)?.name,'Sakura Perch');
+ assert.equal(TD.buildTerrainAt(s,normal),null);
+ assert.equal(TD.MAPS[0].buildTerrain.cells.filter(i=>s.pathSet.has(i)).length,0);
+ const base=TD.TOWERS.blade.range;
+ assert.equal(TD.deploymentPlan(s,'blade',cell).range,base+.35);
+ assert.equal(TD.deploymentPlan(s,'blade',normal).range,base);
+ assert.equal(TD.buildTerrainAt(TD.create(1),cell),null);
+ TD.place(s,'blade',cell);
+ const saved=TD.restore(TD.checkpoint(s));assert.equal(TD.stats(saved.towers[0],saved).range,base+.35);
+ const target=s.path.findIndex(([x,y])=>x===6&&y===4);
+ assert.equal(TD.routeCoverage(s).find(x=>x.cell===46).count,1);
+ TD.startWave(s);s.spawnTimer=99;
+ s.enemies=[{id:91,type:'scout',progress:target,hp:100,maxHp:100}];
+ TD.step(s,.025);assert.equal(s.enemies[0].hp,79);
+});

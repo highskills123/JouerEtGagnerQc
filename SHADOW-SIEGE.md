@@ -155,9 +155,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le classement privilégie les nouvelles cases de trajet couvertes, puis la portée totale sur le trajet. À égalité, il favorise une position qui couvre plus loin vers le sanctuaire.
 - Toucher une suggestion ouvre une prévisualisation sans dépense. Il faut toujours confirmer l’achat.
 
+## V44 · Promontoires de Sakura Gate
+
+- Trois cases signalées par un losange rose donnent +0,35 case de portée au gardien qui y est installé.
+- La carte de reconnaissance, le planificateur, les statistiques du gardien et le combat utilisent le même bonus de terrain.
+- Aucun coût supplémentaire. Les sauvegardes restent compatibles : le bonus dépend de la carte et de la case, pas d’une nouvelle donnée enregistrée.
+
 ## Jalons suivants
 
-- V44–50 : cartes, campagnes et mécaniques stratégiques.
+- V45–50 : cartes, campagnes et mécaniques stratégiques.
 - V51–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.

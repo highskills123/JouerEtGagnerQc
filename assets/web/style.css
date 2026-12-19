@@ -207,3 +207,6 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-plan-suggestions>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
 .td-plan-suggestions button{padding:6px 3px;min-width:0;min-height:43px;color:#e8f1ff}
 .td-plan-suggestions button small{display:block;font-size:9px;font-weight:600;color:#adbfdf;margin-top:2px}
+
+.td-terrain-marker{position:absolute;left:2px;top:2px;min-width:15px;height:15px;display:grid;place-items:center;border-radius:4px;color:var(--terrain);background:#221427e8;border:1px solid currentColor;font:bold 11px/1 system-ui;pointer-events:none}
+.td-terrain-note{display:block;color:#f3d5ed;font-size:11px;padding:3px 0}
