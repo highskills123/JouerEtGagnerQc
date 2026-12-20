@@ -251,9 +251,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - L’aperçu montre le gain de puissance, le coût et le solde après confirmation. Aucune seconde pièce n’est créée.
 - Une pièce mythique est au maximum. Le jeu empêche la dépense si les fragments manquent.
 
+## V60 · APK Android de test de la progression
+
+- La V60 regroupe les comparaisons d’équipement, la protection des objets, l’aperçu des compétences et de la forge, la fabrication et l’affinage.
+- **Nouvelle partie sur V60.** Elle s’installe à côté des versions précédentes sans les remplacer. Les sauvegardes de V17, V30, V40 et V50 ne sont pas importées.
+- Le rechargement d’une sauvegarde dans V60 est vérifié dans Chromium mobile. La signature, les ressources et l’identifiant Android sont vérifiés par le workflow. Aucun test d’installation sur téléphone n’est revendiqué.
+
 ## Jalons suivants
 
-- V60 : APK de test de l’équipement et de la progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.

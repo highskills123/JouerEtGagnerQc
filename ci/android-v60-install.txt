@@ -1,0 +1,11 @@
+SHADOW SIEGE V60 TEST — ANDROID
+
+Extraire le ZIP, puis ouvrir ShadowSiege-V60-Test.apk sur Android.
+L'application s'installe à côté des anciennes versions.
+
+La V60 commence une nouvelle partie. Les sauvegardes précédentes ne sont
+pas importées. Garder les anciennes applications pour y retrouver leur
+progression.
+
+À essayer : l'inventaire du héros, l'aperçu des compétences et le bouton
+de reprise après avoir quitté une bataille entre deux vagues.
