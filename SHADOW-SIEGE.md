@@ -299,9 +299,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le défi quotidien reprend l’objectif de l’exercice choisi. Le jeu affiche le compteur pendant la bataille et le verdict au résultat, sans modifier les conditions de victoire.
 - Aucun bonus de campagne, aucune pièce et aucune nouvelle écriture de sauvegarde ne sont liés à ces objectifs.
 
+## V68 · Bilan complet d’un exercice
+
+- La fin d’un entraînement ou d’un défi du jour montre toutes les vagues jouées : ennemis vaincus, vies perdues, or de combat et durée.
+- Une défaite indique la vague où le sanctuaire est tombé. Les vagues non jouées ne sont pas comptées.
+- La campagne garde son bilan de dernière vague. Les bilans d’exercice ne sont pas enregistrés dans les sauvegardes.
+
 ## Jalons suivants
 
-- V68–70 : modes, événements et défis.
+- V69–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.

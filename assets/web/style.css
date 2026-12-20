@@ -185,6 +185,11 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-wave-report>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;font-size:11px}
 .td-wave-report b{color:#fff;font-size:14px}
 .td-wave-report small{display:block;color:#b8c7dc;font-size:10px;margin-top:6px}
+.td-practice-recap ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.td-practice-recap li{border-top:1px solid #51618366;padding:5px 0 0}
+.td-practice-recap li strong{font-size:12px}
+.td-practice-recap li div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;font-size:11px}
+
 
 .td-brief-toggle{margin-bottom:8px}
 .td-terrain-brief{background:#182238;border:1px solid #566b925e;border-radius:12px;margin:0 0 10px;padding:10px;color:#e5efff}

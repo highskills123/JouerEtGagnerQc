@@ -565,3 +565,21 @@ test('practice bonus goals count real escapes, sentinel defeats and sales withou
  assert.equal(TD.practiceObjective(mixed).complete,false);
  assert.equal(TD.practiceObjective(TD.create(0)),null);
 });
+
+test('practice recap stores genuine completed and failed waves, isolated from other battles',()=>{
+ const s=TD.create(0,{mode:'practice'});
+ assert.equal(s.practiceReports.length,0);
+ TD.startWave(s);s.spawnQueue=[];
+ s.enemies=[{id:1,type:'scout',hp:0,maxHp:100,progress:1}];
+ TD.step(s,.025);
+ assert.equal(s.practiceReports.length,1);
+ const first=structuredClone(s.practiceReports[0]);
+ assert.deepEqual(first,{wave:1,kills:1,livesLost:0,seconds:0,bounty:12,bonus:48,cleared:true});
+ TD.startWave(s);s.spawnQueue=[];
+ s.enemies=Array.from({length:15},(_,i)=>({id:i,type:'scout',hp:100,maxHp:100,progress:s.path.length-1}));
+ TD.step(s,.025);
+ assert.equal(s.phase,'lost');
+ assert.deepEqual(s.practiceReports,[first,{wave:2,kills:0,livesLost:15,seconds:0,bounty:0,bonus:0,cleared:false}]);
+ assert.equal(TD.checkpoint(s),null);
+ const c=TD.create(0);assert.equal(c.practiceReports,undefined);
+});
