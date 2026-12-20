@@ -371,9 +371,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Changer un réglage ne quitte pas la bataille, ne redémarre pas la vague et ne change pas l’état de pause.
 - Les commandes gardent le focus clavier et les réglages restent les mêmes dans le menu et en jeu.
 
+## V80 · APK Android de l’interface et de l’ambiance
+
+- Regroupe les raccourcis, le nouveau suivi de vague, les sons et leur volume, le mode calme, les blasons des douze royaumes et les repères d’état.
+- Le menu des réglages reste accessible pendant le combat. Le nouveau paquet Android s’installe à côté des anciens; leur progression n’est pas importée.
+- Le workflow vérifie les tests de régression, la signature, l’identité et les ressources de l’APK. Les tests tactiles utilisent Chromium mobile, pas un téléphone physique.
+
 ## Jalons suivants
 
-- V80 : APK de test pour l’interface, le son et l’ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

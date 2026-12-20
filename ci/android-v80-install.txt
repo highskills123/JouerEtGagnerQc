@@ -1,0 +1,11 @@
+SHADOW SIEGE V80 TEST — ANDROID
+
+Connecte-toi à GitHub pour télécharger le ZIP. Extrais-le, puis ouvre
+ShadowSiege-V80-Test.apk sur Android.
+
+L’application s’installe à côté des anciennes versions. Elle commence une
+nouvelle partie : garde tes anciennes applis pour leur progression.
+
+À essayer : les raccourcis de modes, le panneau Battle settings en jeu et
+les marques des ennemis. Le son est désactivé par défaut. Le mode visuel
+calme respecte aussi l’option de réduction des animations de ton appareil.
