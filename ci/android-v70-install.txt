@@ -1,0 +1,12 @@
+SHADOW SIEGE V70 TEST — ANDROID
+
+Connecte-toi à GitHub pour télécharger le ZIP. Extrais le ZIP puis ouvre
+ShadowSiege-V70-Test.apk sur Android.
+
+La V70 s’installe à côté des versions précédentes. Elle commence une
+nouvelle partie : garde tes anciens APK installés pour leur progression.
+
+Dans l’arcade, ouvre Shadow Siege, puis Training Grounds. Essaie Three
+Lanterns (trois gardiens à la fois) ou Emberwood Purge (sept Shamans).
+Daily drill change à minuit selon l’heure de ton appareil. Les exercices
+ne remplacent pas la bataille de campagne sauvegardée.

@@ -311,9 +311,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le mode à équipement fixe confie Akira au joueur; le bonus exige de vaincre les sept Shamans et de défendre le sanctuaire.
 - L’exercice a ses propres records et ne déverrouille pas Spirit Forest dans la campagne. La rotation quotidienne originale de quatre exercices reste inchangée.
 
+## V70 · APK Android de test des modes et défis
+
+- Regroupe les cinq exercices, l’équipement fixe, les records, le défi du jour, les objectifs tactiques et les bilans par vague.
+- Nouvelle partie dans un paquet Android séparé. Les sauvegardes des anciens APK ne sont pas importées.
+- Le workflow valide les tests de régression, l’identifiant et la signature Android et les ressources incluses. Un test physique n’est pas revendiqué.
+
 ## Jalons suivants
 
-- V70 : APK de test des modes et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
