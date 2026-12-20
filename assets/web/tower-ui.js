@@ -9,7 +9,7 @@ const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudio
 let soundEnabled=false,soundContext=null,soundOutput=null;
 try{soundEnabled=!!Audio&&localStorage.getItem(soundKey)==='on';}catch{}
 const CUES={
- ready:[523,659],wave:[196,294],cast:[392,587,784],clear:[392,523,659],win:[392,523,659,784],lost:[294,220,147]
+ ready:[523,659],wave:[196,294],cast:[392,587,784],clear:[392,523,659],win:[392,523,659,784],lost:[294,220,147],ward:[659,311,659],danger:[220,165]
 };
 function playCue(name,gesture=false){
  if(!soundEnabled||root.document?.hidden||!Audio)return;
@@ -927,9 +927,19 @@ function draw(g){
  for(let i=0;i<24;i++){const x=(i*73+visualTime*(m.theme==='ice'?9:5))%600,y=(i*49+visualTime*(m.theme==='ice'?14:3)+Math.sin(visualTime+i)*10)%480;if(m.theme==='ice')circ(c,x,y,1+i%3*.5,'#e4faff99');else if(m.theme==='crimson')circ(c,x,y,1+i%2,'#ffad6677');else if(m.theme==='sakura'){c.save();c.translate(x,y);c.rotate(visualTime+i);ellipse(c,0,0,3,1.5,'#ffc4df88');c.restore();}else ellipse(c,x,y,2,1.2,m.color+'77');}
 }
 const BOSS_CUES=['Armored','Enraged','Eclipse'];
+// Kept off the battle object so alerts are never serialized in a checkpoint.
+const battleWarnings=new WeakMap();
+function battleWarning(s,boss){
+ const current={ward:boss?.eclipseCharge>0?boss.id:null,critical:s.lives>0&&shrineCondition(s)==='critical'};
+ const previous=battleWarnings.get(s);
+ battleWarnings.set(s,current);
+ if(s.phase!=='wave'||s.paused||root.document?.hidden)return;
+ if(current.ward!==null&&current.ward!==previous?.ward)playCue('ward');
+ else if(current.critical&&!previous?.critical)playCue('danger');
+}
 function bossHud(s,el,write){
  const boss=s.enemies.find(e=>e.type==='boss'&&e.hp>0),bar=el('td-boss-bar');
- if(!bar)return;
+ if(!bar)return boss;
  bar.hidden=!boss;
  if(!boss)return;
  const alert=el('td-eclipse-alert');if(alert)alert.hidden=!(boss.eclipseCharge>0);
@@ -945,6 +955,7 @@ function bossHud(s,el,write){
  meter('td-boss-health','td-boss-life',boss.hp,boss.maxHp);
  const shield=el('td-boss-shield');
  if(shield){shield.hidden=!(boss.shield>0);if(!shield.hidden)meter('td-boss-shield','td-boss-shield-fill',boss.shield,boss.maxShield);}
+ return boss;
 }
 function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimationFrame!=='function'||typeof document.createElement!=='function')return;
  canvas=document.getElementById('td-canvas');if(!canvas)return;context=canvas.getContext('2d');if(!context)return;active=g;loadArt();base=drawBase(g.td);const s=g.td;
@@ -968,7 +979,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
   if(meter.getAttribute('aria-valuenow')!==percent){wavebar.style.width=percent+'%';meter.setAttribute('aria-valuenow',percent);}
  }
  if(s.hero){const h=s.hero;write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
- bossHud(s,el,write);
+ battleWarning(s,bossHud(s,el,write));
  const finale=!document.hidden&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
  if(finale&&finaleStart===null)finaleStart=now;
  if(!(finale&&now-finaleStart<800)&&(settle(g)||phase!==s.phase)){if(phase==='wave')playCue(s.phase==='won'?'win':s.phase==='lost'?'lost':'clear');stop();rerender();return;}

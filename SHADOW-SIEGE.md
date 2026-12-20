@@ -335,9 +335,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Désactivés par défaut; le bouton d’activation garde le choix local. Les repères visuels restent disponibles sans son.
 - Les sons sont produits dans le jeu, sans téléchargement ni service externe.
 
+## V74 · Alertes sonores tactiques
+
+- Un son distinct signale la charge d’Eclipse Ward, et un autre signale un sanctuaire qui passe au niveau critique.
+- Les alertes se déclenchent au changement d’état, pas en boucle ni après un simple repositionnement. Elles respectent le bouton son et restent silencieuses en pause.
+- Les indications visuelles et les mécaniques d’interruption du boss restent inchangées.
+
 ## Jalons suivants
 
-- V74–80 : interface, son et ambiance.
+- V75–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.
