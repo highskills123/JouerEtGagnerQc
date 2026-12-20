@@ -395,8 +395,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - La formation, l’or et les autres changements sauvegardables sont toujours écrits dès la préparation. Un échec d’écriture peut être retenté au prochain affichage.
 - Les anciens points de contrôle restent lisibles; le texte d’interface n’a jamais été nécessaire pour reprendre une bataille.
 
+## V84 · Copie locale du point de contrôle
+
+- Lors d’une sauvegarde réussie, le jeu garde une deuxième copie locale de la bataille. Rien n’est transmis.
+- Si le point principal devient illisible, le jeu propose explicitement la copie valide. Il ne ressuscite pas une bataille terminée ou effacée.
+- L’entraînement n’écrit pas de copie de campagne. Les anciens points de contrôle restent lisibles sans conversion.
+
 ## Jalons suivants
 
-- V84–90 : équilibrage, performances et sauvegardes.
+- V85–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.
