@@ -407,6 +407,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les anciens gardiens sans identifiant ou sans priorité de ciblage reçoivent une valeur compatible. Les champs secondaires invalides ne troublent plus l’affichage.
 - Aucun changement au format de la progression de campagne. La reprise et le ciblage des parties existantes sont vérifiés.
 
+## V86 · Export local de la campagne
+
+- Le menu propose un texte de sauvegarde à copier. Il contient les médailles, les héros, l’équipement, les défis et les records du mode sans fin de cette installation.
+- L’export n’écrit rien et ne transmet rien. Les points de contrôle de bataille, records d’entraînement, données de compte et pièces arcade sont exclus.
+- L’import n’est pas encore disponible. Le bouton ne permet pas de récupérer la progression d’une ancienne APK installée séparément.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

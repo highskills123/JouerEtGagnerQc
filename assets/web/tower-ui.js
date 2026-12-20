@@ -514,8 +514,55 @@ function focusMode(g,id){
  const target=root.document?.getElementById(MODE_TARGETS[id]);if(!target)return false;
  target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});return true;
 }
+// Keep the portable format separate from browser storage and arcade account/reward data.
+function campaignExport(p){
+ const int=(value,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(value)?Math.max(min,Math.min(max,value)):min;
+ const records={};
+ for(let i=0;i<TD.MAPS.length;i++)for(const diff of DIFFS){
+  const id=i+':'+diff,r=p.records[id];
+  if(!r||!Number.isSafeInteger(r.stars)||r.stars<1||r.stars>3||!Number.isSafeInteger(r.maxLives)||
+     !Number.isSafeInteger(r.lives)||r.lives<1||r.lives>r.maxLives)continue;
+  records[id]={lives:r.lives,maxLives:r.maxLives,stars:r.stars};
+ }
+ const talents=Object.fromEntries(Object.entries(TD.TALENTS).map(([id,t])=>[id,int(p.talents[id],0,t.max)]));
+ const heroes=Object.fromEntries(HERO_LIST.map(id=>{
+  const v=profile(p,id);
+  return [id,{xp:int(v.xp),gear:v.gear}];
+ }));
+ const skills=Object.fromEntries(HERO_LIST.map(id=>[id,heroSkills(p,id)]));
+ const seen=new Set(),loot=[];
+ for(const item of lootBag(p)){
+  if(!/^[a-z0-9-]{1,64}$/.test(item.id)||seen.has(item.id))continue;
+  seen.add(item.id);
+  loot.push({id:item.id,slot:item.slot,tier:item.tier,owner:HERO_LIST.includes(item.owner)?item.owner:null,protected:item.protected===true});
+ }
+ const survival=Object.fromEntries(DIFFS.map(id=>[id,int(p.survival?.[id])]));
+ const challenges={};
+ for(const kind of ['d','w','a']){
+  const q=p.quests?.[kind];
+  if(!q||(kind==='a'?q.stamp!=='all':typeof q.stamp!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(q.stamp)))continue;
+  const claimed={};
+  quests.forEach(([group],i)=>{if(group===kind&&q.claimed?.[i]===true)claimed[i]=true;});
+  challenges[kind]={stamp:q.stamp,kills:int(q.kills),wins:int(q.wins),battles:int(q.battles),survival:int(q.survival),claimed};
+ }
+ return JSON.stringify({format:'shadow-siege-campaign',version:1,
+  campaign:{records,talents,spent:int(p.spent),heroes,skills,loot,shards:int(p.shards),survival,quests:challenges}});
+}
+function exportPanel(p,g){
+ const open=!!g.tdExportOpen;
+ return '<section class="td-save-export" aria-label="Campaign backup">'+
+  '<button class="td-mini" data-td-action="exportCampaign" aria-controls="td-export-panel" aria-expanded="'+open+'">'+
+  (open?'Close backup':'Export campaign backup')+'</button>'+
+  '<div id="td-export-panel"'+(open?'':' hidden')+'>'+(open?
+   '<p>Copy this text and keep it somewhere safe. Nothing is uploaded.</p>'+
+   '<p>Includes campaign progress and gear, not your active battle, drill records or arcade coins. This version cannot import it yet.</p>'+
+   '<label for="td-export-text">Campaign backup text</label>'+
+   '<textarea id="td-export-text" rows="4" readonly spellcheck="false">'+E(campaignExport(p))+'</textarea>'+
+   '<button class="td-mini" data-td-action="selectExport">Select backup text</button>':'')+
+  '</div></section>';
+}
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
- const point=savedBattle(),saved=point?.state;return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+effectsSettings()+(g.tdTalentTab?
+ const point=savedBattle(),saved=point?.state;return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+effectsSettings()+exportPanel(p,g)+(g.tdTalentTab?
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
  modeShortcuts(diff,saved)+'<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" id="td-jump-resume" data-td-action="resume">'+(point.recovered?'Resume backup: ':'Resume ')+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" id="td-jump-endless" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3 id="td-jump-campaign" tabindex="-1">Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
@@ -1110,6 +1157,16 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
 function handle(g,d){
  if(!g||g.type!=='tower')return false;
  if(d.tdAction==='sound'){toggleSound();return true;}
+ if(d.tdAction==='exportCampaign'&&!g.td){
+  g.tdExportOpen=!g.tdExportOpen;restoreSettingFocus('[data-td-action="exportCampaign"]');return true;
+ }
+ if(d.tdAction==='selectExport'&&!g.td&&g.tdExportOpen){
+  root.queueMicrotask?.(()=>{
+   const field=root.document?.getElementById('td-export-text');
+   if(field){field.focus({preventScroll:true});field.select();}
+  });
+  return true;
+ }
  if(d.tdAction==='battleSettings'&&g.td&&!g.finished){
   g.tdSettingsOpen=!g.tdSettingsOpen;restoreSettingFocus('[data-td-action="battleSettings"]');return true;
  }
