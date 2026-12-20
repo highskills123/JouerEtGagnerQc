@@ -287,9 +287,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le compteur suit les placements et ventes. À la limite, on peut encore comparer les cases, mais pas déployer avant de libérer une place.
 - Le défi possède ses propres records. La limitation ne s’applique pas aux autres entraînements ni à la campagne.
 
+## V66 · Défi du jour hors ligne
+
+- Un des quatre exercices tourne chaque jour entre difficulté Story et Elite, avec un héros imposé sans bonus de campagne.
+- Le défi change à minuit selon l’heure locale de l’appareil. Un écran laissé ouvert montre le nouveau défi avant de le lancer; une partie commencée la veille reste jouable.
+- Le meilleur résultat du jour est local, séparé des records d’entraînement et des récompenses de campagne.
+
 ## Jalons suivants
 
-- V66–70 : modes, événements et défis.
+- V67–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.

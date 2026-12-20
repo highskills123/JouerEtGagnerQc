@@ -250,7 +250,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-gear-tools>section{width:100%}
 .td-gear-suggestions ul{margin:1px 0;padding-left:18px;font-size:11px}
 
-.td-practice-panel{border:1px solid #6567847a;background:#1b263e;border-radius:9px;padding:8px;margin:8px 0}
-.td-practice-panel h3,.td-practice-panel p{margin:3px 0}
-.td-practice-panel>div{display:flex;gap:5px;flex-wrap:wrap}
-.td-practice-panel [aria-pressed="true"]{border-color:#b8bbff;background:#434070}
+:is(.td-practice-panel,.td-daily-panel){border:1px solid #6567847a;background:#1b263e;border-radius:9px;padding:8px;margin:8px 0}
+:is(.td-practice-panel,.td-daily-panel) h3,:is(.td-practice-panel,.td-daily-panel) p{margin:3px 0}
+:is(.td-practice-panel,.td-daily-panel)>div{display:flex;gap:5px;flex-wrap:wrap}
+:is(.td-practice-panel,.td-daily-panel) [aria-pressed="true"]{border-color:#b8bbff;background:#434070}
