@@ -355,10 +355,16 @@ function finishWaveReport(s,bonus){
 }
 function stars(s){return s.phase==='won'?(s.lives>=s.maxLives*.8?3:s.lives>=s.maxLives*.4?2:1):0;}
 // A checkpoint is exclusively the preparation state; never serializes an active wave or a victory.
-function checkpoint(s){
+function checkpointData(s){
  if(s.phase!=='build'||s.mode==='practice')return null;
  const {path,pathSet,enemies,spawnQueue,effects,waveStart,waveReport,...rest}=s;
- return JSON.parse(JSON.stringify(rest));
+ return rest;
+}
+function checkpoint(s){const data=checkpointData(s);return data?JSON.parse(JSON.stringify(data)):null;}
+function checkpointJSON(s){
+ const data=checkpointData(s);if(!data)return null;
+ delete data.notice; // restore always builds its own notice.
+ return JSON.stringify(data);
 }
 function restore(v){
  if(!v||v.phase!=='build'||v.mode==='practice'||!Number.isInteger(v.map)||!MAPS[v.map]||!DIFFICULTIES[v.difficulty])return null;
@@ -372,5 +378,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

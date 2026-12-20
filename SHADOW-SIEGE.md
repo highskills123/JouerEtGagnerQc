@@ -389,8 +389,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le décor vectoriel s’affiche sans attendre; une image manquante ne bloque ni le terrain ni les placements. Une commande ne relance pas la même demande.
 - Le changement concerne les images du combat. Les vignettes du menu et le chargement des sprites restent inchangés.
 
+## V83 · Moins d’écritures de sauvegarde
+
+- L’ouverture d’un panneau ou la prévisualisation d’un placement ne réécrit plus un point de contrôle identique.
+- La formation, l’or et les autres changements sauvegardables sont toujours écrits dès la préparation. Un échec d’écriture peut être retenté au prochain affichage.
+- Les anciens points de contrôle restent lisibles; le texte d’interface n’a jamais été nécessaire pour reprendre une bataille.
+
 ## Jalons suivants
 
-- V83–90 : équilibrage, performances et sauvegardes.
+- V84–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

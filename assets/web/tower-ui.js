@@ -123,7 +123,12 @@ function progress(){try{
  }catch{return {records:{},talents:{power:0,wealth:0,sanctuary:0},spent:0};}}
 function saveProgress(p){try{localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(p));}catch{}}
 const checkpointKey='play-earn-td-save-v1';
-function checkpoint(s){const data=TD.checkpoint(s);if(data)try{localStorage.setItem(checkpointKey,JSON.stringify(data));}catch{}}
+function checkpoint(s){
+ try{
+  const encoded=TD.checkpointJSON(s);
+  if(encoded!==null&&localStorage.getItem(checkpointKey)!==encoded)localStorage.setItem(checkpointKey,encoded);
+ }catch{}
+}
 function resume(){try{return TD.restore(JSON.parse(localStorage.getItem(checkpointKey)||'null'));}catch{return null;}}
 function clearCheckpoint(){try{localStorage.removeItem(checkpointKey);}catch{try{localStorage.setItem(checkpointKey,'null');}catch{}}}
 const medals=p=>Object.values(p.records).reduce((n,r)=>n+(Number(r.stars)||0),0);

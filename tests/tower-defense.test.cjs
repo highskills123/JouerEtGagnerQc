@@ -605,3 +605,14 @@ test('Emberwood Purge is winnable with its fixed kit and verifies all seven Sham
  });
  assert.equal(TD.checkpoint(s),null);
 });
+
+test('serialized checkpoint ignores ephemeral notices and restores the same formation as legacy',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'blade',11);
+ const legacy=TD.checkpoint(s), first=TD.checkpointJSON(s);
+ s.notice='Choose a guardian';
+ assert.equal(TD.checkpointJSON(s),first);
+ assert.equal(s.notice,'Choose a guardian');
+ assert.deepEqual(TD.restore(JSON.parse(first)),TD.restore(legacy));
+ assert.equal(TD.checkpointJSON(TD.create(0,{mode:'practice'})),null);
+ TD.startWave(s);assert.equal(TD.checkpointJSON(s),null);
+});
