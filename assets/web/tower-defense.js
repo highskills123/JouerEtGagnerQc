@@ -367,15 +367,40 @@ function checkpointJSON(s){
  return JSON.stringify(data);
 }
 function restore(v){
- if(!v||v.phase!=='build'||v.mode==='practice'||!Number.isInteger(v.map)||!MAPS[v.map]||!DIFFICULTIES[v.difficulty])return null;
- const s=create(v.map,{difficulty:v.difficulty,hero:v.hero?.type,talents:v.talent,mode:v.mode,rank:v.hero?.rank,gear:v.hero?.gear,loot:v.hero?.loot,skills:v.hero?.skills});
- if(!Number.isInteger(v.wave)||v.wave<0||v.wave>=s.totalWaves||!Number.isFinite(v.gold)||v.gold<0||!Number.isFinite(v.lives)||v.lives<=0||v.lives>s.maxLives||!Array.isArray(v.towers))return null;
- const seen=new Set();
- for(const t of v.towers){if(!t||!TOWERS[t.type]||!validCell(t.cell)||s.pathSet.has(t.cell)||seen.has(t.cell)||!Number.isInteger(t.level)||t.level<1||t.level>5||t.level>3&&!['focus','spread'].includes(t.spec)||!Number.isFinite(t.spent)||t.spent<0)return null;seen.add(t.cell);}
- s.wave=v.wave;s.gold=v.gold;s.lives=v.lives;s.towers=v.towers.map(t=>({...t,cooldown:0,target:TARGET_MODES.includes(t.target)?t.target:'first'}));s.nextId=Math.max(1,...s.towers.map(t=>t.id||0))+1;
- s.kills=Math.max(0,Math.floor(v.kills||0));s.elapsed=Math.max(0,Number(v.elapsed)||0);
- s.relics=Array.isArray(v.relics)?v.relics.filter(k=>RELICS[k]).slice(0,5):[];s.relicChoices=Array.isArray(v.relicChoices)?v.relicChoices.filter(k=>RELICS[k]).slice(0,3):[];s.relicAwarded=Array.isArray(v.relicAwarded)?v.relicAwarded.slice(0,5):[];
- if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
+ if(!v||typeof v!=='object'||Array.isArray(v)||v.phase!=='build'||
+    (v.mode!==undefined&&!['campaign','survival'].includes(v.mode))||
+    !Number.isInteger(v.map)||!MAPS[v.map]||typeof v.difficulty!=='string'||!Object.hasOwn(DIFFICULTIES,v.difficulty))return null;
+ const heroType=v.hero?.type;
+ if(heroType!==undefined&&(typeof heroType!=='string'||!Object.hasOwn(HEROES,heroType)))return null;
+ const s=create(v.map,{difficulty:v.difficulty,hero:heroType,talents:v.talent,mode:v.mode,rank:v.hero?.rank,gear:v.hero?.gear,loot:v.hero?.loot,skills:v.hero?.skills});
+ if(!Number.isSafeInteger(v.wave)||v.wave<0||v.wave>=s.totalWaves||!Number.isFinite(v.gold)||v.gold<0||
+    !Number.isFinite(v.lives)||v.lives<=0||v.lives>s.maxLives||!Array.isArray(v.towers)||v.towers.length>COLS*ROWS)return null;
+ const cells=new Set(),ids=new Set(),branches=['focus','spread'];
+ for(const t of v.towers){
+  if(!t||typeof t.type!=='string'||!Object.hasOwn(TOWERS,t.type)||!validCell(t.cell)||s.pathSet.has(t.cell)||cells.has(t.cell)||
+     !Number.isInteger(t.level)||t.level<1||t.level>5||(!branches.includes(t.spec)&&(t.spec!=null||t.level>3))||
+     !Number.isFinite(t.spent)||t.spent<0)return null;
+  if(t.id!==undefined){
+   if(!Number.isSafeInteger(t.id)||t.id<1||t.id>Number.MAX_SAFE_INTEGER-2*COLS*ROWS||ids.has(t.id))return null;
+   ids.add(t.id);
+  }
+  cells.add(t.cell);
+ }
+ s.wave=v.wave;s.gold=v.gold;s.lives=v.lives;s.nextId=Math.max(0,...ids)+1;
+ s.towers=v.towers.map(t=>({
+  id:t.id??s.nextId++,type:t.type,cell:t.cell,level:t.level,cooldown:0,spent:t.spent,
+  spec:t.spec??null,target:TARGET_MODES.includes(t.target)?t.target:'first',
+  ...(Number.isFinite(t.aim?.x)&&Number.isFinite(t.aim?.y)?{aim:{x:t.aim.x,y:t.aim.y}}:{})
+ }));
+ const nonnegative=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(0,n):0;
+ const relicList=(raw,max)=>Array.isArray(raw)?raw.filter(k=>typeof k==='string'&&Object.hasOwn(RELICS,k)).slice(0,max):[];
+ s.kills=Math.floor(nonnegative(v.kills));s.elapsed=nonnegative(v.elapsed);
+ s.relics=relicList(v.relics,5);s.relicChoices=relicList(v.relicChoices,3);
+ s.relicAwarded=Array.isArray(v.relicAwarded)?v.relicAwarded.filter(w=>Number.isSafeInteger(w)&&w>0&&w<=s.wave).slice(0,5):[];
+ if(s.hero&&validCell(v.hero?.cell)){
+  s.hero.cell=v.hero.cell;s.hero.xp=nonnegative(v.hero.xp);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));
+  s.hero.skillCd=Math.min(HEROES[s.hero.type].cooldown,nonnegative(v.hero.skillCd));
+ }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
 const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;

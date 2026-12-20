@@ -1,4 +1,5 @@
 """The mobile save can recover corrupted data but cannot revive a finished battle."""
+import json
 import os
 from playwright.sync_api import expect, sync_playwright
 with sync_playwright() as p:
@@ -27,6 +28,12 @@ with sync_playwright() as p:
     resume=page.locator('[data-td-action="resume"]')
     expect(resume).to_contain_text('Resume backup: Sakura Gate')
     assert get(main)=='{"torn":'
+    invalid=json.loads(copy)
+    invalid["towers"][0]["type"]="unknown"
+    set_value(main,json.dumps(invalid))
+    page.reload()
+    tower()
+    expect(resume).to_contain_text('Resume backup: Sakura Gate')
     page.locator('[data-td-action="practice"]').tap()
     assert get(key)==copy
     page.locator('.td-game [data-td-action="campaign"]').tap()

@@ -401,8 +401,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Si le point principal devient illisible, le jeu propose explicitement la copie valide. Il ne ressuscite pas une bataille terminée ou effacée.
 - L’entraînement n’écrit pas de copie de campagne. Les anciens points de contrôle restent lisibles sans conversion.
 
+## V85 · Validation de la reprise
+
+- Avant de relancer une bataille, le jeu vérifie le mode, le héros, les gardiens et leurs cases. Un point de contrôle incohérent laisse place à la copie locale valide de la V84.
+- Les anciens gardiens sans identifiant ou sans priorité de ciblage reçoivent une valeur compatible. Les champs secondaires invalides ne troublent plus l’affichage.
+- Aucun changement au format de la progression de campagne. La reprise et le ciblage des parties existantes sont vérifiés.
+
 ## Jalons suivants
 
-- V85–90 : équilibrage, performances et sauvegardes.
+- V86–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

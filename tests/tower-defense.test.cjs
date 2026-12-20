@@ -616,3 +616,25 @@ test('serialized checkpoint ignores ephemeral notices and restores the same form
  assert.equal(TD.checkpointJSON(TD.create(0,{mode:'practice'})),null);
  TD.startWave(s);assert.equal(TD.checkpointJSON(s),null);
 });
+
+test('restore validates critical battle state while preserving older towers and targets',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'blade',11);TD.place(s,'frost',12);
+ const saved=TD.checkpoint(s);
+ for(const edit of [
+  v=>{v.mode='unknown'},v=>{v.difficulty='unknown'},v=>{v.hero.type='unknown'},
+  v=>{v.towers[0].type='unknown'},v=>{v.towers[1].cell=v.towers[0].cell},
+  v=>{v.towers[1].id=v.towers[0].id},v=>{v.towers[0].id=null},
+  v=>{v.towers[0].spec='unknown'},v=>{v.towers[0].level=4}
+ ]){
+  const v=structuredClone(saved);edit(v);assert.equal(TD.restore(v),null);
+ }
+ const old=structuredClone(saved);delete old.towers[0].id;delete old.towers[0].target;
+ old.hero.xp=Infinity;old.kills='wrong';old.elapsed=NaN;
+ const restored=TD.restore(old);
+ assert.equal(restored.towers[0].target,'first');
+ assert.equal(new Set(restored.towers.map(t=>t.id)).size,2);
+ assert.equal(restored.hero.xp,0);
+ assert.equal(restored.kills,0);
+ assert.equal(restored.elapsed,0);
+ assert.ok(TD.startWave(restored));TD.step(restored,.025);
+});
