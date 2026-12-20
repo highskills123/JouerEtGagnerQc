@@ -341,9 +341,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les alertes se déclenchent au changement d’état, pas en boucle ni après un simple repositionnement. Elles respectent le bouton son et restent silencieuses en pause.
 - Les indications visuelles et les mécaniques d’interruption du boss restent inchangées.
 
+## V75 · Volume des effets
+
+- Trois niveaux indépendants du bouton silence : Doux, Normal et Fort. Le réglage s’applique aux sons de combat ainsi qu’aux alertes.
+- Un court aperçu se joue seulement si le son est déjà activé. Modifier le volume n’enlève jamais la sourdine.
+- Le niveau choisi reste après rechargement, sans toucher à la progression.
+
 ## Jalons suivants
 
-- V75–80 : interface, son et ambiance.
+- V76–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

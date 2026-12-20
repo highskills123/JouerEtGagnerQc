@@ -6,8 +6,13 @@ let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
-let soundEnabled=false,soundContext=null,soundOutput=null;
-try{soundEnabled=!!Audio&&localStorage.getItem(soundKey)==='on';}catch{}
+const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
+let soundEnabled=false,soundContext=null,soundOutput=null,soundVolume='normal';
+try{
+ soundEnabled=!!Audio&&localStorage.getItem(soundKey)==='on';
+ const saved=localStorage.getItem(volumeKey);
+ if(Object.hasOwn(VOLUMES,saved))soundVolume=saved;
+}catch{}
 const CUES={
  ready:[523,659],wave:[196,294],cast:[392,587,784],clear:[392,523,659],win:[392,523,659,784],lost:[294,220,147],ward:[659,311,659],danger:[220,165]
 };
@@ -16,7 +21,7 @@ function playCue(name,gesture=false){
  try{
   if(gesture&&!soundContext){
    soundContext=new Audio();soundOutput=soundContext.createGain();
-   soundOutput.gain.value=.65;soundOutput.connect(soundContext.destination);
+   soundOutput.gain.value=VOLUMES[soundVolume];soundOutput.connect(soundContext.destination);
   }
   const ctx=soundContext,output=soundOutput;
   if(!ctx||!output)return;
@@ -45,6 +50,23 @@ function toggleSound(){
   const ctx=soundContext;try{soundOutput?.disconnect();ctx?.close().catch(()=>{});}catch{}
   soundContext=null;soundOutput=null;
  }
+}
+function setSoundVolume(level){
+ if(!Audio||!Object.hasOwn(VOLUMES,level)||level===soundVolume)return;
+ soundVolume=level;
+ try{localStorage.setItem(volumeKey,level);}catch{}
+ if(soundOutput){
+  const gain=soundOutput.gain,now=soundContext.currentTime;
+  gain.cancelScheduledValues(now);gain.setTargetAtTime(VOLUMES[level],now,.018);
+ }
+ if(soundEnabled)playCue('ready',true);
+}
+function soundSettings(){
+ if(!Audio)return '';
+ return '<div class="td-sound-settings" role="group" aria-label="Battle audio settings">'+soundButton()+
+  '<div class="td-volume-options" role="group" aria-label="Effects volume">'+Object.keys(VOLUMES).map(level=>
+   '<button class="td-mini" data-td-action="volume" data-td-volume="'+level+'" aria-pressed="'+(soundVolume===level)+'">'+
+   level[0].toUpperCase()+level.slice(1)+'</button>').join('')+'</div></div>';
 }
 function soundButton(){
  return Audio?'<button class="td-mini td-sound-switch" data-td-action="sound" aria-label="Battle sound" aria-pressed="'+soundEnabled+'">Sound '+(soundEnabled?'on':'off')+'</button>':'';
@@ -419,7 +441,7 @@ function focusMode(g,id){
  target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});return true;
 }
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
- const saved=resume();return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundButton()+(g.tdTalentTab?
+ const saved=resume();return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+(g.tdTalentTab?
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
  modeShortcuts(diff,saved)+'<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" id="td-jump-resume" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" id="td-jump-endless" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3 id="td-jump-campaign" tabindex="-1">Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
@@ -989,6 +1011,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
 function handle(g,d){
  if(!g||g.type!=='tower')return false;
  if(d.tdAction==='sound'){toggleSound();return true;}
+ if(d.tdAction==='volume'&&!g.td){setSoundVolume(d.tdVolume);return true;}
  if(d.tdSkilltrain&&!g.td){trainSkill(progress(),g.tdHero||'akira',d.tdSkilltrain);return true;}
  if(d.tdQuest!==undefined&&!g.td){claimQuest(progress(),Number(d.tdQuest));return true;}
  if(d.tdLoot&&!g.td){g.tdPendingSalvage=null;g.tdLootNotice='';equipLoot(progress(),d.tdLoot,g.tdHero||'akira');return true;}

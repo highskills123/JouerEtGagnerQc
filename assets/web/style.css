@@ -284,3 +284,8 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-head-tools{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .td-sound-switch{min-height:40px}
 .td-sound-switch[aria-pressed="true"]{border-color:#b5aceb;background:#383453}
+
+.td-sound-settings{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.td-volume-options{display:flex;flex-wrap:wrap;gap:4px}
+.td-volume-options button{min-height:40px;padding-inline:8px}
+.td-volume-options [aria-pressed="true"]{border-color:#b5aceb;background:#383453;color:#fff}
