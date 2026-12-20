@@ -288,12 +288,37 @@ function terrainBrief(g,p,difficulty){
  (terrainNotes.length?terrainNotes.map(note=>'<p>'+note+'</p>').join(''):'<p>No realm modifier. Look for bends to cover more of the route.</p>')+
  '<small>'+(unlocked(p,i)?'Unlocked':'Clear '+TD.MAPS[i-1].name+' to unlock')+'</small></div></div></section>';
 }
+const practiceKey='play-earn-td-training-records-v1';
+function trainingRecords(){try{
+ const raw=JSON.parse(localStorage.getItem(practiceKey)||'null'),records={};
+ for(const scenario of Object.keys(TD.PRACTICE_SCENARIOS))for(const difficulty of DIFFS){
+  const key=scenario+':'+difficulty,r=raw?.[key];
+  if(Number.isInteger(r?.lives)&&Number.isInteger(r.maxLives)&&r.lives>0&&r.lives<=r.maxLives)
+   records[key]={lives:r.lives,maxLives:r.maxLives};
+ }
+ return records;
+ }catch{return {};}}
+const trainingBest=(scenario,difficulty)=>trainingRecords()[scenario+':'+difficulty];
+const trainingLabel=r=>Math.floor(100*r.lives/r.maxLives)+'% shrine health ('+r.lives+'/'+r.maxLives+')';
+function saveTrainingBest(s){
+ if(s.phase!=='won'||!Number.isInteger(s.lives)||!Number.isInteger(s.maxLives)||s.lives<=0||s.lives>s.maxLives)return false;
+ const records=trainingRecords(),key=s.scenario+':'+s.difficulty,previous=records[key];
+ if(previous&&previous.lives*s.maxLives>=s.lives*previous.maxLives)return false;
+ records[key]={lives:s.lives,maxLives:s.maxLives};
+ try{localStorage.setItem(practiceKey,JSON.stringify(records));return true;}catch{return false;}
+}
+function trainingResult(s,g){
+ const best=trainingBest(s.scenario,s.difficulty);
+ return '<p>Practice only. No permanent rewards or saved campaign changes.</p>'+
+  (best?'<p class="td-training-best">'+(g.tdNewTrainingBest?'New personal best: ':'Personal best: ')+trainingLabel(best)+'</p>':'');
+}
 function practicePanel(g){
- const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id];
+ const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],best=trainingBest(id,g.tdDifficulty||'normal');
  const buttons=Object.entries(TD.PRACTICE_SCENARIOS).map(([key,drill])=>
   '<button class="td-mini" data-td-action="practiceDrill" data-td-drill="'+key+'" aria-pressed="'+(key===id)+'">'+drill.name+'</button>').join('');
  return '<section class="td-practice-panel" aria-label="Training Grounds"><h3>Training Grounds</h3><div>'+buttons+'</div>'+
   '<p>'+TD.MAPS[choice.map].name+' · '+choice.gold+' base training gold · 3 waves</p><small>'+choice.tip+'</small>'+
+  '<p class="td-training-best">'+(best?'Personal best: '+trainingLabel(best):'No clear recorded on this difficulty.')+'</p>'+
   '<button class="btn outline wide" data-td-action="practice">Start training</button></section>';
 }
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
@@ -301,7 +326,7 @@ function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHer
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
  '<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+'<h3>Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
-function settle(g){if(!g?.td||g.finished||!['won','lost'].includes(g.td.phase))return false;g.finished=true;if(g.td.mode==='practice'){g.score=0;g.tdRankReward=null;return true;}g.tdRankReward=awardHero(g.td);g.score=g.td.phase==='won'?3:0;if(g.td.mode==='survival'){const p=progress();p.survival=p.survival||{};p.survival[g.td.difficulty]=Math.max(p.survival[g.td.difficulty]||0,g.td.wave-1);saveProgress(p);}else if(g.td.phase==='won')record(g.td);clearCheckpoint();return true;}
+function settle(g){if(!g?.td||g.finished||!['won','lost'].includes(g.td.phase))return false;g.finished=true;if(g.td.mode==='practice'){g.score=0;g.tdRankReward=null;g.tdNewTrainingBest=saveTrainingBest(g.td);return true;}g.tdRankReward=awardHero(g.td);g.score=g.td.phase==='won'?3:0;if(g.td.mode==='survival'){const p=progress();p.survival=p.survival||{};p.survival[g.td.difficulty]=Math.max(p.survival[g.td.difficulty]||0,g.td.wave-1);saveProgress(p);}else if(g.td.phase==='won')record(g.td);clearCheckpoint();return true;}
 const ASCENSION_INFO={
  focus:{name:'Focus',mark:'◆',tip:'Damage and armor penetration'},
  spread:{name:'Spread',mark:'✦',tip:'Range and attack speed'},
@@ -333,7 +358,7 @@ function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
-function result(g){const s=g.td,w=s.phase==='won',hero=s.hero,practice=s.mode==='practice';return '<section class="td-result card"><div class="td-trophy">'+(w?'✦':'◈')+'</div><h2>'+(w?'REALM DEFENDED':'SHRINE FALLEN')+'</h2><div class="td-result-stars">'+(w?'★'.repeat(TD.stars(s))+'☆'.repeat(3-TD.stars(s)):'☆☆☆')+'</div><p>'+TD.MAPS[s.map].name+' · '+TD.DIFFICULTIES[s.difficulty].name+' · Wave '+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</p><div class="td-results"><span><b>'+s.kills+'</b>Enemies defeated</span><span><b>'+s.lives+'/'+s.maxLives+'</b>Lives left</span><span><b>'+s.towers.length+'</b>Guardians</span><span><b>'+(hero?hero.level:'—')+'</b>Battle level</span></div>'+waveSummary(s)+rankReward(g)+(practice?'<p>Practice only. No permanent rewards or saved campaign changes.</p>':w?(g.awarded?'<h3 class="gold">+25 arcade coins claimed</h3>':root.tdCanClaim()?'<button class="btn wide" data-action="finish">Claim 25 arcade coins</button>':'<p>Daily arcade coin limit reached.</p>'):'<p>No arcade coins for a defeat. Try a different formation.</p>')+'<button class="btn secondary wide" '+(practice?'data-td-action="practice"':s.mode==='survival'?'data-td-action="survival"':'data-td-map="'+s.map+'"')+'>Play again</button><button class="btn outline wide" data-td-action="campaign">Campaign</button><button class="btn outline wide" data-nav="games">Back to arcade</button></section>';}
+function result(g){const s=g.td,w=s.phase==='won',hero=s.hero,practice=s.mode==='practice';return '<section class="td-result card"><div class="td-trophy">'+(w?'✦':'◈')+'</div><h2>'+(w?'REALM DEFENDED':'SHRINE FALLEN')+'</h2><div class="td-result-stars">'+(w?'★'.repeat(TD.stars(s))+'☆'.repeat(3-TD.stars(s)):'☆☆☆')+'</div><p>'+TD.MAPS[s.map].name+' · '+TD.DIFFICULTIES[s.difficulty].name+' · Wave '+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</p><div class="td-results"><span><b>'+s.kills+'</b>Enemies defeated</span><span><b>'+s.lives+'/'+s.maxLives+'</b>Lives left</span><span><b>'+s.towers.length+'</b>Guardians</span><span><b>'+(hero?hero.level:'—')+'</b>Battle level</span></div>'+waveSummary(s)+rankReward(g)+(practice?trainingResult(s,g):w?(g.awarded?'<h3 class="gold">+25 arcade coins claimed</h3>':root.tdCanClaim()?'<button class="btn wide" data-action="finish">Claim 25 arcade coins</button>':'<p>Daily arcade coin limit reached.</p>'):'<p>No arcade coins for a defeat. Try a different formation.</p>')+'<button class="btn secondary wide" '+(practice?'data-td-action="practice"':s.mode==='survival'?'data-td-action="survival"':'data-td-map="'+s.map+'"')+'>Play again</button><button class="btn outline wide" data-td-action="campaign">Campaign</button><button class="btn outline wide" data-nav="games">Back to arcade</button></section>';}
 function waveSummary(s){
  const r=s.waveReport;if(!r||s.phase==='wave')return '';
  return '<section class="td-wave-report" aria-label="Last wave report"><h3>Wave '+r.wave+' report</h3><div>'+

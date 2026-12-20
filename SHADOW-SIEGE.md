@@ -269,9 +269,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Chaque exercice a sa propre composition de vagues, son terrain et son budget de départ. La reconnaissance annonce ce qui arrive réellement.
 - Les missions de campagne restent verrouillées et les exercices n’accordent aucune récompense permanente.
 
+## V63 · Records personnels à l’entraînement
+
+- Un exercice réussi conserve localement le meilleur pourcentage de vie du sanctuaire, séparément pour chaque difficulté et scénario.
+- Un résultat égal, moins bon, ou une défaite ne remplace pas le record. Un bonus de vie ne favorise pas artificiellement la comparaison.
+- Le record s’affiche au résultat et au choix d’exercice, dans un stockage isolé des pièces, de la progression et de la reprise de campagne.
+
 ## Jalons suivants
 
-- V63–70 : modes, événements et défis.
+- V64–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
