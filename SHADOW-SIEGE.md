@@ -365,9 +365,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Un symbole distinct indique aussi une brûlure sans braise, un gel sans sceau ou un ralentissement. Une légende les explique sans masquer le terrain.
 - Les marqueurs fonctionnent en mode calme. Les dégâts, durées et barres de bouclier restent inchangés.
 
+## V79 · Réglages en pleine bataille
+
+- Un panneau compact donne accès au volume et aux effets visuels depuis le terrain. Le bouton de sourdine reste accessible sans ouvrir le panneau.
+- Changer un réglage ne quitte pas la bataille, ne redémarre pas la vague et ne change pas l’état de pause.
+- Les commandes gardent le focus clavier et les réglages restent les mêmes dans le menu et en jeu.
+
 ## Jalons suivants
 
-- V79–80 : interface, son et ambiance.
+- V80 : APK de test pour l’interface, le son et l’ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

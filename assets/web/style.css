@@ -309,3 +309,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-enemy-legend div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding-bottom:5px}
 .td-enemy-legend b{display:inline-block;min-width:14px;text-align:center}
 .td-legend-shield{color:#88f3dc}
+
+.td-battle-settings{border-bottom:1px solid #4a4766;padding:0 3px 4px}
+.td-battle-settings>[data-td-action="battleSettings"]{min-height:38px}
+.td-battle-settings button:focus-visible{outline:2px solid #c6d9ff;outline-offset:2px}

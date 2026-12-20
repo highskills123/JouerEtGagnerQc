@@ -61,9 +61,9 @@ function setSoundVolume(level){
  }
  if(soundEnabled)playCue('ready',true);
 }
-function soundSettings(){
+function soundSettings(showSwitch=true){
  if(!Audio)return '';
- return '<div class="td-sound-settings" role="group" aria-label="Battle audio settings">'+soundButton()+
+ return '<div class="td-sound-settings" role="group" aria-label="Battle audio settings">'+(showSwitch?soundButton():'')+
   '<div class="td-volume-options" role="group" aria-label="Effects volume">'+Object.keys(VOLUMES).map(level=>
    '<button class="td-mini" data-td-action="volume" data-td-volume="'+level+'" aria-pressed="'+(soundVolume===level)+'">'+
    level[0].toUpperCase()+level.slice(1)+'</button>').join('')+'</div></div>';
@@ -78,6 +78,14 @@ const motionReduced=()=>calmEffects||!!motionPreference?.matches;
 function effectsSettings(){
  const system=!!motionPreference?.matches;
  return '<button class="td-mini td-effects-switch" data-td-action="calmEffects" aria-pressed="'+motionReduced()+'"'+(system?' disabled':'')+'>Visual effects: '+(system?'Calm (device setting)':calmEffects?'Calm':'Full')+'</button>';
+}
+function battleSettings(g){
+ const open=!!g.tdSettingsOpen;
+ return '<section class="td-battle-settings"><button class="td-mini" data-td-action="battleSettings" aria-controls="td-battle-settings-panel" aria-expanded="'+open+'">Battle settings</button>'+
+  '<div id="td-battle-settings-panel"'+(open?'':' hidden')+'>'+soundSettings(false)+effectsSettings()+'</div></section>';
+}
+function restoreSettingFocus(selector){
+ root.queueMicrotask?.(()=>root.document?.querySelector(selector)?.focus({preventScroll:true}));
 }
 function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const atlas=new Image();
@@ -573,7 +581,7 @@ function html(g){
  const buildTerrain=map.buildTerrain&&TD.BUILD_TERRAIN[map.buildTerrain.kind];
  const pathTerrain=map.pathTerrain&&TD.PATH_TERRAIN[map.pathTerrain.kind];
  const occupants=new Map(s.towers.map(t=>[t.cell,t]));
- return '<section class="td-game td-ascension" data-effects="'+(motionReduced()?'calm':'full')+'"><div class="td-game-head" style="--realm-accent:'+map.color+'"><div class="td-realm-heading">'+realmSeal(s.map)+'<div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div></div><div class="td-head-tools">'+soundButton()+action('campaign','Maps')+'</div></div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div>'+battleStatus(s)+'<div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+(s.phase==='build'&&buildTerrain?'<small class="td-terrain-note">'+buildTerrain.symbol+' '+buildTerrain.name+' · '+buildTerrain.label+' for the guardian on that tile</small>':'')+(pathTerrain?'<small class="td-terrain-note td-path-note">'+pathTerrain.symbol+' '+pathTerrain.name+' · '+pathTerrain.label+'</small>':'')+(map.burnStopsRegen?'<small class="td-terrain-note td-forest-note">♨ '+FOREST_FIRE_NOTE+'</small>':'')+(s.mode==='practice'?'<small class="td-terrain-note">Training Grounds · '+TD.PRACTICE_SCENARIOS[s.scenario].name+(s.fixedKit?' · Fixed kit':'')+(Number.isInteger(s.dailyDay)?' · Daily drill':'')+' · No permanent rewards</small>':'')+(limit!==null?'<p class="td-terrain-note" id="td-guardian-limit">'+s.towers.length+'/'+limit+' guardians deployed</p>':'')+(objective?'<p class="td-terrain-note" id="td-practice-goal">'+E(objective.label)+' <strong id="td-practice-detail">'+E(objective.detail)+'</strong></p>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
+ return '<section class="td-game td-ascension" data-effects="'+(motionReduced()?'calm':'full')+'"><div class="td-game-head" style="--realm-accent:'+map.color+'"><div class="td-realm-heading">'+realmSeal(s.map)+'<div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div></div><div class="td-head-tools">'+soundButton()+action('campaign','Maps')+'</div></div>'+battleSettings(g)+'<div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div>'+battleStatus(s)+'<div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+(s.phase==='build'&&buildTerrain?'<small class="td-terrain-note">'+buildTerrain.symbol+' '+buildTerrain.name+' · '+buildTerrain.label+' for the guardian on that tile</small>':'')+(pathTerrain?'<small class="td-terrain-note td-path-note">'+pathTerrain.symbol+' '+pathTerrain.name+' · '+pathTerrain.label+'</small>':'')+(map.burnStopsRegen?'<small class="td-terrain-note td-forest-note">♨ '+FOREST_FIRE_NOTE+'</small>':'')+(s.mode==='practice'?'<small class="td-terrain-note">Training Grounds · '+TD.PRACTICE_SCENARIOS[s.scenario].name+(s.fixedKit?' · Fixed kit':'')+(Number.isInteger(s.dailyDay)?' · Daily drill':'')+' · No permanent rewards</small>':'')+(limit!==null?'<p class="td-terrain-note" id="td-guardian-limit">'+s.towers.length+'/'+limit+' guardians deployed</p>':'')+(objective?'<p class="td-terrain-note" id="td-practice-goal">'+E(objective.label)+' <strong id="td-practice-detail">'+E(objective.detail)+'</strong></p>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
  '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveSummary(s)+waveInfo(s,g)+enemyMarkLegend()+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
  upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div><div class="td-description">'+TD.TOWERS[g.tdType].desc+'</div></div></section>';
 }
@@ -1054,11 +1062,17 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
 function handle(g,d){
  if(!g||g.type!=='tower')return false;
  if(d.tdAction==='sound'){toggleSound();return true;}
- if(d.tdAction==='calmEffects'&&!g.td){
+ if(d.tdAction==='battleSettings'&&g.td&&!g.finished){
+  g.tdSettingsOpen=!g.tdSettingsOpen;restoreSettingFocus('[data-td-action="battleSettings"]');return true;
+ }
+ if(d.tdAction==='calmEffects'&&(!g.td||g.tdSettingsOpen)){
   if(!motionPreference?.matches){calmEffects=!calmEffects;try{localStorage.setItem(effectsKey,calmEffects?'calm':'full');}catch{}}
+  restoreSettingFocus('[data-td-action="calmEffects"]');return true;
+ }
+ if(d.tdAction==='volume'&&(!g.td||g.tdSettingsOpen)){
+  if(Object.hasOwn(VOLUMES,d.tdVolume)){setSoundVolume(d.tdVolume);restoreSettingFocus('[data-td-volume="'+d.tdVolume+'"]');}
   return true;
  }
- if(d.tdAction==='volume'&&!g.td){setSoundVolume(d.tdVolume);return true;}
  if(d.tdSkilltrain&&!g.td){trainSkill(progress(),g.tdHero||'akira',d.tdSkilltrain);return true;}
  if(d.tdQuest!==undefined&&!g.td){claimQuest(progress(),Number(d.tdQuest));return true;}
  if(d.tdLoot&&!g.td){g.tdPendingSalvage=null;g.tdLootNotice='';equipLoot(progress(),d.tdLoot,g.tdHero||'akira');return true;}
