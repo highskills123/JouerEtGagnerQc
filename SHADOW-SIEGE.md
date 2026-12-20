@@ -383,8 +383,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le jeu garde jusqu’à trois décors récents en mémoire. L’arrivée d’une illustration remplace uniquement le décor de la carte concernée.
 - Les personnages, effets, hitboxes et sauvegardes restent indépendants. Le test compte les reconstructions de décor, sans prétendre mesurer la vitesse sur un téléphone physique.
 
+## V82 · Illustration de combat à la demande
+
+- Seule l’illustration du royaume ouvert est chargée par le moteur de combat, au lieu de lancer les douze d’un coup.
+- Le décor vectoriel s’affiche sans attendre; une image manquante ne bloque ni le terrain ni les placements. Une commande ne relance pas la même demande.
+- Le changement concerne les images du combat. Les vignettes du menu et le chargement des sprites restent inchangés.
+
 ## Jalons suivants
 
-- V82–90 : équilibrage, performances et sauvegardes.
+- V83–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

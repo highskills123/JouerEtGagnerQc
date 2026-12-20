@@ -13,7 +13,12 @@ with sync_playwright() as p:
         else:
             route.fulfill(status=404,body="")
     page.route("**/art/waifu_roadmap-v3_*.webp",background)
-    page.add_init_script("""window.layers=0;
+    page.add_init_script("""window.layers=0;window.realmRequests=[];
+    const src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+    Object.defineProperty(HTMLImageElement.prototype,'src',{...src,set(value){
+      if(value.includes('waifu_roadmap-v3_'))realmRequests.push(value.split('/').at(-1));
+      return src.set.call(this,value);
+    }});
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
       if(type==='2d'&&!this.id&&!this.isConnected&&this.width===600&&this.height===480)layers++;
@@ -29,7 +34,11 @@ with sync_playwright() as p:
         page.locator('[data-td-action="campaign"]').tap()
     def count():
         return page.evaluate("layers")
+    def art_requests():
+        return page.evaluate("realmRequests")
+    assert art_requests()==[]
     select("mixed")
+    assert art_requests()==["waifu_roadmap-v3_00021_.webp"]
     assert count()==1
     assert len(pending)==1
     page.locator('[data-td-cell="11"]').tap()
@@ -49,8 +58,9 @@ with sync_playwright() as p:
     leave()
     select("mixed")  # evicted as the least recent of four distinct maps
     assert count()==6
+    assert art_requests()==[f"waifu_roadmap-v3_{i:05}_.webp" for i in (21,23,26,22)]
     expect(page.locator('canvas#td-canvas')).to_be_visible()
     assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')") is None
     assert not errors,errors
     browser.close()
-    print("Two in-battle interactions rebuilt zero layers; late art rebuilds once; cache evicts correctly.")
+    print("Two in-battle interactions rebuilt zero layers; late art rebuilds once; cache evicts correctly and requests images only for visited maps.")

@@ -3,7 +3,8 @@ const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
 const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
-const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3;
+const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
+const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
 const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
@@ -91,15 +92,29 @@ function restoreSettingFocus(selector){
 function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const atlas=new Image();
  atlas.onload=()=>{if(atlas.naturalWidth===384&&atlas.naturalHeight===SPRITE_ROWS.length*64)enemyAtlas=atlas;};
- const artRoot=root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
- atlas.src=artRoot+'td-enemy-atlas.svg';
+ atlas.src=artRoot()+'td-enemy-atlas.svg';
  const heroes=new Image();
  heroes.onload=()=>{if(heroes.naturalWidth===256&&heroes.naturalHeight===192)heroAtlas=heroes;};
- heroes.src=artRoot+'td-hero-atlas.svg';
+ heroes.src=artRoot()+'td-hero-atlas.svg';
  const guardians=new Image();
  guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===384)guardianAtlas=guardians;};
- guardians.src=artRoot+'td-guardian-atlas.svg';
- for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-'+name+'.webp';}for(let i=0;i<TD.MAPS.length;i++){const img=new Image();img.onload=()=>{imgs['realm-'+i]=img;terrainCache.delete(i);if(active?.td?.map===i)base=null;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'waifu_roadmap-v3_'+String(21+i).padStart(5,'0')+'_.webp';}}
+ guardians.src=artRoot()+'td-guardian-atlas.svg';
+ for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){
+  const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=artRoot()+'td-'+name+'.webp';
+ }
+}
+function loadRealmArt(map){
+ if(typeof Image==='undefined'||!TD.MAPS[map]||requestedRealmArt.has(map))return;
+ requestedRealmArt.add(map);
+ const image=new Image();image.decoding='async';
+ image.onload=()=>{
+  if(!image.naturalWidth||!image.naturalHeight)return;
+  imgs['realm-'+map]=image;terrainCache.delete(map);
+  if(active?.td?.map===map)base=null;
+ };
+ // Absent optional art leaves the vector terrain intact; don't retry on each command.
+ image.src=artRoot()+'waifu_roadmap-v3_'+String(21+map).padStart(5,'0')+'_.webp';
+}
 function progress(){try{
  const v=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2')||'null');if(v?.records&&v?.talents&&typeof v.records==='object'&&typeof v.talents==='object'&&!Array.isArray(v.records)&&!Array.isArray(v.talents)){v.loot=Array.isArray(v.loot)?v.loot.filter(x=>x&&typeof x.id==='string'&&['Armor','Ring','Amulet'].includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=0&&x.tier<=4).slice(0,60):[];v.spent=Math.max(0,Number(v.spent)||0);return v;}
  const old=JSON.parse(localStorage.getItem('play-earn-td-campaign-v1')||'{}'),records={};
@@ -1042,7 +1057,7 @@ function bossHud(s,el,write){
  return boss;
 }
 function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimationFrame!=='function'||typeof document.createElement!=='function')return;
- canvas=document.getElementById('td-canvas');if(!canvas)return;context=canvas.getContext('2d');if(!context)return;active=g;loadArt();base=terrainLayer(g.td);const s=g.td;
+ canvas=document.getElementById('td-canvas');if(!canvas)return;context=canvas.getContext('2d');if(!context)return;active=g;loadRealmArt(g.td.map);loadArt();base=terrainLayer(g.td);const s=g.td;
  const el=id=>document.getElementById(id),write=(id,v)=>{const e=el(id);if(e&&e.textContent!==String(v))e.textContent=v;};let phase=s.phase,lastPaint=0;
  let finaleStart=null;
  const waveTotal=s.phase==='wave'?TD.waveQueue(s.wave,s.map,s.mode,s.scenario).length:0;
