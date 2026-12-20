@@ -275,9 +275,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Un résultat égal, moins bon, ou une défaite ne remplace pas le record. Un bonus de vie ne favorise pas artificiellement la comparaison.
 - Le record s’affiche au résultat et au choix d’exercice, dans un stockage isolé des pièces, de la progression et de la reprise de campagne.
 
+## V64 · Défis à équipement fixe
+
+- Le terrain d’entraînement offre un équipement fixe : Akira pour la patrouille, Yuki pour la vitesse, Ren pour les boucliers.
+- Les essais commencent au rang 1 sans équipement, talents ni bonus de campagne. À difficulté égale, on retrouve les mêmes conditions de départ.
+- Les records de ce mode sont séparés de ceux joués avec son propre équipement. La reprise de campagne ne change pas.
+
 ## Jalons suivants
 
-- V64–70 : modes, événements et défis.
+- V65–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.

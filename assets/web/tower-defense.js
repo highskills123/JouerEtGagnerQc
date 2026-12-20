@@ -67,13 +67,19 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const validCell=cell=>Number.isInteger(cell)&&cell>=0&&cell<COLS*ROWS;
 const boundedRank=(n,max=3)=>Math.max(0,Math.min(max,Math.floor(Number(n)||0)));
 function create(map=0,opts={}){
+ const mode=['survival','practice'].includes(opts.mode)?opts.mode:'campaign';
+ const scenario=mode==='practice'?practiceScenario(opts.scenario):null;
+ const fixedKit=mode==='practice'&&opts.fixedKit===true;
+ if(fixedKit){
+  const drill=PRACTICE_SCENARIOS[scenario];
+  map=drill.map;
+  opts={difficulty:opts.difficulty,hero:drill.hero};
+ }
  if(!Number.isInteger(map)||!MAPS[map])throw Error('Unknown battlefield');
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
- const mode=['survival','practice'].includes(opts.mode)?opts.mode:'campaign';
- const scenario=mode==='practice'?practiceScenario(opts.scenario):null;
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -134,17 +140,17 @@ const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','boss'
 function setTarget(s,cell,mode){const t=towerAt(s,cell);if(!t||!TARGET_MODES.includes(mode)||!['build','wave'].includes(s.phase))return false;t.target=mode;return true;}
 function sell(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';s.gold+=Math.floor(t.spent*.6);s.towers=s.towers.filter(x=>x!==t);return '';}
 const PRACTICE_SCENARIOS={
- mixed:{name:'Mixed Patrol',map:0,gold:500,tip:'Try targeting, slows and hero combos.',waves:[
+ mixed:{name:'Mixed Patrol',hero:'akira',map:0,gold:500,tip:'Try targeting, slows and hero combos.',waves:[
   ['scout','swift','scout','scout','swift','scout'],
   ['armor','scout','shield','armor','healer','swift','shield'],
   ['scout','shield','armor','healer','swift','boss']
  ]},
- rush:{name:'Speed Drill',map:2,gold:650,tip:'Slow the rush through Crimson Shrine’s current.',waves:[
+ rush:{name:'Speed Drill',hero:'yuki',map:2,gold:650,tip:'Slow the rush through Crimson Shrine’s current.',waves:[
   ['swift','scout','swift','swift','phantom','swift'],
   ['swift','wraith','swift','phantom','swift','wraith','swift'],
   ['swift','phantom','swift','healer','swift','boss']
  ]},
- shields:{name:'Shield Drill',map:5,gold:850,tip:'Test piercing and the Wardbreaker Seals.',waves:[
+ shields:{name:'Shield Drill',hero:'ren',map:5,gold:850,tip:'Test piercing and the Wardbreaker Seals.',waves:[
   ['shield','armor','shield','armor','shield'],
   ['armor','shield','titan','healer','shield','armor'],
   ['shield','titan','shield','healer','boss']

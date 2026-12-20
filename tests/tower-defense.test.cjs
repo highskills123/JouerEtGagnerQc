@@ -486,3 +486,16 @@ test('drills use their own maps, budgets and reconnaissance without campaign sid
   assert.equal(TD.waveQueue(1,s.map,s.mode,s.scenario).length,preview.total);
  }
 });
+
+test('fixed practice kit ignores campaign bonuses and uses the drill map and hero',()=>{
+ for(const [scenario,choice] of Object.entries(TD.PRACTICE_SCENARIOS)){
+  const base=TD.create(choice.map,{mode:'practice',scenario,difficulty:'hard',hero:choice.hero});
+  const fixed=TD.create(11,{mode:'practice',scenario,difficulty:'hard',fixedKit:true,hero:'akira',
+   rank:20,gear:4,loot:15,talents:{power:3,sanctuary:3,wealth:3},skills:{attack:5,magic:5,support:5}});
+  assert.deepEqual(fixed,{...base,fixedKit:true});
+  assert.equal(TD.checkpoint(fixed),null);
+ }
+ const campaign=TD.create(0,{fixedKit:true,hero:'akira',rank:10,gear:3});
+ assert.equal(campaign.hero.rank,10);
+ assert.equal(campaign.hero.gear,3);
+});
