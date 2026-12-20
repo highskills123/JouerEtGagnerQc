@@ -70,8 +70,9 @@ function create(map=0,opts={}){
  if(!Number.isInteger(map)||!MAPS[map])throw Error('Unknown battlefield');
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
+ const mode=['survival','practice'].includes(opts.mode)?opts.mode:'campaign';
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:Math.round(m.gold*d.gold)+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode:opts.mode==='survival'?'survival':'campaign',totalWaves:opts.mode==='survival'?Number.MAX_SAFE_INTEGER:m.waves,difficulty,talent,hero,relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:(mode==='practice'?500:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -131,7 +132,12 @@ function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return '
 const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','boss']);
 function setTarget(s,cell,mode){const t=towerAt(s,cell);if(!t||!TARGET_MODES.includes(mode)||!['build','wave'].includes(s.phase))return false;t.target=mode;return true;}
 function sell(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';s.gold+=Math.floor(t.spent*.6);s.towers=s.towers.filter(x=>x!==t);return '';}
-function waveQueue(w,map=0,mode='campaign'){if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
+const PRACTICE_WAVES=[
+ ['scout','swift','scout','scout','swift','scout'],
+ ['armor','scout','shield','armor','healer','swift','shield'],
+ ['scout','shield','armor','healer','swift','boss']
+];
+function waveQueue(w,map=0,mode='campaign'){if(mode==='practice')return PRACTICE_WAVES[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
@@ -292,12 +298,12 @@ function finishWaveReport(s,bonus){
 function stars(s){return s.phase==='won'?(s.lives>=s.maxLives*.8?3:s.lives>=s.maxLives*.4?2:1):0;}
 // A checkpoint is exclusively the preparation state; never serializes an active wave or a victory.
 function checkpoint(s){
- if(s.phase!=='build')return null;
+ if(s.phase!=='build'||s.mode==='practice')return null;
  const {path,pathSet,enemies,spawnQueue,effects,waveStart,waveReport,...rest}=s;
  return JSON.parse(JSON.stringify(rest));
 }
 function restore(v){
- if(!v||v.phase!=='build'||!Number.isInteger(v.map)||!MAPS[v.map]||!DIFFICULTIES[v.difficulty])return null;
+ if(!v||v.phase!=='build'||v.mode==='practice'||!Number.isInteger(v.map)||!MAPS[v.map]||!DIFFICULTIES[v.difficulty])return null;
  const s=create(v.map,{difficulty:v.difficulty,hero:v.hero?.type,talents:v.talent,mode:v.mode,rank:v.hero?.rank,gear:v.hero?.gear,loot:v.hero?.loot,skills:v.hero?.skills});
  if(!Number.isInteger(v.wave)||v.wave<0||v.wave>=s.totalWaves||!Number.isFinite(v.gold)||v.gold<0||!Number.isFinite(v.lives)||v.lives<=0||v.lives>s.maxLives||!Array.isArray(v.towers))return null;
  const seen=new Set();

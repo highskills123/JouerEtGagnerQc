@@ -257,9 +257,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - **Nouvelle partie sur V60.** Elle s’installe à côté des versions précédentes sans les remplacer. Les sauvegardes de V17, V30, V40 et V50 ne sont pas importées.
 - Le rechargement d’une sauvegarde dans V60 est vérifié dans Chromium mobile. La signature, les ressources et l’identifiant Android sont vérifiés par le workflow. Aucun test d’installation sur téléphone n’est revendiqué.
 
+## V61 · Terrain d’entraînement
+
+- Trois vagues courtes sur Sakura Gate : ennemis rapides, mélange armure/soigneur, puis un boss avec escorte.
+- On peut essayer ses héros et gardiens avec un budget d’essai. Ni pièces d’arcade ni progression permanente ne sont attribuées.
+- L’entraînement n’écrit pas et n’efface pas la sauvegarde de campagne.
+
 ## Jalons suivants
 
-- V61–70 : modes, événements et défis.
+- V62–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.

@@ -458,3 +458,18 @@ test('permanent hero progress follows existing XP thresholds and rank cap',()=>{
  assert.equal(TD.heroRankProgress(36099).rank,19);
  assert.deepEqual(TD.heroRankProgress(36100),{xp:36100,rank:20,start:36100,target:null,remaining:0});
 });
+
+test('practice runs use a fixed three-wave queue and never serialize over a campaign',()=>{
+ const s=TD.create(0,{hero:'akira',mode:'practice'});
+ assert.equal(s.totalWaves,3);
+ assert.equal(s.gold,500);
+ assert.equal(TD.checkpoint(s),null);
+ assert.equal(TD.restore({...TD.checkpoint(TD.create(0)),mode:'practice'}),null);
+ for(let i=0;i<3;i++){
+  const intel=TD.waveIntel(s);
+  assert.equal(intel.groups.some(g=>g.type==='boss'),i===2);
+  assert.ok(TD.startWave(s));s.spawnQueue=[];
+  TD.step(s,.025);
+ }
+ assert.equal(s.phase,'won');
+});
