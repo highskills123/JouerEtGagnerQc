@@ -71,6 +71,14 @@ function soundSettings(){
 function soundButton(){
  return Audio?'<button class="td-mini td-sound-switch" data-td-action="sound" aria-label="Battle sound" aria-pressed="'+soundEnabled+'">Sound '+(soundEnabled?'on':'off')+'</button>':'';
 }
+const effectsKey='play-earn-td-effects-v1',motionPreference=root.matchMedia?.('(prefers-reduced-motion: reduce)');
+let calmEffects=false;
+try{calmEffects=localStorage.getItem(effectsKey)==='calm';}catch{}
+const motionReduced=()=>calmEffects||!!motionPreference?.matches;
+function effectsSettings(){
+ const system=!!motionPreference?.matches;
+ return '<button class="td-mini td-effects-switch" data-td-action="calmEffects" aria-pressed="'+motionReduced()+'"'+(system?' disabled':'')+'>Visual effects: '+(system?'Calm (device setting)':calmEffects?'Calm':'Full')+'</button>';
+}
 function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const atlas=new Image();
  atlas.onload=()=>{if(atlas.naturalWidth===384&&atlas.naturalHeight===SPRITE_ROWS.length*64)enemyAtlas=atlas;};
@@ -441,7 +449,7 @@ function focusMode(g,id){
  target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});return true;
 }
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
- const saved=resume();return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+(g.tdTalentTab?
+ const saved=resume();return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+effectsSettings()+(g.tdTalentTab?
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
  modeShortcuts(diff,saved)+'<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" id="td-jump-resume" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" id="td-jump-endless" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3 id="td-jump-campaign" tabindex="-1">Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
@@ -545,7 +553,7 @@ function html(g){
  const buildTerrain=map.buildTerrain&&TD.BUILD_TERRAIN[map.buildTerrain.kind];
  const pathTerrain=map.pathTerrain&&TD.PATH_TERRAIN[map.pathTerrain.kind];
  const occupants=new Map(s.towers.map(t=>[t.cell,t]));
- return '<section class="td-game td-ascension"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div><div class="td-head-tools">'+soundButton()+action('campaign','Maps')+'</div></div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div>'+battleStatus(s)+'<div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+(s.phase==='build'&&buildTerrain?'<small class="td-terrain-note">'+buildTerrain.symbol+' '+buildTerrain.name+' · '+buildTerrain.label+' for the guardian on that tile</small>':'')+(pathTerrain?'<small class="td-terrain-note td-path-note">'+pathTerrain.symbol+' '+pathTerrain.name+' · '+pathTerrain.label+'</small>':'')+(map.burnStopsRegen?'<small class="td-terrain-note td-forest-note">♨ '+FOREST_FIRE_NOTE+'</small>':'')+(s.mode==='practice'?'<small class="td-terrain-note">Training Grounds · '+TD.PRACTICE_SCENARIOS[s.scenario].name+(s.fixedKit?' · Fixed kit':'')+(Number.isInteger(s.dailyDay)?' · Daily drill':'')+' · No permanent rewards</small>':'')+(limit!==null?'<p class="td-terrain-note" id="td-guardian-limit">'+s.towers.length+'/'+limit+' guardians deployed</p>':'')+(objective?'<p class="td-terrain-note" id="td-practice-goal">'+E(objective.label)+' <strong id="td-practice-detail">'+E(objective.detail)+'</strong></p>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
+ return '<section class="td-game td-ascension" data-effects="'+(motionReduced()?'calm':'full')+'"><div class="td-game-head"><div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div><div class="td-head-tools">'+soundButton()+action('campaign','Maps')+'</div></div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div>'+battleStatus(s)+'<div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+(s.phase==='build'&&buildTerrain?'<small class="td-terrain-note">'+buildTerrain.symbol+' '+buildTerrain.name+' · '+buildTerrain.label+' for the guardian on that tile</small>':'')+(pathTerrain?'<small class="td-terrain-note td-path-note">'+pathTerrain.symbol+' '+pathTerrain.name+' · '+pathTerrain.label+'</small>':'')+(map.burnStopsRegen?'<small class="td-terrain-note td-forest-note">♨ '+FOREST_FIRE_NOTE+'</small>':'')+(s.mode==='practice'?'<small class="td-terrain-note">Training Grounds · '+TD.PRACTICE_SCENARIOS[s.scenario].name+(s.fixedKit?' · Fixed kit':'')+(Number.isInteger(s.dailyDay)?' · Daily drill':'')+' · No permanent rewards</small>':'')+(limit!==null?'<p class="td-terrain-note" id="td-guardian-limit">'+s.towers.length+'/'+limit+' guardians deployed</p>':'')+(objective?'<p class="td-terrain-note" id="td-practice-goal">'+E(objective.label)+' <strong id="td-practice-detail">'+E(objective.detail)+'</strong></p>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
  '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveSummary(s)+waveInfo(s,g)+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
  upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div><div class="td-description">'+TD.TOWERS[g.tdType].desc+'</div></div></section>';
 }
@@ -751,7 +759,7 @@ function drawBase(s){
 }
 const PALETTES={blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
- const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const reduced=motionReduced();
  const motion=reduced?0:attack;
  const sp=PALETTES[key]||['#caa4ea','#7d5a96','#39273e'],bob=reduced?0:Math.sin(t*4+x*.06)*(hero?2:1),scale=r/23;
  c.save();c.translate(x+Math.cos(angle)*motion*8,y+bob+Math.sin(angle)*motion*8);c.scale(scale*(1+motion*.12),scale*(1-motion*.08));
@@ -797,7 +805,7 @@ function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
 }
 function enemyUnit(c,e,p,time,direction){
  const b=TD.ENEMIES[e.type],big=e.type==='boss',r=big?30:e.type==='titan'?26:e.type==='armor'||e.type==='shield'?20:15,scale=r/20;
- const reduced=big&&root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
  const bossPhase=big&&[1,2].includes(e.phase)?e.phase:0;
@@ -891,7 +899,7 @@ function defeatFx(c,x,y,f,reduced){
  }
 }
 function draw(g){
- if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map];if(!base)base=drawBase(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
+ if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map],calm=motionReduced();if(!base)base=drawBase(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
  const t=TD.towerAt(s,g.tdCell);if(t){const p=TD.xy(t.cell),color=TD.TOWERS[t.type].color;circ(c,p.x*60,p.y*60,TD.stats(t,s).range*60,color+'13',color+'a0',2);}
  const preview=currentPlan(g);
  if(preview){
@@ -932,8 +940,14 @@ function draw(g){
   enemyUnit(c,e,p,visualTime,b[0]<a[0]?-1:1);
  }
  for(const f of s.effects){const a=f.from,b=f.to,x=b.x*60,y=b.y*60;c.save();c.globalAlpha=Math.min(1,f.ttl*5);
- if(f.kind==='defeat'){defeatFx(c,x,y,f,root.matchMedia?.('(prefers-reduced-motion: reduce)').matches);c.restore();continue;}
- if(f.kind==='number'){label(c,String(f.amount),x,y-22-(.5-f.ttl)*33,f.color,15);c.restore();continue;}
+ if(f.kind==='defeat'){defeatFx(c,x,y,f,calm);c.restore();continue;}
+ if(f.kind==='number'){label(c,String(f.amount),x,y-22-(calm?0:(.5-f.ttl)*33),f.color,15);c.restore();continue;}
+ if(calm){
+  if(a)line(c,a.x*60,a.y*60,x,y,f.color+'66',2);
+  if(f.radius)circ(c,x,y,f.radius*60,null,f.color,2);
+  else circ(c,x,y,9,null,f.color,2);
+  c.restore();continue;
+ }
  if(a&&['blade','hero','flame','frost'].includes(f.kind)){
  const sx=a.x*60,sy=a.y*60,angle=Math.atan2(y-sy,x-sx);
  c.save();c.translate(x,y);c.rotate(angle);c.shadowColor=f.color;c.shadowBlur=12;
@@ -946,7 +960,7 @@ function draw(g){
  if(f.radius){const r=f.radius*60*(.5+(.7-f.ttl)*.8);circ(c,x,y,r,f.color+'18',f.color,3);circ(c,x,y,r*.7,null,f.color+'7a',2);}
  else if(f.kind==='burst'){const q=Math.max(0,1-f.ttl/.6);circ(c,x,y,8+q*30,null,f.color,2);for(let i=0;i<12;i++){const ang=i*Math.PI/6,rad=8+q*(20+i%3*7);c.save();c.translate(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad);c.rotate(ang);poly(c,[[0,-2],[7*(1-q)+2,0],[0,2],[-3,0]],f.color);c.restore();}}
  else circ(c,x,y,9,null,f.color,3);c.restore();}
- for(let i=0;i<24;i++){const x=(i*73+visualTime*(m.theme==='ice'?9:5))%600,y=(i*49+visualTime*(m.theme==='ice'?14:3)+Math.sin(visualTime+i)*10)%480;if(m.theme==='ice')circ(c,x,y,1+i%3*.5,'#e4faff99');else if(m.theme==='crimson')circ(c,x,y,1+i%2,'#ffad6677');else if(m.theme==='sakura'){c.save();c.translate(x,y);c.rotate(visualTime+i);ellipse(c,0,0,3,1.5,'#ffc4df88');c.restore();}else ellipse(c,x,y,2,1.2,m.color+'77');}
+ if(!calm)for(let i=0;i<24;i++){const x=(i*73+visualTime*(m.theme==='ice'?9:5))%600,y=(i*49+visualTime*(m.theme==='ice'?14:3)+Math.sin(visualTime+i)*10)%480;if(m.theme==='ice')circ(c,x,y,1+i%3*.5,'#e4faff99');else if(m.theme==='crimson')circ(c,x,y,1+i%2,'#ffad6677');else if(m.theme==='sakura'){c.save();c.translate(x,y);c.rotate(visualTime+i);ellipse(c,0,0,3,1.5,'#ffc4df88');c.restore();}else ellipse(c,x,y,2,1.2,m.color+'77');}
 }
 const BOSS_CUES=['Armored','Enraged','Eclipse'];
 // Kept off the battle object so alerts are never serialized in a checkpoint.
@@ -1002,7 +1016,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  }
  if(s.hero){const h=s.hero;write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
  battleWarning(s,bossHud(s,el,write));
- const finale=!document.hidden&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
+ const finale=!document.hidden&&!motionReduced()&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
  if(finale&&finaleStart===null)finaleStart=now;
  if(!(finale&&now-finaleStart<800)&&(settle(g)||phase!==s.phase)){if(phase==='wave')playCue(s.phase==='won'?'win':s.phase==='lost'?'lost':'clear');stop();rerender();return;}
  if(!document.hidden&&now-lastPaint>=1000/30){draw(g);lastPaint=now;}raf=requestAnimationFrame(loop);}
@@ -1011,6 +1025,10 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
 function handle(g,d){
  if(!g||g.type!=='tower')return false;
  if(d.tdAction==='sound'){toggleSound();return true;}
+ if(d.tdAction==='calmEffects'&&!g.td){
+  if(!motionPreference?.matches){calmEffects=!calmEffects;try{localStorage.setItem(effectsKey,calmEffects?'calm':'full');}catch{}}
+  return true;
+ }
  if(d.tdAction==='volume'&&!g.td){setSoundVolume(d.tdVolume);return true;}
  if(d.tdSkilltrain&&!g.td){trainSkill(progress(),g.tdHero||'akira',d.tdSkilltrain);return true;}
  if(d.tdQuest!==undefined&&!g.td){claimQuest(progress(),Number(d.tdQuest));return true;}

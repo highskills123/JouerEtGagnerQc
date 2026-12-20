@@ -347,9 +347,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Un court aperçu se joue seulement si le son est déjà activé. Modifier le volume n’enlève jamais la sourdine.
 - Le niveau choisi reste après rechargement, sans toucher à la progression.
 
+## V76 · Effets visuels calmes
+
+- Un réglage local retire les pétales et autres particules d’ambiance, réduit les mouvements des sprites et remplace les grands effets par des repères fixes.
+- Les ennemis continuent leur trajet, les zones de compétence restent visibles et les règles de combat ne changent pas.
+- Si l’appareil demande de réduire les animations, le jeu respecte ce choix. Le réglage personnel reste mémorisé séparément.
+
 ## Jalons suivants
 
-- V76–80 : interface, son et ambiance.
+- V77–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

@@ -289,3 +289,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-volume-options{display:flex;flex-wrap:wrap;gap:4px}
 .td-volume-options button{min-height:40px;padding-inline:8px}
 .td-volume-options [aria-pressed="true"]{border-color:#b5aceb;background:#383453;color:#fff}
+
+.td-effects-switch{min-height:40px;margin-bottom:5px}
+.td-effects-switch[aria-pressed="true"]{border-color:#b5aceb;background:#383453}
+.td-game[data-effects="calm"] .td-wave-progress i{transition:none}
