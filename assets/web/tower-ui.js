@@ -42,6 +42,27 @@ function profile(p,id){const v=p.heroes?.[id]||{};return {xp:Math.max(0,Number(v
 const rankOf=v=>TD.heroRankProgress(v.xp).rank;
 const lootSlots=['Armor','Ring','Amulet'];
 function lootBag(p){return Array.isArray(p.loot)?p.loot:[];}
+const REFINE_COSTS=[11,18,30,48];
+function refineQuote(p,id){
+ const item=lootBag(p).find(x=>x.id===id);
+ if(!item||!Object.hasOwn(REFINE_COSTS,item.tier))return null;
+ const cost=REFINE_COSTS[item.tier],balance=Math.max(0,Number(p.shards)||0);
+ return {item,cost,balance,shortfall:Math.max(0,cost-balance)};
+}
+function refineGear(p,id,tier){
+ const q=refineQuote(p,id);
+ if(!q||q.item.tier!==tier||q.shortfall)return null;
+ q.item.tier++;p.shards=q.balance-q.cost;saveProgress(p);return q.item;
+}
+function refinePreview(p,id){
+ const q=refineQuote(p,id);
+ if(!q)return '';
+ const item=q.item,t=item.tier;
+ return '<section class="td-craft-panel td-refine-preview" aria-label="Refine gear preview"><strong>'+rarity[t]+' '+item.slot+' → '+rarity[t+1]+' '+item.slot+'</strong>'+
+  '<p>Equipment power: '+(t+1)+' → '+(t+2)+'. Your item stays '+(item.owner?'with its current hero':'unequipped')+'.</p>'+
+  '<small>'+(q.shortfall?'Need '+q.shortfall+' more forge shards.':(q.balance-q.cost)+' forge shards left after refining.')+'</small>'+
+  '<div><button class="td-mini" data-td-action="refineCancel">Cancel</button> <button class="td-mini" data-td-action="refineConfirm" data-td-item="'+E(id)+'" '+(q.shortfall?'disabled':'')+'>Refine · '+q.cost+' shards</button></div></section>';
+}
 const CRAFT_COSTS=[12,22];
 function craftQuote(p,slot,tier){
  if(!lootSlots.includes(slot)||!Number.isInteger(tier)||!Object.hasOwn(CRAFT_COSTS,tier))return null;
@@ -140,12 +161,14 @@ function inventory(p,hero,g){
   const comparison=equipped?'Equipped':delta>0?'+'+delta+' power if equipped':delta<0?delta+' power if equipped':'Same power if equipped';
   const owner=Object.hasOwn(TD.HEROES,x.owner)?TD.HEROES[x.owner].name:'Another hero';
   const locked=x.protected===true,reward=salvageYield(x),confirming=x.id===pending&&reward>0;
+  const refine=g.tdRefine?.id===x.id&&g.tdRefine.tier===x.tier?refinePreview(p,x.id):'';
   const confirm=confirming?'<div class="td-salvage-review"><strong>Salvage '+rarity[x.tier]+' '+x.slot+' for '+reward+' forge shards?</strong>'+
    '<button class="td-mini" data-td-action="cancelSalvage">Cancel</button> <button class="td-mini td-salvage-confirm" data-td-action="confirmSalvage" data-td-item="'+E(x.id)+'">Confirm salvage</button></div>':'';
   return '<div class="td-loot-entry"><div class="td-training-row td-loot-row"><div><strong>'+rarity[x.tier]+' '+x.slot+'</strong><small>'+comparison+(x.owner&&!equipped?' · On '+owner:'')+(locked?' · Protected':'')+'</small></div>'+
    '<div class="td-loot-actions"><button class="td-mini" data-td-loot="'+E(x.id)+'">'+(equipped?'Remove':x.owner?'Transfer':'Equip')+'</button>'+
    '<button class="td-mini" data-td-action="lootProtect" data-td-item="'+E(x.id)+'" aria-pressed="'+locked+'">'+(locked?'Unprotect':'Protect')+'</button>'+
-   '<button class="td-mini" data-td-salvage="'+E(x.id)+'" '+(!reward?'disabled':'')+'>Salvage</button></div></div>'+confirm+'</div>';
+   (x.tier<rarity.length-1?'<button class="td-mini" data-td-action="refineStart" data-td-item="'+E(x.id)+'">Refine</button>':'')+
+   '<button class="td-mini" data-td-salvage="'+E(x.id)+'" '+(!reward?'disabled':'')+'>Salvage</button></div></div>'+confirm+refine+'</div>';
  }).join('');
  return '<section class="td-training td-inventory" aria-label="Hero inventory"><h3>Inventory · '+bag.length+'/60</h3>'+
   '<ul class="td-loot-slots" aria-label="'+TD.HEROES[hero].name+' equipment">'+loadout+'</ul><div class="td-loot-filters" aria-label="Inventory filters">'+controls+'</div>'+
@@ -795,7 +818,7 @@ function handle(g,d){
  if(d.tdLoot&&!g.td){g.tdPendingSalvage=null;g.tdLootNotice='';equipLoot(progress(),d.tdLoot,g.tdHero||'akira');return true;}
  if(d.tdSalvage&&!g.td){
   const item=lootBag(progress()).find(x=>x.id===d.tdSalvage);
-  g.tdPendingSalvage=salvageYield(item)?item.id:null;g.tdLootNotice='';return true;
+  g.tdRefine=null;g.tdPendingSalvage=salvageYield(item)?item.id:null;g.tdLootNotice='';return true;
  }
  if(d.tdAction==='lootProtect'&&!g.td){g.tdPendingSalvage=null;g.tdLootNotice='';toggleLootProtection(progress(),d.tdItem);return true;}
  if(d.tdAction==='cancelSalvage'&&!g.td){g.tdPendingSalvage=null;return true;}
@@ -804,7 +827,19 @@ function handle(g,d){
   const reward=salvageLoot(progress(),d.tdItem);g.tdPendingSalvage=null;
   g.tdLootNotice=reward?'Salvaged · +'+reward+' forge shards.':'This item cannot be salvaged.';return true;
  }
- if(d.tdAction==='lootFilter'&&!g.td&&Object.hasOwn(LOOT_FILTERS,d.tdFilter)){g.tdPendingSalvage=null;g.tdLootFilter=d.tdFilter;return true;}
+ if(d.tdAction==='lootFilter'&&!g.td&&Object.hasOwn(LOOT_FILTERS,d.tdFilter)){g.tdRefine=null;g.tdPendingSalvage=null;g.tdLootFilter=d.tdFilter;return true;}
+ if(d.tdAction==='refineStart'&&!g.td){
+  const q=refineQuote(progress(),d.tdItem);
+  g.tdRefine=q?{id:q.item.id,tier:q.item.tier}:null;g.tdPendingSalvage=null;g.tdLootNotice='';return true;
+ }
+ if(d.tdAction==='refineCancel'&&!g.td){g.tdRefine=null;return true;}
+ if(d.tdAction==='refineConfirm'&&!g.td){
+  const planned=g.tdRefine;
+  if(!planned||planned.id!==d.tdItem)return true;
+  const upgraded=refineGear(progress(),planned.id,planned.tier);
+  if(upgraded){g.tdLootNotice=rarity[upgraded.tier]+' '+upgraded.slot+' refined.';g.tdRefine=null;}
+  return true;
+ }
  if(d.tdAction==='gearSuggest'&&!g.td){
   const hero=g.tdHero||'akira',changes=gearSuggestions(progress(),hero);
   g.tdGearPreview=changes.length?{hero,expected:JSON.stringify(changes)}:null;return true;
@@ -836,7 +871,7 @@ function handle(g,d){
   if(forge(progress(),id,preview.from)){g.tdForgeNotice='Weapon upgraded to '+rarity[preview.from+1]+'.';g.tdForgePreview=null;}
   return true;
  }
- if(d.tdHero&&TD.HEROES[d.tdHero]&&!g.td){g.tdHero=d.tdHero;g.tdGearPreview=null;g.tdForgePreview=null;g.tdForgeNotice='';g.tdPendingSalvage=null;g.tdLootNotice='';return true;}
+ if(d.tdHero&&TD.HEROES[d.tdHero]&&!g.td){g.tdHero=d.tdHero;g.tdRefine=null;g.tdGearPreview=null;g.tdForgePreview=null;g.tdForgeNotice='';g.tdPendingSalvage=null;g.tdLootNotice='';return true;}
  if(d.tdDifficulty&&TD.DIFFICULTIES[d.tdDifficulty]&&!g.td){g.tdDifficulty=d.tdDifficulty;return true;}
  if(d.tdTrain&&!g.td){train(progress(),d.tdTrain);return true;}
  if(d.tdAction==='terrainBrief'&&!g.td){g.tdBriefOpen=!g.tdBriefOpen;return true;}

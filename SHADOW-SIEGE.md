@@ -245,9 +245,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - L’aperçu indique les remplacements et le gain total. Une confirmation applique l’ensemble; les anciennes pièces reviennent dans l’inventaire.
 - Le jeu ne retire jamais automatiquement une pièce équipée sur un autre héros. Une sélection devenue obsolète doit être revue.
 
+## V59 · Affiner une pièce déjà obtenue
+
+- La forge peut améliorer une pièce existante d’un seul niveau de rareté. La pièce conserve son emplacement, son héros et sa protection contre le recyclage.
+- L’aperçu montre le gain de puissance, le coût et le solde après confirmation. Aucune seconde pièce n’est créée.
+- Une pièce mythique est au maximum. Le jeu empêche la dépense si les fragments manquent.
+
 ## Jalons suivants
 
-- V59–60 : équipements, compétences et progression.
+- V60 : APK de test de l’équipement et de la progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.

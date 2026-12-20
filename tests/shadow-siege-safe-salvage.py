@@ -19,7 +19,7 @@ with sync_playwright() as p:
         for selector in ('nav [data-nav="games"]','[data-game="tower"]'):
             page.locator(selector).tap()
     open_game()
-    page.locator('[data-td-item="keep"]').tap()
+    page.locator('[data-td-action="lootProtect"][data-td-item="keep"]').tap()
     expect(page.locator('[data-td-salvage="keep"]')).to_be_disabled()
     page.reload()
     open_game()
