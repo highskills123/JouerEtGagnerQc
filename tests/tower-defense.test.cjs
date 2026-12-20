@@ -473,3 +473,16 @@ test('practice runs use a fixed three-wave queue and never serialize over a camp
  }
  assert.equal(s.phase,'won');
 });
+
+test('drills use their own maps, budgets and reconnaissance without campaign side effects',()=>{
+ for(const [scenario,choice] of Object.entries(TD.PRACTICE_SCENARIOS)){
+  const s=TD.create(choice.map,{mode:'practice',scenario});
+  assert.equal(s.gold,choice.gold);
+  const preview=TD.waveIntel(s);
+  assert.equal(preview.total,choice.waves[0].length);
+  assert.ok(TD.startWave(s));
+  assert.deepEqual(s.spawnQueue,choice.waves[0]);
+  s.spawnQueue.pop();
+  assert.equal(TD.waveQueue(1,s.map,s.mode,s.scenario).length,preview.total);
+ }
+});

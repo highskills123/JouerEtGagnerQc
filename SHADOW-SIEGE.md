@@ -263,9 +263,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - On peut essayer ses héros et gardiens avec un budget d’essai. Ni pièces d’arcade ni progression permanente ne sont attribuées.
 - L’entraînement n’écrit pas et n’efface pas la sauvegarde de campagne.
 
+## V62 · Exercices de vitesse et de boucliers
+
+- Le terrain d’entraînement propose trois scénarios : patrouille équilibrée, passage rapide à Crimson Shrine ou boucliers à Void Citadel.
+- Chaque exercice a sa propre composition de vagues, son terrain et son budget de départ. La reconnaissance annonce ce qui arrive réellement.
+- Les missions de campagne restent verrouillées et les exercices n’accordent aucune récompense permanente.
+
 ## Jalons suivants
 
-- V62–70 : modes, événements et défis.
+- V63–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
