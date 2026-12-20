@@ -377,8 +377,14 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le menu des réglages reste accessible pendant le combat. Le nouveau paquet Android s’installe à côté des anciens; leur progression n’est pas importée.
 - Le workflow vérifie les tests de régression, la signature, l’identité et les ressources de l’APK. Les tests tactiles utilisent Chromium mobile, pas un téléphone physique.
 
+## V81 · Réutilisation du décor
+
+- La route, le sol et les monuments d’une carte sont dessinés une fois, puis réutilisés quand on place un gardien, ouvre les réglages ou met la vague en pause.
+- Le jeu garde jusqu’à trois décors récents en mémoire. L’arrivée d’une illustration remplace uniquement le décor de la carte concernée.
+- Les personnages, effets, hitboxes et sauvegardes restent indépendants. Le test compte les reconstructions de décor, sans prétendre mesurer la vitesse sur un téléphone physique.
+
 ## Jalons suivants
 
-- V81–90 : équilibrage, performances et sauvegardes.
+- V82–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

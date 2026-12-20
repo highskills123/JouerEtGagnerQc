@@ -3,6 +3,7 @@ const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
 const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
+const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3;
 const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
@@ -98,7 +99,7 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const guardians=new Image();
  guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===384)guardianAtlas=guardians;};
  guardians.src=artRoot+'td-guardian-atlas.svg';
- for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-'+name+'.webp';}for(let i=0;i<TD.MAPS.length;i++){const img=new Image();img.onload=()=>{imgs['realm-'+i]=img;if(active?.td?.map===i)base=null;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'waifu_roadmap-v3_'+String(21+i).padStart(5,'0')+'_.webp';}}
+ for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'td-'+name+'.webp';}for(let i=0;i<TD.MAPS.length;i++){const img=new Image();img.onload=()=>{imgs['realm-'+i]=img;terrainCache.delete(i);if(active?.td?.map===i)base=null;};img.src=(root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/')+'waifu_roadmap-v3_'+String(21+i).padStart(5,'0')+'_.webp';}}
 function progress(){try{
  const v=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2')||'null');if(v?.records&&v?.talents&&typeof v.records==='object'&&typeof v.talents==='object'&&!Array.isArray(v.records)&&!Array.isArray(v.talents)){v.loot=Array.isArray(v.loot)?v.loot.filter(x=>x&&typeof x.id==='string'&&['Armor','Ring','Amulet'].includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=0&&x.tier<=4).slice(0,60):[];v.spent=Math.max(0,Number(v.spent)||0);return v;}
  const old=JSON.parse(localStorage.getItem('play-earn-td-campaign-v1')||'{}'),records={};
@@ -769,6 +770,16 @@ function realmDetails(c,s){
  else {line(c,-15,15,-15,-7,'#513b40',4);for(let j=0;j<5;j++)circ(c,-15+Math.cos(j*1.26)*9,-9+Math.sin(j*1.26)*8,7,m.color+'aa','#243a35',1);for(let j=0;j<4;j++)ellipse(c,8+j*4,12-j*3,3,2,m.color);}
  c.restore();}
 }
+function terrainLayer(s){
+ const map=s.map;
+ let layer=terrainCache.get(map);
+ if(layer)terrainCache.delete(map);
+ else layer=drawBase(s);
+ if(!layer)return null;
+ terrainCache.set(map,layer);
+ if(terrainCache.size>TERRAIN_CACHE_LIMIT)terrainCache.delete(terrainCache.keys().next().value);
+ return layer;
+}
 function drawBase(s){
  const cv=document.createElement('canvas');cv.width=600;cv.height=480;const c=cv.getContext('2d'),m=TD.MAPS[s.map];if(!c)return null;
  scenery(c,m);realmDetails(c,s);const bg=imgs['realm-'+s.map];if(bg){c.save();c.globalAlpha=.55;const z=Math.max(600/bg.width,480/bg.height);c.drawImage(bg,(600-bg.width*z)/2,(480-bg.height*z)/2,bg.width*z,bg.height*z);c.restore();}const grad=c.createLinearGradient(0,0,600,480);if(grad?.addColorStop){grad.addColorStop(0,'#fff1');grad.addColorStop(1,'#0004');c.fillStyle=grad;c.fillRect(0,0,600,480);}
@@ -936,7 +947,7 @@ function defeatFx(c,x,y,f,reduced){
  }
 }
 function draw(g){
- if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map],calm=motionReduced();if(!base)base=drawBase(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
+ if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map],calm=motionReduced();if(!base)base=terrainLayer(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
  const t=TD.towerAt(s,g.tdCell);if(t){const p=TD.xy(t.cell),color=TD.TOWERS[t.type].color;circ(c,p.x*60,p.y*60,TD.stats(t,s).range*60,color+'13',color+'a0',2);}
  const preview=currentPlan(g);
  if(preview){
@@ -1031,7 +1042,7 @@ function bossHud(s,el,write){
  return boss;
 }
 function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimationFrame!=='function'||typeof document.createElement!=='function')return;
- canvas=document.getElementById('td-canvas');if(!canvas)return;context=canvas.getContext('2d');if(!context)return;active=g;loadArt();base=drawBase(g.td);const s=g.td;
+ canvas=document.getElementById('td-canvas');if(!canvas)return;context=canvas.getContext('2d');if(!context)return;active=g;loadArt();base=terrainLayer(g.td);const s=g.td;
  const el=id=>document.getElementById(id),write=(id,v)=>{const e=el(id);if(e&&e.textContent!==String(v))e.textContent=v;};let phase=s.phase,lastPaint=0;
  let finaleStart=null;
  const waveTotal=s.phase==='wave'?TD.waveQueue(s.wave,s.map,s.mode,s.scenario).length:0;
