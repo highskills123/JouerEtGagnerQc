@@ -329,9 +329,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - L’état du sanctuaire s’affiche aussi en mots quand ses vies tombent à la moitié ou au quart, sans dépendre de la couleur.
 - La barre mesure uniquement la vague active, et sa valeur est lisible avec un lecteur d’écran. Aucun changement aux règles ou à la sauvegarde.
 
+## V73 · Signaux sonores facultatifs
+
+- Des sons courts signalent le départ d’une vague, une compétence, la fin de vague et la victoire ou la défaite.
+- Désactivés par défaut; le bouton d’activation garde le choix local. Les repères visuels restent disponibles sans son.
+- Les sons sont produits dans le jeu, sans téléchargement ni service externe.
+
 ## Jalons suivants
 
-- V73–80 : interface, son et ambiance.
+- V74–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

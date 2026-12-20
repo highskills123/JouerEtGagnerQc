@@ -280,3 +280,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 #td-shrine-status{color:#ffc77c;text-align:right}
 #td-shrine-status[data-condition="critical"]{color:#ff9cac}
 #td-wave-meter[aria-hidden="true"]{opacity:.45}
+
+.td-head-tools{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.td-sound-switch{min-height:40px}
+.td-sound-switch[aria-pressed="true"]{border-color:#b5aceb;background:#383453}
