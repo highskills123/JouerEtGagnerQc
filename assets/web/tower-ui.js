@@ -115,13 +115,14 @@ function loadRealmArt(map){
  // Absent optional art leaves the vector terrain intact; don't retry on each command.
  image.src=artRoot()+'waifu_roadmap-v3_'+String(21+map).padStart(5,'0')+'_.webp';
 }
+const campaignKey='play-earn-td-campaign-v2',legacyCampaignKey='play-earn-td-campaign-v1';
 function progress(){try{
- const v=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2')||'null');if(v?.records&&v?.talents&&typeof v.records==='object'&&typeof v.talents==='object'&&!Array.isArray(v.records)&&!Array.isArray(v.talents)){v.loot=Array.isArray(v.loot)?v.loot.filter(x=>x&&typeof x.id==='string'&&['Armor','Ring','Amulet'].includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=0&&x.tier<=4).slice(0,60):[];v.spent=Math.max(0,Number(v.spent)||0);return v;}
- const old=JSON.parse(localStorage.getItem('play-earn-td-campaign-v1')||'{}'),records={};
+ const v=JSON.parse(localStorage.getItem(campaignKey)||'null');if(v?.records&&v?.talents&&typeof v.records==='object'&&typeof v.talents==='object'&&!Array.isArray(v.records)&&!Array.isArray(v.talents)){v.loot=Array.isArray(v.loot)?v.loot.filter(x=>x&&typeof x.id==='string'&&['Armor','Ring','Amulet'].includes(x.slot)&&Number.isInteger(x.tier)&&x.tier>=0&&x.tier<=4).slice(0,60):[];v.spent=Math.max(0,Number(v.spent)||0);return v;}
+ const old=JSON.parse(localStorage.getItem(legacyCampaignKey)||'{}'),records={};
  for(let i=0;i<TD.MAPS.length;i++)if(Number(old[i])>0){const lives=Math.min(15,Math.floor(old[i]));records[i+':normal']={lives,maxLives:15,stars:lives>=12?3:lives>=6?2:1};}
  return {records,talents:{power:0,wealth:0,sanctuary:0},spent:0};
  }catch{return {records:{},talents:{power:0,wealth:0,sanctuary:0},spent:0};}}
-function saveProgress(p){try{localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(p));}catch{}}
+function saveProgress(p){try{localStorage.setItem(campaignKey,JSON.stringify(p));}catch{}}
 const checkpointKey='play-earn-td-save-v1',checkpointBackupKey='play-earn-td-save-backup-v1';
 function checkpoint(s){
  try{
@@ -574,14 +575,42 @@ function inspectCampaignBackup(text){
  }catch{} // A malformed backup can also fail a conversion to an expected primitive.
  return {error:'This backup contains missing or invalid campaign data.'};
 }
-function backupReview(review){
+function restoreUnavailable(){
+ try{
+  if([campaignKey,legacyCampaignKey,checkpointKey,checkpointBackupKey].some(key=>localStorage.getItem(key)!==null)){
+   return 'This installation already has a campaign or battle save. It will not be overwritten.';
+  }
+  return '';
+ }catch{return 'Local storage is unavailable. No changes were made.';}
+}
+function writeCampaignRestore(campaign){
+ const unavailable=restoreUnavailable();
+ if(unavailable)return {notice:unavailable,success:false};
+ try{
+  // One write only. Existing saves are never deleted or replaced during restore.
+  localStorage.setItem(campaignKey,JSON.stringify(campaign));
+  return {notice:'Campaign restored. Your gear and progress are now available here.',success:true};
+ }catch{return {notice:'Could not save this campaign. Your current game was not changed.',success:false};}
+}
+function backupReview(review,allowRestore){
  if(!review)return '';
  const p=review.campaign;
  if(!p)return '<p role="status">'+E(review.error)+'</p>';
  const realms=new Set(Object.keys(p.records).map(key=>key.split(':')[0])).size;
  return '<div role="status" class="td-backup-summary"><strong>Backup verified</strong>'+
   '<p>'+realms+' realms cleared · '+medals(p)+' medals · '+p.loot.length+' gear items</p>'+
-  '<p>No changes were made to your current game.</p></div>';
+  '<p>No changes were made to your current game.</p></div>'+
+  (allowRestore?'': '<p>'+E(restoreUnavailable())+'</p>');
+}
+function restorePanel(g){
+ const candidate=g.tdRestoreCandidate, result=g.tdRestoreResult;
+ if(!candidate)return '<p role="status">'+E(result.notice)+'</p>'+
+  '<button class="td-mini" data-td-action="showCampaignExport">Back to export</button>';
+ return backupReview({campaign:candidate},true)+
+  '<p>This will restore the verified campaign to this installation only. Saved battles and arcade coins are not included.</p>'+
+  (result?'<p role="alert">'+E(result.notice)+'</p>':'')+
+  '<button class="td-mini" data-td-action="cancelCampaignRestore">Cancel</button>'+
+  '<button class="td-mini" data-td-action="confirmCampaignRestore">Confirm campaign restore</button>';
 }
 function exportPanel(p,g){
  const open=!!g.tdExportOpen;
@@ -590,11 +619,12 @@ function exportPanel(p,g){
   (open?'Close backup':'Campaign backup')+'</button>'+
   '<div id="td-export-panel"'+(open?'':' hidden')+'>'+(open?
    '<p>Backups include progression and gear, not your active battle, drill records or arcade coins.</p>'+
-   (g.tdBackupMode==='review'?
+   (g.tdBackupMode==='restore'?restorePanel(g):g.tdBackupMode==='review'?
     '<label for="td-review-text">Paste campaign backup</label>'+
     '<textarea id="td-review-text" rows="4" spellcheck="false" maxlength="'+campaignTextLimit+'"></textarea>'+
     '<button class="td-mini" data-td-action="reviewCampaignBackup">Verify backup</button>'+
-    backupReview(g.tdBackupReview)+
+    backupReview(g.tdBackupReview,!restoreUnavailable())+
+    (g.tdBackupReview?.campaign&&!restoreUnavailable()?'<button class="td-mini" data-td-action="prepareCampaignRestore">Prepare restore</button>':'')+
     '<button class="td-mini" data-td-action="showCampaignExport">Back to export</button>':
     '<p>Copy this text and keep it somewhere safe. Nothing is uploaded.</p>'+
     '<label for="td-export-text">Campaign backup text</label>'+
@@ -1200,14 +1230,14 @@ function handle(g,d){
  if(!g||g.type!=='tower')return false;
  if(d.tdAction==='sound'){toggleSound();return true;}
  if(d.tdAction==='exportCampaign'&&!g.td){
-  g.tdExportOpen=!g.tdExportOpen;g.tdBackupMode=null;g.tdBackupReview=null;
+  g.tdExportOpen=!g.tdExportOpen;g.tdBackupMode=null;g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;
   restoreSettingFocus('[data-td-action="exportCampaign"]');return true;
  }
  if(d.tdAction==='showBackupReview'&&!g.td&&g.tdExportOpen){
-  g.tdBackupMode='review';g.tdBackupReview=null;restoreSettingFocus('#td-review-text');return true;
+  g.tdBackupMode='review';g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;restoreSettingFocus('#td-review-text');return true;
  }
  if(d.tdAction==='showCampaignExport'&&!g.td&&g.tdExportOpen){
-  g.tdBackupMode=null;g.tdBackupReview=null;restoreSettingFocus('[data-td-action="showBackupReview"]');return true;
+  g.tdBackupMode=null;g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;restoreSettingFocus('[data-td-action="showBackupReview"]');return true;
  }
  if(d.tdAction==='reviewCampaignBackup'&&!g.td&&g.tdExportOpen&&g.tdBackupMode==='review'){
   const text=root.document?.getElementById('td-review-text')?.value??'';
@@ -1217,6 +1247,39 @@ function handle(g,d){
    if(field&&text.length<=campaignTextLimit)field.value=text;
    root.document?.querySelector('[data-td-action="reviewCampaignBackup"]')?.focus({preventScroll:true});
   });
+  return true;
+ }
+ if(d.tdAction==='prepareCampaignRestore'&&!g.td&&g.tdExportOpen&&g.tdBackupMode==='review'){
+  const text=root.document?.getElementById('td-review-text')?.value??'';
+  const fresh=inspectCampaignBackup(text),verified=g.tdBackupReview?.campaign;
+  if(!verified||!fresh.campaign||!sameBackupShape(verified,fresh.campaign)){
+   g.tdBackupReview={error:'The backup changed. Verify it again before restoring.'};
+   root.queueMicrotask?.(()=>{
+    const field=root.document?.getElementById('td-review-text');
+    if(field&&text.length<=campaignTextLimit)field.value=text;
+    field?.focus({preventScroll:true});
+   });
+   return true;
+  }
+  const unavailable=restoreUnavailable();
+  if(unavailable){g.tdBackupReview={error:unavailable};return true;}
+  g.tdRestoreCandidate=fresh.campaign;g.tdRestoreResult=null;g.tdBackupMode='restore';
+  restoreSettingFocus('[data-td-action="cancelCampaignRestore"]');return true;
+ }
+ if(d.tdAction==='cancelCampaignRestore'&&!g.td&&g.tdBackupMode==='restore'&&g.tdRestoreCandidate){
+  g.tdRestoreCandidate=null;g.tdRestoreResult=null;g.tdBackupMode='review';
+  root.queueMicrotask?.(()=>{
+   const field=root.document?.getElementById('td-review-text');
+   if(field){field.value=campaignExport(g.tdBackupReview.campaign);field.focus({preventScroll:true});}
+  });
+  return true;
+ }
+ if(d.tdAction==='confirmCampaignRestore'&&!g.td&&g.tdExportOpen&&g.tdBackupMode==='restore'&&g.tdRestoreCandidate){
+  g.tdRestoreResult=writeCampaignRestore(g.tdRestoreCandidate);
+  if(g.tdRestoreResult.success){
+   g.tdRestoreCandidate=null;g.tdBackupReview=null;
+   restoreSettingFocus('[data-td-action="showCampaignExport"]');
+  }
   return true;
  }
  if(d.tdAction==='selectExport'&&!g.td&&g.tdExportOpen){

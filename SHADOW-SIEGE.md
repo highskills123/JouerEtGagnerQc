@@ -419,6 +419,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une copie tronquée, trop longue, issue d’un format non pris en charge ou contenant des données inattendues est rejetée.
 - La vérification n’écrit ni la copie ni la progression dans le stockage local. Elle ne restaure pas encore la campagne.
 
+## V88 · Restaurer la campagne dans une nouvelle installation
+
+- Une copie vérifiée peut être restaurée après une confirmation distincte. Le jeu refuse de remplacer une campagne ou une bataille locale, même si son contenu est illisible.
+- Seule la progression de Shadow Siege est écrite. Les pièces arcade, les comptes, les records d’entraînement et les points de contrôle de bataille restent séparés.
+- Un export créé par la V86 ou une version compatible est nécessaire. Les anciennes APK restent séparées et ne sont ni lues ni modifiées.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

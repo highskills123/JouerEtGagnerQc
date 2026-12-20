@@ -84,5 +84,60 @@ with sync_playwright() as p:
     assert json.loads(field.input_value())['campaign']['records']['0:normal']['stars'] == 3
     assert page.evaluate("() => localStorage.getItem('play-earn-td-campaign-v2')") is None
     assert not errors, errors
+    # A genuinely separate installation receives the text, not storage from this page.
+    page = browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(URL)
+    page.evaluate("() => localStorage.setItem('test-arcade-balance','123')")
+    tower()
+    snapshot = page.evaluate('() => ({...localStorage})')
+    campaign_key = 'play-earn-td-campaign-v2'
+    page.locator('[data-td-action="exportCampaign"]').tap()
+    page.locator('[data-td-action="showBackupReview"]').tap()
+    paste = page.get_by_label('Paste campaign backup')
+    verify = page.locator('[data-td-action="reviewCampaignBackup"]')
+    status = page.locator('#td-export-panel [role="status"]')
+    prepare = page.locator('[data-td-action="prepareCampaignRestore"]')
+    confirm = page.locator('[data-td-action="confirmCampaignRestore"]')
+    check(encoded, 'Backup verified')
+    paste.fill(encoded.replace('"spent":2','"spent":1'))
+    prepare.tap()
+    expect(status).to_contain_text('backup changed')
+    expect(confirm).to_have_count(0)
+    check(encoded, 'Backup verified')
+    prepare.tap()
+    expect(confirm).to_be_visible()
+    assert page.evaluate('() => ({...localStorage})') == snapshot
+    page.locator('[data-td-action="cancelCampaignRestore"]').tap()
+    expect(paste).to_have_value(encoded)
+    prepare.tap()
+    # A save that appears after preview must not be overwritten at confirmation.
+    page.evaluate("(k) => localStorage.setItem(k,'{unreadable')", campaign_key)
+    confirm.tap()
+    expect(page.get_by_role('alert')).to_contain_text('will not be overwritten')
+    assert page.evaluate("(k) => localStorage.getItem(k)", campaign_key) == '{unreadable'
+    page.evaluate("(k) => localStorage.removeItem(k)", campaign_key)
+    page.evaluate("""k => {
+        window.nativeSetItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+            if (key === k) throw new DOMException('full','QuotaExceededError');
+            return window.nativeSetItem.call(this,key,value);
+        };
+    }""", campaign_key)
+    confirm.tap()
+    expect(page.get_by_role('alert')).to_contain_text('Could not save')
+    assert page.evaluate('() => ({...localStorage})') == snapshot
+    page.evaluate("() => { Storage.prototype.setItem = window.nativeSetItem; }")
+    confirm.tap()
+    expect(status).to_contain_text('Campaign restored')
+    after = page.evaluate('() => ({...localStorage})')
+    assert json.loads(after.pop(campaign_key)) == campaign
+    assert after == snapshot
+    page.reload()
+    tower()
+    page.locator('[data-td-action="exportCampaign"]').tap()
+    assert page.get_by_label('Campaign backup text').input_value() == encoded
+    expect(page.locator('[data-td-action="resume"]')).to_have_count(0)
+    assert not errors, errors
     browser.close()
     print("Campaign export preserves progression, is selectable and read-only, and excludes battle and arcade data.")
