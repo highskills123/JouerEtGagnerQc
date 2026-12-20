@@ -259,3 +259,16 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 :is(.td-practice-panel,.td-daily-panel) h3,:is(.td-practice-panel,.td-daily-panel) p{margin:3px 0}
 :is(.td-practice-panel,.td-daily-panel)>div{display:flex;gap:5px;flex-wrap:wrap}
 :is(.td-practice-panel,.td-daily-panel) [aria-pressed="true"]{border-color:#b8bbff;background:#434070}
+
+
+/* Shadow Siege mode shortcuts */
+.td-mode-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 12px}
+.td-mode-link{--mode-accent:#a1c9f3;display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:7px 8px;text-align:left;color:#eef1ff;background:#21253a;border:1px solid #515d7c;border-inline-start:3px solid var(--mode-accent);border-radius:10px}
+.td-mode-training{--mode-accent:#97dccb}.td-mode-daily{--mode-accent:#e1b7fc}.td-mode-endless{--mode-accent:#f4ad85}
+.td-mode-resume{--mode-accent:#ffd785;grid-column:1/-1;background:#322b31}
+.td-mode-icon{flex:none;color:var(--mode-accent);font-size:17px}
+.td-mode-link strong,.td-mode-link small{display:block;overflow-wrap:anywhere}
+.td-mode-link strong{font-size:12px;line-height:1.15}
+.td-mode-link small{margin-top:2px;color:#c4cee2;font-size:10px;line-height:1.2}
+.td-mode-link:focus-visible,.td-campaign [id^="td-jump-"]:focus-visible{outline:2px solid #c6d9ff;outline-offset:2px}
+.td-campaign [id^="td-jump-"]{scroll-margin-block-start:14px;scroll-margin-block-end:80px}

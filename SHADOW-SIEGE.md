@@ -317,9 +317,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Nouvelle partie dans un paquet Android séparé. Les sauvegardes des anciens APK ne sont pas importées.
 - Le workflow valide les tests de régression, l’identifiant et la signature Android et les ressources incluses. Un test physique n’est pas revendiqué.
 
+## V71 · Accès rapide aux modes
+
+- Quatre raccourcis en haut de l’écran mènent à la campagne, aux exercices, au défi du jour ou à Endless War.
+- Une bataille sauvegardée ajoute un raccourci indiquant le royaume et la prochaine vague. Toucher le raccourci ne lance ni n’écrase la bataille.
+- Les raccourcis transfèrent le focus à la section visée sans changer de page. L’onglet des améliorations permanentes devient « Talents » pour éviter la confusion.
+
 ## Jalons suivants
 
-- V71–80 : interface, son et ambiance.
+- V72–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

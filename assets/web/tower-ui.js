@@ -327,7 +327,7 @@ function saveDailyBest(s){
 }
 function dailyPanel(){
  const current=todayDrill(),choice=TD.PRACTICE_SCENARIOS[current.scenario],best=dailyBest(current.day);
- return '<section class="td-daily-panel" aria-label="Daily drill"><h3>Daily drill</h3>'+
+ return '<section class="td-daily-panel" aria-labelledby="td-jump-daily"><h3 id="td-jump-daily" tabindex="-1">Daily drill</h3>'+
   '<p>'+choice.name+' · '+TD.DIFFICULTIES[current.difficulty].name+' · '+TD.HEROES[choice.hero].name+' fixed kit</p>'+
   '<p><small>Bonus objective: '+TD.PRACTICE_GOALS[current.scenario]+'</small></p>'+
   '<p class="td-daily-best">'+(best?'Today’s best: '+trainingLabel(best):'No clear today.')+'</p>'+
@@ -344,7 +344,7 @@ function practicePanel(g){
  const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],fixed=!!g.tdPracticeFixed,best=trainingBest(id,g.tdDifficulty||'normal',fixed);
  const buttons=Object.entries(TD.PRACTICE_SCENARIOS).map(([key,drill])=>
   '<button class="td-mini" data-td-action="practiceDrill" data-td-drill="'+key+'" aria-pressed="'+(key===id)+'">'+drill.name+'</button>').join('');
- return '<section class="td-practice-panel" aria-label="Training Grounds"><h3>Training Grounds</h3><div>'+buttons+'</div>'+
+ return '<section class="td-practice-panel" aria-labelledby="td-jump-training"><h3 id="td-jump-training" tabindex="-1">Training Grounds</h3><div>'+buttons+'</div>'+
   '<div aria-label="Training loadout"><button class="td-mini" data-td-action="practiceKit" data-td-kit="own" aria-pressed="'+!fixed+'">My loadout</button><button class="td-mini" data-td-action="practiceKit" data-td-kit="fixed" aria-pressed="'+fixed+'">Fixed kit</button></div>'+
   '<p>'+TD.MAPS[choice.map].name+' · '+choice.gold+' base training gold · 3 waves</p><small>'+choice.tip+'</small>'+
   '<p><small>Bonus objective: '+TD.PRACTICE_GOALS[id]+'</small></p>'+
@@ -352,10 +352,32 @@ function practicePanel(g){
   '<p class="td-training-best">'+(best?'Personal best: '+trainingLabel(best):'No clear recorded on this difficulty.')+'</p>'+
   '<button class="btn outline wide" data-td-action="practice">Start training</button></section>';
 }
+const MODE_TARGETS=Object.freeze({
+ campaign:'td-jump-campaign',training:'td-jump-training',daily:'td-jump-daily',
+ endless:'td-jump-endless',resume:'td-jump-resume'
+});
+function modeShortcuts(diff,saved){
+ const today=todayDrill();
+ const modes=[
+  ['campaign','◇','Campaign','Twelve realms'],
+  ['training','✦','Training Grounds',Object.keys(TD.PRACTICE_SCENARIOS).length+' drills'],
+  ['daily','☾','Daily drill',TD.PRACTICE_SCENARIOS[today.scenario].name],
+  ['endless','∞','Endless War',TD.DIFFICULTIES[diff].name+' difficulty']
+ ];
+ if(saved)modes.unshift(['resume','▶','Saved battle',TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)]);
+ return '<section class="td-mode-shortcuts" aria-label="Shadow Siege modes">'+modes.map(([id,icon,title,detail])=>
+  '<button class="td-mode-link td-mode-'+id+'" data-td-jump="'+id+'" aria-controls="'+MODE_TARGETS[id]+'">'+
+  '<span class="td-mode-icon" aria-hidden="true">'+icon+'</span><span><strong>'+title+'</strong><small>'+detail+'</small></span></button>').join('')+'</section>';
+}
+function focusMode(g,id){
+ if(g.td||g.tdTalentTab||!Object.hasOwn(MODE_TARGETS,id))return false;
+ const target=root.document?.getElementById(MODE_TARGETS[id]);if(!target)return false;
+ target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});return true;
+}
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
- const saved=resume();return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Training',g.tdTalentTab?'active':'')+'</div>'+(g.tdTalentTab?
+ const saved=resume();return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+(g.tdTalentTab?
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
- '<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3>Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
+ modeShortcuts(diff,saved)+'<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" id="td-jump-resume" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" id="td-jump-endless" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3 id="td-jump-campaign" tabindex="-1">Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
 function settle(g){if(!g?.td||g.finished||!['won','lost'].includes(g.td.phase))return false;g.finished=true;if(g.td.mode==='practice'){g.score=0;g.tdRankReward=null;g.tdNewTrainingBest=Number.isInteger(g.td.dailyDay)?saveDailyBest(g.td):saveTrainingBest(g.td);return true;}g.tdRankReward=awardHero(g.td);g.score=g.td.phase==='won'?3:0;if(g.td.mode==='survival'){const p=progress();p.survival=p.survival||{};p.survival[g.td.difficulty]=Math.max(p.survival[g.td.difficulty]||0,g.td.wave-1);saveProgress(p);}else if(g.td.phase==='won')record(g.td);clearCheckpoint();return true;}
 const ASCENSION_INFO={
@@ -1021,5 +1043,5 @@ function handle(g,d){
  case 'sell':s.notice=TD.sell(s,g.tdCell)||'Guardian sold.';g.tdCell=null;return true;
  default:return false;}
 }
-root.TowerUI={html,mount,stop,handle,settle,progress,train,medals,unlocked,resume};
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume};
 })(globalThis);
