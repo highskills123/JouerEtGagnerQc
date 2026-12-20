@@ -281,9 +281,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les essais commencent au rang 1 sans équipement, talents ni bonus de campagne. À difficulté égale, on retrouve les mêmes conditions de départ.
 - Les records de ce mode sont séparés de ceux joués avec son propre équipement. La reprise de campagne ne change pas.
 
+## V65 · Trois lanternes
+
+- Nouveau défi de trois vagues à Moon District : trois gardiens actifs au maximum, peu importe le niveau ou l’équipement.
+- Le compteur suit les placements et ventes. À la limite, on peut encore comparer les cases, mais pas déployer avant de libérer une place.
+- Le défi possède ses propres records. La limitation ne s’applique pas aux autres entraînements ni à la campagne.
+
 ## Jalons suivants
 
-- V65–70 : modes, événements et défis.
+- V66–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.

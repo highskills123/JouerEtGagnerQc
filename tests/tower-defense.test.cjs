@@ -499,3 +499,45 @@ test('fixed practice kit ignores campaign bonuses and uses the drill map and her
  assert.equal(campaign.hero.rank,10);
  assert.equal(campaign.hero.gear,3);
 });
+
+test('Three Lanterns prevents a fourth guardian in build and combat without charging gold',()=>{
+ const make=(mode='practice',scenario='lanterns')=>TD.create(1,{mode,scenario,hero:'akira'});
+ const s=make(),cells=[23,46,52,53];
+ assert.equal(TD.guardianLimit(s),3);
+ for(const c of cells.slice(0,3))assert.equal(TD.place(s,'blade',c),'');
+ const gold=s.gold;
+ assert.match(TD.place(s,'blade',53),/limit reached/);
+ assert.equal(s.gold,gold);
+ assert.ok(TD.deploymentPlan(s,'blade',53));
+ assert.equal(TD.upgrade(s,23),'');
+ assert.ok(TD.startWave(s));
+ assert.match(TD.place(s,'blade',53),/limit reached/);
+ assert.equal(TD.sell(s,23),'');
+ assert.equal(TD.place(s,'blade',53),'');
+ assert.equal(s.towers.length,3);
+ for(const other of [make('campaign'),make('practice','mixed')]){
+  assert.equal(TD.guardianLimit(other),null);
+  assert.ok(cells.every(c=>!TD.place(other,'blade',c)));
+ }
+});
+
+test('a fixed-kit Three Lanterns formation clears all three Story waves with intact shrine',()=>{
+ const s=TD.create(1,{mode:'practice',scenario:'lanterns',fixedKit:true});
+ const cells=[23,46,52];
+ for(const [i,type] of ['spirit','thunder','flame'].entries())assert.equal(TD.place(s,type,cells[i]),'');
+ const upgrade=()=>{for(const cell of [46,52,23])TD.upgrade(s,cell);};
+ upgrade();
+ for(let wave=1;wave<=3;wave++){
+  if(s.relicChoices.length)TD.chooseRelic(s,s.relicChoices[0]);
+  upgrade();
+  assert.ok(TD.startWave(s));
+  for(let tick=0;tick<15000&&s.phase==='wave';tick++){
+   const target=s.hero.skillCd<=0&&s.enemies.find(e=>!e.dead);
+   if(target)TD.heroSkill(s,Math.floor(target.y)*TD.COLS+Math.floor(target.x));
+   TD.step(s,.025);
+  }
+ }
+ assert.equal(s.phase,'won');
+ assert.equal(s.lives,s.maxLives);
+ assert.equal(s.towers.length,3);
+});

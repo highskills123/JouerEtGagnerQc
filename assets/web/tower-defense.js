@@ -127,10 +127,13 @@ function placementSuggestions(s,type){
  }
  return choices.sort((a,b)=>b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
 }
+const guardianLimit=s=>s.mode==='practice'?PRACTICE_SCENARIOS[s.scenario]?.guardianLimit??null:null;
 function place(s,type,cell){
  if(!['build','wave'].includes(s.phase))return 'Battle is over.';
  if(!TOWERS[type]||!validCell(cell)||s.pathSet.has(cell))return 'Choose an empty build tile, off the enemy path.';
  if(towerAt(s,cell))return 'That tile already has a tower.';
+ const limit=guardianLimit(s);
+ if(limit!==null&&s.towers.length>=limit)return 'Guardian limit reached. Sell one before deploying another.';
  if(s.gold<TOWERS[type].cost)return 'Not enough battle gold.';
  s.gold-=TOWERS[type].cost;s.towers.push({id:s.nextId++,type,cell,level:1,cooldown:0,spent:TOWERS[type].cost,spec:null,target:'first'});return '';
 }
@@ -154,6 +157,12 @@ const PRACTICE_SCENARIOS={
   ['shield','armor','shield','armor','shield'],
   ['armor','shield','titan','healer','shield','armor'],
   ['shield','titan','shield','healer','boss']
+ ]},
+ lanterns:{name:'Three Lanterns',hero:'akira',map:1,gold:720,guardianLimit:3,
+  tip:'Field at most three guardians. Upgrade them or sell one to redeploy.',waves:[
+  ['scout','swift','scout','scout','armor','swift'],
+  ['scout','armor','healer','swift','shield','armor'],
+  ['shield','healer','swift','armor','boss']
  ]}
 };
 const practiceScenario=id=>Object.hasOwn(PRACTICE_SCENARIOS,id)?id:'mixed';
@@ -334,5 +343,5 @@ function restore(v){
  if(s.hero&&v.hero&&validCell(v.hero.cell)){s.hero.cell=v.hero.cell;s.hero.xp=Math.max(0,Number(v.hero.xp)||0);s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));s.hero.skillCd=Math.max(0,Math.min(HEROES[s.hero.type].cooldown,Number(v.hero.skillCd)||0));}
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);
