@@ -293,9 +293,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le défi change à minuit selon l’heure locale de l’appareil. Un écran laissé ouvert montre le nouveau défi avant de le lancer; une partie commencée la veille reste jouable.
 - Le meilleur résultat du jour est local, séparé des records d’entraînement et des récompenses de campagne.
 
+## V67 · Objectifs tactiques
+
+- Les quatre exercices demandent chacun une performance différente : protéger au moins 80 % du sanctuaire, ne rien laisser passer en première vague, éliminer tous les Sentinels ou gagner sans vendre de gardien.
+- Le défi quotidien reprend l’objectif de l’exercice choisi. Le jeu affiche le compteur pendant la bataille et le verdict au résultat, sans modifier les conditions de victoire.
+- Aucun bonus de campagne, aucune pièce et aucune nouvelle écriture de sauvegarde ne sont liés à ces objectifs.
+
 ## Jalons suivants
 
-- V67–70 : modes, événements et défis.
+- V68–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.

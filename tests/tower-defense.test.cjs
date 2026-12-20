@@ -541,3 +541,27 @@ test('a fixed-kit Three Lanterns formation clears all three Story waves with int
  assert.equal(s.lives,s.maxLives);
  assert.equal(s.towers.length,3);
 });
+
+test('practice bonus goals count real escapes, sentinel defeats and sales without replacing victory',()=>{
+ const make=scenario=>TD.create(TD.PRACTICE_SCENARIOS[scenario].map,{mode:'practice',scenario});
+ const rush=make('rush');
+ assert.equal(TD.practiceObjective(rush).complete,false);
+ TD.startWave(rush);rush.spawnTimer=99;
+ rush.enemies=[{id:1,type:'swift',hp:100,maxHp:100,progress:rush.path.length-1}];
+ TD.step(rush,.025);
+ assert.equal(TD.practiceObjective(rush).detail,'1 escaped in wave 1');
+ rush.phase='won';assert.equal(TD.practiceObjective(rush).complete,false);
+ const shields=make('shields');TD.startWave(shields);shields.spawnTimer=99;
+ const n=TD.PRACTICE_SCENARIOS.shields.waves.flat().filter(x=>x==='shield').length;
+ shields.enemies=Array.from({length:n},(_,i)=>({id:i,type:'shield',hp:0,maxHp:100,progress:1}));
+ TD.step(shields,.025);assert.equal(TD.practiceObjective(shields).detail,n+'/'+n+' Sentinels defeated');
+ assert.equal(TD.practiceObjective(shields).complete,false);
+ shields.phase='won';assert.equal(TD.practiceObjective(shields).complete,true);
+ const s=make('lanterns');assert.notEqual(TD.sell(s,23),'');assert.equal(s.practiceStats.sales,0);
+ assert.equal(TD.place(s,'blade',23),'');assert.equal(TD.sell(s,23),'');s.phase='won';
+ assert.equal(TD.practiceObjective(s).complete,false);
+ const mixed=make('mixed');mixed.phase='won';mixed.lives=12;
+ assert.equal(TD.practiceObjective(mixed).complete,true);mixed.lives=11;
+ assert.equal(TD.practiceObjective(mixed).complete,false);
+ assert.equal(TD.practiceObjective(TD.create(0)),null);
+});
