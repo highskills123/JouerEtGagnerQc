@@ -574,7 +574,7 @@ function html(g){
  const pathTerrain=map.pathTerrain&&TD.PATH_TERRAIN[map.pathTerrain.kind];
  const occupants=new Map(s.towers.map(t=>[t.cell,t]));
  return '<section class="td-game td-ascension" data-effects="'+(motionReduced()?'calm':'full')+'"><div class="td-game-head" style="--realm-accent:'+map.color+'"><div class="td-realm-heading">'+realmSeal(s.map)+'<div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div></div><div class="td-head-tools">'+soundButton()+action('campaign','Maps')+'</div></div><div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div>'+battleStatus(s)+'<div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b>VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+(s.phase==='build'&&buildTerrain?'<small class="td-terrain-note">'+buildTerrain.symbol+' '+buildTerrain.name+' · '+buildTerrain.label+' for the guardian on that tile</small>':'')+(pathTerrain?'<small class="td-terrain-note td-path-note">'+pathTerrain.symbol+' '+pathTerrain.name+' · '+pathTerrain.label+'</small>':'')+(map.burnStopsRegen?'<small class="td-terrain-note td-forest-note">♨ '+FOREST_FIRE_NOTE+'</small>':'')+(s.mode==='practice'?'<small class="td-terrain-note">Training Grounds · '+TD.PRACTICE_SCENARIOS[s.scenario].name+(s.fixedKit?' · Fixed kit':'')+(Number.isInteger(s.dailyDay)?' · Daily drill':'')+' · No permanent rewards</small>':'')+(limit!==null?'<p class="td-terrain-note" id="td-guardian-limit">'+s.towers.length+'/'+limit+' guardians deployed</p>':'')+(objective?'<p class="td-terrain-note" id="td-practice-goal">'+E(objective.label)+' <strong id="td-practice-detail">'+E(objective.detail)+'</strong></p>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
- '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveSummary(s)+waveInfo(s,g)+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
+ '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveSummary(s)+waveInfo(s,g)+enemyMarkLegend()+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
  upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div><div class="td-description">'+TD.TOWERS[g.tdType].desc+'</div></div></section>';
 }
 function stop(){if(raf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;active=null;canvas=null;context=null;base=null;last=acc=0;}
@@ -823,6 +823,29 @@ function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
  else {for(let i=0;i<Math.min(level,5);i++)circ(c,(i-(Math.min(level,5)-1)/2)*6,25,2.4,level>=4?'#ffb6f0':'#ffe19c');}
  c.restore();
 }
+const ENEMY_MARKS=[
+ ['✦','Dragon ember','#ffb984',e=>e.dragonEmber>0],
+ ['▲','Burning','#ffc08b',e=>e.burn>0&&!(e.dragonEmber>0)],
+ ['◇','Frost sigil','#b5eeff',e=>e.freeze>0&&e.frostSigil],
+ ['✚','Frozen','#b5eeff',e=>e.freeze>0&&!e.frostSigil],
+ ['≋','Slowed','#9edcfb',e=>e.slow>0&&!(e.freeze>0)],
+ ['ϟ','Storm mark','#ffe59b',e=>e.stormMark>0]
+];
+function drawEnemyMarks(c,e,x,y,r){
+ const marks=ENEMY_MARKS.filter(([, , ,active])=>active(e));
+ if(!marks.length)return;
+ const width=marks.length*19,left=Math.max(3,Math.min(597-width,x-width/2)),cy=Math.max(10,y-r-25);
+ marks.forEach(([symbol,,color],i)=>{
+  const cx=left+i*19+9;
+  circ(c,cx,cy,8,'#181528',color,1.3);
+  label(c,symbol,cx,cy,color,13);
+ });
+}
+function enemyMarkLegend(){
+ return '<details class="td-enemy-legend"><summary>Enemy status symbols</summary><div>'+ENEMY_MARKS.map(([symbol,name,color])=>
+  '<span><b style="color:'+color+'" aria-hidden="true">'+symbol+'</b> '+name+'</span>').join('')+
+  '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
+}
 function enemyUnit(c,e,p,time,direction){
  const b=TD.ENEMIES[e.type],big=e.type==='boss',r=big?30:e.type==='titan'?26:e.type==='armor'||e.type==='shield'?20:15,scale=r/20;
  const reduced=motionReduced();
@@ -870,21 +893,7 @@ const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+strid
  if(e.shield>0)circ(c,0,-1,23,null,'#91f5d6',2);if(e.freeze>0)circ(c,0,0,22,'#81dcff28','#86e8ff',1);if(e.burn>0){for(let i=0;i<3;i++)poly(c,[[-10+i*10,15],[-13+i*10,4],[-4+i*10,13]],'#ffae6d');}
  c.restore();const bar=r*2;c.fillStyle='#1b1126';c.fillRect(x-r,y-r-10,bar,5);c.fillStyle=e.hp>e.maxHp*.4?'#85f0a6':'#ff6a8c';c.fillRect(x-r,y-r-10,bar*Math.max(0,e.hp/e.maxHp),5);
  if(e.shield>0){c.fillStyle='#88f3dc';c.fillRect(x-r,y-r-13,bar*Math.min(1,e.shield/Math.max(1,e.maxShield)),2);}
- if(e.dragonEmber>0){
-  const mx=x+r-4,my=y-r+2;
-  circ(c,mx,my,7,'#3a1c28','#ffb984',1.4);
-  poly(c,[[mx,my-5],[mx+4,my+1],[mx+2,my+4],[mx-2,my+4],[mx-4,my+1]],'#ffba79');
- }
- if(e.frostSigil&&e.freeze>0){
-  const mx=x+r-4,my=y-r+2;
-  circ(c,mx,my,7,'#172637','#b5eeff',1.4);
-  poly(c,[[mx,my-5],[mx+3,my],[mx,my+5],[mx-3,my]],'#e6fbff');
- }
- if(e.stormMark>0){
-  const mx=x+r-4,my=y-r+2;
-  circ(c,mx,my,7,'#251e33','#ffe59b',1.4);
-  poly(c,[[mx+1,my-5],[mx-3,my+1],[mx,my+1],[mx-1,my+5],[mx+3,my-1],[mx,my-1]],'#fff2a6');
- }
+ drawEnemyMarks(c,e,x,y,r);
 }
 function defeatFx(c,x,y,f,reduced){
  const q=Math.max(0,Math.min(1,1-f.ttl/f.duration)),fade=1-q,color=f.color;

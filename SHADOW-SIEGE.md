@@ -359,9 +359,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le même repère apparaît dans la liste de campagne, la reconnaissance et l’en-tête du combat, même sans illustration de fond.
 - Les blasons sont statiques en mode calme comme en mode normal. Les chemins et les cases jouables ne changent pas.
 
+## V78 · Symboles d’état en combat
+
+- Les marques de feu, de gel et de foudre ne se superposent plus lorsqu’un ennemi cumule plusieurs effets.
+- Un symbole distinct indique aussi une brûlure sans braise, un gel sans sceau ou un ralentissement. Une légende les explique sans masquer le terrain.
+- Les marqueurs fonctionnent en mode calme. Les dégâts, durées et barres de bouclier restent inchangés.
+
 ## Jalons suivants
 
-- V78–80 : interface, son et ambiance.
+- V79–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

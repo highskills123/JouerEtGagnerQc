@@ -303,3 +303,9 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-realm-heading{display:flex;min-width:0;gap:7px;align-items:center}
 .td-realm-heading h2{overflow-wrap:anywhere}
 .td-ascension .td-game-head{gap:7px;padding:5px 6px;border-inline-start:2px solid var(--realm-accent);background:linear-gradient(100deg,#272238,#181927);border-radius:7px}
+
+.td-enemy-legend{border:1px solid #4a4766;padding:6px 9px;border-radius:8px;color:#e0e6f3;font-size:12px}
+.td-enemy-legend summary{cursor:pointer;min-height:28px;line-height:28px}
+.td-enemy-legend div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding-bottom:5px}
+.td-enemy-legend b{display:inline-block;min-width:14px;text-align:center}
+.td-legend-shield{color:#88f3dc}
