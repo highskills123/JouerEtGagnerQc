@@ -96,6 +96,32 @@ function equippedItem(p,hero,slot){
 }
 const itemPower=x=>x?x.tier+1:0;
 function lootBonus(p,hero){return lootSlots.reduce((n,slot)=>n+itemPower(equippedItem(p,hero,slot)),0);}
+function gearSuggestions(p,hero){
+ const bag=lootBag(p),changes=[];
+ for(const slot of lootSlots){
+  const current=equippedItem(p,hero,slot);
+  const next=bag.reduce((best,x)=>!x.owner&&x.slot===slot&&(!best||x.tier>best.tier)?x:best,null);
+  if(next&&itemPower(next)>itemPower(current)){
+   changes.push({slot,previous:current?.id??null,previousTier:current?.tier??null,id:next.id,tier:next.tier,delta:itemPower(next)-itemPower(current)});
+  }
+ }
+ return changes;
+}
+function applyGearSuggestions(p,hero,expected){
+ const fresh=gearSuggestions(p,hero);
+ if(!fresh.length||JSON.stringify(fresh)!==expected)return 0;
+ const changed=new Set(fresh.map(x=>x.slot)),selected=new Set(fresh.map(x=>x.id));
+ p.loot=lootBag(p).map(x=>selected.has(x.id)?{...x,owner:hero}:x.owner===hero&&changed.has(x.slot)?{...x,owner:null}:x);
+ saveProgress(p);return fresh.length;
+}
+function gearSuggestionsPanel(p,hero,g){
+ const changes=gearSuggestions(p,hero),open=g.tdGearPreview?.hero===hero;
+ const preview=open?'<section class="td-craft-panel td-gear-suggestions" aria-label="Gear upgrade suggestions"><strong>Suggested gear · +'+changes.reduce((n,x)=>n+x.delta,0)+' power</strong>'+
+  '<ul>'+changes.map(x=>'<li>'+x.slot+': '+(x.previousTier===null?'Empty':rarity[x.previousTier])+' → '+rarity[x.tier]+'</li>').join('')+'</ul>'+
+  '<small>Only unequipped items are used. Replaced gear returns to your inventory.</small>'+
+  '<div><button class="td-mini" data-td-action="gearSuggestCancel">Cancel</button> <button class="td-mini" data-td-action="gearSuggestApply" '+(!changes.length?'disabled':'')+'>Apply gear upgrades</button></div></section>':'';
+ return open?preview:'<button class="td-mini" data-td-action="gearSuggest" '+(!changes.length?'disabled':'')+'>'+(changes.length?'Suggest gear upgrades':'No unequipped upgrade available')+'</button>';
+}
 const LOOT_FILTERS={all:'All gear',available:'Unequipped',mine:'On this hero'};
 function inventory(p,hero,g){
  const {tdLootFilter:filter,tdPendingSalvage:pending,tdLootNotice:notice}=g;
@@ -123,7 +149,7 @@ function inventory(p,hero,g){
  }).join('');
  return '<section class="td-training td-inventory" aria-label="Hero inventory"><h3>Inventory · '+bag.length+'/60</h3>'+
   '<ul class="td-loot-slots" aria-label="'+TD.HEROES[hero].name+' equipment">'+loadout+'</ul><div class="td-loot-filters" aria-label="Inventory filters">'+controls+'</div>'+
-  craftPanel(p,g)+(notice?'<small class="td-loot-notice" role="status">'+E(notice)+'</small>':'')+(gear||'<p class="muted">No gear in this view.</p>')+'</section>';
+  '<div class="td-gear-tools">'+craftPanel(p,g)+gearSuggestionsPanel(p,hero,g)+'</div>'+(notice?'<small class="td-loot-notice" role="status">'+E(notice)+'</small>':'')+(gear||'<p class="muted">No gear in this view.</p>')+'</section>';
 }
 const quests=[['d','kills',100,5,'Defeat 100 enemies'],['d','wins',2,8,'Win 2 campaign missions'],['d','battles',3,4,'Complete 3 battles'],['w','kills',1000,30,'Defeat 1,000 enemies'],['w','wins',10,40,'Win 10 campaign missions'],['w','survival',20,25,'Reach survival wave 20'],['a','kills',5000,100,'Slayer: defeat 5,000 enemies'],['a','wins',50,100,'Conqueror: win 50 missions'],['a','survival',50,100,'Survivor: reach wave 50']];
 function questState(p){const now=new Date(),day=now.toISOString().slice(0,10),monday=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-(now.getUTCDay()+6)%7)).toISOString().slice(0,10);p.quests=p.quests||{};for(const [k,stamp] of [['d',day],['w',monday],['a','all']])if(p.quests[k]?.stamp!==stamp)p.quests[k]={stamp,kills:0,wins:0,battles:0,survival:0,claimed:{}};return p.quests;}
@@ -779,6 +805,18 @@ function handle(g,d){
   g.tdLootNotice=reward?'Salvaged · +'+reward+' forge shards.':'This item cannot be salvaged.';return true;
  }
  if(d.tdAction==='lootFilter'&&!g.td&&Object.hasOwn(LOOT_FILTERS,d.tdFilter)){g.tdPendingSalvage=null;g.tdLootFilter=d.tdFilter;return true;}
+ if(d.tdAction==='gearSuggest'&&!g.td){
+  const hero=g.tdHero||'akira',changes=gearSuggestions(progress(),hero);
+  g.tdGearPreview=changes.length?{hero,expected:JSON.stringify(changes)}:null;return true;
+ }
+ if(d.tdAction==='gearSuggestCancel'&&!g.td){g.tdGearPreview=null;return true;}
+ if(d.tdAction==='gearSuggestApply'&&!g.td){
+  const hero=g.tdHero||'akira',plan=g.tdGearPreview;
+  if(!plan||plan.hero!==hero)return true;
+  const n=applyGearSuggestions(progress(),hero,plan.expected);
+  g.tdGearPreview=null;g.tdLootNotice=n?'Gear upgraded in '+n+' slot'+(n===1?'':'s')+'.':'Your gear changed. Open a new preview.';
+  return true;
+ }
  if(d.tdAction==='craftToggle'&&!g.td){g.tdCraftOpen=!g.tdCraftOpen;g.tdPendingSalvage=null;return true;}
  if(d.tdAction==='craftSlot'&&!g.td&&g.tdCraftOpen&&lootSlots.includes(d.tdCraft)){g.tdCraftSlot=d.tdCraft;return true;}
  if(d.tdAction==='craftTier'&&!g.td&&g.tdCraftOpen&&['0','1'].includes(d.tdCraft)){g.tdCraftTier=Number(d.tdCraft);return true;}
@@ -798,7 +836,7 @@ function handle(g,d){
   if(forge(progress(),id,preview.from)){g.tdForgeNotice='Weapon upgraded to '+rarity[preview.from+1]+'.';g.tdForgePreview=null;}
   return true;
  }
- if(d.tdHero&&TD.HEROES[d.tdHero]&&!g.td){g.tdHero=d.tdHero;g.tdForgePreview=null;g.tdForgeNotice='';g.tdPendingSalvage=null;g.tdLootNotice='';return true;}
+ if(d.tdHero&&TD.HEROES[d.tdHero]&&!g.td){g.tdHero=d.tdHero;g.tdGearPreview=null;g.tdForgePreview=null;g.tdForgeNotice='';g.tdPendingSalvage=null;g.tdLootNotice='';return true;}
  if(d.tdDifficulty&&TD.DIFFICULTIES[d.tdDifficulty]&&!g.td){g.tdDifficulty=d.tdDifficulty;return true;}
  if(d.tdTrain&&!g.td){train(progress(),d.tdTrain);return true;}
  if(d.tdAction==='terrainBrief'&&!g.td){g.tdBriefOpen=!g.tdBriefOpen;return true;}

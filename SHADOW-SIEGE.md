@@ -239,9 +239,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une pièce commune coûte 12 fragments, et une pièce rare en coûte 22. L’aperçu indique la puissance et le solde restant, sans dépense avant confirmation dans le jeu.
 - La pièce arrive non équipée. Un solde insuffisant ou un inventaire plein empêche la fabrication.
 
+## V58 · Suggestions pour équiper son héros
+
+- L’inventaire propose la meilleure pièce non équipée pour chaque emplacement qui peut gagner de la puissance.
+- L’aperçu indique les remplacements et le gain total. Une confirmation applique l’ensemble; les anciennes pièces reviennent dans l’inventaire.
+- Le jeu ne retire jamais automatiquement une pièce équipée sur un autre héros. Une sélection devenue obsolète doit être revue.
+
 ## Jalons suivants
 
-- V58–60 : équipements, compétences et progression.
+- V59–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.

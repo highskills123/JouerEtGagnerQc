@@ -245,3 +245,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-craft-panel p{margin:0;font-size:11px}
 .td-craft-panel [role="group"]{display:flex;gap:4px;flex-wrap:wrap}
 .td-craft-panel [aria-pressed="true"]{border-color:#e8b7ff;background:#51406b}
+
+.td-gear-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}
+.td-gear-tools>section{width:100%}
+.td-gear-suggestions ul{margin:1px 0;padding-left:18px;font-size:11px}
