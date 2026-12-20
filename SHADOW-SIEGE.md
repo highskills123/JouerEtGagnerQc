@@ -233,9 +233,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Si l’inventaire est plein, le jeu le dit clairement. Sous dix ennemis éliminés, il explique le seuil requis pour un objet.
 - Les chances de butin, les plafonds et les récompenses restent identiques.
 
+## V57 · Fabriquer une pièce d’équipement précise
+
+- Les fragments gagnés en jeu permettent de fabriquer une armure, une bague ou une amulette sans attendre un butin aléatoire.
+- Une pièce commune coûte 12 fragments, et une pièce rare en coûte 22. L’aperçu indique la puissance et le solde restant, sans dépense avant confirmation dans le jeu.
+- La pièce arrive non équipée. Un solde insuffisant ou un inventaire plein empêche la fabrication.
+
 ## Jalons suivants
 
-- V57–60 : équipements, compétences et progression.
+- V58–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.

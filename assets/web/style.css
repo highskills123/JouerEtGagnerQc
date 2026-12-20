@@ -240,3 +240,8 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-rank-progress p,.td-rank-progress small{margin:0;font-size:11px}
 .td-rank-reward{margin:8px 0;text-align:left}
 .td-battle-loot{display:grid;gap:4px;border-top:1px solid #8394be55;margin-top:5px;padding-top:6px;color:#e5d7ff}
+
+.td-craft-panel{display:grid;gap:5px;padding:8px;margin:5px 0;border:1px solid #9066af80;border-radius:8px;background:#292044;color:#f0e7ff}
+.td-craft-panel p{margin:0;font-size:11px}
+.td-craft-panel [role="group"]{display:flex;gap:4px;flex-wrap:wrap}
+.td-craft-panel [aria-pressed="true"]{border-color:#e8b7ff;background:#51406b}

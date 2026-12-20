@@ -42,6 +42,33 @@ function profile(p,id){const v=p.heroes?.[id]||{};return {xp:Math.max(0,Number(v
 const rankOf=v=>TD.heroRankProgress(v.xp).rank;
 const lootSlots=['Armor','Ring','Amulet'];
 function lootBag(p){return Array.isArray(p.loot)?p.loot:[];}
+const CRAFT_COSTS=[12,22];
+function craftQuote(p,slot,tier){
+ if(!lootSlots.includes(slot)||!Number.isInteger(tier)||!Object.hasOwn(CRAFT_COSTS,tier))return null;
+ const balance=Math.max(0,Number(p.shards)||0),cost=CRAFT_COSTS[tier];
+ return {slot,tier,balance,cost,full:lootBag(p).length>=60,shortfall:Math.max(0,cost-balance)};
+}
+function craftGear(p,slot,tier){
+ const q=craftQuote(p,slot,tier);
+ if(!q||q.full||q.shortfall)return null;
+ const bag=lootBag(p),base='craft-'+Date.now().toString(36);
+ let i=0,id;
+ do{id=base+'-'+i++;}while(bag.some(item=>item.id===id));
+ const item={id,slot,tier,owner:null};
+ p.loot=[...bag,item];p.shards=q.balance-q.cost;saveProgress(p);return item;
+}
+function craftPanel(p,g){
+ if(!g.tdCraftOpen)return '<button class="td-mini" data-td-action="craftToggle">Craft gear</button>';
+ const slot=g.tdCraftSlot||'Armor',tier=g.tdCraftTier??0,q=craftQuote(p,slot,tier);
+ if(!q)return '';
+ const buttons=(values,value,action,label)=>values.map(x=>'<button class="td-mini" data-td-action="'+action+'" data-td-craft="'+x+'" aria-pressed="'+(value===x)+'">'+label(x)+'</button>').join('');
+ const detail=q.full?'Inventory full. Free one slot before crafting.':q.shortfall?'Need '+q.shortfall+' more forge shards.':(q.balance-q.cost)+' forge shards left after crafting.';
+ return '<section class="td-craft-panel" aria-label="Craft gear"><strong>Craft gear · '+q.balance+' forge shards</strong>'+
+  '<div role="group" aria-label="Equipment slot">'+buttons(lootSlots,slot,'craftSlot',x=>x)+'</div>'+
+  '<div role="group" aria-label="Gear rarity">'+buttons([0,1],tier,'craftTier',x=>rarity[x])+'</div>'+
+  '<p>'+rarity[tier]+' '+slot+' · +'+(tier+1)+' equipment power. The new item starts unequipped.</p><p>'+detail+'</p>'+
+  '<div><button class="td-mini" data-td-action="craftToggle">Close</button> <button class="td-mini" data-td-action="craftConfirm" '+(q.full||q.shortfall?'disabled':'')+'>Craft · '+q.cost+' shards</button></div></section>';
+}
 function lootDrop(p,s){
  if(s.kills<10)return {kind:'threshold'};
  if(lootBag(p).length>=60)return {kind:'full'};
@@ -70,7 +97,8 @@ function equippedItem(p,hero,slot){
 const itemPower=x=>x?x.tier+1:0;
 function lootBonus(p,hero){return lootSlots.reduce((n,slot)=>n+itemPower(equippedItem(p,hero,slot)),0);}
 const LOOT_FILTERS={all:'All gear',available:'Unequipped',mine:'On this hero'};
-function inventory(p,hero,filter,pending,notice){
+function inventory(p,hero,g){
+ const {tdLootFilter:filter,tdPendingSalvage:pending,tdLootNotice:notice}=g;
  const bag=lootBag(p),slots=Object.fromEntries(lootSlots.map(slot=>[slot,equippedItem(p,hero,slot)]));
  const active=Object.hasOwn(LOOT_FILTERS,filter)?filter:'all';
  const items=bag.filter(x=>active==='all'||(active==='available'?!x.owner:x.owner===hero))
@@ -95,7 +123,7 @@ function inventory(p,hero,filter,pending,notice){
  }).join('');
  return '<section class="td-training td-inventory" aria-label="Hero inventory"><h3>Inventory · '+bag.length+'/60</h3>'+
   '<ul class="td-loot-slots" aria-label="'+TD.HEROES[hero].name+' equipment">'+loadout+'</ul><div class="td-loot-filters" aria-label="Inventory filters">'+controls+'</div>'+
-  (notice?'<small class="td-loot-notice" role="status">'+E(notice)+'</small>':'')+(gear||'<p class="muted">No gear in this view.</p>')+'</section>';
+  craftPanel(p,g)+(notice?'<small class="td-loot-notice" role="status">'+E(notice)+'</small>':'')+(gear||'<p class="muted">No gear in this view.</p>')+'</section>';
 }
 const quests=[['d','kills',100,5,'Defeat 100 enemies'],['d','wins',2,8,'Win 2 campaign missions'],['d','battles',3,4,'Complete 3 battles'],['w','kills',1000,30,'Defeat 1,000 enemies'],['w','wins',10,40,'Win 10 campaign missions'],['w','survival',20,25,'Reach survival wave 20'],['a','kills',5000,100,'Slayer: defeat 5,000 enemies'],['a','wins',50,100,'Conqueror: win 50 missions'],['a','survival',50,100,'Survivor: reach wave 50']];
 function questState(p){const now=new Date(),day=now.toISOString().slice(0,10),monday=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-(now.getUTCDay()+6)%7)).toISOString().slice(0,10);p.quests=p.quests||{};for(const [k,stamp] of [['d',day],['w',monday],['a','all']])if(p.quests[k]?.stamp!==stamp)p.quests[k]={stamp,kills:0,wins:0,battles:0,survival:0,claimed:{}};return p.quests;}
@@ -214,7 +242,7 @@ function terrainBrief(g,p,difficulty){
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
  const saved=resume();return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2>ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Training',g.tdTalentTab?'active':'')+'</div>'+(g.tdTalentTab?
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
- '<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g.tdLootFilter,g.tdPendingSalvage,g.tdLootNotice)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button><h3>Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
+ '<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+(saved?'<button class="btn wide" data-td-action="resume">Resume '+TD.MAPS[saved.map].name+' · Wave '+(saved.wave+1)+'</button>':'')+'<button class="btn secondary wide" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button><h3>Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art"><span>'+['✿','☾','⛩','❄','♣','♛'][i%6]+'</span></div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
 function settle(g){if(!g?.td||g.finished||!['won','lost'].includes(g.td.phase))return false;g.finished=true;g.tdRankReward=awardHero(g.td);g.score=g.td.phase==='won'?3:0;if(g.td.mode==='survival'){const p=progress();p.survival=p.survival||{};p.survival[g.td.difficulty]=Math.max(p.survival[g.td.difficulty]||0,g.td.wave-1);saveProgress(p);}else if(g.td.phase==='won')record(g.td);clearCheckpoint();return true;}
 const ASCENSION_INFO={
@@ -751,6 +779,14 @@ function handle(g,d){
   g.tdLootNotice=reward?'Salvaged · +'+reward+' forge shards.':'This item cannot be salvaged.';return true;
  }
  if(d.tdAction==='lootFilter'&&!g.td&&Object.hasOwn(LOOT_FILTERS,d.tdFilter)){g.tdPendingSalvage=null;g.tdLootFilter=d.tdFilter;return true;}
+ if(d.tdAction==='craftToggle'&&!g.td){g.tdCraftOpen=!g.tdCraftOpen;g.tdPendingSalvage=null;return true;}
+ if(d.tdAction==='craftSlot'&&!g.td&&g.tdCraftOpen&&lootSlots.includes(d.tdCraft)){g.tdCraftSlot=d.tdCraft;return true;}
+ if(d.tdAction==='craftTier'&&!g.td&&g.tdCraftOpen&&['0','1'].includes(d.tdCraft)){g.tdCraftTier=Number(d.tdCraft);return true;}
+ if(d.tdAction==='craftConfirm'&&!g.td&&g.tdCraftOpen){
+  const item=craftGear(progress(),g.tdCraftSlot||'Armor',g.tdCraftTier??0);
+  if(item){g.tdLootFilter='available';g.tdPendingSalvage=null;g.tdLootNotice=rarity[item.tier]+' '+item.slot+' crafted.';}
+  return true;
+ }
  if(d.tdAction==='forge'&&!g.td){
   const id=g.tdHero||'akira',offer=forgeOffer(progress(),id);
   g.tdForgeNotice='';g.tdForgePreview=offer?{id,from:offer.from}:null;return true;
