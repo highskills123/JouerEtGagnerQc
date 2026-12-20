@@ -305,9 +305,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une défaite indique la vague où le sanctuaire est tombé. Les vagues non jouées ne sont pas comptées.
 - La campagne garde son bilan de dernière vague. Les bilans d’exercice ne sont pas enregistrés dans les sauvegardes.
 
+## V69 · La purge de Spirit Forest
+
+- Cinquième exercice : trois vagues de soigneurs, d’unités blindées et d’un Void Lord en finale. Le terrain applique sa régénération habituelle; les brûlures peuvent la bloquer.
+- Le mode à équipement fixe confie Akira au joueur; le bonus exige de vaincre les sept Shamans et de défendre le sanctuaire.
+- L’exercice a ses propres records et ne déverrouille pas Spirit Forest dans la campagne. La rotation quotidienne originale de quatre exercices reste inchangée.
+
 ## Jalons suivants
 
-- V69–70 : modes, événements et défis.
+- V70 : APK de test des modes et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.

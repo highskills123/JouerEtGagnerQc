@@ -583,3 +583,25 @@ test('practice recap stores genuine completed and failed waves, isolated from ot
  assert.equal(TD.checkpoint(s),null);
  const c=TD.create(0);assert.equal(c.practiceReports,undefined);
 });
+
+test('Emberwood Purge is winnable with its fixed kit and verifies all seven Shaman defeats',()=>{
+ const s=TD.create(4,{mode:'practice',scenario:'forest',fixedKit:true});
+ assert.equal(TD.MAPS[s.map].burnStopsRegen,true);
+ for(const [i,cell] of [35,45,55,34,44].entries())
+  assert.equal(TD.place(s,i%2?'flame':'spirit',cell),'');
+ for(let wave=1;wave<=3;wave++){
+  for(const tower of s.towers)TD.upgrade(s,tower.cell);
+  assert.ok(TD.startWave(s));
+  for(let n=0;n<15000&&s.phase==='wave';n++){
+   const target=s.hero.skillCd<=0&&s.enemies.find(e=>e.hp>0);
+   if(target){const pos=TD.point(s,target);TD.heroSkill(s,Math.floor(pos.y)*TD.COLS+Math.floor(pos.x));}
+   TD.step(s,.025);
+  }
+ }
+ assert.equal(s.phase,'won');
+ assert.equal(s.lives,s.maxLives);
+ assert.deepEqual(TD.practiceObjective(s),{
+  label:'Win and defeat all 7 Shamans.',detail:'7/7 Shamans defeated',complete:true
+ });
+ assert.equal(TD.checkpoint(s),null);
+});

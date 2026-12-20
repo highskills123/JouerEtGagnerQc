@@ -79,7 +79,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,sales:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -163,22 +163,31 @@ const PRACTICE_SCENARIOS={
   ['scout','swift','scout','scout','armor','swift'],
   ['scout','armor','healer','swift','shield','armor'],
   ['shield','healer','swift','armor','boss']
+ ]},
+ forest:{name:'Emberwood Purge',hero:'akira',map:4,gold:1000,
+  tip:'Use burns to stop the forest’s regeneration. Prioritize Shamans to break the healing chain.',waves:[
+  ['scout','armor','healer','swift','armor','healer'],
+  ['healer','shield','titan','healer','swift','healer','armor'],
+  ['healer','wraith','titan','healer','shield','boss']
  ]}
 };
+const SHAMAN_TARGET=PRACTICE_SCENARIOS.forest.waves.flat().filter(type=>type==='healer').length;
 const SENTINEL_TARGET=PRACTICE_SCENARIOS.shields.waves.flat().filter(type=>type==='shield').length;
 const PRACTICE_GOALS=Object.freeze({
  mixed:'Win with at least 80% shrine health.',
  rush:'Win without letting an enemy through in wave 1.',
  shields:'Win and defeat all '+SENTINEL_TARGET+' Sentinels.',
- lanterns:'Win without selling a guardian.'
+ lanterns:'Win without selling a guardian.',
+ forest:'Win and defeat all '+SHAMAN_TARGET+' Shamans.'
 });
 function practiceObjective(s){
  if(s.mode!=='practice'||!s.practiceStats)return null;
- const {openingLeaks,sentinels,sales}=s.practiceStats;
+ const {openingLeaks,sentinels,shamans,sales}=s.practiceStats;
  let met,detail;
  switch(s.scenario){
   case 'rush':met=openingLeaks===0;detail=openingLeaks+' escaped in wave 1';break;
   case 'shields':met=sentinels>=SENTINEL_TARGET;detail=sentinels+'/'+SENTINEL_TARGET+' Sentinels defeated';break;
+  case 'forest':met=shamans>=SHAMAN_TARGET;detail=shamans+'/'+SHAMAN_TARGET+' Shamans defeated';break;
   case 'lanterns':met=sales===0;detail=sales+(sales===1?' guardian sold':' guardians sold');break;
   default:met=s.lives*5>=s.maxLives*4;detail=Math.floor(100*s.lives/s.maxLives)+'% shrine health';
  }
@@ -324,7 +333,7 @@ function step(s,dt){
  }
  const surviving=[];
  for(const e of s.enemies){
-  if(e.hp<=0){s.kills++;if(s.practiceStats&&e.type==='shield')s.practiceStats.sentinels++;const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+  if(e.hp<=0){s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const terrain=activePathTerrain(s,e.progress),b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,(MAPS[s.map].theme==='ice'&&!terrain?.ignoreIceResistance)? .45:0),slow=e.slow>0?(.58+resist*.42):1;
   e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){if(s.practiceStats&&s.wave===1)s.practiceStats.openingLeaks++;s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
