@@ -227,9 +227,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - En fin de bataille, le bilan distingue le niveau de combat de l’XP permanente et annonce les rangs et points de maîtrise gagnés.
 - Les seuils, le plafond et les récompenses restent les mêmes. Revenir sur le résultat ne crédite pas l’XP une deuxième fois.
 
+## V56 · Reçu des objets et fragments de bataille
+
+- Le bilan annonce la pièce réellement ajoutée à l’inventaire et sépare les fragments gagnés par les éliminations du bonus de victoire.
+- Si l’inventaire est plein, le jeu le dit clairement. Sous dix ennemis éliminés, il explique le seuil requis pour un objet.
+- Les chances de butin, les plafonds et les récompenses restent identiques.
+
 ## Jalons suivants
 
-- V56–60 : équipements, compétences et progression.
+- V57–60 : équipements, compétences et progression.
 - V61–70 : modes, événements et défis.
 - V71–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.

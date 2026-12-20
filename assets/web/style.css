@@ -239,3 +239,4 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-rank-progress progress{width:100%;height:7px;accent-color:#b7a0ff}
 .td-rank-progress p,.td-rank-progress small{margin:0;font-size:11px}
 .td-rank-reward{margin:8px 0;text-align:left}
+.td-battle-loot{display:grid;gap:4px;border-top:1px solid #8394be55;margin-top:5px;padding-top:6px;color:#e5d7ff}

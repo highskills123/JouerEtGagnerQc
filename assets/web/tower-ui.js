@@ -42,7 +42,15 @@ function profile(p,id){const v=p.heroes?.[id]||{};return {xp:Math.max(0,Number(v
 const rankOf=v=>TD.heroRankProgress(v.xp).rank;
 const lootSlots=['Armor','Ring','Amulet'];
 function lootBag(p){return Array.isArray(p.loot)?p.loot:[];}
-function lootDrop(p,s){if(s.kills<10||lootBag(p).length>=60)return;const roll=Math.random(),tier=roll<.015?4:roll<.06?3:roll<.2?2:roll<.5?1:0; p.loot=lootBag(p);p.loot.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),slot:lootSlots[Math.floor(Math.random()*3)],tier,owner:null});}
+function lootDrop(p,s){
+ if(s.kills<10)return {kind:'threshold'};
+ if(lootBag(p).length>=60)return {kind:'full'};
+ const roll=Math.random(),tier=roll<.015?4:roll<.06?3:roll<.2?2:roll<.5?1:0;
+ const item={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),
+  slot:lootSlots[Math.floor(Math.random()*3)],tier,owner:null};
+ p.loot=lootBag(p);p.loot.push(item);
+ return {kind:'dropped',item};
+}
 function equipLoot(p,id,hero){const bag=lootBag(p),item=bag.find(x=>x.id===id);if(!item)return false;if(item.owner===hero)item.owner=null;else{for(const x of bag)if(x.owner===hero&&x.slot===item.slot)x.owner=null;item.owner=hero;}saveProgress(p);return true;}
 function salvageYield(item){return item&&!item.owner&&item.protected!==true?2*(item.tier+1):0;}
 function salvageLoot(p,id){
@@ -116,22 +124,30 @@ function awardHero(s){
  if(!s.hero)return null;
  const p=progress(),id=s.hero.type,v=profile(p,id),before=rankOf(v);
  const earned=Math.min(3000,s.kills*2+(s.phase==='won'?100:0));
- p.heroes=p.heroes||{};v.xp+=earned;p.heroes[id]=v;lootDrop(p,s);questBattle(p,s);
- p.shards=(Number(p.shards)||0)+Math.floor(s.kills/20)+(s.phase==='won'?5:0);
+ p.heroes=p.heroes||{};v.xp+=earned;p.heroes[id]=v;const drop=lootDrop(p,s);questBattle(p,s);
+ const killShards=Math.floor(s.kills/20),clearShards=s.phase==='won'?5:0;
+ p.shards=(Number(p.shards)||0)+killShards+clearShards;
  saveProgress(p);
- return {id,earned,before,...TD.heroRankProgress(v.xp)};
+ return {id,earned,before,drop,killShards,clearShards,...TD.heroRankProgress(v.xp)};
 }
 function rankProgressMarkup(r){
  if(r.target===null)return '<small>Maximum permanent rank reached.</small>';
  return '<progress aria-label="Progress to the next permanent rank" value="'+(r.xp-r.start)+'" max="'+(r.target-r.start)+'"></progress>'+
   '<small>'+Math.ceil(r.remaining)+' XP to rank '+(r.rank+1)+'</small>';
 }
+function battleLootReceipt(r){
+ const drop=r.drop;
+ const item=drop.kind==='dropped'?'New gear: '+rarity[drop.item.tier]+' '+drop.item.slot
+  :drop.kind==='full'?'Inventory full (60/60). No gear added.':'Defeat at least 10 enemies in a battle to earn gear.';
+ return '<div class="td-battle-loot"><strong>'+item+'</strong><small>+'+(r.killShards+r.clearShards)+' forge shards · '+r.killShards+' from defeats'+
+  (r.clearShards?' · '+r.clearShards+' victory bonus':'')+'</small></div>';
+}
 function rankReward(g){
  const r=g.tdRankReward;if(!r)return '';
  const ranks=r.rank-r.before;
  return '<section class="td-rank-progress td-rank-reward" aria-label="Permanent hero progress"><strong>'+TD.HEROES[r.id].name+' · +'+r.earned+' hero XP</strong>'+
   (ranks>0?'<p>Rank '+r.before+' → '+r.rank+' · +'+ranks+' mastery point'+(ranks===1?'':'s')+'</p>':'<p>Permanent rank '+r.rank+'/20</p>')+
-  rankProgressMarkup(r)+'</section>';
+  rankProgressMarkup(r)+battleLootReceipt(r)+'</section>';
 }
 function forgeOffer(p,id){
  const v=profile(p,id),from=v.gear;
