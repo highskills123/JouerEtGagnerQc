@@ -531,8 +531,9 @@ function campaignExport(p){
  }));
  const skills=Object.fromEntries(HERO_LIST.map(id=>[id,heroSkills(p,id)]));
  const seen=new Set(),loot=[];
- for(const item of lootBag(p)){
-  if(!/^[a-z0-9-]{1,64}$/.test(item.id)||seen.has(item.id))continue;
+ for(const item of lootBag(p).slice(0,60)){
+  if(typeof item?.id!=='string'||!/^[a-z0-9-]{1,64}$/.test(item.id)||seen.has(item.id)||
+     !lootSlots.includes(item.slot)||!Number.isInteger(item.tier)||item.tier<0||item.tier>4)continue;
   seen.add(item.id);
   loot.push({id:item.id,slot:item.slot,tier:item.tier,owner:HERO_LIST.includes(item.owner)?item.owner:null,protected:item.protected===true});
  }
@@ -548,17 +549,58 @@ function campaignExport(p){
  return JSON.stringify({format:'shadow-siege-campaign',version:1,
   campaign:{records,talents,spent:int(p.spent),heroes,skills,loot,shards:int(p.shards),survival,quests:challenges}});
 }
+const campaignTextLimit=32768;
+const isRecord=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+function sameBackupShape(expected,received){
+ if(Array.isArray(expected))return Array.isArray(received)&&expected.length===received.length&&
+  expected.every((value,i)=>sameBackupShape(value,received[i]));
+ if(!isRecord(expected))return expected===received;
+ return isRecord(received)&&Object.keys(expected).length===Object.keys(received).length&&
+  Object.keys(expected).every(key=>Object.hasOwn(received,key)&&sameBackupShape(expected[key],received[key]));
+}
+function inspectCampaignBackup(text){
+ if(typeof text!=='string'||!text.trim())return {error:'Paste a campaign backup first.'};
+ if(text.length>campaignTextLimit)return {error:'This backup is too large.'};
+ let raw;
+ try{raw=JSON.parse(text);}catch{return {error:'Could not read this backup. Check that you copied all the text.'};}
+ if(!isRecord(raw)||raw.format!=='shadow-siege-campaign')return {error:'This is not a Shadow Siege campaign backup.'};
+ if(raw.version!==1)return {error:'This backup format version is not supported.'};
+ const p=raw.campaign;
+ try{
+  if(isRecord(p)&&isRecord(p.records)&&isRecord(p.talents)){
+   const normalized=JSON.parse(campaignExport(p));
+   if(sameBackupShape(normalized,raw))return {campaign:normalized.campaign};
+  }
+ }catch{} // A malformed backup can also fail a conversion to an expected primitive.
+ return {error:'This backup contains missing or invalid campaign data.'};
+}
+function backupReview(review){
+ if(!review)return '';
+ const p=review.campaign;
+ if(!p)return '<p role="status">'+E(review.error)+'</p>';
+ const realms=new Set(Object.keys(p.records).map(key=>key.split(':')[0])).size;
+ return '<div role="status" class="td-backup-summary"><strong>Backup verified</strong>'+
+  '<p>'+realms+' realms cleared · '+medals(p)+' medals · '+p.loot.length+' gear items</p>'+
+  '<p>No changes were made to your current game.</p></div>';
+}
 function exportPanel(p,g){
  const open=!!g.tdExportOpen;
  return '<section class="td-save-export" aria-label="Campaign backup">'+
   '<button class="td-mini" data-td-action="exportCampaign" aria-controls="td-export-panel" aria-expanded="'+open+'">'+
-  (open?'Close backup':'Export campaign backup')+'</button>'+
+  (open?'Close backup':'Campaign backup')+'</button>'+
   '<div id="td-export-panel"'+(open?'':' hidden')+'>'+(open?
-   '<p>Copy this text and keep it somewhere safe. Nothing is uploaded.</p>'+
-   '<p>Includes campaign progress and gear, not your active battle, drill records or arcade coins. This version cannot import it yet.</p>'+
-   '<label for="td-export-text">Campaign backup text</label>'+
-   '<textarea id="td-export-text" rows="4" readonly spellcheck="false">'+E(campaignExport(p))+'</textarea>'+
-   '<button class="td-mini" data-td-action="selectExport">Select backup text</button>':'')+
+   '<p>Backups include progression and gear, not your active battle, drill records or arcade coins.</p>'+
+   (g.tdBackupMode==='review'?
+    '<label for="td-review-text">Paste campaign backup</label>'+
+    '<textarea id="td-review-text" rows="4" spellcheck="false" maxlength="'+campaignTextLimit+'"></textarea>'+
+    '<button class="td-mini" data-td-action="reviewCampaignBackup">Verify backup</button>'+
+    backupReview(g.tdBackupReview)+
+    '<button class="td-mini" data-td-action="showCampaignExport">Back to export</button>':
+    '<p>Copy this text and keep it somewhere safe. Nothing is uploaded.</p>'+
+    '<label for="td-export-text">Campaign backup text</label>'+
+    '<textarea id="td-export-text" rows="4" readonly spellcheck="false">'+E(campaignExport(p))+'</textarea>'+
+    '<button class="td-mini" data-td-action="selectExport">Select backup text</button>'+
+    '<button class="td-mini" data-td-action="showBackupReview">Check a backup</button>'):'')+
   '</div></section>';
 }
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
@@ -1158,7 +1200,24 @@ function handle(g,d){
  if(!g||g.type!=='tower')return false;
  if(d.tdAction==='sound'){toggleSound();return true;}
  if(d.tdAction==='exportCampaign'&&!g.td){
-  g.tdExportOpen=!g.tdExportOpen;restoreSettingFocus('[data-td-action="exportCampaign"]');return true;
+  g.tdExportOpen=!g.tdExportOpen;g.tdBackupMode=null;g.tdBackupReview=null;
+  restoreSettingFocus('[data-td-action="exportCampaign"]');return true;
+ }
+ if(d.tdAction==='showBackupReview'&&!g.td&&g.tdExportOpen){
+  g.tdBackupMode='review';g.tdBackupReview=null;restoreSettingFocus('#td-review-text');return true;
+ }
+ if(d.tdAction==='showCampaignExport'&&!g.td&&g.tdExportOpen){
+  g.tdBackupMode=null;g.tdBackupReview=null;restoreSettingFocus('[data-td-action="showBackupReview"]');return true;
+ }
+ if(d.tdAction==='reviewCampaignBackup'&&!g.td&&g.tdExportOpen&&g.tdBackupMode==='review'){
+  const text=root.document?.getElementById('td-review-text')?.value??'';
+  g.tdBackupReview=inspectCampaignBackup(text);
+  root.queueMicrotask?.(()=>{
+   const field=root.document?.getElementById('td-review-text');
+   if(field&&text.length<=campaignTextLimit)field.value=text;
+   root.document?.querySelector('[data-td-action="reviewCampaignBackup"]')?.focus({preventScroll:true});
+  });
+  return true;
  }
  if(d.tdAction==='selectExport'&&!g.td&&g.tdExportOpen){
   root.queueMicrotask?.(()=>{

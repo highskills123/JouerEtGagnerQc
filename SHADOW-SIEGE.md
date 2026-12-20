@@ -413,6 +413,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - L’export n’écrit rien et ne transmet rien. Les points de contrôle de bataille, records d’entraînement, données de compte et pièces arcade sont exclus.
 - L’import n’est pas encore disponible. Le bouton ne permet pas de récupérer la progression d’une ancienne APK installée séparément.
 
+## V87 · Aperçu d’une copie de campagne
+
+- Collez le texte d’export pour vérifier son format et afficher un aperçu des royaumes terminés, des médailles et de l’équipement.
+- Une copie tronquée, trop longue, issue d’un format non pris en charge ou contenant des données inattendues est rejetée.
+- La vérification n’écrit ni la copie ni la progression dans le stockage local. Elle ne restaure pas encore la campagne.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.
