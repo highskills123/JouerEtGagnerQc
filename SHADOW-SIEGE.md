@@ -353,9 +353,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les ennemis continuent leur trajet, les zones de compétence restent visibles et les règles de combat ne changent pas.
 - Si l’appareil demande de réduire les animations, le jeu respecte ce choix. Le réglage personnel reste mémorisé séparément.
 
+## V77 · Blasons des douze royaumes
+
+- Chaque royaume a un blason vectoriel distinct : torii, lanterne, bouclier, cristal et autres silhouettes dessinées pour leur décor.
+- Le même repère apparaît dans la liste de campagne, la reconnaissance et l’en-tête du combat, même sans illustration de fond.
+- Les blasons sont statiques en mode calme comme en mode normal. Les chemins et les cases jouables ne changent pas.
+
 ## Jalons suivants
 
-- V77–80 : interface, son et ambiance.
+- V78–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

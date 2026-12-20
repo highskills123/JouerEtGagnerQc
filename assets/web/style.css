@@ -293,3 +293,13 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-effects-switch{min-height:40px;margin-bottom:5px}
 .td-effects-switch[aria-pressed="true"]{border-color:#b5aceb;background:#383453}
 .td-game[data-effects="calm"] .td-wave-progress i{transition:none}
+
+/* Hand-drawn realm seals stay legible over artwork and in calm mode. */
+.td-realm-seal{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;color:var(--seal-color);background:#171629;border:1px solid var(--seal-color);border-radius:10px}
+.td-realm-seal svg{display:block;width:72%;height:72%}
+.td-map-art .td-realm-seal{width:42px;height:42px;background:#151323ed}
+.td-brief-head h4{display:flex;align-items:center;justify-content:center;gap:5px}
+.td-brief-head .td-realm-seal{width:25px;height:25px;border-radius:7px}
+.td-realm-heading{display:flex;min-width:0;gap:7px;align-items:center}
+.td-realm-heading h2{overflow-wrap:anywhere}
+.td-ascension .td-game-head{gap:7px;padding:5px 6px;border-inline-start:2px solid var(--realm-accent);background:linear-gradient(100deg,#272238,#181927);border-radius:7px}
