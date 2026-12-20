@@ -323,9 +323,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une bataille sauvegardée ajoute un raccourci indiquant le royaume et la prochaine vague. Toucher le raccourci ne lance ni n’écrase la bataille.
 - Les raccourcis transfèrent le focus à la section visée sans changer de page. L’onglet des améliorations permanentes devient « Talents » pour éviter la confusion.
 
+## V72 · Indicateurs de combat
+
+- Le terrain indique clairement la prochaine vague pendant la préparation, puis la vague active ou la pause.
+- L’état du sanctuaire s’affiche aussi en mots quand ses vies tombent à la moitié ou au quart, sans dépendre de la couleur.
+- La barre mesure uniquement la vague active, et sa valeur est lisible avec un lecteur d’écran. Aucun changement aux règles ou à la sauvegarde.
+
 ## Jalons suivants
 
-- V72–80 : interface, son et ambiance.
+- V73–80 : interface, son et ambiance.
 - V81–90 : équilibrage, performances et sauvegardes.
 - V91–99 : tests sur mobile, corrections et finition.
 - V100 : APK Android testé et téléchargeable.

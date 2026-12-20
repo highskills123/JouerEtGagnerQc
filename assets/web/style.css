@@ -272,3 +272,11 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-mode-link small{margin-top:2px;color:#c4cee2;font-size:10px;line-height:1.2}
 .td-mode-link:focus-visible,.td-campaign [id^="td-jump-"]:focus-visible{outline:2px solid #c6d9ff;outline-offset:2px}
 .td-campaign [id^="td-jump-"]{scroll-margin-block-start:14px;scroll-margin-block-end:80px}
+
+/* Place readable battle state beside the accessible progress bar. */
+.td-battle-status{display:grid;gap:4px;padding:0 3px}
+.td-battle-status-line{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:16px;color:#d9dfed;font-size:11px}
+#td-battle-phase{font-weight:700}
+#td-shrine-status{color:#ffc77c;text-align:right}
+#td-shrine-status[data-condition="critical"]{color:#ff9cac}
+#td-wave-meter[aria-hidden="true"]{opacity:.45}
