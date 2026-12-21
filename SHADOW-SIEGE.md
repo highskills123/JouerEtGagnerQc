@@ -523,6 +523,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les liens pointillés restent visibles en mode calme. Le repérage explique comment les briser : cibler le Warden avec la nouvelle priorité ou le geler avec Yuki.
 - Il rejoint deux vagues des royaumes avancés et certaines vagues de Survie. Les premières cartes, les exercices et les sauvegardes précédentes gardent leur format.
 
+## V105 · Mirror Husk
+
+- Cette carapace de cristal se brise en deux éclats rapides, chacun avec son propre sprite et un point de dégâts au sanctuaire. Le feu d'Akira ou de l'Ember Witch peut empêcher la division.
+- La prime et l'expérience sont versées une seule fois. Le compteur de progression ne recule pas quand les deux éclats apparaissent.
+- Le repérage annonce la mécanique. Le monstre rejoint deux vagues de campagne avancée et certaines vagues de Survie, sans modifier les exercices ou le format des sauvegardes.
+
 ## Prochain cycle
 
 - V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.

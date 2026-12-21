@@ -682,3 +682,50 @@ test('Warden targeting survives checkpoint restore and selects the escort first'
  assert.equal(resumed.enemies[0].hp,500);
  assert.ok(resumed.enemies[1].hp<500);
 });
+
+test('Mirror Husks reinforce later waves without changing early campaign or existing Warden waves',()=>{
+ assert.equal(TD.waveQueue(8,5).filter(t=>t!=='boss').length,TD.waveQueue(8,4).filter(t=>t!=='boss').length);
+ assert.equal(TD.waveQueue(8,5).filter(t=>t==='husk').length,1);
+ assert.equal(TD.waveQueue(11,0,'survival').filter(t=>t==='husk').length,1);
+ assert.equal(TD.waveQueue(7,5).filter(t=>t==='warden').length,1);
+ assert.equal(TD.waveQueue(8,0).includes('husk'),false);
+ assert.equal(TD.waveQueue(8,5,'practice').includes('husk'),false);
+});
+test('A Mirror Husk splits once, preserves wave progress, and pays bounty and XP only once',()=>{
+ const s=TD.create(5,{hero:'ren'});
+ TD.startWave(s);s.hero.cooldown=100;
+ s.spawnQueue=[];s.spawnTimer=100;
+ const gold=s.gold,heroXP=s.hero.xp;
+ const enemy={id:50,type:'husk',hp:1,maxHp:108,progress:2,shield:0};
+ s.enemies=[enemy];
+ const strike=()=>{
+  const [x,y]=s.path[2];
+  s.hero.skillCd=0;
+  assert.equal(TD.heroSkill(s,y*TD.COLS+x),'');
+  TD.step(s,.05);
+ };
+ assert.equal(TD.waveRemaining(s),1);
+ strike();
+ assert.equal(TD.waveRemaining(s),1);
+ assert.equal(s.phase,'wave');
+ assert.deepEqual(s.enemies.map(e=>[e.type,e.progress]),[['splinter',2],['splinter',1.68]]);
+ assert.equal(new Set(s.enemies.map(e=>e.id)).size,2);
+ assert.equal(s.hero.xp,heroXP+4);
+ assert.equal(s.gold,gold+TD.ENEMIES.husk.bounty);
+ strike();
+ assert.equal(s.enemies.length,0);
+ assert.equal(s.phase,'build');
+ assert.equal(s.waveReport.bounty,TD.ENEMIES.husk.bounty);
+ assert.equal(s.hero.xp,heroXP+4);
+});
+test('A lethal final burn tick seals the Husk even when burn expires during the tick',()=>{
+ const s=TD.create(5);
+ TD.startWave(s);
+ const husk={type:'husk',id:50,hp:1,maxHp:108,progress:0,shield:0,burn:.01,burnDps:200};
+ s.enemies=[husk];s.spawnQueue=[];
+ TD.step(s,.05);
+ assert.equal(husk.burn<=0,true);
+ assert.equal(s.enemies.length,0);
+ assert.equal(s.phase,'build');
+ assert.equal(s.waveReport.kills,1);
+});

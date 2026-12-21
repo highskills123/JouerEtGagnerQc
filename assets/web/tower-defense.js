@@ -25,6 +25,8 @@ const ENEMIES={
  healer:{name:'Shaman',hp:72,speed:.96,bounty:28,color:'#c4ed8a',symbol:'✚',leak:2,heal:true},
  wraith:{name:'Wraith',hp:92,speed:1.38,bounty:31,color:'#d4baf8',symbol:'◈',leak:2,slowResist:.55},
  warden:{name:'Lantern Warden',hp:99,speed:1.03,bounty:29,color:'#ffc872',symbol:'✺',leak:2},
+ husk:{name:'Mirror Husk',hp:108,speed:.82,bounty:30,color:'#fa9ee3',symbol:'⬙',leak:2},
+ splinter:{name:'Mirror Splinter',hp:19,speed:1.55,bounty:0,color:'#ffc7f0',symbol:'⋄',leak:1},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
 const BUILD_TERRAIN={
@@ -197,7 +199,7 @@ function practiceObjective(s){
 }
 const practiceScenario=id=>Object.hasOwn(PRACTICE_SCENARIOS,id)?id:'mixed';
 const wardensInMode=(map,mode)=>mode==='survival'||(mode==='campaign'&&map>=4);
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
@@ -210,7 +212,10 @@ function waveIntel(s){
  const wave=s.wave+1,counts=wavePreview(s),groups=Object.entries(counts).map(([type,count])=>({type,count,...startingVitals(s,type,wave)}));
  return {wave,total:groups.reduce((n,g)=>n+g.count,0),groups};
 }
-function spawn(s,type){const {hp,shield}=startingVitals(s,type,s.wave);s.enemies.push({id:s.nextId++,type,hp,maxHp:hp,shield,maxShield:shield,progress:0,slow:0,freeze:0,burn:0,burnDps:0,healCd:2,phase:0,flash:0});}
+function makeEnemy(s,type,progress=0){
+ const {hp,shield}=startingVitals(s,type,s.wave);
+ return {id:s.nextId++,type,hp,maxHp:hp,shield,maxShield:shield,progress,slow:0,freeze:0,burn:0,burnDps:0,healCd:2,phase:0,flash:0};
+}
 function point(s,e){const p=s.path,idx=Math.min(p.length-2,Math.max(0,Math.floor(e.progress))),f=Math.max(0,Math.min(1,e.progress-idx));return {x:p[idx][0]+(p[idx+1][0]-p[idx][0])*f+.5,y:p[idx][1]+(p[idx+1][1]-p[idx][1])*f+.5};}
 // The lantern shields ordinary allies, never bosses or other wardens. Nearby auras do not stack.
 function wardSource(s,e,position){
@@ -223,13 +228,13 @@ function hurt(s,e,amount,pierce=0,bypass=false,shieldMultiplier=1){
  let hit=amount*(1-(ENEMIES[e.type].armor||0)*(1-pierce)),used=0;
  if(!bypass&&wardSource(s,e))hit*=1-WARD_REDUCTION;
  if(!bypass&&(e.shield||0)>0){used=Math.min(e.shield,hit*shieldMultiplier);e.shield-=used;hit=Math.max(0,hit-used/shieldMultiplier);}
- e.hp-=hit;e.flash=.13;return Math.round(hit+used);
+ e.hp-=hit;e.flash=.13;if(e.type==='husk'&&e.hp<=0&&e.burn>0)e.charred=true;return Math.round(hit+used);
 }
 function effect(s,f){if(s.effects.length<160)s.effects.push(f);}
 function defeatEffect(s,e){
  const style=e.type==='boss'?'eclipse':e.freeze>0?'ice':
   ['phantom','wraith','swift'].includes(e.type)?'mist':
-  ['armor','titan','shield','warden'].includes(e.type)?'shards':e.type==='healer'?'runes':'ember';
+  ['armor','titan','shield','warden','husk','splinter'].includes(e.type)?'shards':e.type==='healer'?'runes':'ember';
  const duration=style==='eclipse'?.8:style==='mist'?.48:.38;
  // Give the boss finale priority, without exceeding the global effects limit.
  if(style==='eclipse'&&s.effects.length>=160)s.effects.shift();
@@ -322,7 +327,7 @@ function stepHero(s,dt){
 }
 function step(s,dt){
  if(s.phase!=='wave'||s.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);s.elapsed+=dt;s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
- s.spawnTimer-=dt;while(s.spawnQueue.length&&s.spawnTimer<=0){spawn(s,s.spawnQueue.shift());s.spawnTimer+=Math.max(.30,.84-s.wave*.038);}
+ s.spawnTimer-=dt;while(s.spawnQueue.length&&s.spawnTimer<=0){s.enemies.push(makeEnemy(s,s.spawnQueue.shift()));s.spawnTimer+=Math.max(.30,.84-s.wave*.038);}
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  for(const e of s.enemies){
   if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);
@@ -343,7 +348,12 @@ function step(s,dt){
  }
  const surviving=[];
  for(const e of s.enemies){
-  if(e.hp<=0){s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+  if(e.hp<=0){
+   // The two splinters enter behind the impact point and are not processed until the next tick.
+   if(e.type==='husk'&&!e.charred&&!(e.burn>0)){
+    surviving.push(makeEnemy(s,'splinter',e.progress),makeEnemy(s,'splinter',Math.max(0,e.progress-.32)));
+   }
+   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&e.type!=='splinter'){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const terrain=activePathTerrain(s,e.progress),b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,(MAPS[s.map].theme==='ice'&&!terrain?.ignoreIceResistance)? .45:0),slow=e.slow>0?(.58+resist*.42):1;
   e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){if(s.practiceStats&&s.wave===1)s.practiceStats.openingLeaks++;s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
@@ -362,6 +372,10 @@ function finishWaveReport(s,bonus){
   seconds:Math.round(s.elapsed-start.elapsed),bounty:start.bounty,bonus};
  if(s.practiceReports)s.practiceReports.push({...s.waveReport,cleared:s.lives>0});
  s.waveStart=null;
+}
+// Two offspring still occupy just one entry in the original wave roster.
+function waveRemaining(s){
+ return s.spawnQueue.length+s.enemies.reduce((remaining,e)=>remaining+(e.type==='splinter'?.5:1),0);
 }
 function stars(s){return s.phase==='won'?(s.lives>=s.maxLives*.8?3:s.lives>=s.maxLives*.4?2:1):0;}
 // A checkpoint is exclusively the preparation state; never serializes an active wave or a victory.
@@ -413,5 +427,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,wardensInMode,wardSource,WARD_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,waveRemaining,wardensInMode,wardSource,WARD_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

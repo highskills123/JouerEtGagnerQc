@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
@@ -771,8 +771,9 @@ function waveInfo(s,g){
  const report=TD.waveIntel(s);if(!report)return '';
  const mod=TD.modifier(report.wave,s.totalWaves),has=type=>report.groups.some(group=>group.type===type);
  const wardTip=has('warden')?'Lantern Wardens cut normal damage to nearby allies by '+Math.round(TD.WARD_REDUCTION*100)+'%. Use Wardens priority, or freeze the Warden to break its links. ':'';
+ const huskTip=has('husk')?'A Mirror Husk breaks into two fast splinters unless it is burning when defeated. Use Ember Witch or Akira’s fire. ':'';
  const tip=has('boss')?'Save a hero skill to interrupt the Void Lord’s Eclipse Ward. Use Boss priority to keep pressure on it.':has('healer')?'Set a guardian to Healers to stop shamans restoring the pack.':has('shield')||has('armor')||has('titan')?'Use armor penetration against armored targets; account for the separate shield shown below.':has('swift')?'Slow the fast Wisps near a bend to give your guardians more time to fire.':'Look for bends that let guardians cover the path twice.';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -805,7 +806,7 @@ function battlePhase(s){
 function shrineCondition(s){return s.lives*4<=s.maxLives?'critical':s.lives*2<=s.maxLives?'low':'stable';}
 function shrineLabel(condition){return condition==='critical'?'Shrine critical':condition==='low'?'Shrine damaged':'';}
 function wavePercent(s,total){
- return s.phase==='wave'&&total>0?Math.round(Math.max(0,Math.min(1,1-(s.spawnQueue.length+s.enemies.length)/total))*100):0;
+ return s.phase==='wave'&&total>0?Math.round(Math.max(0,Math.min(1,1-TD.waveRemaining(s)/total))*100):0;
 }
 function battleStatus(s,exitPending){
  const live=s.phase==='wave',percent=live?wavePercent(s,TD.waveQueue(s.wave,s.map,s.mode,s.scenario).length):0;
@@ -1125,7 +1126,7 @@ function enemyMarkLegend(){
   '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
 }
 function enemyUnit(c,e,p,time,direction){
- const b=TD.ENEMIES[e.type],big=e.type==='boss',r=big?30:e.type==='titan'?26:['armor','shield','warden'].includes(e.type)?20:15,scale=r/20;
+ const b=TD.ENEMIES[e.type],big=e.type==='boss',r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk'].includes(e.type)?20:15,scale=r/20;
  const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
@@ -1133,7 +1134,7 @@ function enemyUnit(c,e,p,time,direction){
  const spriteKey=big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
  const spriteRow=SPRITE_ROWS.indexOf(spriteKey);
  if(enemyAtlas&&spriteRow>=0){
-  const flying=['phantom','swift','wraith','boss'].includes(e.type);
+  const flying=['phantom','swift','wraith','boss','splinter'].includes(e.type);
   const animation=flying?time*(big?6+bossPhase*2:11):e.progress*20;
   const frame=e.freeze>0||reduced?0:(Math.floor(animation)+e.id)%6;
   const size=52*scale;
@@ -1153,11 +1154,13 @@ function enemyUnit(c,e,p,time,direction){
   c.scale(scale,scale);
   if(e.flash>0)circ(c,0,-2,3,'#fff3da');
  }else{
-const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+stride*.055),scale*(1-stride*.08));if(!['phantom','swift','wraith'].includes(e.type)){for(const side of [-1,1]){const foot=side*stride*5;line(c,side*7,8,side*9+foot,18,'#20152d',6);ellipse(c,side*9+foot,18,5,3,b.color,ink,1);}}else{for(let j=0;j<3;j++)ellipse(c,Math.sin(time*5+j)*8,17+j*4,5-j,2,b.color+'55');}
+const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+stride*.055),scale*(1-stride*.08));if(!['phantom','swift','wraith','splinter'].includes(e.type)){for(const side of [-1,1]){const foot=side*stride*5;line(c,side*7,8,side*9+foot,18,'#20152d',6);ellipse(c,side*9+foot,18,5,3,b.color,ink,1);}}else{for(let j=0;j<3;j++)ellipse(c,Math.sin(time*5+j)*8,17+j*4,5-j,2,b.color+'55');}
  if(imgs[e.type]){circ(c,0,0,17,'#171126',col);c.save();c.beginPath();c.arc(0,0,15,0,Math.PI*2);c.clip();c.drawImage(imgs[e.type],-16,-16,32,32);c.restore();}
  else {
  if(big){const aura=e.phase===2?'#e0aaff':e.phase===1?'#ff597d':'#a25edb';circ(c,0,0,28+(reduced?0:Math.sin(time*5)*3),null,aura,2);poly(c,[[-25,17],[-23,-13],[-10,-24],[0,-17],[10,-24],[23,-13],[25,17],[0,26]],'#29142f',aura,2);for(const side of [-1,1]){poly(c,[[side*8,-10],[side*29,-25],[side*24,5],[side*12,16]],'#6d326d',aura,1);line(c,side*16,8,side*23,20,'#ffb6e4',3);}circ(c,0,10,6,aura,'#fff',1);}
  else if(e.type==='shield'){poly(c,[[-18,-18],[18,-18],[21,3],[0,24],[-21,3]],'#416c70',ink,2);poly(c,[[0,-15],[14,-8],[12,9],[0,18],[-12,9],[-14,-8]],'#9debd4','#d5fff1',2);line(c,0,-13,0,14,'#376e77',3);}
+ else if(e.type==='husk'){poly(c,[[0,-25],[18,-15],[21,10],[0,23],[-21,10],[-18,-15]],'#744278','#fa9ee3',2);poly(c,[[0,-21],[-5,-5],[3,4],[-3,13],[0,22]],null,'#ffd0ee',2);}
+ else if(e.type==='splinter'){poly(c,[[0,-23],[16,-3],[2,20],[-14,1]],'#b2629e','#ffe0f4',2);}
  else if(e.type==='warden'){poly(c,[[0,-25],[19,-7],[12,17],[-12,17],[-19,-7]],'#77503d','#ffc872',2);circ(c,0,11,7,'#ffdc91','#ffecca',2);}
  else if(e.type==='healer'){poly(c,[[-17,16],[-12,-12],[0,-24],[12,-12],[17,16]],'#375d43',ink,2);line(c,18,18,18,-22,'#b5e8a0',3);circ(c,18,-23,5,'#eaffb4');}
  else if(e.type==='phantom'){c.globalAlpha=.75+.2*Math.sin(time*5+e.id);poly(c,[[-20,8],[-12,-15],[0,-23],[12,-15],[20,8],[7,3],[0,20],[-7,3]],b.color,ink);c.globalAlpha=1;}

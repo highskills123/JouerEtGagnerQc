@@ -26,8 +26,16 @@ models = {
    'M6 22 17 16 18 8 27 2 36 8 37 16 48 22 44 37 39 45 27 52 15 45 10 37Z',
    'M14 27l5-7 8-3 8 3 5 7-3 13-10 7-10-7ZM23 11l4-4 4 4-4 5Z',
    'M27 25l7 6-2 8-5 4-5-4-2-8Z'),
+ 'husk': ('#67406a','#c97cb2','#ffe0f4',
+   'M27 2 46 13 51 32 40 48 27 55 14 48 3 32 8 13Z',
+   'M24 10 23 22 30 30 23 39 24 46 11 38 8 28 14 16ZM30 9 40 16 46 28 43 39 29 49 29 41 36 30 28 21Z',
+   'M27 8l-3 14 9 8-7 10 1 9 3-8 7-11-10-10ZM12 26l7-3-2 6ZM42 26l-7-3 2 6Z'),
+ 'splinter': ('#864d8c','#e38bc5','#fff0fa',
+   'M29 4 43 18 49 27 34 39 23 53 18 36 6 29 15 15Z',
+   'M28 11 39 21 41 28 29 34 24 43 22 32 12 27 19 19Z',
+   'M29 16l-5 10 4 6 7-8Z'),
 }
-flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse'}
+flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse','splinter'}
 size, count = 64, 6
 out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{count*size}" height="{len(models)*size}" viewBox="0 0 {count*size} {len(models)*size}">']
 out.append('<defs>')
