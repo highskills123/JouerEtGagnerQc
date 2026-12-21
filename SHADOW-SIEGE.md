@@ -498,3 +498,17 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Regroupe la pause automatique, la reprise tactile, les confirmations de sortie et de remplacement, le signalement des erreurs de sauvegarde et la copie de campagne en un geste.
 - Depuis V90 : dans **Campaign backup**, sélectionnez puis copiez le texte. Dans une V100 vierge, ouvrez **Campaign backup → Check a backup**, collez et vérifiez la copie, puis confirmez la restauration. Une bataille en cours, les pièces arcade et les records d’entraînement ne sont pas transférés.
 - Le workflow contrôle l’identité Android, la signature et les ressources embarquées, puis joue dix parcours Chromium mobile à partir des fichiers extraits de l’APK. Ce n’est pas un essai sur téléphone.
+
+## V101 · Shadow Siege en vedette dans l’application
+
+- L’accueil et l’arcade ouvrent avec une bannière Shadow Siege et un bouton de jeu. Les autres jeux restent accessibles sans carte en double.
+- La bannière indique la présence d’une bataille sauvegardée et ouvre le menu du jeu sans lancer ni écraser de partie.
+- L’accueil conserve les sections de portefeuille, de bonus et d’offres. La navigation et la reprise sont testées à 320 pixels.
+
+## Prochain cycle
+
+- V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.
+- V104–105 : élargir le bestiaire avec des monstres aux rôles distincts.
+- V106–107 : ajouter de nouvelles tours et leurs contre-jeux, avec sauvegardes compatibles.
+- V108–109 : ajouter un boss original et une rencontre jouable, ajuster l’équilibrage et vérifier les régressions.
+- V110 : regrouper et livrer un APK Android de test vérifié.

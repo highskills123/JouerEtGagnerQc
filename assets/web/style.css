@@ -347,3 +347,16 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-checkpoint-warning .td-mini{min-height:44px}
 
 #td-copy-result{color:#ffdf9f}#td-copy-result:empty{height:0;margin-block:-3px}
+
+/* Shadow Siege: an editorial feature, kept independent of wallet and demo balances. */
+.ss-spotlight{isolation:isolate;position:relative;overflow:hidden;margin:0 0 14px;border:1px solid #7757a0;border-radius:18px;background:#231631;color:#fff}
+.ss-landscape{position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(130deg,#382448,#654388);z-index:-2}
+.ss-spotlight::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#170f27 5%,#170f27ed 31%,#170f2770 70%,#170f2710);z-index:-1}
+.ss-feature-copy{padding:clamp(14px,5vw,24px);max-width:29rem}
+.ss-feature-label{color:#f1cbff;font-size:.73rem;font-weight:750;letter-spacing:.095em;text-transform:uppercase}
+.ss-feature-copy h2{margin:6px 0;font-size:clamp(1.85rem,7vw,3rem);line-height:1.05}
+.ss-feature-copy p{margin:0 0 12px;max-width:25ch;color:#f0deff;line-height:1.35}
+.ss-feature-save{display:block;color:#ffdc9a;margin:0 0 8px}
+.ss-feature-play{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;max-width:100%;padding:8px 14px;border:1px solid #ffd5ff;border-radius:10px;background:#ead4ff;color:#20112b;font:inherit;font-weight:750;text-align:left;cursor:pointer}
+.ss-feature-play:focus-visible,#ss-hub-title:focus-visible{outline:2px solid #ffe0a5;outline-offset:3px}
+.ss-feature-play span{font-size:1.25em;line-height:1}
