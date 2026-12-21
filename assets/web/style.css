@@ -341,3 +341,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-exit-review>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .td-exit-review .td-mini{min-height:44px;white-space:normal}
 .td-exit-review [data-td-action="leaveBattle"]{border-color:#bd8773}
+
+.td-checkpoint-warning{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:5px 8px;border:1px solid #9a7044;border-radius:9px;background:#302337;color:#ffe2af}
+.td-checkpoint-warning p{flex:1 1 180px;margin:0;font-size:.84rem;line-height:1.4}
+.td-checkpoint-warning .td-mini{min-height:44px}

@@ -6,13 +6,14 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
     errors=[]
     page.on("pageerror",lambda exc:errors.append(str(exc)))
-    page.add_init_script("""window.writes=0;window.failSave=false;
+    page.add_init_script("""window.writes=0;window.failSave=false;window.failBackup=false;
     const set=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v){
       if(k==='play-earn-td-save-v1'){
        if(failSave)throw new DOMException('fixture', 'QuotaExceededError');
        writes++;
       }
+      if(k==='play-earn-td-save-backup-v1'&&failBackup)throw new DOMException('fixture', 'QuotaExceededError');
       return set.call(this,k,v);
     };""")
     page.goto(os.getenv("SHADOW_SIEGE_URL","http://127.0.0.1:8765/"))
@@ -32,9 +33,23 @@ with sync_playwright() as p:
     page.locator('[data-td-action="deployPlan"]').tap()
     assert count()==1
     assert page.evaluate('game.td.towers.length')==1
-    page.evaluate('window.failSave=false')
-    page.locator('[data-td-action="battleSettings"]').tap()
-    assert count()==2
+    warning=page.locator('#td-save-warning')
+    retry=page.locator('[data-td-action="retryCheckpoint"]')
+    expect(warning).to_contain_text('checkpoint could not be saved')
+    backup="() => localStorage.getItem('play-earn-td-save-backup-v1')"
+    old_backup=page.evaluate(backup)
+    retry.tap()
+    expect(retry).to_be_focused()
+    assert count()==1 and page.evaluate(backup)==old_backup
+    page.evaluate('window.failSave=false;window.failBackup=true')
+    retry.tap()
+    assert count()==2 and page.evaluate(backup)==old_backup
+    expect(warning).to_contain_text('checkpoint is saved, but the backup copy could not be updated')
+    page.evaluate('window.failBackup=false')
+    retry.tap()
+    expect(warning).to_have_count(0)
+    expect(page.locator('#td-battle-phase')).to_be_focused()
+    assert count()==2 and page.evaluate(backup)!=old_backup
     page.locator('[data-td-action="battleSettings"]').tap()
     assert count()==2
     page.locator('[data-td-action="wave"]').tap()

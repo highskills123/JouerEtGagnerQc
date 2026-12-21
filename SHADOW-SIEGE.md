@@ -468,6 +468,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Annuler conserve la bataille et remet le focus au bouton de départ. Si le point de contrôle change pendant la confirmation, la nouvelle copie est affichée et il faut confirmer à nouveau.
 - Seul le point de contrôle de bataille est remplacé après confirmation. Les médailles, l’équipement et les records de campagne demeurent intacts.
 
+## V96 · Signaler les échecs de sauvegarde
+
+- Le jeu distingue un point de contrôle non enregistré d’une copie de secours non mise à jour. La formation en mémoire reste disponible.
+- En préparation, le bouton de nouvelle tentative réessaie l’écriture sans démarrer de vague. L’avertissement s’enlève quand l’écriture réussit.
+- Les tests simulent les deux pannes séparément. L’entraînement ne sauvegarde pas de bataille et les actions d’interface ne provoquent pas d’écriture redondante.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.
