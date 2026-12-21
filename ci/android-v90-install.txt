@@ -1,0 +1,12 @@
+SHADOW SIEGE V90 TEST — ANDROID
+
+Connecte-toi à GitHub pour télécharger le ZIP. Extrais-le, puis ouvre
+ShadowSiege-V90-Test.apk sur Android. Garde les anciennes versions installées
+pour conserver leurs parties. La V90 est une application distincte.
+
+À essayer : l’aperçu avant de reprendre une bataille et le menu
+Campaign backup. Pour conserver la campagne de la V90, sélectionne puis
+copie le texte d’export. Une version compatible peut vérifier ce texte
+et restaurer la campagne si elle n’a pas encore de sauvegarde locale.
+La V80 ne possède pas ce menu. Une bataille en cours, les records
+d’entraînement et les pièces arcade ne font pas partie de la copie.

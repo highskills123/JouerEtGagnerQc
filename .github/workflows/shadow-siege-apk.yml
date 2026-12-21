@@ -1,4 +1,4 @@
-name: Shadow Siege V80 test APK
+name: Shadow Siege V90 test APK
 on:
   push:
     branches: [shadow-siege]
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SHADOW_MILESTONE: '80'
+      SHADOW_MILESTONE: '90'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,10 +51,10 @@ jobs:
           sha256sum "$apk" >> Android-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V80-Test
+          name: ShadowSiege-V90-Test
           path: |
-            ShadowSiege-V80-Test.apk
+            ShadowSiege-V90-Test.apk
             Android-verification.txt
-            ci/android-v80-install.txt
+            ci/android-v90-install.txt
           if-no-files-found: error
           compression-level: 0

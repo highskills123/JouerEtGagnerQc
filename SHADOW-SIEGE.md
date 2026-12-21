@@ -431,6 +431,13 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une copie de secours est signalée clairement. Le mode sans fin est distingué de la campagne.
 - Consulter l’aperçu ou activer son raccourci n’écrit pas dans la sauvegarde. La partie reprend en préparation, avant la prochaine vague.
 
+## V90 · APK Android de test
+
+- Regroupe les améliorations de reprise (V83–85 et V89), le chargement des décors (V81–82) et les copies de campagne (V86–88).
+- La V90 s’installe à côté des anciennes versions. Conservez les anciennes applis : la V80 et les versions antérieures ne peuvent pas exporter leur progression avec ce nouveau menu.
+- Une copie compatible restaure la campagne dans une installation qui n’a pas encore de sauvegarde. Elle n’inclut pas la bataille active, les records d’entraînement ni les pièces arcade.
+- Les tests de copie et de reprise utilisent Chromium mobile. Le workflow Android vérifie séparément la signature, l’identité et les ressources embarquées.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.
