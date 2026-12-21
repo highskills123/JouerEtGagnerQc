@@ -33,8 +33,14 @@ guardians = {
   'M17 22 21 16 29 5 34 13 40 11 40 18 46 22 41 26 35 25 34 32 25 32 22 26Z',
   'M15 22l26-5 7 6-6 5-7-3-13 2Z',
   'M45 53l4-32 4 1-4 31Z M49 25l-5-9 6-10 1 7 7-4-2 11Z'),
+ 'prism': ('#35695e','#a4ffe6',
+  'M10 45 17 27 25 26 30 35 36 26 44 27 49 48 40 52 29 47 19 52Z',
+  'M17 23 21 11 30 6 41 12 44 23 38 32 23 32Z',
+  'M17 23l13-8 14 8-5 4-9-5-9 5Z M22 37l8 4 9-4-4 9h-9Z',
+  'M47 49l-2-24 8-7 8 8-3 23-5 5Z M49 29l4-6 5 6-5 12Z'),
 }
-out=['<svg xmlns="http://www.w3.org/2000/svg" width="192" height="384" viewBox="0 0 192 384">']
+height = len(guardians)*64
+out=[f'<svg xmlns="http://www.w3.org/2000/svg" width="192" height="{height}" viewBox="0 0 192 {height}">']
 for row,(kind,(coat,light,body,head,trim,weapon)) in enumerate(guardians.items()):
     for pose in range(3):
         shift=[0,-1,1][pose]

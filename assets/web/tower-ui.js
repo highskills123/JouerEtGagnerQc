@@ -7,7 +7,7 @@ const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -99,9 +99,10 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  heroes.onload=()=>{if(heroes.naturalWidth===256&&heroes.naturalHeight===192)heroAtlas=heroes;};
  heroes.src=artRoot()+'td-hero-atlas.svg';
  const guardians=new Image();
- guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===384)guardianAtlas=guardians;};
+ guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===GUARDIAN_ROWS.length*64)guardianAtlas=guardians;};
  guardians.src=artRoot()+'td-guardian-atlas.svg';
  for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){
+  if(name==='prism')continue; // The Scribe uses the vector atlas and the roster symbol.
   const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=artRoot()+'td-'+name+'.webp';
  }
 }
@@ -770,7 +771,7 @@ function waveSummary(s){
 function waveInfo(s,g){
  const report=TD.waveIntel(s);if(!report)return '';
  const mod=TD.modifier(report.wave,s.totalWaves),has=type=>report.groups.some(group=>group.type===type);
- const wardTip=has('warden')?'Lantern Wardens cut normal damage to nearby allies by '+Math.round(TD.WARD_REDUCTION*100)+'%. Use Wardens priority, or freeze the Warden to break its links. ':'';
+ const wardTip=has('warden')?'Lantern Wardens cut normal damage to nearby allies by '+Math.round(TD.WARD_REDUCTION*100)+'%. Use Wardens priority with a Prism Scribe, or freeze the Warden to break its links. ':'';
  const huskTip=has('husk')?'A Mirror Husk breaks into two fast splinters unless it is burning when defeated. Use Ember Witch or Akira’s fire. ':'';
  const tip=has('boss')?'Save a hero skill to interrupt the Void Lord’s Eclipse Ward. Use Boss priority to keep pressure on it.':has('healer')?'Set a guardian to Healers to stop shamans restoring the pack.':has('shield')||has('armor')||has('titan')?'Use armor penetration against armored targets; account for the separate shield shown below.':has('swift')?'Slow the fast Wisps near a bend to give your guardians more time to fire.':'Look for bends that let guardians cover the path twice.';
  const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
@@ -1108,7 +1109,8 @@ const ENEMY_MARKS=[
  ['◇','Frost sigil','#b5eeff',e=>e.freeze>0&&e.frostSigil],
  ['✚','Frozen','#b5eeff',e=>e.freeze>0&&!e.frostSigil],
  ['≋','Slowed','#9edcfb',e=>e.slow>0&&!(e.freeze>0)],
- ['ϟ','Storm mark','#ffe59b',e=>e.stormMark>0]
+ ['ϟ','Storm mark','#ffe59b',e=>e.stormMark>0],
+ ['⊘','Ward silenced','#94ffdf',e=>e.wardMuted>0]
 ];
 function drawEnemyMarks(c,e,x,y,r){
  const marks=ENEMY_MARKS.filter(([, , ,active])=>active(e));

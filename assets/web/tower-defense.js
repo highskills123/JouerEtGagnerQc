@@ -7,7 +7,8 @@ const TOWERS={
  spirit:{name:'Spirit Archer',symbol:'✦',cost:125,damage:43,range:2.65,interval:1.1,color:'#fc83cb',desc:'Long-range piercing arrows. Effective against armor.'},
  nova:{name:'Nova Shrine',symbol:'✹',cost:155,damage:31,range:1.85,interval:1.15,color:'#bda4ff',desc:'Explosive area damage against groups.'},
  thunder:{name:'Thunder Monk',symbol:'ϟ',cost:145,damage:34,range:2.35,interval:1.05,color:'#ffe567',desc:'Chain lightning hits up to three enemies.'},
- flame:{name:'Ember Witch',symbol:'♨',cost:135,damage:26,range:2.05,interval:.9,color:'#ff8265',desc:'Ignites enemies for sustained damage; ideal against shields.'}
+ flame:{name:'Ember Witch',symbol:'♨',cost:135,damage:26,range:2.05,interval:.9,color:'#ff8265',desc:'Ignites enemies for sustained damage; ideal against shields.'},
+ prism:{name:'Prism Scribe',symbol:'◬',cost:100,damage:17,range:2.2,interval:1.2,color:'#94ffdf',shieldMultiplier:1.6,wardBreakTime:2.4,desc:'Deals 60% more damage to shields. Hits silence a Lantern Warden’s protective links for 2.4 seconds.'}
 };
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
@@ -100,7 +101,7 @@ function activePathTerrain(s,progress){
 const countRelic=(s,key)=>s?.relics?.filter(x=>x===key).length||0;
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1),shieldMultiplier:terrain?.shieldMultiplier||1,splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -221,7 +222,7 @@ function point(s,e){const p=s.path,idx=Math.min(p.length-2,Math.max(0,Math.floor
 function wardSource(s,e,position){
  if(e.hp<=0||e.type==='boss'||e.type==='warden')return null;
  const p=position||point(s,e);
- return s.enemies.find(a=>a.type==='warden'&&a.hp>0&&!(a.freeze>0)&&dist(p,point(s,a))<=WARD_RADIUS)||null;
+ return s.enemies.find(a=>a.type==='warden'&&a.hp>0&&!(a.freeze>0)&&!(a.wardMuted>0)&&dist(p,point(s,a))<=WARD_RADIUS)||null;
 }
 function hurt(s,e,amount,pierce=0,bypass=false,shieldMultiplier=1){
  if(e.hp<=0)return 0;
@@ -313,6 +314,10 @@ function aimAttack(s,t,dt){
   const e=hits[i],shatter=e.frostSigil&&e.freeze>0;
   const damage=spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
+  if(spec.wardBreakTime&&e.type==='warden'){
+   if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});
+   e.wardMuted=Math.max(spec.wardBreakTime,e.wardMuted||0);
+  }
   hitFx(s,e,hurt(s,e,damage,spec.pierce,false,spec.shieldMultiplier),spec.color);
   if(i===0)releaseEmber(s,e,p);
   if(t.type==='frost')e.slow=Math.max(e.slow||0,t.spec==='spread'?3:2);
@@ -328,6 +333,7 @@ function stepHero(s,dt){
 function step(s,dt){
  if(s.phase!=='wave'||s.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);s.elapsed+=dt;s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
  s.spawnTimer-=dt;while(s.spawnQueue.length&&s.spawnTimer<=0){s.enemies.push(makeEnemy(s,s.spawnQueue.shift()));s.spawnTimer+=Math.max(.30,.84-s.wave*.038);}
+ for(const e of s.enemies)if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  for(const e of s.enemies){
   if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);

@@ -729,3 +729,42 @@ test('A lethal final burn tick seals the Husk even when burn expires during the 
  assert.equal(s.phase,'build');
  assert.equal(s.waveReport.kills,1);
 });
+
+test('Prism Scribe interrupts Warden protection temporarily and boosts direct shield damage',()=>{
+ const s=TD.create(0);
+ assert.equal(TD.place(s,'prism',11),'');
+ assert.equal(TD.setTarget(s,11,'warden'),true);
+ assert.equal(TD.startWave(s),true);
+ const enemy=(type,progress,shield=0)=>({type,progress,shield,hp:1000,maxHp:1000});
+ const ally=enemy('scout',1.2), warden=enemy('warden',.8);
+ s.enemies=[ally,warden];s.spawnTimer=99;
+ assert.equal(TD.wardSource(s,ally),warden);
+ TD.step(s,.05);
+ assert.ok(warden.hp<1000);
+ assert.equal(warden.wardMuted,2.4);
+ assert.equal(TD.wardSource(s,ally),null);
+ s.towers[0].cooldown=99;
+ for(let i=0;i<25;i++)TD.step(s,.1);
+ assert.equal(warden.wardMuted,0);
+ assert.equal(TD.wardSource(s,ally),warden);
+ const shielded=enemy('shield',1,100);
+ s.enemies=[shielded];s.towers[0].cooldown=0;
+ const prism=TD.stats(s.towers[0],s);
+ TD.step(s,.05);
+ assert.ok(Math.abs(shielded.shield-(100-prism.damage*1.6))<1e-6);
+ assert.equal(shielded.hp,1000);
+});
+
+test('A Prism Scribe save restores with an older guardian and rejects unknown tower IDs',()=>{
+ const s=TD.create();
+ assert.equal(TD.place(s,'blade',10),'');
+ assert.equal(TD.place(s,'prism',11),'');
+ let saved=TD.checkpoint(s);
+ const restored=TD.restore(saved);
+ assert.deepEqual(restored.towers.map(t=>[t.type,t.cell,t.level]),[['blade',10,1],['prism',11,1]]);
+ assert.equal(restored.gold,s.gold);
+ saved.towers[1].type='future-guardian';
+ assert.equal(TD.restore(saved),null);
+ saved.towers.pop();
+ assert.equal(TD.restore(saved).towers[0].type,'blade');
+});
