@@ -330,3 +330,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-resume-card dt,.td-resume-card p{font-size:.8rem}
 .td-resume-card dd{margin:2px 0 0;font-weight:700;overflow-wrap:anywhere}
 .td-resume-card p{margin:0 0 7px}
+
+.td-away-pause{margin:2px 0;font-size:.85rem;line-height:1.4;color:#ffdf9f}

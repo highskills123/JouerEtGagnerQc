@@ -444,6 +444,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le bouton reste sélectionné et garde le focus après l’action; sa description précise la priorité appliquée.
 - Le test à 320 pixels vérifie le toucher, le clavier, la reprise et le choix réel de cible. Aucun changement aux dégâts ou aux sauvegardes.
 
+## V92 · Pause au retour dans le jeu
+
+- Une vague active se met en pause si la page devient invisible. Au retour, le joueur reprend quand il est prêt, sans accélération liée au temps passé ailleurs.
+- Une pause manuelle reste une pause manuelle. La préparation et les points de contrôle ne changent pas.
+- Le test simule les événements de visibilité dans Chromium mobile; le comportement en arrière-plan d’un téléphone Android n’est pas encore testé.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

@@ -3,6 +3,8 @@ const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
 const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
+const autoPausedBattles=new WeakSet();
+let battleVisibilityHandler=null;
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
 const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame'];
@@ -743,6 +745,7 @@ function battleStatus(s){
  const live=s.phase==='wave',percent=live?wavePercent(s,TD.waveQueue(s.wave,s.map,s.mode,s.scenario).length):0;
  return '<div class="td-battle-status"><div class="td-battle-status-line"><span id="td-battle-phase" role="status">'+battlePhase(s)+'</span>'+
   '<strong id="td-shrine-status" data-condition="'+shrineCondition(s)+'" role="status">'+shrineLabel(shrineCondition(s))+'</strong></div>'+
+  (live&&s.paused&&autoPausedBattles.has(s)?'<p class="td-away-pause" role="status">Paused while you were away. Tap Resume when ready.</p>':'')+
   '<div class="td-wave-progress" id="td-wave-meter"'+(live?' role="progressbar" aria-label="Wave progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"':' aria-hidden="true"')+'>'+
   '<i id="td-wave-progress" style="width:'+percent+'%"></i></div></div>';
 }
@@ -757,7 +760,12 @@ function html(g){
  '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveSummary(s)+waveInfo(s,g)+enemyMarkLegend()+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
  upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div><div class="td-description">'+TD.TOWERS[g.tdType].desc+'</div></div></section>';
 }
-function stop(){if(raf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;active=null;canvas=null;context=null;base=null;last=acc=0;}
+function stop(){
+ if(battleVisibilityHandler){
+  root.document?.removeEventListener?.('visibilitychange',battleVisibilityHandler);
+  battleVisibilityHandler=null;
+ }
+ if(raf!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;active=null;canvas=null;context=null;base=null;last=acc=0;}
 function circ(c,x,y,r,fill,stroke,lw=2){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}}
 function ellipse(c,x,y,rx,ry,fill,stroke,lw=2){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}}
 function poly(c,points,fill,stroke,lw=1.8){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}}
@@ -1217,6 +1225,15 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  const el=id=>document.getElementById(id),write=(id,v)=>{const e=el(id);if(e&&e.textContent!==String(v))e.textContent=v;};let phase=s.phase,lastPaint=0;
  let finaleStart=null;
  const waveTotal=s.phase==='wave'?TD.waveQueue(s.wave,s.map,s.mode,s.scenario).length:0;
+ battleVisibilityHandler=()=>{
+  last=acc=0; // never advance by time spent outside the visible game
+  if(s.phase!=='wave')return;
+  if(document.hidden){
+   if(!s.paused){s.paused=true;autoPausedBattles.add(s);}
+  }else if(autoPausedBattles.has(s)){rerender();}
+ };
+ document.addEventListener?.('visibilitychange',battleVisibilityHandler);
+ if(document.hidden)battleVisibilityHandler();
  function loop(now){if(active!==g)return;const dt=last?Math.min(.15,(now-last)/1000):0;last=now;
  if(!document.hidden&&!s.paused){
   visualTime+=dt;
@@ -1445,7 +1462,7 @@ function handle(g,d){
  }
  case 'wave':if(s.relicChoices.length&&!confirm('Start without choosing a relic?'))return true;g.tdMode='build';checkpoint(s);if(TD.startWave(s))playCue('wave',true);return true;
  case 'speed':s.speed=s.speed===3?1:s.speed+1;return true;
- case 'pause':if(s.phase==='wave')s.paused=!s.paused;return true;
+ case 'pause':if(s.phase==='wave'&&!root.document?.hidden){s.paused=!s.paused;autoPausedBattles.delete(s);}return true;
  case 'moveHero':if(s.hero&&(s.phase==='build'||s.hero.moveCd<=0)){g.tdMode='move';g.tdCell=null;s.notice='Tap a cell to move the hero.';}return true;
  case 'heroSkill':if(s.hero&&s.phase==='wave'&&!s.paused&&s.hero.skillCd<=0){g.tdMode='skill';g.tdCell=null;s.notice='Tap an enemy group to unleash '+TD.HEROES[s.hero.type].skill+'.';}return true;
  case 'cancelTarget':g.tdMode='build';return true;
