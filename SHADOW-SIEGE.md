@@ -462,6 +462,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Annuler ne change pas la formation ni le point de contrôle. Confirmer revient aux cartes; une vague en cours se rejoue depuis le dernier point disponible et les exercices ne reprennent pas.
 - Le parcours à 320 pixels vérifie l’annulation, la pause et le retour au point de contrôle sans écrire par-dessus.
 
+## V95 · Ne pas remplacer une bataille par mégarde
+
+- Depuis le menu des cartes, démarrer une mission ou le mode sans fin montre le point de contrôle existant et la destination avant de remplacer quoi que ce soit.
+- Annuler conserve la bataille et remet le focus au bouton de départ. Si le point de contrôle change pendant la confirmation, la nouvelle copie est affichée et il faut confirmer à nouveau.
+- Seul le point de contrôle de bataille est remplacé après confirmation. Les médailles, l’équipement et les records de campagne demeurent intacts.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

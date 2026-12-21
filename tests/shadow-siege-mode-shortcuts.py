@@ -40,8 +40,8 @@ with sync_playwright() as p:
     page.locator('#td-jump-resume').tap()
     expect(page.locator('.td-game-head h2')).to_have_text('Sakura Gate')
     page.locator('[data-td-action="campaign"]').tap()
-    page.once('dialog',lambda dlg: dlg.accept())
     page.locator('[data-td-action="survival"]').tap()
+    page.locator('[data-td-action="replaceCheckpoint"]').tap()
     page.locator('[data-td-action="campaign"]').tap()
     expect(card).to_contain_text('Endless War · Wave 1')
     assert not errors,errors

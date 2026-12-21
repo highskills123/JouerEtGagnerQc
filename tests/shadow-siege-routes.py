@@ -8,7 +8,6 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 390, "height": 844})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("dialog", lambda dialog: dialog.accept())
     page.add_init_script("""localStorage.setItem('play-earn-td-campaign-v2', JSON.stringify({
         records:Object.fromEntries(Array.from({length:12},(_,i)=>[i+':normal',{stars:3,lives:15,maxLives:15}])),
         talents:{power:0,wealth:0,sanctuary:0}
@@ -19,6 +18,8 @@ with sync_playwright() as p:
     fingerprints, entrances, goals = set(), set(), set()
     for realm in range(12):
         page.locator(f'[data-td-map="{realm}"]').click()
+        if realm:
+            page.locator('[data-td-action="replaceCheckpoint"]').click()
         assert page.locator('#td-canvas').is_visible(), (realm, page.locator('main').inner_text()[:650], errors)
         state = page.evaluate("""() => {
             const s=game.td,c=document.querySelector('#td-canvas').getContext('2d');
