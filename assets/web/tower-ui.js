@@ -676,6 +676,19 @@ function restorePanel(g){
   '<button class="td-mini" data-td-action="cancelCampaignRestore">Cancel</button>'+
   '<button class="td-mini" data-td-action="confirmCampaignRestore">Confirm campaign restore</button>';
 }
+function selectCampaignText(field){
+ field.focus({preventScroll:true});field.select();
+}
+async function writeCampaignClipboard(field){
+ try{
+  const clipboard=root.navigator?.clipboard;
+  if(typeof clipboard?.writeText==='function'){
+   await clipboard.writeText(field.value);return true;
+  }
+  selectCampaignText(field);
+  return root.document?.execCommand?.('copy')===true;
+ }catch{return false;}
+}
 function exportPanel(p,g){
  const open=!!g.tdExportOpen;
  return '<section class="td-save-export" aria-label="Campaign backup">'+
@@ -693,6 +706,8 @@ function exportPanel(p,g){
     '<p>Copy this text and keep it somewhere safe. Nothing is uploaded.</p>'+
     '<label for="td-export-text">Campaign backup text</label>'+
     '<textarea id="td-export-text" rows="4" readonly spellcheck="false">'+E(campaignExport(p))+'</textarea>'+
+    '<button class="td-mini" data-td-action="copyCampaignExport">Copy campaign backup</button>'+
+    '<p id="td-copy-result" role="status"></p>'+
     '<button class="td-mini" data-td-action="selectExport">Select backup text</button>'+
     '<button class="td-mini" data-td-action="showBackupReview">Check a backup</button>'):'')+
   '</div></section>';
@@ -1352,11 +1367,11 @@ function handle(g,d){
  }
  if(d.tdAction==='sound'){toggleSound();return true;}
  if(d.tdAction==='exportCampaign'&&!g.td){
-  g.tdExportOpen=!g.tdExportOpen;g.tdBackupMode=null;g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;
+  g.tdExportOpen=!g.tdExportOpen;g.tdCopyAttempt=null;g.tdBackupMode=null;g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;
   restoreSettingFocus('[data-td-action="exportCampaign"]');return true;
  }
  if(d.tdAction==='showBackupReview'&&!g.td&&g.tdExportOpen){
-  g.tdBackupMode='review';g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;restoreSettingFocus('#td-review-text');return true;
+  g.tdBackupMode='review';g.tdCopyAttempt=null;g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;restoreSettingFocus('#td-review-text');return true;
  }
  if(d.tdAction==='showCampaignExport'&&!g.td&&g.tdExportOpen){
   g.tdBackupMode=null;g.tdBackupReview=null;g.tdRestoreCandidate=null;g.tdRestoreResult=null;restoreSettingFocus('[data-td-action="showBackupReview"]');return true;
@@ -1404,10 +1419,25 @@ function handle(g,d){
   }
   return true;
  }
+ if(d.tdAction==='copyCampaignExport'&&!g.td&&g.tdExportOpen){
+  const field=root.document?.getElementById('td-export-text');
+  if(!field)return true;
+  const value=field.value, attempt={};g.tdCopyAttempt=attempt;
+  void writeCampaignClipboard(field).then(copied=>{
+   if(g.tdCopyAttempt!==attempt||!g.tdExportOpen||g.td)return;
+   const visible=root.document?.getElementById('td-export-text');
+   const status=root.document?.getElementById('td-copy-result');
+   if(!visible||visible.value!==value||!status)return;
+   status.textContent=copied?'Campaign backup copied. Paste it somewhere safe.':'Automatic copy was unavailable. Use your device’s Copy command on the selected text.';
+   if(copied)root.document?.querySelector('[data-td-action="copyCampaignExport"]')?.focus({preventScroll:true});
+   else selectCampaignText(visible);
+  });
+  return true;
+ }
  if(d.tdAction==='selectExport'&&!g.td&&g.tdExportOpen){
   root.queueMicrotask?.(()=>{
    const field=root.document?.getElementById('td-export-text');
-   if(field){field.focus({preventScroll:true});field.select();}
+   if(field)selectCampaignText(field);
   });
   return true;
  }

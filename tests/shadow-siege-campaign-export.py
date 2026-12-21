@@ -45,6 +45,32 @@ with sync_playwright() as p:
     assert campaign['skills']['akira']['attack'] == 1 and campaign['shards'] == 14
     assert campaign['loot'][0] == {'id':'craft-mock-0','slot':'Ring','tier':1,'owner':'akira','protected':True}
     assert campaign['survival']['normal'] == 9 and campaign['quests']['a']['claimed'] == {'6':True}
+    copy = page.get_by_role('button', name='Copy campaign backup')
+    feedback = page.locator('#td-copy-result')
+    page.evaluate("""() => Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      writeText: async value => {window.copiedCampaign=value;}
+    }})""")
+    assert page.evaluate("() => window.copiedCampaign===undefined")
+    copy.tap()
+    expect(feedback).to_contain_text('Campaign backup copied')
+    expect(copy).to_be_focused()
+    assert page.evaluate("() => window.copiedCampaign")==encoded
+    page.evaluate("() => navigator.clipboard.writeText=async () => {throw new Error('blocked');}")
+    copy.tap()
+    expect(feedback).to_contain_text('Automatic copy was unavailable')
+    expect(field).to_be_focused()
+    assert field.evaluate('(f) => f.selectionStart===0 && f.selectionEnd===f.value.length')
+    page.evaluate("""() => {
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});
+      document.execCommand = cmd => {
+        const field=document.activeElement;
+        window.legacyCopied=field.value.slice(field.selectionStart,field.selectionEnd);
+        return cmd==='copy';
+      };
+    }""")
+    copy.tap()
+    expect(feedback).to_contain_text('Campaign backup copied')
+    assert page.evaluate("() => window.legacyCopied")==encoded
     page.locator('[data-td-action="selectExport"]').tap()
     expect(field).to_be_focused()
     assert field.evaluate('(f) => f.selectionStart===0 && f.selectionEnd===f.value.length')

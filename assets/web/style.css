@@ -345,3 +345,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-checkpoint-warning{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:5px 8px;border:1px solid #9a7044;border-radius:9px;background:#302337;color:#ffe2af}
 .td-checkpoint-warning p{flex:1 1 180px;margin:0;font-size:.84rem;line-height:1.4}
 .td-checkpoint-warning .td-mini{min-height:44px}
+
+#td-copy-result{color:#ffdf9f}#td-copy-result:empty{height:0;margin-block:-3px}

@@ -474,6 +474,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - En préparation, le bouton de nouvelle tentative réessaie l’écriture sans démarrer de vague. L’avertissement s’enlève quand l’écriture réussit.
 - Les tests simulent les deux pannes séparément. L’entraînement ne sauvegarde pas de bataille et les actions d’interface ne provoquent pas d’écriture redondante.
 
+## V97 · Copier une sauvegarde en un geste
+
+- Après un appui sur Copier, le texte de campagne est envoyé au presse-papiers local si l’appareil le permet.
+- Si la copie automatique est indisponible, le texte est sélectionné pour la copie manuelle. Le jeu n’annonce pas un succès quand le navigateur refuse.
+- Aucune écriture de progression et aucun envoi réseau. Le parcours Chromium mobile couvre l’API de copie, le refus et le chemin de compatibilité.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.
