@@ -33,8 +33,16 @@ with sync_playwright() as playwright:
     assert page.evaluate(checkpoint)==before
     pause=page.locator('[data-td-action="pause"]')
     expect(pause).to_contain_text('Resume')
-    pause.tap()
+    quick_resume=page.get_by_role('button', name='Resume wave')
+    expect(quick_resume).to_be_visible()
+    assert quick_resume.bounding_box()['height']>=44
+    assert quick_resume.evaluate("(el) => !!(el.compareDocumentPosition(document.querySelector('#td-canvas')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+    assert page.evaluate("() => document.documentElement.scrollWidth === window.innerWidth")
+    expect(quick_resume).to_have_accessible_description('Paused while you were away.')
+    quick_resume.tap()
+    expect(page.locator('#td-battle-phase')).to_be_focused()
     expect(page.locator('.td-away-pause')).to_have_count(0)
+    expect(quick_resume).to_have_count(0)
     page.wait_for_function("elapsed => game.td.elapsed>elapsed",arg=paused["elapsed"])
     pause.tap()
     visibility(True)

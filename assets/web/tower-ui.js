@@ -743,9 +743,11 @@ function wavePercent(s,total){
 }
 function battleStatus(s){
  const live=s.phase==='wave',percent=live?wavePercent(s,TD.waveQueue(s.wave,s.map,s.mode,s.scenario).length):0;
- return '<div class="td-battle-status"><div class="td-battle-status-line"><span id="td-battle-phase" role="status">'+battlePhase(s)+'</span>'+
+ return '<div class="td-battle-status"><div class="td-battle-status-line"><span id="td-battle-phase" role="status" tabindex="-1">'+battlePhase(s)+'</span>'+
   '<strong id="td-shrine-status" data-condition="'+shrineCondition(s)+'" role="status">'+shrineLabel(shrineCondition(s))+'</strong></div>'+
-  (live&&s.paused&&autoPausedBattles.has(s)?'<p class="td-away-pause" role="status">Paused while you were away. Tap Resume when ready.</p>':'')+
+  (live&&s.paused&&autoPausedBattles.has(s)?'<div class="td-away-pause">'+
+   '<p id="td-away-message" role="status">Paused while you were away.</p>'+
+   '<button class="td-mini" data-td-action="resumeAway" aria-describedby="td-away-message">Resume wave</button></div>':'')+
   '<div class="td-wave-progress" id="td-wave-meter"'+(live?' role="progressbar" aria-label="Wave progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"':' aria-hidden="true"')+'>'+
   '<i id="td-wave-progress" style="width:'+percent+'%"></i></div></div>';
 }
@@ -1463,6 +1465,11 @@ function handle(g,d){
  case 'wave':if(s.relicChoices.length&&!confirm('Start without choosing a relic?'))return true;g.tdMode='build';checkpoint(s);if(TD.startWave(s))playCue('wave',true);return true;
  case 'speed':s.speed=s.speed===3?1:s.speed+1;return true;
  case 'pause':if(s.phase==='wave'&&!root.document?.hidden){s.paused=!s.paused;autoPausedBattles.delete(s);}return true;
+ case 'resumeAway':
+  if(s.phase==='wave'&&s.paused&&autoPausedBattles.has(s)&&!root.document?.hidden){
+   s.paused=false;autoPausedBattles.delete(s);restoreSettingFocus('#td-battle-phase');
+  }
+  return true;
  case 'moveHero':if(s.hero&&(s.phase==='build'||s.hero.moveCd<=0)){g.tdMode='move';g.tdCell=null;s.notice='Tap a cell to move the hero.';}return true;
  case 'heroSkill':if(s.hero&&s.phase==='wave'&&!s.paused&&s.hero.skillCd<=0){g.tdMode='skill';g.tdCell=null;s.notice='Tap an enemy group to unleash '+TD.HEROES[s.hero.type].skill+'.';}return true;
  case 'cancelTarget':g.tdMode='build';return true;

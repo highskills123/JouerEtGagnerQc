@@ -450,6 +450,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une pause manuelle reste une pause manuelle. La préparation et les points de contrôle ne changent pas.
 - Le test simule les événements de visibilité dans Chromium mobile; le comportement en arrière-plan d’un téléphone Android n’est pas encore testé.
 
+## V93 · Reprendre depuis le haut du terrain
+
+- Après une pause automatique, le bouton de reprise est à côté du message au-dessus du terrain. Le bouton de pause ordinaire reste disponible.
+- Après activation, le focus retourne à l’état de la vague plutôt que de se perdre quand le bouton disparaît. Rien ne démarre sans action du joueur.
+- Le parcours à 320 pixels vérifie la reprise tactile et la conservation du point de contrôle. Pas de test sur téléphone physique.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.
