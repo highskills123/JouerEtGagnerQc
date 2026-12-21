@@ -456,6 +456,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Après activation, le focus retourne à l’état de la vague plutôt que de se perdre quand le bouton disparaît. Rien ne démarre sans action du joueur.
 - Le parcours à 320 pixels vérifie la reprise tactile et la conservation du point de contrôle. Pas de test sur téléphone physique.
 
+## V94 · Confirmation intégrée avant de quitter une bataille
+
+- Le bouton Maps montre un choix dans le jeu au lieu d’ouvrir une boîte de dialogue du navigateur. La vague se fige pendant la décision.
+- Annuler ne change pas la formation ni le point de contrôle. Confirmer revient aux cartes; une vague en cours se rejoue depuis le dernier point disponible et les exercices ne reprennent pas.
+- Le parcours à 320 pixels vérifie l’annulation, la pause et le retour au point de contrôle sans écrire par-dessus.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

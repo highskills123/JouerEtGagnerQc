@@ -335,3 +335,9 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-away-pause p{margin:0;font-size:.85rem;line-height:1.4}
 .td-away-pause button{min-height:44px;max-width:100%}
 .td-away-pause button:focus-visible,#td-battle-phase:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
+
+.td-exit-review{display:grid;gap:6px;padding:8px;border:1px solid #916d3e;border-radius:10px;background:#301e35;color:#fff1df}
+.td-exit-review p{margin:0;font-size:.85rem;line-height:1.4}
+.td-exit-review>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.td-exit-review .td-mini{min-height:44px;white-space:normal}
+.td-exit-review [data-td-action="leaveBattle"]{border-color:#bd8773}
