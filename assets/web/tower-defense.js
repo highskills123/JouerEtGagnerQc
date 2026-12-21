@@ -14,6 +14,7 @@ const HEROES={
  yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',skillDamage:80,cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
  ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'}
 };
+const WARD_RADIUS=1.6,WARD_REDUCTION=.30;
 const ENEMIES={
  phantom:{name:'Phantom',hp:145,speed:1.65,bounty:36,color:'#b3aaff',symbol:'◇',leak:2,slowResist:.85},
  titan:{name:'Titan',hp:340,speed:.55,bounty:65,color:'#e7a36d',symbol:'⬢',leak:3,armor:.55,shield:90},
@@ -23,6 +24,7 @@ const ENEMIES={
  shield:{name:'Sentinel',hp:88,speed:.9,bounty:26,color:'#93f1ca',symbol:'⬡',leak:2,shield:55},
  healer:{name:'Shaman',hp:72,speed:.96,bounty:28,color:'#c4ed8a',symbol:'✚',leak:2,heal:true},
  wraith:{name:'Wraith',hp:92,speed:1.38,bounty:31,color:'#d4baf8',symbol:'◈',leak:2,slowResist:.55},
+ warden:{name:'Lantern Warden',hp:99,speed:1.03,bounty:29,color:'#ffc872',symbol:'✺',leak:2},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
 const BUILD_TERRAIN={
@@ -139,7 +141,7 @@ function place(s,type,cell){
 }
 function upgrade(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';if(t.level>=maxLevel(t))return t.spec?'Max level reached.':'Max level reached. Choose an ascension path.';const cost=upgradeCost(t);if(s.gold<cost)return 'Not enough battle gold.';s.gold-=cost;t.spent+=cost;t.level++;return '';}
 function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t||t.level!==3||t.spec||!['focus','spread'].includes(spec))return 'Ascension unavailable.';t.spec=spec;return '';}
-const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','boss']);
+const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','boss']);
 function setTarget(s,cell,mode){const t=towerAt(s,cell);if(!t||!TARGET_MODES.includes(mode)||!['build','wave'].includes(s.phase))return false;t.target=mode;return true;}
 function sell(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';s.gold+=Math.floor(t.spent*.6);s.towers=s.towers.filter(x=>x!==t);if(s.practiceStats)s.practiceStats.sales++;return '';}
 const PRACTICE_SCENARIOS={
@@ -194,7 +196,8 @@ function practiceObjective(s){
  return {label:PRACTICE_GOALS[s.scenario],detail,complete:s.phase==='won'&&met};
 }
 const practiceScenario=id=>Object.hasOwn(PRACTICE_SCENARIOS,id)?id:'mixed';
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
+const wardensInMode=(map,mode)=>mode==='survival'||(mode==='campaign'&&map>=4);
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
@@ -209,9 +212,16 @@ function waveIntel(s){
 }
 function spawn(s,type){const {hp,shield}=startingVitals(s,type,s.wave);s.enemies.push({id:s.nextId++,type,hp,maxHp:hp,shield,maxShield:shield,progress:0,slow:0,freeze:0,burn:0,burnDps:0,healCd:2,phase:0,flash:0});}
 function point(s,e){const p=s.path,idx=Math.min(p.length-2,Math.max(0,Math.floor(e.progress))),f=Math.max(0,Math.min(1,e.progress-idx));return {x:p[idx][0]+(p[idx+1][0]-p[idx][0])*f+.5,y:p[idx][1]+(p[idx+1][1]-p[idx][1])*f+.5};}
+// The lantern shields ordinary allies, never bosses or other wardens. Nearby auras do not stack.
+function wardSource(s,e,position){
+ if(e.hp<=0||e.type==='boss'||e.type==='warden')return null;
+ const p=position||point(s,e);
+ return s.enemies.find(a=>a.type==='warden'&&a.hp>0&&!(a.freeze>0)&&dist(p,point(s,a))<=WARD_RADIUS)||null;
+}
 function hurt(s,e,amount,pierce=0,bypass=false,shieldMultiplier=1){
  if(e.hp<=0)return 0;
  let hit=amount*(1-(ENEMIES[e.type].armor||0)*(1-pierce)),used=0;
+ if(!bypass&&wardSource(s,e))hit*=1-WARD_REDUCTION;
  if(!bypass&&(e.shield||0)>0){used=Math.min(e.shield,hit*shieldMultiplier);e.shield-=used;hit=Math.max(0,hit-used/shieldMultiplier);}
  e.hp-=hit;e.flash=.13;return Math.round(hit+used);
 }
@@ -219,7 +229,7 @@ function effect(s,f){if(s.effects.length<160)s.effects.push(f);}
 function defeatEffect(s,e){
  const style=e.type==='boss'?'eclipse':e.freeze>0?'ice':
   ['phantom','wraith','swift'].includes(e.type)?'mist':
-  ['armor','titan','shield'].includes(e.type)?'shards':e.type==='healer'?'runes':'ember';
+  ['armor','titan','shield','warden'].includes(e.type)?'shards':e.type==='healer'?'runes':'ember';
  const duration=style==='eclipse'?.8:style==='mist'?.48:.38;
  // Give the boss finale priority, without exceeding the global effects limit.
  if(style==='eclipse'&&s.effects.length>=160)s.effects.shift();
@@ -229,7 +239,7 @@ function defeatEffect(s,e){
 function hitFx(s,e,amount,color){if(amount>=25)effect(s,{to:point(s,e),kind:'number',amount,color,ttl:.5});}
 function burn(e,dps,duration){e.burn=Math.max(e.burn||0,duration);e.burnDps=Math.max(e.burnDps||0,dps);}
 function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=range);
- if(target==='healer'||target==='boss')return es.sort((a,b)=>(Number(b.type===target)-Number(a.type===target))||b.progress-a.progress);
+ if(target==='healer'||target==='warden'||target==='boss')return es.sort((a,b)=>(Number(b.type===target)-Number(a.type===target))||b.progress-a.progress);
  const sort=target==='strong'?(a,b)=>b.hp+(b.shield||0)-a.hp-(a.shield||0):target==='weak'?(a,b)=>a.hp+(a.shield||0)-b.hp-(b.shield||0):target==='near'?(a,b)=>dist(origin,point(s,a))-dist(origin,point(s,b)):(a,b)=>b.progress-a.progress;return es.sort(sort);}
 function moveHero(s,cell){const h=s.hero;if(!h||!validCell(cell)||!['build','wave'].includes(s.phase))return 'Hero unavailable.';if(s.phase==='wave'&&h.moveCd>0)return 'Hero movement cooling down.';h.cell=cell;h.moveCd=s.phase==='wave'?3:0;s.notice=HEROES[h.type].name+' repositioned.';return '';}
 const STORM_MARK_TIME=4,STORM_MARK_BONUS=1.15;
@@ -403,5 +413,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,wardensInMode,wardSource,WARD_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

@@ -380,3 +380,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .arcade-filters button:focus-visible,.tabbar button:focus-visible,#arcade-game-title:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
 .arcade-count{margin:0 0 8px;color:var(--muted);font-size:.8rem}
 .tabbar button{min-height:44px}
+
+.td-target.td-target-wide{grid-template-columns:repeat(4,minmax(0,1fr))}

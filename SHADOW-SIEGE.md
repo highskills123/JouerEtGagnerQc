@@ -517,6 +517,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Les boutons sont dimensionnés pour le téléphone. Le filtre reste sélectionné en revenant d’un jeu, et l’onglet actif est annoncé même dans les sous-écrans.
 - Les cartes des jeux utilisent leurs motifs et symboles intégrés plutôt que des images absentes du paquet. Le test couvre le toucher, les six autres jeux, le retour et la persistance du filtre pendant la session.
 
+## V104 · Lantern Warden
+
+- Un nouveau monstre avec un sprite original à six images protège les alliés proches : 30 % de réduction des dégâts normaux, sans cumul ni protection des boss et des autres Wardens.
+- Les liens pointillés restent visibles en mode calme. Le repérage explique comment les briser : cibler le Warden avec la nouvelle priorité ou le geler avec Yuki.
+- Il rejoint deux vagues des royaumes avancés et certaines vagues de Survie. Les premières cartes, les exercices et les sauvegardes précédentes gardent leur format.
+
 ## Prochain cycle
 
 - V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.

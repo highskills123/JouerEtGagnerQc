@@ -638,3 +638,47 @@ test('restore validates critical battle state while preserving older towers and 
  assert.equal(restored.elapsed,0);
  assert.ok(TD.startWave(restored));TD.step(restored,.025);
 });
+
+test('Lantern Wardens debut in later waves and preserve existing drill rosters',()=>{
+ assert.equal(TD.waveQueue(7,4).length,TD.waveQueue(7,3).length);
+ assert.equal(TD.waveQueue(7,4).filter(type=>type==='warden').length,1);
+ assert.equal(TD.waveQueue(10,11).filter(type=>type==='warden').length,1);
+ assert.equal(TD.waveQueue(6,4).includes('warden'),false);
+ assert.equal(TD.waveQueue(9,0,'survival').includes('warden'),true);
+ for(const [scenario,{waves}] of Object.entries(TD.PRACTICE_SCENARIOS))
+  waves.forEach((wave,i)=>assert.deepEqual(TD.waveQueue(i+1,4,'practice',scenario),wave));
+});
+test('Lantern wards reduce ordinary attacks only while a living, unfrozen source is nearby',()=>{
+ const hit=(extra=[],hero='akira',type='scout')=>{
+  const s=TD.create(0,{hero});TD.startWave(s);
+  const [x,y]=s.path[1],cell=y*TD.COLS+x;
+  const target={type,hp:1000,progress:1};
+  s.enemies=[target,...extra];
+  assert.equal(TD.heroSkill(s,cell),'');
+  return 1000-target.hp;
+ };
+ const w={type:'warden',hp:1000,progress:1.4};
+ assert.equal(hit([w,{...w}]),hit()*0.7);
+ assert.equal(hit([{...w,freeze:2}]),hit());
+ assert.equal(hit([{...w,hp:0}]),hit());
+ assert.equal(hit([{...w,progress:8}]),hit());
+ assert.equal(hit([w],'ren'),hit([],'ren'));
+ assert.equal(hit([w],'akira','boss'),hit([],'akira','boss'));
+ assert.equal(hit([w],'akira','warden'),hit([],'akira','warden'));
+});
+
+test('Warden targeting survives checkpoint restore and selects the escort first',()=>{
+ const s=TD.create(4);
+ const [x,y]=s.path[0],cell=[y-1,y+1].filter(row=>row>=0&&row<TD.ROWS)
+  .map(row=>row*TD.COLS+x).find(index=>!s.pathSet.has(index));
+ assert.equal(TD.place(s,'blade',cell),'');
+ assert.equal(TD.setTarget(s,cell,'warden'),true);
+ const resumed=TD.restore(TD.checkpoint(s));
+ assert.equal(TD.towerAt(resumed,cell).target,'warden');
+ TD.startWave(resumed);
+ const enemy=(type,progress)=>({type,progress,hp:500,maxHp:500,shield:0,phase:0});
+ resumed.enemies=[enemy('scout',.5),enemy('warden',.1)];
+ TD.step(resumed,.05);
+ assert.equal(resumed.enemies[0].hp,500);
+ assert.ok(resumed.enemies[1].hp<500);
+});
