@@ -27,23 +27,23 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .manga-feature.missions-art{--character:url('art/missions.webp')}
 .manga-feature.profile-art{--character:url('art/profile.webp')}
 .manga-feature.sponsors-art{--character:url('art/sponsors.webp')}
-.gamecard .art{position:relative;overflow:hidden;background-image:linear-gradient(0deg,#170d2c85,#160d2b08),var(--character),repeating-conic-gradient(from 22deg at 50% 50%,#ffffff25 0deg 9deg,#2b1b4930 9deg 20deg)!important;background-size:cover!important;background-position:center!important;border-bottom:2px solid #ffb8c466}
+.gamecard .art{position:relative;overflow:hidden;background-image:linear-gradient(0deg,#170d2c85,#160d2b08),repeating-conic-gradient(from 22deg at 50% 50%,#ffffff25 0deg 9deg,#2b1b4930 9deg 20deg)!important;background-size:cover!important;background-position:center!important;border-bottom:2px solid #ffb8c466}
 .gamecard .art:after{content:'';position:absolute;inset:0;background-image:radial-gradient(#fff2 1px,transparent 1px);background-size:6px 6px;pointer-events:none}
 .gamecard .art .tile{position:relative;z-index:1;box-shadow:3px 3px 0 #1e102d9c;border:2px solid #fff7e4;transform:rotate(-8deg);font-weight:950}
 .gamecard .art .tile:nth-child(2){transform:rotate(7deg) scale(1.12)}
-.art.memory{--character:url('art/memory.webp');background-color:#ba586e!important}
-.art.math{--character:url('art/math.webp');background-color:#346fae!important}
-.art.sequence{--character:url('art/sequence.webp');background-color:#536fb2!important}
-.art.word{--character:url('art/word.webp');background-color:#a95085!important}
-.art.color{--character:url('art/color.webp');background-color:#277f7b!important}
-.art.trivia{--character:url('art/trivia.webp');background-color:#b26042!important}
+.art.memory{background-color:#ba586e!important}
+.art.math{background-color:#346fae!important}
+.art.sequence{background-color:#536fb2!important}
+.art.word{background-color:#a95085!important}
+.art.color{background-color:#277f7b!important}
+.art.trivia{background-color:#b26042!important}
 .reward-box{border:2px solid #ffd15a!important}
 [data-theme=mint] .manga-feature{filter:hue-rotate(70deg)}
 [data-theme=ocean] .manga-feature{filter:hue-rotate(210deg)}
 [data-theme=sunset] .manga-feature{filter:hue-rotate(25deg)}
 
 /* Shadow Siege — mobile manga arcade, original combat UI */
-.art.tower{--character:url('art/tower.webp');background-color:#6e335f!important}
+.art.tower{background-color:#6e335f!important}
 .card.gamecard:has(.art.tower) .art{min-height:100px}
 .td-campaign,.td-game,.td-result{display:grid;gap:12px;margin-top:12px}
 .td-hero{display:flex;align-items:center;gap:16px;min-height:115px;padding:18px;border:1px solid #cb8dba;border-radius:16px;background:linear-gradient(100deg,#211632dd,#3e1b43b0),url('art/tower.webp') center/cover,repeating-conic-gradient(from 10deg at 90% 50%,#883c65 0deg 8deg,#39203e 8deg 16deg);box-shadow:3px 4px #090712}
@@ -372,3 +372,11 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .home-wallet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .home-wallet small,.home-wallet strong{display:block;overflow-wrap:anywhere}
 .home-wallet button{grid-column:1/-1;justify-self:start}
+
+.arcade-shelf{margin:18px 0 12px}
+.arcade-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px}
+.arcade-filters .btn{padding:6px;min-height:44px;font-size:.85rem;line-height:1.15}
+.arcade-filters [aria-pressed="true"]{background:#e4cdff;border-color:#e4cdff;color:#231431}
+.arcade-filters button:focus-visible,.tabbar button:focus-visible,#arcade-game-title:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
+.arcade-count{margin:0 0 8px;color:var(--muted);font-size:.8rem}
+.tabbar button{min-height:44px}

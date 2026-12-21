@@ -511,6 +511,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le récapitulatif sépare les pièces d’arcade du solde USD. L’historique et les retraits restent dans le portefeuille; les offres et le bonus existant restent accessibles.
 - Le test sur écran étroit vérifie les actions du jour, l’accès au portefeuille et aux offres, sans modifier les règles de récompense.
 
+## V103 · Des jeux plus faciles à trouver
+
+- L’arcade garde Shadow Siege en vedette, et sépare les autres jeux en deux catégories avec un bouton pour tout afficher.
+- Les boutons sont dimensionnés pour le téléphone. Le filtre reste sélectionné en revenant d’un jeu, et l’onglet actif est annoncé même dans les sous-écrans.
+- Les cartes des jeux utilisent leurs motifs et symboles intégrés plutôt que des images absentes du paquet. Le test couvre le toucher, les six autres jeux, le retour et la persistance du filtre pendant la session.
+
 ## Prochain cycle
 
 - V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.
