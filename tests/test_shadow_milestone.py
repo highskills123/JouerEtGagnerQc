@@ -49,6 +49,13 @@ class MilestoneTests(unittest.TestCase):
         self.assertEqual(package, BASE_ID + ".ssv90test")
         self.assertEqual(label, "Shadow Siege V90 Test")
 
+    def test_v100_does_not_replace_any_prior_milestone_app(self):
+        old = {BASE_ID, *(milestone_identity(v)[0] for v in ("17", "30", "40", "50", "60", "70", "80", "90"))}
+        package, label = milestone_identity("100")
+        self.assertNotIn(package, old)
+        self.assertEqual(package, BASE_ID + ".ssv100test")
+        self.assertEqual(label, "Shadow Siege V100 Test")
+
     def test_separate_package_kotlin_and_groovy(self):
         for extension in (".kts", ""):
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as direct:

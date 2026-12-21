@@ -13,10 +13,12 @@ fi
 export CHROMIUM_PATH
 test -x "$CHROMIUM_PATH"
 
+web_root=${SHADOW_WEB_ROOT:-assets/web}
+test -f "$web_root/index.html"
 port=${SHADOW_MOBILE_PORT:-8765}
 export SHADOW_SIEGE_URL="http://127.0.0.1:$port/"
 log=$(mktemp)
-python -m http.server "$port" --bind 127.0.0.1 --directory assets/web >"$log" 2>&1 &
+python -m http.server "$port" --bind 127.0.0.1 --directory "$web_root" >"$log" 2>&1 &
 pid=$!
 cleanup() {
   local status=$?

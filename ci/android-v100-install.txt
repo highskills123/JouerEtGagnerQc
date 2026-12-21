@@ -1,0 +1,21 @@
+SHADOW SIEGE V100 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP et décompresse-le.
+2. Ouvre ShadowSiege-V100-Test.apk sur ton téléphone Android.
+3. Garde les anciennes versions : la V100 s’installe à côté sans les écraser.
+
+POUR REPRENDRE UNE CAMPAGNE V90
+
+Avant de lancer une bataille dans la V100, ouvre Campaign backup dans
+la V90, choisis Select backup text et copie le texte. Dans la V100,
+ouvre Campaign backup puis Check a backup. Colle le texte, utilise
+Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration n’est possible que si la V100 n’a pas encore de
+campagne ni de bataille sauvegardée. Les sauvegardes V80 et antérieures
+n’ont pas ce menu et restent dans leur application. Les batailles en
+cours, les records d’entraînement et les pièces arcade ne sont pas copiés.
+
+Android-verification.txt : vérifications de l’identité et de la signature.
+Mobile-verification.txt : dix parcours Chromium sur les fichiers de l’APK.
+Il s’agit d’une version de test, pas d’une publication Google Play.

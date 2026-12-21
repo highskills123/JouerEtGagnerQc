@@ -492,8 +492,9 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - L’import dans une nouvelle partie rend les royaumes et l’équipement disponibles après redémarrage. Une bataille existante suffit à bloquer l’import, sans devoir terminer une mission.
 - Le menu précise quand restaurer la copie. Cette vérification utilise le code Web de la V90 dans Chromium mobile, pas deux APK installées sur un téléphone.
 
-## Jalons suivants
+## V100 · APK finale de test Android
 
-- V86–90 : équilibrage, performances et sauvegardes.
-- V91–99 : tests sur mobile, corrections et finition.
-- V100 : APK Android testé et téléchargeable.
+- Le paquet V100 est distinct de la V90 et des versions antérieures. Il n’écrase ni l’application ni sa sauvegarde; ce jalon ne publie pas sur Google Play.
+- Regroupe la pause automatique, la reprise tactile, les confirmations de sortie et de remplacement, le signalement des erreurs de sauvegarde et la copie de campagne en un geste.
+- Depuis V90 : dans **Campaign backup**, sélectionnez puis copiez le texte. Dans une V100 vierge, ouvrez **Campaign backup → Check a backup**, collez et vérifiez la copie, puis confirmez la restauration. Une bataille en cours, les pièces arcade et les records d’entraînement ne sont pas transférés.
+- Le workflow contrôle l’identité Android, la signature et les ressources embarquées, puis joue dix parcours Chromium mobile à partir des fichiers extraits de l’APK. Ce n’est pas un essai sur téléphone.
