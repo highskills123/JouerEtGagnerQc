@@ -1,0 +1,59 @@
+"""A synthetic campaign exported by V90 (commit b11eaff80e52) survives an upgrade."""
+import json
+import os
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+fixture=Path(__file__).with_name('fixtures')/'shadow-siege-v90-campaign.json'
+export=fixture.read_text()
+campaign=json.loads(export)['campaign']
+url=os.getenv('SHADOW_SIEGE_URL','http://127.0.0.1:8765/')
+with sync_playwright() as playwright:
+    browser=playwright.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH','/usr/bin/chromium'))
+    errors=[]
+    def fresh():
+        page=browser.new_page(viewport={'width':320,'height':720},is_mobile=True,has_touch=True)
+        page.on('pageerror',lambda error: errors.append(str(error)))
+        page.goto(url)
+        open_game(page)
+        return page
+    def open_game(page):
+        for selector in ('nav [data-nav="games"]','[data-game="tower"]'):
+            page.locator(selector).tap()
+    def check_backup(page):
+        for action in ('exportCampaign','showBackupReview'):
+            page.locator(f'[data-td-action="{action}"]').tap()
+        page.get_by_label('Paste campaign backup').fill(export)
+        page.locator('[data-td-action="reviewCampaignBackup"]').tap()
+        expect(page.get_by_text('Backup verified',exact=True)).to_be_visible()
+    source_key='play-earn-td-campaign-v2'
+    page=fresh()
+    locked=page.locator('[data-td-map="3"]')
+    expect(locked).to_be_disabled()
+    page.evaluate("() => localStorage.setItem('test-arcade-balance','14')")
+    snapshot=page.evaluate("() => ({...localStorage})")
+    check_backup(page)
+    for action in ('prepareCampaignRestore','confirmCampaignRestore'):
+        page.locator(f'[data-td-action="{action}"]').tap()
+    expect(page.get_by_text('Campaign restored.',exact=False)).to_be_visible()
+    changed=page.evaluate("() => ({...localStorage})")
+    assert json.loads(changed.pop(source_key))==campaign and snapshot==changed
+    page.reload()
+    open_game(page)
+    expect(locked).to_be_enabled()
+    expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
+    expect(page.locator('[data-td-action="resume"]')).to_have_count(0)
+    page.locator('[data-td-action="exportCampaign"]').tap()
+    assert json.loads(page.get_by_label('Campaign backup text').input_value())==json.loads(export)
+
+    occupied=fresh()
+    occupied.locator('[data-td-map="0"]').tap()
+    occupied.locator('[data-td-action="campaign"]').tap()
+    original=occupied.evaluate("() => ({...localStorage})")
+    assert source_key not in original and 'play-earn-td-save-v1' in original
+    check_backup(occupied)
+    expect(occupied.get_by_text('It will not be overwritten.',exact=False)).to_be_visible()
+    expect(occupied.locator('[data-td-action="prepareCampaignRestore"]')).to_have_count(0)
+    assert occupied.evaluate("() => ({...localStorage})")==original and not errors,errors
+    browser.close()
+    print('V90 export imports into a clean game, survives reload, and cannot overwrite a battle.')

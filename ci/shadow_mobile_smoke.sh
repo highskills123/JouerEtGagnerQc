@@ -35,7 +35,7 @@ done
 curl -fsS --max-time 2 "$SHADOW_SIEGE_URL" >/dev/null
 
 for test in mode-shortcuts targeting away-pause exit-review replace-checkpoint \
-            checkpoint-writes checkpoint-backup campaign-export practice; do
+            checkpoint-writes checkpoint-backup campaign-export v90-compat practice; do
   echo "=== $test ==="
   python "tests/shadow-siege-$test.py"
 done

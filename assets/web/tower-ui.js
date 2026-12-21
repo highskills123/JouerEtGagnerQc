@@ -697,6 +697,7 @@ function exportPanel(p,g){
   '<div id="td-export-panel"'+(open?'':' hidden')+'>'+(open?
    '<p>Backups include progression and gear, not your active battle, drill records or arcade coins.</p>'+
    (g.tdBackupMode==='restore'?restorePanel(g):g.tdBackupMode==='review'?
+    '<p>You can verify any compatible backup here. Restore it before starting a battle in this installation.</p>'+
     '<label for="td-review-text">Paste campaign backup</label>'+
     '<textarea id="td-review-text" rows="4" spellcheck="false" maxlength="'+campaignTextLimit+'"></textarea>'+
     '<button class="td-mini" data-td-action="reviewCampaignBackup">Verify backup</button>'+

@@ -486,6 +486,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - La suite précédente reste active. Le script peut être lancé localement avec `bash ci/shadow_mobile_smoke.sh` après installation de Playwright et Chromium, ou avec `CHROMIUM_PATH` pour un Chromium existant.
 - Ce contrôle ne change pas la progression et ne remplace pas un essai dans le WebView sur Android.
 
+## V99 · Vérifier le passage de V90 à la prochaine installation
+
+- La suite mobile inclut maintenant un export produit par le code de la V90 (commit `b11eaff80e52`) à partir d’une progression fictive, sans données de joueur.
+- L’import dans une nouvelle partie rend les royaumes et l’équipement disponibles après redémarrage. Une bataille existante suffit à bloquer l’import, sans devoir terminer une mission.
+- Le menu précise quand restaurer la copie. Cette vérification utilise le code Web de la V90 dans Chromium mobile, pas deux APK installées sur un téléphone.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.
