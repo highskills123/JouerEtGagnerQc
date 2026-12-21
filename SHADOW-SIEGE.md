@@ -438,6 +438,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Une copie compatible restaure la campagne dans une installation qui n’a pas encore de sauvegarde. Elle n’inclut pas la bataille active, les records d’entraînement ni les pièces arcade.
 - Les tests de copie et de reprise utilisent Chromium mobile. Le workflow Android vérifie séparément la signature, l’identité et les ressources embarquées.
 
+## V91 · Ciblage tactile
+
+- Les six priorités de ciblage sont disposées en deux rangées sur petit écran et les boutons mesurent au moins 44 pixels de haut.
+- Le bouton reste sélectionné et garde le focus après l’action; sa description précise la priorité appliquée.
+- Le test à 320 pixels vérifie le toucher, le clavier, la reprise et le choix réel de cible. Aucun changement aux dégâts ou aux sauvegardes.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

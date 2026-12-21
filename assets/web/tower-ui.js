@@ -678,7 +678,7 @@ const TARGET_COPY={
 };
 function targetPanel(t){
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
- return '<div class="td-target" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'">'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help">'+TARGET_COPY[selected][1]+'</small></div>';
+ return '<div class="td-target" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
  return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+'</div></div>' +targetPanel(t)+(t.level===3&&!spec?
@@ -1411,7 +1411,10 @@ function handle(g,d){
   if(g.tdMode==='plan')return true;
   g.tdMode='build';g.tdCell=null;s.notice='Tap a free tile to deploy '+TD.TOWERS[g.tdType].name+'.';return true;
  }
- if(d.tdRelic){TD.chooseRelic(s,d.tdRelic);return true;}if(d.tdSpec){s.notice=TD.specialize(s,g.tdCell,d.tdSpec)||'Guardian ascended!';return true;}if(d.tdTarget){TD.setTarget(s,g.tdCell,d.tdTarget);return true;}
+ if(d.tdRelic){TD.chooseRelic(s,d.tdRelic);return true;}if(d.tdSpec){s.notice=TD.specialize(s,g.tdCell,d.tdSpec)||'Guardian ascended!';return true;}if(d.tdTarget){
+  if(TD.setTarget(s,g.tdCell,d.tdTarget))restoreSettingFocus('[data-td-target="'+d.tdTarget+'"]');
+  return true;
+ }
  if(d.tdCell!==undefined){const n=Number(d.tdCell);if(!Number.isInteger(n)||n<0||n>=TD.COLS*TD.ROWS)return true;
  if(g.tdMode==='move'){const err=TD.moveHero(s,n);if(err)s.notice=err;else g.tdMode='build';return true;}
  if(g.tdMode==='skill'){const err=TD.heroSkill(s,n);if(err)s.notice=err;else{g.tdMode='build';playCue('cast',true);}return true;}
