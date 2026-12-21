@@ -14,3 +14,19 @@ jobs:
       - run: node --check assets/web/tower-defense.js
       - run: node --check assets/web/tower-ui.js
       - run: node --test tests/*.test.cjs
+      - run: node tests/shadow-siege-v17.cjs
+  mobile:
+    name: Mobile Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install mobile test browser
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Run Shadow Siege mobile regression tests
+        run: bash ci/shadow_mobile_smoke.sh

@@ -480,6 +480,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Si la copie automatique est indisponible, le texte est sélectionné pour la copie manuelle. Le jeu n’annonce pas un succès quand le navigateur refuse.
 - Aucune écriture de progression et aucun envoi réseau. Le parcours Chromium mobile couvre l’API de copie, le refus et le chemin de compatibilité.
 
+## V98 · Vérification mobile automatique
+
+- À chaque changement sur la branche, neuf parcours Chromium mobile vérifient les commandes tactiles, la pause, la reprise, le remplacement du point de contrôle, les copies de campagne et l’isolation de l’entraînement.
+- La suite précédente reste active. Le script peut être lancé localement avec `bash ci/shadow_mobile_smoke.sh` après installation de Playwright et Chromium, ou avec `CHROMIUM_PATH` pour un Chromium existant.
+- Ce contrôle ne change pas la progression et ne remplace pas un essai dans le WebView sur Android.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

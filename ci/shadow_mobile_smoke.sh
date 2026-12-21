@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+if [[ -z "${CHROMIUM_PATH:-}" ]]; then
+  CHROMIUM_PATH=$(python - <<'PY'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as playwright:
+    print(playwright.chromium.executable_path)
+PY
+)
+fi
+export CHROMIUM_PATH
+test -x "$CHROMIUM_PATH"
+
+port=${SHADOW_MOBILE_PORT:-8765}
+export SHADOW_SIEGE_URL="http://127.0.0.1:$port/"
+log=$(mktemp)
+python -m http.server "$port" --bind 127.0.0.1 --directory assets/web >"$log" 2>&1 &
+pid=$!
+cleanup() {
+  local status=$?
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  if (( status != 0 )); then tail -60 "$log" || true; fi
+  rm -f -- "$log"
+  exit "$status"
+}
+trap cleanup EXIT
+for attempt in {1..40}; do
+  kill -0 "$pid"
+  if curl -fsS --max-time 1 "$SHADOW_SIEGE_URL" >/dev/null 2>&1; then break; fi
+  sleep .25
+done
+curl -fsS --max-time 2 "$SHADOW_SIEGE_URL" >/dev/null
+
+for test in mode-shortcuts targeting away-pause exit-review replace-checkpoint \
+            checkpoint-writes checkpoint-backup campaign-export practice; do
+  echo "=== $test ==="
+  python "tests/shadow-siege-$test.py"
+done
