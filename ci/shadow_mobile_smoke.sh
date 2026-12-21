@@ -36,7 +36,7 @@ for attempt in {1..40}; do
 done
 curl -fsS --max-time 2 "$SHADOW_SIEGE_URL" >/dev/null
 
-for test in spotlight mode-shortcuts targeting away-pause exit-review replace-checkpoint \
+for test in home-layout spotlight mode-shortcuts targeting away-pause exit-review replace-checkpoint \
             checkpoint-writes checkpoint-backup campaign-export v90-compat practice; do
   echo "=== $test ==="
   python "tests/shadow-siege-$test.py"

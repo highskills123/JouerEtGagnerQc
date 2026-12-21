@@ -49,7 +49,6 @@ const todayPlays=()=>state().playDay===C.utcDay()?Number(state().todayPlays)||0:
 const currentStreak=()=>[C.utcDay(),C.yesterday(C.utcDay())].includes(state().daily)?Number(state().streak)||0:0;
 const gameCards=(list=games)=>'<div class="cards">'+list.map(g=>'<button class="card gamecard" data-game="'+g.id+'"><div class="art '+g.id+'">'+g.art.map(x=>'<span class="tile">'+x+'</span>').join('')+'</div><div class="body"><h3>'+g.name+'</h3><small>'+g.desc+'</small><div class="info"><span class="gold caption">+25 coins</span><span class="pill">'+g.tag+'</span></div></div></button>').join('')+'</div>';
 const balance=()=>'<div class="hero"><div class="primarylabel"><small>'+(mode==='demo'?'Demo cash balance':'Available cash balance')+'</small><span>USD</span></div><div class="amountrow"><div class="amount">'+cash(state().cash)+'</div>'+button('withdraw','Cash out ↗')+'</div><div class="smallrow"><div><small>Pending cash-out</small><div class="pending">'+cash(state().held)+'</div></div><div><small>Arcade coins</small><h2 class="gold">◆ '+fmt(state().coins)+'</h2></div></div></div>';
-const streak=()=>{let s=state(),n=currentStreak();return '<div class="card"><div class="streak"><div class="glyph goldbg">☀</div><div><h3>'+n+' day'+(n===1?'':'s')+' check-in streak</h3><small>Daily bonus · resets at midnight UTC</small><div class="numbers">'+Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,n%7||n)?'hit':'')+'">'+(i<Math.min(7,n%7||n)?'✓':i+1)+'</span>').join('')+'</div></div></div><div class="spacer"></div>'+(s.daily===C.utcDay()?'<button class="btn secondary wide" disabled>✓ Checked in today</button>':button('daily','Claim 50 arcade coins','wide'))+'</div>'};
 const goal=()=>{let n=todayPlays(),claimed=state().goalDay===C.utcDay();return '<div class="card"><div class="goalrow"><div class="glyph">⚡</div><div class="grow"><h3>Daily arcade challenge</h3><small>Complete 3 successful games · '+Math.min(3,n)+'/3</small></div>'+(claimed?'<span class="green">✓ Complete</span>':(n>=3?button('goal','Claim +75'):button('games','Play','secondary')) )+'</div><div class="progress"><i style="width:'+Math.min(100,n/3*100)+'%"></i></div><small>+75 arcade coins after completion</small></div>'};
 function shadowSpotlight(){
  const saved=TowerUI.resume();
@@ -65,7 +64,31 @@ function shadowSpotlight(){
   (saved?'<small class="ss-feature-save">Saved battle available</small>':'')+
   '<button type="button" class="ss-feature-play" data-game="tower">Open Shadow Siege <span aria-hidden="true">›</span></button></div></section>';
 }
-function home(){return heading('Ready to play?','Free arcade games and daily challenges.')+shadowSpotlight()+balance()+(mode==='demo'?'<div class="hint warn">Demo mode · balances and cash-outs are simulated.</div>':'')+section('Daily check-in')+streak()+goal()+bonusCard()+section('More arcade games',navButton('games','View all'))+gameCards(games.filter(g=>g.id!=='tower').slice(0,4))+section('Earn rewards',navButton('missions','Browse offers'))+card({icon:'✦',title:'Partner offers',desc:'Surveys, app discovery and game milestones',right:button('missions','Explore','secondary')})+'<p class="legal">Arcade coins are for in-app themes only. Cash rewards come from approved, verified partner activities—not game scores or ad views.</p>';}
+function homeToday(){
+ const s=state(),streak=currentStreak(),played=Math.min(3,todayPlays()),day=C.utcDay();
+ return '<section class="home-today" aria-labelledby="home-today-title"><h2 id="home-today-title">Today</h2>'+
+  '<div class="card home-daily-card"><div class="home-task"><div><h3>Daily check-in</h3><small>'+
+  streak+' day'+(streak===1?'':'s')+' streak · Resets at midnight UTC</small></div>'+
+  (s.daily===day?'<span class="green caption">✓ Checked in</span>':button('daily','Claim 50 coins','secondary'))+'</div>'+
+  '<div class="home-task"><div><h3>Arcade challenge</h3><small>'+played+'/3 games · +75 arcade coins</small></div>'+
+  (s.goalDay===day?'<span class="green caption">✓ Complete</span>':played>=3?button('goal','Claim +75','secondary'):button('games','Play games','secondary'))+
+  '</div></div></section>';
+}
+function homeWallet(){
+ const s=state(),label=mode==='demo'?'Demo cash balance':'Available cash balance';
+ return '<section class="card home-wallet" aria-label="Wallet overview">'+
+  '<div><small>Arcade coins</small><strong class="gold">◆ '+fmt(s.coins)+'</strong></div>'+
+  '<div><small>'+label+' · USD</small><strong>'+cash(s.cash)+'</strong></div>'+
+  button('wallet','Open wallet','secondary')+'</section>';
+}
+function home(){
+ return heading('Ready to play?','Pick a game or check your daily progress.')+shadowSpotlight()+homeToday()+
+  section('More arcade games',navButton('games','View all'))+gameCards(games.filter(g=>g.id!=='tower').slice(0,4))+
+  section('Wallet and rewards')+homeWallet()+
+  (mode==='demo'?'<div class="hint warn">Demo mode · balances and cash-outs are simulated.</div>':'')+
+  bonusCard()+card({icon:'✦',title:'Partner offers',desc:'Surveys, app discovery and game milestones',right:button('missions','Browse offers','secondary')})+
+  '<p class="legal">Arcade coins are for in-app themes only. Cash rewards come from approved, verified partner activities, not game scores or ad views.</p>';
+}
 function gamePage(){let s=state(),n=Number(s.plays)||0;return heading('Arcade',games.length+' free games. Earn cosmetic coins, not cash.')+shadowSpotlight()+'<div class="card"><div class="listrow"><div class="glyph">★</div><div class="grow"><h3>Level '+C.level(n)+'</h3><small>'+n%5+'/5 successful games to the next level</small></div><span class="gold number">◆ '+fmt(s.coins)+'</span></div><div class="progress"><i style="width:'+n%5*20+'%"></i></div></div>'+section('More arcade games')+gameCards(games.filter(g=>g.id!=='tower'))+bonusCard()+section('Today')+goal()+'<div class="hint">'+todayPlays()+'/'+C.DAILY_CAP+' daily coin-rewarded games completed. You can keep practicing after the limit.</div>'+button('shop','Explore arcade themes','secondary wide');}
 function filtersHTML(options,current,attr){return '<div class="filters">'+options.map(o=>'<button '+attr+'="'+E(o)+'" class="'+(o===current?'active':'')+'">'+E(o)+'</button>').join('')+'</div>'}
 function missions(){let s=state(),list=mode==='demo'?C.offers:(s.offers||[]);let visible=list.filter(o=>filter==='All'||o.category===filter);return heading('Earn rewards','Choose from available partner activities.')+manga('missions','Partner quests','Separate from arcade coins.')+(mode==='demo'?'<div class="hint warn">Practice offers only. Example amounts are fictional and cannot be withdrawn.</div>':(!s.active?'<div class="hint warn">Cash rewards are currently disabled. Partner approval and integration are required.</div>':''))+filtersHTML(['All','Surveys','Apps','Games'],filter,'data-filter')+(visible.length?visible.map(o=>'<div class="card offer"><div class="glyph">'+E(o.symbol||'✦')+'</div><div class="grow"><h3>'+E(o.title)+'</h3><small>'+E(o.description)+'</small><div class="meta"><span class="pill">'+E(o.category||'Partner')+'</span><span class="pill">'+E(o.time||'')+'</span></div></div><div class="value"><strong>'+cash(o.reward??o.reward_cents)+'</strong>'+(mode==='demo'?(s.done.includes(o.id)?'<span class="green caption">✓ Complete</span>':button('offer:'+o.id,'Try demo','secondary')):'<small>Verification required</small>')+'</div></div>').join(''):'<div class="card empty">No offers available in this category.</div>')+section('How rewards work')+'<div class="card"><p><strong>1.</strong> Pick an approved partner activity.</p><div class="spacer"></div><p><strong>2.</strong> The partner verifies completion.</p><div class="spacer"></div><p><strong>3.</strong> Eligible rewards are added to your cash balance after confirmation.</p></div><p class="legal">No purchase or deposit is required in the demo. Real offer terms and eligibility will vary.</p>';}

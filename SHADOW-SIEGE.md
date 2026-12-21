@@ -505,6 +505,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - La bannière indique la présence d’une bataille sauvegardée et ouvre le menu du jeu sans lancer ni écraser de partie.
 - L’accueil conserve les sections de portefeuille, de bonus et d’offres. La navigation et la reprise sont testées à 320 pixels.
 
+## V102 · Accueil Play & Earn plus léger
+
+- Le jeu reste en tête. Une seule carte rassemble le check-in et le défi du jour, puis l’accueil présente les autres jeux avant les sections liées au portefeuille.
+- Le récapitulatif sépare les pièces d’arcade du solde USD. L’historique et les retraits restent dans le portefeuille; les offres et le bonus existant restent accessibles.
+- Le test sur écran étroit vérifie les actions du jour, l’accès au portefeuille et aux offres, sans modifier les règles de récompense.
+
 ## Prochain cycle
 
 - V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.
