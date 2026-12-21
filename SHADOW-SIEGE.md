@@ -425,6 +425,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Seule la progression de Shadow Siege est écrite. Les pièces arcade, les comptes, les records d’entraînement et les points de contrôle de bataille restent séparés.
 - Un export créé par la V86 ou une version compatible est nécessaire. Les anciennes APK restent séparées et ne sont ni lues ni modifiées.
 
+## V89 · Aperçu rapide avant la reprise
+
+- Le point de contrôle apparaît près des raccourcis. On voit la vague, le héros, la difficulté, les gardiens, les vies du sanctuaire et l’or avant de reprendre.
+- Une copie de secours est signalée clairement. Le mode sans fin est distingué de la campagne.
+- Consulter l’aperçu ou activer son raccourci n’écrit pas dans la sauvegarde. La partie reprend en préparation, avant la prochaine vague.
+
 ## Jalons suivants
 
 - V86–90 : équilibrage, performances et sauvegardes.

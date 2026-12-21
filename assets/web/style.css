@@ -320,3 +320,12 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 #td-export-panel:not([hidden]){display:grid;gap:6px;padding:10px;border:1px solid #473651;border-radius:10px}
 #td-export-panel p{margin:0;font-size:.85rem}
 #td-export-text,#td-review-text{box-sizing:border-box;width:100%;min-width:0;background:#170f20;color:#fff;border:1px solid #755581;border-radius:8px;padding:8px;font:1rem monospace;user-select:text}
+
+/* Keep the save preview above the hub's loadout and inside a 320px viewport. */
+.td-resume-card{margin:8px 0 12px;padding:10px;border:1px solid #59456c;border-radius:12px;background:#22162c}
+.td-resume-heading{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.td-resume-card dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px;margin:8px 0}
+.td-resume-card dl div{min-width:0;padding:5px;border-radius:6px;background:#32213d}
+.td-resume-card dt,.td-resume-card p{font-size:.8rem}
+.td-resume-card dd{margin:2px 0 0;font-weight:700;overflow-wrap:anywhere}
+.td-resume-card p{margin:0 0 7px}

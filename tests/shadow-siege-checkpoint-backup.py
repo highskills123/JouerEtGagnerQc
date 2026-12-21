@@ -27,6 +27,7 @@ with sync_playwright() as p:
     tower()
     resume=page.locator('[data-td-action="resume"]')
     expect(resume).to_contain_text('Resume backup: Sakura Gate')
+    expect(page.get_by_role('region', name='Saved battle details')).to_contain_text('The main save could not be read')
     assert get(main)=='{"torn":'
     invalid=json.loads(copy)
     invalid["towers"][0]["type"]="unknown"

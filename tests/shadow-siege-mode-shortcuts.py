@@ -27,12 +27,23 @@ with sync_playwright() as p:
     assert saved
     page.locator('[data-td-action="campaign"]').tap()
     expect(page.locator('[data-td-jump="resume"]')).to_contain_text('Sakura Gate · Wave 1')
+    card=page.get_by_role('region', name='Saved battle details')
+    expect(card).to_contain_text('Akira')
+    expect(card).to_contain_text('Battle gold')
+    expect(card).to_contain_text('Resume in preparation')
+    assert page.evaluate(no_overflow)
+    assert card.evaluate("(el) => el.compareDocumentPosition(document.querySelector('.td-loadout'))===4")
     page.locator('[data-td-jump="resume"]').tap()
     expect(page.locator('#td-jump-resume')).to_be_focused()
     assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')") == saved
     assert page.evaluate("game.td == null")
     page.locator('#td-jump-resume').tap()
     expect(page.locator('.td-game-head h2')).to_have_text('Sakura Gate')
+    page.locator('[data-td-action="campaign"]').tap()
+    page.once('dialog',lambda dlg: dlg.accept())
+    page.locator('[data-td-action="survival"]').tap()
+    page.locator('[data-td-action="campaign"]').tap()
+    expect(card).to_contain_text('Endless War · Wave 1')
     assert not errors,errors
     browser.close()
     print("320px mobile: mode shortcuts focus existing controls and preserve checkpoints.")
