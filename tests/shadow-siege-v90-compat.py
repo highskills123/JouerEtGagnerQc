@@ -1,10 +1,12 @@
-"""A synthetic campaign exported by V90 (commit b11eaff80e52) survives an upgrade."""
+"""Synthetic campaigns exported by V90 (b11eaff80e52) and V100 (32e6832bfc48) survive an upgrade."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
-fixture=Path(__file__).with_name('fixtures')/'shadow-siege-v90-campaign.json'
+version=os.getenv('SHADOW_BACKUP_VERSION','90')
+assert version in ['90','100']
+fixture=Path(__file__).with_name('fixtures')/f'shadow-siege-v{version}-campaign.json'
 export=fixture.read_text()
 campaign=json.loads(export)['campaign']
 url=os.getenv('SHADOW_SIEGE_URL','http://127.0.0.1:8765/')
@@ -56,4 +58,4 @@ with sync_playwright() as playwright:
     expect(occupied.locator('[data-td-action="prepareCampaignRestore"]')).to_have_count(0)
     assert occupied.evaluate("() => ({...localStorage})")==original and not errors,errors
     browser.close()
-    print('V90 export imports into a clean game, survives reload, and cannot overwrite a battle.')
+    print(f'V{version} export imports into a clean game, survives reload, and cannot overwrite a battle.')

@@ -547,6 +547,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Ses deux formes et les reflets ont des sprites distincts. La barre de vie indique le seuil, le nom du boss et le nombre de reflets; les liens sont lisibles même en mode calme. La priorité Boss cible l’impératrice; First ou des attaques de zone aident à éliminer les reflets.
 - Le Void Lord reste inchangé et la campagne de Crystal Abyss a été terminée dans le simulateur. Prochaine étape : rendre la rencontre accessible dès une nouvelle installation sans affecter la campagne.
 
+## V109 · Mirror Court
+
+- Depuis la page principale de Shadow Siege, le bouton Play boss challenge ouvre directement trois vagues au Crystal Abyss, sans attendre de déverrouiller la carte. Akira et deux tours déjà déployées (Prism Scribe et Lotus Bell) sont prêts à affronter le Warden, le Husk et la Mirror Empress.
+- Le défi possède un budget d’entraînement, un objectif bonus et son record séparé. Il est également disponible dans Training Grounds. Aucun effet sur la campagne, les sauvegardes ou les récompenses; les anciens défis et la rotation quotidienne sont conservés.
+- Le combat a été gagné avec les 15 vies dans le simulateur. Une sauvegarde de campagne synthétique exportée par l’interface de la V100 (commit 32e6832) a été ajoutée aux contrôles de compatibilité de campagne pour le prochain APK.
+
 ## Prochain cycle
 
 - V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.

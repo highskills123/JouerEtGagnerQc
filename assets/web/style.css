@@ -387,3 +387,11 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 .td-boss-bar[data-boss="empress"] .td-boss-thresholds{background:linear-gradient(90deg,transparent calc(60% - 1px),#e0ffff 60%,transparent calc(60% + 1px))}
 .td-boss-bar[data-boss="empress"] .td-boss-head small{color:#aaf5ff}
+
+.td-mirror-trial{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:10px;align-items:center;padding:13px;border:1px solid #65b8c8;border-radius:14px;background:radial-gradient(ellipse at 100% 10%,#254351,#1d203a 70%);box-shadow:inset 0 1px #b6f5ff22}
+.td-mirror-trial h3{margin:4px 0;color:#e0ffff;font-size:20px}
+.td-mirror-kicker{color:#aaf5ff;font-size:10px;font-weight:800;letter-spacing:.07em}
+.td-mirror-trial p{font-size:12px;line-height:1.45;margin:5px 0}
+.td-mirror-trial small{line-height:1.45}
+.td-mirror-trial svg{width:100%;height:auto}
+.td-mirror-trial .btn{grid-column:1/-1;min-height:44px}

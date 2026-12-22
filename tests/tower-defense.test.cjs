@@ -874,3 +874,39 @@ test('Crystal Abyss remains winnable from the first wave through both bosses',()
  assert.equal(s.wave,TD.MAPS[9].waves);
  assert.ok(s.lives>0);
 });
+
+test('The fixed Mirror Court challenge is playable on a clean install and can defeat the boss and reflections',()=>{
+ const s=TD.createMirrorTrial();
+ assert.equal(s.mode,'practice');
+ assert.equal(s.scenario,'mirrors');
+ assert.equal(s.fixedKit,true);
+ assert.equal(s.hero.rank,1);
+ assert.deepEqual(s.towers.map(t=>[t.type,t.cell,t.target]),[['prism',32,'warden'],['bell',31,'first']]);
+ assert.equal(s.gold,1065);
+ assert.equal(TD.wardensInMode(s.map,s.mode,s.scenario),true);
+ assert.equal(TD.checkpoint(s),null);
+ for(const type of ['flame','spirit','frost','nova','spirit','thunder']){
+  const next=TD.placementSuggestions(s,type)[0];
+  assert.equal(TD.place(s,type,next.cell),'');
+ }
+ const seen=new Set();
+ for(let wave=1;wave<=3;wave++){
+  if(wave>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.equal(TD.startWave(s),true);
+  if(wave===3)assert.match(s.notice,/Mirror Empress incoming/);
+  for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   for(const e of s.enemies)seen.add(e.type);
+   if(s.hero.skillCd<=0&&s.enemies.length>=2){
+    const e=s.enemies.find(e=>e.type==='husk')||s.enemies.find(e=>e.type==='empress')||s.enemies[0];
+    const p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*TD.COLS+Math.floor(p.x));
+   }
+  }
+  assert.equal(s.phase,wave===3?'won':'build');
+ }
+ for(const enemy of ['warden','husk','empress','reflection'])assert.ok(seen.has(enemy),enemy);
+ assert.equal(s.lives,s.maxLives);
+ assert.equal(TD.practiceObjective(s).complete,true);
+ assert.equal(TD.checkpoint(s),null);
+ assert.equal(s.practiceReports.length,3);
+});
