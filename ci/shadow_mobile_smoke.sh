@@ -37,7 +37,8 @@ done
 curl -fsS --max-time 2 "$SHADOW_SIEGE_URL" >/dev/null
 
 for test in arcade-navigation home-layout spotlight mode-shortcuts targeting away-pause exit-review replace-checkpoint \
-            checkpoint-writes checkpoint-backup campaign-export v90-compat practice warden mirror-husk prism lotus-bell mirror-empress mirror-trial; do
+            checkpoint-writes checkpoint-backup campaign-export v90-compat practice warden mirror-husk prism lotus-bell mirror-empress mirror-trial \
+            boss-forms eclipse-ward guardians practice-drills daily-drill training-records; do
   echo "=== $test ==="
   python "tests/shadow-siege-$test.py"
 done

@@ -553,10 +553,10 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le défi possède un budget d’entraînement, un objectif bonus et son record séparé. Il est également disponible dans Training Grounds. Aucun effet sur la campagne, les sauvegardes ou les récompenses; les anciens défis et la rotation quotidienne sont conservés.
 - Le combat a été gagné avec les 15 vies dans le simulateur. Une sauvegarde de campagne synthétique exportée par l’interface de la V100 (commit 32e6832) a été ajoutée aux contrôles de compatibilité de campagne pour le prochain APK.
 
-## Prochain cycle
+## V110 · APK Android du nouveau cycle
 
-- V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.
-- V104–105 : élargir le bestiaire avec des monstres aux rôles distincts.
-- V106–107 : ajouter de nouvelles tours et leurs contre-jeux, avec sauvegardes compatibles.
-- V108–109 : ajouter un boss original et une rencontre jouable, ajuster l’équilibrage et vérifier les régressions.
-- V110 : regrouper et livrer un APK Android de test vérifié.
+- Regroupe l’application repensée depuis V101 : Shadow Siege en vedette, accueil simplifié et filtres de l’arcade, plus deux nouveaux monstres, deux nouvelles tours et Mirror Empress.
+- Application Android de test séparée, identifiant `com.joueretgagner.jouer_et_gagner.ssv110test`. Le workflow vérifie l’identité, la signature et les octets des fichiers essentiels avant d’exécuter les parcours Chromium sur les assets extraits de l’APK.
+- Pour une nouvelle installation : ouvrir Shadow Siege, puis Play boss challenge. Pour importer une progression de V90/V100 : Campaign backup → Check a backup dans une nouvelle installation sans campagne ni bataille sauvegardée. Les anciennes applications restent installables séparément.
+
+Le statut et les fichiers de livraison sont consignés dans les artifacts GitHub Actions du workflow Shadow Siege V110 test APK.

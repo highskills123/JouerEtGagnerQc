@@ -1,0 +1,31 @@
+SHADOW SIEGE V110 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V110-Test et décompresse-le.
+2. Ouvre ShadowSiege-V110-Test.apk sur ton téléphone Android.
+3. Garde les versions précédentes : la V110 s’installe à côté sans les écraser.
+
+POUR REPRENDRE UNE CAMPAGNE V100 OU V90
+
+Avant de lancer une bataille dans V110, ouvre Campaign backup dans V100
+ou V90, copie le texte avec Copy campaign backup ou Select backup text.
+Dans V110, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V110 sans campagne ni bataille sauvegardée.
+Les sauvegardes V80 et antérieures ne disposent pas de ce menu : garde
+leur application. Les batailles en cours, les records d’entraînement
+et les pièces arcade ne sont pas copiés.
+
+POUR TESTER TOUT LE NOUVEAU CONTENU
+
+Depuis l’accueil, ouvre Shadow Siege et appuie sur Play boss challenge
+dans la carte Mirror Court. Les tours Prism Scribe et Lotus Bell sont
+déjà placées. Ajoute notamment Ember Witch (contre le Husk) et d'autres
+gardiens, puis lance les trois vagues. La troisième contient Mirror Empress.
+Ce défi d’entraînement ne donne pas de récompenses de campagne et ne
+modifie pas les sauvegardes.
+
+Android-verification.txt : identité de l’application et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l’APK,
+y compris le nouveau défi et la restauration de campagnes V90 et V100.
+Il s’agit d’une version de test, pas d’une publication Google Play.

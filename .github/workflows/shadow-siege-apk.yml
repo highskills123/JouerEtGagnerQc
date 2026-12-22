@@ -1,4 +1,4 @@
-name: Shadow Siege V100 test APK
+name: Shadow Siege V110 test APK
 on:
   push:
     branches: [shadow-siege]
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SHADOW_MILESTONE: '100'
+      SHADOW_MILESTONE: '110'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,11 +66,11 @@ jobs:
           SHADOW_WEB_ROOT="$site/assets/flutter_assets/assets/web" bash ci/shadow_mobile_smoke.sh | tee Mobile-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V100-Test
+          name: ShadowSiege-V110-Test
           path: |
-            ShadowSiege-V100-Test.apk
+            ShadowSiege-V110-Test.apk
             Android-verification.txt
             Mobile-verification.txt
-            ci/android-v100-install.txt
+            ci/android-v110-install.txt
           if-no-files-found: error
           compression-level: 0
