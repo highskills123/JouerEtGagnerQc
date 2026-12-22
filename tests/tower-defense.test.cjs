@@ -768,3 +768,48 @@ test('A Prism Scribe save restores with an older guardian and rejects unknown to
  saved.towers.pop();
  assert.equal(TD.restore(saved).towers[0].type,'blade');
 });
+
+test('Lotus Bell charges a fixed area, obeys pause, then slows only enemies left inside',()=>{
+ const s=TD.create(0);
+ assert.equal(TD.place(s,'bell',11),'');
+ assert.equal(TD.startWave(s),true);
+ s.spawnTimer=99;
+ const enemy=(type,progress)=>({type,progress,shield:0,hp:1000,maxHp:1000});
+ const leader=enemy('swift',1.2),ally=enemy('scout',1),outside=enemy('scout',8);
+ s.enemies=[leader,ally];
+ TD.step(s,.05);
+ assert.equal(s.echoes.length,1);
+ assert.deepEqual(s.echoes[0].to,TD.point(s,{progress:1.2}));
+ assert.equal(leader.hp,1000);
+ leader.progress=7;
+ s.enemies.push(outside);
+ const waiting=s.echoes[0].ttl;
+ s.paused=true;TD.step(s,.1);
+ assert.equal(s.echoes[0].ttl,waiting);
+ s.paused=false;
+ for(let i=0;i<5;i++)TD.step(s,.1);
+ assert.equal(ally.hp,1000);
+ TD.step(s,.05);
+ assert.equal(ally.hp,1000-TD.stats(s.towers[0],s).damage);
+ assert.ok(ally.slow>1.5);
+ assert.equal(leader.hp,1000);assert.equal(outside.hp,1000);
+ assert.equal(s.echoes.length,0);
+});
+
+test('Lotus Bell charges are discarded on wave clear and excluded from checkpoints',()=>{
+ const s=TD.create(0);
+ TD.place(s,'bell',11);TD.startWave(s);
+ s.spawnQueue=[];
+ s.enemies=[{type:'scout',progress:1,hp:40,maxHp:40}];
+ TD.step(s,.05);
+ assert.equal(s.echoes.length,1);
+ s.enemies[0].hp=0;
+ TD.step(s,.05);
+ assert.equal(s.phase,'build');
+ assert.deepEqual(s.echoes,[]);
+ const cp=TD.checkpoint(s);
+ assert.equal(Object.hasOwn(cp,'echoes'),false);
+ const restored=TD.restore(cp);
+ assert.equal(restored.towers[0].type,'bell');
+ assert.deepEqual(restored.echoes,[]);
+});

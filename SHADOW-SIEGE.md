@@ -535,6 +535,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le repérage suggère de combiner la tour et la priorité Wardens. Un symbole indique la coupure des liens, y compris quand les effets sont réduits.
 - Sprite original à trois poses; la tour peut être achetée, améliorée et reprise dans une sauvegarde. Les anciennes tours et le format de sauvegarde restent inchangés.
 
+## V107 · Lotus Bell
+
+- Nouvelle tour de contrôle pour 135 pièces d’or de combat. Elle sonne après 0,55 seconde à un endroit précis, blesse et ralentit les ennemis encore dans le cercle. Un virage ou un Mage de givre aide à retenir le groupe.
+- Le cercle de préparation reste visible en mode calme. La pause fige le délai, et les résonances de combat sont effacées à la fin de la vague.
+- Sprite original à trois poses. La tour se restaure à côté des anciennes formations sans inscrire les résonances dans les sauvegardes.
+
 ## Prochain cycle
 
 - V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.

@@ -7,7 +7,7 @@ const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -102,7 +102,7 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===GUARDIAN_ROWS.length*64)guardianAtlas=guardians;};
  guardians.src=artRoot()+'td-guardian-atlas.svg';
  for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){
-  if(name==='prism')continue; // The Scribe uses the vector atlas and the roster symbol.
+  if(name==='prism'||name==='bell')continue; // These guardians use the vector atlas and roster symbols.
   const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=artRoot()+'td-'+name+'.webp';
  }
 }
@@ -1246,6 +1246,15 @@ function draw(g){
   const p=TD.xy(s.hero.cell),aim=s.hero.aim;
   const facing=aim?Math.atan2(aim.y-p.y,aim.x-p.x):0;
   mangaUnit(c,s.hero.type,p.x*60,p.y*60-4,26,s.hero.level,visualTime,true,heroAttack?.power||0,heroAttack?.angle??facing);
+ }
+ if(s.echoes?.length){
+  c.save();c.setLineDash([5,5]);
+  for(const {to,radius,color} of s.echoes){
+   const x=to.x*60,y=to.y*60;
+   circ(c,x,y,radius*60,color+'21',color,2);
+   label(c,'♧',x,y-8,color,16);
+  }
+  c.restore();
  }
  const visible=s.enemies.map(e=>({e,p:TD.point(s,e)})).sort((a,b)=>a.p.y-b.p.y);
  if(visible.some(({e})=>e.type==='warden')){
