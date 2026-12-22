@@ -2,7 +2,7 @@ name: Shadow Siege V110 test APK
 on:
   push:
     branches: [shadow-siege]
-    paths: ['.github/workflows/shadow-siege-apk.yml']
+    paths: ['.github/workflows/shadow-siege-apk.yml'] # Retry V110 with untransformed fixed navigation
   workflow_dispatch:
 permissions:
   contents: read

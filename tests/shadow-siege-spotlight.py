@@ -26,7 +26,14 @@ with sync_playwright() as p:
     launch.tap()
     expect(page.locator('[data-td-action="resume"]')).to_be_visible()
     assert page.evaluate('() => ({...localStorage})')==snapshot
-    page.locator('nav [data-nav="games"]').tap()
+    nav=page.locator('nav [data-nav="games"]')
+    # Hit-test rather than forcing the click: the fixed nav must stay reachable after returning from the save.
+    page.wait_for_function("""() => {
+        const target=document.querySelector('nav [data-nav="games"]'),rect=target.getBoundingClientRect();
+        const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+        return !!hit&&target.contains(hit);
+    }""")
+    nav.tap()
     expect(page.locator('[data-game="tower"]')).to_have_count(1)
     assert page.locator('.gamecard').count()>=6
     page.locator('.gamecard').first.tap()
