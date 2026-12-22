@@ -559,6 +559,6 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Application Android de test séparée, identifiant `com.joueretgagner.jouer_et_gagner.ssv110test`. Le workflow vérifie l’identité, la signature et les octets des fichiers essentiels avant d’exécuter les parcours Chromium sur les assets extraits de l’APK.
 - Pour une nouvelle installation : ouvrir Shadow Siege, puis Play boss challenge. Pour importer une progression de V90/V100 : Campaign backup → Check a backup dans une nouvelle installation sans campagne ni bataille sauvegardée. Les anciennes applications restent installables séparément.
 
-La barre de navigation fixe n’utilise plus de translation CSS : le parcours mobile contrôle que le bouton Arcade reste réellement cliquable après un retour à l’écran contenant une sauvegarde.
+La barre de navigation fixe n’utilise plus de translation CSS : le parcours mobile vérifie la cible à l’écran et simule un véritable toucher sur le bouton Arcade après un retour à l’écran contenant une sauvegarde.
 
 Le statut et les fichiers de livraison sont consignés dans les artifacts GitHub Actions du workflow Shadow Siege V110 test APK.

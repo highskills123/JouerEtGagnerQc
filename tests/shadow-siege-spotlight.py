@@ -33,7 +33,10 @@ with sync_playwright() as p:
         const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
         return !!hit&&target.contains(hit);
     }""")
-    nav.tap()
+    # This is a real touch at the verified screen position. Locator.tap may first
+    # scroll a fixed-position element in Chromium 151 and move the visual viewport.
+    x, y=nav.evaluate("(target) => { const r=target.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]; }")
+    page.touchscreen.tap(x,y)
     expect(page.locator('[data-game="tower"]')).to_have_count(1)
     assert page.locator('.gamecard').count()>=6
     page.locator('.gamecard').first.tap()
