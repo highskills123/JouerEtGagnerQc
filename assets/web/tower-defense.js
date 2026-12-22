@@ -16,7 +16,7 @@ const HEROES={
  yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',skillDamage:80,cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
  ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'}
 };
-const WARD_RADIUS=1.6,WARD_REDUCTION=.30;
+const WARD_RADIUS=1.6,WARD_REDUCTION=.30,MIRROR_REDUCTION=.45;
 const ENEMIES={
  phantom:{name:'Phantom',hp:145,speed:1.65,bounty:36,color:'#b3aaff',symbol:'◇',leak:2,slowResist:.85},
  titan:{name:'Titan',hp:340,speed:.55,bounty:65,color:'#e7a36d',symbol:'⬢',leak:3,armor:.55,shield:90},
@@ -29,8 +29,11 @@ const ENEMIES={
  warden:{name:'Lantern Warden',hp:99,speed:1.03,bounty:29,color:'#ffc872',symbol:'✺',leak:2},
  husk:{name:'Mirror Husk',hp:108,speed:.82,bounty:30,color:'#fa9ee3',symbol:'⬙',leak:2},
  splinter:{name:'Mirror Splinter',hp:19,speed:1.55,bounty:0,color:'#ffc7f0',symbol:'⋄',leak:1},
+ empress:{name:'Mirror Empress',hp:650,speed:.53,bounty:200,color:'#aaf5ff',symbol:'♕',leak:5,armor:.12},
+ reflection:{name:'Crown Reflection',hp:95,speed:.92,bounty:0,color:'#c9ffff',symbol:'◈',leak:1},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
+const isBoss=type=>type==='boss'||type==='empress';
 const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
  lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85},
@@ -201,7 +204,7 @@ function practiceObjective(s){
 }
 const practiceScenario=id=>Object.hasOwn(PRACTICE_SCENARIOS,id)?id:'mixed';
 const wardensInMode=(map,mode)=>mode==='survival'||(mode==='campaign'&&map>=4);
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w%5===0)q.push('boss');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push('boss');if(w===total)queue.push('boss');return queue;}
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===9?'empress':'boss');if(w===total)queue.push('boss');return queue;}
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
@@ -221,22 +224,26 @@ function makeEnemy(s,type,progress=0){
 function point(s,e){const p=s.path,idx=Math.min(p.length-2,Math.max(0,Math.floor(e.progress))),f=Math.max(0,Math.min(1,e.progress-idx));return {x:p[idx][0]+(p[idx+1][0]-p[idx][0])*f+.5,y:p[idx][1]+(p[idx+1][1]-p[idx][1])*f+.5};}
 // The lantern shields ordinary allies, never bosses or other wardens. Nearby auras do not stack.
 function wardSource(s,e,position){
- if(e.hp<=0||e.type==='boss'||e.type==='warden')return null;
+ if(e.hp<=0||isBoss(e.type)||e.type==='warden')return null;
  const p=position||point(s,e);
  return s.enemies.find(a=>a.type==='warden'&&a.hp>0&&!(a.freeze>0)&&!(a.wardMuted>0)&&dist(p,point(s,a))<=WARD_RADIUS)||null;
+}
+function mirrorGuards(s,boss){
+ return boss.type==='empress'&&boss.mirrorAwakened?s.enemies.filter(e=>e.type==='reflection'&&e.ownerId===boss.id&&e.hp>0):[];
 }
 function hurt(s,e,amount,pierce=0,bypass=false,shieldMultiplier=1){
  if(e.hp<=0)return 0;
  let hit=amount*(1-(ENEMIES[e.type].armor||0)*(1-pierce)),used=0;
  if(!bypass&&wardSource(s,e))hit*=1-WARD_REDUCTION;
+ if(!bypass&&e.type==='empress'&&mirrorGuards(s,e).length)hit*=1-MIRROR_REDUCTION;
  if(!bypass&&(e.shield||0)>0){used=Math.min(e.shield,hit*shieldMultiplier);e.shield-=used;hit=Math.max(0,hit-used/shieldMultiplier);}
  e.hp-=hit;e.flash=.13;if(e.type==='husk'&&e.hp<=0&&e.burn>0)e.charred=true;return Math.round(hit+used);
 }
 function effect(s,f){if(s.effects.length<160)s.effects.push(f);}
 function defeatEffect(s,e){
- const style=e.type==='boss'?'eclipse':e.freeze>0?'ice':
+ const style=isBoss(e.type)?'eclipse':e.freeze>0?'ice':
   ['phantom','wraith','swift'].includes(e.type)?'mist':
-  ['armor','titan','shield','warden','husk','splinter'].includes(e.type)?'shards':e.type==='healer'?'runes':'ember';
+  ['armor','titan','shield','warden','husk','splinter','reflection'].includes(e.type)?'shards':e.type==='healer'?'runes':'ember';
  const duration=style==='eclipse'?.8:style==='mist'?.48:.38;
  // Give the boss finale priority, without exceeding the global effects limit.
  if(style==='eclipse'&&s.effects.length>=160)s.effects.shift();
@@ -246,7 +253,10 @@ function defeatEffect(s,e){
 function hitFx(s,e,amount,color){if(amount>=25)effect(s,{to:point(s,e),kind:'number',amount,color,ttl:.5});}
 function burn(e,dps,duration){e.burn=Math.max(e.burn||0,duration);e.burnDps=Math.max(e.burnDps||0,dps);}
 function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=range);
- if(target==='healer'||target==='warden'||target==='boss')return es.sort((a,b)=>(Number(b.type===target)-Number(a.type===target))||b.progress-a.progress);
+ if(target==='healer'||target==='warden'||target==='boss'){
+  const matches=e=>target==='boss'?isBoss(e.type):e.type===target;
+  return es.sort((a,b)=>(Number(matches(b))-Number(matches(a)))||b.progress-a.progress);
+ }
  const sort=target==='strong'?(a,b)=>b.hp+(b.shield||0)-a.hp-(a.shield||0):target==='weak'?(a,b)=>a.hp+(a.shield||0)-b.hp-(b.shield||0):target==='near'?(a,b)=>dist(origin,point(s,a))-dist(origin,point(s,b)):(a,b)=>b.progress-a.progress;return es.sort(sort);}
 function moveHero(s,cell){const h=s.hero;if(!h||!validCell(cell)||!['build','wave'].includes(s.phase))return 'Hero unavailable.';if(s.phase==='wave'&&h.moveCd>0)return 'Hero movement cooling down.';h.cell=cell;h.moveCd=s.phase==='wave'?3:0;s.notice=HEROES[h.type].name+' repositioned.';return '';}
 const STORM_MARK_TIME=4,STORM_MARK_BONUS=1.15;
@@ -360,12 +370,22 @@ function step(s,dt){
  for(const e of s.enemies)if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);
  stepEchoes(s,dt);
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
+ const reflections=[];
  for(const e of s.enemies){
   if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);
   const burning=e.burn>0;
   if(burning){hurt(s,e,e.burnDps*Math.min(dt,e.burn),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
   if(MAPS[s.map].theme==='forest'&&e.hp>0&&!(MAPS[s.map].burnStopsRegen&&burning))e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
   if(e.type==='healer'){e.healCd=(e.healCd||0)-dt;if(e.healCd<=0){e.healCd=2.3;for(const a of s.enemies){if(a!==e&&a.hp>0&&dist(point(s,e),point(s,a))<1.45)a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.08));}effect(s,{to:point(s,e),kind:'heal',color:'#abf4a4',ttl:.4,radius:1.45});}}
+  if(e.type==='empress'&&e.hp>0&&e.hp<=e.maxHp*.6&&!e.mirrorAwakened){
+   e.mirrorAwakened=true;
+   for(const offset of [.18,.43]){
+    const mirror=makeEnemy(s,'reflection',Math.min(s.path.length-1-.01,e.progress+offset));
+    reflections.push({...mirror,ownerId:e.id});
+   }
+   s.notice='Mirror Empress summoned two Reflections. Switch to First or attack the group!';
+   effect(s,{to:point(s,e),kind:'heroSkill',color:'#aaf5ff',ttl:.65,radius:1.5});
+  }
   if(e.type==='boss'&&e.hp<e.maxHp*.5&&!e.phase&&e.hp>0){e.phase=1;e.shield=(e.shield||0)+Math.round(e.maxHp*.12);e.maxShield=Math.max(e.shield,e.maxShield||0);effect(s,{to:point(s,e),kind:'heroSkill',color:'#ff547c',ttl:.7,radius:1.4});s.notice='Void Lord enraged! Shield restored.';}
   if(e.type==='boss'&&e.eclipseCharge>0&&e.hp>0){
    e.eclipseCharge=Math.max(0,e.eclipseCharge-dt);
@@ -377,14 +397,14 @@ function step(s,dt){
   }
   if(e.type==='boss'&&e.phase===1&&e.hp>0&&e.hp<e.maxHp*.22){e.eclipseCharge=3;e.phase=2;e.shield+=Math.round(e.maxHp*.08);e.maxShield=Math.max(e.maxShield,e.shield);effect(s,{to:point(s,e),kind:'heroSkill',color:'#d6a0ff',ttl:.7,radius:2});s.notice='Eclipse Ward charging. Hit the Void Lord with a hero skill to interrupt!';}
  }
- const surviving=[];
+ const surviving=reflections;
  for(const e of s.enemies){
   if(e.hp<=0){
    // The two splinters enter behind the impact point and are not processed until the next tick.
    if(e.type==='husk'&&!e.charred&&!(e.burn>0)){
     surviving.push(makeEnemy(s,'splinter',e.progress),makeEnemy(s,'splinter',Math.max(0,e.progress-.32)));
    }
-   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&e.type!=='splinter'){s.hero.xp+=e.type==='boss'?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const terrain=activePathTerrain(s,e.progress),b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,(MAPS[s.map].theme==='ice'&&!terrain?.ignoreIceResistance)? .45:0),slow=e.slow>0?(.58+resist*.42):1;
   e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){if(s.practiceStats&&s.wave===1)s.practiceStats.openingLeaks++;s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
@@ -405,9 +425,9 @@ function finishWaveReport(s,bonus){
  if(s.practiceReports)s.practiceReports.push({...s.waveReport,cleared:s.lives>0});
  s.waveStart=null;
 }
-// Two offspring still occupy just one entry in the original wave roster.
+// Offspring and boss reflections share the original roster entry instead of expanding the work estimate.
 function waveRemaining(s){
- return s.spawnQueue.length+s.enemies.reduce((remaining,e)=>remaining+(e.type==='splinter'?.5:1),0);
+ return s.spawnQueue.length+s.enemies.reduce((remaining,e)=>remaining+(e.type==='splinter'?.5:e.type==='reflection'?.25:e.type==='empress'&&e.mirrorAwakened?.5:1),0);
 }
 function stars(s){return s.phase==='won'?(s.lives>=s.maxLives*.8?3:s.lives>=s.maxLives*.4?2:1):0;}
 // A checkpoint is exclusively the preparation state; never serializes an active wave or a victory.
@@ -459,5 +479,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,waveRemaining,wardensInMode,wardSource,WARD_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,waveRemaining,wardensInMode,wardSource,WARD_REDUCTION,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

@@ -541,6 +541,12 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 - Le cercle de préparation reste visible en mode calme. La pause fige le délai, et les résonances de combat sont effacées à la fin de la vague.
 - Sprite original à trois poses. La tour se restaure à côté des anciennes formations sans inscrire les résonances dans les sauvegardes.
 
+## V108 · Mirror Empress
+
+- Boss original du Crystal Abyss (vague 8) et de la Survie (vagues 16, 26, etc.). À 60 % de vie, elle invoque deux reflets : leurs liens réduisent de 45 % les dégâts normaux qu’elle subit tant qu’un reflet vit.
+- Ses deux formes et les reflets ont des sprites distincts. La barre de vie indique le seuil, le nom du boss et le nombre de reflets; les liens sont lisibles même en mode calme. La priorité Boss cible l’impératrice; First ou des attaques de zone aident à éliminer les reflets.
+- Le Void Lord reste inchangé et la campagne de Crystal Abyss a été terminée dans le simulateur. Prochaine étape : rendre la rencontre accessible dès une nouvelle installation sans affecter la campagne.
+
 ## Prochain cycle
 
 - V102–103 : simplifier l’interface générale, la navigation et la présentation des autres jeux.

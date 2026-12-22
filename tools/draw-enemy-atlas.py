@@ -34,8 +34,20 @@ models = {
    'M29 4 43 18 49 27 34 39 23 53 18 36 6 29 15 15Z',
    'M28 11 39 21 41 28 29 34 24 43 22 32 12 27 19 19Z',
    'M29 16l-5 10 4 6 7-8Z'),
+ 'empress': ('#3d4269','#84aecb','#ddffff',
+   'M2 37 13 19 6 4 19 10 27 1 35 10 48 4 41 19 52 37 42 44 37 54 27 50 17 54 12 44Z',
+   'M9 11l13 8-6 13-8 5 4-18ZM45 11l-13 8 6 13 8 5-4-18ZM19 25l8-9 8 9 3 12-11 11-11-11Z',
+   'M27 21l6 9-6 11-6-11ZM12 14l3 7-5-3ZM42 14l-3 7 5-3Z'),
+ 'empress-awakened': ('#374161','#b0e6ef','#eeffff',
+   'M1 40 6 13 16 21 13 3 22 14 27 0 32 14 41 3 38 21 48 13 53 40 42 37 44 51 35 45 27 57 19 45 10 51 12 37Z',
+   'M9 21l11 7-4 11-6-4ZM45 21l-11 7 4 11 6-4ZM27 19l10 10-3 14-7 9-7-9-3-14Z',
+   'M27 24l7 9-7 12-7-12ZM12 27l3 5-3 6-3-6ZM42 27l3 5-3 6-3-6Z'),
+ 'reflection': ('#4b6b95','#a4e6f1','#edffff',
+   'M27 1 44 10 51 27 44 42 27 55 10 42 3 27 10 10Z',
+   'M27 7 40 14 45 27 39 40 27 47 15 40 9 27 15 14Z',
+   'M16 27l15-13 7 5-22 20 7 5 14-14-6-2Z'),
 }
-flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse','splinter'}
+flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse','splinter','empress','empress-awakened','reflection'}
 size, count = 64, 6
 out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{count*size}" height="{len(models)*size}" viewBox="0 0 {count*size} {len(models)*size}">']
 out.append('<defs>')

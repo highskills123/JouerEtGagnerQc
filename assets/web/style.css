@@ -384,3 +384,6 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-target.td-target-wide{grid-template-columns:repeat(4,minmax(0,1fr))}
 
 .td-ascension .td-tower strong{overflow-wrap:anywhere}
+
+.td-boss-bar[data-boss="empress"] .td-boss-thresholds{background:linear-gradient(90deg,transparent calc(60% - 1px),#e0ffff 60%,transparent calc(60% + 1px))}
+.td-boss-bar[data-boss="empress"] .td-boss-head small{color:#aaf5ff}

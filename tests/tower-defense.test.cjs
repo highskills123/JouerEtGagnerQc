@@ -813,3 +813,64 @@ test('Lotus Bell charges are discarded on wave clear and excluded from checkpoin
  assert.equal(restored.towers[0].type,'bell');
  assert.deepEqual(restored.echoes,[]);
 });
+
+test('Mirror Empress replaces only the Crystal Abyss mid-boss and adds a separate survival encounter',()=>{
+ assert.equal(TD.waveQueue(8,9).at(-1),'empress');
+ assert.equal(TD.waveQueue(8,8).at(-1),'boss');
+ assert.equal(TD.waveQueue(16,9).at(-1),'boss');
+ assert.equal(TD.waveQueue(16,0,'survival').at(-1),'empress');
+ assert.equal(TD.waveQueue(15,0,'survival').at(-1),'boss');
+ assert.equal(TD.isBoss('empress'),true);
+ assert.equal(TD.isBoss('reflection'),false);
+});
+
+test('Mirror Empress summons just two linked reflections, preserves wave progress, and loses protection when both vanish',()=>{
+ const s=TD.create(0,{hero:'akira'});
+ TD.startWave(s);s.spawnQueue=[];s.spawnTimer=999;s.hero.cooldown=999;
+ const boss={id:100,type:'empress',hp:600,maxHp:1000,shield:0,progress:2,phase:0};
+ s.enemies=[boss];s.nextId=101;
+ const starting=TD.waveRemaining(s);
+ TD.step(s,.05);
+ assert.equal(boss.mirrorAwakened,true);
+ assert.equal(TD.waveRemaining(s),starting);
+ const guards=TD.mirrorGuards(s,boss);
+ assert.equal(guards.length,2);
+ assert.ok(guards.every(g=>g.ownerId===boss.id&&g.progress>boss.progress));
+ for(let i=0;i<5;i++)TD.step(s,.05);
+ assert.deepEqual(TD.mirrorGuards(s,boss),guards);
+ // Keep reflections out of this skill radius to measure direct damage to their owner.
+ for(const g of guards){g.progress=10;g.hp=g.maxHp=500;}
+ const strike=()=>{
+  const p=TD.point(s,boss),before=boss.hp;
+  s.hero.skillCd=0;
+  assert.equal(TD.heroSkill(s,Math.floor(p.y)*TD.COLS+Math.floor(p.x)),'');
+  return before-boss.hp;
+ };
+ const power=TD.heroCombatStats(s.hero,s).skillDamage;
+ assert.ok(Math.abs(strike()-power*(1-TD.MIRROR_REDUCTION))<1e-6);
+ guards[0].hp=0;
+ assert.equal(TD.mirrorGuards(s,boss).length,1);
+ assert.ok(Math.abs(strike()-power*(1-TD.MIRROR_REDUCTION))<1e-6);
+ guards[1].hp=0;
+ assert.ok(Math.abs(strike()-power)<1e-6);
+ TD.step(s,.05);
+ assert.equal(TD.mirrorGuards(s,boss).length,0);
+ assert.equal(TD.waveRemaining(s),.5);
+ assert.equal(s.hero.xp,0,'reflections award no extra XP');
+});
+
+test('Boss priority targets Mirror Empress instead of the leading scout',()=>{
+ const s=TD.create(0);
+ TD.place(s,'blade',11);TD.setTarget(s,11,'boss');TD.startWave(s);
+ s.enemies=[{type:'scout',hp:1000,maxHp:1000,progress:1},{type:'empress',id:50,hp:1000,maxHp:1000,progress:.45}];
+ TD.step(s,.05);
+ assert.equal(s.enemies[0].hp,1000);
+ assert.ok(s.enemies[1].hp<1000);
+});
+
+test('Crystal Abyss remains winnable from the first wave through both bosses',()=>{
+ const s=playNew(9,'normal');
+ assert.equal(s.phase,'won');
+ assert.equal(s.wave,TD.MAPS[9].waves);
+ assert.ok(s.lives>0);
+});
