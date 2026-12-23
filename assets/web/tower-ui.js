@@ -809,13 +809,23 @@ function enemyCodex(g){
      '<p>'+E(tip[1])+'</p></div></li>';
    }).join('')+'</ul>':'')+'</div></section>';
 }
+const GUARDIAN_CODEX_SORTS={
+ roster:['Roster',null],
+ price:['Lowest cost',(a,b)=>a.cost-b.cost],
+ range:['Longest range',(a,b)=>b.range-a.range],
+ rhythm:['Fastest attack',(a,b)=>a.interval-b.interval]
+};
 function guardianCodex(g){
  const open=!!g.tdGuardianCodexOpen,filter=Object.hasOwn(ROLE_LABELS,g.tdGuardianCodexFilter)?g.tdGuardianCodexFilter:'all';
  const entries=Object.entries(TD.TOWERS),visible=entries.filter(([id])=>filter==='all'||GUARDIAN_ROLES[id]===filter);
+ const sort=Object.hasOwn(GUARDIAN_CODEX_SORTS,g.tdGuardianCodexSort)?g.tdGuardianCodexSort:'roster';
+ const compare=GUARDIAN_CODEX_SORTS[sort][1];
+ if(compare)visible.sort((a,b)=>compare(a[1],b[1])||a[1].name.localeCompare(b[1].name));
  return '<section class="td-codex td-guardian-codex" aria-labelledby="td-guardian-codex-title"><div class="td-codex-heading"><div><h3 id="td-guardian-codex-title"><span id="td-jump-guides" tabindex="-1">Guardian codex</span></h3><small>'+entries.length+' guardians · Compare before battle</small></div>'+
   '<button class="td-mini" data-td-action="guardianCodex" aria-controls="td-guardian-codex-panel" aria-expanded="'+open+'">'+(open?'Close guardian codex':'Open guardian codex')+'</button></div>'+
   '<div id="td-guardian-codex-panel"'+(open?'':' hidden')+'>'+(open?
   '<div class="td-codex-filters" role="group" aria-label="Guardian codex roles">'+Object.entries(ROLE_LABELS).map(([id,label])=>'<button class="td-mini" data-td-guardian-codex="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</div>'+
+  '<div class="td-codex-filters" role="group" aria-label="Guardian codex order">'+Object.entries(GUARDIAN_CODEX_SORTS).map(([id,[label]])=>'<button class="td-mini" data-td-codex-sort="'+id+'" aria-pressed="'+(id===sort)+'">'+label+'</button>').join('')+'</div>'+
   '<p class="td-codex-note" role="status">'+visible.length+' of '+entries.length+' guardians · Base level-one stats, before talents, upgrades and terrain bonuses.</p>'+
   '<ul class="td-codex-list">'+visible.map(([id,t])=>'<li data-codex-guardian="'+id+'" style="--unit:'+t.color+'">'+heroPortrait(id,t)+'<div><strong>'+E(t.name)+'</strong><small class="td-codex-role">'+ROLE_LABELS[GUARDIAN_ROLES[id]]+'</small><div class="td-codex-stats"><span>'+t.cost+' gold</span><span>'+t.damage+' DMG</span><span>'+t.range.toFixed(2)+' tiles</span><span>'+t.interval.toFixed(2)+'s</span></div><p>'+E(t.desc)+'</p></div></li>').join('')+'</ul>':'')+'</div></section>';
 }
@@ -1965,6 +1975,7 @@ function handle(g,d){
  if(d.tdDifficulty&&TD.DIFFICULTIES[d.tdDifficulty]&&!g.td){g.tdDifficulty=d.tdDifficulty;restoreSettingFocus('[data-td-difficulty="'+d.tdDifficulty+'"]');return true;}
  if(d.tdTrain&&!g.td){train(progress(),d.tdTrain);return true;}
  if(d.tdAction==='guardianCodex'&&!g.td){g.tdGuardianCodexOpen=!g.tdGuardianCodexOpen;restoreSettingFocus('[data-td-action="guardianCodex"]');return true;}
+ if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(GUARDIAN_CODEX_SORTS,d.tdCodexSort)){g.tdGuardianCodexSort=d.tdCodexSort;restoreSettingFocus('[data-td-codex-sort="'+d.tdCodexSort+'"]');return true;}
  if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(ROLE_LABELS,d.tdGuardianCodex)){g.tdGuardianCodexFilter=d.tdGuardianCodex;restoreSettingFocus('[data-td-guardian-codex="'+d.tdGuardianCodex+'"]');return true;}
  if(d.tdAction==='codex'&&!g.td){g.tdCodexOpen=!g.tdCodexOpen;restoreSettingFocus('[data-td-action="codex"]');return true;}
  if(d.tdAction==='codexFilter'&&!g.td&&g.tdCodexOpen&&CODEX_FILTERS.some(([id])=>id===d.tdCodex)){

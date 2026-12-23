@@ -1410,3 +1410,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK de test séparé V250 : aperçu des améliorations et des héros, accès Story en vedette, Chilled Formation, inspection des gardiens, reconnaissance du royaume et cible réelle. Sauvegardes V240 compatibles; anciennes installations conservées.
 - Contrôles d'identité Android, 26 ressources, signature, Chromium sur le contenu extrait et émulateur Android 14 séparé avec le raccourci Story et la confirmation de conservation de sauvegarde.
 - 229 tests automatisés et 141 parcours Chromium mobile.
+
+## V251 · Comparaison rapide des gardiens
+
+- Le codex permet de trier les gardiens par coût croissant, portée décroissante ou intervalle d'attaque le plus court. Le filtre de rôle reste combinable et le tri initial peut être restauré.
+- Les valeurs sont celles du niveau 1, sans bonus de terrain; aucun achat ni modification de sauvegarde. Vérification tactile des trois tris, de l'ordre exact et du focus.
+- 229 tests automatisés et 141 parcours Chromium mobile.
