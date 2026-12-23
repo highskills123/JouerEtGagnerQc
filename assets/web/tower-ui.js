@@ -1013,11 +1013,14 @@ const GUARDIAN_ROLES=Object.freeze({
 const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
 function guardianRoster(s,g,targeting){
  const role=Object.hasOwn(ROLE_LABELS,g.tdRoleFilter)?g.tdRoleFilter:'all';
- const roster=Object.entries(TD.TOWERS).filter(([id])=>role==='all'||GUARDIAN_ROLES[id]===role);
+ const affordable=s.phase==='build'&&!!g.tdAffordableOnly,sorted=!!g.tdSortPrice;
+ const roster=Object.entries(TD.TOWERS).filter(([id,t])=>(role==='all'||GUARDIAN_ROLES[id]===role)&&(!affordable||t.cost<=s.gold));
+ if(sorted)roster.sort((a,b)=>a[1].cost-b[1].cost||a[1].name.localeCompare(b[1].name));
  return '<div class="td-guardian-filters" role="group" aria-label="Guardian roles">'+Object.entries(ROLE_LABELS).map(([id,label])=>
   '<button class="td-mini" data-td-role-filter="'+id+'" aria-pressed="'+(role===id)+'">'+label+'</button>').join('')+'</div>'+
+  '<div class="td-guardian-tools" role="group" aria-label="Guardian budget and sort"><button class="td-mini" data-td-roster-sort="price" aria-pressed="'+sorted+'">Price: low first</button>'+(s.phase==='build'?'<button class="td-mini" data-td-budget-filter="affordable" aria-pressed="'+affordable+'">Affordable only</button>':'')+'</div>'+
   '<small class="td-guardian-filter-note" role="status">'+roster.length+' of '+Object.keys(TD.TOWERS).length+' guardians · Selection: '+E(TD.TOWERS[g.tdType].name)+'</small>'+
-  '<div class="td-towers">'+roster.map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>';
+  '<div class="td-towers">'+roster.map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>'+(!roster.length?'<p class="td-guardian-empty" role="status">No guardians match this budget and role. Change the filters or earn more battle gold.</p>':'');
 }
 function guardianBrief(s,g){
  const kind=TD.TOWERS[g.tdType],stats=TD.stats({type:g.tdType,level:1,cell:-1},s);
@@ -1888,6 +1891,8 @@ function handle(g,d){
   return true;
  }
  if(!g.td||g.finished)return false;const s=g.td;
+ if(d.tdRosterSort==='price'){g.tdSortPrice=!g.tdSortPrice;restoreSettingFocus('[data-td-roster-sort="price"]');return true;}
+ if(d.tdBudgetFilter==='affordable'&&s.phase==='build'){g.tdAffordableOnly=!g.tdAffordableOnly;restoreSettingFocus('[data-td-budget-filter="affordable"]');return true;}
  if(Object.hasOwn(ROLE_LABELS,d.tdRoleFilter)){g.tdRoleFilter=d.tdRoleFilter;restoreSettingFocus('[data-td-role-filter="'+d.tdRoleFilter+'"]');return true;}
  if(d.tdType&&TD.TOWERS[d.tdType]){
   g.tdType=d.tdType;

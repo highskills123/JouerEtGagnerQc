@@ -1122,3 +1122,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - La plateforme Gear Relay active affiche une marque visible sur chaque gardien soutenu. Sélectionner la tour montre le rayon de deux cases et le lien avec le héros; les couleurs et le texte restent lisibles sans dépendre de l'animation.
 - Test de référence de toute la campagne Clockwork Bastion sur Story et Elite : vraies dépenses, améliorations, reliques, ascensions et compétences de Sora, 24/24 vagues et sanctuaire intact (16/16 et 13/13 avec un talent de chaque type). Aucun changement de règles ou d'or de départ.
 - 194 tests automatisés et 103 parcours Chromium mobile.
+
+## V203 · Budget et prix des gardiens
+
+- Deux contrôles indépendants des rôles : tri par prix croissant, et affichage des gardiens abordables en préparation. La sélection explicite ne change pas même si elle est filtrée, le prix réel reste dans la fiche. Après achat le filtre se recalcule; il est désactivé pendant la vague pour ne pas masquer les nouveaux achats possibles.
+- Les filtres ne touchent pas à la formation ni à l'or. Test de tri, achat tactile, liste vide, retour aux rôles et conservation de la sauvegarde.
+- 194 tests automatisés et 104 parcours Chromium mobile.
