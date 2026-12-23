@@ -972,3 +972,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - En préparation, les destinations affichent la vitesse de récupération effective du héros quand elle diffère de 100 %. Aurora Well et Star Weaver combinés donnent 150 %. La fiche montre aussi le taux net en direct pendant la bataille, en tenant compte de Rune Leech.
 - La prévisualisation est un calcul sans mouvement ni écriture. En vague, seules les valeurs en direct sont affichées, pour éviter des indications périmées alors que les monstres bougent.
 - 175 tests automatisés et 84 parcours Chromium mobile.
+
+## V178 · Succès Shadow Siege dans le profil
+
+- L'écran Achievements distingue les cinq succès arcade existants et sept jalons de Shadow Siege : premiers royaumes, six royaumes, tous les royaumes, trente étoiles, Survie vague 20, héros rang 10 et cinq défis vedettes réussis.
+- Chaque progression est calculée à partir des données locales de campagne et des records fixes Story, sans créer de valeur ni de nouvelle sauvegarde. Les succès ne donnent aucune pièce ni récompense monétaire.
+- 175 tests automatisés et 85 parcours Chromium mobile; les anciens succès restent accessibles.

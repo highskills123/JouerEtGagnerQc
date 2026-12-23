@@ -23,7 +23,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading',name='Theme shop')).to_be_visible()
     profile.tap()
     arcade.get_by_role('button',name='View').tap()
-    expect(page.get_by_role('heading',name='Achievements')).to_be_visible()
+    expect(page.get_by_role('heading',name='Achievements',exact=True)).to_be_visible()
     profile.tap()
     account.get_by_role('button',name='Sign in to live account').tap()
     expect(page.get_by_role('heading',name='Welcome back')).to_be_visible()
