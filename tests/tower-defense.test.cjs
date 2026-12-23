@@ -2508,3 +2508,12 @@ test('Undertow Eel real spawn, nonstacking movement recovery reduction and freez
  e.freeze=0;s.enemies[1].sealMuted=0;s.hero.cell=79;assert.equal(TD.heroMovementRecovery(s),1);
  assert.ok(TD.supportEnemy('undertow'));
 });
+
+test('Tide Lantern protects hero movement recovery in range, nonstacking and disabled by time lock',()=>{
+ const s=TD.create(0,{hero:'yuki'});s.gold=1000;
+ assert.equal(TD.place(s,'tidelantern',11),'');assert.equal(TD.place(s,'tidelantern',12),'');TD.startWave(s);s.spawnQueue=[];s.hero.cell=21;s.hero.cooldown=99;s.hero.moveCd=3.5;
+ const e={id:1,type:'undertow',hp:900,maxHp:900,progress:1,shield:0,maxShield:0};s.enemies=[e];assert.ok(TD.heroUndertowSource(s));assert.ok(TD.heroAnchorSource(s));assert.equal(TD.heroMovementRecovery(s),1);
+ s.towers.forEach(t=>t.cooldown=99);TD.step(s,.1);assert.ok(Math.abs(s.hero.moveCd-3.4)<.001);
+ s.towers[0].timeLock=2;assert.ok(TD.heroAnchorSource(s));s.towers[1].timeLock=2;assert.equal(TD.heroMovementRecovery(s),.65);
+ s.hero.cell=79;assert.equal(TD.heroMovementRecovery(s),1);
+});

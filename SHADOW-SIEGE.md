@@ -2155,3 +2155,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Nouvelle créature de soutien : 185 PV, vitesse 1,04, Survie dès la vague 120 et escorte aux vagues 16, 26 et 36 d’Abyssal Harbor. À moins de 1,5 tuile, le cooldown de déplacement du héros récupère à 65 % ; jamais cumulatif. Geler, réduire au silence ou s’éloigner ; attaques et compétences inchangées.
 - Six images animées originales, symbole, état du héros, reconnaissance et contre avec Seal Monk et Verdant Hunter. Tests de vrai spawn et récupération du déplacement uniquement.
+
+## V373 · Tide Lantern
+
+- 29e gardien, rôle Soutien : 145 or, 22 dégâts, portée 2,35, cadence 1,25 s. Dans un rayon de 1,8 tuile, protège le héros de l’aura Undertow ; jamais cumulatif, arrêté par Time Lock. Ne raccourcit pas les déplacements normaux ni l’effet Tidal Grasp.
+- Trois poses originales, conseil de reconnaissance et état du héros explicite. Déploiement, formation restaurée, protection réelle puis perte de protection testés.
