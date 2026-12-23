@@ -2160,3 +2160,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 29e gardien, rôle Soutien : 145 or, 22 dégâts, portée 2,35, cadence 1,25 s. Dans un rayon de 1,8 tuile, protège le héros de l’aura Undertow ; jamais cumulatif, arrêté par Time Lock. Ne raccourcit pas les déplacements normaux ni l’effet Tidal Grasp.
 - Trois poses originales, conseil de reconnaissance et état du héros explicite. Déploiement, formation restaurée, protection réelle puis perte de protection testés.
+
+## V374 · Planifier la protection du Tide Lantern
+
+- L’aperçu de placement affiche le rayon réel de protection 1,8 tuile, si le héros est couvert, déjà protégé ou hors de portée. Les recommandations privilégient une nouvelle protection avant la couverture de la route.
+- Trait et cercle de protection actifs sur le terrain. Aperçu et annulation gratuits ; seul le déploiement explicite dépense l’or. Aucun cumul.

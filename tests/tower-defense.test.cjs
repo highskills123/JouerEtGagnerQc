@@ -2517,3 +2517,11 @@ test('Tide Lantern protects hero movement recovery in range, nonstacking and dis
  s.towers[0].timeLock=2;assert.ok(TD.heroAnchorSource(s));s.towers[1].timeLock=2;assert.equal(TD.heroMovementRecovery(s),.65);
  s.hero.cell=79;assert.equal(TD.heroMovementRecovery(s),1);
 });
+
+test('Tide Lantern placement preview ranks new hero protection, identifies overlap and costs nothing',()=>{
+ const s=TD.create(0,{hero:'yuki'});s.gold=650;TD.moveHero(s,21);
+ const before=JSON.stringify(s),near=TD.deploymentPlan(s,'tidelantern',11),far=TD.deploymentPlan(s,'tidelantern',79);
+ assert.ok(near.anchorAura.inRange);assert.equal(near.anchorAura.already,false);assert.equal(near.anchorAura.radius,1.8);assert.equal(far.anchorAura.inRange,false);
+ assert.equal(TD.placementSuggestions(s,'tidelantern')[0].newAnchor,1);assert.equal(JSON.stringify(s),before);
+ assert.equal(TD.place(s,'tidelantern',11),'');const overlap=TD.deploymentPlan(s,'tidelantern',12);assert.ok(overlap.anchorAura.inRange&&overlap.anchorAura.already);assert.equal(s.gold,505);
+});
