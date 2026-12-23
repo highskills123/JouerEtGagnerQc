@@ -1593,3 +1593,13 @@ test('Scriptorium Sigil boosts actual basic hero attacks, not the skill or its c
  TD.step(s,.05);assert.ok(Math.abs(e.hp-458.4)<.001);
  TD.moveHero(s,23);h.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-426.4)<.001);assert.equal(TD.heroAttackFactorAt(s,23),1);
 });
+
+test('Ink Shade guardian damage veil disperses permanently after two normal hero attacks',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.moveHero(s,22);s.gold=1000;TD.place(s,'blade',11);TD.startWave(s);s.spawnQueue=[];
+ const h=s.hero,t=TD.towerAt(s,11),e={id:70,type:'ink',hp:500,maxHp:500,progress:1.5};s.enemies=[e];h.cooldown=99;t.cooldown=0;
+ TD.step(s,.05);assert.ok(TD.inkVeiled(e));assert.ok(Math.abs(e.hp-487.4)<.001);
+ t.cooldown=99;h.cooldown=0;TD.step(s,.05);assert.ok(TD.inkVeiled(e));assert.equal(e.inkHits,1);
+ h.cooldown=0;TD.step(s,.05);assert.ok(!TD.inkVeiled(e));assert.equal(e.inkHits,2);
+ h.cooldown=99;t.cooldown=0;const before=e.hp;TD.step(s,.05);assert.ok(Math.abs(before-e.hp-21)<.001);
+ assert.ok(TD.waveQueue(6,14).includes('ink'));assert.ok(TD.waveQueue(36,0,'survival').includes('ink'));
+});

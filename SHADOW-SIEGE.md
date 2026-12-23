@@ -1194,3 +1194,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Trois cases du nouveau royaume améliorent de 30 % les attaques normales du héros uniquement quand il se tient sur un Scriptorium Sigil. Ni les gardiens, ni la compétence active ou son temps de recharge ne sont modifiés.
 - Le déplacement en préparation affiche 130 % et un libellé accessible sur les cases; la fiche du héros annonce le bonus en direct. Deux coups réels avant/après déplacement vérifiés; la sauvegarde ne change pas lors de la prévisualisation.
 - 204 tests automatisés et 113 parcours Chromium mobile.
+
+## V215 · Ink Shade
+
+- Nouveau monstre des archives (vagues 6, 15, 22) et de Survie 36+. Son voile réduit de 40 % les dégâts directs des gardiens jusqu'à deux attaques normales du héros, après lesquelles la protection est dissipée définitivement. Les compétences actives et brûlures périodiques ne sont pas réduites.
+- Six poses originales, symbole de voile et recommandations de reconnaissance. Tests de la vraie vague, de l'atténuation du premier coup et de la disparition de la défense après deux coups normaux.
+- 205 tests automatisés et 114 parcours Chromium mobile.
