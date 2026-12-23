@@ -1961,3 +1961,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export exact V330 : vingt royaumes terminés, Lunarglass Nightmare, Hana rang 6 XP2600 équipement 3 et compétences 2/1/2, Survie201. Import et export dans une installation vierge sans écraser la bataille ni les autres données. Les plans locaux restent séparés de la sauvegarde de campagne.
 - Prévalidation tactile ciblée, identité, 31 ressources, signature, Chromium sur APK extrait et Android 14 isolé (Briar Grove).
 - 299 tests automatisés et 212 parcours Chromium mobile.
+
+## V341 · Entrée directe sur le terrain
+
+- Corrige une gêne visible sur téléphone : après avoir choisi un royaume ou un exercice au bas d'un long écran, l'écran ne reste plus au niveau de la liste des gardiens. Il remonte au terrain et place le focus sur le statut de bataille, aussi à la reprise d'une sauvegarde.
+- L'achat et les choix de gardiens conservent leur défilement; le changement de vue n'affecte pas la formation. Parcours réel à 390×844 depuis une liste défilée de plus de 1000 px.
+- 299 tests automatisés et 213 parcours Chromium mobile.
