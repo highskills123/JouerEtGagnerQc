@@ -1032,3 +1032,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Chaque mini-jeu affiche son record local : meilleur score /5 ou nombre minimal de tentatives de paire au Memory. Un résultat complet est enregistré une seule fois; quitter un jeu inachevé ne change rien.
 - Les records restent sur cet appareil et ne donnent aucune pièce ou récompense. Les données historiques et Shadow Siege ne sont pas touchées. Teste les scores avant réclamation, une partie plus faible, le Memory réel et le redémarrage.
 - 181 tests automatisés et 93 parcours Chromium mobile.
+
+## V188 · Priorité Shields
+
+- Nouveau ciblage dédié aux spécialistes Prism Scribe et Rift Hammer : attaque les ennemis ayant encore un bouclier (pas le type statique de monstre), puis revient automatiquement à la cible la plus avancée si aucun bouclier ne reste à portée.
+- Choix explicite conservé dans la formation et restauré après reprise; groupe de boutons lisible à 320 px, cible réelle vérifiée avec deux ennemis. Aucun changement aux ciblages par défaut.
+- 182 tests automatisés et 94 parcours Chromium mobile.

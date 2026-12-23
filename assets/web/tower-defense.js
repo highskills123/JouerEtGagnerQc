@@ -189,7 +189,7 @@ function place(s,type,cell){
 }
 function upgrade(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';if(t.level>=maxLevel(t))return t.spec?'Max level reached.':'Max level reached. Choose an ascension path.';const cost=upgradeCost(t);if(s.gold<cost)return 'Not enough battle gold.';s.gold-=cost;t.spent+=cost;t.level++;return '';}
 function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t||t.level!==3||t.spec||!['focus','spread'].includes(spec))return 'Ascension unavailable.';t.spec=spec;return '';}
-const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss']);
+const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss','shielded']);
 function setTarget(s,cell,mode){const t=towerAt(s,cell);if(!t||!TARGET_MODES.includes(mode)||!['build','wave'].includes(s.phase))return false;t.target=mode;return true;}
 function sell(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';s.gold+=Math.floor(t.spent*.6);s.towers=s.towers.filter(x=>x!==t);if(s.practiceStats)s.practiceStats.sales++;return '';}
 const PRACTICE_SCENARIOS={
@@ -451,8 +451,8 @@ function defeatEffect(s,e){
 function hitFx(s,e,amount,color){if(amount>=25)effect(s,{to:point(s,e),kind:'number',amount,color,ttl:.5});}
 function burn(e,dps,duration){e.burn=Math.max(e.burn||0,duration);e.burnDps=Math.max(e.burnDps||0,dps);}
 function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=range);
- if(target==='healer'||target==='warden'||target==='binder'||target==='boss'){
-  const matches=e=>target==='boss'?isBoss(e.type):e.type===target;
+ if(target==='healer'||target==='warden'||target==='binder'||target==='boss'||target==='shielded'){
+  const matches=e=>target==='boss'?isBoss(e.type):target==='shielded'?(e.shield||0)>0:e.type===target;
   return es.sort((a,b)=>(Number(matches(b))-Number(matches(a)))||b.progress-a.progress);
  }
  const sort=target==='strong'?(a,b)=>b.hp+(b.shield||0)-a.hp-(a.shield||0):target==='weak'?(a,b)=>a.hp+(a.shield||0)-b.hp-(b.shield||0):target==='near'?(a,b)=>dist(origin,point(s,a))-dist(origin,point(s,b)):(a,b)=>b.progress-a.progress;return es.sort(sort);}

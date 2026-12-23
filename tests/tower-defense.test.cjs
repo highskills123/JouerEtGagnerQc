@@ -1451,3 +1451,12 @@ test('Anchor Break fixed drill rewards actual distinct Rift Hammer shield-break 
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.anchors,6);assert.ok(s.practiceStats.riftAnchors>=3&&s.practiceStats.riftAnchors<=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Shield priority selects a currently shielded foe then returns to First when none remain',()=>{
+ const s=TD.create(0);s.gold=1000;TD.place(s,'rift',11);const t=TD.towerAt(s,11);t.target='shielded';
+ const cp=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(cp,11).target,'shielded');
+ TD.startWave(s);s.spawnQueue=[];const a={id:1,type:'scout',progress:1.65,hp:500,maxHp:500,shield:0};
+ const b={id:2,type:'anchor',progress:1.1,hp:500,maxHp:500,shield:150,maxShield:150};s.enemies=[a,b];
+ TD.step(s,.05);assert.equal(a.hp,500);assert.equal(b.shield,69);
+ b.shield=0;t.cooldown=0;TD.step(s,.05);assert.equal(a.hp,464);assert.equal(b.hp,500);
+});
