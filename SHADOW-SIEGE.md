@@ -1020,3 +1020,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les quinze gardiens sont consultables avant le combat avec leurs portraits d'origine, prix, dégâts, portée, fréquence et description. Filtres All, Damage, Control, Support, sans achat ni modification de formation.
 - Counter Anchor Sentinel actualisé pour Rift Hammer, sans changer les anciens conseils. Tests des filtres, statistiques réelles et repli du panneau à 320 px sans modifier la sauvegarde.
 - 180 tests automatisés et 91 parcours Chromium mobile.
+
+## V186 · Anchor Break
+
+- Dix-huitième entraînement, Sakura Gate, Sora rang 1 fixe et 1800 or. Vaincre six Anchor Sentinels et réussir trois reculs réels sur des Anchors différents en brisant leur bouclier avec Rift Hammer. Le test de référence déploie trois Rift Hammer à l'entrée et gagne à 15/15.
+- Les reculs sans rupture, les cibles déjà comptées et les cibles qui ne reculent pas ne comptent pas. Le record reste séparé de la campagne.
+- 181 tests automatisés et 92 parcours Chromium mobile.

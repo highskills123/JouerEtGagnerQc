@@ -1438,3 +1438,16 @@ test('Rift Hammer only pushes on an actual shield break and respects immunity',(
  e.progress=1.4;e.pushGuard=0;t.cooldown=0;TD.step(s,.05);assert.ok(e.progress>1.4);assert.equal(e.pushGuard,0);
  e.type='titan';e.shield=10;e.progress=1.4;t.cooldown=0;TD.step(s,.05);assert.equal(e.shield,0);assert.ok(e.progress>1.4);
 });
+
+test('Anchor Break fixed drill rewards actual distinct Rift Hammer shield-break knockbacks',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'anchorBreak',fixedKit:true});
+ assert.equal(s.hero.type,'sora');assert.equal(s.gold,1800);
+ for(const [type,cell] of [['rift',12],['rift',13],['rift',14],['frost',34],['spirit',44],['sun',45],['nova',47],['thunder',37],['spirit',57],['frost',65],['nova',25],['spirit',35]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(!['sun','rift'].includes(t.type)&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);const e=s.enemies.find(e=>e.type==='boss');if(e&&s.hero.skillCd<=0){const q=TD.point(s,e);TD.heroSkill(s,Math.floor(q.y)*10+Math.floor(q.x));}
+  }assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.anchors,6);assert.ok(s.practiceStats.riftAnchors>=3&&s.practiceStats.riftAnchors<=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
