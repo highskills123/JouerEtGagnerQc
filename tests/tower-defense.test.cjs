@@ -1823,3 +1823,15 @@ test('Burning priority is exclusive to Cinder Duelist and selects a burning foe 
  TD.towerAt(s,12).cooldown=99;assert.equal(TD.guardianTargetPreview(s,TD.towerAt(s,11)).type,'scout');TD.step(s,.05);assert.equal(a.hp,500);assert.equal(b.hp,456.5);
  b.burn=0;TD.towerAt(s,11).cooldown=0;TD.step(s,.05);assert.equal(a.hp,470);
 });
+
+test('Rime Forge full fixed drill wins with six distinct boosted Cinder hits',()=>{
+ const s=TD.create(15,{mode:'practice',scenario:'rimeForge',fixedKit:true});TD.moveHero(s,32);
+ for(const [type,cell] of [['flame',51],['cinderblade',53],['flame',31],['cinderblade',33],['frost',43],['cinderblade',41],['cinderblade',45],['phoenix',35],['cinderblade',13],['prism',27],['spirit',47]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(t.type==='cinderblade')TD.setTarget(s,t.cell,'burning');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='rime'&&!e.cinderCounted)||s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&s.enemies.length>=2&&e.type!=='rime')TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.burningRime,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

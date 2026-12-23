@@ -152,7 +152,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -309,6 +309,12 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ rimeForge:{name:'Rime Forge',hero:'yuki',map:15,gold:2200,
+  tip:'Ignite the Rime Shells with Ember Witch or Phoenix Brazier. Cinder Duelist should land a boosted hit on six different burning Rime Shells.',waves:[
+  ['rime','rime','scout','swift','armor'],
+  ['rime','rime','shield','healer','titan'],
+  ['rime','rime','armor','swift','boss']
+ ]},
  chillFormation:{name:'Chilled Formation',hero:'yuki',map:15,gold:2050,
   tip:'Use Frost Mage or Yuki to chill the Lattice Sentinels. Glacier Ronin must land boosted hits on six different Lattice foes before victory.',waves:[
   ['lattice','lattice','scout','swift','armor'],
@@ -395,6 +401,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ rimeForge:'Win and land boosted Cinder Duelist hits on six distinct burning Rime Shells.',
  chillFormation:'Win and land boosted Glacier Ronin hits on six distinct chilled Lattice Sentinels.',
  frostspireTrial:'Win, defeat the Frostspire Monarch and shatter at least one crystal ward.',
  archiveTrial:'Win, defeat The Archivist and interrupt at least one archive seal with two normal hero attacks.',
@@ -422,6 +429,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'rimeForge':{const hit=s.practiceStats.burningRime||0;met=hit>=6;detail=hit+'/6 burning Rime Shells hit';break;}
   case 'chillFormation':{const hit=s.practiceStats.chilledLattice||0;met=hit>=6;detail=hit+'/6 chilled Lattice Sentinels hit';break;}
   case 'frostspireTrial':{const killed=s.practiceStats.monarchs||0,broken=s.practiceStats.crystalWardsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Monarch defeated · '+broken+' crystal wards shattered';break;}
   case 'archiveTrial':{const killed=s.practiceStats.archivists||0,broken=s.practiceStats.archiveSealsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Archivist defeated · '+broken+' archive seals broken';break;}
@@ -668,7 +676,7 @@ function aimAttack(s,t,dt){
   const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage*guardianHitMultiplier(e,t.id)*harmonicMultiplier(e,t.id),spec.pierce,false,spec.shieldMultiplier);
   registerChronoHit(e,t.id,dealt);
-  if(kindled&&dealt>0)effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.28,radius:.45});
+  if(kindled&&dealt>0){effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.28,radius:.45});if(s.scenario==='rimeForge'&&s.practiceStats&&e.type==='rime'&&!e.cinderCounted){e.cinderCounted=true;s.practiceStats.burningRime++;}}
   if(chilled&&dealt>0){effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.28,radius:.4});if(s.scenario==='chillFormation'&&s.practiceStats&&e.type==='lattice'&&!e.glacierCounted){e.glacierCounted=true;s.practiceStats.chilledLattice++;}}
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}
   if(s.scenario==='jadeBastion'&&s.practiceStats&&e.type==='scarab'&&dealt>0&&!e.sunCounted&&auraSource(s,t)){e.sunCounted=true;s.practiceStats.sunScarabs++;}

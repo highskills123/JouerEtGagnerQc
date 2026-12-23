@@ -1440,3 +1440,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Cinder Duelist dispose d'une priorité propre : cible les ennemis en feu accessibles avant les autres; si aucun ne brûle, revient à First. La sélection utilise la même règle que le tir réel et la cible prévisualisée.
 - Réglage tactile explicite, focus conservé et reprise du checkpoint. Les autres gardiens ne peuvent pas adopter cette priorité; les anciens réglages sont inchangés.
 - 232 tests automatisés et 144 parcours Chromium mobile.
+
+## V256 · Rime Forge
+
+- Vingt-cinquième entraînement, Yuki fixe et 2200 or. Trois vagues pour tester Cinder Duelist et Rime Shell dès la première installation, sans attendre la vague 47 de Survie. Objectif : six Rime Shells distincts touchés par un coup bonifié pendant leur brûlure.
+- Référence réelle avec Ember Witch, Phoenix Brazier et priorité Burning : 6/6 et sanctuaire intact 15/15. Le score reste indépendant de la campagne; aucune récompense permanente ou sauvegarde remplacée.
+- 233 tests automatisés et 145 parcours Chromium mobile.
