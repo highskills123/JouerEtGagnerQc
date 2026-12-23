@@ -1652,3 +1652,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export effectué avec le code exact V280, 17 royaumes terminés, Emberglass Nightmare, Sora XP 8640/gear 4 et Survie 139. Restauration et réexport identiques; Prismforge accessible mais non terminé. Pas d'écrasement de campagne ou de changement d'arcade.
 - Prévalidation tactile, reprise réseau temporaire, identité Android, signature, 28 ressources, Chromium complet sur contenu extrait, et émulateur Android 14 isolé avec l'accès Prismforge.
 - 260 tests automatisés et 169 parcours Chromium mobile.
+
+## V291 · Badges Prismforge
+
+- Deux nouveaux badges locaux distincts : Prismforge Defender (royaume terminé) et Harbinger Conqueror (défi fixe terminé). Le badge Boss Challenger reste lié à la liste explicite des cinq défis historiques, même si d'autres sont ajoutés.
+- Les badges reflètent uniquement les records existants; aucun changement de récompenses, de progression ou de sauvegarde. Vérification sur écran tactile 320 px, records vierges, anciens et récents.
+- 260 tests automatisés et 169 parcours Chromium mobile.
