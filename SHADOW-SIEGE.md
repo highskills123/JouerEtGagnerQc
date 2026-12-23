@@ -1188,3 +1188,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Quinzième royaume, bibliothèque céleste, 26 vagues, 760 or, trois puits de récupération. La victoire à Clockwork Bastion déverrouille la nouvelle carte. Tempest King, The Chronarch et Void Lord composent les rencontres actuelles; les archives gardent aussi Cog Revenant et Hourglass Sprite.
 - Paysage vectoriel original 600 × 480, sceau de livre, chemin à pages gravées et portails de bibliothèque. Le nouveau badge Archive Defender ne retire aucun succès antérieur; les sauvegardes V90–V210 restent compatibles.
 - 203 tests automatisés et 112 parcours Chromium mobile. Le paquet vérifiera 25 fichiers obligatoires.
+
+## V214 · Scriptorium Sigils
+
+- Trois cases du nouveau royaume améliorent de 30 % les attaques normales du héros uniquement quand il se tient sur un Scriptorium Sigil. Ni les gardiens, ni la compétence active ou son temps de recharge ne sont modifiés.
+- Le déplacement en préparation affiche 130 % et un libellé accessible sur les cases; la fiche du héros annonce le bonus en direct. Deux coups réels avant/après déplacement vérifiés; la sauvegarde ne change pas lors de la prévisualisation.
+- 204 tests automatisés et 113 parcours Chromium mobile.

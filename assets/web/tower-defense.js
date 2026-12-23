@@ -85,6 +85,7 @@ const PATH_TERRAIN={
  rush:{name:'Crimson Current',symbol:'»',label:'+18% enemy speed on this stretch',color:'#ffd1a1',speed:1.18},
  thaw:{name:'Thaw Vents',symbol:'♨',label:'Terrain slow resistance is disabled on this stretch',color:'#ffbfcf',ignoreIceResistance:true},
  ember:{name:'Ember Rift',symbol:'✹',label:'+50% burn damage on this stretch',color:'#ffb277',burnMultiplier:1.5},
+ script:{name:'Scriptorium Sigil',symbol:'▤',label:'+30% basic hero attack damage while standing here',color:'#e6deff',heroAttack:1.3},
  aurora:{name:'Aurora Well',symbol:'✧',label:'Hero skill recovers 25% faster while standing here',color:'#a3f0df',heroRecovery:1.25}
 };
 const MAPS=[
@@ -103,7 +104,7 @@ const MAPS=[
 {"name":"Eclipse Throne","subtitle":"Shadow throne","color":"#e0aaff","ground":"#332344","road":"#88699d","theme":"void","points":[[0,5],[1,5],[1,1],[4,1],[4,6],[7,6],[7,2],[9,2]],"scale":2.7,"waves":20,"gold":620},
 {"name":"Aurora Observatory","subtitle":"Beyond Eclipse · polar lights","color":"#a6f0d3","ground":"#29444d","road":"#6d9aab","theme":"ice","buildTerrain":{"kind":"resonance","cells":[23,45,75]},"pathTerrain":{"kind":"aurora","cells":[11,52,36]},"points":[[0,4],[1,4],[1,1],[4,1],[4,3],[2,3],[2,6],[6,6],[6,1],[8,1],[8,5],[9,5]],"scale":2.8,"waves":22,"gold":670},
 {name:"Clockwork Bastion",subtitle:"Brass labyrinth · hero relays",color:"#f2c68a",ground:"#403647",road:"#9c7d68",theme:"moon",buildTerrain:{kind:"relay",cells:[23,46,75]},points:[[0,5],[2,5],[2,1],[5,1],[5,4],[3,4],[3,6],[8,6],[8,2],[9,2]],scale:2.9,waves:24,gold:720},
-{name:"Celestial Archive",subtitle:"Moonlit library · ancient scripts",color:"#c5c9ff",ground:"#333951",road:"#727fa5",theme:"void",pathTerrain:{kind:"aurora",cells:[22,34,66]},points:[[0,1],[2,1],[2,5],[4,5],[4,2],[6,2],[6,6],[8,6],[8,3],[9,3]],scale:3.0,waves:26,gold:760}
+{name:"Celestial Archive",subtitle:"Moonlit library · hero sigils",color:"#c5c9ff",ground:"#333951",road:"#727fa5",theme:"void",pathTerrain:{kind:"script",cells:[22,34,66]},points:[[0,1],[2,1],[2,5],[4,5],[4,2],[6,2],[6,6],[8,6],[8,3],[9,3]],scale:3.0,waves:26,gold:760}
 ];
 const DIFFICULTIES={normal:{name:'Story',hp:1,speed:1,lives:15,gold:1},hard:{name:'Elite',hp:1.55,speed:1.13,lives:12,gold:.96},nightmare:{name:'Nightmare',hp:2.15,speed:1.26,lives:10,gold:.94}};
 const RELICS={
@@ -521,12 +522,13 @@ function heroRankProgress(total){
  const start=(rank-1)**2*100,target=rank<20?rank**2*100:null;
  return {xp,rank,start,target,remaining:target===null?0:target-xp};
 }
+function heroAttackFactorAt(s,cell){return s?.hero&&validCell(cell)?(pathTerrainAt(s,cell)?.heroAttack||1):1;}
 function heroCombatStats(h,s=null){
  const spec=HEROES[h.type],level=h.level||1;
  const equipment=1+((h.rank||1)-1)*.035+(h.gear||0)*.08+(h.loot||0)*.035;
  const relic=1+.2*countRelic(s,'hero');
  const skillMultiplier=(1+.12*(h.skills?.magic||0))*(1+(level-1)*.18)*equipment*relic;
- return {attackDamage:spec.damage*(1+.10*(h.skills?.attack||0))*(1+.22*(level-1))*equipment*relic,
+ return {attackDamage:spec.damage*(1+.10*(h.skills?.attack||0))*(1+.22*(level-1))*equipment*relic*heroAttackFactorAt(s,h.cell),
   skillDamage:spec.skillDamage*skillMultiplier,skillMultiplier,skillCooldown:spec.cooldown*(1-.06*(h.skills?.support||0))};
 }
 function heroSkill(s,cell){
@@ -881,5 +883,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

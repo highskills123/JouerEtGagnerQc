@@ -1585,3 +1585,11 @@ test('Celestial Archive unique fifteenth route, three valid path sites and full 
  assert.ok(TD.waveQueue(8,14).includes('cog'));assert.ok(TD.waveQueue(19,14).includes('hourglass'));
  assert.equal(TD.restore(TD.checkpoint(s)).map,14);
 });
+
+test('Scriptorium Sigil boosts actual basic hero attacks, not the skill or its cooldown',()=>{
+ const s=TD.create(14,{hero:'akira'});TD.moveHero(s,22);const h=s.hero,base=TD.heroCombatStats(h);
+ assert.equal(TD.heroAttackFactorAt(s,22),1.3);assert.equal(TD.heroCombatStats(h,s).skillDamage,base.skillDamage);assert.equal(TD.heroCombatStats(h,s).skillCooldown,base.skillCooldown);
+ TD.startWave(s);s.spawnQueue=[];const e={id:70,type:'scout',progress:3,hp:500,maxHp:500};s.enemies=[e];h.cooldown=0;
+ TD.step(s,.05);assert.ok(Math.abs(e.hp-458.4)<.001);
+ TD.moveHero(s,23);h.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-426.4)<.001);assert.equal(TD.heroAttackFactorAt(s,23),1);
+});
