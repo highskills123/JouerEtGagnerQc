@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge','glassmender'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -778,6 +778,7 @@ const CODEX_TIPS={
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  rime:['Cold armor','Takes 35% less normal damage while slowed or frozen, unless burning. Combine chilled attackers with Ember Witch to melt its armor.'],
  lattice:['Formation','Takes 25% less normal damage while a non-boss, non-Lattice ally is within 1.05 tiles. Isolate with knockback, freeze it with Yuki or use a piercing hero skill.'],
+ glassmender:['Shield repair','Every 2.4 seconds, repairs 20% of maximum shield for nearby ordinary allies within 1.6 tiles. Never creates shields or repairs bosses. Freeze or silence with Seal Monk.'],
  nullscribe:['Disruptor','Every 2.2 seconds, removes Ren, Harmony Harp and Runic Quill damage marks from nearby non-boss allies within 1.6 tiles. Freezing pauses its pulse. Slows, burns and other effects stay.'],
  ink:['Veiled','Takes 40% less direct guardian damage under its ink veil. Two normal hero attacks permanently disperse it. Active hero skills and periodic burn are not reduced.'],
  hourglass:['Swift','Every four seconds it winds up for a 65% faster dash lasting 1.1 seconds. A slow or freeze cancels the dash, including during its wind-up.'],
@@ -1046,6 +1047,7 @@ function scoutRecommendations(report){
  if(has('anchor'))add('rift','Break the anchor shield and push');
  if(has('cog')){add('harp','Boost hits from alternating guardians');add('spirit','Add a different long-range attacker');}
  if(has('warden')||has('cinder')||has('shield')||has('scarab'))add('prism','Break shields or protective links');
+ if(has('glassmender')){add('exorcist','Silence shield repair');add('prism','Break repaired shields');}
  if(has('nullscribe')||has('leech')||has('binder'))add('exorcist','Silence enemy support abilities');
  if(has('nullscribe'))add('frost','Slow escorts and support hero freezing');
  if(has('hourglass')||has('hound')||has('tempest')||has('regent')||has('courier')||has('swift'))add('frost','Slow the fast or charging foes');
@@ -1090,6 +1092,7 @@ function waveInfo(s,g){
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
  const rimeTip=has('rime')?'Rime Shell gains 35% damage reduction while slowed or frozen. Burning removes its cold armor. ':'';
  const latticeTip=has('lattice')?'Lattice Sentinel gains 25% normal damage reduction near ordinary escorts. Knockback or Yuki’s freeze exposes it. ':'';
+ const glassTip=has('glassmender')?'Glass Mender repairs nearby ordinary shields. Freeze or silence it, then break the shields. ':'';
  const nullTip=has('nullscribe')?'Null Scribe cleanses allied damage marks. Set guardians to Scribes priority, use Seal Monk or freeze it with Yuki’s skill to stop the pulse. ':'';
  const inkTip=has('ink')?'Ink Shade reduces direct guardian damage by 40%. Two normal hero attacks disperse its veil. ':'';
  const hourTip=has('hourglass')?'Hourglass Sprites wind up every four seconds. Slow or freeze them to cancel the dash. ':'';
@@ -1099,7 +1102,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+glassTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPreviewText(s,key,cell){
@@ -1538,6 +1541,7 @@ const ENEMY_MARKS=[
  ['◇','Rime breath · −25% normal damage until burning','#b9deff',TD.dragonFrosted],
  ['❄','Rime armor · −35% normal damage while chilled not burning','#c0e8ff',TD.rimeGuarded],
  ['⬢','Lattice formation · −25% normal damage','#92e8c8',(e,s)=>TD.latticeGuarded(s,e)],
+ ['✙','Glass Mender · allied shields repaired','#a9e4bc',TD.glassPulsing],
  ['⊗','Null Scribe · allied marks cleansed','#b7c7f7',TD.nullPulsing],
  ['▧','Ink veil · two normal hero attacks to remove','#b8b1fa',TD.inkVeiled],
  ['⌛','Hourglass wind-up','#ffe6a6',TD.hourglassCharging],

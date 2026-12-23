@@ -1905,3 +1905,18 @@ test('Relic preview uses actual stats and is read-only until chosen',()=>{
  const v=TD.relicPreview(s,'fury',t.cell);assert.equal(v.before.damage,TD.stats(t,s).damage);assert.equal(JSON.stringify(s),before);
  assert.ok(TD.chooseRelic(s,'fury'));assert.equal(v.after.damage,TD.stats(t,s).damage);assert.equal(TD.relicPreview(s,'fury',t.cell),null);
 });
+
+test('Glass Mender repairs nearby ordinary existing shields only, with freezing and real Seal Monk counter',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'exorcist',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:701,type:'glassmender',progress:1.5,hp:500,maxHp:500,glassCooldown:.01};
+ const near={id:702,type:'shield',progress:1.2,hp:500,maxHp:500,shield:0,maxShield:100};
+ const far={id:703,type:'shield',progress:7,hp:500,maxHp:500,shield:0,maxShield:100};
+ const boss={id:704,type:'boss',progress:1.1,hp:500,maxHp:500,shield:0,maxShield:100};
+ const bare={id:705,type:'scout',progress:1.0,hp:500,maxHp:500,shield:0,maxShield:0};
+ s.enemies=[e,near,far,boss,bare];const t=TD.towerAt(s,11);t.cooldown=99;TD.step(s,.05);
+ assert.equal(near.shield,20);assert.equal(far.shield,0);assert.equal(boss.shield,0);assert.equal(bare.shield,0);assert.ok(TD.glassPulsing(e));
+ e.glassCooldown=.01;e.freeze=1;TD.step(s,.05);assert.equal(near.shield,20);
+ e.freeze=0;t.cooldown=0;TD.step(s,.05);assert.ok(TD.sealMuted(e));assert.equal(near.shield,20);
+ e.sealMuted=0;near.shield=95;t.cooldown=99;e.glassCooldown=.01;TD.step(s,.05);assert.equal(near.shield,100);
+ assert.ok(TD.waveQueue(58,0,'survival').includes('glassmender'));assert.ok(!TD.waveQueue(54,0,'survival').includes('glassmender'));
+});

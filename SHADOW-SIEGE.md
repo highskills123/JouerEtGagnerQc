@@ -1591,3 +1591,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK de test distinct V280 : regroupement des nouveautés Rime et Emberglass, interface de combat compacte, commandes proches du terrain, raccourcis de gardiens et navigation sticky corrigée. Les jalons V260/V270 n'ont pas été livrés à cause du test tactile bloqué.
 - Prévalidation tactile préalable au build, reprise uniquement des erreurs réseau temporaires, contrôles d'identité, signature, 27 ressources et suite Chromium complète sur les fichiers extraits. Transfert des exports V90–V270, y compris V250 dernière APK livrée. Validation Android 14 isolée supplémentaire.
 - 248 tests automatisés et 159 parcours Chromium mobile.
+
+## V281 · Glass Mender
+
+- Nouveau monstre de soutien en Survie dès la vague 58 : toutes les 2,4 secondes, répare 20% du bouclier maximal des alliés ordinaires déjà dotés d'un bouclier et proches (1,6 case), sans dépasser leur maximum ni créer un nouveau bouclier. Jamais sur un boss. Gel et silence de Seal Monk bloquent sa pulsation.
+- Six frames originales, symbole de réparation, codex et reconnaissance tactique, vrais tests des dégâts et du contre. Les campagnes existantes ne changent pas.
+- 249 tests automatisés et 160 parcours Chromium mobile.
