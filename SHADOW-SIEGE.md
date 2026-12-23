@@ -2078,3 +2078,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le test historique des portraits vérifie désormais la longueur réelle du roster ; le test Hunter corrigé réussit aussi sur les ressources exactes V350.
 
 - Le chemin tactile du guide touche les coordonnées réellement présentes dans le viewport (sans clic forcé ni défilement automatique du locator) et confirme que l’écran attendu s’ouvre.
+
+## V359 · Thorn Run
+
+- 37e exercice de Training Grounds, catégorie Tactics : Yuki en kit fixe, 1800 or, trois vagues avec Thorn Charger. Empêcher ou interrompre au moins quatre premiers sprints différents par ralentissement ou gel.
+- Formation de référence entièrement jouable : six sprints empêchés ou stoppés et sanctuaire intact 15/15. Le bon record est distinct de la campagne et ne confère aucune récompense permanente.
+- Contrôles de l'objectif réel, de l'accès tactile à 320 px et de la sauvegarde de campagne préservée.

@@ -2440,3 +2440,14 @@ test('Thorn Netter slows an active rush and prevents first shield-break sprint w
  const ordinary=get('scout',{});assert.equal(ordinary.e.hp,872);assert.ok(!(ordinary.e.slow>0));
  const shell=get('thorncharger',{shield:20,maxShield:60});assert.equal(shell.e.shield,0);assert.ok(shell.e.thornSpent);assert.ok(!TD.thornSurging(shell.e));assert.ok(shell.e.slow>1.9);
 });
+
+test('Thorn Run reference fixed kit clears all three waves with six genuine stopped sprints',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'thornRun',fixedKit:true});
+ assert.equal(s.hero.type,'yuki');assert.equal(s.gold,1800);TD.moveHero(s,22);
+ for(const [kind,cell] of [['netter',11],['netter',12],['frost',13],['netter',31],['frost',32],['prism',24],['nova',41],['spirit',9],['gate',8],['sun',42]])assert.equal(TD.place(s,kind,cell),'');
+ for(let wave=1;wave<=3;wave++){
+  if(wave>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0){const e=s.enemies.find(e=>e.type==='thorncharger'&&e.hp>0&&!e.thornCounted);if(e){const p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*TD.COLS+Math.floor(p.x));}}}
+ }
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.thornStopped,6);assert.ok(TD.practiceObjective(s).complete);
+});
