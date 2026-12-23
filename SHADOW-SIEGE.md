@@ -2150,3 +2150,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Le bouton Scout route ouvre un écran compact de reconnaissance depuis l’accueil et l’arcade, même pour un royaume verrouillé : tracé, terrain, trois boss prévus, contres recommandés et liste des monstres.
 - Navigation précédent/suivant et retour campagne explicite. Aucun lancement de bataille, déblocage ni écriture de progression ; sauvegarde existante retrouvée intacte.
+
+## V372 · Undertow Eel
+
+- Nouvelle créature de soutien : 185 PV, vitesse 1,04, Survie dès la vague 120 et escorte aux vagues 16, 26 et 36 d’Abyssal Harbor. À moins de 1,5 tuile, le cooldown de déplacement du héros récupère à 65 % ; jamais cumulatif. Geler, réduire au silence ou s’éloigner ; attaques et compétences inchangées.
+- Six images animées originales, symbole, état du héros, reconnaissance et contre avec Seal Monk et Verdant Hunter. Tests de vrai spawn et récupération du déplacement uniquement.

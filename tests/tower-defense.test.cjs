@@ -2498,3 +2498,13 @@ test('Abyssal retreat preview marks exact current range, recomputes with boss mo
  assert.equal(JSON.stringify(s),before);s.enemies[0].progress=5;assert.notDeepEqual([...TD.abyssSafeTiles(s)],[...safe]);
  s.enemies[0].abyssCharge=0;assert.equal(TD.abyssSafeTiles(s),null);
 });
+
+test('Undertow Eel real spawn, nonstacking movement recovery reduction and freeze/silence counter',()=>{
+ assert.ok(TD.waveQueue(120,0,'survival').includes('undertow'));assert.ok(!TD.waveQueue(119,0,'survival').includes('undertow'));assert.ok(TD.waveQueue(26,21).includes('undertow'));
+ const s=TD.create(0,{mode:'survival',hero:'yuki'});s.wave=119;TD.startWave(s);while(!s.enemies.some(e=>e.type==='undertow')&&s.elapsed<100&&s.phase==='wave'){s.lives=s.maxLives;TD.step(s,.05)}
+ const e=s.enemies.find(e=>e.type==='undertow');assert.ok(e);e.progress=1;s.enemies=[e];s.spawnQueue=[];s.hero.cell=s.path[1][1]*10+s.path[1][0];s.hero.cooldown=99;s.hero.moveCd=2;s.hero.skillCd=8;
+ assert.equal(TD.heroMovementRecovery(s),.65);s.enemies.push({...e,id:999});TD.step(s,.1);assert.ok(Math.abs(s.hero.moveCd-1.935)<1e-5);assert.ok(Math.abs(s.hero.skillCd-7.9)<1e-5);
+ e.freeze=1;s.enemies[1].sealMuted=1;assert.equal(TD.heroMovementRecovery(s),1);TD.step(s,.1);assert.ok(Math.abs(s.hero.moveCd-1.835)<1e-5);
+ e.freeze=0;s.enemies[1].sealMuted=0;s.hero.cell=79;assert.equal(TD.heroMovementRecovery(s),1);
+ assert.ok(TD.supportEnemy('undertow'));
+});
