@@ -747,3 +747,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-feature-abyss{background:linear-gradient(125deg,#153f51,#235968);border-color:#7fe3e4;color:#d9fbfb}.td-abyss-trial{border-color:#7fe3e4;background:linear-gradient(125deg,#173647,#25495b)}
 
 .td-map-21 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-21.svg");background-size:cover;background-position:center}
+
+.td-cell[data-td-grasp="safe"]{outline:1.5px solid #aaf6df;outline-offset:-3px;background:#5bb6aa28}.td-cell[data-td-grasp="inside"]{outline:1.5px dashed #f9ad8f;outline-offset:-3px;background:#d7856420}.td-cell[data-td-grasp]::after{position:absolute;top:2px;left:2px;min-width:10px;font:bold 10px system-ui;pointer-events:none}.td-cell[data-td-grasp="safe"]::after{content:"✓";color:#b5ffed}.td-cell[data-td-grasp="inside"]::after{content:"×";color:#ffd2b5}.td-grasp-move-hint{color:#b5ffed;font-weight:750}

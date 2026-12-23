@@ -2124,3 +2124,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 40 vagues, route originale de 31 tuiles, docks de résonance et sources de récupération. Ennemis Thorn Charger et Glass Mender, Solar Colossus vague 20, Briar Queen vague 32, Abyssal Leviathan vague 40.
 - Paysage SVG original de port submergé, sceau, voie balisée, sanctuaire et décor aquatique de chaque tuile. Le royaume est débloqué après Briar Crown Garden.
 - Campagnes complètes Story et Elite validées avec trois étoiles et sanctuaire final intact ; sauvegardes historiques, prévision des boss, rendu et reprise de formation testés.
+
+## V367 · Aperçu de repli pendant Tidal Grasp
+
+- En visant un déplacement pendant la charge du Léviathan, les 80 tuiles indiquent le rayon actuel : ✓ hors du périmètre, × dedans. Marques lisibles et libellés accessibles, recalculés quand le boss avance.
+- Le repère est consultatif, pas un déplacement automatique. Il disparaît après annulation, déplacement ou fin de charge ; seul le déplacement choisi consomme le délai normal. Rester dehors 0,8 seconde demeure nécessaire.

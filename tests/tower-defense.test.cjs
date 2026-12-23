@@ -2490,3 +2490,11 @@ test('Abyssal Harbor full Story and Elite campaigns win with three stars using r
   assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
  }
 });
+
+test('Abyssal retreat preview marks exact current range, recomputes with boss movement and never mutates battle',()=>{
+ const s=TD.createAbyssTrial();TD.startWave(s);s.spawnQueue=[];s.enemies=[{id:1,type:'leviathan',hp:100,maxHp:100,progress:2,abyssCharge:4}];
+ const before=JSON.stringify(s),safe=TD.abyssSafeTiles(s),p=TD.point(s,s.enemies[0]);assert.equal(safe.length,80);
+ for(let i=0;i<80;i++){const q=TD.xy(i);assert.equal(safe[i],Number(Math.hypot(q.x-p.x,q.y-p.y)>2.6));}
+ assert.equal(JSON.stringify(s),before);s.enemies[0].progress=5;assert.notDeepEqual([...TD.abyssSafeTiles(s)],[...safe]);
+ s.enemies[0].abyssCharge=0;assert.equal(TD.abyssSafeTiles(s),null);
+});
