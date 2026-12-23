@@ -1881,3 +1881,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Pendant Lotus Pulse, les cellules valides indiquent le nombre d'ennemis et un marqueur « + » pour les gardiens dont le temps de recharge restant serait réduit. Les meilleures zones combinent les deux valeurs.
 - Calcul en lecture seule avec rayon réel; aucune cellule sans ennemi n'est proposée. Annuler conserve le temps de recharge; seul un véritable lancer consomme la compétence. Les quatre anciens héros gardent leur visée habituelle.
 - 289 tests automatisés et 200 parcours Chromium mobile.
+
+## V328 · Lotus Relay en vedette
+
+- Le dernier exercice Hana, Lotus Relay, apparaît sur l'accueil et l'arcade. Moonwatch et Twilight Forge restent accessibles directement dans l'arcade et dans le groupe de cinq exercices repliables de l'accueil.
+- Les meilleurs records du vrai kit fixe sont affichés. Le contrôle Android sait ouvrir le groupe quel que soit le nombre de défis. Les raccourcis conduisent au vrai défi sans altérer une bataille sauvegardée.
+- 289 tests automatisés et 201 parcours Chromium mobile.

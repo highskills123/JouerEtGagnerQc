@@ -87,6 +87,13 @@ def tap(pattern, *, scroll=None, tries=10):
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
 
+def ensure_home_training_expanded():
+    labels_seen=[label for node in dump() for label in labels(node)]
+    if any(label == "Hide earlier tactical drills" for label in labels_seen):
+        return
+    tap(r"^Show [0-9]+ more tactical drills$", scroll="down", tries=18)
+
+
 def enter_arcade_challenge(pattern):
     # The Arcade exposes every boss shortcut directly in a much shorter scroll
     # area. Tap the actual native navigation rather than chasing offscreen hub
@@ -291,7 +298,7 @@ def main():
         print("Verified installed next Story shortcut and explicit keep-save confirmation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_RIME_FORGE")=="1":
         tap(r"^Home$", tries=4)
-        tap(r"^Show 3 more tactical drills$", scroll="down")
+        ensure_home_training_expanded()
         tap(r"^Play Rime Forge training$", scroll="down")
         find(r"^2200$", allow_offscreen=True)
         find(r"0/6 burning Rime Shells hit", allow_offscreen=True)
@@ -314,8 +321,7 @@ def main():
         print("Verified installed Emberglass Court direct entry and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_LAST_STAND")=="1":
         tap(r"^Home$", tries=4)
-        if not os.environ.get("SHADOW_ANDROID_RIME_FORGE")=="1":
-            tap(r"^Show 3 more tactical drills$", scroll="down")
+        ensure_home_training_expanded()
         tap(r"^Play Last Stand training$", scroll="down")
         find(r"^1800$", allow_offscreen=True)
         find(r"0/4 Bastion Rams hit in the final stretch", allow_offscreen=True)
@@ -334,6 +340,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Solar Court direct entry and unchanged campaign formation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_LOTUS_RELAY")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play Lotus Relay training$", scroll="down")
+        find(r"^1600$", allow_offscreen=True)
+        find(r"0/4 guardian attacks accelerated", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Lotus Relay and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_LUNAR")=="1":
         tap(r"^Home$", tries=4)
         tap(r"^Play lunar challenge$", scroll="down")
@@ -346,6 +362,7 @@ def main():
         print("Verified installed Lunarglass Court direct entry and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_TWILIGHT_FORGE")=="1":
         tap(r"^Home$", tries=4)
+        ensure_home_training_expanded()
         tap(r"^Play Twilight Forge training$", scroll="down")
         find(r"^1700$", allow_offscreen=True)
         find(r"0/6 dual-status foes hit", allow_offscreen=True)
