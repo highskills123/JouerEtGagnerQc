@@ -22,6 +22,12 @@ class NativeRecheckTests(unittest.TestCase):
             self.assertIn(expected,yml)
         self.assertNotIn('contents: write',yml)
 
+    def test_exact_v380_rebuild_changes_only_budget_test(self):
+        yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-v380-exact-rebuild.yml').read_text()
+        for expected in ('d66c27ef2c0aa16feed4b266f7805703dc6089a0','git diff --quiet -- assets/web','tests/shadow-siege-guardian-budget.py','git diff --name-only','Source-verification.txt','Play mobile checks from the packaged APK assets'):
+            self.assertIn(expected,yml)
+        self.assertNotIn('contents: write',yml)
+
     def test_pinned_source_and_artifact(self):
         yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-v320-native-recheck.yml').read_text()
         self.assertIn("51403506260",yml)
