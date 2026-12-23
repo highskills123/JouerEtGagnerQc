@@ -862,3 +862,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Une campagne synthétique a été exportée via l'interface exacte de V150 (124f9f87), puis importée dans une installation vide et relue après redémarrage. Les six versions précédentes restent couvertes.
 - Refus vérifié d'écraser une bataille existante; ni les pièces arcade ni la progression hors campagne ne sont modifiées.
 - 160 tests automatisés et 69 parcours Chromium mobile.
+
+## V160 · Jalon Android signé
+
+- APK test distinct `com.joueretgagner.jouer_et_gagner.ssv160test` : pause Android renforcée, Resonance Docks, Ember Rifts, Cinder Carapace, Phoenix Brazier, Cinder Forge, reconnaissance des boss, profil réorganisé et transfert V150.
+- Le workflow vérifie 161 tests (108 Node, 38 historiques, 15 identité/paquet), la signature, l'identité, les 22 ressources et 69 parcours Chromium sur les fichiers extraits. L'essai Android installé reste séparé; ne déclarer le résultat qu'après preuve.
+- Instructions de transfert V90–V150 dans `ci/android-v160-install.txt`. Aucune modification du portefeuille, du backend ou de Google Play.
+- La reprise du test de V150 a confirmé le départ au Home Android, mais la vague était terminée au retour. Le pont V151 a été compilé et signé dans le workflow de validation interne; sa vérification installée est en cours.

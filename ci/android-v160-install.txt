@@ -1,0 +1,32 @@
+SHADOW SIEGE V160 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V160-Test et décompresse-le.
+2. Ouvre ShadowSiege-V160-Test.apk sur ton téléphone Android.
+3. Garde la V150 et toutes tes anciennes versions : V160 s'installe à côté.
+
+POUR REPRENDRE UNE CAMPAGNE V150, V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V160, ouvre Campaign backup dans V150
+(ou une version compatible), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V160, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V160 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement et les pièces arcade ne
+sont pas copiés. V80 et antérieures n'ont pas de menu de transfert : garde-les.
+
+NOUVEAU CONTENU
+
+Neon Harbor possède trois Resonance Docks qui augmentent les attaques de zone.
+Ashen Temple possède trois Ember Rifts qui amplifient les brûlures.
+Le nouveau Cinder Carapace bloque les brûlures tant que son bouclier tient.
+Phoenix Brazier embrase des groupes; Prism Scribe prépare les noyaux exposés.
+Teste ces nouveautés dans Cinder Forge (Training Grounds, Tactics).
+Les boss et leurs vagues sont annoncés dans la reconnaissance des royaumes.
+Le profil de l'application est regroupé en progression, arcade, compte et confidentialité.
+La pause utilise aussi l'état natif Android, en plus du signal de visibilité du WebView.
+
+Android-verification.txt : identité de l'application, contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V150.
+Version de test, pas une publication Google Play.
