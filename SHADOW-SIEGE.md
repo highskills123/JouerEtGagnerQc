@@ -1482,3 +1482,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dix-septième royaume, après Frostspire, 30 vagues, 850 or. Route originale de verre incandescent, trois Ember Rifts et trois cases de brise-bouclier; Rime Shell apparaît en campagne. Boss aux vagues 15 (Monarch), 22 (Chronarch) et 30 (Rime Dragon).
 - Illustration originale, sceau, portail et sanctuaire propres au royaume. Le code ancien continue de lire les 16 royaumes terminés sans débloquer ni marquer Emberglass comme terminé automatiquement. Test de déblocage, achat Cinder Duelist et reprise.
 - 239 tests automatisés et 150 parcours Chromium mobile.
+
+## V263 · Emberglass Court
+
+- Neuvième défi de boss, accessible dès une installation neuve depuis Shadow Siege, avec Akira fixe, Ember Witch, Cinder Duelist (Burning) et Phoenix Brazier déjà placés. 2050 or restant, trois vagues, interruption du souffle du Rime Dragon par le feu.
+- Combat de référence réellement joué : deux souffles interrompus, Dragon vaincu, sanctuaire 15/15. Record propre au défi et bouton Play again recrée le même kit; aucune modification de campagne.
+- 240 tests automatisés et 151 parcours Chromium mobile.

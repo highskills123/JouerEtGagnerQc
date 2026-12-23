@@ -1858,3 +1858,14 @@ test('Emberglass Palace route, terrain, monster waves and final Rime Dragon are 
  assert.ok(TD.waveQueue(29,16).includes('rime'));assert.deepEqual(TD.campaignBosses(16),[{wave:15,type:'monarch'},{wave:22,type:'chronarch'},{wave:30,type:'rimedragon'}]);
  assert.equal(TD.place(s,'cinderblade',32),'');assert.equal(TD.restore(TD.checkpoint(s)).map,16);
 });
+
+test('Emberglass Court full fixed kit wins with both Rime breaths interrupted',()=>{
+ const s=TD.createEmberglassTrial();assert.equal(s.gold,2050);
+ for(const [type,cell] of [['flame',35],['spirit',33],['frost',43],['spirit',57],['cinderblade',56],['spirit',77]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='rimedragon')||s.enemies[0];if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(e.type==='rimedragon'&&e.dragonCharge>0||s.enemies.length>=2))TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.rimeDragons,1);assert.equal(s.practiceStats.rimeBreathsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
