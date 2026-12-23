@@ -1732,3 +1732,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 12e boss original, Survie vague 77+. 1200 PV de base, 17 % d'armure. À 65 % et 30 % de vie, charge solaire de 3,6 secondes. Il faut appliquer brûlure et ralentissement/gel ensemble; sinon les escortes ordinaires à 2,4 tuiles gagnent 45 % de vitesse pendant quatre secondes.
 - Vitesse du Courier et du Colossus non cumulable, Tide Keeper dissipe les deux. Deux poses animées de six images originales, barre de phase et avertissement accessibles, codex et reconnaissance.
 - Tests des vrais dégâts, deux états de charge, vitesse effective, portée, et suppression du bonus. 270 tests automatisés et 179 parcours Chromium mobile.
+
+## V304 · Solar Court
+
+- 11e défi de boss, 30e exercice, trois vagues sur Dawnwatch Keep. Yuki en kit fixe, Ember Witch, Frost Mage et Tide Keeper prêts, 2235 or. Objectif : vaincre Solar Colossus et interrompre une charge avec brûlure et froid simultanés.
+- Accès immédiat dans le jeu et sur les deux surfaces de l'application. Le record de la formation fixe et les anciens défis restent distincts.
+- Référence véritable 15/15, deux surges interrompus, retour en arcade et relance sans modifier la campagne. 271 tests automatisés et 180 parcours Chromium mobile.

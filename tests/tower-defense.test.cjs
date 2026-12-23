@@ -2099,3 +2099,16 @@ test('Solar Colossus requires burn plus slow, otherwise grants non-stacking ordi
  assert.ok(Math.abs(a.progress-pos-TD.ENEMIES.scout.speed*TD.modifier(s.wave,s.totalWaves).speed*1.45*.05)<1e-8);
  s.gold=1000;assert.equal(TD.place(s,'tide',11),'');TD.towerAt(s,11).cooldown=0;s.enemies=[a];a.progress=1.4;TD.step(s,.05);assert.equal(a.solarHaste,0);assert.equal(a.courierHaste,0);
 });
+
+test('Solar Court full fixed-kit combat stops both surges with real tower and hero statuses',()=>{
+ const s=TD.createSolarTrial();assert.equal(s.gold,2235);assert.equal(s.towers.length,3);
+ const buy=type=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+ for(const t of ['flame','frost','spirit','gate','spirit','prism','phoenix','tide'])assert.equal(buy(t),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(['flame','frost','phoenix','tide'].includes(t.type))TD.setTarget(s,t.cell,'boss');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&e.solarCharge>0)TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.solarSurgesStopped,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
