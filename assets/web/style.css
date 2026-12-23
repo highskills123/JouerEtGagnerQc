@@ -667,3 +667,5 @@ html{scroll-padding-bottom:0}
 .td-relic-panel button .td-relic-preview{padding:5px 2px;border-top:1px solid #795b7c;color:#fff0b6;font-weight:700;overflow-wrap:anywhere}
 /* Author display rules must not make an inactive combat flag visible. */
 [hidden]{display:none!important}
+
+.td-quick-guardians{padding:7px;border:1px solid #66577c;border-radius:10px;background:#251d36;display:grid;gap:5px}.td-quick-guardians>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px}.td-quick-guardians>div:first-child strong{font-size:12px}.td-quick-guardians>div:first-child small{font-size:10px}.td-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.td-quick-grid .td-mini{min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px}.td-quick-grid .td-unit-art{width:28px;height:28px;flex:0 0 28px}.td-quick-grid .td-mini small{color:#ffda9d;font-size:10px}.td-quick-grid [aria-pressed=true]{background:#4d3a5c;border-color:#ffe4b5}

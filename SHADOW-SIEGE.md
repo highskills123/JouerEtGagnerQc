@@ -1549,3 +1549,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le lancement, la pause/reprise et la vitesse sont maintenant au-dessus de la carte plutôt qu'en dessous du héros et de la revue de formation. Évite de faire défiler tout le panneau pour lancer ou arrêter une vague.
 - Groupe accessible et libellés explicites de pause, reprise et vitesse; un seul bouton par action. Test de l'ordre réel des commandes au-dessus du terrain et de la bataille avec pause.
 - 244 tests automatisés et 156 parcours Chromium mobile.
+
+## V274 · Sélection rapide des gardiens
+
+- Sous le terrain, quatre gardiens maximum : sélection actuelle, favoris épinglés, puis Blade/Frost/Spirit par défaut. Le coût est visible et le nom complet accessible. La sélection reste indépendante du filtre de la grande liste.
+- Aucun achat implicite : le joueur choisit une tour puis une case libre. Le raccourci conserve les favoris et la formation après reprise; test tactile 320 px.
+- 244 tests automatisés et 157 parcours Chromium mobile.
