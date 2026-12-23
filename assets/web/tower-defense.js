@@ -160,7 +160,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -317,6 +317,12 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ prismforgeTrial:{name:'Prismforge Court',hero:'ren',map:17,gold:2600,
+  tip:'Pressure the Harbinger, then switch to Shielded priority when the ritual links escorts. Prism Scribe, Obsidian Needle and Rift Hammer start ready.',waves:[
+  ['glassmender','shield','scarab','anchor','armor'],
+  ['glassmender','titan','shield','anchor','scarab'],
+  ['titan','glassharbinger','titan','glassmender','titan','anchor','shield','titan']
+ ]},
  glassworks:{name:'Glassworks',hero:'sora',map:16,gold:2250,
   tip:'Mark shield-bearing foes using Obsidian Needle. Prevent four Glass Mender repairs on different marked enemies. Repairable priority spreads marks.',waves:[
   ['glassmender','shield','scarab','glassmender','anchor','armor'],
@@ -421,6 +427,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ prismforgeTrial:'Win, defeat Glass Harbinger and interrupt a ritual that actually linked at least one escort.',
  glassworks:'Win and prevent Glass Mender shield repair on four distinct marked foes.',
  emberglassTrial:'Win, defeat the Rime Dragon and interrupt at least one Rime Breath with fire.',
  rimeForge:'Win and land boosted Cinder Duelist hits on six distinct burning Rime Shells.',
@@ -451,6 +458,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'prismforgeTrial':{const killed=s.practiceStats.glassHarbingers||0,broken=s.practiceStats.glassRituals||0;met=killed>=1&&broken>=1;detail=killed+'/1 Harbinger defeated · '+broken+' linked rituals interrupted';break;}
   case 'glassworks':{const blocked=s.practiceStats.glassRepairsBlocked||0;met=blocked>=4;detail=Math.min(blocked,4)+'/4 distinct shield repairs prevented';break;}
   case 'emberglassTrial':{const killed=s.practiceStats.rimeDragons||0,broken=s.practiceStats.rimeBreathsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Dragon defeated · '+broken+' rime breaths interrupted';break;}
   case 'rimeForge':{const hit=s.practiceStats.burningRime||0;met=hit>=6;detail=hit+'/6 burning Rime Shells hit';break;}
@@ -499,6 +507,12 @@ function createMistTrial(){
  const s=create(11,{mode:'practice',scenario:'mistTrial',difficulty:'normal',fixedKit:true});
  place(s,'tide',40);place(s,'frost',52);s.quickTrial=true;
  s.notice='Tide Keeper and Frost Mage ready. Slow or freeze the Regent before its veil completes!';
+ return s;
+}
+function createPrismforgeTrial(){
+ const s=create(17,{mode:'practice',scenario:'prismforgeTrial',difficulty:'normal',fixedKit:true});
+ place(s,'prism',11);place(s,'obsidian',12);place(s,'rift',24);setTarget(s,12,'repairable');moveHero(s,32);s.quickTrial=true;
+ s.notice='Prism Scribe, Obsidian Needle and Rift Hammer ready. Break the Harbinger’s linked shields!';
  return s;
 }
 function createEmberglassTrial(){
@@ -877,7 +891,7 @@ function step(s,dt){
   if(e.type==='glassharbinger'&&e.hp>0){
    e.glassRecover=Math.max(0,(e.glassRecover||0)-dt);
    if(e.glassCharge>0){const links=glassLinks(s,e);
-    if(!links.length){e.glassCharge=0;e.glassRecover=1.2;e.glassBroken=true;s.notice='Glass ritual interrupted! No linked shield remains.';effect(s,{to:point(s,e),kind:'heroSkill',color:'#fff1db',ttl:.5,radius:1.8});}
+    if(!links.length){e.glassCharge=0;e.glassRecover=1.2;e.glassBroken=true;if(s.scenario==='prismforgeTrial'&&s.practiceStats&&e.glassLinks?.length)s.practiceStats.glassRituals++;s.notice='Glass ritual interrupted! No linked shield remains.';effect(s,{to:point(s,e),kind:'heroSkill',color:'#fff1db',ttl:.5,radius:1.8});}
     else{e.glassCharge=Math.max(0,e.glassCharge-dt);if(!e.glassCharge){
      e.glassRecover=1.2;e.glassBroken=false;let left=Math.max(0,Math.round(e.maxHp*.15)-(e.shield||0)),total=0;
      for(const ally of links){const drained=Math.min(left,Math.floor(ally.shield*.5));ally.shield-=drained;left-=drained;total+=drained;}
@@ -1037,7 +1051,7 @@ function step(s,dt){
    if(e.type==='husk'&&!e.charred&&!(e.burn>0)){
     surviving.push(makeEnemy(s,'splinter',e.progress),makeEnemy(s,'splinter',Math.max(0,e.progress-.32)));
    }
-   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;if(e.type==='scarab')s.practiceStats.scarabs++;if(e.type==='sovereign')s.practiceStats.sovereigns++;if(e.type==='binder')s.practiceStats.binders++;if(e.type==='regent')s.practiceStats.regents++;if(e.type==='cinder')s.practiceStats.cinders++;if(e.type==='matriarch')s.practiceStats.matriarchs++;if(e.type==='chronarch')s.practiceStats.chronarchs++;if(e.type==='archivist')s.practiceStats.archivists++;if(e.type==='monarch')s.practiceStats.monarchs++;if(e.type==='rimedragon')s.practiceStats.rimeDragons++;if(e.type==='leech')s.practiceStats.leeches++;if(e.type==='hound')s.practiceStats.windHounds++;if(e.type==='anchor')s.practiceStats.anchors++;if(e.type==='hourglass')s.practiceStats.hourglasses++;if(e.type==='nullscribe')s.practiceStats.nullScribes++;if(e.type==='courier'){s.practiceStats.couriers++;if(e.slow>0||e.freeze>0)s.practiceStats.quietCouriers++;}}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;if(e.type==='scarab')s.practiceStats.scarabs++;if(e.type==='sovereign')s.practiceStats.sovereigns++;if(e.type==='binder')s.practiceStats.binders++;if(e.type==='regent')s.practiceStats.regents++;if(e.type==='cinder')s.practiceStats.cinders++;if(e.type==='matriarch')s.practiceStats.matriarchs++;if(e.type==='chronarch')s.practiceStats.chronarchs++;if(e.type==='archivist')s.practiceStats.archivists++;if(e.type==='monarch')s.practiceStats.monarchs++;if(e.type==='rimedragon')s.practiceStats.rimeDragons++;if(e.type==='glassharbinger')s.practiceStats.glassHarbingers++;if(e.type==='leech')s.practiceStats.leeches++;if(e.type==='hound')s.practiceStats.windHounds++;if(e.type==='anchor')s.practiceStats.anchors++;if(e.type==='hourglass')s.practiceStats.hourglasses++;if(e.type==='nullscribe')s.practiceStats.nullScribes++;if(e.type==='courier'){s.practiceStats.couriers++;if(e.slow>0||e.freeze>0)s.practiceStats.quietCouriers++;}}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   if(e.type==='hourglass'){
    const stopDash=()=>{e.hourDash=0;if(s.scenario==='hourglassRun'&&s.practiceStats&&!e.hourCounted){e.hourCounted=true;s.practiceStats.hourStopped++;}};
    if(e.hourDash>0){if(e.slow>0||e.freeze>0)stopDash();else e.hourDash=Math.max(0,e.hourDash-dt);}
@@ -1118,5 +1132,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,repairBlocked,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,glassLinks,glassLinked,sealMuted,glassPulsing,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,createPrismforgeTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,repairBlocked,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,glassLinks,glassLinked,sealMuted,glassPulsing,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

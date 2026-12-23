@@ -1972,3 +1972,38 @@ test('Prismforge Bastion route and terrain valid, Glass Mender and Harbinger cam
  assert.ok(TD.waveQueue(22,17).includes('glassmender'));assert.deepEqual(TD.campaignBosses(17),[{wave:16,type:'rimedragon'},{wave:24,type:'monarch'},{wave:32,type:'glassharbinger'}]);
  assert.equal(TD.place(s,'obsidian',24),'');assert.equal(TD.restore(TD.checkpoint(s)).map,17);
 });
+
+test('Prismforge Court full combat interrupts a genuinely linked ritual and finishes intact',()=>{
+ const s=TD.createPrismforgeTrial();assert.equal(s.gold,2190);
+ for(const [type,cell] of [['spirit',31],['frost',41],['sun',30],['obsidian',44],['spirit',56],['prism',43],['nova',54],['spirit',25]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(t.type==='obsidian')TD.setTarget(s,t.cell,'repairable');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const boss=s.enemies.find(e=>TD.isBoss(e.type)),e=boss||s.enemies[0];
+   if(w===3&&boss){if((!boss.glassCharge&&boss.glassStage<2)||boss.glassStage==null){for(const t of s.towers)if(['spirit','nova'].includes(t.type))TD.setTarget(s,t.cell,'boss');}
+    if(boss.glassCharge>0)for(const t of s.towers)if(t.type!=='obsidian')TD.setTarget(s,t.cell,'shielded');}
+   if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(boss?.glassCharge>0||s.enemies.length>=2))TD.heroSkill(s,cell);}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.glassHarbingers,1);assert.equal(s.practiceStats.glassRituals,1);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
+test('Prismforge full 32-wave Story Yuki and Elite Ren reference defenses finish intact',()=>{
+ for(const [difficulty,hero] of [['normal','yuki'],['hard','ren']]){
+  const s=TD.create(17,{difficulty,hero,talents:{power:1,wealth:1,sanctuary:1}});TD.moveHero(s,32);
+  const buy=type=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+  for(const [type,cell] of [['obsidian',12],['prism',11],['spirit',31],['frost',41],['rift',24],['sun',30]])assert.equal(TD.place(s,type,cell),'');
+  for(let w=1;w<=s.totalWaves;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){for(const type of ['obsidian','rift','thunder','flame','exorcist','harp','nova','tide'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');
+    if(w<=12)while(s.gold>=145&&s.towers.length<14)if(buy(s.towers.length%3===0?'frost':'spirit'))break;
+    for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}
+    while(s.gold>=125&&s.towers.length<25)if(buy('spirit'))break;
+   }
+   for(const t of s.towers)if(t.type==='obsidian')TD.setTarget(s,t.cell,'repairable');
+   assert.ok(TD.startWave(s));let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies.find(e=>e.type==='glassmender')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(s.enemies.length>=3||TD.isBoss(e.type)))TD.heroSkill(s,cell);}}
+   assert.ok(n<40000);assert.ok(s.gold>=0);if(w<s.totalWaves)assert.equal(s.phase,'build');
+  }
+  assert.equal(s.phase,'won');assert.equal(s.wave,32);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
+ }
+});

@@ -1633,3 +1633,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dix-huitième royaume après Emberglass, 32 vagues, 900 or. Route originale de prismes, trois cases brise-bouclier et trois sigils du héros. Glass Mender rejoint la campagne; Rime Dragon à la vague 16, Frostspire Monarch à 24, Glass Harbinger à 32.
 - Illustration originale, portail, sceau et sanctuaire distincts. Test de déblocage après Emberglass existant, déploiement Obsidian Needle et sauvegarde de la formation.
 - 257 tests automatisés et 166 parcours Chromium mobile.
+
+## V288 · Prismforge Court et équilibre du royaume
+
+- Dixième défi rapide : kit Ren avec Prism Scribe, Obsidian Needle et Rift Hammer, 2190 or restant. Objectif : vaincre le Harbinger et interrompre un véritable rituel avec au moins une escorte effectivement liée, pas une charge sans cible.
+- Référence réelle trois vagues, priorité Boss puis Shielded pendant le rituel, 15/15 et une vraie interruption. Campagne complète 32 vagues Story Yuki et Elite Ren testée avec achats/runes/ascensions, trois étoiles et sanctuaire intact.
+- 259 tests automatisés et 167 parcours Chromium mobile.
