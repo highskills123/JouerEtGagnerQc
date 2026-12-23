@@ -1398,3 +1398,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Pendant une vague, le gardien sélectionné affiche le prochain ennemi qu'il ciblerait si son attaque partait maintenant et le nombre d'ennemis dans sa portée réelle. Le calcul utilise exactement la même sélection que le tir, sans modifier les ennemis ni la formation.
 - Changer de priorité Chilled/First actualise le texte, y compris pendant une pause; montre explicitement une portée vide. Test de vraie attaque et vérification mobile, aucune modification de règles.
 - 228 tests automatisés et 140 parcours Chromium mobile.
+
+## V249 · Transfert de la campagne V240
+
+- Export réalisé depuis le code V240 : 16 royaumes terminés dont Frostspire, Archive Elite, Sora XP 5550/gear 4, amulette légendaire protégée, Survie 100. Restauration, rechargement et réexport identique sur installation vierge, sans écraser une bataille existante ni modifier l'arcade.
+- Aucun changement destructif de format ou des installations précédentes.
+- 228 tests automatisés et 141 parcours Chromium mobile.

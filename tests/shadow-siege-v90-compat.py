@@ -1,11 +1,11 @@
-"""Synthetic campaigns exported by V90 through V230 survive an upgrade."""
+"""Synthetic campaigns exported by V90 through V240 survive an upgrade."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 version=os.getenv('SHADOW_BACKUP_VERSION','90')
-assert version in ['90','100','110','120','130','140','150','160','170','180','190','200','210','220','230']
+assert version in ['90','100','110','120','130','140','150','160','170','180','190','200','210','220','230','240']
 fixture=Path(__file__).with_name('fixtures')/f'shadow-siege-v{version}-campaign.json'
 export=fixture.read_text()
 campaign=json.loads(export)['campaign']
@@ -53,6 +53,14 @@ with sync_playwright() as playwright:
         expect(page.locator('[data-td-hero="sora"]')).to_be_visible()
         assert 'sora' not in campaign['heroes'] and campaign['survival']['normal']==47
     expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
+    if version=='240':
+        expect(page.locator('[data-td-map="15"]')).to_be_enabled()
+        expect(page.locator('.td-map-progress')).to_contain_text('16/16 cleared')
+        assert campaign['heroes']['sora']=={'xp':5550,'gear':4} and campaign['survival']['normal']==100
+        assert campaign['records']['15:normal']['stars']==3
+        page.locator('[data-td-hero="sora"]').tap()
+        expect(page.get_by_role('list',name='Sora equipment')).to_contain_text('Legendary')
+        page.locator('[data-td-hero="akira"]').tap()
     if version=='230':
         expect(page.locator('[data-td-map="15"]')).to_be_enabled()
         expect(page.locator('.td-map-progress')).to_contain_text('15/16 cleared')
