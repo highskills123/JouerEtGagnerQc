@@ -2084,3 +2084,11 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 37e exercice de Training Grounds, catégorie Tactics : Yuki en kit fixe, 1800 or, trois vagues avec Thorn Charger. Empêcher ou interrompre au moins quatre premiers sprints différents par ralentissement ou gel.
 - Formation de référence entièrement jouable : six sprints empêchés ou stoppés et sanctuaire intact 15/15. Le bon record est distinct de la campagne et ne confère aucune récompense permanente.
 - Contrôles de l'objectif réel, de l'accès tactile à 320 px et de la sauvegarde de campagne préservée.
+
+## V360 · Jalon Android et transfert exact V350
+
+- APK de test séparé, 21 royaumes, 28 gardiens, 14 boss, cinq héros et 37 exercices. Nouveau décor royal, guide direct, quatre badges, Thorn Charger, Thorn Netter et Thorn Run.
+- Export réellement généré par l’interface V350 à partir d’une campagne de test synthétique : 21 royaumes terminés, Briar Garden Story et Elite, Hana XP 6200, équipement 4, compétences 4/2/2, Survie 245. Vérifier restauration, redémarrage et refus d'écrasement.
+- Identité Android de test, contrôle de signature, 32 ressources embarquées et suite tactique sur les fichiers extraits ; résultat à confirmer dans Actions.
+
+- Récupération du téléchargement V350 en parallèle : deux seuls tests corrigés (compteur des défis et dimension de l’atlas). 142 parcours restants, de Hunter jusqu’aux restaurations V340, réussis sur les ressources V350 exactes ; les parcours précédents réussissaient déjà en CI. Recompilation/signature et test empaqueté complets toujours requis.

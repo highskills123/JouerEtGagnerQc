@@ -1,0 +1,22 @@
+SHADOW SIEGE V360 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V360-Test et décompresse-le.
+2. Ouvre ShadowSiege-V360-Test.apk sur Android.
+3. Garde V350, V340, V330 et les anciennes versions : V360 s'installe à côté.
+
+TRANSFERT V350 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version
+puis copie le texte. Dans V360, le profil propose Campaign backup / transfer.
+Colle le texte dans Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V360 doit être vierge de campagne et de bataille sauvegardée.
+Les batailles en cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V360
+21 royaumes, 28 gardiens, 14 boss, cinq héros et 37 exercices.
+Nouveau décor Briar Crown Garden, guide des gardiens direct, 23 badges.
+Thorn Charger, Thorn Netter, exercice Thorn Run (Training Grounds > Tactics).
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 32 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V350 et les nouvelles rencontres.
+Version de test, pas une publication Google Play.

@@ -14,19 +14,22 @@ jobs:
       SHADOW_MILESTONE: '350'
     steps:
       - uses: actions/checkout@v4
-      - name: Pin exact V350 source and carry corrected test only
+      - name: Pin exact V350 source and carry corrected tests only
         run: |
           set -euo pipefail
           test_path=tests/shadow-siege-achievements.py
-          cp "$test_path" "$RUNNER_TEMP/achievements.py"
+          git fetch --depth=1 origin e7b69d8b3266407fcad4b53229ebcefe02ea8539
+          git show e7b69d8b3266407fcad4b53229ebcefe02ea8539:tests/shadow-siege-achievements.py > "$RUNNER_TEMP/achievements.py"
+          cp tests/shadow-siege-hunter.py "$RUNNER_TEMP/hunter.py"
           printf 'Test harness: %s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/Source-verification.txt"
           git fetch --depth=1 origin b6fe61f8ebd9829978251f1b4f109a961f54ba98
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = b6fe61f8ebd9829978251f1b4f109a961f54ba98
           cp "$RUNNER_TEMP/achievements.py" "$test_path"
-          test "$(git diff --name-only)" = "$test_path"
+          cp "$RUNNER_TEMP/hunter.py" tests/shadow-siege-hunter.py
+          test "$(git diff --name-only | sort)" = "$(printf '%s\n' "$test_path" tests/shadow-siege-hunter.py | sort)"
           git diff --quiet -- assets/web
-          printf 'Exact V350 source: %s\nOnly test override: %s\n' "$(git rev-parse HEAD)" "$test_path" >> "$RUNNER_TEMP/Source-verification.txt"
+          printf 'Exact V350 source: %s\nOnly test overrides: %s; tests/shadow-siege-hunter.py\n' "$(git rev-parse HEAD)" "$test_path" >> "$RUNNER_TEMP/Source-verification.txt"
           cp "$RUNNER_TEMP/Source-verification.txt" Source-verification.txt
       - uses: actions/setup-node@v4
         with:
