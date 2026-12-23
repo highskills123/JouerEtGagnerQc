@@ -620,3 +620,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accueil et Arcade montrent côte à côte Mirror Court et Storm Throne; les raccourcis de reprise et de menu sont conservés. Les boutons restent tactiles sur 320 px et ne modifient pas le point de contrôle.
 - La campagne synthétique V110 a été exportée avec le code et le menu de la vraie version V110 (commit 3cd4efee), puis restaurée et relue après redémarrage. Une campagne ou bataille existante bloque la restauration. Les tests V90 et V100 restent actifs.
 - 134 tests et 34 parcours Chromium mobile passent. Le contrôle natif V110 a confirmé l'installation, le lancement hors ligne, l'ouverture de Mirror Court et le retour aux cartes. Il n'a pas terminé la séquence: le bouton Campaign Twelve realms était hors champ. Le test natif est ajusté pour défiler vers la cible et vérifier également Storm Throne dans la V120.
+
+## V120 · Jalon Android signé
+
+- APK de test distinct `com.joueretgagner.jouer_et_gagner.ssv120test` avec les nouveautés V111–V119, comprenant codex, Ash Hound, Gale Fan, Tempest King, Gale Run, Storm Throne et raccourcis depuis Accueil/Arcade.
+- Le workflow vérifie 135 tests automatisés, l'identité Android (y compris l'absence de collision V110), la signature, les octets des assets essentiels et 34 parcours Chromium sur le contenu exact extrait de l'APK.
+- Un job supplémentaire installe l'APK signé dans un émulateur Android 14 isolé, avec traces et résultat distinct du test Chromium. Aucune affirmation de réussite native avant le résultat réel.
+- Anciennes installations conservées. Les campagnes V90, V100 et V110 sont restaurables dans une installation V120 vierge; aucune migration de bataille active ou pièces arcade. Instructions dans `ci/android-v120-install.txt`. Aucun changement Play Store, backend ou portefeuille.
