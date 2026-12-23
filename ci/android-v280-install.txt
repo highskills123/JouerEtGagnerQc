@@ -1,0 +1,26 @@
+SHADOW SIEGE V280 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V280-Test et décompresse-le.
+2. Ouvre ShadowSiege-V280-Test.apk sur Android.
+3. Garde V250 et toutes les anciennes versions : V280 s'installe à côté.
+
+TRANSFERT V250 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans V250
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V280, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V280 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V280
+17 royaumes, 21 gardiens, 10 boss, Emberglass Palace et Rime Dragon.
+Rime Shell, Cinder Duelist, Rime Forge et Emberglass Court.
+Raccourcis de déploiement, commandes de vague au-dessus du terrain,
+écran de combat compact, navigation tactile dans le flux de page,
+aperçu des reliques et état réel de la cible.
+
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 27 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V270 (V250 inclus).
+Version de test, pas une publication Google Play.

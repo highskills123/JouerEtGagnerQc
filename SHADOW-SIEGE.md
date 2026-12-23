@@ -1585,3 +1585,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export réalisé avec le code exact V270 : 17 royaumes terminés, Emberglass Elite, Sora XP 7810/gear 4, équipement protégé, Survie 128. Restauration et réexport identiques après rechargement.
 - Les exports de V250, dernière APK effectivement livrée, et des anciennes versions restent testés individuellement. Refus d'écraser une bataille existante et portefeuille intact.
 - 247 tests automatisés et 159 parcours Chromium mobile.
+
+## V280 · Jalon Android signé
+
+- APK de test distinct V280 : regroupement des nouveautés Rime et Emberglass, interface de combat compacte, commandes proches du terrain, raccourcis de gardiens et navigation sticky corrigée. Les jalons V260/V270 n'ont pas été livrés à cause du test tactile bloqué.
+- Prévalidation tactile préalable au build, reprise uniquement des erreurs réseau temporaires, contrôles d'identité, signature, 27 ressources et suite Chromium complète sur les fichiers extraits. Transfert des exports V90–V270, y compris V250 dernière APK livrée. Validation Android 14 isolée supplémentaire.
+- 248 tests automatisés et 159 parcours Chromium mobile.

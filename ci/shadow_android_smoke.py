@@ -74,7 +74,7 @@ def find(pattern, *, scroll=None, tries=10, clickable=False, allow_offscreen=Fal
             print("Found:", labels(chosen), bounds(chosen), flush=True)
             return chosen
         if scroll or clipped:
-            # Avoid the fixed bottom navigation and status bars.
+            # Avoid the bottom navigation and status bars.
             y1,y2 = (1100, 430) if (clipped or scroll)=="down" else (430, 1100)
             adb("shell", "input", "swipe", "360", str(y1), "360", str(y2), "450")
         time.sleep(.4)
@@ -210,7 +210,7 @@ def main():
     find(r"^Blade Guardian, level 1 at 2, 2", scroll="up")
     # Resolve the launch button first, then use one shell command for start +
     # Home so runner scheduling cannot consume the entire opening wave.
-    node = find(r"^Start wave 1$", scroll="down", clickable=True)
+    node = find(r"^Start wave 1$", scroll="up", clickable=True)
     x1,y1,x2,y2 = bounds(node)
     adb("shell", f"input tap {(x1+x2)//2} {(y1+y2)//2}; sleep 0.35; input keyevent KEYCODE_HOME")
     # Verify the application really left the foreground rather than relying on
@@ -240,7 +240,7 @@ def main():
     find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
     find(r"^175$", allow_offscreen=True)
     find(r"^Start wave 1$", allow_offscreen=True)
-    # Return to Home, scroll in content, and touch the fixed bottom navigation.
+    # Return to Home, scroll in content, and touch the bottom navigation.
     tap(r"^Home$", tries=4)
     adb("shell", "input", "swipe", "360", "1100", "360", "430", "450")
     tap(r"^Arcade$", tries=4)
@@ -294,7 +294,7 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Emberglass Court direct entry and unchanged campaign formation.",flush=True)
-    print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, fixed Arcade navigation", flush=True)
+    print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, sticky Arcade navigation", flush=True)
 
 
 if __name__ == "__main__":

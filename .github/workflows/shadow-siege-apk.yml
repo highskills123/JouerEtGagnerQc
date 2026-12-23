@@ -1,17 +1,17 @@
-name: Shadow Siege V270 test APK
+name: Shadow Siege V280 test APK
 on:
   push:
     branches: [shadow-siege]
-    paths: ['.github/workflows/shadow-siege-apk.yml'] # V270: signed side-by-side APK plus installed Android checks
+    paths: ['.github/workflows/shadow-siege-apk.yml'] # V280: signed side-by-side APK plus installed Android checks
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
-      SHADOW_MILESTONE: '270'
+      SHADOW_MILESTONE: '280'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,6 +21,18 @@ jobs:
         run: |
           node --test tests/*.test.cjs
           node tests/shadow-siege-v17.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install source and packaged game test browser
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Check critical touch paths before Android build
+        run: |
+          set -euo pipefail
+          SHADOW_MOBILE_MODE=preflight bash ci/shadow_mobile_smoke.sh | tee Mobile-preflight.txt
+          python tests/test_android_build.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -37,9 +49,7 @@ jobs:
           python ci/prepare_shadow_milestone.py "$SHADOW_MILESTONE"
       - run: flutter pub get
       - name: Build side-by-side test APK
-        run: |
-          flutter build apk --debug --build-name="${SHADOW_MILESTONE}.0.0" --build-number="$SHADOW_MILESTONE"
-          cp build/app/outputs/flutter-apk/app-debug.apk "ShadowSiege-V${SHADOW_MILESTONE}-Test.apk"
+        run: bash ci/build_shadow_apk.sh
       - name: Verify Android identity, assets, and signature
         run: |
           set -euo pipefail
@@ -49,13 +59,6 @@ jobs:
           apk="ShadowSiege-V${SHADOW_MILESTONE}-Test.apk"
           python ci/verify_shadow_milestone.py "$apk" "$SHADOW_MILESTONE" | tee Android-verification.txt
           sha256sum "$apk" >> Android-verification.txt
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install packaged game test browser
-        run: |
-          python -m pip install playwright==1.62.0
-          python -m playwright install --with-deps chromium
       - name: Play mobile checks from the packaged APK assets
         run: |
           set -euo pipefail
@@ -66,12 +69,13 @@ jobs:
           SHADOW_WEB_ROOT="$site/assets/flutter_assets/assets/web" bash ci/shadow_mobile_smoke.sh | tee Mobile-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V270-Test
+          name: ShadowSiege-V280-Test
           path: |
-            ShadowSiege-V270-Test.apk
+            ShadowSiege-V280-Test.apk
             Android-verification.txt
             Mobile-verification.txt
-            ci/android-v270-install.txt
+            Mobile-preflight.txt
+            ci/android-v280-install.txt
           if-no-files-found: error
           compression-level: 0
   installed:
@@ -79,7 +83,7 @@ jobs:
     needs: apk
     continue-on-error: true
     env:
-      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv270test
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv280test
       SHADOW_ANDROID_STORM: "1"
       SHADOW_ANDROID_JADE: "1"
       SHADOW_ANDROID_MIST: "1"
@@ -98,18 +102,18 @@ jobs:
     timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
-      - name: Retrieve the exact signed V270 artifact
+      - name: Retrieve the exact signed V280 artifact
         uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-V270-Test
+          name: ShadowSiege-V280-Test
           path: delivered
       - name: Verify original APK digest and signature
         run: |
           set -euo pipefail
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-V270-Test.apk$' Android-verification.txt | sha256sum --check
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V280-Test.apk$' Android-verification.txt | sha256sum --check
           tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$tools" verify --print-certs ShadowSiege-V270-Test.apk
+          "$tools" verify --print-certs ShadowSiege-V280-Test.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -145,14 +149,14 @@ jobs:
       - name: Install and drive the actual Android application offline
         run: |
           set -euo pipefail
-          adb install delivered/ShadowSiege-V270-Test.apk
+          adb install delivered/ShadowSiege-V280-Test.apk
           mkdir -p android-smoke
           python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
       - name: Save emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V270-Android-smoke
+          name: ShadowSiege-V280-Android-smoke
           path: |
             android-smoke/
             ${{ runner.temp }}/shadow-emulator.log
