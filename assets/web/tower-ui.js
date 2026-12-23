@@ -433,7 +433,8 @@ const REALM_SEALS=[
  'M12 2l6 6-2 6 4 4-8 4-8-4 4-4-2-6zM12 5v14M8 13l4 5 4-5' , // emberglass
  'M12 2l8 5v10l-8 5-8-5V7zM4 7l8 7 8-7M12 14v8M8 5l4 4 4-4' , // prismforge
  'M3 19h18M4 19v-9h4v9m8 0v-9h4v9M8 10h8M12 2l2 4 4 1-4 2-2 4-2-4-4-2 4-1z' , // dawnwatch
- 'M12 2a10 10 0 1 0 10 10A8 8 0 0 1 12 2zM16 3v6m-3-3h6M5 20h14' // lunarglass
+ 'M12 2a10 10 0 1 0 10 10A8 8 0 0 1 12 2zM16 3v6m-3-3h6M5 20h14', // lunarglass
+ 'M3 5l5 4 4-6 4 6 5-4-3 11H6L3 5zm3 14h12M9 19v3m6-3v3' // briarcrown
 ];
 function realmSeal(i){
  const map=TD.MAPS[i],path=REALM_SEALS[i];if(!map||!path)return '';
@@ -1358,7 +1359,7 @@ function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillS
 const ROUTE_STYLES=[
  ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
  ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
- ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],['briarcrown','#d2ec9b'],
 ];
 function pathDraw(c,s){
  const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
@@ -1408,6 +1409,9 @@ function pathDraw(c,s){
   case 'prismforge':
    for(const xx of [-15,0,15]){poly(c,[[xx,-18],[xx+7,-7],[xx,4],[xx-7,-7]],light+'88','#34416b',1);poly(c,[[xx,6],[xx+6,13],[xx,20],[xx-6,13]],'#a6e6df88','#504571',1);}
    line(c,-22,0,22,0,'#e2bbff88',1.4);break;
+  case 'briarcrown':
+   for(const side of [-1,1]){line(c,-22,side*17,22,side*17,'#536344',3);for(const xx of [-15,0,15])poly(c,[[xx-5,side*10],[xx+6,side*16],[xx-5,side*23]],light+'99','#486450',1);}
+   circ(c,0,0,10,null,'#e8f4b877',1.5);line(c,-16,0,16,0,'#d2ec9b88',1.5);break;
   case 'lunarglass':
    for(const side of [-1,1]){line(c,-22,side*18,22,side*18,'#373957',3);for(const xx of [-18,-6,6,18])circ(c,xx,side*16,2.5,light+'bb','#545f8b',1);}
    circ(c,0,0,13,null,'#cbd7ff77',1.5);line(c,-16,0,16,0,'#e5efff88',1.5);break;
@@ -1452,7 +1456,7 @@ const REALM_LANDMARKS=[
  ['grove','#2d5a46','#aaf2ad'],['rift','#432d63','#d6b5ff'],
  ['gantry','#19485d','#73f0ef'],['forge','#56303e','#ffeeab'],
  ['grove','#375649','#ebff8f'],['crystal','#43417a','#d2bfff'],
- ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],['clock','#60404d','#f9ce91'],['archive','#383764','#e6e0ff'],['frostspire','#225567','#bfffea'],['emberglass','#613c58','#ffe0aa'],['prismforge','#464b75','#d5edff'],['dawnwatch','#7d594d','#ffe0a7'],['lunarglass','#454b76','#dceaff'],
+ ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],['clock','#60404d','#f9ce91'],['archive','#383764','#e6e0ff'],['frostspire','#225567','#bfffea'],['emberglass','#613c58','#ffe0aa'],['prismforge','#464b75','#d5edff'],['dawnwatch','#7d594d','#ffe0a7'],['lunarglass','#454b76','#dceaff'],['briarcrown','#365f4b','#ebf6bf'],
 ];
 function realmLandmark(c,cell,map,isGoal,s){
  const [kind,deep,light]=REALM_LANDMARKS[s.map]||REALM_LANDMARKS[0];
@@ -1510,6 +1514,9 @@ function realmLandmark(c,cell,map,isGoal,s){
   case 'prismforge':
   for(const side of [-1,1]){poly(c,[[side*24,13],[side*22,-15],[side*14,-24],[side*7,-12],[side*7,13]],deep,ink,2);poly(c,[[side*15,-17],[side*20,-5],[side*15,5],[side*10,-5]],light,ink,1.3);}
   poly(c,[[0,-26],[11,-15],[9,0],[0,11],[-9,0],[-11,-15]],trim,ink,2);line(c,-8,-12,8,-12,light,1.5);line(c,0,-25,0,9,light,1.6);break;
+ case 'briarcrown':
+  for(const side of [-1,1]){poly(c,[[side*24,14],[side*23,-11],[side*14,-25],[side*8,-9],[side*8,14]],deep,ink,2);poly(c,[[side*15,-16],[side*21,-7],[side*15,1],[side*10,-7]],light,ink,1.3);}
+  poly(c,[[-13,-21],[-6,-13],[0,-26],[6,-13],[13,-21],[9,3],[-9,3]],trim,ink,2);line(c,-9,6,9,6,light,2);break;
  case 'lunarglass':
   for(const side of [-1,1]){poly(c,[[side*23,14],[side*22,-8],[side*14,-23],[side*7,-8],[side*7,14]],deep,ink,2);line(c,side*15,-17,side*15,7,light,1.8);}
   circ(c,0,-13,13,light,ink,2);circ(c,4,-17,11,deep);line(c,-12,8,12,8,trim,2);break;

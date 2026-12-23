@@ -1979,3 +1979,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 14e boss, Survie dès la vague 107 : 1450 PV de base, 18 % armure, 390 or. À 65 % et 30 % de vie, fait apparaître un Herald lié et prépare une couronne de 4,5 s. Geler ou réduire au silence cet Herald interrompt la couronne; le tuer sans contrôle ne suffit pas. En cas d'échec, bouclier de 18 % des PV maximum, sans empilement.
 - Deux rangées animées originales (repos et incantation), véritable symbole sur le Herald lié, HUD et reconnaissance avec contre-mesures. Apparition en Survie, deux phases, bouclier plafonné et vraie compétence de Yuki validés.
 - 300 tests automatisés et 215 parcours Chromium mobile.
+
+## V344 · Briar Crown Garden
+
+- 21e royaume : jardin royal de 38 vagues, itinéraire inédit de 25 cases, perchoirs, sigils du héros et régénération forestière sensible au feu. Solar Colossus vague 19, Lunar Gatekeeper vague 30, Briar Queen finale à la vague 38. Premiers Heralds et Purifiers dès la vague 6.
+- Paysage original, sceau, route et sanctuaire distincts, codex et prévision réelle des boss. Le royaume s'ouvre après Lunarglass; anciennes sauvegardes continuent à s'importer sans ajouter de progression.
+- Référence intégrale Story et Elite : 15/15 puis 12/12 vies, trois étoiles, combat réel avec construction, améliorations et capacités.
+- 305 tests automatisés et 216 parcours Chromium mobile.

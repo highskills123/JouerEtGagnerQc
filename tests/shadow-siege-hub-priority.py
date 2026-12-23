@@ -7,7 +7,7 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap()
     modes=page.get_by_role('region',name='Shadow Siege modes')
-    expect(modes.get_by_role('button',name='Campaign 20 realms')).to_be_in_viewport()
+    expect(modes.get_by_role('button',name='Campaign 21 realms')).to_be_in_viewport()
     expect(modes.get_by_role('button',name='Training Grounds 35 drills')).to_be_in_viewport()
     start=page.get_by_role('button',name='Start next mission')
     backup=page.locator('[data-td-action="exportCampaign"]')
