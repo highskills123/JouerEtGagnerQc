@@ -1422,3 +1422,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Corrige un renvoi erroné vers Mirror Court depuis le résultat de Frostspire. Les huit défis rapides ont maintenant chacun leur action de reprise explicite; les entraînements normaux, quotidien, campagne et Survie conservent leurs chemins.
 - Un vrai combat Frostspire se termine puis le bouton Play again recrée Frostspire, Yuki et les trois gardiens d'origine, avec 1940 or, sans toucher à la campagne.
 - 229 tests automatisés et 141 parcours Chromium mobile.
+
+## V253 · Rime Shell
+
+- Nouveau monstre de Survie à partir de la vague 47 : armure de givre, réduit les dégâts normaux de 35% uniquement lorsqu'il est ralenti ou gelé. La brûlure annule cette réduction, et les dégâts directs de compétence qui ignorent les protections restent inchangés. Les campagnes existantes ne changent pas.
+- Six frames originales, marque d'armure, conseil de reconnaissance et entrée du codex. Vérification de dégâts réels, apparition dans la vague et rendu de l'atlas.
+- 230 tests automatisés et 142 parcours Chromium mobile.

@@ -1793,3 +1793,14 @@ test('Read-only target preview matches actual priority, range and shot without m
  TD.step(s,.05);assert.equal(b.hp,458);assert.equal(a.hp,500);
  TD.setTarget(s,11,'first');assert.deepEqual(TD.guardianTargetPreview(s,t),{count:2,type:'scout'});
 });
+
+test('Rime Shell reduces actual hits when chilled, with fire removing cold armor',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'blade',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:700,type:'rime',progress:1.5,hp:500,maxHp:500,slow:2,freeze:0,burn:0};s.enemies=[e];const t=TD.towerAt(s,11);
+ const shoot=()=>{t.cooldown=0;const before=e.hp;TD.step(s,.05);return before-e.hp;};
+ assert.ok(TD.rimeGuarded(e));assert.ok(Math.abs(shoot()-13.65)<.001);
+ e.slow=0;e.freeze=1;assert.ok(Math.abs(shoot()-13.65)<.001);
+ e.burn=2;e.burnDps=0;assert.equal(TD.rimeGuarded(e),false);assert.ok(Math.abs(shoot()-21)<.001);
+ e.burn=0;e.freeze=0;assert.equal(TD.rimeGuarded(e),false);assert.ok(Math.abs(shoot()-21)<.001);
+ assert.ok(TD.waveQueue(47,0,'survival').includes('rime'));assert.ok(!TD.waveQueue(43,0,'survival').includes('rime'));
+});
