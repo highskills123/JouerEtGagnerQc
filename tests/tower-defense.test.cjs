@@ -1429,3 +1429,12 @@ test('Anchor Sentinel resists Gale Fan and Gale Break only until its shield is b
  e.pushGuard=0;s.hero.skillCd=0;const p=e.progress;TD.heroSkill(s,21);assert.ok(e.progress<p);
  assert.ok(TD.waveQueue(13,12).includes('anchor'));assert.ok(TD.waveQueue(29,0,'survival').includes('anchor'));
 });
+
+test('Rift Hammer only pushes on an actual shield break and respects immunity',()=>{
+ const s=TD.create(0);s.gold=1000;TD.place(s,'rift',11);TD.startWave(s);s.spawnQueue=[];const t=TD.towerAt(s,11);
+ const e={id:17,type:'anchor',progress:1.4,hp:500,maxHp:500,shield:150,maxShield:150};s.enemies=[e];
+ TD.step(s,.05);assert.equal(e.shield,69);assert.equal(e.pushGuard,undefined);const before=e.progress;
+ t.cooldown=0;TD.step(s,.05);assert.equal(e.shield,0);assert.ok(e.progress<before-1);assert.ok(e.pushGuard>0);
+ e.progress=1.4;e.pushGuard=0;t.cooldown=0;TD.step(s,.05);assert.ok(e.progress>1.4);assert.equal(e.pushGuard,0);
+ e.type='titan';e.shield=10;e.progress=1.4;t.cooldown=0;TD.step(s,.05);assert.equal(e.shield,0);assert.ok(e.progress>1.4);
+});

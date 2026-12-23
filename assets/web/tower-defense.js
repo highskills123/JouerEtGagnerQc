@@ -15,6 +15,7 @@ const TOWERS={
  moon:{name:'Moon Lance',symbol:'☾',cost:155,damage:28,range:2.65,interval:.75,color:'#c6b5ff',desc:'Each third consecutive attack on the same enemy deals double damage. Switching targets or starting a new wave resets the sequence.'},
  tide:{name:'Tide Keeper',symbol:'≈',cost:125,damage:14,range:2.05,interval:1.45,color:'#70dce6',tideRadius:1.05,tideSlow:1.15,desc:'A water pulse damages and briefly slows nearby enemies, washing away Mist Courier haste. Effective against clustered foes.'},
  phoenix:{name:'Phoenix Brazier',symbol:'♨',cost:165,damage:18,range:1.95,interval:1.5,color:'#ffc185',fireRadius:1.0,fireDuration:3,desc:'Ignites all enemies in a fiery burst around its target. Burns do not stack; pair with shield-breaking guardians against Cinder Carapace.'},
+ rift:{name:'Rift Hammer',symbol:'◆',cost:165,damage:36,range:1.65,interval:1.8,color:'#efbc8e',shieldMultiplier:2.25,breakPush:1.15,pushGuard:3,desc:'Deals 125% extra shield damage. A hit that actually breaks a shield knocks a surviving ordinary foe back 1.15 tiles. Does not push unshielded enemies.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
 };
 const HEROES={
@@ -533,6 +534,7 @@ function aimAttack(s,t,dt){
    e.wardMuted=Math.max(spec.wardBreakTime,e.wardMuted||0);
   }
   if(t.type==='tide'){e.courierHaste=0;e.slow=Math.max(e.slow||0,spec.tideSlow);}
+  const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage,spec.pierce,false,spec.shieldMultiplier);
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}
   if(s.scenario==='jadeBastion'&&s.practiceStats&&e.type==='scarab'&&dealt>0&&!e.sunCounted&&auraSource(s,t)){e.sunCounted=true;s.practiceStats.sunScarabs++;}
@@ -541,8 +543,9 @@ function aimAttack(s,t,dt){
   if(t.type==='frost')e.slow=Math.max(e.slow||0,t.spec==='spread'?3:2);
   if(t.type==='flame')burn(e,spec.damage*.37,3.2);
   if(t.type==='phoenix')burn(e,spec.damage*.4,spec.fireDuration);
-  if(spec.push&&canPush(e)){
-   e.progress=Math.max(0,e.progress-spec.push);e.pushGuard=spec.pushGuard;
+  const push=spec.push||(spec.breakPush&&shieldBefore>0&&!(e.shield>0)&&e.hp>0?spec.breakPush:0);
+  if(push&&canPush(e)){
+   e.progress=Math.max(0,e.progress-push);e.pushGuard=spec.pushGuard;
    if(s.scenario==='galeRun'&&s.practiceStats&&e.type==='hound'&&!e.galeCounted){e.galeCounted=true;s.practiceStats.houndsPushed++;}
    effect(s,{to:p,kind:'galePush',color:spec.color,ttl:.38,radius:.6});
   }

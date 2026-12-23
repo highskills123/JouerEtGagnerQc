@@ -1008,3 +1008,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre d'Aurora Observatory (vagues 13 et 20) et de certaines vagues de Survie à partir de 29. Le bouclier d'ancrage bloque le recul de Gale Fan et Gale Break tant qu'il est actif. Après rupture, l'ennemi redevient repoussable; les Titans et boss gardent leur immunité existante.
 - Six poses originales, marque d'ancre, codex et reconnaissance; les tests mesurent de vrais tirs et compétences avec puis sans bouclier.
 - 179 tests automatisés et 89 parcours Chromium mobile.
+
+## V184 · Rift Hammer
+
+- Nouveau gardien de contrôle, 165 or, 36 dégâts, portée 1,65, intervalle 1,8 s. Inflige 125 % de dégâts supplémentaires au bouclier et repousse de 1,15 case uniquement lorsque le coup brise effectivement le bouclier d'un survivant repoussable. Boss et Titans restent immunisés.
+- Trois poses originales dans l'atlas; le gardien apparaît dans le filtre Control. Test de bouclier partiel, rupture, ennemi sans bouclier et Titan.
+- 180 tests automatisés et 90 parcours Chromium mobile.
