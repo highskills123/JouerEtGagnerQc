@@ -14,11 +14,13 @@ class JgApp extends StatefulWidget {
   @override
   State<JgApp> createState() => _JgAppState();
 }
-class _JgAppState extends State<JgApp> {
+class _JgAppState extends State<JgApp> with WidgetsBindingObserver {
   late final WebViewController controller;
   final ads = ArcadeAds();
   String? failure;
   bool loading = true;
+  bool nativeAway = false;
+  bool pageReady = false;
   static const asset = 'assets/web/index.html';
   static const projectUrl = String.fromEnvironment('JG_SUPABASE_URL');
   static const publishableKey = String.fromEnvironment('JG_SUPABASE_KEY');
@@ -27,6 +29,9 @@ class _JgAppState extends State<JgApp> {
   void initState() {
     super.initState();
     controller = WebViewController();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    nativeAway = lifecycle != null && lifecycle != AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
     ads.addListener(_adChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) unawaited(ads.initialize()); });
     unawaited(_initialize());
@@ -38,7 +43,12 @@ class _JgAppState extends State<JgApp> {
       await controller.addJavaScriptChannel('JGAds', onMessageReceived: (msg) { unawaited(_adsBridge(msg.message)); });
       await controller.addJavaScriptChannel('JGBridge', onMessageReceived: (msg) { unawaited(_bridge(msg.message)); });
       await controller.setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) { if (mounted) setState(() => loading = false); },
+        onPageFinished: (_) {
+          if (!mounted) return;
+          pageReady = true;
+          setState(() => loading = false);
+          unawaited(_notifyGameLifecycle(nativeAway));
+        },
         onNavigationRequest: (req) {
           final uri = Uri.tryParse(req.url);
           if (uri != null && (uri.scheme == 'file' || uri.scheme == 'flutter-asset') && uri.path.endsWith('/assets/web/index.html')) return NavigationDecision.navigate;
@@ -50,6 +60,22 @@ class _JgAppState extends State<JgApp> {
       await controller.loadFlutterAsset(asset);
     } catch (e) {
       if (mounted) setState(() { loading=false; failure=e.toString(); });
+    }
+  }
+  // Native WebView visibility events can be delayed or absent on Android.
+  // Report lifecycle separately from the browser's own visibility state.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final away = state != AppLifecycleState.resumed;
+    if (away == nativeAway) return;
+    nativeAway = away;
+    if (pageReady) unawaited(_notifyGameLifecycle(away, returned: !away));
+  }
+  Future<void> _notifyGameLifecycle(bool away, {bool returned = false}) async {
+    try {
+      await controller.runJavaScript('window.jgNativeLifecycle?.('+jsonEncode(away)+','+jsonEncode(returned)+');');
+    } catch (_) {
+      // The page may have been destroyed; its next load receives the current state.
     }
   }
   void _adChanged() { if (mounted) setState(() {}); }
@@ -114,7 +140,7 @@ class _JgAppState extends State<JgApp> {
   }
   Future<void> _send(Map<String,dynamic> payload) => controller.runJavaScript('window.jgNativeResponse('+jsonEncode(payload)+');');
   @override
-  void dispose(){ads.removeListener(_adChanged);ads.dispose();http.close(force:true);super.dispose();}
+  void dispose(){WidgetsBinding.instance.removeObserver(this);ads.removeListener(_adChanged);ads.dispose();http.close(force:true);super.dispose();}
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xff100f20),

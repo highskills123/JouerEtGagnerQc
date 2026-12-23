@@ -4,7 +4,16 @@ let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={}
 const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
-let battleVisibilityHandler=null;
+let battleVisibilityHandler=null,nativeAway=false;
+const battleHidden=()=>nativeAway||!!root.document?.hidden;
+root.jgNativeLifecycle=(away,returned=false)=>{
+ if(typeof away!=='boolean')return;
+ // Some WebViews suspend JavaScript before delivering their background event.
+ // A native return still establishes that an absence occurred.
+ if(!away&&returned===true&&!nativeAway){nativeAway=true;battleVisibilityHandler?.();}
+ if(nativeAway===away)return;
+ nativeAway=away;battleVisibilityHandler?.();
+};
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
 const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide'];
@@ -21,7 +30,7 @@ const CUES={
  ready:[523,659],wave:[196,294],cast:[392,587,784],clear:[392,523,659],win:[392,523,659,784],lost:[294,220,147],ward:[659,311,659],danger:[220,165]
 };
 function playCue(name,gesture=false){
- if(!soundEnabled||root.document?.hidden||!Audio)return;
+ if(!soundEnabled||battleHidden()||!Audio)return;
  try{
   if(gesture&&!soundContext){
    soundContext=new Audio();soundOutput=soundContext.createGain();
@@ -30,7 +39,7 @@ function playCue(name,gesture=false){
   const ctx=soundContext,output=soundOutput;
   if(!ctx||!output)return;
   const play=()=>{
-   if(!soundEnabled||soundContext!==ctx||ctx.state!=='running'||root.document?.hidden)return;
+   if(!soundEnabled||soundContext!==ctx||ctx.state!=='running'||battleHidden())return;
    const start=ctx.currentTime;
    CUES[name].forEach((frequency,index)=>{
     const at=start+index*.068,note=ctx.createOscillator(),envelope=ctx.createGain();
@@ -1468,7 +1477,7 @@ function battleWarning(s,boss){
  const current={ward:boss?.eclipseCharge>0?boss.id:null,critical:s.lives>0&&shrineCondition(s)==='critical'};
  const previous=battleWarnings.get(s);
  battleWarnings.set(s,current);
- if(s.phase!=='wave'||s.paused||root.document?.hidden)return;
+ if(s.phase!=='wave'||s.paused||battleHidden())return;
  if(current.ward!==null&&current.ward!==previous?.ward)playCue('ward');
  else if(current.critical&&!previous?.critical)playCue('danger');
 }
@@ -1509,18 +1518,18 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  battleVisibilityHandler=()=>{
   last=acc=0; // never advance by time spent outside the visible game
   if(s.phase!=='wave')return;
-  if(document.hidden){
+  if(battleHidden()){
    if(!s.paused||g.tdExitBattle?.wasPaused===false){s.paused=true;autoPausedBattles.add(s);}
   }else if(autoPausedBattles.has(s)){rerender();}
  };
  document.addEventListener?.('visibilitychange',battleVisibilityHandler);
- if(document.hidden)battleVisibilityHandler();
+ if(battleHidden())battleVisibilityHandler();
  function loop(now){if(active!==g)return;const dt=last?Math.min(.15,(now-last)/1000):0;last=now;
- if(!document.hidden&&!s.paused){
+ if(!battleHidden()&&!s.paused){
   visualTime+=dt;
   if(s.phase!=='wave')s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
  }
- if(!document.hidden&&!s.paused&&s.phase==='wave'){acc=Math.min(.45,acc+dt*s.speed);while(acc>=.025){TD.step(s,.025);acc-=.025;if(s.phase!=='wave')break;}}
+ if(!battleHidden()&&!s.paused&&s.phase==='wave'){acc=Math.min(.45,acc+dt*s.speed);while(acc>=.025){TD.step(s,.025);acc-=.025;if(s.phase!=='wave')break;}}
  write('td-wave',s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves));write('td-gold',s.gold);write('td-lives',s.lives+'/'+s.maxLives);write('td-kills',s.kills);write('td-notice',s.notice);write('td-guardian-budget',guardianBudget(s,g));
  const selectedTower=TD.towerAt(s,g.tdCell),bindStatus=el('td-bind-status');
  if(selectedTower?.type==='moon')write('td-moon-charge','Moon Lance · '+(selectedTower.focusHits||0)+'/3 consecutive hits');
@@ -1536,10 +1545,10 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  }
  if(s.hero){const h=s.hero;write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
  battleWarning(s,bossHud(s,el,write));
- const finale=!document.hidden&&!motionReduced()&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
+ const finale=!battleHidden()&&!motionReduced()&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
  if(finale&&finaleStart===null)finaleStart=now;
  if(!(finale&&now-finaleStart<800)&&(settle(g)||phase!==s.phase)){if(phase==='wave')playCue(s.phase==='won'?'win':s.phase==='lost'?'lost':'clear');stop();rerender();return;}
- if(!document.hidden&&now-lastPaint>=1000/30){draw(g);lastPaint=now;}raf=requestAnimationFrame(loop);}
+ if(!battleHidden()&&now-lastPaint>=1000/30){draw(g);lastPaint=now;}raf=requestAnimationFrame(loop);}
  draw(g);raf=requestAnimationFrame(loop);
 }
 function handle(g,d){
@@ -1833,9 +1842,9 @@ function handle(g,d){
   return true;
  case 'wave':if(s.relicChoices.length&&!confirm('Start without choosing a relic?'))return true;g.tdMode='build';checkpoint(s);if(TD.startWave(s))playCue('wave',true);return true;
  case 'speed':s.speed=s.speed===3?1:s.speed+1;return true;
- case 'pause':if(s.phase==='wave'&&!root.document?.hidden){s.paused=!s.paused;autoPausedBattles.delete(s);}return true;
+ case 'pause':if(s.phase==='wave'&&!battleHidden()){s.paused=!s.paused;autoPausedBattles.delete(s);}return true;
  case 'resumeAway':
-  if(s.phase==='wave'&&s.paused&&autoPausedBattles.has(s)&&!root.document?.hidden){
+  if(s.phase==='wave'&&s.paused&&autoPausedBattles.has(s)&&!battleHidden()){
    s.paused=false;autoPausedBattles.delete(s);restoreSettingFocus('#td-battle-phase');
   }
   return true;

@@ -151,9 +151,22 @@ def main():
     find(r"^Sakura Gate$", scroll="up")
     tap(r"^Build tile at 2, 2(?: ·|$)", scroll="down")
     find(r"^Blade Guardian, level 1 at 2, 2", scroll="up")
-    tap(r"^Start wave 1$", scroll="down")
-    # Touch the native Home button immediately, before the first wave can finish.
-    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    # Resolve the launch button first, then use one shell command for start +
+    # Home so runner scheduling cannot consume the entire opening wave.
+    node = find(r"^Start wave 1$", scroll="down", clickable=True)
+    x1,y1,x2,y2 = bounds(node)
+    adb("shell", f"input tap {(x1+x2)//2} {(y1+y2)//2}; sleep 0.35; input keyevent KEYCODE_HOME")
+    # Verify the application really left the foreground rather than relying on
+    # an input event alone. Do not accept a completed wave as a pause success.
+    for _ in range(8):
+        activity = adb("shell", "dumpsys", "activity", "activities")
+        resumed = [line for line in activity.splitlines() if ("topResumedActivity" in line or "mResumedActivity" in line)]
+        if resumed and all(PACKAGE not in line for line in resumed):
+            print("Verified native Home left the application foreground.",flush=True)
+            break
+        time.sleep(.25)
+    else:
+        raise AssertionError("Android Home did not leave the game foreground")
     time.sleep(2)
     foreground()
     find(r"^Paused while you were away\.$", scroll="up")

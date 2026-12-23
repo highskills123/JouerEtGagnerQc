@@ -806,3 +806,11 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK test distinct `com.joueretgagner.jouer_et_gagner.ssv150test` : Mist Courier, Tide Keeper, Mist Harbor, Mist Regent, Mist Court, défis et leurs records en vedette, filtres d'entraînement et transfert V140.
 - Le workflow vérifie 154 tests (102 Node, 38 historiques, 14 identité/paquet), la signature, l'identité, les contenus exacts et 60 parcours Chromium sur les fichiers extraits. Le job Android installé vérifie aussi Mist Court et son équipement avant les trois anciens défis.
 - Les instructions de transfert V90–V140 sont dans `ci/android-v150-install.txt`. Aucune modification du serveur, du portefeuille ou du Play Store.
+
+## V151 · Pause Android renforcée
+
+- L'APK V150 a démarré les quatre défis sur Android 14 émulé, mais le scénario de mise en arrière-plan a retrouvé la vague terminée. Le même test V140 a réussi intégralement. La cause exacte V150 reste à confirmer.
+- Flutter transmet désormais l'état d'activité natif au moteur de jeu, indépendamment de la visibilité du WebView. Une bataille n'avance pas quand l'un des deux signaux indique une absence; la reprise reste explicite et la pause manuelle est conservée. Les sauvegardes ne changent pas.
+- Le test Android autonome relance l'APK V150 exacte avec déclenchement Home groupé et confirmation du changement d'activité. Ce test ne contient pas le nouveau code V151; il faut encore compiler et vérifier la future APK pour valider le pont natif.
+- 154 tests automatisés et 61 parcours Chromium mobile.
+- Un workflow de validation interne (distinct des livraisons APK) compile et installe aussi le pont Flutter V151 sur Android 14 pour tester le changement avant V160.
