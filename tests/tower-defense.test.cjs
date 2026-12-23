@@ -1236,3 +1236,15 @@ test('Ashen Temple Ember Rifts amplify burn damage on actual route segments, no 
  a.progress=i+1.1;TD.step(s,.1);assert.equal(a.hp,495);assert.equal(b.hp,496);
  assert.equal(a.burnDps,20);assert.equal(b.burnDps,20);
 });
+
+test('Cinder Carapace resists periodic burn only while its shield is intact, Prism exposes the core',()=>{
+ const s=TD.create(7);s.gold=1000;assert.equal(TD.place(s,'prism',51),'');TD.startWave(s);s.spawnQueue=[];
+ const i=s.path.findIndex(([x,y])=>y*10+x===42);
+ const e={id:51,type:'cinder',hp:500,maxHp:500,shield:26,maxShield:65,progress:i+.1,burn:3,burnDps:20};
+ const tower=TD.towerAt(s,51);tower.cooldown=99;s.enemies=[e];TD.step(s,.1);
+ assert.equal(e.hp,500);assert.equal(e.shield,26);assert.ok(e.burn<3);
+ tower.cooldown=0;TD.step(s,.1);
+ assert.equal(e.shield,0);assert.ok(e.hp<497);assert.ok(e.hp>496);
+ const before=e.hp;TD.step(s,.1);assert.equal(e.hp,before-3);
+ assert.ok(TD.waveQueue(8,7).includes('cinder'));assert.ok(TD.waveQueue(23,0,'survival').includes('cinder'));
+});
