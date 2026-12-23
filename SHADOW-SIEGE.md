@@ -1260,3 +1260,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau ciblage lorsqu'un Null Scribe peut apparaître, dans les archives et en Survie : vise ce monstre avant la cible la plus avancée. S'il n'y en a aucun à portée, l'attaque revient à First. Les autres royaumes conservent leurs boutons habituels.
 - Sélection tactile et clavier, explication, reprise de formation et vrai tir contre Null Scribe vérifiés. La reconnaissance signale cette priorité pour protéger les marques des alliés.
 - 212 tests automatisés et 121 parcours Chromium mobile.
+
+## V226 · Silent Archive
+
+- Vingt-deuxième entraînement, archives, Yuki fixe et 1950 or. Vaincre six Null Scribes et en geler quatre différents avec Frozen Realm. Les ennemis arrivent par paires; les coups de Frost Mage ne comptent pas pour l'objectif de gel du héros.
+- La stratégie de référence finit à 15/15 avec quatre Scribes gelés, en gardant Yuki hors de la route initiale pour ne pas éliminer les cibles trop tôt. Record fixe séparé, aucun changement de récompense.
+- 213 tests automatisés et 122 parcours Chromium mobile.

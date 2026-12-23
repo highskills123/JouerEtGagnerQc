@@ -1673,3 +1673,14 @@ test('Scribes priority attacks actual Null Scribes first and persists when saved
  TD.step(s,.05);assert.equal(a.hp,500);assert.ok(b.hp<500);
  b.hp=0;TD.towerAt(s,13).cooldown=0;TD.step(s,.05);assert.ok(a.hp<500);
 });
+
+test('Silent Archive fixed kit wins with four distinct Null Scribes frozen by Yuki',()=>{
+ const s=TD.create(14,{mode:'practice',scenario:'silentArchive',fixedKit:true});assert.equal(s.hero.type,'yuki');assert.equal(s.gold,1950);TD.moveHero(s,79);
+ for(const [type,cell] of [['frost',31],['quill',23],['harp',33],['spirit',35],['nova',43],['spirit',47],['tide',55]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const es=s.enemies.filter(e=>e.type==='nullscribe'&&!e.scribeFrozen),e=es.length>=2?es[0]:s.enemies.find(e=>e.type==='boss');if(e&&s.hero.skillCd<=0){const q=TD.point(s,e);TD.heroSkill(s,Math.floor(q.y)*10+Math.floor(q.x));}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.nullScribes,6);assert.equal(s.practiceStats.frozenScribes,4);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
