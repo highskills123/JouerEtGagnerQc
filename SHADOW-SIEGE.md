@@ -1248,3 +1248,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le joueur peut épingler le gardien sélectionné dans sa fiche et retrouver ses favoris avec Pinned only, combinable avec rôle, prix et budget. L'étoile identifie les cartes épinglées. Aucun achat implicite, sélection conservée même si un filtre masque la carte.
 - Préférence locale séparée de la campagne et du portefeuille, retrouvée après rechargement. Tests d'épinglage de deux gardiens, filtre, retrait et vérification de la sauvegarde inchangée.
 - 210 tests automatisés et 119 parcours Chromium mobile.
+
+## V224 · Null Scribe
+
+- Nouveau monstre des archives (vagues 9, 16, 25) et Survie 44+. Toutes les 2,2 secondes il efface les marques de Ren, Harmony Harp et Runic Quill des alliés ordinaires dans un rayon de 1,6 case. Les boss, cibles éloignées, ralentissements et brûlures restent inchangés. Le gel suspend la pulsation.
+- Six poses originales, marque de dissipation, conseils tactiques et vraie vague. Test de suppression des trois marques, gel et absence d'effet sur le boss.
+- 211 tests automatisés et 120 parcours Chromium mobile.

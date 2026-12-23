@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -755,6 +755,7 @@ const CODEX_TIPS={
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
+ nullscribe:['Disruptor','Every 2.2 seconds, removes Ren, Harmony Harp and Runic Quill damage marks from nearby non-boss allies within 1.6 tiles. Freezing pauses its pulse. Slows, burns and other effects stay.'],
  ink:['Veiled','Takes 40% less direct guardian damage under its ink veil. Two normal hero attacks permanently disperse it. Active hero skills and periodic burn are not reduced.'],
  hourglass:['Swift','Every four seconds it winds up for a 65% faster dash lasting 1.1 seconds. A slow or freeze cancels the dash, including during its wind-up.'],
  cog:['Adaptive','Consecutive direct hits from the same guardian deal 35% less damage. Alternate guardians; hero hits and periodic burns are not reduced.'],
@@ -954,6 +955,7 @@ function scoutRecommendations(report){
  if(has('anchor'))add('rift','Break the anchor shield and push');
  if(has('cog')){add('harp','Boost hits from alternating guardians');add('spirit','Add a different long-range attacker');}
  if(has('warden')||has('cinder')||has('shield')||has('scarab'))add('prism','Break shields or protective links');
+ if(has('nullscribe'))add('frost','Slow escorts and support hero freezing');
  if(has('hourglass')||has('hound')||has('tempest')||has('regent')||has('courier')||has('swift'))add('frost','Slow the fast or charging foes');
  if(has('ink')||has('husk')||has('binder')||has('moth')||has('scarab'))add('flame','Burn through enemy special effects');
  if(has('armor')||has('titan')||has('sovereign')||has('healer')||has('boss'))add('spirit','Piercing, long-range direct damage');
@@ -980,6 +982,7 @@ function waveInfo(s,g){
  const archiveTip=has('archivist')?'The Archivist charges a seal. Two normal hero attacks interrupt it; otherwise skill recovery stops for four seconds. ':'';
  const chronoTip=has('chronarch')?'The Chronarch charges a time lock. Hit with three different guardians to interrupt it. ':'';
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
+ const nullTip=has('nullscribe')?'Null Scribe cleanses allied damage marks. Freeze it with Yuki’s skill to stop the pulse. ':'';
  const inkTip=has('ink')?'Ink Shade reduces direct guardian damage by 40%. Two normal hero attacks disperse its veil. ':'';
  const hourTip=has('hourglass')?'Hourglass Sprites wind up every four seconds. Slow or freeze them to cancel the dash. ':'';
  const cogTip=has('cog')?'Cog Revenant adapts to repeated hits from the same guardian. Alternate attackers. ':'';
@@ -988,7 +991,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+archiveTip+chronoTip+matriarchTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+archiveTip+chronoTip+matriarchTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1375,6 +1378,7 @@ const ENEMY_MARKS=[
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
  ['☍','Binding aura · guardian attacks slowed','#d0b0ff',TD.binding],
  ['➶','Mist Courier haste · +25% movement','#8cf1e7',e=>e.courierHaste>0],
+ ['⊗','Null Scribe · allied marks cleansed','#b7c7f7',TD.nullPulsing],
  ['▧','Ink veil · two normal hero attacks to remove','#b8b1fa',TD.inkVeiled],
  ['⌛','Hourglass wind-up','#ffe6a6',TD.hourglassCharging],
  ['»','Hourglass dash · +65% movement','#ffe6a6',TD.hourglassSurging],

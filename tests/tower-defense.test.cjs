@@ -1654,3 +1654,14 @@ test('Celestial Archive all 26 waves clear on Story and Elite with normal hero a
   assert.equal(s.phase,'won');assert.equal(s.wave,26);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);assert.ok(s.kills>800);
  }
 });
+
+test('Null Scribe clears damage marks on nearby ordinary allies but freeze stops pulse and bosses remain marked',()=>{
+ const s=TD.create(0);TD.startWave(s);s.spawnQueue=[];
+ const n={id:70,type:'nullscribe',progress:1.5,hp:500,maxHp:500,nullCooldown:.01};
+ const a={id:71,type:'scout',progress:1.7,hp:500,maxHp:500,stormMark:3,harpTime:3,scribeTime:3,slow:1.5,burn:1,burnDps:1};
+ const b={id:72,type:'boss',progress:1.6,hp:500,maxHp:500,stormMark:3,harpTime:3};
+ const c={id:73,type:'scout',progress:5,hp:500,maxHp:500,stormMark:3};s.enemies=[n,a,b,c];
+ TD.step(s,.05);assert.equal(a.stormMark,0);assert.equal(a.harpTime,0);assert.equal(a.scribeTime,0);assert.ok(a.slow>0&&a.burn>0);assert.ok(b.stormMark>0&&c.stormMark>0);assert.ok(TD.nullPulsing(n));
+ n.freeze=1;n.nullCooldown=.01;a.stormMark=3;TD.step(s,.05);assert.ok(a.stormMark>0);
+ assert.ok(TD.waveQueue(9,14).includes('nullscribe'));assert.ok(TD.waveQueue(44,0,'survival').includes('nullscribe'));
+});
