@@ -20,6 +20,7 @@ with sync_playwright() as p:
             page.touchscreen.tap(x,y)
             expect(btn).to_have_attribute('aria-current','page')
             assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==saved
+        page.locator('[data-shadow-training-toggle]').tap()
         page.get_by_role('button',name='Play Rime Forge training').tap()
         expect(page.locator('#td-gold')).to_have_text('2200')
         assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==saved

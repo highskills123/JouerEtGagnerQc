@@ -1714,3 +1714,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export effectué avec le code exact V290 : 18 royaumes terminés, Prismforge Elite, Sora XP 9510/gear 4, Survie 150. Restauration et réexport identiques, Dawnwatch déverrouillé mais non terminé. Les sauvegardes V280 et antérieures restent compatibles sans écrasement d'une campagne ou bataille en cours.
 - Prévalidation tactile, reprise temporaire en cas de réseau, identité Android, signature, 29 ressources, Chromium complet sur contenu extrait et essai Android 14 isolé incluant Last Stand.
 - 269 tests automatisés et 176 parcours Chromium mobile.
+
+## V301 · Accueil plus compact
+
+- Last Stand reste en vedette; les deux exercices précédents sont regroupés sous un bouton accessible sur l'accueil. L'arcade continue à les afficher directement, et les records sont conservés.
+- Contrôle tactile réel à 320 et 390 px : la section quotidienne remonte d'au moins 110 px, ouverture/repli avec focus et état annoncés, navigation et campagne préservées. Contrôle Android mis à jour pour ouvrir le groupe.
+- 269 tests automatisés et 177 parcours Chromium mobile.

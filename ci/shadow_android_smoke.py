@@ -276,6 +276,7 @@ def main():
         print("Verified installed next Story shortcut and explicit keep-save confirmation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_RIME_FORGE")=="1":
         tap(r"^Home$", tries=4)
+        tap(r"^Show 2 more tactical drills$", scroll="down")
         tap(r"^Play Rime Forge training$", scroll="down")
         find(r"^2200$", allow_offscreen=True)
         find(r"0/6 burning Rime Shells hit", allow_offscreen=True)

@@ -21,6 +21,8 @@ with sync_playwright() as p:
     tap_nav('home')
     for tab in ['home','games']:
         tap_nav(tab)
+        if tab=='home':
+            toggle=page.locator('[data-shadow-training-toggle]');toggle.tap();expect(toggle).to_have_attribute('aria-expanded','true')
         go=page.get_by_role('button',name='Play Rime Forge training')
         expect(go).to_be_visible();go.scroll_into_view_if_needed();go.tap()
         expect(page.locator('#td-gold')).to_have_text('2200')

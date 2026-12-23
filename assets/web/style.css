@@ -693,3 +693,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-last-stand{background:linear-gradient(110deg,#483a2b,#273d53);border-color:#f6d39b}.ss-last-stand .ss-next-story-play{background:#775238;border-color:#f6d39b;color:#fff7e4}
 
 .td-map-18 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-18.svg');background-position:center;background-size:cover}
+
+.ss-training-archive:not([hidden]){display:grid;gap:8px;flex:1 0 100%;min-width:0}.ss-training-archive[hidden]{display:none}.ss-training-toggle{flex:1 0 100%;min-width:0;justify-content:center;text-align:center}
