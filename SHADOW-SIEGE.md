@@ -1416,3 +1416,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le codex permet de trier les gardiens par coût croissant, portée décroissante ou intervalle d'attaque le plus court. Le filtre de rôle reste combinable et le tri initial peut être restauré.
 - Les valeurs sont celles du niveau 1, sans bonus de terrain; aucun achat ni modification de sauvegarde. Vérification tactile des trois tris, de l'ordre exact et du focus.
 - 229 tests automatisés et 141 parcours Chromium mobile.
+
+## V252 · Rejouer Frostspire Court
+
+- Corrige un renvoi erroné vers Mirror Court depuis le résultat de Frostspire. Les huit défis rapides ont maintenant chacun leur action de reprise explicite; les entraînements normaux, quotidien, campagne et Survie conservent leurs chemins.
+- Un vrai combat Frostspire se termine puis le bouton Play again recrée Frostspire, Yuki et les trois gardiens d'origine, avec 1940 or, sans toucher à la campagne.
+- 229 tests automatisés et 141 parcours Chromium mobile.
