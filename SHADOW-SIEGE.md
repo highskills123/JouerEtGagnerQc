@@ -1869,3 +1869,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Sur V310 installé, plusieurs défis fonctionnaient mais le test ADB s'est arrêté en cherchant Jade Court dans le menu du jeu très long. L'outil de test passe désormais par la navigation Arcade et les raccourcis directs, sans modifier les mécanismes du jeu ni injecter du JavaScript.
 - Deux contrôles unitaires de l'ordre des touches Android et parcours tactiles Chromium des entrées directes et du guide. Ce nouveau chemin reste à valider sur un émulateur réel.
 - 287 tests automatisés et 197 parcours Chromium mobile.
+
+## V326 · Lotus Relay
+
+- 34e exercice, trois vagues, Hana fixe et 1600 or. Grouper les gardiens près d'un virage et lancer Lotus Pulse là où la zone touche des ennemis et accélère quatre gardiens distincts.
+- Référence intégrale : quatre accélérations réelles et 15/15 vies, record fixe séparé; aucune modification de campagne ou récompense permanente.
+- 288 tests automatisés et 198 parcours Chromium mobile.

@@ -2246,3 +2246,16 @@ test('Hana Lotus Pulse advances only in-range guardian cooldowns after a genuine
  const e={id:1200,type:'scout',hp:500,maxHp:500,progress:1.5};s.enemies=[e];assert.equal(TD.heroSkill(s,22),'');
  assert.equal(e.hp,410);assert.equal(near.cooldown,1);assert.equal(mid.cooldown,.5);assert.equal(far.cooldown,2);assert.equal(mid.timeLock,3);assert.equal(s.hero.skillCd,24);
 });
+
+test('Lotus Relay fixed kit Hana advances four distinct real guardian cooldowns, wins intact, no campaign checkpoint',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'lotusRelay',fixedKit:true,difficulty:'normal'});
+ for(const [t,c] of [['blade',11],['frost',12],['spirit',13],['prism',31],['flame',32],['nova',24],['gate',9],['rift',8],['twilight',41]])assert.equal(TD.place(s,t,c),'');
+ TD.moveHero(s,22);
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));
+  for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0){let best=-1,max=1;for(let c=0;c<80;c++){const o=TD.xy(c);if(!s.enemies.some(e=>e.hp>0&&Math.hypot(TD.point(s,e).x-o.x,TD.point(s,e).y-o.y)<=2.1))continue;const n=s.towers.filter(t=>!t.hanaCounted&&t.cooldown>0&&Math.hypot(TD.xy(t.cell).x-o.x,TD.xy(t.cell).y-o.y)<=2.1).length;if(n>max){max=n;best=c;}}if(best>=0)TD.heroSkill(s,best);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.hanaAccelerated,4);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

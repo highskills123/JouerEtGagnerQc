@@ -170,7 +170,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,hanaAccelerated:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -330,6 +330,10 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ lotusRelay:{name:'Lotus Relay',hero:'hana',map:0,gold:1600,
+  tip:'Group guardians near a bend. Use Lotus Pulse on enemies inside your formation to halve attack cooldowns of four different guardians.',waves:[
+  ['shield','armor','titan','scarab','shield'],['ram','titan','scarab','anchor','shield'],['titan','ram','glassmender','titan','anchor']
+ ]},
  moonwatch:{name:'Moonwatch',hero:'yuki',map:0,gold:1550,
   tip:'Deploy Moon Beacon beside the path. Reveal four distinct Phase Stalkers when they enter their one-time veil, then let other guardians finish them.',waves:[
   ['stalker','scout','stalker','armor','swift'],['stalker','shield','stalker','scarab','armor'],['stalker','ram','stalker','shield','titan']
@@ -460,6 +464,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ lotusRelay:'Win and accelerate attack cooldowns of four distinct guardians using Hana’s Lotus Pulse.',
  moonwatch:'Win and reveal four distinct Phase Stalkers with Moon Beacon.',
  twilightForge:'Win and land Twilight Archer bonus hits on six distinct enemies with both burning and chilled status.',
  lunarTrial:'Win, defeat Lunar Gatekeeper and interrupt at least one shroud with hero and Moon Beacon in range.',
@@ -496,6 +501,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'lotusRelay':{const count=s.practiceStats.hanaAccelerated||0;met=count>=4;detail=Math.min(count,4)+'/4 guardian attacks accelerated';break;}
   case 'moonwatch':{const hits=s.practiceStats.stalkersRevealed||0;met=hits>=4;detail=Math.min(hits,4)+'/4 Phase Stalkers revealed';break;}
   case 'twilightForge':{const hit=s.practiceStats.twilightHits||0;met=hit>=6;detail=Math.min(hit,6)+'/6 dual-status foes hit';break;}
   case 'lunarTrial':{const killed=s.practiceStats.lunarBosses||0,stopped=s.practiceStats.lunarShroudsStopped||0;met=killed>=1&&stopped>=1;detail=killed+'/1 Gatekeeper defeated · '+stopped+' lunar shrouds interrupted';break;}
@@ -759,7 +765,7 @@ function heroSkill(s,cell){
   if(h.type==='sora'&&e.hp>0){e.slow=Math.max(e.slow||0,1.4);if(canPush(e)){const impact=point(s,e);e.progress=Math.max(0,e.progress-.85);e.pushGuard=3;if(s.scenario==='windGate'&&s.practiceStats&&e.type==='hound'&&!e.soraCounted){e.soraCounted=true;s.practiceStats.soraHounds++;}effect(s,{to:impact,kind:'galePush',color:spec.color,ttl:.38,radius:.6});}}
   if(e.eclipseCharge>0){e.eclipseCharge=0;interrupted=true;}
  }
- let supported=0;if(h.type==='hana')for(const t of s.towers){if(t.cooldown>0&&dist(origin,xy(t.cell))<=heroSkillRadius(h)){t.cooldown*=.5;supported++;}}
+ let supported=0;if(h.type==='hana')for(const t of s.towers){if(t.cooldown>0&&dist(origin,xy(t.cell))<=heroSkillRadius(h)){t.cooldown*=.5;supported++;if(s.scenario==='lotusRelay'&&s.practiceStats&&!t.hanaCounted){t.hanaCounted=true;s.practiceStats.hanaAccelerated++;}}}
  h.skillCd=power.skillCooldown;effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
  if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
 }
