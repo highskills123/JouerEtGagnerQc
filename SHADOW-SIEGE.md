@@ -978,3 +978,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - L'écran Achievements distingue les cinq succès arcade existants et sept jalons de Shadow Siege : premiers royaumes, six royaumes, tous les royaumes, trente étoiles, Survie vague 20, héros rang 10 et cinq défis vedettes réussis.
 - Chaque progression est calculée à partir des données locales de campagne et des records fixes Story, sans créer de valeur ni de nouvelle sauvegarde. Les succès ne donnent aucune pièce ni récompense monétaire.
 - 175 tests automatisés et 85 parcours Chromium mobile; les anciens succès restent accessibles.
+
+## V179 · Transfert V170
+
+- Une campagne synthétique ayant terminé les treize royaumes, dont Aurora Observatory, est exportée depuis l'interface V170 exacte (cb726dddeccf). L'import restaure les 13/13 royaumes, l'équipement, les rangs et le record de Survie, sans altérer les autres données.
+- Relecture après redémarrage et refus d'écraser une bataille existante. Les huit précédents exports restent testés.
+- 175 tests automatisés et 86 parcours Chromium mobile.

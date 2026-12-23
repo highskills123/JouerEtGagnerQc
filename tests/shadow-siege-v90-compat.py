@@ -1,11 +1,11 @@
-"""Synthetic campaigns exported by V90 through V160 (864cafc9c203) survive an upgrade."""
+"""Synthetic campaigns exported by V90 through V170 (cb726dddeccf) survive an upgrade."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 version=os.getenv('SHADOW_BACKUP_VERSION','90')
-assert version in ['90','100','110','120','130','140','150','160']
+assert version in ['90','100','110','120','130','140','150','160','170']
 fixture=Path(__file__).with_name('fixtures')/f'shadow-siege-v{version}-campaign.json'
 export=fixture.read_text()
 campaign=json.loads(export)['campaign']
@@ -46,6 +46,9 @@ with sync_playwright() as playwright:
     if version=='160':
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
         expect(page.locator('.td-map-progress')).to_contain_text('12/13 cleared')
+    if version=='170':
+        expect(page.locator('[data-td-map="12"]')).to_be_enabled()
+        expect(page.locator('.td-map-progress')).to_contain_text('13/13 cleared')
     expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
     expect(page.locator('[data-td-action="resume"]')).to_have_count(0)
     page.locator('[data-td-action="exportCampaign"]').tap()
