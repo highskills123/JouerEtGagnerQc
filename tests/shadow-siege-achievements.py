@@ -14,7 +14,7 @@ with sync_playwright() as p:
     page.locator('nav [data-nav="profile"]').tap()
     page.get_by_role('region',name='Arcade & cosmetics').get_by_role('button',name='View').tap()
     region=page.get_by_role('region',name='Shadow Siege achievements')
-    expect(region.locator('.ss-achievement-head')).to_contain_text('0/23 earned')
+    expect(region.locator('.ss-achievement-head')).to_contain_text('0/25 earned')
     expect(page.get_by_role('region',name='Arcade achievements').locator('.achievement')).to_have_count(5)
     page.evaluate("""seed=>{localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(seed));localStorage.setItem('play-earn-td-fixed-training-records-v1',JSON.stringify({'astralTrial:normal':{lives:15,maxLives:15}}));}""",seed)
     page.reload();page.locator('nav [data-nav="profile"]').tap()
@@ -77,8 +77,22 @@ with sync_playwright() as p:
     for badge in ('Lunarglass Defender','Briar Garden Defender','Lunar Conqueror','Crown Breaker'):
         expect(region.locator('.achievement').filter(has_text=badge)).to_contain_text('✓ Earned')
     assert page.evaluate('()=>({...localStorage})')==saved
+    for badge in ('Abyssal Defender','Leviathan Conqueror'):
+        expect(region.locator('.achievement').filter(has_text=badge)).to_contain_text('Locked')
+    page.evaluate("""()=>{const t=JSON.parse(localStorage.getItem('play-earn-td-fixed-training-records-v1'));t['abyssTrial:normal']={lives:15,maxLives:15};localStorage.setItem('play-earn-td-fixed-training-records-v1',JSON.stringify(t))}""")
+    page.locator('nav [data-nav="profile"]').tap()
+    expect(page.locator('.ss-profile-trials')).to_contain_text(f'7/{total_trials} fixed-kit boss trials cleared')
+    page.get_by_role('button',name='View Shadow Siege achievements').tap()
+    expect(region.locator('.achievement').filter(has_text='Leviathan Conqueror')).to_contain_text('✓ Earned')
+    expect(region.locator('.achievement').filter(has_text='Abyssal Defender')).to_contain_text('Locked')
+    page.evaluate("""()=>{const c=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2'));c.records['21:hard']={lives:12,maxLives:12,stars:3};localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(c))}""")
+    page.locator('nav [data-nav="profile"]').tap()
+    latest=page.evaluate('()=>({...localStorage})')
+    page.get_by_role('button',name='View Shadow Siege achievements').tap()
+    expect(region.locator('.achievement').filter(has_text='Abyssal Defender')).to_contain_text('✓ Earned')
+    assert page.evaluate('()=>({...localStorage})')==latest
 
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors
     b.close()
-    print('Twenty-three real local Shadow Siege achievements, old arcade badges preserved and no save writes.')
+    print('Twenty-five real local Shadow Siege achievements, old arcade badges preserved and no save writes.')

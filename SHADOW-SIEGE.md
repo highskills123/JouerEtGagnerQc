@@ -2134,3 +2134,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Nouvelle vignette de l’illustration réelle du dernier royaume sur l’accueil et l’arcade, sous le bandeau manga : Abyssal Harbor, 40 vagues, 22 royaumes, 28 gardiens et 15 boss. Les compteurs proviennent directement du jeu, pas de texte figé.
 - Les accès Jouer, Reprendre, guide et défi Abyssal restent disponibles ; mise en page tactile à 320 et 390 px, sans écriture de sauvegarde.
+
+## V369 · Progression Abyssal et validation Android
+
+- Deux badges locaux supplémentaires (25 au total) : Abyssal Defender pour la campagne Abyssal Harbor, Leviathan Conqueror pour le défi Abyssal Court en kit fixe. Déblocages indépendants réels, aucune pièce ni récompense supplémentaire.
+- Parcours natif Android optionnel ajouté : ouvre directement le défi Abyssal depuis l'accueil, vérifie le kit et l'objectif puis retrouve la formation de campagne sauvegardée. La suite APK V370 l'exécutera.
