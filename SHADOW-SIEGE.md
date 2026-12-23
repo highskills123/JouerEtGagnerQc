@@ -917,3 +917,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Filtre repliable permettant de trouver les royaumes où apparaissent chacun des six boss, combinable avec All/Ready/Cleared/Locked et la difficulté. Les résultats sont dérivés de la vraie file de vagues; aucune carte verrouillée n'est déverrouillée.
 - Contrôles tactiles, focus retrouvé et filtre courant visible même replié. Aucun lancement, achat ou changement de sauvegarde.
 - 169 tests automatisés et 76 parcours Chromium mobile.
+
+## V169 · Transfert de la campagne V160 vers Aurora
+
+- Une campagne synthétique ayant terminé les douze anciens royaumes est exportée directement depuis l'interface V160 du commit 864cafc9c203. À l'import dans une installation vierge, Aurora Observatory se déverrouille naturellement, avec 12/13 royaumes complétés. Aucun résultat inventé sur le nouveau chapitre.
+- Import, relecture après redémarrage et refus d'écraser une bataille existante; les sept anciens formats de transfert restent testés.
+- 169 tests automatisés et 77 parcours Chromium mobile.
