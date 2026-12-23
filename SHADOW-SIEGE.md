@@ -1128,3 +1128,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Deux contrôles indépendants des rôles : tri par prix croissant, et affichage des gardiens abordables en préparation. La sélection explicite ne change pas même si elle est filtrée, le prix réel reste dans la fiche. Après achat le filtre se recalcule; il est désactivé pendant la vague pour ne pas masquer les nouveaux achats possibles.
 - Les filtres ne touchent pas à la formation ni à l'or. Test de tri, achat tactile, liste vide, retour aux rôles et conservation de la sauvegarde.
 - 194 tests automatisés et 104 parcours Chromium mobile.
+
+## V204 · Reconnaissance vers planification
+
+- Le rapport des ennemis propose jusqu'à trois gardiens utiles selon les véritables groupes de la prochaine vague (Chronarch, Anchor Sentinel, Cog Revenant, boucliers, monstres rapides, etc.). Chaque fiche indique le rôle tactique et le prix réel.
+- Un appui ouvre directement le mode de prévisualisation du gardien choisi et place le focus sur le contrôle Plan placement, sans déplacement, achat ni modification de la sauvegarde. Le joueur choisit ensuite la case et décide de déployer.
+- 194 tests automatisés et 105 parcours Chromium mobile.

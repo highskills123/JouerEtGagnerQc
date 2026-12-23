@@ -921,6 +921,23 @@ function waveSummary(s){
   '<span><b>+'+(r.bounty+r.bonus)+'</b> Combat gold</span><span><b>'+r.seconds+'s</b> Battle time</span>'+
   '</div><small>'+r.bounty+' bounty'+(r.bonus?' · '+r.bonus+' clear bonus':'')+' · Excludes guardian sales</small></section>';
 }
+function scoutRecommendations(report){
+ const has=type=>report.groups.some(group=>group.type===type),picks=[];
+ const add=(type,why)=>{if(!picks.some(p=>p.type===type))picks.push({type,why});};
+ if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
+ if(has('anchor'))add('rift','Break the anchor shield and push');
+ if(has('cog')){add('harp','Boost hits from alternating guardians');add('spirit','Add a different long-range attacker');}
+ if(has('warden')||has('cinder')||has('shield')||has('scarab'))add('prism','Break shields or protective links');
+ if(has('hound')||has('tempest')||has('regent')||has('courier')||has('swift'))add('frost','Slow the fast or charging foes');
+ if(has('husk')||has('binder')||has('moth')||has('scarab'))add('flame','Burn through enemy special effects');
+ if(has('armor')||has('titan')||has('sovereign')||has('healer')||has('boss'))add('spirit','Piercing, long-range direct damage');
+ if(has('empress')||has('reflection'))add('nova','Area attacks clear grouped reflections');
+ add('blade','Low-cost damage at a bend');add('nova','Area damage where enemies group');
+ return picks.slice(0,3);
+}
+function scoutTools(report){
+ return '<section class="td-scout-tools" aria-label="Suggested guardians"><h4>Suggested guardians</h4><small>Plan a placement without spending gold.</small><div>'+scoutRecommendations(report).map(({type,why})=>'<button class="td-mini" data-td-scout-type="'+type+'"><strong>'+E(TD.TOWERS[type].name)+'</strong><small>'+E(why)+' · '+TD.TOWERS[type].cost+' gold</small><span aria-hidden="true">Plan ›</span></button>').join('')+'</div></section>';
+}
 function waveInfo(s,g){
  const report=TD.waveIntel(s);if(!report)return '';
  const mod=TD.modifier(report.wave,s.totalWaves),has=type=>report.groups.some(group=>group.type===type);
@@ -942,7 +959,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+chronoTip+matriarchTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+chronoTip+matriarchTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1891,6 +1908,7 @@ function handle(g,d){
   return true;
  }
  if(!g.td||g.finished)return false;const s=g.td;
+ if(s.phase==='build'&&g.tdWaveIntel&&Object.hasOwn(TD.TOWERS,d.tdScoutType)){g.tdType=d.tdScoutType;g.tdMode='plan';g.tdCell=null;s.notice='Scout suggestion: preview '+TD.TOWERS[g.tdType].name+' without spending gold.';focusBattleControl('[data-td-action="plan"]');return true;}
  if(d.tdRosterSort==='price'){g.tdSortPrice=!g.tdSortPrice;restoreSettingFocus('[data-td-roster-sort="price"]');return true;}
  if(d.tdBudgetFilter==='affordable'&&s.phase==='build'){g.tdAffordableOnly=!g.tdAffordableOnly;restoreSettingFocus('[data-td-budget-filter="affordable"]');return true;}
  if(Object.hasOwn(ROLE_LABELS,d.tdRoleFilter)){g.tdRoleFilter=d.tdRoleFilter;restoreSettingFocus('[data-td-role-filter="'+d.tdRoleFilter+'"]');return true;}
