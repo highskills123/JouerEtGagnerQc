@@ -18,10 +18,12 @@ with sync_playwright() as p:
     gold=page.locator('#td-gold').inner_text()
     unit=review.locator('[data-td-formation-cell="11"]');unit.tap();expect(unit).to_be_focused();expect(unit).to_have_attribute('aria-pressed','true')
     expect(page.locator('.td-upgrade h3')).to_contain_text('Blade Guardian')
+    expect(unit).to_contain_text('First · Damage')
     review.get_by_role('button',name='Inspect Blade Guardian · Lv. 1').tap()
     expect(page.locator('#td-selected-guardian')).to_be_focused()
     assert page.locator('#td-gold').inner_text()==gold
     assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==before
+    page.locator('[data-td-target="boss"]').tap();expect(unit).to_contain_text('Boss · Damage')
     review.locator('[data-td-formation-cell="12"]').tap()
     expect(page.locator('.td-upgrade h3')).to_contain_text('Frost Mage')
     page.locator('[data-td-action="sell"]').tap();expect(review).to_contain_text('Formation · 1')
@@ -29,6 +31,7 @@ with sync_playwright() as p:
     page.reload();page.locator('[data-game="tower"]').tap();page.locator('[data-td-action="resume"]').tap()
     expect(review).to_contain_text('Formation · 1');review.get_by_role('button',name='Review formation').tap()
     expect(review).to_contain_text('Blade Guardian')
+    expect(review.locator('[data-td-formation-cell="11"]')).to_contain_text('Boss · Damage')
     assert not errors,errors
     b.close()
     print('Deployed formation, read-only selection, sale and recovered checkpoint verified.')

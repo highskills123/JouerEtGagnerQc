@@ -1906,3 +1906,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau workflow de contrôle supplémentaire : télécharge uniquement l'artefact V320 exact issu du run 51403506260, vérifie le SHA source et le digest/signature de l'APK, puis installe cette copie sur Android 14 isolé et joue les parcours natifs avec le script de navigation récent.
 - Ne recompile, ne remplace ni ne publie aucune application. Les droits du workflow sont en lecture seule. Le contrôle unitaires vérifie le lien de l'artefact, SHA, identité et vérifications cryptographiques.
 - 292 tests automatisés et 204 parcours Chromium mobile.
+
+## V332 · Formation plus lisible
+
+- Les cartes de formation déployée affichent la priorité de cible et le rôle, en plus du niveau et de la case. Les vingt royaumes et vingt-cinq gardiens restent inchangés; le joueur peut repérer rapidement une priorité Boss, Linked ou Dual status sans ouvrir chaque unité.
+- Vérifié en sélection tactile, changement de priorité réel et reprise de la formation après rechargement. Rien n'est acheté ou déplacé en consultant la liste.
+- 292 tests automatisés et 204 parcours Chromium mobile.
