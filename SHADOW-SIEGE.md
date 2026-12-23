@@ -2175,3 +2175,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Accès direct au nouveau défi Undertow Relay dans l’accueil et l’arcade, avec record du kit fixe. Briar Grove reste dans l’archive repliable de six exercices sur l’accueil et visible dans l’arcade ; Lotus Relay reste en vedette.
 - Les raccourcis ouvrent Sora et la vraie formation fixe sans remplacer une campagne. Parcours native Android optionnel ajouté pour V380.
+
+## V377 · Maîtrise des exercices dans le profil
+
+- Nouveau résumé Training mastery : 39 exercices, progression réelle par Basics, Tactics et Bosses, nombre de sanctuaires parfaits. Seuls les records Story en kit fixe sont comptés, sans mélanger campagne, kit personnalisé ou difficultés supérieures.
+- Compteurs et barres accessibles reflètent les records effectivement enregistrés. Consultation sans écriture, prix ou récompense modifiés.

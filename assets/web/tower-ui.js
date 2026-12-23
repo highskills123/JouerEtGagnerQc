@@ -2515,6 +2515,14 @@ function campaignOverview(){
   heroes:HERO_LIST.map(id=>({name:TD.HEROES[id].name,rank:rankOf(profile(p,id))})),
   saved:saved?{realm:saved.mode==='survival'?'Endless War':TD.MAPS[saved.map].name,wave:saved.wave+1}:null};
 }
+function trainingOverview(){
+ const entries=Object.keys(TD.PRACTICE_SCENARIOS).map(id=>({id,category:DRILL_GROUPS[id],best:trainingBest(id,'normal',true)}));
+ const groups=['basics','tactics','bosses'].map(id=>{
+  const all=entries.filter(e=>e.category===id),cleared=all.filter(e=>e.best);
+  return {id,name:DRILL_CATEGORIES[id],total:all.length,cleared:cleared.length,perfect:cleared.filter(e=>e.best.lives===e.best.maxLives).length};
+ });
+ return {total:entries.length,cleared:entries.filter(e=>e.best).length,perfect:entries.filter(e=>e.best&&e.best.lives===e.best.maxLives).length,groups};
+}
 function bossTrialOverview(){
  return ['abyssTrial','briarTrial','lunarTrial','solarTrial','prismforgeTrial','emberglassTrial','frostspireTrial','archiveTrial','clockworkTrial','astralTrial','mistTrial','sovereignTrial','mirrors','tempestTrial'].map(id=>{
   const best=trainingBest(id,'normal',true);
@@ -2535,5 +2543,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview};
 })(globalThis);
