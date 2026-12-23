@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -750,6 +750,7 @@ const CODEX_TIPS={
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
+ moth:['Veiled','Takes 30% less normal damage outside 2.4 tiles of the hero. Move the hero near its path to disperse the veil. Periodic burn and Ren’s Stormfall bypass it.'],
  cinder:['Shielded','Its heatproof shell blocks periodic burn damage while shielded. Direct attacks still break the shield; use Prism Scribe then Ember Witch on the exposed core.'],
  scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster.'],
  binder:['Disruptor','Increases nearby guardians’ attack intervals by 25% within 1.45 tiles. Burning or freezing shuts down its aura; multiple Binders do not stack.'],
@@ -893,9 +894,10 @@ function waveInfo(s,g){
  const regentTip=has('regent')?'Mist Regent charges two escort-shielding veils. Slow or freeze it to interrupt. ':'';
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
+ const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1262,12 +1264,13 @@ const ENEMY_MARKS=[
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
  ['☍','Binding aura · guardian attacks slowed','#d0b0ff',TD.binding],
  ['➶','Mist Courier haste · +25% movement','#8cf1e7',e=>e.courierHaste>0],
+ ['✣','Astral veil · −30% normal damage','#d7c3ff',(e,s)=>TD.mothVeiled(s,e)],
  ['⬟','Heatproof shell · blocks burn damage','#ff9e68',e=>e.type==='cinder'&&e.shield>0],
  ['↻','Shield recharging','#91e9af',TD.shellRecharging],
  ['↶','Push resistant','#aef0ce',e=>e.pushGuard>0]
 ];
-function drawEnemyMarks(c,e,x,y,r){
- const marks=ENEMY_MARKS.filter(([, , ,active])=>active(e));
+function drawEnemyMarks(c,e,x,y,r,s){
+ const marks=ENEMY_MARKS.filter(([, , ,active])=>active(e,s));
  if(!marks.length)return;
  const width=marks.length*19,left=Math.max(3,Math.min(597-width,x-width/2)),cy=Math.max(10,y-r-25);
  marks.forEach(([symbol,,color],i)=>{
@@ -1281,7 +1284,7 @@ function enemyMarkLegend(){
   '<span><b style="color:'+color+'" aria-hidden="true">'+symbol+'</b> '+name+'</span>').join('')+
   '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
 }
-function enemyUnit(c,e,p,time,direction){
+function enemyUnit(c,e,p,time,direction,s){
  const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder','cinder'].includes(e.type)?20:15,scale=r/20;
  const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
@@ -1290,7 +1293,7 @@ function enemyUnit(c,e,p,time,direction){
  const spriteKey=e.type==='regent'?(e.mistCharge>0?'regent-veil':'regent'):e.type==='empress'?(e.mirrorAwakened?'empress-awakened':'empress'):e.type==='sovereign'?(e.jadeCharge>0?'sovereign-ritual':'sovereign'):e.type==='tempest'?(e.tempestCharge>0||e.tempestDash>0?'tempest-charged':'tempest'):big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
  const spriteRow=SPRITE_ROWS.indexOf(spriteKey);
  if(enemyAtlas&&spriteRow>=0){
-  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent'].includes(e.type);
+  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent','moth'].includes(e.type);
   const animation=flying?time*(big?6+bossPhase*2:11):e.progress*20;
   const frame=e.freeze>0||reduced?0:(Math.floor(animation)+e.id)%6;
   const size=52*scale;
@@ -1334,7 +1337,7 @@ const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+strid
  if(e.shield>0)circ(c,0,-1,23,null,'#91f5d6',2);if(e.freeze>0)circ(c,0,0,22,'#81dcff28','#86e8ff',1);if(e.burn>0){for(let i=0;i<3;i++)poly(c,[[-10+i*10,15],[-13+i*10,4],[-4+i*10,13]],'#ffae6d');}
  c.restore();const bar=r*2;c.fillStyle='#1b1126';c.fillRect(x-r,y-r-10,bar,5);c.fillStyle=e.hp>e.maxHp*.4?'#85f0a6':'#ff6a8c';c.fillRect(x-r,y-r-10,bar*Math.max(0,e.hp/e.maxHp),5);
  if(e.shield>0){c.fillStyle='#88f3dc';c.fillRect(x-r,y-r-13,bar*Math.min(1,e.shield/Math.max(1,e.maxShield)),2);}
- drawEnemyMarks(c,e,x,y,r);
+ drawEnemyMarks(c,e,x,y,r,s);
 }
 function defeatFx(c,x,y,f,reduced){
  const q=Math.max(0,Math.min(1,1-f.ttl/f.duration)),fade=1-q,color=f.color;
@@ -1453,7 +1456,7 @@ function draw(g){
  }
  for(const {e,p} of visible){
   const i=Math.max(0,Math.min(s.path.length-2,Math.floor(e.progress))), a=s.path[i],b=s.path[i+1];
-  enemyUnit(c,e,p,visualTime,b[0]<a[0]?-1:1);
+  enemyUnit(c,e,p,visualTime,b[0]<a[0]?-1:1,s);
  }
  for(const f of s.effects){const a=f.from,b=f.to,x=b.x*60,y=b.y*60;c.save();c.globalAlpha=Math.min(1,f.ttl*5);
  if(f.kind==='defeat'){defeatFx(c,x,y,f,calm);c.restore();continue;}

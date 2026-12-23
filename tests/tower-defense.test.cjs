@@ -1301,3 +1301,13 @@ test('Aurora Wells accelerate hero skill cooldown only while occupied, not movem
  h.cell=12;TD.step(s,.1);assert.ok(Math.abs(h.skillCd-9.775)<1e-9);assert.equal(TD.pathTerrainAt(s,12),null);
  for(const cell of TD.MAPS[12].pathTerrain.cells)assert.ok(s.pathSet.has(cell));
 });
+
+test('Astral Moth veil responds to actual hero position and burns bypass the reduction',()=>{
+ const s=TD.create(12,{hero:'ren'});s.gold=500;assert.equal(TD.place(s,'blade',30),'');TD.startWave(s);s.spawnQueue=[];
+ const tower=TD.towerAt(s,30),e={id:44,type:'moth',progress:1,hp:500,maxHp:500};
+ s.enemies=[e];s.hero.cell=79;s.hero.cooldown=99;
+ assert.ok(TD.mothVeiled(s,e));TD.step(s,.05);assert.ok(Math.abs(e.hp-485.3)<1e-9);
+ s.hero.cell=41;tower.cooldown=0;TD.step(s,.05);assert.ok(!TD.mothVeiled(s,e));assert.ok(Math.abs(e.hp-464.3)<1e-9);
+ s.hero.cell=79;tower.cooldown=99;e.burn=1;e.burnDps=20;const before=e.hp;TD.step(s,.1);assert.equal(e.hp,before-2);
+ assert.ok(TD.waveQueue(8,12).includes('moth'));assert.ok(TD.waveQueue(26,0,'survival').includes('moth'));
+});

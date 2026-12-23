@@ -881,3 +881,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le nouveau royaume contient trois puits d'aurore sur la route : un héros qui se trouve sur l'une de ces cases récupère sa compétence active 25 % plus vite, mais son attaque normale et son déplacement conservent leur cadence. Aucun effet sur les ennemis ou les tours.
 - Sur la grille et la fiche du héros, le bonus apparaît uniquement lorsque le héros occupe la case. Déplacer le héros hors du puits rétablit la récupération normale.
 - 166 tests automatisés et 71 parcours Chromium mobile; test réel du déplacement et du temps de récupération.
+
+## V163 · Astral Moth
+
+- Nouveau monstre rapide d'Aurora Observatory (vagues 8, 15, 19) et de certaines vagues de Survie à partir de 26. Son voile réduit de 30 % les dégâts ordinaires si le héros est à plus de 2,4 cases; approcher le héros dissipe le voile. Les brûlures périodiques et Stormfall de Ren le contournent.
+- Six poses originales, symbole du voile conditionnel, codex et reconnaissance de la vague. Le test compare des tirs réels avant et après rapprochement du héros.
+- 167 tests automatisés et 72 parcours Chromium mobile.
