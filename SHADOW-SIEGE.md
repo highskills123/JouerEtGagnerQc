@@ -1134,3 +1134,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le rapport des ennemis propose jusqu'à trois gardiens utiles selon les véritables groupes de la prochaine vague (Chronarch, Anchor Sentinel, Cog Revenant, boucliers, monstres rapides, etc.). Chaque fiche indique le rôle tactique et le prix réel.
 - Un appui ouvre directement le mode de prévisualisation du gardien choisi et place le focus sur le contrôle Plan placement, sans déplacement, achat ni modification de la sauvegarde. Le joueur choisit ensuite la case et décide de déployer.
 - 194 tests automatisés et 105 parcours Chromium mobile.
+
+## V205 · Hourglass Sprite
+
+- Nouveau monstre rapide de Clockwork Bastion (vagues 7, 16, 23) et de Survie 34+. Toutes les quatre secondes, une préparation visible annonce une ruée de 1,1 seconde à +65 % de vitesse. Le ralentissement ou le gel annule la ruée, avant ou pendant le mouvement.
+- Six images originales, symboles de préparation et de ruée, signalement dans la reconnaissance et conseils de Frost Mage. Test de déplacement réel, ralentissement et présence sur la vague; les 24 vagues de Clockwork restent jouables : Story 16/16, Elite 11/13, trois étoiles dans les deux difficultés.
+- 195 tests automatisés et 106 parcours Chromium mobile.

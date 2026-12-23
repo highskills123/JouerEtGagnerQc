@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -754,6 +754,7 @@ const CODEX_TIPS={
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
+ hourglass:['Swift','Every four seconds it winds up for a 65% faster dash lasting 1.1 seconds. A slow or freeze cancels the dash, including during its wind-up.'],
  cog:['Adaptive','Consecutive direct hits from the same guardian deal 35% less damage. Alternate guardians; hero hits and periodic burns are not reduced.'],
  anchor:['Shielded','Its anchor blocks knockback while the shield remains. Prism Scribe breaks the shield quickly; Rift Hammer can break and push it in one hit; Gale Fan or Sora can push it after the shield is gone.'],
  leech:['Disruptor','Reduces hero skill recovery by 40% within 1.6 tiles. Multiple Leeches do not stack; move the hero away or freeze the Leech. Normal hero attacks and movement cooldown are unaffected.'],
@@ -928,7 +929,7 @@ function scoutRecommendations(report){
  if(has('anchor'))add('rift','Break the anchor shield and push');
  if(has('cog')){add('harp','Boost hits from alternating guardians');add('spirit','Add a different long-range attacker');}
  if(has('warden')||has('cinder')||has('shield')||has('scarab'))add('prism','Break shields or protective links');
- if(has('hound')||has('tempest')||has('regent')||has('courier')||has('swift'))add('frost','Slow the fast or charging foes');
+ if(has('hourglass')||has('hound')||has('tempest')||has('regent')||has('courier')||has('swift'))add('frost','Slow the fast or charging foes');
  if(has('husk')||has('binder')||has('moth')||has('scarab'))add('flame','Burn through enemy special effects');
  if(has('armor')||has('titan')||has('sovereign')||has('healer')||has('boss'))add('spirit','Piercing, long-range direct damage');
  if(has('empress')||has('reflection'))add('nova','Area attacks clear grouped reflections');
@@ -953,13 +954,14 @@ function waveInfo(s,g){
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
  const chronoTip=has('chronarch')?'The Chronarch charges a time lock. Hit with three different guardians to interrupt it. ':'';
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
+ const hourTip=has('hourglass')?'Hourglass Sprites wind up every four seconds. Slow or freeze them to cancel the dash. ':'';
  const cogTip=has('cog')?'Cog Revenant adapts to repeated hits from the same guardian. Alternate attackers. ':'';
  const anchorTip=has('anchor')?'Anchor Sentinel cannot be pushed while shielded. Break the shield first. ':'';
  const leechTip=has('leech')?'Rune Leech drains hero skill recovery nearby. Reposition the hero or freeze it. ':'';
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+chronoTip+matriarchTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+chronoTip+matriarchTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1336,6 +1338,8 @@ const ENEMY_MARKS=[
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
  ['☍','Binding aura · guardian attacks slowed','#d0b0ff',TD.binding],
  ['➶','Mist Courier haste · +25% movement','#8cf1e7',e=>e.courierHaste>0],
+ ['⌛','Hourglass wind-up','#ffe6a6',TD.hourglassCharging],
+ ['»','Hourglass dash · +65% movement','#ffe6a6',TD.hourglassSurging],
  ['♫','Harmony mark · next different guardian hit +30%','#edadd9',TD.harpMarked],
  ['⚙','Adaptive plating · repeated guardian damage −35%','#f0c38e',TD.cogGuarded],
  ['⚓','Anchored · knockback blocked','#9bdadf',TD.anchored],
@@ -1369,7 +1373,7 @@ function enemyUnit(c,e,p,time,direction,s){
  const spriteKey=e.type==='chronarch'?(e.timeCharge>0?'chronarch-charging':'chronarch'):e.type==='matriarch'?(e.astralCharge>0?'matriarch-constellation':'matriarch'):e.type==='regent'?(e.mistCharge>0?'regent-veil':'regent'):e.type==='empress'?(e.mirrorAwakened?'empress-awakened':'empress'):e.type==='sovereign'?(e.jadeCharge>0?'sovereign-ritual':'sovereign'):e.type==='tempest'?(e.tempestCharge>0||e.tempestDash>0?'tempest-charged':'tempest'):big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
  const spriteRow=SPRITE_ROWS.indexOf(spriteKey);
  if(enemyAtlas&&spriteRow>=0){
-  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent','moth','matriarch','leech'].includes(e.type);
+  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent','moth','matriarch','leech','hourglass'].includes(e.type);
   const animation=flying?time*(big?6+bossPhase*2:11):e.progress*20;
   const frame=e.freeze>0||reduced?0:(Math.floor(animation)+e.id)%6;
   const size=52*scale;

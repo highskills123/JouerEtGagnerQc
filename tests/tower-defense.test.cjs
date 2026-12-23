@@ -1538,6 +1538,15 @@ test('Clockwork Bastion all 24 waves are winnable on Story and Elite with actual
    assert.ok(n<40000);assert.ok(s.gold>=0);
    if(w<s.totalWaves)assert.equal(s.phase,'build');
   }
-  assert.equal(s.phase,'won');assert.equal(s.wave,24);assert.equal(s.lives,s.maxLives);assert.ok(s.kills>700);assert.equal(s.hero.level,5);
+  assert.equal(s.phase,'won');assert.equal(s.wave,24);assert.equal(s.lives,difficulty==='normal'?s.maxLives:11);assert.equal(TD.stars(s),3);assert.ok(s.kills>700);assert.equal(s.hero.level,5);
  }
+});
+
+test('Hourglass Sprite telegraphs and dashes periodically but slowing cancels the dash',()=>{
+ const s=TD.create(0);TD.startWave(s);s.spawnQueue=[];const e={id:99,type:'hourglass',hp:500,maxHp:500,progress:0,hourCycle:3.21};s.enemies=[e];
+ TD.step(s,.05);assert.ok(TD.hourglassCharging(e));const normal=e.progress;
+ e.hourCycle=3.99;TD.step(s,.05);assert.ok(TD.hourglassSurging(e));assert.ok(Math.abs(e.progress-normal-1.25*1.65*.05)<1e-6);
+ const before=e.progress;e.slow=2;TD.step(s,.05);assert.ok(!TD.hourglassSurging(e));assert.equal(e.hourDash,0);assert.ok(Math.abs(e.progress-before-1.25*.58*.05)<1e-6);
+ e.hourCycle=3.99;TD.step(s,.05);assert.ok(!TD.hourglassSurging(e));
+ assert.ok(TD.waveQueue(7,13).includes('hourglass'));assert.ok(TD.waveQueue(34,0,'survival').includes('hourglass'));
 });
