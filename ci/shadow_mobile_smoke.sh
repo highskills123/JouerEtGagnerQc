@@ -37,7 +37,7 @@ done
 curl -fsS --max-time 2 "$SHADOW_SIEGE_URL" >/dev/null
 
 for test in arcade-navigation profile profile-layout home-layout spotlight spotlight-actions trial-records codex roster-art realm-art aurora aurora-well realm-filters boss-forecast guardian-brief guardian-roles sun-planning resonance ember-rift mode-shortcuts targeting binder-priority away-pause native-pause exit-review replace-checkpoint \
-            checkpoint-writes checkpoint-backup campaign-export v90-compat practice warden hound scarab cinder moth binder courier tide phoenix cinder-forge mist-harbor moon-lance moonlit-siege sun jade-bastion gale gale-run mirror-husk prism lotus-bell mirror-empress tempest sovereign regent mist-trial sovereign-trial storm-trial mirror-trial \
+            checkpoint-writes checkpoint-backup campaign-export v90-compat practice warden hound scarab cinder moth binder courier tide phoenix cinder-forge mist-harbor moon-lance moonlit-siege sun jade-bastion gale gale-run mirror-husk prism lotus-bell mirror-empress tempest sovereign regent matriarch mist-trial sovereign-trial storm-trial mirror-trial \
             boss-forms eclipse-ward guardians practice-drills training-filters daily-drill training-records; do
   echo "=== $test ==="
   python "tests/shadow-siege-$test.py"

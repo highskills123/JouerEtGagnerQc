@@ -47,12 +47,13 @@ const ENEMIES={
  scarab:{name:'Jade Scarab',hp:105,speed:.82,bounty:33,color:'#91e9af',symbol:'⬡',leak:2,shield:70},
  binder:{name:'Dusk Binder',hp:92,speed:.94,bounty:32,color:'#d0b0ff',symbol:'☍',leak:2},
  courier:{name:'Mist Courier',hp:80,speed:1.16,bounty:31,color:'#8cf1e7',symbol:'➶',leak:2},
+ matriarch:{name:'Astral Matriarch',hp:780,speed:.48,bounty:240,color:'#d9b7ff',symbol:'♝',leak:5,armor:.13},
  regent:{name:'Mist Regent',hp:735,speed:.50,bounty:220,color:'#b9e1ed',symbol:'♖',leak:5,armor:.13},
  sovereign:{name:'Jade Sovereign',hp:690,speed:.50,bounty:215,color:'#d7ed9d',symbol:'♔',leak:5,armor:.14},
  tempest:{name:'Tempest King',hp:720,speed:.52,bounty:210,color:'#a2f5d0',symbol:'♜',leak:5,armor:.16},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
-const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign'||type==='regent';
+const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign'||type==='regent'||type==='matriarch';
 const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
  lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85},
@@ -339,7 +340,7 @@ function createMistTrial(){
  s.notice='Tide Keeper and Frost Mage ready. Slow or freeze the Regent before its veil completes!';
  return s;
 }
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w>=23&&w%4===3)q[16]='cinder';if(w>=26&&w%4===2)q[18]='moth';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');else if(w>=19&&w%10===9)q.push('regent');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map===7&&(w===8||w===13))queue[11]='cinder';if(map===12&&(w===9||w===14))queue[13]='cinder';if(map===12&&(w===8||w===15||w===19))queue[14]='moth';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':map===11?'regent':map===12?'tempest':'boss');if(map===12&&w===16)queue.push('regent');if(w===total)queue.push('boss');return queue;}
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w>=23&&w%4===3)q[16]='cinder';if(w>=26&&w%4===2)q[18]='moth';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');else if(w>=19&&w%10===9)q.push('regent');else if(w>=31&&w%10===1)q.push('matriarch');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map===7&&(w===8||w===13))queue[11]='cinder';if(map===12&&(w===9||w===14))queue[13]='cinder';if(map===12&&(w===8||w===15||w===19))queue[14]='moth';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':map===11?'regent':map===12?'tempest':'boss');if(map===12&&w===16)queue.push('regent');if(w===total)queue.push(map===12?'matriarch':'boss');return queue;}
 function campaignBosses(map){
  if(!Number.isInteger(map)||!MAPS[map])return [];
  const encounters=[];
@@ -574,6 +575,27 @@ function step(s,dt){
     e.jadeStage=(e.jadeStage||0)+1;e.jadeCharge=2.6;e.jadeDamage=0;e.jadeBroken=false;
     s.notice='Jade healing ritual! Deal 8% of maximum health before it finishes.';
     effect(s,{to:point(s,e),kind:'heroSkill',color:'#d7ed9d',ttl:.7,radius:1.5});
+   }
+  }
+  if(e.type==='matriarch'&&e.hp>0){
+   e.astralRecover=Math.max(0,(e.astralRecover||0)-dt);
+   if(e.astralCharge>0){
+    if(s.hero&&dist(xy(s.hero.cell),point(s,e))<=MOTH_VEIL_RADIUS){
+     e.astralCharge=0;e.astralRecover=1.2;e.astralBlocked=true;
+     s.notice='Constellation broken! Your hero dispersed the summons.';
+     effect(s,{to:point(s,e),kind:'heroSkill',color:'#f5e2ff',ttl:.5,radius:MOTH_VEIL_RADIUS});
+    }else{
+     e.astralCharge=Math.max(0,e.astralCharge-dt);
+     if(!e.astralCharge){
+      for(const offset of [.28,.65])reflections.push(makeEnemy(s,'moth',Math.max(0,e.progress-offset)));
+      e.astralRecover=1.2;e.astralBlocked=false;s.notice='Astral Matriarch summoned two moths! Move your hero toward the next constellation.';
+      effect(s,{to:point(s,e),kind:'heroSkill',color:'#d9b7ff',ttl:.65,radius:MOTH_VEIL_RADIUS});
+     }
+    }
+   }else if(!e.astralRecover&&(e.astralStage||0)<2&&e.hp<=e.maxHp*((e.astralStage||0)===0?.65:.30)){
+    e.astralStage=(e.astralStage||0)+1;e.astralCharge=2.6;e.astralBlocked=false;
+    s.notice='Constellation charging! Move your hero within 2.4 tiles.';
+    effect(s,{to:point(s,e),kind:'heroSkill',color:'#d9b7ff',ttl:.65,radius:MOTH_VEIL_RADIUS});
    }
   }
   if(e.type==='regent'&&e.hp>0){

@@ -887,3 +887,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre rapide d'Aurora Observatory (vagues 8, 15, 19) et de certaines vagues de Survie à partir de 26. Son voile réduit de 30 % les dégâts ordinaires si le héros est à plus de 2,4 cases; approcher le héros dissipe le voile. Les brûlures périodiques et Stormfall de Ren le contournent.
 - Six poses originales, symbole du voile conditionnel, codex et reconnaissance de la vague. Le test compare des tirs réels avant et après rapprochement du héros.
 - 167 tests automatisés et 72 parcours Chromium mobile.
+
+## V164 · Astral Matriarch
+
+- Sixième boss, finale d'Aurora Observatory vague 22 (remplace le Void Lord seulement dans ce nouveau royaume) et en Survie à partir de 31 certaines vagues. À 65 % et 30 % de santé, prépare une constellation de 2,6 secondes. Un héros à 2,4 cases ou moins la disperse; sinon deux Astral Moths arrivent derrière elle.
+- Deux rangées de sprites originaux, seuils et signal accessible, reconnaissance/codex et stratégie de rapprochement. Le test vérifie une constellation interrompue et une réussie donnant exactement deux moths, sans apparition répétée.
+- 168 tests automatisés et 73 parcours Chromium mobile; le treizième royaume reste gagnable avec le nouveau boss.

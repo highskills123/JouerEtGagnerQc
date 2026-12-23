@@ -1288,7 +1288,7 @@ test('Campaign boss forecast derives exact encounters from actual wave queues',(
 
 test('Aurora Observatory is a playable 22-wave expansion with three scheduled bosses and valid formations',()=>{
  const s=playNew(12,'normal');assert.equal(s.phase,'won');assert.equal(s.wave,22);assert.ok(s.lives>0);
- assert.deepEqual(TD.campaignBosses(12),[{wave:11,type:'tempest'},{wave:16,type:'regent'},{wave:22,type:'boss'}]);
+ assert.deepEqual(TD.campaignBosses(12),[{wave:11,type:'tempest'},{wave:16,type:'regent'},{wave:22,type:'matriarch'}]);
  const fresh=TD.create(12);for(const cell of TD.MAPS[12].buildTerrain.cells)assert.ok(!fresh.pathSet.has(cell));
  assert.equal(TD.restore(TD.checkpoint(fresh)).map,12);
 });
@@ -1310,4 +1310,18 @@ test('Astral Moth veil responds to actual hero position and burns bypass the red
  s.hero.cell=41;tower.cooldown=0;TD.step(s,.05);assert.ok(!TD.mothVeiled(s,e));assert.ok(Math.abs(e.hp-464.3)<1e-9);
  s.hero.cell=79;tower.cooldown=99;e.burn=1;e.burnDps=20;const before=e.hp;TD.step(s,.1);assert.equal(e.hp,before-2);
  assert.ok(TD.waveQueue(8,12).includes('moth'));assert.ok(TD.waveQueue(26,0,'survival').includes('moth'));
+});
+
+test('Astral Matriarch constellation is interrupted by a nearby hero and otherwise summons exactly two moths',()=>{
+ const s=TD.create(12,{hero:'ren'});TD.startWave(s);s.spawnQueue=[];
+ const boss={id:99,type:'matriarch',hp:320,maxHp:500,progress:2,shield:0,maxShield:0};
+ s.enemies=[boss];s.hero.cell=79;s.hero.cooldown=99;
+ TD.step(s,.05);assert.equal(boss.astralCharge,2.6);assert.equal(boss.astralStage,1);
+ s.hero.cell=31;TD.step(s,.05);assert.equal(boss.astralCharge,0);assert.equal(boss.astralBlocked,true);assert.equal(s.enemies.length,1);
+ s.hero.cell=79;boss.hp=149;for(let i=0;i<13;i++)TD.step(s,.1);assert.equal(boss.astralStage,2);
+ for(let i=0;i<30;i++)TD.step(s,.1);
+ assert.equal(boss.astralBlocked,false);assert.equal(s.enemies.filter(e=>e.type==='moth').length,2);
+ for(let i=0;i<20;i++)TD.step(s,.1);
+ assert.equal(s.enemies.filter(e=>e.type==='moth').length,2);
+ assert.ok(TD.isBoss('matriarch'));assert.ok(TD.waveQueue(22,12).includes('matriarch'));assert.ok(TD.waveQueue(31,0,'survival').includes('matriarch'));
 });
