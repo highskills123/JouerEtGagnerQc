@@ -663,3 +663,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Neuvième entraînement, sélectionnable sans débloquer la campagne. Jade Labyrinth, Ren en kit fixe, 1500 pièces d'or, trois vagues. Objectif : vaincre les neuf Scarabs et atteindre trois Scarabs distincts avec des attaques directes accélérées par Sun Herald.
 - Les objectifs suivent les attaques réellement infligées, sans crédit double ni récompense permanente. La stratégie de référence réussit à 15/15 vies, et l'entraînement ne remplace pas la campagne.
 - 138 tests automatisés, 40 parcours Chromium mobile réussis. Le contrôle natif de l'APK V120 exact a réussi sur Android 14 émulé (installation, hors ligne, défis, pause et reprise native, fermeture forcée et restauration, navigation) dans le run 51260402432. Aucun test sur téléphone physique.
+
+## V127 · Jade Sovereign
+
+- Quatrième boss original, présent au milieu de Jade Labyrinth (vague 8) et certaines vagues de Survie à partir de 17. À 68 % et 32 % de santé, il ralentit le temps d'un rituel de 2,6 secondes. Infligez 8 % de sa santé maximale durant ce rituel pour l'interrompre; sinon il regagne 12 % de santé, sans répéter les seuils.
+- Deux silhouettes à six poses examinées, barre de vie nommée, seuils, avertissement et phase lisibles même en mode calme. Le codex et la reconnaissance expliquent la stratégie; la pause fige le rituel.
+- 140 tests automatisés (91 Node, 38 historiques, 11 APK), dont une victoire de campagne complète en Jade Labyrinth, et 41 parcours Chromium mobile réussis.

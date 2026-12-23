@@ -814,9 +814,9 @@ test('Lotus Bell charges are discarded on wave clear and excluded from checkpoin
  assert.deepEqual(restored.echoes,[]);
 });
 
-test('Mirror Empress replaces only the Crystal Abyss mid-boss and adds a separate survival encounter',()=>{
+test('Mirror Empress replaces the Crystal Abyss mid-boss and preserves separate boss encounters',()=>{
  assert.equal(TD.waveQueue(8,9).at(-1),'empress');
- assert.equal(TD.waveQueue(8,8).at(-1),'boss');
+ assert.equal(TD.waveQueue(8,8).at(-1),'sovereign');
  assert.equal(TD.waveQueue(16,9).at(-1),'boss');
  assert.equal(TD.waveQueue(16,0,'survival').at(-1),'empress');
  assert.equal(TD.waveQueue(15,0,'survival').at(-1),'boss');
@@ -1033,4 +1033,25 @@ test('Jade Bastion fixed training can defeat all Scarabs and boost direct attack
   assert.equal(s.phase,w===3?'won':'build');
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.scarabs,9);assert.ok(s.practiceStats.sunScarabs>=3&&s.practiceStats.sunScarabs<=9);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
+
+test('Jade Sovereign channels two healing rituals and health damage interrupts them',()=>{
+ const s=TD.create(8,{hero:'ren'});TD.startWave(s);s.spawnQueue=[];
+ const e={id:98,type:'sovereign',hp:680,maxHp:1000,progress:2,slow:0,freeze:0,burn:0};s.enemies=[e];s.hero.cooldown=99;s.hero.cell=22;
+ // Forest regeneration is disabled by burning on some maps; use a tiny initial
+ // threshold margin so the starting forest tick cannot postpone the ritual.
+ e.hp=679;TD.step(s,.05);assert.equal(e.jadeStage,1);assert.equal(e.jadeCharge,2.6);
+ s.paused=true;TD.step(s,.1);assert.equal(e.jadeCharge,2.6);s.paused=false;
+ const p=TD.point(s,e);assert.equal(TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x)),'');
+ TD.step(s,.05);assert.equal(e.jadeCharge,0);assert.equal(e.jadeBroken,true);
+ e.hp=300;for(let i=0;i<13;i++)TD.step(s,.1);assert.equal(e.jadeStage,2);assert.ok(e.jadeCharge>0);
+ const before=e.hp;for(let i=0;i<27;i++)TD.step(s,.1);
+ assert.equal(e.jadeCharge,0);assert.equal(e.jadeBroken,false);assert.ok(e.hp>=before+120);
+ e.hp=200;for(let i=0;i<30;i++)TD.step(s,.05);assert.equal(e.jadeStage,2);assert.equal(e.jadeCharge,0);
+ assert.ok(TD.isBoss('sovereign'));assert.ok(TD.waveQueue(8,8).includes('sovereign'));assert.ok(TD.waveQueue(17,0,'survival').includes('sovereign'));
+});
+
+test('Jade Labyrinth remains winnable through the Sovereign and Void Lord',()=>{
+ const s=playNew(8,'normal');
+ assert.equal(s.phase,'won');assert.equal(s.wave,TD.MAPS[8].waves);assert.ok(s.lives>0);
 });
