@@ -2097,3 +2097,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Champ de recherche immédiate par nom ou capacité dans le guide illustré, compatible filtres de rôle et tri par prix, portée ou cadence. Le clavier conserve le focus pendant la saisie ; effacer revient au filtre sélectionné.
 - Le nombre de correspondances et l’état vide sont lisibles à 320 px. Aucun achat, changement de sélection de défense ni écriture de sauvegarde.
+
+## V362 · Recherche des monstres par tactique
+
+- Recherche du codex des ennemis par nom, capacité ou contre (par exemple « freeze »). Les filtres monstres, boss et invocations se combinent avec le texte, le compteur et l’état vide.
+- Consultation tactile à 320 px sans écriture : fermeture et reprise de la véritable formation sauvegardée vérifiées.

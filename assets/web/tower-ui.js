@@ -816,21 +816,38 @@ const CODEX_TIPS={
  boss:['Boss','Save a hero skill to interrupt Eclipse Ward and keep Boss priority pressure.']
 };
 const CODEX_FILTERS=[['all','All'],['monsters','Monsters'],['bosses','Bosses'],['summons','Summons']];
+function enemyMatches(id,query){
+ const e=TD.ENEMIES[id],tip=CODEX_TIPS[id]||['Enemy','Scout the next wave for actual battle values.'];
+ const words=guardianSearchText(query).split(/\s+/).filter(Boolean);
+ const hay=guardianSearchText(e.name+' '+tip.join(' '));
+ return words.every(word=>hay.includes(word));
+}
+function enemySearchCount(count,total){return count+' of '+total+' foes · Base stats; actual health and shields scale by realm, wave and difficulty.';}
+function filterEnemySearch(g,value){
+ if(!g||g.type!=='tower'||g.td||!g.tdCodexOpen)return false;
+ g.tdEnemyQuery=String(value||'').slice(0,80);
+ const cards=root.document?.querySelectorAll('[data-codex-enemy]')||[];let count=0;
+ for(const card of cards){card.hidden=!enemyMatches(card.dataset.codexEnemy,g.tdEnemyQuery);if(!card.hidden)count++;}
+ const note=root.document?.querySelector('#td-enemy-search-count');if(note)note.textContent=enemySearchCount(count,Object.keys(TD.ENEMIES).length);
+ const empty=root.document?.querySelector('#td-enemy-search-empty');if(empty)empty.hidden=count!==0;
+ return true;
+}
 function enemyCodex(g){
  const open=!!g.tdCodexOpen,filter=CODEX_FILTERS.some(([id])=>id===g.tdCodexFilter)?g.tdCodexFilter:'all';
  const types=Object.keys(TD.ENEMIES);
  const included=type=>filter==='all'||(filter==='bosses'?TD.isBoss(type):filter==='summons'?CODEX_TIPS[type]?.[0]==='Summoned':!TD.isBoss(type)&&CODEX_TIPS[type]?.[0]!=='Summoned');
- const visible=types.filter(included);
+ const visible=types.filter(included),query=g.tdEnemyQuery||'',matched=visible.filter(id=>enemyMatches(id,query)).length;
  return '<section class="td-codex" aria-labelledby="td-codex-title"><div class="td-codex-heading"><div><h3 id="td-codex-title">Enemy codex</h3><small>'+types.length+' foes · Know their strengths and counters</small></div>'+
   '<button class="td-mini" data-td-action="codex" aria-controls="td-codex-panel" aria-expanded="'+open+'">'+(open?'Close codex':'Open codex')+'</button></div>'+
   '<div id="td-codex-panel"'+(open?'':' hidden')+'>'+(open?
+   '<div class="td-guardian-search"><label for="td-enemy-query">Search foes</label><div><input id="td-enemy-query" data-td-enemy-search type="search" maxlength="80" placeholder="Name, ability or counter" value="'+E(query)+'"><button class="td-mini" data-td-action="clearEnemyQuery">Clear</button></div></div>'+
    '<div class="td-codex-filters" role="group" aria-label="Enemy category">'+CODEX_FILTERS.map(([id,label])=>
     '<button class="td-mini" data-td-action="codexFilter" data-td-codex="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</div>'+
-   '<p class="td-codex-note" role="status">'+visible.length+' of '+types.length+' foes · Base stats; actual health and shields scale by realm, wave and difficulty.</p>'+
+   '<p class="td-codex-note" id="td-enemy-search-count" role="status">'+enemySearchCount(matched,types.length)+'</p><p id="td-enemy-search-empty" class="td-codex-note"'+(matched?' hidden':'')+'>No foes match. Try a name, ability or counter.</p>'+
    '<ul class="td-codex-list">'+visible.map(id=>{
     const enemy=TD.ENEMIES[id],row=SPRITE_ROWS.indexOf(id),tip=CODEX_TIPS[id]||['Enemy','Scout the next wave for actual battle values.'];
     const stats=[enemy.hp+' HP',enemy.shield?enemy.shield+' shield':null,enemy.armor?Math.round(enemy.armor*100)+'% armor':null,id==='ram'?'2–4 shrine damage':enemy.leak+' shrine damage'].filter(Boolean);
-    return '<li data-codex-enemy="'+id+'"><div class="td-codex-icon" aria-hidden="true" style="--enemy-color:'+enemy.color+';--enemy-row:'+(-Math.max(0,row)*64)+'px;--enemy-atlas-height:'+SPRITE_ROWS.length*64+'px"><b>'+enemy.symbol+'</b></div>'+
+    return '<li data-codex-enemy="'+id+'"'+(enemyMatches(id,query)?'':' hidden')+'><div class="td-codex-icon" aria-hidden="true" style="--enemy-color:'+enemy.color+';--enemy-row:'+(-Math.max(0,row)*64)+'px;--enemy-atlas-height:'+SPRITE_ROWS.length*64+'px"><b>'+enemy.symbol+'</b></div>'+
      '<div><strong>'+E(enemy.name)+'</strong><small class="td-codex-role">'+tip[0]+'</small><div class="td-codex-stats">'+stats.map(x=>'<span>'+x+'</span>').join('')+'</div>'+
      '<p>'+E(tip[1])+'</p></div></li>';
    }).join('')+'</ul>':'')+'</div></section>';
@@ -2248,6 +2265,7 @@ function handle(g,d){
  if(d.tdAction==='guardianCodex'&&!g.td){g.tdGuardianCodexOpen=!g.tdGuardianCodexOpen;restoreSettingFocus('[data-td-action="guardianCodex"]');return true;}
  if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(GUARDIAN_CODEX_SORTS,d.tdCodexSort)){g.tdGuardianCodexSort=d.tdCodexSort;restoreSettingFocus('[data-td-codex-sort="'+d.tdCodexSort+'"]');return true;}
  if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(ROLE_LABELS,d.tdGuardianCodex)){g.tdGuardianCodexFilter=d.tdGuardianCodex;restoreSettingFocus('[data-td-guardian-codex="'+d.tdGuardianCodex+'"]');return true;}
+ if(!g.td&&g.tdCodexOpen&&d.tdAction==='clearEnemyQuery'){g.tdEnemyQuery='';restoreSettingFocus('#td-enemy-query');return true;}
  if(d.tdAction==='codex'&&!g.td){g.tdCodexOpen=!g.tdCodexOpen;restoreSettingFocus('[data-td-action="codex"]');return true;}
  if(d.tdAction==='codexFilter'&&!g.td&&g.tdCodexOpen&&CODEX_FILTERS.some(([id])=>id===d.tdCodex)){
   g.tdCodexFilter=d.tdCodex;restoreSettingFocus('[data-td-codex="'+d.tdCodex+'"]');return true;
@@ -2465,5 +2483,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview};
 })(globalThis);
