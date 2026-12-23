@@ -1658,3 +1658,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Deux nouveaux badges locaux distincts : Prismforge Defender (royaume terminé) et Harbinger Conqueror (défi fixe terminé). Le badge Boss Challenger reste lié à la liste explicite des cinq défis historiques, même si d'autres sont ajoutés.
 - Les badges reflètent uniquement les records existants; aucun changement de récompenses, de progression ou de sauvegarde. Vérification sur écran tactile 320 px, records vierges, anciens et récents.
 - 260 tests automatisés et 169 parcours Chromium mobile.
+
+## V292 · Conseils anti-boucliers
+
+- Codex et reconnaissance expliquent comment Obsidian Needle bloque la recharge, même sur une escorte au bouclier vide, et comment utiliser la priorité Shielded pendant le rituel du Harbinger avant de revenir à Boss.
+- Conseils spécifiques à Yuki contre Glass Mender et Akira contre Rime Dragon, sans modification des règles de combat ou des sauvegardes.
+- 260 tests automatisés et 169 parcours Chromium mobile.

@@ -779,7 +779,7 @@ const CODEX_TIPS={
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  rime:['Cold armor','Takes 35% less normal damage while slowed or frozen, unless burning. Combine chilled attackers with Ember Witch to melt its armor.'],
  lattice:['Formation','Takes 25% less normal damage while a non-boss, non-Lattice ally is within 1.05 tiles. Isolate with knockback, freeze it with Yuki or use a piercing hero skill.'],
- glassmender:['Shield repair','Every 2.4 seconds, repairs 20% of maximum shield for nearby ordinary allies within 1.6 tiles. Never creates shields or repairs bosses. Freeze or silence with Seal Monk.'],
+ glassmender:['Shield repair','Every 2.4 seconds, repairs 20% of maximum shield for nearby ordinary allies within 1.6 tiles. Never creates shields or repairs bosses. Freeze or silence with Seal Monk. Obsidian Needle blocks repair on marked escorts for 3 seconds, including depleted shields.'],
  nullscribe:['Disruptor','Every 2.2 seconds, removes Ren, Harmony Harp and Runic Quill damage marks from nearby non-boss allies within 1.6 tiles. Freezing pauses its pulse. Slows, burns and other effects stay.'],
  ink:['Veiled','Takes 40% less direct guardian damage under its ink veil. Two normal hero attacks permanently disperse it. Active hero skills and periodic burn are not reduced.'],
  hourglass:['Swift','Every four seconds it winds up for a 65% faster dash lasting 1.1 seconds. A slow or freeze cancels the dash, including during its wind-up.'],
@@ -788,10 +788,10 @@ const CODEX_TIPS={
  leech:['Disruptor','Reduces hero skill recovery by 40% within 1.6 tiles. Multiple Leeches do not stack; move the hero away or freeze the Leech. Normal hero attacks and movement cooldown are unaffected.'],
  moth:['Veiled','Takes 30% less normal damage outside 2.4 tiles of the hero. Move the hero near its path to disperse the veil. Periodic burn and Ren’s Stormfall bypass it.'],
  cinder:['Shielded','Its heatproof shell blocks periodic burn damage while shielded. Direct attacks still break the shield; use Prism Scribe then Ember Witch on the exposed core.'],
- scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster.'],
+ scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster. Obsidian Needle blocks regeneration for 3 seconds.'],
  binder:['Disruptor','Increases nearby guardians’ attack intervals by 25% within 1.45 tiles. Burning or freezing shuts down its aura; multiple Binders do not stack.'],
  courier:['Support','On defeat, nearby non-boss allies sprint 25% faster for 2.4 seconds within 1.5 tiles. Slow or freeze Mist Courier before its defeat to prevent the pulse.'],
- glassharbinger:['Boss','Survival from wave 66. At 65% and 30% health, links up to three nearby shielded ordinary escorts for 3.2 seconds. Break their shields to interrupt the ritual; otherwise half of their remaining shields transfer to the boss, capped at 15% of maximum HP.'],
+ glassharbinger:['Boss','Survival from wave 66. At 65% and 30% health, links up to three nearby shielded ordinary escorts for 3.2 seconds. Break their shields to interrupt the ritual; otherwise half of their remaining shields transfer to the boss, capped at 15% of maximum HP. Switch Prism Scribe or Rift Hammer to Shielded while escorts are linked, then back to Boss.'],
  rimedragon:['Boss','Survival from wave 53. At 65% and 30% health, charges Rime Breath for 3 seconds. Ignite it to interrupt; otherwise nearby ordinary escorts gain 25% damage reduction for 4 seconds while not burning.'],
  monarch:['Boss','At 65% and 30% health, charges a crystal ward for 3.4 seconds with a shield equal to 12% of maximum HP. Break the shield to prevent two Lattice Sentinels from joining the wave. Use Prism Scribe or Rift Hammer.'],
  archivist:['Boss','At 65% and 30% health, charges a seal for 3.2 seconds. Two normal hero attacks during the charge interrupt it. If it succeeds, hero skill recovery stops for four seconds; normal attacks and movement still work.'],
@@ -1052,13 +1052,13 @@ function scoutRecommendations(report){
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
- if(has('glassharbinger')){add('prism','Break the linked escorts’ shields');add('rift','Break and push shield-bearing escorts');}
+ if(has('glassharbinger')){add('prism','Shielded priority during linked ritual');add('rift','Break and push shield-bearing escorts');}
  if(has('rimedragon')){add('flame','Ignite the Dragon to interrupt Rime Breath');add('phoenix','Burn frost-armored escorts');}
  if(has('monarch')){add('rift','Break the Monarch’s crystal shield');add('prism','Extra damage to the crystal shield');}
  if(has('anchor'))add('rift','Break the anchor shield and push');
  if(has('cog')){add('harp','Boost hits from alternating guardians');add('spirit','Add a different long-range attacker');}
  if(has('warden')||has('cinder')||has('shield')||has('scarab'))add('prism','Break shields or protective links');
- if(has('glassmender')){add('exorcist','Silence shield repair');add('obsidian','Prevent shield repair on marked targets');add('prism','Break repaired shields');}
+ if(has('glassmender')){add('obsidian','Repairable priority marks escorts even with zero shield');add('exorcist','Silence shield repair');add('prism','Break repaired shields');}
  if(has('scarab'))add('obsidian','Stop Jade Scarab shield regeneration');
  if(has('nullscribe')||has('leech')||has('binder'))add('exorcist','Silence enemy support abilities');
  if(has('nullscribe'))add('frost','Slow escorts and support hero freezing');
@@ -1079,6 +1079,8 @@ function scoutHeroAdvice(report,s){
  if(has('ink'))tips.push('Ink Shade loses its veil after two normal hero hits.');
  if(has('matriarch'))tips.push('Move within 2.4 tiles of the Astral Matriarch during its constellation.');
  if(has('leech'))tips.push('Keep the hero outside Rune Leech’s drain radius or freeze it.');
+ if(has('glassmender')&&s.hero.type==='yuki')tips.push('Frozen Realm pauses the Glass Mender’s repair pulse.');
+ if(has('rimedragon')&&s.hero.type==='akira')tips.push('Save Dragon Slash to ignite Rime Dragon during its breath charge.');
  if(has('nullscribe')&&s.hero.type==='yuki')tips.push('Frozen Realm pauses Null Scribe’s cleansing pulse.');
  if(!tips.length)return '';
  const terrain=TD.MAPS[s.map].pathTerrain?.kind==='script'?'Scriptorium Sigils strengthen normal hero attacks.':TD.MAPS[s.map].buildTerrain?.kind==='relay'?'Gear Relay guardians can gain damage when the hero moves nearby.':'';
@@ -1097,7 +1099,7 @@ function waveInfo(s,g){
  const regentTip=has('regent')?'Mist Regent charges two escort-shielding veils. Slow or freeze it to interrupt. ':'';
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
- const glassBossTip=has('glassharbinger')?'Glass Harbinger links nearby shield-bearing escorts. Break all linked shields before the ritual finishes. ':'';
+ const glassBossTip=has('glassharbinger')?'Glass Harbinger links nearby shield-bearing escorts. Break all linked shields before the ritual finishes. Use Shielded priority during the ritual, then return to Boss. ':'';
  const dragonTip=has('rimedragon')?'Rime Dragon charges Rime Breath. Ignite the Dragon before 3 seconds; otherwise its nearby escorts gain temporary frost armor. ':'';
  const monarchTip=has('monarch')?'Frostspire Monarch charges a crystal ward. Break its shield before 3.4 seconds to prevent two Lattice Sentinels. ':'';
  const archiveTip=has('archivist')?'The Archivist charges a seal. Two normal hero attacks interrupt it; otherwise skill recovery stops for four seconds. ':'';
@@ -1105,7 +1107,7 @@ function waveInfo(s,g){
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
  const rimeTip=has('rime')?'Rime Shell gains 35% damage reduction while slowed or frozen. Burning removes its cold armor. ':'';
  const latticeTip=has('lattice')?'Lattice Sentinel gains 25% normal damage reduction near ordinary escorts. Knockback or Yuki’s freeze exposes it. ':'';
- const glassTip=has('glassmender')?'Glass Mender repairs nearby ordinary shields. Freeze or silence it, then break the shields. ':'';
+ const glassTip=has('glassmender')?'Glass Mender repairs nearby ordinary shields. Freeze or silence it, then break the shields. Obsidian Needle on Repairable priority marks shield-bearing escorts even when their shields are depleted. ':'';
  const nullTip=has('nullscribe')?'Null Scribe cleanses allied damage marks. Set guardians to Scribes priority, use Seal Monk or freeze it with Yuki’s skill to stop the pulse. ':'';
  const inkTip=has('ink')?'Ink Shade reduces direct guardian damage by 40%. Two normal hero attacks disperse its veil. ':'';
  const hourTip=has('hourglass')?'Hourglass Sprites wind up every four seconds. Slow or freeze them to cancel the dash. ':'';
