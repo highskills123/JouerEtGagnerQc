@@ -350,6 +350,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Lotus Relay and unchanged campaign formation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_BRIAR_GROVE")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play Briar Grove training$", scroll="down")
+        find(r"^1750$", allow_offscreen=True)
+        find(r"0/4 Herald gifts suppressed", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Briar Grove direct entry and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_LUNAR")=="1":
         tap(r"^Home$", tries=4)
         tap(r"^Play lunar challenge$", scroll="down")

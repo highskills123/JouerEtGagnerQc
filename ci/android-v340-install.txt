@@ -1,0 +1,23 @@
+SHADOW SIEGE V340 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V340-Test et décompresse-le.
+2. Ouvre ShadowSiege-V340-Test.apk sur Android.
+3. Garde V330, V320 et les anciennes versions : V340 s'installe à côté.
+
+TRANSFERT V330, V320 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version
+puis copie le texte. Dans V340, le profil propose Campaign backup / transfer.
+Colle le texte dans Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V340 doit être vierge de campagne et de bataille sauvegardée.
+Les batailles en cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V340
+20 royaumes, 26 gardiens, 13 boss, cinq héros et 35 exercices.
+Bibliothèque de formations, aperçu et déploiement atomique avant la vague 1.
+Verdant Hunter, Briar Herald, priorité Support et exercice Briar Grove.
+
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 31 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V330 et les nouvelles formations et unités.
+Version de test, pas une publication Google Play.

@@ -1954,3 +1954,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 35e exercice, trois vagues, Yuki fixe et 1750 or. Jouable directement depuis l'accueil ou l'arcade : Verdant Hunter, Briar Herald, Dawn Purifier et Seal Monk, objectif de quatre dons de bouclier empêchés par gel ou silence réel.
 - Référence intégrale : six dons interrompus, 15/15 vies, record local séparé. Le terrain et la progression de campagne sont inchangés. Les 35 exercices restent filtrables, les anciennes entrées demeurent accessibles.
 - 298 tests automatisés et 211 parcours Chromium mobile.
+
+## V340 · Jalon Android signé
+
+- APK distinct V340 : vingt royaumes, vingt-six gardiens, treize boss, cinq héros et trente-cinq exercices. Formations locales enregistrables, consultables, déployables avec confirmation; priorité tactique Support, Verdant Hunter et Briar Herald; Briar Grove accessible directement à l'accueil et l'arcade.
+- Export exact V330 : vingt royaumes terminés, Lunarglass Nightmare, Hana rang 6 XP2600 équipement 3 et compétences 2/1/2, Survie201. Import et export dans une installation vierge sans écraser la bataille ni les autres données. Les plans locaux restent séparés de la sauvegarde de campagne.
+- Prévalidation tactile ciblée, identité, 31 ressources, signature, Chromium sur APK extrait et Android 14 isolé (Briar Grove).
+- 299 tests automatisés et 212 parcours Chromium mobile.
