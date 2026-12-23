@@ -1684,3 +1684,13 @@ test('Silent Archive fixed kit wins with four distinct Null Scribes frozen by Yu
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.nullScribes,6);assert.equal(s.practiceStats.frozenScribes,4);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Seal Monk silences Binder, Leech and Null Scribe without muting bosses',()=>{
+ const s=TD.create(0,{hero:'akira'});s.hero.cell=22;s.hero.cooldown=99;s.gold=1000;TD.place(s,'exorcist',11);TD.startWave(s);s.spawnQueue=[];
+ const t=TD.towerAt(s,11),e={id:70,type:'binder',progress:1.5,hp:500,maxHp:500};s.enemies=[e];s.hero.cooldown=99;
+ assert.ok(TD.binding(e));TD.step(s,.05);assert.ok(TD.sealMuted(e));assert.ok(!TD.binding(e));
+ e.type='leech';e.sealMuted=0;t.cooldown=0;TD.step(s,.05);assert.ok(!TD.leechActive(e));
+ e.type='nullscribe';e.sealMuted=0;e.nullCooldown=.01;t.cooldown=0;const a={id:71,type:'scout',progress:1.2,hp:500,maxHp:500,harpTime:3};s.enemies=[e,a];TD.step(s,.05);assert.ok(TD.sealMuted(e));assert.ok(a.harpTime>0);
+ e.sealMuted=0;t.cooldown=99;TD.step(s,.05);assert.equal(a.harpTime,0);
+ e.type='boss';e.sealMuted=0;t.cooldown=0;TD.step(s,.05);assert.ok(!TD.sealMuted(e));
+});

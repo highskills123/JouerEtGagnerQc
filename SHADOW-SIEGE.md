@@ -1272,3 +1272,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les vagues contenant Ink Shade, Archivist, Astral Matriarch, Rune Leech ou Null Scribe (avec Yuki) proposent des conseils adaptés au héros et au terrain. Les sigils et relais sont rappelés si pertinents.
 - Le bouton Preview hero position ouvre directement le mode de destination, sans déplacer le héros avant confirmation par choix de case. Le focus, l'état de la sauvegarde et les annotations de déplacement sont vérifiés sur mobile.
 - 213 tests automatisés et 123 parcours Chromium mobile.
+
+## V228 · Seal Monk
+
+- Dix-neuvième gardien de soutien : 155 or, 24 dégâts, portée 2,25, intervalle 1,4 s. Les coups réduisent au silence Dusk Binder, Rune Leech et Null Scribe pendant 2,5 s, désactivant leurs capacités de soutien. Le silence ne se cumule pas et ne bloque jamais les phases des boss.
+- Trois poses originales, rôle Support, marque de silence et conseils de reconnaissance; les effets de gel/brûlure déjà présents restent distincts. Test de tir et des trois mécanismes, puis retour du pouvoir à expiration.
+- 214 tests automatisés et 124 parcours Chromium mobile.
