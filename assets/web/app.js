@@ -93,12 +93,15 @@ const goal=()=>{let n=todayPlays(),claimed=state().goalDay===C.utcDay();return '
 function shadowSpotlight(){
  const saved=TowerUI.resume(),records=TowerUI.bossTrialOverview(),campaign=TowerUI.campaignOverview(),rime=TowerUI.rimeForgeOverview(),glass=TowerUI.glassworksOverview(),lastStand=TowerUI.lastStandOverview(),twilight=TowerUI.twilightForgeOverview(),moonwatch=TowerUI.moonwatchOverview(),lotus=TowerUI.lotusRelayOverview(),briar=TowerUI.briarGroveOverview();
  const trialStatus=id=>{const r=records.find(r=>r.id===id);return '<small class="ss-trial-record" id="ss-record-'+id+'">'+(r.best===null?'Not cleared':'Best shrine · '+r.best+'%')+'</small>';};
+ const latest=TowerDefense.MAPS.at(-1),realmIndex=TowerDefense.MAPS.length-1,bossCount=Object.keys(TowerDefense.ENEMIES).filter(TowerDefense.isBoss).length;
  const trialCount=records.filter(r=>r.best!==null).length,home=tab==='home',showArchive=!home||homeTrialsExpanded,showTraining=!home||homeTrainingExpanded;
  return '<section class="ss-spotlight" aria-labelledby="ss-feature-title">'+
   '<div class="ss-feature-copy"><div class="ss-feature-banner"><span class="ss-feature-label">Featured tower defense</span>'+
   '<h2 id="ss-feature-title">Shadow Siege</h2><p>Build your defense. Protect the last shrine across '+TowerDefense.MAPS.length+' realms.</p>'+
   '<div class="ss-hero-line" aria-label="Playable heroes">'+Object.values(TowerDefense.HEROES).map((h,i)=>'<div class="ss-banner-hero"><span class="ss-hero-sprite" aria-hidden="true" style="--hero-row:'+(i/Math.max(1,Object.keys(TowerDefense.HEROES).length-1)*100)+'%;--hero-rows:'+(Object.keys(TowerDefense.HEROES).length*100)+'%;--hero-accent:'+h.color+'"></span><small>'+E(h.name)+'</small></div>').join('')+'<small class="ss-realm-caption">Dawnwatch Keep</small></div></div>'+
   '<div class="ss-feature-body">'+
+  '<div class="ss-realm-spotlight" role="group" aria-label="Latest realm preview"><img src="art/td-realm-'+realmIndex+'.svg" alt="" width="100" height="62"><div><small>NEW REALM · CHAPTER '+(realmIndex+1)+'</small><strong>'+E(latest.name)+'</strong><span>'+latest.waves+' waves · '+TowerDefense.MAPS.length+' realms</span><span>'+Object.keys(TowerDefense.TOWERS).length+' guardians · '+bossCount+' bosses</span></div></div>'+
+
   (saved?'<small class="ss-feature-save">Saved battle available · '+E(saved.mode==='survival'?'Endless War':TowerDefense.MAPS[saved.map].name)+' · Wave '+(saved.wave+1)+'</small>':'')+
   '<div class="ss-feature-actions">'+
   (saved?'<button type="button" class="ss-feature-play" data-shadow-entry="resume">Resume saved battle <span aria-hidden="true">›</span></button>':'')+

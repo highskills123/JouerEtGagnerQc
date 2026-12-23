@@ -2129,3 +2129,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - En visant un déplacement pendant la charge du Léviathan, les 80 tuiles indiquent le rayon actuel : ✓ hors du périmètre, × dedans. Marques lisibles et libellés accessibles, recalculés quand le boss avance.
 - Le repère est consultatif, pas un déplacement automatique. Il disparaît après annulation, déplacement ou fin de charge ; seul le déplacement choisi consomme le délai normal. Rester dehors 0,8 seconde demeure nécessaire.
+
+## V368 · Royaume en vedette dans toute l’application
+
+- Nouvelle vignette de l’illustration réelle du dernier royaume sur l’accueil et l’arcade, sous le bandeau manga : Abyssal Harbor, 40 vagues, 22 royaumes, 28 gardiens et 15 boss. Les compteurs proviennent directement du jeu, pas de texte figé.
+- Les accès Jouer, Reprendre, guide et défi Abyssal restent disponibles ; mise en page tactile à 320 et 390 px, sans écriture de sauvegarde.
