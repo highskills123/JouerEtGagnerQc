@@ -17,6 +17,11 @@ with sync_playwright() as p:
     meter=page.get_by_role('progressbar',name='Wave progress')
     expect(phase).to_have_text('Prepare · Wave 1')
     expect(meter).to_have_count(0)
+    controls=page.get_by_role('group',name='Wave controls')
+    expect(controls.get_by_role('button',name='Start wave 1')).to_be_visible()
+    assert controls.bounding_box()['y'] < page.locator('.td-field').bounding_box()['y']
+    expect(controls.get_by_role('button',name='Pause battle')).to_be_disabled()
+    expect(controls.get_by_role('button',name='Battle speed 1 times')).to_be_visible()
     page.locator('[data-td-action="wave"]').tap()
     expect(phase).to_have_text('Defending · Wave 1')
     page.evaluate("""() => {

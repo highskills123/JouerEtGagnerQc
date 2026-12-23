@@ -1543,3 +1543,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Lors d'une vérification visuelle, le gardien Cinder Duelist affichait à tort « Time-locked » avant la première vague, car le style des notes forçait leur affichage malgré l'attribut hidden. Correction générale : les signaux de combat inactifs restent invisibles, sans masquer un signal actif.
 - Test de l'état normal d'Emberglass et du véritable verrou du Chronarch avant, pendant et après expiration. Aucune modification des règles du combat ni des données sauvegardées.
 - 244 tests automatisés et 156 parcours Chromium mobile.
+
+## V273 · Commandes de vague au-dessus du terrain
+
+- Le lancement, la pause/reprise et la vitesse sont maintenant au-dessus de la carte plutôt qu'en dessous du héros et de la revue de formation. Évite de faire défiler tout le panneau pour lancer ou arrêter une vague.
+- Groupe accessible et libellés explicites de pause, reprise et vitesse; un seul bouton par action. Test de l'ordre réel des commandes au-dessus du terrain et de la bataille avec pause.
+- 244 tests automatisés et 156 parcours Chromium mobile.
