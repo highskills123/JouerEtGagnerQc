@@ -2568,3 +2568,10 @@ test('Pearl Sentinel protects other guardians from Siren range loss, no self or 
  p.timeLock=2;assert.equal(TD.pearlSource(s,a),q);assert.equal(TD.stats(a,s).range,base);q.timeLock=2;assert.equal(TD.pearlSource(s,a),null);assert.equal(TD.stats(a,s).range,base*.75);
  const data=TD.checkpoint(TD.create(0));assert.ok(TD.restore(data));
 });
+
+test('Pearl planning recommends newly protected guardians without spending or changing formation',()=>{
+ const s=TD.create(0);s.gold=900;TD.place(s,'spirit',11);TD.place(s,'frost',12);TD.place(s,'sun',14);
+ const before=JSON.stringify(s),plan=TD.deploymentPlan(s,'pearl',1);assert.deepEqual(plan.pearlAura,[{cell:11,already:false},{cell:12,already:false}]);assert.equal(plan.pearlRadius,1.8);
+ const suggestions=TD.placementSuggestions(s,'pearl');assert.ok(suggestions[0].newPearl>=2);assert.equal(JSON.stringify(s),before);
+ TD.place(s,'pearl',1);const overlap=TD.deploymentPlan(s,'pearl',2);assert.ok(overlap.pearlAura.filter(o=>o.already).length>=2);
+});

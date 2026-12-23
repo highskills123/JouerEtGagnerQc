@@ -2238,3 +2238,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 30e gardien original, 150 or, dégâts 20, portée 2,2 et cadence 1,3 s. Protège les autres gardiens de la réduction de portée de Coral Siren dans un rayon de 1,8 case. Non cumulable, ne se protège pas lui-même et cesse pendant un verrou temporel.
 - Trois poses originales, rôle soutien, codex et compteurs de la Sirène. Achat réel, protection visible et changement de portée contrôlé ; les anciens filtres comptent désormais 13 soutiens.
+
+
+## V388 · Planificateur de Pearl Sentinel
+
+- Prévisualisation des gardiens protégés du chant, rayon exact de 1,8 case, distinction entre nouvelles protections et couvertures répétées. Suggestions prioritaires sur les nouvelles protections, cercle et liens visibles.
+- Aucun achat, sauvegarde ou déplacement avant confirmation explicite, tests du chevauchement et des suggestions.

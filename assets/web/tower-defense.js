@@ -246,9 +246,10 @@ function deploymentPlan(s,type,cell){
  const revealTiles=type==='beacon'?s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=kind.revealRadius):null;
  const newRevealTiles=revealTiles?revealTiles.filter(([x,y])=>!s.towers.some(t=>t.type==='beacon'&&dist(xy(t.cell),{x:x+.5,y:y+.5})<=kind.revealRadius)):null;
  const gateTiles=type==='gate'?covered.filter(tile=>s.path.indexOf(tile)>=s.path.length-4):null;
+ const pearlAura=type==='pearl'?s.towers.filter(t=>dist(origin,xy(t.cell))<=kind.pearlRadius).map(t=>({cell:t.cell,already:!!pearlSource(s,t)})):null;
  const wardAura=type==='warder'?s.towers.filter(t=>dist(origin,xy(t.cell))<=kind.warderRadius).map(t=>({cell:t.cell,already:!!warderSource(s,t)})):null;
  const aura=type==='sun'?s.towers.filter(t=>t.type!=='sun'&&dist(origin,xy(t.cell))<=kind.auraRadius).map(t=>({cell:t.cell,already:!!auraSource(s,t)})):null;
- return {cell,origin,range,interval,damage,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {}),...(wardAura?{wardAura,warderRadius:kind.warderRadius}:{}),...(heroAura?{heroAura}:{}),...(anchorAura?{anchorAura}:{}),...(gateTiles?{gateTiles}:{}),...(revealTiles?{revealTiles,newRevealTiles,revealRadius:kind.revealRadius}:{})};
+ return {cell,origin,range,interval,damage,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {}),...(wardAura?{wardAura,warderRadius:kind.warderRadius}:{}),...(pearlAura?{pearlAura,pearlRadius:kind.pearlRadius}:{}),...(heroAura?{heroAura}:{}),...(anchorAura?{anchorAura}:{}),...(gateTiles?{gateTiles}:{}),...(revealTiles?{revealTiles,newRevealTiles,revealRadius:kind.revealRadius}:{})};
 }
 function placementSuggestions(s,type){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];
@@ -256,12 +257,12 @@ function placementSuggestions(s,type){
  const choices=[];
  for(let cell=0;cell<COLS*ROWS;cell++){
   const plan=deploymentPlan(s,type,cell);
-  if(!plan||(!plan.covered.length&&!plan.aura?.length&&!plan.wardAura?.length&&!plan.heroAura?.inRange&&!plan.anchorAura?.inRange))continue;
+  if(!plan||(!plan.covered.length&&!plan.aura?.length&&!plan.wardAura?.length&&!plan.pearlAura?.length&&!plan.heroAura?.inRange&&!plan.anchorAura?.inRange))continue;
   const newTiles=plan.covered.filter(([x,y])=>!coveredCells.has(y*COLS+x)).length;
   const furthest=s.path.indexOf(plan.covered[plan.covered.length-1]);
-  choices.push({cell,newTiles,total:plan.covered.length,furthest,...(plan.aura?{supported:plan.aura.length,newSupport:plan.aura.filter(t=>!t.already).length}:{}),...(plan.wardAura?{warded:plan.wardAura.length,newWard:plan.wardAura.filter(t=>!t.already).length}:{}),...(plan.heroAura?{newHero:Number(plan.heroAura.inRange&&!plan.heroAura.already),heroInRange:plan.heroAura.inRange}: {}),...(plan.anchorAura?{newAnchor:Number(plan.anchorAura.inRange&&!plan.anchorAura.already),anchorInRange:plan.anchorAura.inRange}:{}),...(plan.gateTiles?{gateTiles:plan.gateTiles.length}:{}),...(plan.revealTiles?{revealTiles:plan.revealTiles.length,newReveal:plan.newRevealTiles.length}:{})});
+  choices.push({cell,newTiles,total:plan.covered.length,furthest,...(plan.aura?{supported:plan.aura.length,newSupport:plan.aura.filter(t=>!t.already).length}:{}),...(plan.wardAura?{warded:plan.wardAura.length,newWard:plan.wardAura.filter(t=>!t.already).length}:{}),...(plan.pearlAura?{pearled:plan.pearlAura.length,newPearl:plan.pearlAura.filter(t=>!t.already).length}:{}),...(plan.heroAura?{newHero:Number(plan.heroAura.inRange&&!plan.heroAura.already),heroInRange:plan.heroAura.inRange}: {}),...(plan.anchorAura?{newAnchor:Number(plan.anchorAura.inRange&&!plan.anchorAura.already),anchorInRange:plan.anchorAura.inRange}:{}),...(plan.gateTiles?{gateTiles:plan.gateTiles.length}:{}),...(plan.revealTiles?{revealTiles:plan.revealTiles.length,newReveal:plan.newRevealTiles.length}:{})});
  }
- return choices.sort((a,b)=>(type==='sun'?(b.newSupport-a.newSupport||b.supported-a.supported):type==='warder'?(b.newWard-a.newWard||b.warded-a.warded):type==='weaver'?((b.newHero||0)-(a.newHero||0)):type==='tidelantern'?((b.newAnchor||0)-(a.newAnchor||0)):type==='gate'?(b.gateTiles-a.gateTiles):type==='beacon'?(b.newReveal-a.newReveal||b.revealTiles-a.revealTiles):0)||b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
+ return choices.sort((a,b)=>(type==='sun'?(b.newSupport-a.newSupport||b.supported-a.supported):type==='warder'?(b.newWard-a.newWard||b.warded-a.warded):type==='pearl'?(b.newPearl-a.newPearl||b.pearled-a.pearled):type==='weaver'?((b.newHero||0)-(a.newHero||0)):type==='tidelantern'?((b.newAnchor||0)-(a.newAnchor||0)):type==='gate'?(b.gateTiles-a.gateTiles):type==='beacon'?(b.newReveal-a.newReveal||b.revealTiles-a.revealTiles):0)||b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
 }
 const guardianLimit=s=>s.mode==='practice'?PRACTICE_SCENARIOS[s.scenario]?.guardianLimit??null:null;
 function place(s,type,cell){
