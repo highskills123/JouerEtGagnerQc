@@ -2041,3 +2041,15 @@ test('Gate Sentinel damage only increases on the last three path segments and su
  assert.equal(TD.guardianTargetPreview(s,t,true).conditions.includes('Gate bonus +75%'),false);TD.step(s,.05);assert.equal(e.hp,476);
  e.progress=14.2;t.cooldown=0;assert.ok(TD.guardianTargetPreview(s,t,true).conditions.includes('Gate bonus +75%'));TD.step(s,.05);assert.equal(e.hp,434);
 });
+
+test('Last Stand three-wave fixed kit hits six distinct Rams with the gate bonus and keeps the shrine intact',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'lastStand',fixedKit:true,difficulty:'normal'});
+ for(const [type,cell] of [['gate',9],['gate',29],['rift',8]])assert.equal(TD.place(s,type,cell),'');
+ TD.moveHero(s,19);
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers])if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++)TD.step(s,.05);
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.gateRams,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

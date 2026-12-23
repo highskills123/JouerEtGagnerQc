@@ -1682,3 +1682,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 23e gardien original : 150 or, 24 dégâts, 2,35 portée, 1,05 s. Bonus de 75 % sur les trois derniers segments de la route, idéal pour intercepter un Bastion Ram avant le sanctuaire.
 - Trois poses originales, aperçu de dégâts et suggestions de placement prioritaires pour la fin du chemin. Test réel : 24 dégâts avant la zone, 42 dans la zone; achat explicite et reprise intacte.
 - 263 tests automatisés et 172 parcours Chromium mobile.
+
+## V296 · Last Stand
+
+- 29e exercice : kit Yuki fixe, trois vagues, six Bastion Rams. Objectif : gagner et toucher quatre Rams distincts avec le bonus réel du Gate Sentinel sur la fin du trajet.
+- Référence vérifiée : deux Gate Sentinels près du sanctuaire et Rift Hammer, améliorations entre vagues, six Rams touchés et 15/15 vies. Accessible dès une nouvelle installation; campagne, pièces de l'arcade et sauvegarde inchangées.
+- 264 tests automatisés et 173 parcours Chromium mobile.
