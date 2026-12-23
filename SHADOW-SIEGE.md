@@ -1050,3 +1050,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK test distinct com.joueretgagner.jouer_et_gagner.ssv190test : Sora, Wind Gate, Anchor Sentinel, Rift Hammer, codex des gardiens, défi Anchor Break, records arcade, priorité Shields, transfert V180.
 - Le workflow vérifie 183 tests (124 Node, 41 historiques, 18 identité/paquet), la signature, les 23 ressources et les 95 parcours Chromium sur les fichiers extraits. L'essai Android installé ouvre également le codex des gardiens et vérifie Sora et Rift Hammer.
 - Instructions V90–V180 dans ci/android-v190-install.txt. Aucun changement serveur, portefeuille, règles de récompenses ou Google Play.
+
+## V191 · Accès rapide aux héros et aux gardiens
+
+- Deux raccourcis complètent le menu des modes : Hero loadout (quatre héros) et Guardian guide (quinze gardiens). Ils amènent instantanément au bon titre, sans lancer de partie ni toucher à la sauvegarde, et restent accessibles au clavier et sur écran de 320 px.
+- Le test Android exact V190 a vérifié quatre défis, le codex Rift Hammer et Sora, puis échoué en cherchant un raccourci situé au-dessus après la fermeture du codex. Correction du sens de défilement dans le test, relance sur l'APK originale V190 sans la remplacer. V180 a réussi son essai installé.
+- 183 tests automatisés et 95 parcours Chromium mobile.

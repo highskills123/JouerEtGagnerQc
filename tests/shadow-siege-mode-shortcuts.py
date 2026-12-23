@@ -11,11 +11,11 @@ with sync_playwright() as p:
     page.goto(os.getenv("SHADOW_SIEGE_URL","http://127.0.0.1:8765/"))
     for sel in ('nav [data-nav="games"]','[data-game="tower"]'):
         page.locator(sel).tap()
-    expect(page.locator('.td-mode-shortcuts button')).to_have_count(4)
+    expect(page.locator('.td-mode-shortcuts button')).to_have_count(6)
     no_overflow = "() => document.documentElement.scrollWidth === window.innerWidth"
     assert page.evaluate(no_overflow)
     for mode,destination in [('training','Training Grounds'),('daily','Daily drill'),
-                             ('endless','Endless War'),('campaign','Campaign missions')]:
+                             ('endless','Endless War'),('hero','Choose your hero'),('guides','Guardian codex'),('campaign','Campaign missions')]:
         page.locator(f'[data-td-jump="{mode}"]').tap()
         target=page.locator(f'#td-jump-{mode}')
         expect(target).to_be_focused()
