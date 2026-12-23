@@ -1893,3 +1893,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre de Survie dès la vague 90 : 185 PV, vitesse 0,88, 54 or. Chaque 2,8 s élimine brûlure et ralentissement des alliés ordinaires dans un rayon de 1,5 tuile, sans retirer freeze, marques ou boucliers. Le gel ou le silence du Seal Monk suspend son impulsion.
 - Six sprites originaux animés, marque tactique et conseils de reconnaissance. Tests de l'apparition réelle, des états préservés, des alliés éloignés et de l'interruption par le silence.
 - 290 tests automatisés et 202 parcours Chromium mobile.
+
+## V330 · Jalon Android signé
+
+- APK distinct V330 : 20 royaumes, 25 gardiens, 13 boss et cinq héros. Hana, Lotus Pulse, Lotus Relay, visée de soutien, Dawn Purifier, tutoriel complet, progression par difficulté et transfert depuis le profil.
+- Export exact V320 : 20 royaumes terminés, Lunarglass Elite, Sora XP12500, Survie188. Les anciennes copies n'ajoutent pas artificiellement Hana; ses nouveaux rang, équipement et compétences sont également exportés, restaurés et réexportés à l'identique. Aucune campagne existante écrasée.
+- Prévalidation tactile, contrôles CSP stricts, navigation native via Arcade, identité et signature, 31 ressources, test Chromium sur APK extrait et Android 14 isolé (Lotus Relay).
+- 291 tests automatisés et 204 parcours Chromium mobile.

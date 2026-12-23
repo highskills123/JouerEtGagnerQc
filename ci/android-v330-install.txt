@@ -1,0 +1,24 @@
+SHADOW SIEGE V330 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V330-Test et décompresse-le.
+2. Ouvre ShadowSiege-V330-Test.apk sur Android.
+3. Garde V320, V310 et les anciennes versions : V330 s'installe à côté.
+
+TRANSFERT V320, V310 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version
+puis copie le texte. Dans V330, le profil propose Campaign backup / transfer.
+Colle le texte dans Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V330 doit être vierge de campagne et de bataille sauvegardée.
+Les batailles en cours, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V330
+20 royaumes, 25 gardiens, 13 boss, cinq héros.
+Hana Lotus Conductor réduit le temps avant les prochaines attaques alliées.
+Lotus Relay et visée d'assistance, Dawn Purifier en Survie.
+Tutoriel complet, profil par difficulté, accès direct au transfert.
+
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 31 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V320, et le nouveau profil Hana.
+Version de test, pas une publication Google Play.
