@@ -1518,3 +1518,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Pour un nouveau joueur sans campagne ni bataille sauvegardée, accès facultatif à Mixed Patrol fixe depuis l'accueil et l'arcade. Trois vagues, 500 or, aucun impact permanent; le raccourci disparaît après un premier record ou une campagne commencée.
 - Guide en trois étapes au début : Blade Guardian, Frost Mage, lancement de vague. Les deux achats sont explicites et utilisent l'or réel de la bataille. Test tactile complet et sauvegarde de campagne séparée.
 - 242 tests automatisés et 153 parcours Chromium mobile.
+
+## V269 · Transfert de la campagne V260
+
+- Export depuis le code exact V260 : 16 royaumes terminés, Frostspire Nightmare, Sora XP 7040/gear 4, objets protégés et Survie 117. Import et réexport après rechargement identiques sur une installation vierge; Emberglass accessible, non marqué comme terminé.
+- Les anciens records restent intacts. Refus d'écraser une bataille existante; solde arcade et anciennes installations inchangés.
+- 242 tests automatisés et 154 parcours Chromium mobile.
