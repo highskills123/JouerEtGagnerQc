@@ -2541,3 +2541,13 @@ test('Mira Riptide Step hits a real group and restores movement, never on an emp
  s.hero.skillCd=0;s.hero.moveCd=3.5;s.hero.graspLock=3.5;assert.equal(TD.heroSkill(s,21),'');assert.equal(s.hero.moveCd,3.5);assert.ok(s.hero.graspLock>0);
  assert.equal(TD.moveHero(s,21),'Hero movement cooling down.');
 });
+
+test('Riptide Run fixed Mira, genuine cooldown refreshes and perfect three-wave win',()=>{
+ const s=TD.create(0,{mode:'practice',fixedKit:true,scenario:'riptideRun'});assert.equal(s.hero.type,'mira');assert.equal(s.gold,1850);TD.moveHero(s,21);
+ for(const [type,cell] of [['weaver',11],['frost',34],['spirit',44],['tide',35]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w===3)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length){const p=TD.point(s,s.enemies[0]);if(s.hero.moveCd<=0)TD.moveHero(s,s.hero.cell===21?22:21);if(s.hero.moveCd>0)TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}
+ }
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.miraRefreshes>=2);assert.equal(TD.practiceObjective(s).complete,true);
+});

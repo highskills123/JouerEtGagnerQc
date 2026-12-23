@@ -2213,3 +2213,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Le bouton de déplacement affiche le temps restant réel, y compris le ralentissement Undertow ; le verrou Tidal Grasp est nommé séparément. Riptide Step indique explicitement quand le verrou empêche son effet de rafraîchissement.
 - Test mobile à 320 px du bouton, du verrou et du retour à l’état prêt. Export et restauration de la progression de Mira et de Hana ensemble, conservation fidèle des héros antérieurs et reprise après rechargement.
+
+
+## V384 · Riptide Run
+
+- 40e exercice, kit fixe Mira, trois vagues mixtes et objectif de deux rafraîchissements de déplacement réels. Star Weaver accélère l’aptitude, mais un cast vide ou sous verrou Tidal Grasp ne compte jamais.
+- Défi terminé à 15/15 avec quatre gardiens, bonus 2/2 démontré ; profil et filtres comptent 40 exercices, dont 22 tactiques. Les records restent séparés de la campagne.
