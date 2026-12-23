@@ -1275,3 +1275,13 @@ test('Cinder Forge fixed tactical training exposes and burns at least four diffe
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.cinders,6);assert.ok(s.practiceStats.cinderBurns>=4&&s.practiceStats.cinderBurns<=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Campaign boss forecast derives exact encounters from actual wave queues',()=>{
+ for(let map=0;map<TD.MAPS.length;map++){
+  const expected=Array.from({length:TD.MAPS[map].waves},(_,i)=>TD.waveQueue(i+1,map).filter(TD.isBoss).map(type=>({wave:i+1,type}))).flat();
+  assert.deepEqual(TD.campaignBosses(map),expected);
+ }
+ assert.deepEqual(TD.campaignBosses(0),[{wave:10,type:'boss'}]);
+ assert.deepEqual(TD.campaignBosses(11),[{wave:10,type:'regent'},{wave:20,type:'boss'}]);
+ assert.deepEqual(TD.campaignBosses(-1),[]);
+});

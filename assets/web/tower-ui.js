@@ -436,6 +436,7 @@ function terrainBrief(g,p,difficulty){
  if(!g.tdBriefOpen)return '';
  const i=Number.isInteger(g.tdBriefMap)?g.tdBriefMap:0,m=TD.MAPS[i];
  const battle=TD.create(i,{difficulty,talents:p.talents});
+ const bosses=TD.campaignBosses(i);
  const layout=m.buildTerrain,terrain=layout&&TD.BUILD_TERRAIN[layout.kind];
  const routeLayout=m.pathTerrain,routeTerrain=routeLayout&&TD.PATH_TERRAIN[routeLayout.kind];
  const routeMarks=routeTerrain?routeLayout.cells.map(cell=>{
@@ -457,6 +458,7 @@ function terrainBrief(g,p,difficulty){
  '<polyline points="'+route+'"/>'+badge(start,'#a2efff')+badge(end,'#ffd081')+marks+routeMarks+'</svg>'+
  '<div><p><strong>'+battle.gold+' gold</strong> · '+battle.lives+' shrine lives · '+battle.totalWaves+' waves</p>'+
  (terrainNotes.length?terrainNotes.map(note=>'<p>'+note+'</p>').join(''):'<p>No realm modifier. Look for bends to cover more of the route.</p>')+
+ '<p class="td-boss-forecast"><strong>Boss encounters</strong></p><ul class="td-boss-forecast-list">'+bosses.map(({wave,type})=>'<li>Wave '+wave+' · '+E(TD.ENEMIES[type].name)+'</li>').join('')+'</ul>'+
  '<small>'+(unlocked(p,i)?'Unlocked':'Clear '+TD.MAPS[i-1].name+' to unlock')+'</small></div></div></section>';
 }
 const practiceKey=fixed=>fixed?'play-earn-td-fixed-training-records-v1':'play-earn-td-training-records-v1';
@@ -806,6 +808,10 @@ function mistTrialCard(){
   '<span class="td-tempest-seal" aria-hidden="true">♖</span><button class="btn wide" data-td-action="mistTrial">Play mist challenge</button></section>';
 }
 const MAP_FILTERS=Object.freeze({all:'All',ready:'Ready',cleared:'Cleared',locked:'Locked'});
+function bossCardSummary(map){
+ const names=[...new Set(TD.campaignBosses(map).map(({type})=>TD.ENEMIES[type].name))];
+ return names.length?'<small class="td-map-boss">♜ '+names.map(E).join(' · ')+'</small>':'';
+}
 function campaignCards(p,diff,g){
  const filter=Object.hasOwn(MAP_FILTERS,g.tdMapFilter)?g.tdMapFilter:'all';
  const rows=TD.MAPS.map((m,i)=>({m,i,r:p.records[i+':'+diff],lock:!unlocked(p,i)}));
@@ -815,7 +821,7 @@ function campaignCards(p,diff,g){
  '<div class="td-map-filters" role="group" aria-label="Filter campaign realms">'+Object.entries(MAP_FILTERS).map(([id,label])=>
  '<button class="td-mini" data-td-map-filter="'+id+'" aria-pressed="'+(filter===id)+'">'+label+'</button>').join('')+'</div>'+
  '<small class="td-map-count" role="status">'+visible.length+' of '+rows.length+' realms</small>'+
- (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
+ (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small>'+bossCardSummary(i)+'<small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
 }
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
  const point=savedBattle(),saved=point?.state;return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2 id="ss-hub-title" tabindex="-1">ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+effectsSettings()+exportPanel(p,g)+(g.tdTalentTab?

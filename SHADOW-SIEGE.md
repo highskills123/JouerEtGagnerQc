@@ -844,3 +844,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Quatorzième exercice, à Ashen Temple, Akira fixe rang 1 et 1750 pièces d'or. Vaincre six Cinder Carapaces et brûler réellement au moins quatre noyaux exposés après rupture de leur bouclier. Un même ennemi n'est compté qu'une fois.
 - Les Prism Scribes ouvrent les protections, les Phoenix Braziers et Ember Witches embrasent les noyaux; l'objectif est réalisable à 15/15 avec la stratégie de référence. L'exercice est filtrable dans Tactics.
 - 159 tests automatisés et 66 parcours Chromium mobile, dont victoire, objectif et conservation de la campagne.
+
+## V157 · Reconnaissance des boss
+
+- Les cartes des douze royaumes affichent les noms des boss réels. La reconnaissance détaille les vagues exactes à partir des files de la campagne, par exemple Mist Regent vague 10 puis Void Lord vague 20 à Eclipse Throne.
+- Les royaumes verrouillés restent inactifs; consulter les adversaires ou les vagues n'écrit aucune sauvegarde et ne démarre pas de campagne.
+- 160 tests automatisés et 67 parcours Chromium mobile; l'interface à 320 px est vérifiée.
