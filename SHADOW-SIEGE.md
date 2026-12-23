@@ -1056,3 +1056,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Deux raccourcis complètent le menu des modes : Hero loadout (quatre héros) et Guardian guide (quinze gardiens). Ils amènent instantanément au bon titre, sans lancer de partie ni toucher à la sauvegarde, et restent accessibles au clavier et sur écran de 320 px.
 - Le test Android exact V190 a vérifié quatre défis, le codex Rift Hammer et Sora, puis échoué en cherchant un raccourci situé au-dessus après la fermeture du codex. Correction du sens de défilement dans le test, relance sur l'APK originale V190 sans la remplacer. V180 a réussi son essai installé.
 - 183 tests automatisés et 95 parcours Chromium mobile.
+
+## V192 · Clockwork Bastion
+
+- Quatorzième royaume, labyrinthe de cuivre et cadrans, 24 vagues, 720 or de départ, trois sceaux de rupture de bouclier. Vaincre Aurora Observatory ouvre Clockwork Bastion; Jade Sovereign, Astral Matriarch puis Void Lord constituent les trois rencontres actuelles.
+- Paysage vectoriel original de 600 × 480, sceau, chemin en cuivre et portails d'horlogerie dessinés dans le terrain. Les anciennes cartes et leurs sauvegardes restent identiques; les anciens badges Beyond Eclipse (13 royaumes) restent gagnés, le nouveau badge Clockwork Conqueror récompense uniquement cette carte.
+- 187 tests automatisés et 96 parcours Chromium mobile; le paquet vérifie désormais 24 ressources originales.

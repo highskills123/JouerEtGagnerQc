@@ -45,10 +45,10 @@ with sync_playwright() as playwright:
     expect(locked).to_be_enabled()
     if version=='160':
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('12/13 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('12/14 cleared')
     if version in ['170','180']:
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('13/13 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('13/14 cleared')
     if version=='180':
         expect(page.locator('[data-td-hero="sora"]')).to_be_visible()
         assert 'sora' not in campaign['heroes'] and campaign['survival']['normal']==47

@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all thirteen maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,13);
+test('all fourteen maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,14);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -1459,4 +1459,12 @@ test('Shield priority selects a currently shielded foe then returns to First whe
  const b={id:2,type:'anchor',progress:1.1,hp:500,maxHp:500,shield:150,maxShield:150};s.enemies=[a,b];
  TD.step(s,.05);assert.equal(a.hp,500);assert.equal(b.shield,69);
  b.shield=0;t.cooldown=0;TD.step(s,.05);assert.equal(a.hp,464);assert.equal(b.hp,500);
+});
+
+test('Clockwork Bastion has a unique route, three wardbreaker tiles and genuine boss waves',()=>{
+ const s=TD.create(13);assert.equal(s.totalWaves,24);assert.equal(s.gold,720);
+ assert.ok(TD.MAPS[13].buildTerrain.cells.every(i=>!s.pathSet.has(i)));
+ assert.deepEqual(TD.campaignBosses(13).map(x=>[x.wave,x.type]),[[12,'sovereign'],[18,'matriarch'],[24,'boss']]);
+ assert.ok(TD.waveQueue(8,13).includes('anchor'));assert.ok(TD.waveQueue(17,13).includes('leech'));
+ assert.equal(TD.restore(TD.checkpoint(s)).map,13);
 });

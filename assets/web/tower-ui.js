@@ -426,7 +426,8 @@ const REALM_SEALS=[
  'M12 2l7 6-2 10-5 4-5-4L5 8zm0 0v20M5 8l7 7 7-7', // crystal
  'M3 20h18M5 20V11h4v9m2 0V5h5v15m2 0V9h3v11M13 2v3', // skyline
  'M4 17l-1-9 5 3 4-8 4 8 5-3-1 9zM4 20h16M12 8v5', // crown
- 'M3 17h18M5 17v-4a7 7 0 0 1 14 0v4M12 5V2m-2 2h4M8 20h8' // observatory
+ 'M3 17h18M5 17v-4a7 7 0 0 1 14 0v4M12 5V2m-2 2h4M8 20h8', // observatory
+ 'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14zm0 3v4l3 2' // clockwork
 ];
 function realmSeal(i){
  const map=TD.MAPS[i],path=REALM_SEALS[i];if(!map||!path)return '';
@@ -1040,7 +1041,7 @@ function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillS
 const ROUTE_STYLES=[
  ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
  ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
- ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],
 ];
 function pathDraw(c,s){
  const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
@@ -1087,6 +1088,9 @@ function pathDraw(c,s){
     for(let k=0;k<3;k++)ellipse(c,-17+k*15,side*(18+k%2*2),4,2,light+'aa');
    }
    break;
+  case 'brass':
+   for(const side of [-1,1]){line(c,-22,side*19,22,side*19,'#3c2d36',4);line(c,-21,side*18,21,side*18,light,1.3);for(const xx of [-18,0,18])circ(c,xx,side*15,2,'#f8cc88','#514044',1);}
+   for(const xx of [-12,12]){line(c,xx,-13,xx,13,'#59424e',2);line(c,xx+2,-12,xx+2,12,'#f8cc8866',1);}break;
   case 'basalt':
    for(let k=0;k<3;k++){
     const xx=-18+k*16+n;
@@ -1113,7 +1117,7 @@ const REALM_LANDMARKS=[
  ['grove','#2d5a46','#aaf2ad'],['rift','#432d63','#d6b5ff'],
  ['gantry','#19485d','#73f0ef'],['forge','#56303e','#ffeeab'],
  ['grove','#375649','#ebff8f'],['crystal','#43417a','#d2bfff'],
- ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],
+ ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],['clock','#60404d','#f9ce91'],
 ];
 function realmLandmark(c,cell,map,isGoal,s){
  const [kind,deep,light]=REALM_LANDMARKS[s.map]||REALM_LANDMARKS[0];
@@ -1168,6 +1172,10 @@ function realmLandmark(c,cell,map,isGoal,s){
    else for(let i=0;i<3;i++)ellipse(c,side*(11+i*4),-18+i%2*4,5,3,i===0?light:trim);
   }
   break;
+ case 'clock':
+  circ(c,0,-5,22,deep,ink,2);circ(c,0,-5,16,ink,light,2);
+  for(let i=0;i<8;i++){const a=Math.PI*i/4,xx=Math.cos(a)*21,yy=-5+Math.sin(a)*21;poly(c,[[xx-3,yy-3],[xx+3,yy-3],[xx+3,yy+3],[xx-3,yy+3]],trim,ink,1);}
+  line(c,0,-5,0,-16,light,2);line(c,0,-5,8,-1,light,2);break;
  case 'gantry':
   for(const side of [-1,1]){
    poly(c,[[side*23,13],[side*22,-12],[side*14,-19],[side*9,-17],[side*13,-10],[side*13,13]],deep,ink,2);
@@ -1921,7 +1929,7 @@ function handle(g,d){
 // Read-only overview for the application profile; campaign and arcade remain separate.
 function campaignOverview(){
  const p=progress(),saved=resume();
- return {cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,
+ return {cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,originalCleared:TD.MAPS.slice(0,13).filter((_,i)=>cleared(p,i)).length,clockworkCleared:cleared(p,13)?1:0,
   stars:TD.MAPS.reduce((sum,_,i)=>sum+DIFFS.reduce((n,d)=>n+Math.max(0,Math.min(3,Math.floor(Number(p.records[i+':'+d]?.stars)||0))),0),0),
   survival:Math.max(0,...DIFFS.map(d=>Math.floor(Number(p.survival?.[d])||0))),
   heroes:HERO_LIST.map(id=>({name:TD.HEROES[id].name,rank:rankOf(profile(p,id))})),
