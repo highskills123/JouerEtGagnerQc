@@ -2575,3 +2575,13 @@ test('Pearl planning recommends newly protected guardians without spending or ch
  const suggestions=TD.placementSuggestions(s,'pearl');assert.ok(suggestions[0].newPearl>=2);assert.equal(JSON.stringify(s),before);
  TD.place(s,'pearl',1);const overlap=TD.deploymentPlan(s,'pearl',2);assert.ok(overlap.pearlAura.filter(o=>o.already).length>=2);
 });
+
+test('Coral Choir fixed Mira wins with genuinely protected guardian range, nonstacking timer',()=>{
+ const s=TD.create(0,{mode:'practice',fixedKit:true,scenario:'coralChoir'});assert.equal(s.hero.type,'mira');TD.moveHero(s,21);
+ for(const [type,c] of [['pearl',11],['spirit',12],['pearl',14],['frost',34],['tide',35]])assert.equal(TD.place(s,type,c),'');
+ for(let w=1;w<=3;w++){if(w===3)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);
+  for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length>=3){const p=TD.point(s,s.enemies[0]);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}
+ }
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.pearlProtectedTime>=6);assert.equal(TD.practiceObjective(s).complete,true);
+ const q=TD.create(0,{mode:'practice',fixedKit:true,scenario:'coralChoir'});q.gold=900;for(const [type,c]of [['pearl',11],['spirit',12],['pearl',13],['frost',14]])TD.place(q,type,c);TD.startWave(q);q.spawnQueue=[];q.enemies=[{id:1,type:'siren',hp:1000,maxHp:1000,progress:2,freeze:5}];for(const t of q.towers)t.cooldown=99;TD.step(q,.1);assert.equal(q.practiceStats.pearlProtectedTime,0);q.enemies[0].freeze=0;TD.step(q,.1);assert.equal(q.practiceStats.pearlProtectedTime,.1);
+});

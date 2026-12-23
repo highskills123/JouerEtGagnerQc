@@ -188,7 +188,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,hanaAccelerated:0,miraRefreshes:0,thornStopped:0,undertowProtectedTime:0,abyssGraspsStopped:0,leviathanDefeated:0,briarStopped:0,briarQueenDefeated:0,briarCrownStopped:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,hanaAccelerated:0,miraRefreshes:0,pearlProtectedTime:0,thornStopped:0,undertowProtectedTime:0,abyssGraspsStopped:0,leviathanDefeated:0,briarStopped:0,briarQueenDefeated:0,briarCrownStopped:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -387,6 +387,10 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ coralChoir:{name:'Coral Choir',hero:'mira',map:0,gold:1850,
+  tip:'Deploy Pearl Sentinel near other guardians to preserve their range while Coral Sirens sing. Protect at least one guardian from an active song for a total of six seconds across all three waves.',waves:[
+  ['siren','scout','shield','siren','swift'],['siren','armor','undertow','siren','hound'],['siren','ram','shield','siren','titan']
+ ]},
  riptideRun:{name:'Riptide Run',hero:'mira',map:0,gold:1850,
   tip:'Move Mira as enemies arrive, then use Riptide Step on a living foe while movement is cooling down. Reposition immediately. Keep Star Weaver near Mira to recover her skill faster. Refresh two movement cooldowns and clear all three waves.',waves:[
   ['scout','shield','swift','armor','scout'],['undertow','shield','hound','armor','titan'],['ram','undertow','shield','titan','armor']
@@ -545,6 +549,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ coralChoir:'Win and maintain at least six seconds of active Pearl protection against Coral Sirens.',
  riptideRun:'Win and refresh two actual movement cooldowns using Mira’s Riptide Step.',
  undertowRelay:'Win and recover at least six seconds of movement cooldown while protected from an active Undertow Eel.',
  thornRun:'Win and prevent or stop four separate Thorn Charger sprints with slow or freeze.',
@@ -588,6 +593,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'coralChoir':{const time=s.practiceStats.pearlProtectedTime||0;met=time>=6-1e-8;detail=Math.min(time,6).toFixed(1)+'/6.0s protected attack range';break;}
   case 'riptideRun':{const count=s.practiceStats.miraRefreshes||0;met=count>=2;detail=Math.min(count,2)+'/2 movement cooldowns refreshed';break;}
   case 'undertowRelay':{const time=s.practiceStats.undertowProtectedTime||0;met=time>=6-1e-8;detail=Math.min(time,6).toFixed(1)+'/6.0s protected move recovery';break;}
   case 'thornRun':{const count=s.practiceStats.thornStopped||0;met=count>=4;detail=Math.min(count,4)+'/4 Charger sprints stopped';break;}
@@ -1043,6 +1049,7 @@ function step(s,dt){
    effect(s,{to:point(s,e),kind:'wardMuted',color:'#cbd7ff',ttl:.45,radius:.8});
   }
  }
+ if(s.scenario==='coralChoir'&&s.practiceStats&&s.towers.some(t=>pearlSource(s,t)&&s.enemies.some(e=>sirenActive(e)&&dist(xy(t.cell),point(s,e))<=SIREN_RADIUS)))s.practiceStats.pearlProtectedTime+=dt;
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  const reflections=[];
  for(const e of s.enemies){

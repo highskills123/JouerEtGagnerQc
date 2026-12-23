@@ -2244,3 +2244,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Prévisualisation des gardiens protégés du chant, rayon exact de 1,8 case, distinction entre nouvelles protections et couvertures répétées. Suggestions prioritaires sur les nouvelles protections, cercle et liens visibles.
 - Aucun achat, sauvegarde ou déplacement avant confirmation explicite, tests du chevauchement et des suggestions.
+
+
+## V389 · Coral Choir
+
+- 41e exercice, 23e tactique, kit fixe Mira. Trois vagues de Sirènes et objectif de 6 secondes de protection de portée effectivement active via Pearl Sentinel. Chaque instant ne compte qu'une fois, aucun crédit pour une Sirène gelée/silencée.
+- Victoire 15/15, 9,25 secondes protégées dans la formation testée ; record séparé, aucun changement de campagne ni récompense permanente.
