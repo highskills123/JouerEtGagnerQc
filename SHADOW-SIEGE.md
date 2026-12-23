@@ -1707,3 +1707,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Panorama original de forteresse maritime dorée, sceau, matériau du chemin et sanctuaire distincts; le paysage devient la vedette sur l'accueil et l'arcade. Le sanctuaire Prismforge reçoit son dessin prévu, séparé du matériau de route.
 - Campagne complète de référence Story Yuki et Elite Ren : 34 vagues, trois étoiles et sanctuaire intact. Les anciens royaumes, records et règles de déverrouillage restent inchangés.
 - 268 tests automatisés et 175 parcours Chromium mobile.
+
+## V300 · Jalon Android signé
+
+- APK de test distinct V300 : 19 royaumes, 23 gardiens, 11 boss, Dawnwatch Keep 34 vagues, Bastion Ram, Gate Sentinel, Last Stand en vedette et ciblage Linked. Correctif CSP des tests sans relâcher la politique de sécurité.
+- Export effectué avec le code exact V290 : 18 royaumes terminés, Prismforge Elite, Sora XP 9510/gear 4, Survie 150. Restauration et réexport identiques, Dawnwatch déverrouillé mais non terminé. Les sauvegardes V280 et antérieures restent compatibles sans écrasement d'une campagne ou bataille en cours.
+- Prévalidation tactile, reprise temporaire en cas de réseau, identité Android, signature, 29 ressources, Chromium complet sur contenu extrait et essai Android 14 isolé incluant Last Stand.
+- 269 tests automatisés et 176 parcours Chromium mobile.

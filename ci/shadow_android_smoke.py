@@ -294,6 +294,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Emberglass Court direct entry and unchanged campaign formation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_LAST_STAND")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play Last Stand training$", scroll="down")
+        find(r"^1800$", allow_offscreen=True)
+        find(r"0/4 Bastion Rams hit in the final stretch", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Last Stand direct entry and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_PRISMFORGE")=="1":
         tap(r"^Home$", tries=4)
         tap(r"^Play prismforge challenge$", scroll="down")

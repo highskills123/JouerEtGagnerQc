@@ -1,0 +1,26 @@
+SHADOW SIEGE V300 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V300-Test et décompresse-le.
+2. Ouvre ShadowSiege-V300-Test.apk sur Android.
+3. Garde V290, V280 et les anciennes versions : V300 s'installe à côté.
+
+TRANSFERT V290, V280 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V300, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V300 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V300
+19 royaumes, 23 gardiens, 11 boss. Dawnwatch Keep : 34 vagues.
+Bastion Ram : 4 dégâts au sanctuaire si son bouclier tient, 2 sinon.
+Gate Sentinel : bonus de 75 % en fin de trajet et aperçu de placement.
+Last Stand en accès direct; priorité Linked pour intercepter les escortes liées.
+Deux badges Prismforge, navigation tactile et interface compacte conservées.
+
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 29 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V290 (V250 et V280 inclus).
+Version de test, pas une publication Google Play.
