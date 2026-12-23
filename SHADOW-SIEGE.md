@@ -728,3 +728,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - La campagne affiche maintenant ses royaumes terminés pour la difficulté choisie, le nombre de royaumes déverrouillés et des filtres All, Ready, Cleared et Locked. Les compteurs changent lorsque la difficulté ou le filtre change; les cartes verrouillées restent inactives.
 - Les paysages et sceaux sont conservés, les filtres gardent le focus et la mise en page a été examinée à 320 px. Aucune partie n'est lancée et aucun progrès n'est modifié lors du filtrage.
 - 147 tests automatisés et 50 parcours Chromium mobile réussis, dont difficulté Elite, état vide, cartes verrouillées et compatibilité des sauvegardes.
+
+## V138 · Profil du joueur Shadow Siege
+
+- La page Profile affiche maintenant un bilan de campagne locale distinct des pièces arcade : royaumes réussis sur 12 (toutes difficultés confondues, sans doublon), étoiles de campagne, meilleur niveau de survie et rang des trois héros. Les données ne sont pas modifiées à l'ouverture.
+- En présence d'une bataille sauvegardée, son royaume et sa prochaine vague sont affichés; reprise en un toucher avec formation préservée. Le menu de jeu reste accessible sans lancer de bataille.
+- La V130 exacte a réussi son test installé Android 14 hors ligne (run 51270749306, preuve 17637840657), dont Sovereign Court, Storm Throne, Mirror Court, pause système, reprise et restauration. Aucun téléphone physique testé.
+- 147 tests automatisés et 51 parcours Chromium mobile, dont le profil à 320 px et la reprise de sa formation.

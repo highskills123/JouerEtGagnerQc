@@ -1824,5 +1824,14 @@ function handle(g,d){
  case 'sell':s.notice=TD.sell(s,g.tdCell)||'Guardian sold.';g.tdCell=null;return true;
  default:return false;}
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume};
+// Read-only overview for the application profile; campaign and arcade remain separate.
+function campaignOverview(){
+ const p=progress(),saved=resume();
+ return {cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,
+  stars:TD.MAPS.reduce((sum,_,i)=>sum+DIFFS.reduce((n,d)=>n+Math.max(0,Math.min(3,Math.floor(Number(p.records[i+':'+d]?.stars)||0))),0),0),
+  survival:Math.max(0,...DIFFS.map(d=>Math.floor(Number(p.survival?.[d])||0))),
+  heroes:HERO_LIST.map(id=>({name:TD.HEROES[id].name,rank:rankOf(profile(p,id))})),
+  saved:saved?{realm:saved.mode==='survival'?'Endless War':TD.MAPS[saved.map].name,wave:saved.wave+1}:null};
+}
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview};
 })(globalThis);
