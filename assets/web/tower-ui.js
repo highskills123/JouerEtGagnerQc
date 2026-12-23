@@ -436,6 +436,18 @@ function realmSeal(i){
  return '<span class="td-realm-seal" data-realm-seal="'+i+'" style="--seal-color:'+map.color+'" aria-hidden="true">'+
   '<svg viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></span>';
 }
+function realmRoster(map,open){
+ let entries=new Map();
+ for(let wave=1;wave<=TD.MAPS[map].waves;wave++){
+  for(const type of TD.waveQueue(wave,map,'campaign')){
+   if(TD.isBoss(type))continue;
+   const e=entries.get(type)||{type,first:wave,last:wave,count:0};e.count++;e.last=wave;entries.set(type,e);
+  }
+ }
+ const rows=[...entries.values()].sort((a,b)=>a.first-b.first||TD.ENEMIES[a.type].name.localeCompare(TD.ENEMIES[b.type].name));
+ return '<section class="td-realm-roster" aria-label="Campaign enemy roster"><button class="td-mini" data-td-action="briefRoster" aria-expanded="'+open+'" aria-controls="td-realm-roster">'+(open?'Hide enemy roster':'Show enemy roster · '+rows.length+' types')+'</button>'+
+ '<div id="td-realm-roster"'+(open?'':' hidden')+'>'+(open?'<small>Scheduled ordinary foes; summons and splits are not included.</small><ul>'+rows.map(e=>'<li data-realm-enemy="'+e.type+'"><strong style="color:'+TD.ENEMIES[e.type].color+'">'+TD.ENEMIES[e.type].symbol+' '+E(TD.ENEMIES[e.type].name)+'</strong><small>'+e.count+' total · Wave '+e.first+(e.last===e.first?'':'–'+e.last)+'</small></li>').join('')+'</ul>':'')+'</div></section>';
+}
 function terrainBrief(g,p,difficulty){
  if(!g.tdBriefOpen)return '';
  const i=Number.isInteger(g.tdBriefMap)?g.tdBriefMap:0,m=TD.MAPS[i];
@@ -463,7 +475,7 @@ function terrainBrief(g,p,difficulty){
  '<div><p><strong>'+battle.gold+' gold</strong> · '+battle.lives+' shrine lives · '+battle.totalWaves+' waves</p>'+
  (terrainNotes.length?terrainNotes.map(note=>'<p>'+note+'</p>').join(''):'<p>No realm modifier. Look for bends to cover more of the route.</p>')+
  '<p class="td-boss-forecast"><strong>Boss encounters</strong></p><ul class="td-boss-forecast-list">'+bosses.map(({wave,type})=>'<li>Wave '+wave+' · '+E(TD.ENEMIES[type].name)+'</li>').join('')+'</ul>'+
- '<small>'+(unlocked(p,i)?'Unlocked':'Clear '+TD.MAPS[i-1].name+' to unlock')+'</small></div></div></section>';
+ '<small>'+(unlocked(p,i)?'Unlocked':'Clear '+TD.MAPS[i-1].name+' to unlock')+'</small></div></div>'+realmRoster(i,!!g.tdBriefRoster)+'</section>';
 }
 const practiceKey=fixed=>fixed?'play-earn-td-fixed-training-records-v1':'play-earn-td-training-records-v1';
 function trainingRecords(fixed){try{
@@ -1956,6 +1968,7 @@ function handle(g,d){
  if(!g.td&&d.tdAction==='bossFilterToggle'){g.tdBossFilterOpen=!g.tdBossFilterOpen;restoreSettingFocus('[data-td-action="bossFilterToggle"]');return true;}
  if(!g.td&&Object.hasOwn(BOSS_FILTERS,d.tdBossFilter)){g.tdBossFilter=d.tdBossFilter;g.tdBossFilterOpen=true;restoreSettingFocus('[data-td-boss-filter="'+d.tdBossFilter+'"]');return true;}
  if(!g.td&&Object.hasOwn(MAP_FILTERS,d.tdMapFilter)){g.tdMapFilter=d.tdMapFilter;restoreSettingFocus('[data-td-map-filter="'+d.tdMapFilter+'"]');return true;}
+ if(d.tdAction==='briefRoster'&&!g.td&&g.tdBriefOpen){g.tdBriefRoster=!g.tdBriefRoster;restoreSettingFocus('[data-td-action="briefRoster"]');return true;}
  if(d.tdAction==='terrainBrief'&&!g.td){g.tdBriefOpen=!g.tdBriefOpen;return true;}
  if(['briefPrev','briefNext'].includes(d.tdAction)&&!g.td&&g.tdBriefOpen){
   g.tdBriefMap=Math.min(TD.MAPS.length-1,Math.max(0,(g.tdBriefMap||0)+(d.tdAction==='briefNext'?1:-1)));return true;
