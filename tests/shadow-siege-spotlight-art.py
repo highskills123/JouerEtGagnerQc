@@ -12,16 +12,16 @@ with sync_playwright() as p:
     banner=feature.locator('.ss-feature-banner')
     assert 'td-realm-12.svg' in banner.evaluate('el=>getComputedStyle(el).backgroundImage')
     portraits=feature.locator('.ss-hero-sprite')
-    expect(portraits).to_have_count(3)
-    assert len(set(portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==3
+    expect(portraits).to_have_count(4)
+    assert len(set(portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==4
     assert all('td-hero-atlas.svg' in x for x in portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundImage)'))
-    expect(feature.locator('.ss-hero-line')).to_contain_text('AkiraYukiRen')
+    expect(feature.locator('.ss-hero-line')).to_contain_text('AkiraYukiRenSora')
     expect(feature.get_by_role('button',name='Open Shadow Siege')).to_be_in_viewport()
     before=page.evaluate('()=>({...localStorage})')
     page.locator('nav [data-nav="games"]').tap()
-    expect(feature.locator('.ss-hero-sprite')).to_have_count(3)
+    expect(feature.locator('.ss-hero-sprite')).to_have_count(4)
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert page.evaluate('()=>({...localStorage})')==before
     assert not errors and not missing,(errors,missing)
     b.close()
-    print('Actual Aurora landscape and three real hero sprites on both featured panels, no save writes.')
+    print('Actual Aurora landscape and four real hero sprites on both featured panels, no save writes.')

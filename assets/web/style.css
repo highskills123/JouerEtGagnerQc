@@ -353,7 +353,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .ss-feature-copy{max-width:none}
 .ss-feature-banner{padding:clamp(14px,5vw,24px);background-image:linear-gradient(90deg,#14132ae8,#14132a9c 56%,#14132a22),linear-gradient(0deg,#231631 0%,transparent 45%),url('art/td-realm-12.svg');background-size:cover;background-position:center;background-repeat:no-repeat}
 .ss-feature-body{padding:0 clamp(14px,5vw,24px) clamp(14px,5vw,24px)}
-.ss-hero-line{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap}.ss-banner-hero{display:grid;justify-items:center;gap:2px}.ss-banner-hero small{font-size:10px;color:#f5e4ff}.ss-hero-sprite{width:42px;height:42px;border:1px solid var(--hero-accent);border-radius:10px;background-color:#17192d;background-image:url('art/td-hero-atlas.svg');background-position:0% var(--hero-row);background-size:400% 300%;background-repeat:no-repeat}.ss-realm-caption{font-size:10px;color:#d5fff7;margin-left:auto;max-width:90px;text-align:right;line-height:1.3}
+.ss-hero-line{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap}.ss-banner-hero{display:grid;justify-items:center;gap:2px}.ss-banner-hero small{font-size:10px;color:#f5e4ff}.ss-hero-sprite{width:42px;height:42px;border:1px solid var(--hero-accent);border-radius:10px;background-color:#17192d;background-image:url('art/td-hero-atlas.svg');background-position:0% var(--hero-row);background-size:400% var(--hero-rows,300%);background-repeat:no-repeat}.ss-realm-caption{font-size:10px;color:#d5fff7;margin-left:auto;max-width:90px;text-align:right;line-height:1.3}
 .ss-feature-label{color:#f1cbff;font-size:.73rem;font-weight:750;letter-spacing:.095em;text-transform:uppercase}
 .ss-feature-copy h2{margin:6px 0;font-size:clamp(1.85rem,7vw,3rem);line-height:1.05}
 .ss-feature-copy p{margin:0 0 12px;max-width:25ch;color:#f0deff;line-height:1.35}
@@ -537,3 +537,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-hero-panel-info small{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .td-hero-panel .td-mini,.td-hero-panel .td-skill{flex-shrink:0}
 .gamecard{display:flex;flex-direction:column;align-items:stretch}.gamecard .art{flex-shrink:0}.gamecard .body{flex:1;display:flex;flex-direction:column}.gamecard .info{margin-top:auto;padding-top:9px}
+
+.td-hero-select,.ss-profile-heroes{grid-template-columns:repeat(2,minmax(0,1fr))}

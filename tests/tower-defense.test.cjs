@@ -1393,3 +1393,13 @@ test('Hero recovery preview combines well and support at a potential destination
  assert.equal(TD.heroRecoveryAt(s,79),1);
  assert.equal(TD.heroRecovery(s),1);assert.equal(s.hero.cell,79);assert.equal(TD.checkpointJSON(s),before);
 });
+
+test('Sora Gale Break pushes ordinary foes once, slows survivors and cannot push bosses or Titans',()=>{
+ const s=TD.create(0,{hero:'sora'});TD.startWave(s);s.spawnQueue=[];
+ const e=(id,type,progress)=>({id,type,progress,hp:500,maxHp:500,shield:0});
+ const a=e(1,'scout',2),b=e(2,'boss',1.8),c=e(3,'titan',2.1),d={...e(4,'swift',2.2),pushGuard:2};s.enemies=[a,b,c,d];
+ assert.equal(TD.heroSkill(s,22),'');assert.equal(s.hero.skillCd,23);
+ assert.equal(a.progress,1.15);assert.equal(a.pushGuard,3);assert.equal(a.slow,1.4);
+ assert.equal(b.progress,1.8);assert.equal(c.progress,2.1);assert.equal(d.progress,2.2);assert.equal(d.slow,1.4);
+ const fresh=TD.create(0,{hero:'sora',rank:4});const restored=TD.restore(TD.checkpoint(fresh));assert.equal(restored.hero.type,'sora');assert.equal(restored.hero.rank,4);
+});

@@ -990,3 +990,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK test distinct `com.joueretgagner.jouer_et_gagner.ssv180test` : nouvelle vitrine et arcade illustrées, Rune Leech, Star Weaver, Rune Watch, planification et déplacement du héros, succès et transfert V170.
 - Le workflow vérifie 176 tests (118 Node, 41 historiques, 17 identité/paquet), la signature, les 23 ressources et 86 parcours Chromium sur les fichiers extraits. L'essai Android installé couvre également les réussites locales et le défi quotidien depuis l'accueil.
 - La V170 exacte a passé le test installé (09:34 UTC, preuve 17647483415) : Astral Court, autres défis, pause native, restauration et profil. Instructions de transfert V90–V170 dans `ci/android-v180-install.txt`; aucun changement serveur, portefeuille ou Google Play.
+
+## V181 · Sora, Wind Dancer
+
+- Quatrième héros sélectionnable dès le menu : Sora frappe rapidement à moyenne portée et lance Gale Break, 105 dégâts de base, ralentissement de 1,4 seconde et recul de 0,85 case sur ennemis ordinaires. Boss, Titans et ennemis temporairement résistants au recul ne sont pas repoussés. Le cooldown de base est 23 s.
+- Quatre poses animées originales dans l'atlas, portrait et fiche de profil, progression pleine, sauvegarde et équipement. Le format de campagne v1 conserve exactement les anciens exports sans Sora; ses champs optionnels s'y ajoutent lorsque le joueur possède une progression ou un équipement Sora.
+- 177 tests automatisés et 87 parcours Chromium mobile, dont compétence réelle et export de progression Sora. Les neuf anciens exports restent acceptés.

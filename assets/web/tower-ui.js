@@ -105,7 +105,7 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  atlas.onload=()=>{if(atlas.naturalWidth===384&&atlas.naturalHeight===SPRITE_ROWS.length*64)enemyAtlas=atlas;};
  atlas.src=artRoot()+'td-enemy-atlas.svg';
  const heroes=new Image();
- heroes.onload=()=>{if(heroes.naturalWidth===256&&heroes.naturalHeight===192)heroAtlas=heroes;};
+ heroes.onload=()=>{if(heroes.naturalWidth===256&&heroes.naturalHeight===HERO_LIST.length*64)heroAtlas=heroes;};
  heroes.src=artRoot()+'td-hero-atlas.svg';
  const guardians=new Image();
  guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===GUARDIAN_ROWS.length*64)guardianAtlas=guardians;};
@@ -612,11 +612,12 @@ function campaignExport(p){
   records[id]={lives:r.lives,maxLives:r.maxLives,stars:r.stars};
  }
  const talents=Object.fromEntries(Object.entries(TD.TALENTS).map(([id,t])=>[id,int(p.talents[id],0,t.max)]));
- const heroes=Object.fromEntries(HERO_LIST.map(id=>{
+ const exportHeroes=HERO_LIST.filter(id=>id!=='sora'||Object.hasOwn(p.heroes||{},id)||Object.hasOwn(p.skills||{},id)||lootBag(p).some(item=>item.owner===id));
+ const heroes=Object.fromEntries(exportHeroes.map(id=>{
   const v=profile(p,id);
   return [id,{xp:int(v.xp),gear:v.gear}];
  }));
- const skills=Object.fromEntries(HERO_LIST.map(id=>[id,heroSkills(p,id)]));
+ const skills=Object.fromEntries(exportHeroes.map(id=>[id,heroSkills(p,id)]));
  const seen=new Set(),loot=[];
  for(const item of lootBag(p).slice(0,60)){
   if(typeof item?.id!=='string'||!/^[a-z0-9-]{1,64}$/.test(item.id)||seen.has(item.id)||
@@ -1223,7 +1224,7 @@ function drawBase(s){
  realmLandmark(c,s.path.at(-1),m,true,s);
  return cv;
 }
-const PALETTES={weaver:['#e2bdff','#8665bb','#3b2d54'],phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
+const PALETTES={sora:['#a9efbc','#4f9f83','#20474a'],weaver:['#e2bdff','#8665bb','#3b2d54'],phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
  const reduced=motionReduced();
  const motion=reduced?0:attack;

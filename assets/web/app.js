@@ -38,7 +38,7 @@ const arcadeCategories=[
  ['word-trivia','Word & trivia',['word','trivia']]
 ];
 const games=[
- {id:'tower',name:'Shadow Siege',desc:'Ascension · '+TowerDefense.MAPS.length+' realms, 3 heroes',art:['⚔','✦','⛩'],tag:'Tower defense'},
+ {id:'tower',name:'Shadow Siege',desc:'Ascension · '+TowerDefense.MAPS.length+' realms, '+Object.keys(TowerDefense.HEROES).length+' heroes',art:['⚔','✦','⛩'],tag:'Tower defense'},
  {id:'memory',name:'Memory Match',desc:'Find 6 matching pairs',art:['◆','?','★'],tag:'Memory'},
  {id:'math',name:'Number Rush',desc:'5 quick equations',art:['7','+','4'],tag:'Math'},
  {id:'sequence',name:'Next Up',desc:'Solve number patterns',art:['2','4','?'],tag:'Logic'},
@@ -73,7 +73,7 @@ function shadowSpotlight(){
  return '<section class="ss-spotlight" aria-labelledby="ss-feature-title">'+
   '<div class="ss-feature-copy"><div class="ss-feature-banner"><span class="ss-feature-label">Featured tower defense</span>'+
   '<h2 id="ss-feature-title">Shadow Siege</h2><p>Build your defense. Protect the last shrine across '+TowerDefense.MAPS.length+' realms.</p>'+
-  '<div class="ss-hero-line" aria-label="Playable heroes">'+Object.values(TowerDefense.HEROES).map((h,i)=>'<div class="ss-banner-hero"><span class="ss-hero-sprite" aria-hidden="true" style="--hero-row:'+(i*50)+'%;--hero-accent:'+h.color+'"></span><small>'+E(h.name)+'</small></div>').join('')+'<small class="ss-realm-caption">Aurora Observatory</small></div></div>'+
+  '<div class="ss-hero-line" aria-label="Playable heroes">'+Object.values(TowerDefense.HEROES).map((h,i)=>'<div class="ss-banner-hero"><span class="ss-hero-sprite" aria-hidden="true" style="--hero-row:'+(i/Math.max(1,Object.keys(TowerDefense.HEROES).length-1)*100)+'%;--hero-rows:'+(Object.keys(TowerDefense.HEROES).length*100)+'%;--hero-accent:'+h.color+'"></span><small>'+E(h.name)+'</small></div>').join('')+'<small class="ss-realm-caption">Aurora Observatory</small></div></div>'+
   '<div class="ss-feature-body">'+
   (saved?'<small class="ss-feature-save">Saved battle available · '+E(saved.mode==='survival'?'Endless War':TowerDefense.MAPS[saved.map].name)+' · Wave '+(saved.wave+1)+'</small>':'')+
   '<div class="ss-feature-actions">'+

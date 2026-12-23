@@ -20,7 +20,8 @@ const TOWERS={
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
  yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',skillDamage:80,cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
- ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'}
+ ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'},
+ sora:{name:'Sora',title:'Wind Dancer',symbol:'≋',color:'#a9efbc',damage:29,range:2.2,interval:.68,skill:'Gale Break',skillDamage:105,cooldown:23,desc:'A gust damages a group, slows survivors for 1.4 seconds and pushes ordinary foes back 0.85 tiles. Bosses, Titans and push-resistant foes cannot be pushed.'}
 };
 const BIND_RADIUS=1.45,BIND_INTERVAL=1.25;
 const binding=e=>e.type==='binder'&&e.hp>0&&!(e.freeze>0)&&!(e.burn>0);
@@ -472,6 +473,7 @@ function heroSkill(s,cell){
  const power=heroCombatStats(h,s);
  let interrupted=false;
  for(const e of targets){hitFx(s,e,hurt(s,e,power.skillDamage,1,h.type==='ren'),spec.color);if(h.type==='yuki'&&e.hp>0){e.freeze=2.8;e.slow=4;e.frostSigil=true;}if(h.type==='akira'&&e.hp>0){burn(e,22*power.skillMultiplier,4);e.dragonEmber=4;}if(h.type==='ren'&&e.hp>0)e.stormMark=STORM_MARK_TIME;
+  if(h.type==='sora'&&e.hp>0){e.slow=Math.max(e.slow||0,1.4);if(!isBoss(e.type)&&e.type!=='titan'&&!(e.pushGuard>0)&&e.progress>0){const impact=point(s,e);e.progress=Math.max(0,e.progress-.85);e.pushGuard=3;effect(s,{to:impact,kind:'galePush',color:spec.color,ttl:.38,radius:.6});}}
   if(e.eclipseCharge>0){e.eclipseCharge=0;interrupted=true;}
  }
  h.skillCd=power.skillCooldown;effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
