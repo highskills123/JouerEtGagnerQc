@@ -15,6 +15,7 @@ jobs:
       - run: node --check assets/web/tower-ui.js
       - run: node --test tests/*.test.cjs
       - run: node tests/shadow-siege-v17.cjs
+      - run: python tests/test_shadow_milestone.py && python tests/test_android_build.py
   mobile:
     name: Mobile Chromium
     runs-on: ubuntu-latest

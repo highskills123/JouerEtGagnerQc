@@ -1573,3 +1573,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les quatre choix rapides affichent un nom court reconnaissable sous leur portrait, leur prix et l'étoile si épinglés. Le nom complet reste accessible. La rangée vient juste après le terrain et les indications de ciblage, avant les notes et le héros.
 - Test de lisibilité à 320 px, sélection sans achat, achat explicite et reprise de la formation préservée.
 - 244 tests automatisés et 158 parcours Chromium mobile.
+
+## V278 · Prévalidation Android et reprise des téléchargements
+
+- Huit parcours tactiles critiques peuvent maintenant être vérifiés avant toute compilation Gradle : arcade, mission Story, Rime Forge, navigation, Emberglass, débutant, déploiement et commandes. La suite complète sur les ressources de l'APK restera obligatoire.
+- Nouveau script de compilation : au maximum trois tentatives uniquement pour refus temporaire du réseau (429/502/503/504, délai ou reset), avec attente progressive. Une erreur de compilation normale arrête immédiatement; aucun APK incomplet copié. Trois tests de comportement et vérification de l'identité intégrés à la CI.
+- 247 tests automatisés, 158 parcours Chromium mobile + prévalidation de huit parcours.
