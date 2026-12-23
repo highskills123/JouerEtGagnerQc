@@ -653,3 +653,5 @@ html{scroll-padding-bottom:90px}
 .td-finale-plan{padding:6px 0}.td-finale-plan h4{font-size:12px;color:#ffdfae;margin:5px 0}.td-finale-plan ul{display:grid;gap:5px;list-style:none;padding:0;margin:4px 0}.td-finale-plan li{padding:5px 6px;background:#231c36;border-radius:6px}.td-finale-plan li strong,.td-finale-plan li small{display:block;overflow-wrap:anywhere;font-size:11px}
 
 .ss-profile-trials{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px;border:1px solid #6f5b80;border-radius:8px;background:#29243b}.ss-profile-trials strong{display:block;font-size:12px;color:#ffe4ab}.ss-profile-trials small{font-size:10px;color:#dfcde9}.ss-profile-trials .btn{min-height:44px;flex:0 0 auto;font-size:12px}
+
+.td-live-conditions{margin:3px 0 6px;padding:4px 8px;border-left:2px solid #9ad7ec;color:#f0ddb7;font-size:11px;line-height:1.4;overflow-wrap:anywhere}

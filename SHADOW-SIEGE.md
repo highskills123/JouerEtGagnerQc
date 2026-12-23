@@ -1506,3 +1506,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Deux nouvelles réussites locales : Emberglass Defender pour le royaume et Dragon Conqueror pour le défi fixe. Le profil affiche aussi le nombre de défis de boss fixes terminés et un raccourci vers les badges.
 - Calcul à partir des vrais records séparés; les 13 anciens succès, dont Boss Challenger à cinq défis et Beyond Eclipse à treize royaumes, conservent leurs conditions. Aucun gain monétaire, aucune écriture lors de la consultation.
 - 241 tests automatisés et 152 parcours Chromium mobile.
+
+## V267 · État réel de la cible
+
+- Le gardien sélectionné affiche la vie et le bouclier restants de sa cible actuelle, ainsi que ses protections et états utiles : armure Rime, souffle du Dragon, Lattice, lanterne, voile, reflet, gel, lenteur, brûlure. Les bonus conditionnels Glacier/Cinder sont explicitement signalés.
+- Mise à jour pendant la bataille ou en pause, sans modifier les ennemis. Le détail disparaît si la portée est vide; vérification réelle de l'armure qui se désactive au contact du feu.
+- 242 tests automatisés et 152 parcours Chromium mobile.

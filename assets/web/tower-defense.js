@@ -596,10 +596,23 @@ function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp
  }
  const sort=target==='strong'?(a,b)=>b.hp+(b.shield||0)-a.hp-(a.shield||0):target==='weak'?(a,b)=>a.hp+(a.shield||0)-b.hp-(b.shield||0):target==='near'?(a,b)=>dist(origin,point(s,a))-dist(origin,point(s,b)):(a,b)=>b.progress-a.progress;return es.sort(sort);}
 // Read-only projection uses the same selector and current range as the real attack.
-function guardianTargetPreview(s,t){
+function guardianTargetPreview(s,t,details=false){
  if(!s||!t||s.phase!=='wave')return null;
  const candidates=select(s,xy(t.cell),stats(t,s).range,t.target);
- return {count:candidates.length,type:candidates[0]?.type||null};
+ const e=candidates[0],v={count:candidates.length,type:e?.type||null};
+ if(!details||!e)return v;
+ const conditions=[];
+ if(e.burn>0)conditions.push('Burning');
+ if(e.freeze>0)conditions.push('Frozen');else if(e.slow>0)conditions.push('Slowed');
+ if(rimeGuarded(e))conditions.push('Rime armor');
+ if(dragonFrosted(e))conditions.push('Breath armor');
+ if(latticeGuarded(s,e))conditions.push('Lattice guard');
+ if(wardSource(s,e))conditions.push('Lantern ward');
+ if(mothVeiled(s,e))conditions.push('Astral veil');
+ if(e.type==='empress'&&mirrorGuards(s,e).length)conditions.push('Reflection ward');
+ if(t.type==='cinderblade'&&e.burn>0)conditions.push('Cinder bonus +45%');
+ if(t.type==='glacier'&&(e.slow>0||e.freeze>0))conditions.push('Glacier bonus +50%');
+ return {...v,hp:Math.ceil(e.hp),shield:Math.ceil(e.shield||0),conditions};
 }
 function moveHero(s,cell){const h=s.hero;if(!h||!validCell(cell)||!['build','wave'].includes(s.phase))return 'Hero unavailable.';if(s.phase==='wave'&&h.moveCd>0)return 'Hero movement cooling down.';h.cell=cell;h.moveCd=s.phase==='wave'?3:0;s.notice=HEROES[h.type].name+' repositioned.';return '';}
 const STORM_MARK_TIME=4,STORM_MARK_BONUS=1.15;

@@ -1890,3 +1890,10 @@ test('Emberglass full 30-wave Story Akira and Elite Ren reference defenses finis
   assert.equal(s.phase,'won');assert.equal(s.wave,30);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);assert.ok(s.kills>1000);
  }
 });
+
+test('Target conditions reflect live armor and bonus without modifying combat',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'cinderblade',11);TD.startWave(s);s.spawnQueue=[];
+ const e={id:70,type:'rime',progress:1.5,hp:240,maxHp:500,shield:30,freeze:2,dragonFrost:2};s.enemies=[e];const t=TD.towerAt(s,11),before=JSON.stringify(s);
+ assert.deepEqual(TD.guardianTargetPreview(s,t,true),{count:1,type:'rime',hp:240,shield:30,conditions:['Frozen','Rime armor','Breath armor']});assert.equal(JSON.stringify(s),before);
+ e.burn=2;assert.deepEqual(TD.guardianTargetPreview(s,t,true).conditions,['Burning','Frozen','Cinder bonus +45%']);
+});
