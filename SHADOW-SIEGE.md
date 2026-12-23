@@ -1524,3 +1524,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export depuis le code exact V260 : 16 royaumes terminés, Frostspire Nightmare, Sora XP 7040/gear 4, objets protégés et Survie 117. Import et réexport après rechargement identiques sur une installation vierge; Emberglass accessible, non marqué comme terminé.
 - Les anciens records restent intacts. Refus d'écraser une bataille existante; solde arcade et anciennes installations inchangés.
 - 242 tests automatisés et 154 parcours Chromium mobile.
+
+## V270 · Jalon Android signé
+
+- APK de test distinct V270, incluant Emberglass Palace, Rime Dragon, Emberglass Court en vedette, conseils de reconnaissance, détails des cibles, badges et première défense guidée.
+- Corrige la barre de navigation tactile qui pouvait perdre son hit-testing après remplacement du long écran campagne sur Chromium récent (APK V260 non livrée). Barre permanente, contexte de rendu séparé et marge de défilement sur les contrôles plutôt que sur le viewport; test de touches aux coordonnées exactes à 320 et 390 px.
+- Contrôles d'identité, signature, 27 ressources, Chromium sur fichiers extraits et émulateur Android 14 isolé avec le défi Emberglass et conservation de la formation existante. Transfert V260 vérifié; ne remplace aucune ancienne installation.
+- 243 tests automatisés et 155 parcours Chromium mobile.

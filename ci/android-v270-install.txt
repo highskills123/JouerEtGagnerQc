@@ -1,0 +1,26 @@
+SHADOW SIEGE V270 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V270-Test et décompresse-le.
+2. Ouvre ShadowSiege-V270-Test.apk sur Android.
+3. Garde V260 et toutes les anciennes versions : V270 s'installe à côté.
+
+TRANSFERT V260 OU VERSION PRÉCÉDENTE (V90 À V250)
+Avant de lancer une bataille, ouvre Campaign backup dans V260
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V270, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V270 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V270
+Emberglass Palace : 17e royaume, 30 vagues, décor et route originaux.
+Rime Dragon : 10e boss, souffle de givre interruptible par le feu.
+Emberglass Court : 9e défi de boss, accès direct Home/Arcade.
+Recommandations contre le boss final, état exact de la cible, deux badges.
+Première défense guidée pour les nouveaux joueurs.
+Transfert V260 : les 16 anciens royaumes terminés restent intacts.
+
+Android-verification.txt : identité, 27 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont la restauration V90 à V260.
+Version de test, pas une publication Google Play.

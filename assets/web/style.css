@@ -657,3 +657,9 @@ html{scroll-padding-bottom:90px}
 .td-live-conditions{margin:3px 0 6px;padding:4px 8px;border-left:2px solid #9ad7ec;color:#f0ddb7;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 
 .ss-starter{display:flex;align-items:center;justify-content:space-between;flex:1 0 100%;min-width:0;gap:8px;padding:9px 10px;border:1px solid #9ad1a4;border-radius:12px;background:#24433c}.ss-starter>div{flex:1;min-width:0}.ss-starter strong,.ss-starter small{display:block;overflow-wrap:anywhere}.ss-starter strong{font-size:14px;color:#e9ffdc}.ss-starter small{font-size:10px;color:#d0eccf}.ss-starter .ss-next-story-play{flex:0 0 auto;width:auto;min-height:44px;background:#3e6550;color:#f2fff2;border-color:#aad8ac;padding:8px 12px;font-size:12px}.td-starter-guide{border:1px solid #9ad1a4;border-radius:10px;background:#24433c;color:#e9ffdc;padding:8px 10px}.td-starter-guide p{margin:4px 0;font-size:12px}.td-starter-guide small{font-size:10px;color:#d0eccf}
+
+/* Keep the persistent navigation in a separate stacking context from the changing screen. */
+#app-view{position:relative;isolation:isolate;z-index:0;min-width:0}
+.tabbar{z-index:1000;isolation:isolate;pointer-events:auto}
+html{scroll-padding-bottom:0}
+#app-view button,#app-view input,#app-view textarea{scroll-margin-block-end:90px}
