@@ -1918,3 +1918,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Depuis la revue en campagne, enregistrer un plan local par royaume : types de gardiens, cases et priorités; le prix de base est recalculé. Les niveaux et ascensions ne sont pas copiés. Le plan ne modifie ni la campagne ni la bataille, ni l'or.
 - Un remplacement de plan existant demande une confirmation explicite; annulation et données invalides sont gérées. Tests de cases uniques/valides, modes adaptés et conservation de la formation.
 - 293 tests automatisés et 205 parcours Chromium mobile.
+
+## V334 · Déployer un plan de formation
+
+- Prévisualisation gratuite des gardiens niveau 1, positions, priorités et prix total. Un second geste confirme le déploiement indivisible, uniquement en campagne, avant la vague 1, sur un terrain vide du même royaume et avec les fonds nécessaires. La confirmation correspond exactement au plan affiché; si celui-ci change, il faut le revoir.
+- Un terrain occupé, un plan invalide, un changement de royaume ou un montant insuffisant n'entraînent ni achat partiel ni écrasement. La formation légitime est retrouvée à la reprise de la bataille.
+- 294 tests automatisés et 206 parcours Chromium mobile.

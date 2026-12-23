@@ -2284,3 +2284,11 @@ test('Formation blueprint validates types, map, cells and target modes without a
  const old=TD.checkpoint(s),p=TD.formationBlueprint(s);assert.equal(p.cost,175);assert.deepEqual(p.units,[{type:'blade',cell:11,target:'boss'},{type:'frost',cell:12,target:'first'}]);assert.deepEqual(TD.checkpoint(s),old);
  for(const invalid of [{...p,map:99},{...p,units:[...p.units,p.units[0]]},{...p,units:[{type:'blade',cell:20,target:'first'}]},{...p,units:[{type:'blade',cell:11,target:'twilight'}]}])assert.equal(TD.validateFormationBlueprint(invalid),null);
 });
+
+test('Formation blueprint deploys atomically only in an empty matching campaign before wave 1 with sufficient gold',()=>{
+ const from=TD.create(0);TD.place(from,'blade',11);TD.place(from,'frost',12);TD.setTarget(from,11,'boss');const p=TD.formationBlueprint(from);
+ for(const s of [TD.create(1),TD.create(0,{mode:'practice',scenario:'mixed'})]){const before=JSON.stringify(s.towers);assert.notEqual(TD.applyFormationBlueprint(s,p),'');assert.equal(JSON.stringify(s.towers),before);}
+ const poor=TD.create(0);poor.gold=174;assert.notEqual(TD.applyFormationBlueprint(poor,p),'');assert.equal(poor.gold,174);assert.equal(poor.towers.length,0);
+ const s=TD.create(0);assert.equal(TD.applyFormationBlueprint(s,p),'');assert.equal(s.gold,70);assert.equal(s.towers.length,2);assert.equal(s.towers[0].target,'boss');assert.equal(s.towers[0].level,1);
+ assert.notEqual(TD.applyFormationBlueprint(s,p),'');assert.equal(s.gold,70);assert.equal(s.towers.length,2);
+});

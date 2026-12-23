@@ -1294,10 +1294,12 @@ function blueprintPanel(s,g){
  if(s.mode!=='campaign'||s.phase!=='build')return '';
  const saved=readBlueprints()[s.map],draft=TD.formationBlueprint(s);
  if(!saved&&!draft)return '';
- const same=saved&&draft&&JSON.stringify(saved.units)===JSON.stringify(draft.units);
+ const same=saved&&draft&&JSON.stringify(saved.units)===JSON.stringify(draft.units),canDeploy=!!saved&&!s.towers.length&&s.wave===0,affordable=canDeploy&&s.gold>=saved.cost,deployConfirmed=canDeploy&&g.tdConfirmDeployBlueprint===JSON.stringify(saved);
  return '<div class="td-blueprint" aria-label="Formation blueprint"><strong>Formation blueprint</strong><small>Local per realm · level 1 placements and target priorities only.</small>'+
   (saved?'<small>Saved: '+saved.units.length+' guardians · '+saved.cost+' base gold</small>':'<small>No blueprint saved for this realm.</small>')+
   (draft&&!same?(saved&&g.tdConfirmBlueprint?'<small>Replace the previous blueprint?</small><div><button class="td-mini" data-td-action="confirmBlueprint">Replace blueprint</button><button class="td-mini" data-td-action="cancelBlueprint">Keep saved blueprint</button></div>':'<button class="td-mini" data-td-action="saveBlueprint">'+(saved?'Update blueprint':'Save blueprint')+'</button>'):'')+
+  (canDeploy?(deployConfirmed?'<small>Deploy all '+saved.units.length+' level-one guardians for '+saved.cost+' gold? Existing formations are never overwritten.</small><ul class="td-blueprint-units">'+saved.units.map(u=>'<li>'+E(TD.TOWERS[u.type].name)+' · '+(u.cell%TD.COLS+1)+', '+(Math.floor(u.cell/TD.COLS)+1)+' · '+E(TARGET_COPY[u.target]?.[0]||'First')+'</li>').join('')+'</ul><div><button class="td-mini" data-td-action="confirmDeployBlueprint" '+(affordable?'':'disabled')+'>Deploy all · '+saved.cost+' gold</button><button class="td-mini" data-td-action="cancelDeployBlueprint">Cancel deployment</button></div>':'<button class="td-mini" data-td-action="previewDeployBlueprint">Preview deployment · '+saved.cost+' gold</button>'):'')+
+  (canDeploy&&!affordable?'<small>'+Math.max(0,saved.cost-s.gold)+' more gold needed. Nothing will be deployed.</small>':'')+
   (g.tdBlueprintNotice?'<small role="status">'+E(g.tdBlueprintNotice)+'</small>':'')+'</div>';
 }
 function formationReview(s,g){
@@ -2253,6 +2255,9 @@ function handle(g,d){
  }
  if(!g.td||g.finished)return false;const s=g.td;
  if(d.tdAction==='inspectGuardian'){if(g.tdMode==='build'&&TD.towerAt(s,g.tdCell))focusBattleControl('#td-selected-guardian');return true;}
+ if(d.tdAction==='previewDeployBlueprint'&&s.mode==='campaign'&&s.phase==='build'&&s.wave===0&&!s.towers.length&&readBlueprints()[s.map]){g.tdConfirmDeployBlueprint=JSON.stringify(readBlueprints()[s.map]);g.tdBlueprintNotice='';return true;}
+ if(d.tdAction==='cancelDeployBlueprint'){g.tdConfirmDeployBlueprint=false;return true;}
+ if(d.tdAction==='confirmDeployBlueprint'&&g.tdConfirmDeployBlueprint){const saved=readBlueprints()[s.map],confirmed=g.tdConfirmDeployBlueprint===JSON.stringify(saved);g.tdConfirmDeployBlueprint=false;const error=confirmed?TD.applyFormationBlueprint(s,saved):'Blueprint changed. Review it again.';g.tdBlueprintNotice=error||'Blueprint deployed.';if(!error){g.tdCell=null;g.tdMode='build';}return true;}
  if(d.tdAction==='saveBlueprint'&&s.mode==='campaign'&&s.phase==='build'){
   if(readBlueprints()[s.map])g.tdConfirmBlueprint=true;
   else g.tdBlueprintNotice=saveBlueprint(s)?'Blueprint saved.':'Blueprint could not be saved.';
