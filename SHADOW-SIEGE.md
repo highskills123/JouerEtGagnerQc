@@ -1694,3 +1694,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le build V290 a signé et validé son identité, mais le contrôle Dusk Binder a échoué sur une expression JavaScript de test rejetée par la politique CSP. Correctif des attentes Binder, Moon Lance et audio avec fonctions explicites, sans affaiblir la sécurité ou retirer un test.
 - Deux contrôles automatisés analysent toutes les attentes des tests mobiles et conservent `script-src 'self'`. Ils précèdent chaque parcours, y compris le précontrôle APK. Les quatre tests ciblés réussissent avec la politique stricte.
 - 266 tests automatisés et 173 parcours Chromium mobile.
+
+## V298 · Last Stand en vedette
+
+- Accès direct à l'exercice Last Stand sur l'accueil et l'arcade, avec record du kit fixe et aperçu du nouveau Gate Sentinel et Bastion Ram. Glassworks, Rime Forge et Prismforge Court restent accessibles.
+- Parcours tactile réel à 320 px, navigation et reprise de la campagne inchangée. Le raccourci est ajouté au précontrôle APK.
+- 266 tests automatisés et 174 parcours Chromium mobile.

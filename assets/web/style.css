@@ -689,3 +689,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .td-prismforge-trial{background:linear-gradient(145deg,#4b467a,#3c3050);border-color:#e4a8eb}.td-prismforge-trial .td-tempest-seal{color:#f5d9ff}
 
 .ss-feature-prismforge{grid-column:1/-1;background:linear-gradient(110deg,#595084,#413b68);color:#fff0ff;border-color:#e4a8eb}
+
+.ss-last-stand{background:linear-gradient(110deg,#483a2b,#273d53);border-color:#f6d39b}.ss-last-stand .ss-next-story-play{background:#775238;border-color:#f6d39b;color:#fff7e4}
