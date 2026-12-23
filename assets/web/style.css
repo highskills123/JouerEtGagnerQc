@@ -561,3 +561,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-hero-relay-tile{position:absolute;right:1px;bottom:1px;z-index:2;pointer-events:none;font:bold 9px/1 system-ui;color:#ffe4b5;background:#513847ef;border:1px solid #ffd191;border-radius:4px;padding:2px 1px}
 
 .td-next-realm{padding:12px;border:1px solid #b9a4e0;border-radius:14px;background:linear-gradient(135deg,#36284b,#221e36);margin:8px 0 12px;display:grid;gap:9px}.td-next-realm>div{position:relative;min-width:0}.td-next-realm .td-realm-seal{float:right;margin-left:10px}.td-next-realm h3{margin:4px 0;color:#fff1dc;font-size:18px}.td-next-realm small,.td-next-realm p{font-size:11px;color:#dcccea;margin:3px 0}.td-next-realm .td-map-boss{display:block;color:#f9d395}.td-next-realm .btn{min-height:44px}
+
+.td-map-14 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-14.svg");background-position:center;background-size:cover}

@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all fourteen maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,14);
+test('all fifteen maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,15);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -1576,4 +1576,12 @@ test('Tempo Dial shortens real temporary push resistance without bypassing shiel
  dial.cooldown=0;TD.step(s,.05);assert.equal(e.pushGuard,0);
  e.progress=1.65;gale.cooldown=0;dial.cooldown=99;TD.step(s,.05);assert.ok(e.progress<1.65);assert.ok(e.pushGuard>0);
  e.type='anchor';e.shield=500;e.pushGuard=0;e.progress=1.65;gale.cooldown=0;dial.cooldown=0;TD.step(s,.05);assert.ok(e.progress>1.65);assert.ok(TD.anchored(e));
+});
+
+test('Celestial Archive unique fifteenth route, three valid path sites and full boss forecast',()=>{
+ const s=TD.create(14);assert.equal(s.totalWaves,26);assert.equal(s.gold,760);
+ assert.ok(TD.MAPS[14].pathTerrain.cells.every(i=>s.pathSet.has(i)));
+ assert.deepEqual(TD.campaignBosses(14).map(x=>[x.wave,x.type]),[[13,'tempest'],[20,'chronarch'],[26,'boss']]);
+ assert.ok(TD.waveQueue(8,14).includes('cog'));assert.ok(TD.waveQueue(19,14).includes('hourglass'));
+ assert.equal(TD.restore(TD.checkpoint(s)).map,14);
 });

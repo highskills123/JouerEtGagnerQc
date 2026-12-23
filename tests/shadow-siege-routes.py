@@ -1,4 +1,4 @@
-"""Exercise all fourteen campaign routes via the mobile-sized web entry point."""
+"""Exercise all fifteen campaign routes via the mobile-sized web entry point."""
 import os
 
 from playwright.sync_api import sync_playwright
@@ -9,14 +9,14 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.add_init_script("""localStorage.setItem('play-earn-td-campaign-v2', JSON.stringify({
-        records:Object.fromEntries(Array.from({length:14},(_,i)=>[i+':normal',{stars:3,lives:15,maxLives:15}])),
+        records:Object.fromEntries(Array.from({length:15},(_,i)=>[i+':normal',{stars:3,lives:15,maxLives:15}])),
         talents:{power:0,wealth:0,sanctuary:0}
     }));""")
     page.goto(os.getenv("SHADOW_SIEGE_URL", "http://127.0.0.1:8765/"))
     page.locator('nav [data-nav="games"]').click()
     page.locator('[data-game="tower"]').click()
     fingerprints, entrances, goals = set(), set(), set()
-    for realm in range(14):
+    for realm in range(15):
         page.locator(f'[data-td-map="{realm}"]').click()
         if realm:
             page.locator('[data-td-action="replaceCheckpoint"]').click()
@@ -49,8 +49,8 @@ with sync_playwright() as p:
         entrances.add(state["entrance"]["hash"])
         goals.add(state["goal"]["hash"])
         page.locator('[data-td-action="campaign"]').click()
-    assert len(fingerprints) == 14, fingerprints
-    assert len(entrances) == len(goals) == 14, (entrances, goals)
+    assert len(fingerprints) == 15, fingerprints
+    assert len(entrances) == len(goals) == 15, (entrances, goals)
     assert not errors, errors
     browser.close()
-    print("Mobile Chromium: all 14 routes, landmarks, chevrons and placement rules passed.")
+    print("Mobile Chromium: all 15 routes, landmarks, chevrons and placement rules passed.")

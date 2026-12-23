@@ -45,16 +45,16 @@ with sync_playwright() as playwright:
     expect(locked).to_be_enabled()
     if version=='160':
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('12/14 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('12/15 cleared')
     if version in ['170','180','190']:
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('13/14 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('13/15 cleared')
     if version=='180':
         expect(page.locator('[data-td-hero="sora"]')).to_be_visible()
         assert 'sora' not in campaign['heroes'] and campaign['survival']['normal']==47
     expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
     if version=='200':
-        expect(page.locator('.td-map-progress')).to_contain_text('14/14 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('14/15 cleared')
         expect(page.locator('[data-td-map="13"]')).to_contain_text('Best: 14/15')
         assert campaign['heroes']['sora']=={'xp':2500,'gear':3} and campaign['survival']['normal']==61
         page.locator('[data-td-hero="sora"]').tap()

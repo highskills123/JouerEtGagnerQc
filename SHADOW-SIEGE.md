@@ -1182,3 +1182,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Une carte près de la reprise indique le premier royaume accessible non terminé sur la difficulté sélectionnée, ses vagues et ses rencontres, et la progression globale. Si tous les royaumes accessibles sont terminés, elle ouvre la liste plutôt que lancer une partie arbitraire.
 - Démarrage explicite et même confirmation si un combat existe déjà; annuler rend le focus au raccourci. Changer la difficulté actualise la carte sans écrire dans la campagne.
 - 199 tests automatisés et 111 parcours Chromium mobile.
+
+## V213 · Celestial Archive
+
+- Quinzième royaume, bibliothèque céleste, 26 vagues, 760 or, trois puits de récupération. La victoire à Clockwork Bastion déverrouille la nouvelle carte. Tempest King, The Chronarch et Void Lord composent les rencontres actuelles; les archives gardent aussi Cog Revenant et Hourglass Sprite.
+- Paysage vectoriel original 600 × 480, sceau de livre, chemin à pages gravées et portails de bibliothèque. Le nouveau badge Archive Defender ne retire aucun succès antérieur; les sauvegardes V90–V210 restent compatibles.
+- 203 tests automatisés et 112 parcours Chromium mobile. Le paquet vérifiera 25 fichiers obligatoires.
