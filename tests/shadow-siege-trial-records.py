@@ -12,6 +12,7 @@ with sync_playwright() as p:
     before=page.evaluate('()=>({...localStorage})')
     page.reload()
     expect(feature.locator('.ss-trial-overview')).to_contain_text('4/6 boss trials cleared')
+    toggle=feature.get_by_role('button',name='Show 5 more boss trials');toggle.tap()
     expect(feature.locator('#ss-record-clockworkTrial')).to_have_text('Best shrine · 100%')
     expect(feature.locator('#ss-record-astralTrial')).to_have_text('Best shrine · 60%')
     expect(feature.locator('#ss-record-mistTrial')).to_have_text('Best shrine · 80%')

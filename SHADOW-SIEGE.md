@@ -1110,3 +1110,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK test distinct com.joueretgagner.jouer_et_gagner.ssv200test : 14e royaume Clockwork Bastion, Gear Relay, Cog Revenant, Harmony Harp, The Chronarch, Clockwork Court, accueil en vedette et transfert V190 avec Sora.
 - Le workflow vérifie 193 tests (130 Node, 44 historiques, 19 identité/paquet), signature, 24 ressources, et 102 parcours Chromium sur les fichiers extraits; un test Android installé vérifie aussi le défi Clockwork Court et les trois gardiens préplacés.
 - Instructions V90–V190 dans ci/android-v200-install.txt. Aucun changement serveur, portefeuille, règles de récompenses ou Google Play.
+
+## V201 · Accueil compact
+
+- L'accueil présente Shadow Siege, la reprise, le nouveau Clockwork Court et le compteur de six défis. Les cinq défis précédents sont repliés par défaut sous un bouton accessible qui garde son état durant la session, sans toucher à la progression. L'arcade conserve les six raccourcis visibles.
+- La mise en page réduit le défilement avant les activités quotidiennes et les autres jeux. Test tactile des deux vues et de l'ouverture/fermeture, focus clavier, raccourcis et zéro écriture de sauvegarde.
+- 193 tests automatisés et 103 parcours Chromium mobile.
