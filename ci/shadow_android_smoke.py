@@ -103,9 +103,18 @@ def enter_arcade_challenge(pattern):
 
 
 def open_guardian_codex():
-    # Use the app's intentional navigation shortcut instead of walking the long
-    # campaign hub. ADB still taps actual WebView accessibility coordinates.
-    tap(r"^Guardian guide [0-9]+ guardians$", scroll="up", tries=20)
+    # Maps can preserve a very different scroll offset after a trial. Return to
+    # the real Arcade first, where the direct guide is adjacent to the feature.
+    tap(r"^Arcade$", tries=6)
+    direct = r"^Compare [0-9]+ guardians$"
+    if any(re.search(direct, label, re.I) for node in dump() for label in labels(node)):
+        tap(direct, scroll="down", tries=12)
+        find(r"^Close guardian codex$", scroll="down", tries=10)
+        return
+    # Older signed APKs have only a hub shortcut. Opening from Arcade resets
+    # the hub to its top, so search downward (not upward from the wrong offset).
+    tap(r"^Open Shadow Siege", scroll="down", tries=12)
+    tap(r"^Guardian guide [0-9]+ guardians$", scroll="down", tries=12)
     tap(r"^Open guardian codex$", scroll="down", tries=8)
 
 

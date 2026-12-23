@@ -2036,3 +2036,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau bouton tactile « Compare 27 guardians » sur l’accueil et dans l’arcade, juste sous l’accès Shadow Siege. La liste illustrée s’ouvre directement et le focus se place sur son titre.
 - Consulter ou filtrer le guide ne lance aucune bataille ni ne modifie une formation existante ; retour et reprise de la sauvegarde testés à 320 px.
 - 310 tests automatisés et 224 parcours Chromium mobile prévus.
+
+## V353 · Reprise Android du guide et de Lotus Relay
+
+- Le test sur APK installé revient par la vraie navigation de l’arcade et utilise le nouveau raccourci du guide lorsqu’il est disponible. Pour les anciens APK, il rouvre Shadow Siege en haut du menu et défile vers le bas jusqu'au guide.
+- Nouvelle vérification Android 14 isolée, épinglée sur le SHA exact et l'APK signé V330 déjà livré. Le chemin vise notamment Lotus Relay que le précédent essai n'a pas atteint.
+- Contrôles unitaires des deux chemins natifs et de l'artefact original, sans injection JavaScript ni écrasement de sauvegarde. Résultat Android à vérifier dans Actions.
