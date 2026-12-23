@@ -22,6 +22,7 @@ const TOWERS={
  harp:{name:'Harmony Harp',symbol:'♫',cost:150,damage:20,range:2.4,interval:1.5,color:'#edadd9',harmonicTime:3,harmonicBonus:1.3,desc:'Marks a surviving enemy for three seconds. The next direct hit by a different guardian deals 30% extra damage and consumes the mark. Marks never stack; hero hits do not consume them.'},
  rift:{name:'Rift Hammer',symbol:'◆',cost:165,damage:36,range:1.65,interval:1.8,color:'#efbc8e',shieldMultiplier:2.25,breakPush:1.15,pushGuard:3,desc:'Deals 125% extra shield damage. A hit that actually breaks a shield knocks a surviving ordinary foe back 1.15 tiles. Does not push unshielded enemies.'},
  cinderblade:{name:'Cinder Duelist',symbol:'⟐',cost:150,damage:30,range:1.9,interval:.95,color:'#ffb674',burnBonus:1.45,desc:'Deals 45% extra direct damage to enemies already burning. Does not ignite or consume the burn; pair with Ember Witch, Phoenix Brazier or Akira.'},
+ obsidian:{name:'Obsidian Needle',symbol:'⟡',cost:145,damage:19,range:2.35,interval:1.15,color:'#e7a3d9',repairBlockTime:3,desc:'Marks ordinary shield-bearing foes for 3 seconds: Glass Mender repairs and Jade Scarab shield regeneration are blocked. Does not affect boss wards or normal health healing.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
 };
 const HEROES={
@@ -34,7 +35,8 @@ const BIND_RADIUS=1.45,BIND_INTERVAL=1.25;
 const binding=e=>e.type==='binder'&&e.hp>0&&!(e.freeze>0)&&!(e.burn>0)&&!(e.sealMuted>0);
 const WARD_RADIUS=1.6,WARD_REDUCTION=.30,MIRROR_REDUCTION=.45,HOUND_SURGE=1.5;
 const houndSurging=e=>e.type==='hound'&&e.hp>0&&e.hp<=e.maxHp*.5&&!(e.slow>0)&&!(e.freeze>0);
-const shellRecharging=e=>e.type==='scarab'&&e.hp>0&&e.shield<e.maxShield&&!(e.shellDelay>0)&&!(e.burn>0);
+const repairBlocked=e=>e.hp>0&&e.repairBlock>0;
+const shellRecharging=e=>e.type==='scarab'&&e.hp>0&&e.shield<e.maxShield&&!repairBlocked(e)&&!(e.shellDelay>0)&&!(e.burn>0);
 const COURIER_HASTE=1.25,COURIER_DURATION=2.4,COURIER_RADIUS=1.5;
 const ENEMIES={
  phantom:{name:'Phantom',hp:145,speed:1.65,bounty:36,color:'#b3aaff',symbol:'◇',leak:2,slowResist:.85},
@@ -619,6 +621,7 @@ function guardianTargetPreview(s,t,details=false){
  if(dragonFrosted(e))conditions.push('Breath armor');
  if(latticeGuarded(s,e))conditions.push('Lattice guard');
  if(wardSource(s,e))conditions.push('Lantern ward');
+ if(repairBlocked(e))conditions.push('Shield repair blocked');
  if(mothVeiled(s,e))conditions.push('Astral veil');
  if(e.type==='empress'&&mirrorGuards(s,e).length)conditions.push('Reflection ward');
  if(t.type==='cinderblade'&&e.burn>0)conditions.push('Cinder bonus +45%');
@@ -723,6 +726,7 @@ function aimAttack(s,t,dt){
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}
   if(s.scenario==='jadeBastion'&&s.practiceStats&&e.type==='scarab'&&dealt>0&&!e.sunCounted&&auraSource(s,t)){e.sunCounted=true;s.practiceStats.sunScarabs++;}
   if(spec.pushRecovery&&e.hp>0&&e.pushGuard>0){e.pushGuard=Math.max(0,e.pushGuard-spec.pushRecovery);effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.32,radius:.45});}
+  if(spec.repairBlockTime&&e.hp>0&&!isBoss(e.type)&&e.maxShield>0){e.repairBlock=Math.max(spec.repairBlockTime,e.repairBlock||0);effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.3,radius:.45});}
   if(spec.silenceTime&&e.hp>0&&['binder','leech','nullscribe','glassmender'].includes(e.type)){e.sealMuted=Math.max(spec.silenceTime,e.sealMuted||0);effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});}
   if(t.type==='quill'&&e.hp>0)e.scribeTime=spec.scribeTime;
   if(t.type==='harp'&&e.hp>0){e.harpSource=t.id;e.harpTime=spec.harmonicTime;}
@@ -789,7 +793,7 @@ function stepHero(s,dt){
 function step(s,dt){
  if(s.phase!=='wave'||s.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);s.elapsed+=dt;s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
  s.spawnTimer-=dt;while(s.spawnQueue.length&&s.spawnTimer<=0){s.enemies.push(makeEnemy(s,s.spawnQueue.shift()));s.spawnTimer+=Math.max(.30,.84-s.wave*.038);}
- for(const e of s.enemies){if(e.dragonFrost>0)e.dragonFrost=Math.max(0,e.dragonFrost-dt);if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);if(e.sealMuted>0)e.sealMuted=Math.max(0,e.sealMuted-dt);if(e.harpTime>0)e.harpTime=Math.max(0,e.harpTime-dt);if(e.scribeTime>0)e.scribeTime=Math.max(0,e.scribeTime-dt);if(e.pushGuard>0)e.pushGuard=Math.max(0,e.pushGuard-dt);}
+ for(const e of s.enemies){if(e.repairBlock>0)e.repairBlock=Math.max(0,e.repairBlock-dt);if(e.dragonFrost>0)e.dragonFrost=Math.max(0,e.dragonFrost-dt);if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);if(e.sealMuted>0)e.sealMuted=Math.max(0,e.sealMuted-dt);if(e.harpTime>0)e.harpTime=Math.max(0,e.harpTime-dt);if(e.scribeTime>0)e.scribeTime=Math.max(0,e.scribeTime-dt);if(e.pushGuard>0)e.pushGuard=Math.max(0,e.pushGuard-dt);}
  stepEchoes(s,dt);
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  const reflections=[];
@@ -811,7 +815,7 @@ function step(s,dt){
    if(!(e.freeze>0)&&!(e.sealMuted>0)){
     e.glassCooldown=(e.glassCooldown??2.4)-dt;
     if(e.glassCooldown<=0){e.glassCooldown=2.4;const pos=point(s,e);let healed=0;
-     for(const ally of s.enemies)if(ally!==e&&ally.hp>0&&!isBoss(ally.type)&&ally.maxShield>0&&(ally.shield||0)<ally.maxShield&&dist(pos,point(s,ally))<=1.6){
+     for(const ally of s.enemies)if(ally!==e&&ally.hp>0&&!isBoss(ally.type)&&ally.maxShield>0&&!repairBlocked(ally)&&(ally.shield||0)<ally.maxShield&&dist(pos,point(s,ally))<=1.6){
       ally.shield=Math.min(ally.maxShield,(ally.shield||0)+Math.max(1,Math.round(ally.maxShield*.2)));healed++;
      }
      if(healed){e.glassPulse=.5;effect(s,{to:pos,kind:'heal',color:'#a9e4bc',ttl:.45,radius:1.6});s.notice='Glass Mender repaired nearby shields! Freeze or silence the Mender.';}
@@ -1084,5 +1088,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,sealMuted,glassPulsing,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,repairBlocked,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,sealMuted,glassPulsing,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

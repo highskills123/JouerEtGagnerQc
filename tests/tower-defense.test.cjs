@@ -1920,3 +1920,13 @@ test('Glass Mender repairs nearby ordinary existing shields only, with freezing 
  e.sealMuted=0;near.shield=95;t.cooldown=99;e.glassCooldown=.01;TD.step(s,.05);assert.equal(near.shield,100);
  assert.ok(TD.waveQueue(58,0,'survival').includes('glassmender'));assert.ok(!TD.waveQueue(54,0,'survival').includes('glassmender'));
 });
+
+test('Obsidian Needle blocks only ordinary shield repair, with real hits and expiration',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'obsidian',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const a={id:701,type:'scarab',progress:1.5,hp:500,maxHp:500,shield:30,maxShield:100};
+ const m={id:702,type:'glassmender',progress:1.2,hp:500,maxHp:500,glassCooldown:.01};s.enemies=[a,m];
+ const t=TD.towerAt(s,11);TD.step(s,.05);assert.ok(TD.repairBlocked(a));assert.equal(a.shield,11);
+ assert.equal(TD.shellRecharging({...a,shellDelay:0}),false);
+ a.repairBlock=0;a.shellDelay=99;m.glassCooldown=.01;t.cooldown=99;TD.step(s,.05);assert.equal(a.shield,31);
+ a.type='boss';a.repairBlock=0;t.cooldown=0;TD.step(s,.05);assert.equal(TD.repairBlocked(a),false);
+});

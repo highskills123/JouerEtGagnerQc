@@ -1597,3 +1597,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre de soutien en Survie dès la vague 58 : toutes les 2,4 secondes, répare 20% du bouclier maximal des alliés ordinaires déjà dotés d'un bouclier et proches (1,6 case), sans dépasser leur maximum ni créer un nouveau bouclier. Jamais sur un boss. Gel et silence de Seal Monk bloquent sa pulsation.
 - Six frames originales, symbole de réparation, codex et reconnaissance tactique, vrais tests des dégâts et du contre. Les campagnes existantes ne changent pas.
 - 249 tests automatisés et 160 parcours Chromium mobile.
+
+## V282 · Obsidian Needle
+
+- Vingt-deuxième gardien, 145 or, 19 dégâts, portée 2,35, intervalle 1,15 s. Marque pendant trois secondes les ennemis ordinaires dotés d'un bouclier : empêche la réparation du Glass Mender et la régénération du Jade Scarab, sans toucher les boucliers de boss ni les soins de vie.
+- Trois poses originales, rôle soutien, icône de marque et détail de cible lisible. Achat et reprise de formation, dégâts réels et expiration testés.
+- 250 tests automatisés et 161 parcours Chromium mobile.
