@@ -2165,3 +2165,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - L’aperçu de placement affiche le rayon réel de protection 1,8 tuile, si le héros est couvert, déjà protégé ou hors de portée. Les recommandations privilégient une nouvelle protection avant la couverture de la route.
 - Trait et cercle de protection actifs sur le terrain. Aperçu et annulation gratuits ; seul le déploiement explicite dépense l’or. Aucun cumul.
+
+## V375 · Undertow Relay
+
+- 39e exercice, catégorie Tactics, Sora en kit fixe et 1850 or. Trois vagues avec Undertow Eel ; récupérer au moins six secondes de délai de mouvement sous protection du Tide Lantern, en se déplaçant réellement près d’un Eel actif.
+- La formation de référence gagne les trois vagues avec 15/15 vies et plus de dix secondes effectivement protégées. Aucun progrès ni récompense de campagne modifié ; record d’exercice distinct.

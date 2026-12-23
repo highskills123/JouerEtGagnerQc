@@ -2525,3 +2525,10 @@ test('Tide Lantern placement preview ranks new hero protection, identifies overl
  assert.equal(TD.placementSuggestions(s,'tidelantern')[0].newAnchor,1);assert.equal(JSON.stringify(s),before);
  assert.equal(TD.place(s,'tidelantern',11),'');const overlap=TD.deploymentPlan(s,'tidelantern',12);assert.ok(overlap.anchorAura.inRange&&overlap.anchorAura.already);assert.equal(s.gold,505);
 });
+
+test('Undertow Relay full fixed kit wins with actual protected recovery and unspent campaign rewards',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'undertowRelay',fixedKit:true});assert.equal(s.hero.type,'sora');assert.equal(s.gold,1850);TD.moveHero(s,21);
+ for(const [kind,cell] of [['tidelantern',11],['tidelantern',12],['spirit',34],['frost',44],['gate',8],['sun',42],['tide',35]])assert.equal(TD.place(s,kind,cell),'');
+ for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='undertow'&&e.hp>0&&TD.undertowActive(e));if(e&&s.hero.moveCd<=0){const p=TD.point(s,e);const cells=[21,22,11,12,20,10].filter(c=>TD.heroAnchorSource(s,c)&&Math.hypot(TD.xy(c).x-p.x,TD.xy(c).y-p.y)<=1.5);if(cells.length)TD.moveHero(s,cells[0]);}else if(s.hero.skillCd<=0&&s.enemies.length>=3&&!e){const p=TD.point(s,s.enemies[0]);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.undertowProtectedTime>=6);assert.ok(TD.practiceObjective(s).complete);
+});
