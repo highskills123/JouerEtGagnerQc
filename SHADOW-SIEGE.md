@@ -923,3 +923,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Une campagne synthétique ayant terminé les douze anciens royaumes est exportée directement depuis l'interface V160 du commit 864cafc9c203. À l'import dans une installation vierge, Aurora Observatory se déverrouille naturellement, avec 12/13 royaumes complétés. Aucun résultat inventé sur le nouveau chapitre.
 - Import, relecture après redémarrage et refus d'écraser une bataille existante; les sept anciens formats de transfert restent testés.
 - 169 tests automatisés et 77 parcours Chromium mobile.
+
+## V170 · Jalon Android signé
+
+- APK test distinct `com.joueretgagner.jouer_et_gagner.ssv170test` : Aurora Observatory, Aurora Wells, Astral Moth, Astral Matriarch, Astral Court et cinq défis vedettes, entraînement quotidien sur l'accueil, filtres de boss et transfert V160.
+- Le workflow vérifie 170 tests (113 Node, 41 historiques, 16 identité/paquet), la signature et les 23 ressources, puis 77 parcours Chromium sur les fichiers extraits. Le job Android installé vérifie aussi le nouveau royaume et ses gardiens dans Astral Court.
+- Instructions de transfert V90–V160 dans `ci/android-v170-install.txt`. Aucune modification du backend, du portefeuille ou de Google Play.
+- Le workflow autonome de vérification d'une APK déjà livrée cible désormais la V160 exacte. Il ne se relance plus pour chaque simple modification du script; il reste déclenchable à la demande.

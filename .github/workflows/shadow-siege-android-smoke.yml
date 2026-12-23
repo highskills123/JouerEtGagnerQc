@@ -4,7 +4,6 @@ on:
     branches: [shadow-siege]
     paths:
       - '.github/workflows/shadow-siege-android-smoke.yml'
-      - 'ci/shadow_android_smoke.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +11,7 @@ permissions:
 jobs:
   installed:
     env:
-      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv150test
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv160test
       SHADOW_ANDROID_STORM: "1"
       SHADOW_ANDROID_JADE: "1"
       SHADOW_ANDROID_MIST: "1"
@@ -20,20 +19,20 @@ jobs:
     timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
-      - name: Retrieve the exact delivered V150 artifact
+      - name: Retrieve the exact delivered V160 artifact
         uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-V150-Test
-          run-id: '51283563363'
+          name: ShadowSiege-V160-Test
+          run-id: '51293828918'
           github-token: ${{ github.token }}
           path: delivered
       - name: Verify original APK digest and signature
         run: |
           set -euo pipefail
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-V150-Test.apk$' Android-verification.txt | sha256sum --check
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V160-Test.apk$' Android-verification.txt | sha256sum --check
           tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$tools" verify --print-certs ShadowSiege-V150-Test.apk
+          "$tools" verify --print-certs ShadowSiege-V160-Test.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -69,14 +68,14 @@ jobs:
       - name: Install and drive the actual Android application offline
         run: |
           set -euo pipefail
-          adb install delivered/ShadowSiege-V150-Test.apk
+          adb install delivered/ShadowSiege-V160-Test.apk
           mkdir -p android-smoke
           python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
       - name: Save emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V150-Android-smoke
+          name: ShadowSiege-V160-Android-smoke
           path: |
             android-smoke/
             ${{ runner.temp }}/shadow-emulator.log

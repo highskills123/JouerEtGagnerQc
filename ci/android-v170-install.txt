@@ -1,0 +1,30 @@
+SHADOW SIEGE V170 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V170-Test et décompresse-le.
+2. Ouvre ShadowSiege-V170-Test.apk sur ton téléphone Android.
+3. Garde la V160 et toutes tes anciennes versions : V170 s'installe à côté.
+
+POUR REPRENDRE UNE CAMPAGNE V160, V150, V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V170, ouvre Campaign backup dans V160
+(ou une version compatible), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V170, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V170 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement et les pièces arcade ne
+sont pas copiés. V80 et antérieures n'ont pas de menu de transfert : garde-les.
+
+NOUVEAU CONTENU
+
+Aurora Observatory : 13e royaume, 22 vagues, accessible après Eclipse Throne.
+Le paysage est original; les Aurora Wells accélèrent la récupération de compétence du héros.
+Astral Moth réduit les dégâts ordinaires quand le héros est loin.
+Astral Matriarch, 6e boss, invoque des moths à moins que le héros soit à proximité.
+Astral Court, jouable dès l'accueil, permet d'essayer le boss sans débloquer le royaume.
+Le défi quotidien Shadow Siege est maintenant dans Today, les royaumes filtrables par boss.
+
+Android-verification.txt : identité de l'application, 23 contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V160.
+Version de test, pas une publication Google Play.

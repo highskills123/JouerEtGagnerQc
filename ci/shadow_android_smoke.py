@@ -118,6 +118,14 @@ def main():
     find(r"^Ready to play\?$", tries=20)
     tap(r"^Open Shadow Siege", scroll="down")
     find(r"^ECLIPSE$", scroll="up")
+    if os.environ.get("SHADOW_ANDROID_ASTRAL")=="1":
+        tap(r"^Play astral challenge$", scroll="down")
+        find(r"^Aurora Observatory$", scroll="up")
+        find(r"^1600$", allow_offscreen=True)
+        find(r"^Tide Keeper, level 1 at 4, 3", allow_offscreen=True)
+        find(r"^Spirit Archer, level 1 at 1, 3", allow_offscreen=True)
+        tap(r"^Maps$", scroll="up")
+        print("Verified installed Astral Court entry, original realm and fixed guardians.",flush=True)
     if os.environ.get("SHADOW_ANDROID_MIST")=="1":
         tap(r"^Play mist challenge$", scroll="down")
         find(r"^Eclipse Throne$", scroll="up")
