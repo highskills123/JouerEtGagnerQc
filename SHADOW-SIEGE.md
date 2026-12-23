@@ -1579,3 +1579,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Huit parcours tactiles critiques peuvent maintenant être vérifiés avant toute compilation Gradle : arcade, mission Story, Rime Forge, navigation, Emberglass, débutant, déploiement et commandes. La suite complète sur les ressources de l'APK restera obligatoire.
 - Nouveau script de compilation : au maximum trois tentatives uniquement pour refus temporaire du réseau (429/502/503/504, délai ou reset), avec attente progressive. Une erreur de compilation normale arrête immédiatement; aucun APK incomplet copié. Trois tests de comportement et vérification de l'identité intégrés à la CI.
 - 247 tests automatisés, 158 parcours Chromium mobile + prévalidation de huit parcours.
+
+## V279 · Transfert depuis le format V270
+
+- Export réalisé avec le code exact V270 : 17 royaumes terminés, Emberglass Elite, Sora XP 7810/gear 4, équipement protégé, Survie 128. Restauration et réexport identiques après rechargement.
+- Les exports de V250, dernière APK effectivement livrée, et des anciennes versions restent testés individuellement. Refus d'écraser une bataille existante et portefeuille intact.
+- 247 tests automatisés et 159 parcours Chromium mobile.
