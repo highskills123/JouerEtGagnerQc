@@ -326,6 +326,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Solar Court direct entry and unchanged campaign formation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_LUNAR")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play lunar challenge$", scroll="down")
+        find(r"^2320$", allow_offscreen=True)
+        find(r"lunar shrouds interrupted", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Lunarglass Court direct entry and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_TWILIGHT_FORGE")=="1":
         tap(r"^Home$", tries=4)
         tap(r"^Play Twilight Forge training$", scroll="down")

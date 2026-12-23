@@ -203,6 +203,13 @@ class MilestoneTests(unittest.TestCase):
         self.assertEqual(package, BASE_ID + ".ssv310test")
         self.assertEqual(label, "Shadow Siege V310 Test")
 
+    def test_v320_does_not_replace_v310_or_prior_installations(self):
+        old = {BASE_ID, *(milestone_identity(v)[0] for v in ("17","30","40","50","60","70","80","90","100","110","120","130","140","150","151","160","170","180","190","200","210","220","230","240","250","260","270","280","290","300","310"))}
+        package, label = milestone_identity("320")
+        self.assertNotIn(package, old)
+        self.assertEqual(package, BASE_ID + ".ssv320test")
+        self.assertEqual(label, "Shadow Siege V320 Test")
+
     def test_separate_package_kotlin_and_groovy(self):
         for extension in (".kts", ""):
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as direct:

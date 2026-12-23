@@ -1831,3 +1831,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 12e défi de boss, 33e exercice : trois vagues sur Lunarglass Observatory. Ren fixe, Moon Beacon, Frost Mage et Spirit Archer prêts, 2320 or restant. Objectif : vaincre Lunar Gatekeeper et interrompre au moins un voile grâce aux deux positions.
 - Nouveau défi en vedette sur l'accueil et l'arcade; Emberglass rejoint les neuf défis repliables sur l'accueil, tous accessibles sur l'arcade. Référence réelle 15/15, deux voiles interrompus, nouveau record distinct et campagne inchangée.
 - 284 tests automatisés et 193 parcours Chromium mobile.
+
+## V320 · Jalon Android signé
+
+- APK distinct V320 : 20 royaumes, 25 gardiens, 13 boss, Lunarglass Observatory 36 vagues, Phase Stalker, Moon Beacon, Moonwatch, Lunar Gatekeeper et Lunarglass Court. Illustration manga originale sur accueil, arcade et menu.
+- Export exact V310 : 19 royaumes terminés, Dawnwatch Nightmare, Sora XP11400/gear 4, Survie175. Restauration/reexport identiques, Lunarglass déverrouillé mais non terminé; aucun écrasement de campagne existante.
+- Prévalidation tactile, contrôles CSP stricts, identité distincte et signature, 31 ressources, Chromium sur contenu extrait, essai Android 14 avec les nouveaux défis.
+- 285 tests automatisés et 194 parcours Chromium mobile.

@@ -1,0 +1,27 @@
+SHADOW SIEGE V320 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V320-Test et décompresse-le.
+2. Ouvre ShadowSiege-V320-Test.apk sur Android.
+3. Garde V310, V300 et les anciennes versions : V320 s'installe à côté.
+
+TRANSFERT V310, V300 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V320, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V320 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V320
+20 royaumes, 25 gardiens, 13 boss. Lunarglass Observatory : 36 vagues.
+Illustration manga originale de Dawnwatch en vedette et dans le menu.
+Phase Stalker : un voile bref, Moon Beacon le révèle passivement.
+Moonwatch : exercice tactique. Lunar Gatekeeper et Lunarglass Court :
+placer le héros et un Beacon à proximité interrompt le voile lunaire.
+Aperçu de portée de révélation et anciennes fonctions conservés.
+
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 31 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V310 (V280, V290 et V300 inclus).
+Version de test, pas une publication Google Play.
