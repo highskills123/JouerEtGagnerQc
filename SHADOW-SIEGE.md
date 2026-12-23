@@ -1146,3 +1146,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingtième entraînement, catégorie Tactics, Clockwork Bastion avec Yuki fixe et 1800 or. Vaincre six Sprites et annuler quatre véritables ruées sur des Sprites différents avec ralentissement ou gel, avant le déclenchement ou pendant la ruée. Une cible qui meurt avant sa ruée ou une annulation répétée sur la même cible ne compte pas.
 - Stratégie de référence : 15/15, cinq ruées annulées. Résultat et record séparés de la campagne, aucun changement de récompense.
 - 196 tests automatisés et 107 parcours Chromium mobile.
+
+## V207 · Déplacement tactique des Gear Relays
+
+- Lors du déplacement en préparation sur Clockwork Bastion, chaque destination affiche le nombre de plateformes actuellement occupées qui seraient alimentées (+25 % dégâts). Les cases sont annotées ⚙1/⚙2 et leur libellé est accessible. La fiche du héros affiche le compte réel en direct.
+- Le calcul exclut les plateformes vides et ne change ni l'or, ni la position, ni le checkpoint avant le choix de destination. Test comparant une, deux et zéro plateforme, puis placement réel du héros.
+- 197 tests automatisés et 108 parcours Chromium mobile.

@@ -1561,3 +1561,9 @@ test('Hourglass Run fixed kit wins with distinct canceled dashes and no campaign
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.hourglasses,6);assert.equal(s.practiceStats.hourStopped,5);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Hero relocation preview counts actual deployed Gear Relay guardians without moving or writing',()=>{
+ const s=TD.create(13,{hero:'sora'});TD.moveHero(s,22);for(const cell of [23,46,75])assert.equal(TD.place(s,'blade',cell),'');
+ const before=TD.checkpointJSON(s);assert.equal(TD.heroRelayCountAt(s,22),1);assert.equal(TD.heroRelayCountAt(s,55),2);assert.equal(TD.heroRelayCountAt(s,0),0);assert.equal(TD.checkpointJSON(s),before);
+ TD.moveHero(s,55);assert.equal(TD.heroRelayCountAt(s,s.hero.cell),2);assert.ok(!TD.relayActive(s,23));assert.ok(TD.relayActive(s,46));assert.ok(TD.relayActive(s,75));
+});
