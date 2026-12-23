@@ -2180,3 +2180,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Nouveau résumé Training mastery : 39 exercices, progression réelle par Basics, Tactics et Bosses, nombre de sanctuaires parfaits. Seuls les records Story en kit fixe sont comptés, sans mélanger campagne, kit personnalisé ou difficultés supérieures.
 - Compteurs et barres accessibles reflètent les records effectivement enregistrés. Consultation sans écriture, prix ou récompense modifiés.
+
+## V378 · Accès aux exercices depuis le profil
+
+- Bouton Browse training dans le résumé de maîtrise : ouvre directement Training Grounds dans un écran compact, kit fixe et Story présélectionnés, catégories et autres difficultés disponibles.
+- Sélection puis lancement explicite d’un exercice, retour campagne et reprise de l’ancienne formation testés. Aucun enregistrement de campagne n’est remplacé.
