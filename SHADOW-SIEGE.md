@@ -2232,3 +2232,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 49e ennemi, six poses originales : la Sirène réduit de 25 % la portée d'attaque des gardiens à 1,6 case. Aucun cumul, aucune réduction des dégâts, cadence, héros ou auras de soutien ; gel ou silence interrompt le chant.
 - Survie dès la 130e vague et Abyssal Harbor 18/28/38. Codex, reconnaissance, compteurs recommandés, cercle visible et portée réelle actualisée sur le gardien sélectionné.
 - Test de ciblage réel, annulation du chant et parcours mobile. 
+
+
+## V387 · Pearl Sentinel
+
+- 30e gardien original, 150 or, dégâts 20, portée 2,2 et cadence 1,3 s. Protège les autres gardiens de la réduction de portée de Coral Siren dans un rayon de 1,8 case. Non cumulable, ne se protège pas lui-même et cesse pendant un verrou temporel.
+- Trois poses originales, rôle soutien, codex et compteurs de la Sirène. Achat réel, protection visible et changement de portée contrôlé ; les anciens filtres comptent désormais 13 soutiens.

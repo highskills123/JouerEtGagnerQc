@@ -15,7 +15,7 @@ with sync_playwright() as p:
         expect(btn).to_have_attribute('aria-current','page')
         expect(feature).to_be_visible()
 
-    guide=feature.get_by_role('button',name='Compare 29 guardians')
+    guide=feature.get_by_role('button',name='Compare 30 guardians')
     assert guide.bounding_box()['height']>=44
     guide.tap()
     expect(page.locator('#td-jump-guides')).to_be_focused()

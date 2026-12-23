@@ -2560,3 +2560,11 @@ test('Coral Siren live range debuff does not stack, freeze and silence restore t
  s.enemies[1].sealMuted=0;assert.equal(TD.stats(t,s).range,before.range*.75);TD.step(s,.05);assert.equal(s.enemies[2].hp,500);assert.ok(s.enemies[0].hp<500||s.enemies[1].hp<500);
  const silence=TD.create(0);silence.gold=500;TD.place(silence,'exorcist',11);TD.startWave(silence);silence.spawnQueue=[];silence.enemies=[{id:1,type:'siren',hp:500,maxHp:500,progress:1}];TD.step(silence,.05);assert.ok(silence.enemies[0].sealMuted>0);assert.equal(TD.sirenSource(silence,silence.towers[0]),null);
 });
+
+test('Pearl Sentinel protects other guardians from Siren range loss, no self or time lock benefit',()=>{
+ const s=TD.create(0);s.gold=900;for(const [type,c] of [['spirit',11],['pearl',12],['pearl',1],['spirit',44]])assert.equal(TD.place(s,type,c),'');
+ const [a,p,q,far]=s.towers;const base=TD.stats(a,s).range,pearlBase=TD.stats(p,s).range;TD.startWave(s);s.spawnQueue=[];s.enemies=[{id:1,type:'siren',hp:1000,maxHp:1000,progress:1}];
+ assert.equal(TD.pearlSource(s,a),p);assert.equal(TD.stats(a,s).range,base);assert.equal(TD.pearlSource(s,p),q);q.timeLock=2;assert.equal(TD.pearlSource(s,p),null);assert.equal(TD.stats(p,s).range,pearlBase*.75);q.timeLock=0;assert.equal(TD.pearlSource(s,far),null);
+ p.timeLock=2;assert.equal(TD.pearlSource(s,a),q);assert.equal(TD.stats(a,s).range,base);q.timeLock=2;assert.equal(TD.pearlSource(s,a),null);assert.equal(TD.stats(a,s).range,base*.75);
+ const data=TD.checkpoint(TD.create(0));assert.ok(TD.restore(data));
+});
