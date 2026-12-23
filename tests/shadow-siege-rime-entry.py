@@ -5,14 +5,22 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'])
     page=b.new_page(viewport={'width':320,'height':720},is_mobile=True,has_touch=True)
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    def tap_nav(dest):
+        btn=page.locator('.tabbar [data-nav="'+dest+'"]')
+        box=btn.bounding_box()
+        x,y=box['x']+box['width']/2,box['y']+box['height']/2
+        actual=page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.closest('button')?.dataset.nav",[x,y])
+        assert actual==dest,{'navigation':dest,'hit':actual,'box':box,'viewport':page.evaluate('()=>({width:innerWidth,height:innerHeight,scrollY,visual:visualViewport?.height})')}
+        page.touchscreen.tap(x,y)
+        expect(btn).to_have_attribute('aria-current','page')
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap()
     page.locator('[data-td-cell="11"]').tap();page.locator('[data-td-action="campaign"]').tap()
     saved=page.evaluate("localStorage.getItem('play-earn-td-save-v1')")
     assert saved
-    page.locator('.tabbar [data-nav="home"]').tap()
+    tap_nav('home')
     for tab in ['home','games']:
-        page.locator('.tabbar [data-nav="'+tab+'"]').tap()
+        tap_nav(tab)
         go=page.get_by_role('button',name='Play Rime Forge training')
         expect(go).to_be_visible();go.scroll_into_view_if_needed();go.tap()
         expect(page.locator('#td-gold')).to_have_text('2200')

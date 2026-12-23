@@ -1561,3 +1561,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - L'écran de combat actif n'affiche plus deux grands titres superposés. Il conserve le titre Shadow Siege, le retour Arcade, les pièces, le royaume et les réglages, mais récupère de la hauteur pour le terrain, le bouton Start wave et les choix rapides.
 - Contrôle visuel et tactile à 320×720 et 390×844, lancement visible, navigation de retour conservée. Aucun changement des récompenses ou règles de combat.
 - 244 tests automatisés et 158 parcours Chromium mobile.
+
+## V276 · Navigation dans le flux de page
+
+- La seconde compilation V270 a révélé que Chromium 151 pouvait toujours attribuer une touche au long panneau campagne plutôt qu'à la barre fixe, malgré la barre permanente. La navigation devient désormais sticky dans le flux réel, avec une zone de contenu extensible; elle garde son emplacement en bas et ne dépend plus d'une couche fixed indépendante.
+- Le parcours Rime Forge vérifie le véritable élément sous le point tactile avant chaque geste à l'écran, puis la navigation réellement active. Le test de la barre permanente couvre aussi 320 et 390 px. Les actions de navigation et sauvegardes sont inchangées.
+- 244 tests automatisés et 158 parcours Chromium mobile.

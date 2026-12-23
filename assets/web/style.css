@@ -671,3 +671,9 @@ html{scroll-padding-bottom:0}
 .td-quick-guardians{padding:7px;border:1px solid #66577c;border-radius:10px;background:#251d36;display:grid;gap:5px}.td-quick-guardians>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px}.td-quick-guardians>div:first-child strong{font-size:12px}.td-quick-guardians>div:first-child small{font-size:10px}.td-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.td-quick-grid .td-mini{min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;padding:3px}.td-quick-grid .td-unit-art{width:28px;height:28px;flex:0 0 28px}.td-quick-grid .td-mini small{color:#ffda9d;font-size:10px}.td-quick-grid [aria-pressed=true]{background:#4d3a5c;border-color:#ffe4b5}
 
 body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{margin-bottom:6px}.td-battle-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.td-battle-top .back{margin:0;min-height:44px}.td-battle-top h1{font-size:13px;letter-spacing:.5px;margin:0;color:#ded3ef;font-style:normal;text-transform:none}.td-battle-top+.td-game{margin-top:3px}
+/* The bottom navigation participates in document flow and stays at the viewport
+   edge while scrolling. This avoids mobile fixed-layer hit testing drift. */
+#app{display:flex;flex-direction:column;padding-bottom:0;min-height:100vh;min-height:100dvh}
+#app-view{flex:1 0 auto;padding-bottom:20px}
+.tabbar{position:sticky;bottom:0;left:auto;right:auto;margin:0;align-self:center;flex:0 0 auto;width:calc(100% + 40px);max-width:940px}
+@media(max-width:540px){#app{padding-bottom:0}.tabbar{width:calc(100% + 28px)}}
