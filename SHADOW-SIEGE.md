@@ -1176,3 +1176,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - En ouvrant une partie depuis l'Arcade, l'application mémorise la carte réellement choisie et sa position dans la vue. Au retour, elle replace cette carte à la même hauteur et lui rend le focus; même si le contenu au-dessus a changé, le calcul reste relatif à la carte.
 - Le filtre Arcade est conservé; les entrées depuis l'accueil démarrent toujours au début de l'Arcade. Aucune donnée persistante, aucun changement aux pièces ou récompenses.
 - 199 tests automatisés et 110 parcours Chromium mobile, test de retour tactile et de focus étendu.
+
+## V212 · Prochaine mission de campagne
+
+- Une carte près de la reprise indique le premier royaume accessible non terminé sur la difficulté sélectionnée, ses vagues et ses rencontres, et la progression globale. Si tous les royaumes accessibles sont terminés, elle ouvre la liste plutôt que lancer une partie arbitraire.
+- Démarrage explicite et même confirmation si un combat existe déjà; annuler rend le focus au raccourci. Changer la difficulté actualise la carte sans écrire dans la campagne.
+- 199 tests automatisés et 111 parcours Chromium mobile.
