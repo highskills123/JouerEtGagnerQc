@@ -1967,3 +1967,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Corrige une gêne visible sur téléphone : après avoir choisi un royaume ou un exercice au bas d'un long écran, l'écran ne reste plus au niveau de la liste des gardiens. Il remonte au terrain et place le focus sur le statut de bataille, aussi à la reprise d'une sauvegarde.
 - L'achat et les choix de gardiens conservent leur défilement; le changement de vue n'affecte pas la formation. Parcours réel à 390×844 depuis une liste défilée de plus de 1000 px.
 - 299 tests automatisés et 213 parcours Chromium mobile.
+
+## V342 · Accueil du jeu axé sur les actions
+
+- Les raccourcis Campagne, entraînement, défi du jour, Survie et héros passent juste après l'illustration et les onglets. La reprise et la prochaine mission sont aussi placées devant les réglages audio, visuels et les sauvegardes, qui restent accessibles.
+- Vérifié à 390×844 : les deux premiers raccourcis sont directement visibles, l'onglet Talents conserve les options, et reprendre la formation reste intact.
+- 299 tests automatisés et 214 parcours Chromium mobile.
