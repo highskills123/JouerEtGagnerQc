@@ -1,0 +1,31 @@
+SHADOW SIEGE V180 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V180-Test et décompresse-le.
+2. Ouvre ShadowSiege-V180-Test.apk sur ton téléphone Android.
+3. Garde la V170 et toutes tes anciennes versions : V180 s'installe à côté.
+
+POUR REPRENDRE UNE CAMPAGNE V170, V160, V150, V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V180, ouvre Campaign backup dans V170
+(ou une version compatible), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V180, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V180 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement et les pièces arcade ne
+sont pas copiés. V80 et antérieures n'ont pas de menu de transfert : garde-les.
+
+NOUVEAU CONTENU
+
+Accueil et Arcade utilisent le vrai paysage d'Aurora Observatory et les trois héros.
+Les six mini-jeux ont des illustrations vectorielles originales.
+Rune Leech ralentit la récupération de compétence quand il est proche du héros.
+Star Weaver accélère la récupération de compétence du héros à deux cases.
+Rune Watch (Training Grounds > Tactics) permet de tester les deux.
+Le mode Plan placement prévisualise le soutien, et Move affiche les taux en préparation.
+Profile > Achievements distingue sept succès locaux de Shadow Siege des anciens succès Arcade.
+
+Android-verification.txt : identité de l'application, 23 contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V170.
+Version de test, pas une publication Google Play.

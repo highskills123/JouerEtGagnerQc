@@ -204,6 +204,18 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed local progress profile and profile checkpoint shortcut.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_ACHIEVEMENTS")=="1":
+        tap(r"^Profile$", tries=4)
+        tap(r"^View$", scroll="down")
+        find(r"^Shrine Defender$", allow_offscreen=True)
+        find(r"^Boss Challenger$", allow_offscreen=True)
+        find(r"^Arcade achievements$", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Play daily drill$", scroll="down")
+        find(r"Daily drill · No permanent rewards", allow_offscreen=True)
+        tap(r"^Profile$", tries=4)
+        find(r"^Sakura Gate · Wave 1$", allow_offscreen=True)
+        print("Verified installed campaign achievements and Home daily drill with checkpoint preserved.",flush=True)
     print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, fixed Arcade navigation", flush=True)
 
 

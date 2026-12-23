@@ -984,3 +984,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Une campagne synthétique ayant terminé les treize royaumes, dont Aurora Observatory, est exportée depuis l'interface V170 exacte (cb726dddeccf). L'import restaure les 13/13 royaumes, l'équipement, les rangs et le record de Survie, sans altérer les autres données.
 - Relecture après redémarrage et refus d'écraser une bataille existante. Les huit précédents exports restent testés.
 - 175 tests automatisés et 86 parcours Chromium mobile.
+
+## V180 · Jalon Android signé
+
+- APK test distinct `com.joueretgagner.jouer_et_gagner.ssv180test` : nouvelle vitrine et arcade illustrées, Rune Leech, Star Weaver, Rune Watch, planification et déplacement du héros, succès et transfert V170.
+- Le workflow vérifie 176 tests (118 Node, 41 historiques, 17 identité/paquet), la signature, les 23 ressources et 86 parcours Chromium sur les fichiers extraits. L'essai Android installé couvre également les réussites locales et le défi quotidien depuis l'accueil.
+- La V170 exacte a passé le test installé (09:34 UTC, preuve 17647483415) : Astral Court, autres défis, pause native, restauration et profil. Instructions de transfert V90–V170 dans `ci/android-v180-install.txt`; aucun changement serveur, portefeuille ou Google Play.
