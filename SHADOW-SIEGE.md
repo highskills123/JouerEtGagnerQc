@@ -1290,3 +1290,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK de test séparé V230, sans remplacement des installations V220 ou précédentes. Regroupe HUD, difficulté, favoris, Null Scribe, ciblage, Silent Archive, reconnaissance tactique et Seal Monk.
 - Vérification d'identité, ressources, signature, tests sur les ressources extraites, puis test Android 14 installé (preuve distincte) avec le Seal Monk dans le codex Support. Transfert V220 validé sans écrasement.
 - 215 tests automatisés et 125 parcours Chromium mobile.
+
+## V231 · Revue de la formation
+
+- Panneau compact des gardiens réellement déployés, or investi et limite du mode. Liste ordonnée par case, portrait, niveau et coordonnées. Sélection directe sans achat ni déplacement, ouvre les statistiques existantes et conserve le focus.
+- Ouverture/fermeture, placement, sélection, vente et restauration vérifiés sur écran mobile 320 px; aucun changement de règles.
+- 215 tests automatisés et 126 parcours Chromium mobile.
