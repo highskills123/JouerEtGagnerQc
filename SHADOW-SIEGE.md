@@ -2225,3 +2225,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Carte illustrée Mira sur accueil et arcade, lancement direct de Riptide Run en kit fixe Story, vrai record local affiché. Les raccourcis Undertow et Lotus et les archives restent disponibles.
 - Contrôles tactiles à 320 et 390 px, aucun débordement horizontal, retour au combat de campagne conservé.
+
+
+## V386 · Coral Siren
+
+- 49e ennemi, six poses originales : la Sirène réduit de 25 % la portée d'attaque des gardiens à 1,6 case. Aucun cumul, aucune réduction des dégâts, cadence, héros ou auras de soutien ; gel ou silence interrompt le chant.
+- Survie dès la 130e vague et Abyssal Harbor 18/28/38. Codex, reconnaissance, compteurs recommandés, cercle visible et portée réelle actualisée sur le gardien sélectionné.
+- Test de ciblage réel, annulation du chant et parcours mobile. 

@@ -2551,3 +2551,12 @@ test('Riptide Run fixed Mira, genuine cooldown refreshes and perfect three-wave 
  }
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.miraRefreshes>=2);assert.equal(TD.practiceObjective(s).complete,true);
 });
+
+test('Coral Siren live range debuff does not stack, freeze and silence restore true targeting',()=>{
+ assert.ok(TD.waveQueue(130,0,'survival').includes('siren'));assert.ok(!TD.waveQueue(129,0,'survival').includes('siren'));assert.ok(TD.waveQueue(28,21).includes('siren'));assert.ok(TD.supportEnemy('siren'));
+ const s=TD.create(0,{hero:null});s.gold=500;TD.place(s,'spirit',11);const t=s.towers[0];const before=TD.stats(t,s);TD.startWave(s);s.spawnQueue=[];s.enemies=[{id:1,type:'siren',hp:500,maxHp:500,progress:1},{id:2,type:'siren',hp:500,maxHp:500,progress:1},{id:3,type:'scout',hp:500,maxHp:500,progress:3}];
+ assert.equal(TD.stats(t,s).range,before.range*.75);assert.equal(TD.stats(t,s).damage,before.damage);assert.equal(TD.stats(t,s).interval,before.interval);assert.equal(TD.guardianTargetPreview(s,t).type,'siren');
+ s.enemies[0].freeze=3;s.enemies[1].sealMuted=3;assert.equal(TD.stats(t,s).range,before.range);assert.equal(TD.guardianTargetPreview(s,t).type,'scout');
+ s.enemies[1].sealMuted=0;assert.equal(TD.stats(t,s).range,before.range*.75);TD.step(s,.05);assert.equal(s.enemies[2].hp,500);assert.ok(s.enemies[0].hp<500||s.enemies[1].hp<500);
+ const silence=TD.create(0);silence.gold=500;TD.place(silence,'exorcist',11);TD.startWave(silence);silence.spawnQueue=[];silence.enemies=[{id:1,type:'siren',hp:500,maxHp:500,progress:1}];TD.step(silence,.05);assert.ok(silence.enemies[0].sealMuted>0);assert.equal(TD.sirenSource(silence,silence.towers[0]),null);
+});
