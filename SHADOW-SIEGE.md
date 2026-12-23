@@ -1500,3 +1500,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - La reconnaissance de chaque royaume propose trois gardiens et leur coût contre le véritable boss final, avec raisons concrètes. Pour Emberglass, Ember Witch interrompt le Rime Dragon et Phoenix Brazier expose les escortes protégées. Disponible même si le royaume est verrouillé, sans achat ni écriture.
 - Référence des 30 vagues d'Emberglass, Story Akira et Elite Ren : achats, spécialisations, reliques et compétences réels, trois étoiles, sanctuaire intact 16/16 et 13/13.
 - 241 tests automatisés et 152 parcours Chromium mobile.
+
+## V266 · Progression Emberglass dans le profil
+
+- Deux nouvelles réussites locales : Emberglass Defender pour le royaume et Dragon Conqueror pour le défi fixe. Le profil affiche aussi le nombre de défis de boss fixes terminés et un raccourci vers les badges.
+- Calcul à partir des vrais records séparés; les 13 anciens succès, dont Boss Challenger à cinq défis et Beyond Eclipse à treize royaumes, conservent leurs conditions. Aucun gain monétaire, aucune écriture lors de la consultation.
+- 241 tests automatisés et 152 parcours Chromium mobile.
