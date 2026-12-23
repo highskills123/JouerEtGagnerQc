@@ -102,18 +102,28 @@ def enter_arcade_challenge(pattern):
     tap(pattern, scroll="down", tries=18)
 
 
+def tap_from_arcade_top(pattern):
+    # Returning to Arcade restores the card/scroll position of the previous
+    # challenge. Guide/Open Shadow Siege is above it, near the first spotlight.
+    # Start by looking upward, then allow a downward scan if already at top.
+    try:
+        tap(pattern, scroll="up", tries=14)
+    except AssertionError:
+        tap(pattern, scroll="down", tries=10)
+
+
 def open_guardian_codex():
     # Maps can preserve a very different scroll offset after a trial. Return to
     # the real Arcade first, where the direct guide is adjacent to the feature.
     tap(r"^Arcade$", tries=6)
     direct = r"^Compare [0-9]+ guardians$"
     if any(re.search(direct, label, re.I) for node in dump() for label in labels(node)):
-        tap(direct, scroll="down", tries=12)
+        tap_from_arcade_top(direct)
         find(r"^Close guardian codex$", scroll="down", tries=10)
         return
     # Older signed APKs have only a hub shortcut. Opening from Arcade resets
     # the hub to its top, so search downward (not upward from the wrong offset).
-    tap(r"^Open Shadow Siege", scroll="down", tries=12)
+    tap_from_arcade_top(r"^Open Shadow Siege")
     tap(r"^Guardian guide [0-9]+ guardians$", scroll="down", tries=12)
     tap(r"^Open guardian codex$", scroll="down", tries=8)
 

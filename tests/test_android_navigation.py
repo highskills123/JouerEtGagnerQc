@@ -23,13 +23,21 @@ class AndroidNavigationTests(unittest.TestCase):
             smoke.open_guardian_codex()
         self.assertEqual([c.args[0] for c in tap.call_args_list],[r"^Arcade$",r"^Compare [0-9]+ guardians$"])
         self.assertEqual(find.call_args.args,(r"^Close guardian codex$",))
+        self.assertEqual(tap.call_args_list[1].kwargs,{'scroll':'up','tries':14})
 
     def test_older_apk_reenters_at_top_and_scrolls_down(self):
         nodes=[ET.Element('node',{'text':'Open Shadow Siege'})]
         with patch.object(smoke,'tap') as tap, patch.object(smoke,'dump',return_value=nodes):
             smoke.open_guardian_codex()
         self.assertEqual([c.args[0] for c in tap.call_args_list],[r"^Arcade$",r"^Open Shadow Siege",r"^Guardian guide [0-9]+ guardians$",r"^Open guardian codex$"])
+        self.assertEqual(tap.call_args_list[1].kwargs,{'scroll':'up','tries':14})
         self.assertEqual(tap.call_args_list[2].kwargs,{'scroll':'down','tries':12})
+
+    def test_arcade_guide_tries_opposite_direction_at_top(self):
+        with patch.object(smoke,'tap',side_effect=[AssertionError('not visible'),None]) as tap:
+            smoke.tap_from_arcade_top(r"^Open Shadow Siege")
+        self.assertEqual([c.kwargs['scroll'] for c in tap.call_args_list],['up','down'])
+
 
 if __name__=='__main__':
     unittest.main()

@@ -3,6 +3,12 @@ import unittest
 from pathlib import Path
 
 class NativeRecheckTests(unittest.TestCase):
+    def test_v340_pinned_signed_artifact_and_briar(self):
+        yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-v340-native-recheck.yml').read_text()
+        for expected in ('51424764431','f046fd269e15b0f7dd0805ce0a993e5374384193','ShadowSiege-V340-Test','ssv340test','SHADOW_ANDROID_BRIAR_GROVE: "1"','sha256sum --check','apksigner','actions: read'):
+            self.assertIn(expected,yml)
+        self.assertNotIn('contents: write',yml)
+
     def test_v330_pinned_signed_artifact_and_lotus(self):
         yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-v330-native-recheck.yml').read_text()
         for expected in ('51415603405','11dc28706466ff959c8c564e49307fe0c39dac90','ShadowSiege-V330-Test','ssv330test','SHADOW_ANDROID_LOTUS_RELAY: "1"','sha256sum --check','apksigner','actions: read'):

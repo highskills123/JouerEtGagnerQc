@@ -2056,3 +2056,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Tests tactiles à 320 px : verrouillage, déblocage distinct, compteur des défis et retour profil.
 
 - Le guide direct possède son propre écran concis et un retour campagne. Le parcours tactile ne défile plus à travers le long hub ; la navigation principale reste réellement touchable, y compris après filtrage.
+
+## V356 · Reprise de navigation native depuis une carte d’arcade
+
+- Les sept courts initiaux ont bien fonctionné sur V330 installé. Le test suivant retrouvait l’arcade à la position du dernier défi, en dessous de l’accès Shadow Siege ; le script cherchait alors dans le mauvais sens.
+- La recherche du guide commence maintenant vers le haut depuis la position restaurée, avec un repli borné dans l’autre sens. Contrôle unitaire des deux directions et du retour au hub d’un ancien APK.
+- Nouvelle vérification Android 14 épinglée sur l’APK V340 signé déjà livré, notamment Briar Grove ; aucun changement du jeu ou des sauvegardes.

@@ -1,0 +1,106 @@
+name: Shadow Siege V340 exact native recheck
+on:
+  push:
+    branches: [shadow-siege]
+    paths: ['.github/workflows/shadow-siege-v340-native-recheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck:
+    name: Exact V340 installed Android 14 recheck
+    env:
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv340test
+      SHADOW_ANDROID_STORM: "1"
+      SHADOW_ANDROID_JADE: "1"
+      SHADOW_ANDROID_MIST: "1"
+      SHADOW_ANDROID_ASTRAL: "1"
+      SHADOW_ANDROID_ACHIEVEMENTS: "1"
+      SHADOW_ANDROID_GUARDIAN_CODEX: "1"
+      SHADOW_ANDROID_SEAL_MONK: "1"
+      SHADOW_ANDROID_FROSTSPIRE: "1"
+      SHADOW_ANDROID_NEXT_STORY: "1"
+      SHADOW_ANDROID_RIME_FORGE: "1"
+      SHADOW_ANDROID_EMBERGLASS: "1"
+      SHADOW_ANDROID_PRISMFORGE: "1"
+      SHADOW_ANDROID_LAST_STAND: "1"
+      SHADOW_ANDROID_TWILIGHT_FORGE: "1"
+      SHADOW_ANDROID_SOLAR: "1"
+      SHADOW_ANDROID_LUNAR: "1"
+      SHADOW_ANDROID_LOTUS_RELAY: "1"
+      SHADOW_ANDROID_BRIAR_GROVE: "1"
+      SHADOW_ANDROID_CLOCKWORK: "1"
+      SHADOW_ANDROID_SCOUT: "1"
+      SHADOW_ANDROID_ARCHIVE: "1"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact prior milestone source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/"$GITHUB_REPOSITORY"/actions/runs/51424764431 --jq '.head_sha' | grep -Fx 'f046fd269e15b0f7dd0805ce0a993e5374384193'
+      - name: Retrieve the exact signed V340 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ShadowSiege-V340-Test
+          path: delivered
+          run-id: 51424764431
+          github-token: ${{ github.token }}
+      - name: Verify original APK digest and signature
+        run: |
+          set -euo pipefail
+          cd delivered
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V340-Test.apk$' Android-verification.txt | sha256sum --check
+          tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$tools" verify --print-certs ShadowSiege-V340-Test.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare isolated Android 34 emulator
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager=$(find "${ANDROID_HOME:?}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          test -x "$sdkmanager"
+          cmdline=${sdkmanager%/*}
+          export PATH="$cmdline:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          "$sdkmanager" --install 'platform-tools' 'emulator' 'system-images;android-34;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/shadow-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf 'no\n' | avdmanager create avd -n shadow-ci -k 'system-images;android-34;google_apis;x86_64' -p "$ANDROID_AVD_HOME/shadow-ci.avd" --force
+          ls -la "$ANDROID_AVD_HOME"
+          emulator -list-avds | grep -Fx shadow-ci
+          emulator -avd shadow-ci -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -cores 2 -memory 3072 > "${RUNNER_TEMP}/shadow-emulator.log" 2>&1 &
+          emulator_pid=$!
+          for attempt in {1..90}; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$RUNNER_TEMP/shadow-emulator.log"; exit 1; fi
+            if adb get-state 2>/dev/null | grep -Fxq device; then break; fi
+            sleep 2
+          done
+          adb get-state | grep -Fx device
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 2; done'
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys webviewupdate
+      - name: Install and drive the actual Android application offline
+        run: |
+          set -euo pipefail
+          adb install delivered/ShadowSiege-V340-Test.apk
+          mkdir -p android-smoke
+          python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
+      - name: Save emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowSiege-V340-Android-recheck
+          path: |
+            android-smoke/
+            ${{ runner.temp }}/shadow-emulator.log
+          if-no-files-found: warn
