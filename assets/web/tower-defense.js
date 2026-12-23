@@ -21,6 +21,7 @@ const TOWERS={
  dial:{name:'Tempo Dial',symbol:'◴',cost:140,damage:19,range:2.25,interval:1.0,color:'#b6d8ff',pushRecovery:1.2,desc:'Each hit removes 1.2 seconds from temporary knockback resistance. Pair with Gale Fan, Rift Hammer or Sora. Does not push by itself or bypass a boss, Titan or Anchor shield immunity.'},
  harp:{name:'Harmony Harp',symbol:'♫',cost:150,damage:20,range:2.4,interval:1.5,color:'#edadd9',harmonicTime:3,harmonicBonus:1.3,desc:'Marks a surviving enemy for three seconds. The next direct hit by a different guardian deals 30% extra damage and consumes the mark. Marks never stack; hero hits do not consume them.'},
  rift:{name:'Rift Hammer',symbol:'◆',cost:165,damage:36,range:1.65,interval:1.8,color:'#efbc8e',shieldMultiplier:2.25,breakPush:1.15,pushGuard:3,desc:'Deals 125% extra shield damage. A hit that actually breaks a shield knocks a surviving ordinary foe back 1.15 tiles. Does not push unshielded enemies.'},
+ cinderblade:{name:'Cinder Duelist',symbol:'⟐',cost:150,damage:30,range:1.9,interval:.95,color:'#ffb674',burnBonus:1.45,desc:'Deals 45% extra direct damage to enemies already burning. Does not ignite or consume the burn; pair with Ember Witch, Phoenix Brazier or Akira.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
 };
 const HEROES={
@@ -656,8 +657,8 @@ function aimAttack(s,t,dt){
  }
  for(let i=0;i<hits.length;i++){
   const e=hits[i],shatter=e.frostSigil&&e.freeze>0;
-  const chilled=spec.chilledBonus&&(e.slow>0||e.freeze>0);
-  const damage=(chilled?spec.chilledBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
+  const chilled=spec.chilledBonus&&(e.slow>0||e.freeze>0),kindled=spec.burnBonus&&e.burn>0;
+  const damage=(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   if(spec.wardBreakTime&&e.type==='warden'){
    if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});
@@ -667,6 +668,7 @@ function aimAttack(s,t,dt){
   const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage*guardianHitMultiplier(e,t.id)*harmonicMultiplier(e,t.id),spec.pierce,false,spec.shieldMultiplier);
   registerChronoHit(e,t.id,dealt);
+  if(kindled&&dealt>0)effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.28,radius:.45});
   if(chilled&&dealt>0){effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.28,radius:.4});if(s.scenario==='chillFormation'&&s.practiceStats&&e.type==='lattice'&&!e.glacierCounted){e.glacierCounted=true;s.practiceStats.chilledLattice++;}}
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}
   if(s.scenario==='jadeBastion'&&s.practiceStats&&e.type==='scarab'&&dealt>0&&!e.sunCounted&&auraSource(s,t)){e.sunCounted=true;s.practiceStats.sunScarabs++;}

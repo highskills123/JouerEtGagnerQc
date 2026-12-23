@@ -1804,3 +1804,13 @@ test('Rime Shell reduces actual hits when chilled, with fire removing cold armor
  e.burn=0;e.freeze=0;assert.equal(TD.rimeGuarded(e),false);assert.ok(Math.abs(shoot()-21)<.001);
  assert.ok(TD.waveQueue(47,0,'survival').includes('rime'));assert.ok(!TD.waveQueue(43,0,'survival').includes('rime'));
 });
+
+test('Cinder Duelist boosts actual direct hits against burning enemies and leaves burn intact',()=>{
+ const s=TD.create(0,{hero:'akira'});assert.equal(TD.place(s,'cinderblade',11),'');assert.equal(s.gold,95);
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(restored,11).type,'cinderblade');
+ TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:701,type:'rime',progress:1.5,hp:500,maxHp:500,slow:0,freeze:0,burn:0};s.enemies=[e];const t=TD.towerAt(s,11);
+ t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,470);
+ e.burn=2;e.burnDps=0;e.slow=1;t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,426.5);assert.ok(e.burn>1.9);
+ e.burn=0;t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,407);assert.ok(TD.rimeGuarded(e));
+});

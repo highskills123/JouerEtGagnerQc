@@ -1428,3 +1428,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre de Survie à partir de la vague 47 : armure de givre, réduit les dégâts normaux de 35% uniquement lorsqu'il est ralenti ou gelé. La brûlure annule cette réduction, et les dégâts directs de compétence qui ignorent les protections restent inchangés. Les campagnes existantes ne changent pas.
 - Six frames originales, marque d'armure, conseil de reconnaissance et entrée du codex. Vérification de dégâts réels, apparition dans la vague et rendu de l'atlas.
 - 230 tests automatisés et 142 parcours Chromium mobile.
+
+## V254 · Cinder Duelist
+
+- Vingt-et-unième gardien : 150 or, dégâts de base 30, portée 1,9, intervalle 0,95 s. +45% de dégâts directs sur une cible déjà en feu. Ne crée ni ne consomme la brûlure. Synergie avec Ember Witch, Phoenix Brazier, Akira et l'armure de Rime Shell.
+- Trois poses originales, codex classé Damage, conseils contre Rime Shell, achat et reprise de formation vérifiés avec vrais dégâts. Aucun changement de récompense ou ancien format.
+- 231 tests automatisés et 143 parcours Chromium mobile.
