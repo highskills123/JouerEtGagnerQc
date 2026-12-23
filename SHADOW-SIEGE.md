@@ -2017,3 +2017,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le Briar Warder dispose d'un cercle de protection réel et de suggestions classées par gardiens nouvellement protégés, puis couverture. Les gardiens déjà couverts sont distingués visuellement, sans empilement. Un Warder verrouillé dans le temps affiche son aura inactive.
 - Le plan montre la portée, gardiens protégés et déjà couverts, prix et liens; il ne dépense rien avant le bouton de déploiement explicite. Une vraie nouvelle protection est retrouvée après l'achat.
 - 309 tests automatisés et 221 parcours Chromium mobile.
+
+## V350 · Jalon Android signé
+
+- APK distinct V350 : vingt et un royaumes, vingt-sept gardiens, quatorze boss, cinq héros et trente-six exercices. Briar Crown Garden, Briar Queen et Briar Court, Briar Warder, nouvelles priorités et prévisualisation, raccourcis du menu et arrivée directe sur le terrain, compteur des incantations.
+- Export exact V340 : vingt royaumes terminés, Hana XP4000 équipement 4 compétences 3/2/1 et Survie225. Briar Crown Garden est déverrouillé mais non terminé; restauration et export conservent les données anciennes sans écrasement.
+- Prévalidation tactile ciblée, identité distincte, 32 ressources, signature, Chromium sur contenu extrait et contrôle Android 14 (Briar Crown Court).
+- 310 tests automatisés et 222 parcours Chromium mobile.
