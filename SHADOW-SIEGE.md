@@ -1512,3 +1512,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le gardien sélectionné affiche la vie et le bouclier restants de sa cible actuelle, ainsi que ses protections et états utiles : armure Rime, souffle du Dragon, Lattice, lanterne, voile, reflet, gel, lenteur, brûlure. Les bonus conditionnels Glacier/Cinder sont explicitement signalés.
 - Mise à jour pendant la bataille ou en pause, sans modifier les ennemis. Le détail disparaît si la portée est vide; vérification réelle de l'armure qui se désactive au contact du feu.
 - 242 tests automatisés et 152 parcours Chromium mobile.
+
+## V268 · Première défense guidée
+
+- Pour un nouveau joueur sans campagne ni bataille sauvegardée, accès facultatif à Mixed Patrol fixe depuis l'accueil et l'arcade. Trois vagues, 500 or, aucun impact permanent; le raccourci disparaît après un premier record ou une campagne commencée.
+- Guide en trois étapes au début : Blade Guardian, Frost Mage, lancement de vague. Les deux achats sont explicites et utilisent l'or réel de la bataille. Test tactile complet et sauvegarde de campagne séparée.
+- 242 tests automatisés et 153 parcours Chromium mobile.
