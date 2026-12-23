@@ -1430,6 +1430,12 @@ function defeatFx(c,x,y,f,reduced){
 function draw(g){
  if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map],calm=motionReduced();if(!base)base=terrainLayer(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
  const t=TD.towerAt(s,g.tdCell);if(t){const p=TD.xy(t.cell),color=TD.TOWERS[t.type].color;circ(c,p.x*60,p.y*60,TD.stats(t,s).range*60,color+'13',color+'a0',2);}
+ if(t&&TD.buildTerrainAt(s,t.cell)?.heroDamage){
+  const p=TD.xy(t.cell),terrain=TD.buildTerrainAt(s,t.cell),active=TD.relayActive(s,t.cell);
+  c.save();c.setLineDash([4,4]);circ(c,p.x*60,p.y*60,terrain.heroRadius*60,null,active?'#ffd191':'#a994aa',1.7);
+  if(active){const h=TD.xy(s.hero.cell);line(c,p.x*60,p.y*60,h.x*60,h.y*60,'#ffd191',1.8);}
+  c.restore();
+ }
  if(t?.type==='sun'){
   const p=TD.xy(t.cell),x=p.x*60,y=p.y*60,color=TD.TOWERS.sun.color;
   c.save();c.setLineDash([4,4]);circ(c,x,y,TD.TOWERS.sun.auraRadius*60,null,color,1.8);
@@ -1474,7 +1480,7 @@ function draw(g){
  if(!f.from||!f.to)continue;const k=Math.floor(f.from.y)*TD.COLS+Math.floor(f.from.x);const attack={power:Math.min(1,f.ttl*5),angle:Math.atan2(f.to.y-f.from.y,f.to.x-f.from.x)};
  if(f.kind==='hero'){if(!heroAttack||heroAttack.power<=attack.power)heroAttack=attack;}
  else attacks.set(k,attack);}
- for(const unit of s.towers){const p=TD.xy(unit.cell),a=attacks.get(unit.cell);mangaUnit(c,unit.type,p.x*60,p.y*60,23,unit.level,visualTime,false,a?.power||0,a?.angle||0);if(unit.type==='moon'&&unit.focusHits){for(let i=0;i<unit.focusHits;i++)circ(c,p.x*60-4+i*8,p.y*60-24,3,'#c6b5ff','#241c42',1);}if(TD.auraSource(s,unit)){circ(c,p.x*60+19,p.y*60-18,8,'#251c22','#ffe196');label(c,'☀',p.x*60+19,p.y*60-18,'#ffe196',12);}if(unit.timeLock>0){circ(c,p.x*60,p.y*60,25,null,'#ffd191',2);circ(c,p.x*60-19,p.y*60-18,8,'#251c32','#ffd191');label(c,'⌛',p.x*60-19,p.y*60-18,'#ffd191',12);}}
+ for(const unit of s.towers){const p=TD.xy(unit.cell),a=attacks.get(unit.cell);mangaUnit(c,unit.type,p.x*60,p.y*60,23,unit.level,visualTime,false,a?.power||0,a?.angle||0);if(unit.type==='moon'&&unit.focusHits){for(let i=0;i<unit.focusHits;i++)circ(c,p.x*60-4+i*8,p.y*60-24,3,'#c6b5ff','#241c42',1);}if(TD.auraSource(s,unit)){circ(c,p.x*60+19,p.y*60-18,8,'#251c22','#ffe196');label(c,'☀',p.x*60+19,p.y*60-18,'#ffe196',12);}if(TD.relayActive(s,unit.cell)){circ(c,p.x*60+19,p.y*60+19,8,'#33243b','#ffd191');label(c,'⚙',p.x*60+19,p.y*60+19,'#ffd191',12);}if(unit.timeLock>0){circ(c,p.x*60,p.y*60,25,null,'#ffd191',2);circ(c,p.x*60-19,p.y*60-18,8,'#251c32','#ffd191');label(c,'⌛',p.x*60-19,p.y*60-18,'#ffd191',12);}}
  if(s.enemies.some(TD.binding)){
   c.save();c.setLineDash([3,4]);
   for(const unit of s.towers){const source=TD.binderSource(s,unit);if(!source)continue;

@@ -1522,3 +1522,22 @@ test('Clockwork Court direct fixed trial wins at full shrine health and breaks g
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.chronarchs,1);assert.equal(s.practiceStats.timeLocksBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Clockwork Bastion all 24 waves are winnable on Story and Elite with actual purchases, Sora and relics',()=>{
+ for(const difficulty of ['normal','hard']){
+  const s=TD.create(13,{difficulty,hero:'sora',talents:{power:1,wealth:1,sanctuary:1}});TD.moveHero(s,22);
+  for(const [type,cell] of [['rift',23],['harp',34],['frost',31],['spirit',11],['sun',21]])assert.equal(TD.place(s,type,cell),'');
+  const buyCoverage=type=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+  for(let w=1;w<=s.totalWaves;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){for(const type of ['nova','thunder','flame','tide'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buyCoverage(type),'');
+    for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');assert.equal(TD.upgrade(s,t.cell),'');}
+    while(s.gold>=125&&s.towers.length<24)if(buyCoverage('spirit'))break;
+   }
+   assert.equal(TD.startWave(s),true);let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e&&s.hero.skillCd<=0&&(s.enemies.length>=3||TD.isBoss(e.type))){const q=TD.point(s,e);TD.heroSkill(s,Math.floor(q.y)*10+Math.floor(q.x));}}
+   assert.ok(n<40000);assert.ok(s.gold>=0);
+   if(w<s.totalWaves)assert.equal(s.phase,'build');
+  }
+  assert.equal(s.phase,'won');assert.equal(s.wave,24);assert.equal(s.lives,s.maxLives);assert.ok(s.kills>700);assert.equal(s.hero.level,5);
+ }
+});

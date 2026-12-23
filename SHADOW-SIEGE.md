@@ -1116,3 +1116,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - L'accueil présente Shadow Siege, la reprise, le nouveau Clockwork Court et le compteur de six défis. Les cinq défis précédents sont repliés par défaut sous un bouton accessible qui garde son état durant la session, sans toucher à la progression. L'arcade conserve les six raccourcis visibles.
 - La mise en page réduit le défilement avant les activités quotidiennes et les autres jeux. Test tactile des deux vues et de l'ouverture/fermeture, focus clavier, raccourcis et zéro écriture de sauvegarde.
 - 193 tests automatisés et 103 parcours Chromium mobile.
+
+## V202 · Équilibrage Clockwork et lien du héros
+
+- La plateforme Gear Relay active affiche une marque visible sur chaque gardien soutenu. Sélectionner la tour montre le rayon de deux cases et le lien avec le héros; les couleurs et le texte restent lisibles sans dépendre de l'animation.
+- Test de référence de toute la campagne Clockwork Bastion sur Story et Elite : vraies dépenses, améliorations, reliques, ascensions et compétences de Sora, 24/24 vagues et sanctuaire intact (16/16 et 13/13 avec un talent de chaque type). Aucun changement de règles ou d'or de départ.
+- 194 tests automatisés et 103 parcours Chromium mobile.
