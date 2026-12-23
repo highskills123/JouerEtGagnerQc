@@ -1578,7 +1578,22 @@ function scenery(c,m){
 function realmDetails(c,s){
  const m=TD.MAPS[s.map];for(let i=0;i<80;i++){if(s.pathSet.has(i))continue;const x=i%10*60+30,y=Math.floor(i/10)*60+30,n=(i*17+s.map*13)%11;
  c.save();c.translate(x,y);c.globalAlpha=.8;
- if(m.theme==='ice'){for(let j=0;j<3;j++){const a=-17+j*12,h=13+(n+j*7)%20;poly(c,[[a-5,15],[a-7,5],[a,-h],[a+7,5],[a+5,15]],m.color+'88','#253c65',1);line(c,a,-h,a,12,'#e5faff88',1);}}
+ if(s.map===20){
+  // Royal garden: low trimmed hedges, stone planters, thorn arches and crown mosaics.
+  // Keep the middle of each build tile clear for guardian sprites.
+  if(n<3){
+   ellipse(c,0,12,23,8,'#182d2a');poly(c,[[-22,9],[-17,-4],[0,-10],[17,-4],[22,9]],'#395c47','#1a392f',1.5);
+   for(let j=0;j<5;j++){const xx=-16+j*8;ellipse(c,xx,-4+Math.sin(j*2)*3,7,5,'#709a62','#365c42',1);circ(c,xx,0,2.2,j%2?'#c9e1a1':'#efc590');}
+  }else if(n<6){
+   poly(c,[[-19,12],[-15,-5],[15,-5],[19,12]],'#897e61','#344b43',1.4);ellipse(c,0,-5,17,6,'#c3be91','#48624d',1.1);
+   for(const side of [-1,1]){line(c,side*3,-5,side*11,-16,'#577a50',2);ellipse(c,side*12,-15,8,4,'#9ec57d');circ(c,side*10,-19,3,'#f1e2ac','#a88b61',.7);}
+  }else if(n<9){
+   for(const side of [-1,1]){line(c,side*21,17,side*18,-10,'#294533',4);line(c,side*18,-10,side*7,-19,'#64885a',3);for(let j=0;j<3;j++)poly(c,[[side*(18-j*4),-4-j*5],[side*(24-j*4),-8-j*5],[side*(18-j*4),-12-j*5]],'#91b36e','#304b38',.7);}
+  }else{
+   poly(c,[[-20,0],[0,-20],[20,0],[0,20]],'#676e53','#a2af7f',1.5);
+   poly(c,[[-10,-7],[-4,-1],[0,-12],[4,-1],[10,-7],[6,9],[-6,9]],'#dfd5a2','#52664e',1.2);line(c,-6,12,6,12,'#d2ec9b',1.5);
+  }
+ }else if(m.theme==='ice'){for(let j=0;j<3;j++){const a=-17+j*12,h=13+(n+j*7)%20;poly(c,[[a-5,15],[a-7,5],[a,-h],[a+7,5],[a+5,15]],m.color+'88','#253c65',1);line(c,a,-h,a,12,'#e5faff88',1);}}
  else if(m.theme==='moon'){if(n<5){poly(c,[[-24,8],[0,-8],[24,8],[0,22]],'#10182d',m.color,1);line(c,-18,8,0,18,m.color,2);line(c,0,18,18,8,m.color,2);}else{line(c,-19,16,-19,-17,'#15152c',4);circ(c,-19,-17,5,m.color,'#fff8',1);}}
  else if(m.theme==='void'){circ(c,0,0,20,null,m.color+'88',1);for(let j=0;j<5;j++){const a=j*Math.PI*2/5;line(c,Math.cos(a)*20,Math.sin(a)*20,Math.cos(a+2.51)*20,Math.sin(a+2.51)*20,m.color+'77',1);}}
  else if(m.theme==='crimson'){if(n<5){line(c,-20,15,-20,-18,'#802e39',5);line(c,20,15,20,-18,'#802e39',5);line(c,-26,-18,26,-18,'#e77c59',5);line(c,-23,-11,23,-11,'#a34a40',3);}else{ellipse(c,0,10,17,7,'#281a24');poly(c,[[-7,8],[0,-12],[8,8]],'#ffb35b','#773a37',1);}}
@@ -1597,14 +1612,14 @@ function terrainLayer(s){
 }
 function drawBase(s){
  const cv=document.createElement('canvas');cv.width=600;cv.height=480;const c=cv.getContext('2d'),m=TD.MAPS[s.map];if(!c)return null;
- scenery(c,m);realmDetails(c,s);const bg=imgs['realm-'+s.map];if(bg){c.save();c.globalAlpha=.22;const z=Math.max(600/bg.width,480/bg.height);c.drawImage(bg,(600-bg.width*z)/2,(480-bg.height*z)/2,bg.width*z,bg.height*z);c.restore();}const grad=c.createLinearGradient(0,0,600,480);if(grad?.addColorStop){grad.addColorStop(0,'#fff1');grad.addColorStop(1,'#0004');c.fillStyle=grad;c.fillRect(0,0,600,480);}
+ scenery(c,m);realmDetails(c,s);const bg=imgs['realm-'+s.map];if(bg){c.save();c.globalAlpha=s.map===20?.30:.22;const z=Math.max(600/bg.width,480/bg.height);c.drawImage(bg,(600-bg.width*z)/2,(480-bg.height*z)/2,bg.width*z,bg.height*z);c.restore();}const grad=c.createLinearGradient(0,0,600,480);if(grad?.addColorStop){grad.addColorStop(0,'#fff1');grad.addColorStop(1,'#0004');c.fillStyle=grad;c.fillRect(0,0,600,480);}
  for(let y=0;y<8;y++)for(let x=0;x<10;x++){const k=y*10+x,cx=x*60+30,cy=y*60+30;
  c.fillStyle=(x+y)%2?'#ffffff08':'#0000000a';c.fillRect(x*60+1,y*60+1,58,58);
  if(!s.pathSet.has(k)){c.strokeStyle='#fff1';c.strokeRect(x*60+1,y*60+1,58,58);ellipse(c,cx,cy+15,22,8,'#07091325');circ(c,cx,cy,17,'#00000009',m.color+'28',1);
  const rand=(x*31+y*17+s.map*11)%7;
- if(rand===0||rand===4){const tx=cx-18,ty=cy-16;line(c,tx,ty+12,tx,ty,'#624950',3);
+ if(s.map!==20&&(rand===0||rand===4)){const tx=cx-18,ty=cy-16;line(c,tx,ty+12,tx,ty,'#624950',3);
  for(let i=0;i<3;i++)circ(c,tx+(i-1)*6,ty-3+(i%2)*5,6,m.color+'b0','#10151d55',1);}
- if(rand===1){poly(c,[[cx+13,cy+13],[cx+24,cy+12],[cx+18,cy+2]],m.color+'65','#0003',1);}
+ if(s.map!==20&&rand===1){poly(c,[[cx+13,cy+13],[cx+24,cy+12],[cx+18,cy+2]],m.color+'65','#0003',1);}
  }}
  pathDraw(c,s);
  realmLandmark(c,s.path[0],m,false,s);

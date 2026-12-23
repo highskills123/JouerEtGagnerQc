@@ -2024,3 +2024,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export exact V340 : vingt royaumes terminés, Hana XP4000 équipement 4 compétences 3/2/1 et Survie225. Briar Crown Garden est déverrouillé mais non terminé; restauration et export conservent les données anciennes sans écrasement.
 - Prévalidation tactile ciblée, identité distincte, 32 ressources, signature, Chromium sur contenu extrait et contrôle Android 14 (Briar Crown Court).
 - 310 tests automatisés et 222 parcours Chromium mobile.
+
+## V351 · Décor du jardin royal
+
+- Le terrain de Briar Crown Garden devient un vrai jardin royal : haies taillées fleuries, bacs de pierre, arches de ronces et mosaïques de couronne. Palette d'émeraude et pierre chaude, paysage un peu plus visible, centre des cases préservé pour les sprites.
+- Le chemin de 25 cases, les emplacements, l'or et la difficulté restent identiques. Le rendu Canvas des trois motifs est vérifié en situation réelle sur téléphone.
+- 310 tests automatisés et 223 parcours Chromium mobile.
