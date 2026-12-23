@@ -594,3 +594,11 @@ Le second essai Android (V111) avait installé le SDK mais échoué avant le lan
 - Nouvelle tour à 120 pièces d’or de combat : elle frappe un ennemi ordinaire et le repousse de 0,75 case sur son chemin. Chaque cible résiste aux nouveaux reculs pendant trois secondes; Titans et boss sont immunisés. La tour reste utile pour son dégât normal contre ces derniers.
 - Son sprite original possède trois poses et une marque indique la résistance au recul; l’effet reste visible en mode calme. Le recul ne change pas le compteur de vague, ne crée ni récompense ni nouvelle entité, et ne touche pas le format de sauvegarde.
 - Achat, restauration de la formation, animation du guardian et recul réel sont vérifiés dans Chromium; les tests du moteur couvrent notamment l’immunité et le délai partagé entre tours.
+
+## V116 · Gale Run
+
+- Septième exercice accessible dans Training Grounds même si Neon Harbor n’est pas encore déverrouillé. Trois vagues avec Ash Hounds, un Titan et le Void Lord; 1150 pièces d’or de combat. Le kit fixe utilise Yuki au rang 1.
+- Objectif bonus : gagner après avoir repoussé au moins trois Ash Hounds distincts avec Gale Fan. Les reculs répétés du même ennemi ne gonflent pas le compteur. Aucun changement à la rotation du défi quotidien, aux récompenses ou au format de sauvegarde.
+- Le test complet gagne avec 15/15 vies, l’objectif bonus et le record d’entraînement fixe, sans toucher au point de contrôle d’une campagne existante. Les 132 tests automatisés et 31 parcours Chromium mobile passent.
+
+Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’APK original dans Android 14 et ouvert l’accueil hors ligne puis le menu Shadow Siege. Le test ADB a ensuite choisi un bouton dont les coordonnées exposées se trouvaient sous la navigation fixe. Il a touché Earn au lieu de Play boss challenge. Le test est corrigé pour faire défiler entièrement les commandes avant un toucher (nouvel essai 51243180156). Aucun succès de parcours complet ni test de téléphone physique n’est revendiqué.

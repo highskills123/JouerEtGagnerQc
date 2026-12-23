@@ -944,3 +944,20 @@ test('Gale Fan buys, pushes a foe once per guard, respects heavy immunity and re
   assert.ok(b.progress>=2);assert.ok(!b.pushGuard);
  }
 });
+
+test('Gale Run is achievable with a fixed kit and counts each pushed Hound only once',()=>{
+ const s=TD.create(6,{mode:'practice',scenario:'galeRun',fixedKit:true});
+ assert.equal(s.hero.type,'yuki');assert.equal(s.hero.rank,1);assert.equal(s.gold,1150);
+ for(const [type,cell] of [['gale',21],['gale',11],['frost',34],['spirit',44],['spirit',46],['thunder',66]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.equal(TD.startWave(s),true);
+  for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   if(s.hero.skillCd<=0&&s.enemies.length>=2){const e=s.enemies.find(e=>e.type==='hound')||s.enemies[0];const p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,s.maxLives);assert.equal(TD.practiceObjective(s).complete,true);
+ assert.ok(s.practiceStats.houndsPushed<=9);assert.equal(TD.checkpoint(s),null);
+});

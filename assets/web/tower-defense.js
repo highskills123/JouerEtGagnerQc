@@ -91,7 +91,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -187,6 +187,12 @@ const PRACTICE_SCENARIOS={
   ['scout','warden','scout','swift','armor','scout'],
   ['shield','husk','swift','warden','husk','healer'],
   ['husk','warden','shield','swift','empress']
+ ]},
+ galeRun:{name:'Gale Run',hero:'yuki',map:6,gold:1150,
+  tip:'Deploy Gale Fan near the entry and ice farther along the route. Push at least three different Ash Hounds before they sprint.',waves:[
+  ['hound','scout','hound','swift','hound','armor'],
+  ['hound','swift','armor','hound','shield','hound','healer'],
+  ['hound','shield','hound','titan','hound','boss']
  ]}
 };
 const SHAMAN_TARGET=PRACTICE_SCENARIOS.forest.waves.flat().filter(type=>type==='healer').length;
@@ -197,7 +203,8 @@ const PRACTICE_GOALS=Object.freeze({
  shields:'Win and defeat all '+SENTINEL_TARGET+' Sentinels.',
  lanterns:'Win without selling a guardian.',
  forest:'Win and defeat all '+SHAMAN_TARGET+' Shamans.',
- mirrors:'Win, defeat the Mirror Empress and stop her reflections.'
+ mirrors:'Win, defeat the Mirror Empress and stop her reflections.',
+ galeRun:'Win and push back three different Ash Hounds.'
 });
 function practiceObjective(s){
  if(s.mode!=='practice'||!s.practiceStats)return null;
@@ -208,6 +215,7 @@ function practiceObjective(s){
   case 'shields':met=sentinels>=SENTINEL_TARGET;detail=sentinels+'/'+SENTINEL_TARGET+' Sentinels defeated';break;
   case 'forest':met=shamans>=SHAMAN_TARGET;detail=shamans+'/'+SHAMAN_TARGET+' Shamans defeated';break;
   case 'mirrors':met=empresses>=1&&reflectionLeaks===0;detail=empresses+'/1 Empress defeated · '+reflectionLeaks+' reflections escaped';break;
+  case 'galeRun':{const count=s.practiceStats.houndsPushed||0;met=count>=3;detail=Math.min(count,3)+'/3 different Ash Hounds pushed';break;}
   case 'lanterns':met=sales===0;detail=sales+(sales===1?' guardian sold':' guardians sold');break;
   default:met=s.lives*5>=s.maxLives*4;detail=Math.floor(100*s.lives/s.maxLives)+'% shrine health';
  }
@@ -361,6 +369,7 @@ function aimAttack(s,t,dt){
   if(t.type==='flame')burn(e,spec.damage*.37,3.2);
   if(spec.push&&e.hp>0&&!isBoss(e.type)&&e.type!=='titan'&&!(e.pushGuard>0)&&e.progress>0){
    e.progress=Math.max(0,e.progress-spec.push);e.pushGuard=spec.pushGuard;
+   if(s.scenario==='galeRun'&&s.practiceStats&&e.type==='hound'&&!e.galeCounted){e.galeCounted=true;s.practiceStats.houndsPushed++;}
    effect(s,{to:p,kind:'galePush',color:spec.color,ttl:.38,radius:.6});
   }
  }
