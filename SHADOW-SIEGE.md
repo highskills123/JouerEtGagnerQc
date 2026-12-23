@@ -2185,3 +2185,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Bouton Browse training dans le résumé de maîtrise : ouvre directement Training Grounds dans un écran compact, kit fixe et Story présélectionnés, catégories et autres difficultés disponibles.
 - Sélection puis lancement explicite d’un exercice, retour campagne et reprise de l’ancienne formation testés. Aucun enregistrement de campagne n’est remplacé.
+
+## V379 · Filtrer les exercices par résultats
+
+- Nouveau filtre de progression combinable avec les catégories : tous, pas encore réussi, réussi et sanctuaire parfait. Le résultat correspond au kit et à la difficulté sélectionnés, pas à un record d'une autre configuration.
+- Recherche d’un exercice restant plus rapide parmi 39, état vide explicite, sélection préservée lorsqu’elle est masquée. Aucun changement des records pendant la consultation.

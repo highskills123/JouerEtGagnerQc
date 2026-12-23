@@ -538,20 +538,23 @@ function trainingResult(s,g){
   (best?'<p class="td-training-best">'+(g.tdNewTrainingBest?'New personal best: ':'Personal best: ')+trainingLabel(best)+'</p>':'');
 }
 const DRILL_CATEGORIES=Object.freeze({all:'All',basics:'Basics',tactics:'Tactics',bosses:'Bosses'});
+const DRILL_STATUS=Object.freeze({any:'Any record',uncleared:'Not cleared',cleared:'Cleared',perfect:'Perfect shrine'});
 const DRILL_GROUPS=Object.freeze({mixed:'basics',rush:'basics',shields:'basics',lanterns:'basics',forest:'tactics',galeRun:'tactics',jadeBastion:'tactics',moonlitSiege:'tactics',mistHarbor:'tactics',cinderForge:'tactics',runeWatch:'tactics',windGate:'tactics',hourglassRun:'tactics',silentArchive:'tactics',anchorBreak:'tactics',mirrors:'bosses',tempestTrial:'bosses',sovereignTrial:'bosses',mistTrial:'bosses',astralTrial:'bosses',clockworkTrial:'bosses',archiveTrial:'bosses',frostspireTrial:'bosses',chillFormation:'tactics',rimeForge:'tactics',emberglassTrial:'bosses',glassworks:'tactics',lastStand:'tactics',moonwatch:'tactics',lotusRelay:'tactics',briarGrove:'tactics',thornRun:'tactics',undertowRelay:'tactics',twilightForge:'tactics',lunarTrial:'bosses',briarTrial:'bosses',abyssTrial:'bosses',solarTrial:'bosses',prismforgeTrial:'bosses'});
 function createSelectedPractice(g){
  const p=progress(),id=g.tdHero||'akira',scenario=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[scenario];
  return TD.create(choice.map,{mode:'practice',scenario,fixedKit:!!g.tdPracticeFixed,difficulty:g.tdDifficulty||'normal',hero:id,talents:p.talents,rank:rankOf(profile(p,id)),gear:profile(p,id).gear,loot:lootBonus(p,id),skills:heroSkills(p,id)});
 }
 function practicePanel(g){
- const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],fixed=!!g.tdPracticeFixed,best=trainingBest(id,g.tdDifficulty||'normal',fixed);
+ const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],fixed=!!g.tdPracticeFixed,diff=g.tdDifficulty||'normal',records=trainingRecords(fixed),best=records[id+':'+diff];
  const start=createSelectedPractice(g);
- const category=Object.hasOwn(DRILL_CATEGORIES,g.tdDrillCategory)?g.tdDrillCategory:'all',entries=Object.entries(TD.PRACTICE_SCENARIOS).filter(([key])=>category==='all'||DRILL_GROUPS[key]===category);
+ const category=Object.hasOwn(DRILL_CATEGORIES,g.tdDrillCategory)?g.tdDrillCategory:'all',status=Object.hasOwn(DRILL_STATUS,g.tdDrillStatus)?g.tdDrillStatus:'any';
+ const entries=Object.entries(TD.PRACTICE_SCENARIOS).filter(([key])=>{if(category!=='all'&&DRILL_GROUPS[key]!==category)return false;const r=records[key+':'+diff];return status==='any'||(status==='uncleared'?!r:status==='cleared'?!!r:!!r&&r.lives===r.maxLives);});
  const buttons=entries.map(([key,drill])=>
   '<button class="td-mini" data-td-action="practiceDrill" data-td-drill="'+key+'" aria-pressed="'+(key===id)+'">'+drill.name+'</button>').join('');
  return '<section class="td-practice-panel" aria-labelledby="td-jump-training"><h3 id="td-jump-training" tabindex="-1">Training Grounds</h3>'+
  '<div class="td-drill-filters" role="group" aria-label="Training categories">'+Object.entries(DRILL_CATEGORIES).map(([key,label])=>'<button class="td-mini" data-td-drill-category="'+key+'" aria-pressed="'+(key===category)+'">'+label+'</button>').join('')+'</div>'+
- '<p class="td-drill-selection" role="status">'+entries.length+' of '+Object.keys(TD.PRACTICE_SCENARIOS).length+' drills · Selected: '+E(choice.name)+'</p><div class="td-drill-grid">'+buttons+'</div>'+
+ '<div class="td-drill-filters td-drill-status" role="group" aria-label="Training record filter">'+Object.entries(DRILL_STATUS).map(([key,label])=>'<button class="td-mini" data-td-drill-status="'+key+'" aria-pressed="'+(key===status)+'">'+label+'</button>').join('')+'</div>'+
+ '<p class="td-drill-selection" role="status">'+entries.length+' of '+Object.keys(TD.PRACTICE_SCENARIOS).length+' drills · Selected: '+E(choice.name)+'</p><div class="td-drill-grid">'+buttons+'</div>'+(!entries.length?'<small class="td-drill-empty">No drills match these records. Change the filter, kit or difficulty.</small>':'')+
   '<div aria-label="Training loadout"><button class="td-mini" data-td-action="practiceKit" data-td-kit="own" aria-pressed="'+!fixed+'">My loadout</button><button class="td-mini" data-td-action="practiceKit" data-td-kit="fixed" aria-pressed="'+fixed+'">Fixed kit</button></div>'+
   '<section class="td-training-start" aria-label="Training starting conditions"><strong>'+TD.MAPS[choice.map].name+' · '+choice.gold+' base training gold · 3 waves</strong><div><span><b id="td-training-gold">'+start.gold+'</b> Gold</span><span><b id="td-training-shrine">'+start.maxLives+'</b> Shrine</span><span><b id="td-training-hero">'+TD.HEROES[start.hero.type].name+' · Rank '+start.hero.rank+'</b> Hero</span></div><small>Actual starting conditions · '+TD.DIFFICULTIES[start.difficulty].name+' · '+(fixed?'Fixed kit':'My loadout')+'</small></section><small>'+choice.tip+'</small>'+
   '<p><small>Bonus objective: '+TD.PRACTICE_GOALS[id]+'</small></p>'+
@@ -2341,6 +2344,7 @@ function handle(g,d){
   g.tdBriefMap=Math.min(TD.MAPS.length-1,Math.max(0,(g.tdBriefMap||0)+(d.tdAction==='briefNext'?1:-1)));return true;
  }
  if(d.tdAction==='battleTab'||d.tdAction==='talentTab'){if(!g.td)g.tdTalentTab=d.tdAction==='talentTab';return true;}
+ if(!g.td&&d.tdDrillStatus&&Object.hasOwn(DRILL_STATUS,d.tdDrillStatus)){g.tdDrillStatus=d.tdDrillStatus;restoreSettingFocus('[data-td-drill-status="'+d.tdDrillStatus+'"]');return true;}
  if(!g.td&&d.tdDrillCategory&&Object.hasOwn(DRILL_CATEGORIES,d.tdDrillCategory)){g.tdDrillCategory=d.tdDrillCategory;restoreSettingFocus('[data-td-drill-category="'+d.tdDrillCategory+'"]');return true;}
  if(d.tdAction==='practiceDrill'&&!g.td&&Object.hasOwn(TD.PRACTICE_SCENARIOS,d.tdDrill)){g.tdPracticeScenario=d.tdDrill;restoreSettingFocus('[data-td-drill="'+d.tdDrill+'"]');return true;}
  if(d.tdAction==='practiceKit'&&!g.td){g.tdPracticeFixed=d.tdKit==='fixed';restoreSettingFocus('[data-td-kit="'+(g.tdPracticeFixed?'fixed':'own')+'"]');return true;}
@@ -2518,7 +2522,7 @@ function campaignOverview(){
   saved:saved?{realm:saved.mode==='survival'?'Endless War':TD.MAPS[saved.map].name,wave:saved.wave+1}:null};
 }
 function trainingOverview(){
- const entries=Object.keys(TD.PRACTICE_SCENARIOS).map(id=>({id,category:DRILL_GROUPS[id],best:trainingBest(id,'normal',true)}));
+ const records=trainingRecords(true),entries=Object.keys(TD.PRACTICE_SCENARIOS).map(id=>({id,category:DRILL_GROUPS[id],best:records[id+':normal']}));
  const groups=['basics','tactics','bosses'].map(id=>{
   const all=entries.filter(e=>e.category===id),cleared=all.filter(e=>e.best);
   return {id,name:DRILL_CATEGORIES[id],total:all.length,cleared:cleared.length,perfect:cleared.filter(e=>e.best.lives===e.best.maxLives).length};

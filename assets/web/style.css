@@ -765,3 +765,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-profile-training-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.ss-profile-training-head small{display:block;color:#b5e9e0;font-size:10px;letter-spacing:.65px;font-weight:750}.ss-profile-training-head strong{display:block;font-size:14px;color:#e8fff8}.ss-profile-training-head span{border-radius:7px;background:#31554f;padding:4px 8px;color:#c2f5df;font-size:11px} .ss-profile-training>small{font-size:10px;color:#c1d4da}
 
 .ss-profile-training .btn{min-height:44px}.td-direct-guide>.td-difficulty{margin:8px 0}.td-direct-guide .td-practice-panel{margin-top:6px}
+
+.td-drill-status{margin-top:6px}.td-drill-status .td-mini{min-height:44px;font-size:11px}.td-drill-empty{display:block;padding:9px;border-radius:9px;background:#25364a;color:#c6e4e1}
