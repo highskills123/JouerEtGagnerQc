@@ -539,3 +539,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .gamecard{display:flex;flex-direction:column;align-items:stretch}.gamecard .art{flex-shrink:0}.gamecard .body{flex:1;display:flex;flex-direction:column}.gamecard .info{margin-top:auto;padding-top:9px}
 
 .td-hero-select,.ss-profile-heroes{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.td-guardian-codex .td-codex-heading .td-mini{max-width:116px;white-space:normal;line-height:1.2}.td-guardian-codex .td-unit-art{width:64px;height:64px;border-radius:10px}

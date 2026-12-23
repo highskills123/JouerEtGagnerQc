@@ -1014,3 +1014,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau gardien de contrôle, 165 or, 36 dégâts, portée 1,65, intervalle 1,8 s. Inflige 125 % de dégâts supplémentaires au bouclier et repousse de 1,15 case uniquement lorsque le coup brise effectivement le bouclier d'un survivant repoussable. Boss et Titans restent immunisés.
 - Trois poses originales dans l'atlas; le gardien apparaît dans le filtre Control. Test de bouclier partiel, rupture, ennemi sans bouclier et Titan.
 - 180 tests automatisés et 90 parcours Chromium mobile.
+
+## V185 · Codex des gardiens
+
+- Les quinze gardiens sont consultables avant le combat avec leurs portraits d'origine, prix, dégâts, portée, fréquence et description. Filtres All, Damage, Control, Support, sans achat ni modification de formation.
+- Counter Anchor Sentinel actualisé pour Rift Hammer, sans changer les anciens conseils. Tests des filtres, statistiques réelles et repli du panneau à 320 px sans modifier la sauvegarde.
+- 180 tests automatisés et 91 parcours Chromium mobile.
