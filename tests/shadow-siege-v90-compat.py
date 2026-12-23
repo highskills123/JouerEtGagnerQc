@@ -1,11 +1,11 @@
-"""Synthetic campaigns exported by V90 (b11eaff80e52) V100 (32e6832bfc48) and V110 (3cd4efee4993) survive an upgrade."""
+"""Synthetic campaigns exported by V90 (b11eaff80e52) V100 (32e6832bfc48) V110 (3cd4efee4993) and V120 (c7c9fb6ca17b) survive an upgrade."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 version=os.getenv('SHADOW_BACKUP_VERSION','90')
-assert version in ['90','100','110']
+assert version in ['90','100','110','120']
 fixture=Path(__file__).with_name('fixtures')/f'shadow-siege-v{version}-campaign.json'
 export=fixture.read_text()
 campaign=json.loads(export)['campaign']

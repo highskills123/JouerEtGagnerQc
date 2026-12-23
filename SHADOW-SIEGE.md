@@ -675,3 +675,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Défi du nouveau boss jouable immédiatement depuis le menu Shadow Siege, sans déverrouiller Jade Labyrinth. Trois vagues, Ren fixe rang 1, Sun Herald et Prism Scribe installés, 1470 pièces d'or restantes. Le joueur doit vaincre Jade Sovereign et casser au moins un rituel.
 - La stratégie de référence gagne à 15/15 et interrompt les deux rituels. Le record reste distinct de la campagne; le bouton Play again rejoue le même défi.
 - 141 tests automatisés et 42 parcours Chromium mobile réussis, y compris victoire, rejouabilité et intégrité du point de contrôle.
+
+## V129 · Défi Jade mis en vedette et transfert V120
+
+- Accueil et Arcade permettent maintenant d'ouvrir Sovereign Court en un toucher, avec un bouton pleine largeur mis en vedette. Mirror Court, Storm Throne et la reprise d'une bataille restent accessibles; aucun changement des autres jeux.
+- Une campagne synthétique a été exportée depuis la vraie interface V120 (commit c7c9fb6c), puis importée et relue après redémarrage. L'import refuse toujours d'écraser une bataille existante. V90, V100 et V110 restent testées.
+- 141 tests automatisés, 43 parcours Chromium mobile réussis, navigation à 320 px et sauvegardes préservées.

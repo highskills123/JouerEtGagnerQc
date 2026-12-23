@@ -10,9 +10,10 @@ with sync_playwright() as p:
     feature=page.get_by_role('region',name='Shadow Siege')
     trial=feature.get_by_role('button',name='Play boss challenge')
     storm=feature.get_by_role('button',name='Play storm challenge')
+    jade=feature.get_by_role('button',name='Play jade challenge')
     resume=feature.get_by_role('button',name='Resume saved battle')
     open_game=feature.get_by_role('button',name='Open Shadow Siege')
-    assert trial.bounding_box()['height']>=44 and storm.bounding_box()['height']>=44
+    assert trial.bounding_box()['height']>=44 and storm.bounding_box()['height']>=44 and jade.bounding_box()['height']>=44
     expect(resume).to_have_count(0)
     trial.tap()
     assert page.evaluate('() => game.td.quickTrial && game.td.towers.length===2')
@@ -34,6 +35,11 @@ with sync_playwright() as p:
     expect(feature).to_be_visible()
     storm.tap()
     assert page.evaluate('() => game.td.scenario==="tempestTrial" && game.td.quickTrial')
+    assert page.evaluate('() => ({...localStorage})')==before
+    page.locator('nav [data-nav="games"]').tap()
+    jade.tap()
+    assert page.evaluate('() => game.td.scenario==="sovereignTrial" && game.td.quickTrial')
+    expect(page.locator('#td-gold')).to_have_text('1470')
     assert page.evaluate('() => ({...localStorage})')==before
     page.locator('nav [data-nav="games"]').tap()
     resume.tap()

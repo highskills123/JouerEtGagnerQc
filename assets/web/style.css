@@ -463,3 +463,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-boss-bar[data-boss="sovereign"] .td-boss-head small{color:#d7ed9d}
 
 .td-sovereign-trial{margin-block:8px;background:linear-gradient(135deg,#294736,#28263b);border-color:#b8d88c}.td-sovereign-trial h3,.td-sovereign-trial .td-tempest-seal{color:#e5f5be}
+
+.ss-feature-jade{grid-column:1/-1;background:#304832;color:#eaffc3;border-color:#c7df95}.ss-feature-jade:hover{background:#3c5b3f}
