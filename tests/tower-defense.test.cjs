@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all twelve maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,12);
+test('all thirteen maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,13);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -1284,4 +1284,11 @@ test('Campaign boss forecast derives exact encounters from actual wave queues',(
  assert.deepEqual(TD.campaignBosses(0),[{wave:10,type:'boss'}]);
  assert.deepEqual(TD.campaignBosses(11),[{wave:10,type:'regent'},{wave:20,type:'boss'}]);
  assert.deepEqual(TD.campaignBosses(-1),[]);
+});
+
+test('Aurora Observatory is a playable 22-wave expansion with three scheduled bosses and valid formations',()=>{
+ const s=playNew(12,'normal');assert.equal(s.phase,'won');assert.equal(s.wave,22);assert.ok(s.lives>0);
+ assert.deepEqual(TD.campaignBosses(12),[{wave:11,type:'tempest'},{wave:16,type:'regent'},{wave:22,type:'boss'}]);
+ const fresh=TD.create(12);for(const cell of TD.MAPS[12].buildTerrain.cells)assert.ok(!fresh.pathSet.has(cell));
+ assert.equal(TD.restore(TD.checkpoint(fresh)).map,12);
 });

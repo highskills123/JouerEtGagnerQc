@@ -425,7 +425,8 @@ const REALM_SEALS=[
  'M3 3h18v18H3zm4 4h10v10H7v-5h5v2', // maze
  'M12 2l7 6-2 10-5 4-5-4L5 8zm0 0v20M5 8l7 7 7-7', // crystal
  'M3 20h18M5 20V11h4v9m2 0V5h5v15m2 0V9h3v11M13 2v3', // skyline
- 'M4 17l-1-9 5 3 4-8 4 8 5-3-1 9zM4 20h16M12 8v5' // crown
+ 'M4 17l-1-9 5 3 4-8 4 8 5-3-1 9zM4 20h16M12 8v5', // crown
+ 'M3 17h18M5 17v-4a7 7 0 0 1 14 0v4M12 5V2m-2 2h4M8 20h8' // observatory
 ];
 function realmSeal(i){
  const map=TD.MAPS[i],path=REALM_SEALS[i];if(!map||!path)return '';
@@ -538,7 +539,7 @@ const savedBattleName=s=>s.mode==='survival'?'Endless War':TD.MAPS[s.map].name;
 function modeShortcuts(diff,saved){
  const today=todayDrill();
  const modes=[
-  ['campaign','◇','Campaign','Twelve realms'],
+  ['campaign','◇','Campaign',TD.MAPS.length+' realms'],
   ['training','✦','Training Grounds',Object.keys(TD.PRACTICE_SCENARIOS).length+' drills'],
   ['daily','☾','Daily drill',TD.PRACTICE_SCENARIOS[today.scenario].name],
   ['endless','∞','Endless War',TD.DIFFICULTIES[diff].name+' difficulty']
@@ -824,7 +825,7 @@ function campaignCards(p,diff,g){
  (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small>'+bossCardSummary(i)+'<small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
 }
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
- const point=savedBattle(),saved=point?.state;return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2 id="ss-hub-title" tabindex="-1">ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+effectsSettings()+exportPanel(p,g)+(g.tdTalentTab?
+ const point=savedBattle(),saved=point?.state;return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2 id="ss-hub-title" tabindex="-1">ECLIPSE</h2><p>'+TD.MAPS.length+' realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+effectsSettings()+exportPanel(p,g)+(g.tdTalentTab?
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
  modeShortcuts(diff,saved)+newBattleReview(g,point)+resumeCard(point)+mirrorTrialCard()+tempestTrialCard()+mistTrialCard()+sovereignTrialCard()+enemyCodex(g)+'<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+'<button class="btn secondary wide" id="td-jump-endless" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3 id="td-jump-campaign" tabindex="-1">Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+campaignCards(p,diff,g))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
@@ -1004,7 +1005,7 @@ function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillS
 const ROUTE_STYLES=[
  ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
  ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
- ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],
 ];
 function pathDraw(c,s){
  const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
@@ -1077,7 +1078,7 @@ const REALM_LANDMARKS=[
  ['grove','#2d5a46','#aaf2ad'],['rift','#432d63','#d6b5ff'],
  ['gantry','#19485d','#73f0ef'],['forge','#56303e','#ffeeab'],
  ['grove','#375649','#ebff8f'],['crystal','#43417a','#d2bfff'],
- ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],
+ ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],
 ];
 function realmLandmark(c,cell,map,isGoal,s){
  const [kind,deep,light]=REALM_LANDMARKS[s.map]||REALM_LANDMARKS[0];

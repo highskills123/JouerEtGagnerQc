@@ -146,7 +146,7 @@ def main():
     find(r"^1065$")
     tap(r"^Maps$", scroll="up")
     # If leaving the trial is confirmed, perform only that explicit in-app step.
-    tap(r"^Campaign Twelve realms$", scroll="down")
+    tap(r"^Campaign (?:Twelve|12|13) realms$", scroll="down")
     tap(r"Sakura Gate", scroll="down", tries=8)
     find(r"^Sakura Gate$", scroll="up")
     tap(r"^Build tile at 2, 2(?: ·|$)", scroll="down")

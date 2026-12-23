@@ -869,3 +869,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le workflow vérifie 161 tests (108 Node, 38 historiques, 15 identité/paquet), la signature, l'identité, les 22 ressources et 69 parcours Chromium sur les fichiers extraits. L'essai Android installé reste séparé; ne déclarer le résultat qu'après preuve.
 - Instructions de transfert V90–V150 dans `ci/android-v160-install.txt`. Aucune modification du portefeuille, du backend ou de Google Play.
 - La reprise du test de V150 a confirmé le départ au Home Android, mais la vague était terminée au retour. Le pont V151 a été compilé et signé dans le workflow de validation interne; sa vérification installée est en cours.
+
+## V161 · Aurora Observatory
+
+- Treizième royaume de campagne, déverrouillé après Eclipse Throne. Nouvelle route à dix virages, vingt-deux vagues, 670 pièces d'or en Story. Tempest King (11), Mist Regent (16), Void Lord (22), avec escortes Cinder, Jade Scarab, Binder et Courier.
+- Paysage vectoriel original d'observatoire polaire sous aurore, nouveau sceau, entrée et sanctuaire, trois Resonance Docks. Les douze anciens royaumes, identifiants, sauvegardes et étoiles restent compatibles; le compteur passe à treize.
+- Le nouveau chapitre se joue jusqu'à la victoire avec la stratégie de référence. 165 tests automatisés (109 Node, 41 historiques, 15 paquet) et 70 parcours Chromium mobile; 23 fichiers web requis au prochain APK.

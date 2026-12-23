@@ -8,7 +8,7 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap()
     before=page.evaluate('()=>({...localStorage})')
     cards=page.locator('[data-td-map]')
-    expect(cards).to_have_count(12)
+    expect(cards).to_have_count(13)
     expect(cards.nth(0).locator('.td-map-boss')).to_have_text('♜ Void Lord')
     expect(cards.nth(11)).to_be_disabled()
     expect(cards.nth(11).locator('.td-map-boss')).to_have_text('♜ Mist Regent · Void Lord')
@@ -16,6 +16,8 @@ with sync_playwright() as p:
     expect(page.locator('.td-boss-forecast-list')).to_contain_text('Wave 10 · Void Lord')
     for _ in range(11):page.locator('[data-td-action="briefNext"]').tap()
     expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 10 · Mist Regent','Wave 20 · Void Lord'])
+    page.locator('[data-td-action="briefNext"]').tap()
+    expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 11 · Tempest King','Wave 16 · Mist Regent','Wave 22 · Void Lord'])
     assert page.evaluate('()=>({...localStorage})')==before
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors

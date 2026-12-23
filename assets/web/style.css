@@ -502,3 +502,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .profile-section{display:grid;gap:8px;margin:14px 0}.profile-section>h2{font-size:16px;color:var(--text,#fff);margin:0}.profile-section .card{margin:0}
 .profile-identity{display:flex;gap:12px;align-items:center;background:linear-gradient(115deg,#29233f,#201d31);border-color:#655080}.profile-identity h2{font-size:19px;color:#fff;overflow-wrap:anywhere}.profile-mode{display:inline-block;font-size:11px;color:#ead4fa;background:#533b69;padding:3px 7px;border-radius:6px;margin-bottom:4px}
 .profile-controls{display:grid;gap:8px}.profile-section button{min-height:44px}.profile-section .hint{margin:0}
+
+.td-map-12 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-12.svg');background-position:center;background-size:cover}
