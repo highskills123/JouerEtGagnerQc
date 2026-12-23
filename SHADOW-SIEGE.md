@@ -1627,3 +1627,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Onzième boss en Survie à partir de la vague 66. À 65% et 30% de vie, lie jusqu'à trois escortes ordinaires proches possédant un bouclier, pendant 3,2 s. Briser les boucliers liés interrompt le rituel; sinon la moitié des boucliers restants est réellement transférée au boss, dans la limite de 15% de sa vie maximale.
 - Deux formes de six frames originales, marque des escortes liées, alerte de boss accessible, conseils de Prism/Rift. Test du vrai bris de bouclier et d'un transfert de 50 sur 100 sans création de bouclier.
 - 253 tests automatisés et 165 parcours Chromium mobile.
+
+## V287 · Prismforge Bastion
+
+- Dix-huitième royaume après Emberglass, 32 vagues, 900 or. Route originale de prismes, trois cases brise-bouclier et trois sigils du héros. Glass Mender rejoint la campagne; Rime Dragon à la vague 16, Frostspire Monarch à 24, Glass Harbinger à 32.
+- Illustration originale, portail, sceau et sanctuaire distincts. Test de déblocage après Emberglass existant, déploiement Obsidian Needle et sauvegarde de la formation.
+- 257 tests automatisés et 166 parcours Chromium mobile.

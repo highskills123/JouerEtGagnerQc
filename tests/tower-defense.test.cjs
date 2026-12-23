@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all seventeen maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,17);
+test('all eighteen maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,18);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -1963,4 +1963,12 @@ test('Glass Harbinger links ordinary shield-bearing escorts; real shield break i
  t.cooldown=0;TD.step(s,.05);assert.equal(a.shield,0);assert.equal(e.glassBroken,true);assert.equal(e.shield,0);
  e.hp=300;e.glassRecover=0;a.shield=100;a.progress=1.5;t.cooldown=99;TD.step(s,.05);e.glassCharge=.01;TD.step(s,.05);assert.equal(e.shield,50);assert.equal(a.shield,50);assert.equal(b.shield,100);assert.equal(e.glassBroken,false);
  assert.ok(TD.waveQueue(66,0,'survival').includes('glassharbinger'));assert.ok(TD.waveQueue(46,0,'survival').includes('empress'));
+});
+
+test('Prismforge Bastion route and terrain valid, Glass Mender and Harbinger campaign roster',()=>{
+ const s=TD.create(17,{hero:'ren'});assert.equal(s.totalWaves,32);assert.equal(s.gold,900);assert.equal(s.pathSet.size,s.path.length);
+ for(const cell of TD.MAPS[17].pathTerrain.cells)assert.ok(s.pathSet.has(cell),cell);
+ for(const cell of TD.MAPS[17].buildTerrain.cells)assert.ok(!s.pathSet.has(cell),cell);
+ assert.ok(TD.waveQueue(22,17).includes('glassmender'));assert.deepEqual(TD.campaignBosses(17),[{wave:16,type:'rimedragon'},{wave:24,type:'monarch'},{wave:32,type:'glassharbinger'}]);
+ assert.equal(TD.place(s,'obsidian',24),'');assert.equal(TD.restore(TD.checkpoint(s)).map,17);
 });
