@@ -614,3 +614,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Défi accessible depuis le menu du jeu et Training Grounds sans déverrouiller Scarlet Skyline. Trois vagues, Yuki au rang 1 et deux gardiens déjà placés (Frost Mage et Gale Fan); il reste 1325 pièces d'or.
 - Objectif : gagner, vaincre Tempest King et interrompre au moins une charge. Le record est indépendant de la campagne et les deux défis de boss restent rejouables.
 - La stratégie de référence gagne 15/15 vies et arrête les deux charges; 134 tests automatisés et 33 parcours Chromium mobile, dont la victoire et le rejeu sans écraser le point de contrôle existant.
+
+## V119 · Défis mis en vedette et transfert V110
+
+- Accueil et Arcade montrent côte à côte Mirror Court et Storm Throne; les raccourcis de reprise et de menu sont conservés. Les boutons restent tactiles sur 320 px et ne modifient pas le point de contrôle.
+- La campagne synthétique V110 a été exportée avec le code et le menu de la vraie version V110 (commit 3cd4efee), puis restaurée et relue après redémarrage. Une campagne ou bataille existante bloque la restauration. Les tests V90 et V100 restent actifs.
+- 134 tests et 34 parcours Chromium mobile passent. Le contrôle natif V110 a confirmé l'installation, le lancement hors ligne, l'ouverture de Mirror Court et le retour aux cartes. Il n'a pas terminé la séquence: le bouton Campaign Twelve realms était hors champ. Le test natif est ajusté pour défiler vers la cible et vérifier également Storm Throne dans la V120.

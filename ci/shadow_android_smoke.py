@@ -50,6 +50,7 @@ def find(pattern, *, scroll=None, tries=10, clickable=False):
             time.sleep(1)
             continue
         matches = []
+        clipped = None
         for node in nodes:
             if not any(rx.search(s) for s in labels(node)):
                 continue
@@ -63,6 +64,7 @@ def find(pattern, *, scroll=None, tries=10, clickable=False):
             # Scroll ordinary content fully above the navigation before touching.
             nav = any(s.casefold() in {"home","arcade","earn","wallet","profile"} for s in labels(node))
             if clickable and not nav and (y1<60 or y2>1260):
+                clipped = "up" if y1<60 else "down"
                 continue
             # Prefer buttons/interactive nodes over duplicate static text.
             score = (node.get("clickable")=="true" or node.get("class","").endswith("Button"), (x2-x1)*(y2-y1))
@@ -71,9 +73,9 @@ def find(pattern, *, scroll=None, tries=10, clickable=False):
             chosen = max(matches, key=lambda entry:entry[0])[1]
             print("Found:", labels(chosen), bounds(chosen), flush=True)
             return chosen
-        if scroll:
+        if scroll or clipped:
             # Avoid the fixed bottom navigation and status bars.
-            y1,y2 = (1100, 430) if scroll=="down" else (430, 1100)
+            y1,y2 = (1100, 430) if (clipped or scroll)=="down" else (430, 1100)
             adb("shell", "input", "swipe", "360", str(y1), "360", str(y2), "450")
         time.sleep(.4)
     raise AssertionError(f"Did not find {pattern!r}. Last visible labels: {seen}")
@@ -116,13 +118,19 @@ def main():
     find(r"^Ready to play\?$", tries=20)
     tap(r"^Open Shadow Siege", scroll="down")
     find(r"^ECLIPSE$", scroll="up")
+    if os.environ.get("SHADOW_ANDROID_STORM")=="1":
+        tap(r"^Play storm challenge$", scroll="down")
+        find(r"^Scarlet Skyline$", scroll="up")
+        find(r"^1325$")
+        tap(r"^Maps$", scroll="up")
+        print("Verified installed Storm Throne entry with fixed kit.",flush=True)
     tap(r"^Play boss challenge$", scroll="down")
     find(r"^Crystal Abyss$", scroll="up")
     find(r"^0/3$")
     find(r"^1065$")
     tap(r"^Maps$", scroll="up")
     # If leaving the trial is confirmed, perform only that explicit in-app step.
-    tap(r"^Campaign Twelve realms$", scroll="up")
+    tap(r"^Campaign Twelve realms$", scroll="down")
     tap(r"Sakura Gate", scroll="down", tries=8)
     find(r"^Sakura Gate$", scroll="up")
     tap(r"^Build tile at 2, 2(?: ·|$)", scroll="down")

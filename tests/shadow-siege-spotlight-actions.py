@@ -9,9 +9,10 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     feature=page.get_by_role('region',name='Shadow Siege')
     trial=feature.get_by_role('button',name='Play boss challenge')
+    storm=feature.get_by_role('button',name='Play storm challenge')
     resume=feature.get_by_role('button',name='Resume saved battle')
     open_game=feature.get_by_role('button',name='Open Shadow Siege')
-    assert trial.bounding_box()['height']>=44
+    assert trial.bounding_box()['height']>=44 and storm.bounding_box()['height']>=44
     expect(resume).to_have_count(0)
     trial.tap()
     assert page.evaluate('() => game.td.quickTrial && game.td.towers.length===2')
@@ -31,6 +32,10 @@ with sync_playwright() as p:
     assert page.evaluate('() => ({...localStorage})')==before
     page.locator('nav [data-nav="games"]').tap()
     expect(feature).to_be_visible()
+    storm.tap()
+    assert page.evaluate('() => game.td.scenario==="tempestTrial" && game.td.quickTrial')
+    assert page.evaluate('() => ({...localStorage})')==before
+    page.locator('nav [data-nav="games"]').tap()
     resume.tap()
     assert page.evaluate('() => game.td.mode==="campaign" && game.td.towers[0].cell===11 && game.td.phase==="build"')
     assert page.evaluate('() => ({...localStorage})')==before

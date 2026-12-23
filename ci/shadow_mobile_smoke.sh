@@ -45,3 +45,6 @@ done
 
 echo "=== v100-compat ==="
 SHADOW_BACKUP_VERSION=100 python tests/shadow-siege-v90-compat.py
+
+echo "=== v110-compat ==="
+SHADOW_BACKUP_VERSION=110 python tests/shadow-siege-v90-compat.py
