@@ -1170,3 +1170,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK test distinct com.joueretgagner.jouer_et_gagner.ssv210test : accueil compact, validation Clockwork, budget et prix des gardiens, recommandations de reconnaissance, Hourglass Sprite et Hourglass Run, aperçu des relais, Tempo Dial, transfert V200.
 - Le workflow vérifie 199 tests (135 Node, 44 historiques, 20 identité/paquet), signature, 24 ressources et 110 parcours Chromium sur le contenu extrait. L'essai Android installé vérifie en plus la recommandation Scout, l'aperçu gratuit et l'achat explicite.
 - Instructions ci/android-v210-install.txt, aucune modification serveur, portefeuille, récompenses ou Google Play.
+
+## V211 · Retour à la carte arcade
+
+- En ouvrant une partie depuis l'Arcade, l'application mémorise la carte réellement choisie et sa position dans la vue. Au retour, elle replace cette carte à la même hauteur et lui rend le focus; même si le contenu au-dessus a changé, le calcul reste relatif à la carte.
+- Le filtre Arcade est conservé; les entrées depuis l'accueil démarrent toujours au début de l'Arcade. Aucune donnée persistante, aucun changement aux pièces ou récompenses.
+- 199 tests automatisés et 110 parcours Chromium mobile, test de retour tactile et de focus étendu.

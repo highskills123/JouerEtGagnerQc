@@ -25,12 +25,15 @@ with sync_playwright() as p:
     expect(category).to_have_attribute('aria-pressed','true')
     expect(games).to_have_count(2)
     expect(page.get_by_role('region',name='Shadow Siege')).to_be_visible()
-    games.filter(has_text='Word Shuffle').tap()
+    word=games.filter(has_text='Word Shuffle');word.scroll_into_view_if_needed();top=word.bounding_box()['y']
+    word.tap()
     expect(page.get_by_role('heading',name='Word Shuffle')).to_be_focused()
     expect(nav.get_by_role('button',name='Arcade')).to_have_attribute('aria-current','page')
     page.locator('button.back[data-nav="games"]').tap()
     expect(category).to_have_attribute('aria-pressed','true')
     expect(games).to_have_count(2)
+    expect(word).to_be_focused();expect(word).to_be_in_viewport()
+    assert abs(word.bounding_box()['y']-top)<35
     filters.get_by_role('button',name='Puzzles').tap()
     expect(games).to_have_count(4)
     filters.get_by_role('button',name='All',exact=True).tap()
