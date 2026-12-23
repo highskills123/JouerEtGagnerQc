@@ -1615,3 +1615,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingt-septième entraînement, Sora fixe, 2250 or, trois vagues. Le joueur doit empêcher quatre réparations de Glass Mender sur quatre ennemis marqués différents. Ne compte que l'instant où la réparation aurait réellement eu lieu : pas de simple marque ni de répétition sur le même ennemi.
 - Référence jouée avec Obsidian Needle et Repairable : dix réparations distinctes empêchées, sanctuaire intact 15/15. Record local séparé et campagne intacte.
 - 252 tests automatisés et 163 parcours Chromium mobile.
+
+## V285 · Glassworks en vedette
+
+- Accès direct au nouveau drill depuis l'accueil et l'arcade, score local réel et kit fixe Sora de 2250 or. Les deux cartes tactiques restent distinctes : Glassworks pour la réparation, Rime Forge pour la brûlure.
+- Deux chemins tactiles vérifiés à 320 px, sans écrire la campagne; reprise de la formation existante après entraînement intacte.
+- 252 tests automatisés et 164 parcours Chromium mobile.

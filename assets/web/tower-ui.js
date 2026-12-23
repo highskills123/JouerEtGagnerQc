@@ -2097,6 +2097,7 @@ function handle(g,d){
   return true;
  }
  if(d.tdAction==='starterPractice'&&(!g.td||g.finished)){g.tdStarter=true;g.tdPracticeScenario='mixed';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
+ if(d.tdAction==='glassworks'&&(!g.td||g.finished)){g.tdPracticeScenario='glassworks';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='rimeForge'&&(!g.td||g.finished)){g.tdPracticeScenario='rimeForge';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(['practice','dailyPractice'].includes(d.tdAction)&&(!g.td||g.finished)){
   if(d.tdAction==='dailyPractice'){
@@ -2226,11 +2227,12 @@ function bossTrialOverview(){
  });
 }
 function starterPracticeAvailable(){return !trainingBest('mixed','normal',true);}
+function glassworksOverview(){const best=trainingBest('glassworks','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function rimeForgeOverview(){const best=trainingBest('rimeForge','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function dailyOverview(){
  const d=todayDrill(),choice=TD.PRACTICE_SCENARIOS[d.scenario],best=dailyBest(d.day);
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable};
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview};
 })(globalThis);
