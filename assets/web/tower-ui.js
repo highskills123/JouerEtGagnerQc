@@ -956,6 +956,7 @@ function nextRealmCard(p,diff){
 }
 function campaignCards(p,diff,g){
  const filter=Object.hasOwn(MAP_FILTERS,g.tdMapFilter)?g.tdMapFilter:'all';
+ const blueprints=readBlueprints();
  const rows=TD.MAPS.map((m,i)=>({m,i,r:p.records[i+':'+diff],lock:!unlocked(p,i)}));
  const included=({r,lock})=>filter==='all'||(filter==='ready'&&!lock&&!r)||(filter==='cleared'&&!!r)||(filter==='locked'&&lock);
  const bossFilter=Object.hasOwn(BOSS_FILTERS,g.tdBossFilter)?g.tdBossFilter:'all';
@@ -965,8 +966,8 @@ function campaignCards(p,diff,g){
  '<button class="td-mini" data-td-map-filter="'+id+'" aria-pressed="'+(filter===id)+'">'+label+'</button>').join('')+'</div>'+
  '<button class="td-mini td-boss-filter-toggle" data-td-action="bossFilterToggle" aria-expanded="'+!!g.tdBossFilterOpen+'" aria-controls="td-boss-filter-panel">Boss filter · '+E(BOSS_FILTERS[bossFilter])+'</button>'+
  '<div id="td-boss-filter-panel" class="td-boss-filter-panel" role="group" aria-label="Filter realms by boss"'+(g.tdBossFilterOpen?'':' hidden')+'>'+Object.entries(BOSS_FILTERS).map(([id,label])=>'<button class="td-mini" data-td-boss-filter="'+id+'" aria-pressed="'+(bossFilter===id)+'">'+E(label)+'</button>').join('')+'</div>'+
- '<small class="td-map-count" role="status">'+visible.length+' of '+rows.length+' realms</small>'+
- (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small>'+bossCardSummary(i)+'<small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
+ '<small class="td-map-count" role="status">'+visible.length+' of '+rows.length+' realms</small>'+blueprintLibrary(g,blueprints)+
+ (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small>'+bossCardSummary(i)+(blueprints[i]?'<small class="td-map-plan">Blueprint · '+blueprints[i].units.length+' guardians</small>':'')+'<small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
 }
 function heroLoadoutPreview(p,id){
  const spec=TD.HEROES[id],v=profile(p,id),rank=rankOf(v);
@@ -1289,6 +1290,15 @@ function readBlueprints(){
 function saveBlueprint(s){
  const p=TD.formationBlueprint(s);if(!p)return false;
  try{const all=readBlueprints();all[p.map]={version:p.version,map:p.map,units:p.units};localStorage.setItem(blueprintKey,JSON.stringify(all));return true;}catch{return false;}
+}
+function blueprintLibrary(g,plans){
+ const list=Object.values(plans);
+ if(!list.length&&!g.tdBlueprintLibraryNotice)return '';
+ const open=!!g.tdBlueprintLibraryOpen;
+ return '<section class="td-blueprint-library" aria-label="Saved formation blueprints"><button class="td-mini" data-td-action="blueprintLibrary" aria-expanded="'+open+'" aria-controls="td-blueprint-library-list">Saved blueprints · '+list.length+'</button><div id="td-blueprint-library-list"'+(open?'':' hidden')+'>'+list.map(p=>{
+  const key=JSON.stringify(p),selected=g.tdBlueprintLibraryMap===p.map,confirm=g.tdBlueprintDelete===key;
+  return '<article><div><strong>'+E(TD.MAPS[p.map].name)+'</strong><small>'+p.units.length+' guardians · '+p.cost+' gold</small></div><button class="td-mini" data-td-action="viewBlueprint" data-td-plan="'+p.map+'" aria-expanded="'+selected+'">'+(selected?'Hide plan':'View plan')+'</button>'+(selected?'<ul class="td-blueprint-units">'+p.units.map(u=>'<li>'+E(TD.TOWERS[u.type].name)+' · '+(u.cell%TD.COLS+1)+', '+(Math.floor(u.cell/TD.COLS)+1)+' · '+E(TARGET_COPY[u.target]?.[0]||'First')+'</li>').join('')+'</ul>'+(confirm?'<small>Delete this local blueprint? Campaign and battle are unchanged.</small><div><button class="td-mini" data-td-action="deleteBlueprint" data-td-plan="'+p.map+'">Delete blueprint</button><button class="td-mini" data-td-action="cancelDeleteBlueprint">Keep blueprint</button></div>':'<button class="td-mini" data-td-action="askDeleteBlueprint" data-td-plan="'+p.map+'">Remove plan</button>'):'')+'</article>';
+ }).join('')+(g.tdBlueprintLibraryNotice?'<small role="status">'+E(g.tdBlueprintLibraryNotice)+'</small>':'')+'</div></section>';
 }
 function blueprintPanel(s,g){
  if(s.mode!=='campaign'||s.phase!=='build')return '';
@@ -2167,6 +2177,18 @@ function handle(g,d){
  if(d.tdAction==='codex'&&!g.td){g.tdCodexOpen=!g.tdCodexOpen;restoreSettingFocus('[data-td-action="codex"]');return true;}
  if(d.tdAction==='codexFilter'&&!g.td&&g.tdCodexOpen&&CODEX_FILTERS.some(([id])=>id===d.tdCodex)){
   g.tdCodexFilter=d.tdCodex;restoreSettingFocus('[data-td-codex="'+d.tdCodex+'"]');return true;
+ }
+ if(!g.td&&d.tdAction==='blueprintLibrary'){g.tdBlueprintLibraryOpen=!g.tdBlueprintLibraryOpen;g.tdBlueprintDelete=null;restoreSettingFocus('[data-td-action="blueprintLibrary"]');return true;}
+ if(!g.td&&['viewBlueprint','askDeleteBlueprint','deleteBlueprint','cancelDeleteBlueprint'].includes(d.tdAction)){
+  const map=Number(d.tdPlan),plans=readBlueprints(),plan=plans[map];
+  if(d.tdAction==='cancelDeleteBlueprint'){g.tdBlueprintDelete=null;return true;}
+  if(!Number.isInteger(map)||!plan)return true;
+  if(d.tdAction==='viewBlueprint'){g.tdBlueprintLibraryMap=g.tdBlueprintLibraryMap===map?null:map;g.tdBlueprintDelete=null;}
+  if(d.tdAction==='askDeleteBlueprint'&&g.tdBlueprintLibraryMap===map)g.tdBlueprintDelete=JSON.stringify(plan);
+  if(d.tdAction==='deleteBlueprint'&&g.tdBlueprintDelete===JSON.stringify(plan)&&g.tdBlueprintLibraryMap===map){
+   g.tdBlueprintDelete=null;delete plans[map];try{localStorage.setItem(blueprintKey,JSON.stringify(plans));g.tdBlueprintLibraryNotice='Blueprint removed.';g.tdBlueprintLibraryMap=null;}catch{g.tdBlueprintLibraryNotice='Blueprint could not be removed.';}
+  }
+  return true;
  }
  if(!g.td&&d.tdAction==='bossFilterToggle'){g.tdBossFilterOpen=!g.tdBossFilterOpen;restoreSettingFocus('[data-td-action="bossFilterToggle"]');return true;}
  if(!g.td&&Object.hasOwn(BOSS_FILTERS,d.tdBossFilter)){g.tdBossFilter=d.tdBossFilter;g.tdBossFilterOpen=true;restoreSettingFocus('[data-td-boss-filter="'+d.tdBossFilter+'"]');return true;}

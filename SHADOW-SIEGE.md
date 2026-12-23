@@ -1924,3 +1924,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Prévisualisation gratuite des gardiens niveau 1, positions, priorités et prix total. Un second geste confirme le déploiement indivisible, uniquement en campagne, avant la vague 1, sur un terrain vide du même royaume et avec les fonds nécessaires. La confirmation correspond exactement au plan affiché; si celui-ci change, il faut le revoir.
 - Un terrain occupé, un plan invalide, un changement de royaume ou un montant insuffisant n'entraînent ni achat partiel ni écrasement. La formation légitime est retrouvée à la reprise de la bataille.
 - 294 tests automatisés et 206 parcours Chromium mobile.
+
+## V335 · Bibliothèque des formations
+
+- Les cartes de royaume signalent un plan local existant et sa taille. Depuis la campagne, une bibliothèque repliable réunit les formations par royaume, permet de consulter gratuitement leurs gardiens, positions, priorités et prix de base.
+- Suppression explicite d'un seul plan, après confirmation liée au contenu affiché, sans toucher aux sauvegardes de campagne ou de bataille. Annulation, rechargement et reprise de la formation intacte vérifiés à 320 px.
+- 294 tests automatisés et 207 parcours Chromium mobile.
