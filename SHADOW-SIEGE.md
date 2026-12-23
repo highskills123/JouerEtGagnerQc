@@ -639,3 +639,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les cartes de campagne affichent douze paysages SVG originaux, distincts par leurs palettes et repères (cerisiers, ville, sanctuaire, glace, forêt, citadelle, port, cendres, jade, cristal, skyline et éclipse). Le menu utilise également le paysage de l'éclipse.
 - Le champ de bataille affiche le paysage du royaume actif à faible opacité derrière le tracé tactique; la grille, les tours, les repères et les chemins restent prioritaires. La mémoire cache continue d'éviter le redessin et le chargement de tous les paysages de combat simultanément.
 - 135 tests et 36 parcours Chromium mobile réussis. Le test vérifie la présence des douze fichiers, l'affichage de la bonne carte et aucune requête de carte manquante. Les futures compilations contrôleront les octets de ces douze ressources dans l'APK.
+
+## V123 · Comparaison rapide des gardiens
+
+- La sélection de gardien affiche ses vrais dégâts par coup, portée, intervalle d'attaque et disponibilité selon le budget, avec les bonus actuels, en précisant les effets de terrain et d'armure.
+- Le budget indiqué se met à jour pendant la vague sans reconstruire le menu ni acheter automatiquement. Les limites d'entraînement et le message d'or insuffisant sont préservés.
+- 135 tests et 37 parcours Chromium mobile, dont achat et mise à jour du budget réel à 320 px.

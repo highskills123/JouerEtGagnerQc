@@ -450,3 +450,11 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-map-10 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-10.svg');background-position:center;background-size:cover}
 .td-map-11 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-11.svg');background-position:center;background-size:cover}
 .td-campaign-art{background-image:linear-gradient(90deg,#100d20 0%,#100d2080 50%,transparent 100%),url('art/td-realm-11.svg');background-position:center;background-size:cover}
+
+.td-guardian-brief{margin-top:10px;border:1px solid #675282;border-radius:12px;background:#1a1830;padding:9px}
+.td-guardian-brief-head{display:flex;gap:8px;align-items:center}
+.td-guardian-brief-head small,.td-guardian-brief>small{display:block;color:#d5c8e5;font-size:11px;margin-top:3px}
+.td-guardian-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+.td-guardian-stats div{background:#302443;border-radius:7px;text-align:center;padding:5px 3px;min-width:0}
+.td-guardian-stats b,.td-guardian-stats small{display:block}
+.td-guardian-stats b{color:#ffdf9b;font-size:14px}.td-guardian-stats small{font-size:10px;color:#e2d4eb}
