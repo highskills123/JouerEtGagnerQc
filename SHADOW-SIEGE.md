@@ -2139,3 +2139,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Deux badges locaux supplémentaires (25 au total) : Abyssal Defender pour la campagne Abyssal Harbor, Leviathan Conqueror pour le défi Abyssal Court en kit fixe. Déblocages indépendants réels, aucune pièce ni récompense supplémentaire.
 - Parcours natif Android optionnel ajouté : ouvre directement le défi Abyssal depuis l'accueil, vérifie le kit et l'objectif puis retrouve la formation de campagne sauvegardée. La suite APK V370 l'exécutera.
+
+## V370 · Jalon Android et transfert exact V360
+
+- APK de test distinct, 22 royaumes, 28 gardiens, 15 boss, cinq héros, 38 exercices et 25 badges. Abyssal Harbor (40 vagues), Leviathan, défi Abyssal Court, repères de repli, guide de contres et recherche, royaume en vedette sur les deux écrans de l’application.
+- Export réellement produit par l’interface V360 à partir d’une campagne de test : 21 royaumes terminés, Briar Nightmare, Hana XP 8000, équipement 4, compétences 4/3/2, Survie 260. Restauration, reprise et refus d'écrasement vérifiés ; Abyssal Harbor débloqué sans être marqué terminé.
+- Signature, identité Android séparée et 33 ressources embarquées, suite mobile sur le jeu extrait de l'APK et vérification facultative du vrai APK en émulateur. Résultats à confirmer dans Actions.
