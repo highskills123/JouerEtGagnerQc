@@ -1254,3 +1254,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre des archives (vagues 9, 16, 25) et Survie 44+. Toutes les 2,2 secondes il efface les marques de Ren, Harmony Harp et Runic Quill des alliés ordinaires dans un rayon de 1,6 case. Les boss, cibles éloignées, ralentissements et brûlures restent inchangés. Le gel suspend la pulsation.
 - Six poses originales, marque de dissipation, conseils tactiques et vraie vague. Test de suppression des trois marques, gel et absence d'effet sur le boss.
 - 211 tests automatisés et 120 parcours Chromium mobile.
+
+## V225 · Priorité Scribes
+
+- Nouveau ciblage lorsqu'un Null Scribe peut apparaître, dans les archives et en Survie : vise ce monstre avant la cible la plus avancée. S'il n'y en a aucun à portée, l'attaque revient à First. Les autres royaumes conservent leurs boutons habituels.
+- Sélection tactile et clavier, explication, reprise de formation et vrai tir contre Null Scribe vérifiés. La reconnaissance signale cette priorité pour protéger les marques des alliés.
+- 212 tests automatisés et 121 parcours Chromium mobile.

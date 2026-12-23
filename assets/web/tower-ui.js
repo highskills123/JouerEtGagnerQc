@@ -915,6 +915,7 @@ const TARGET_COPY={
  near:['Near','Closest to this guardian.'],
  weak:['Weak','Least health and shield remaining.'],
  healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
+ nullscribe:['Scribes','Attack Null Scribes in range first, otherwise target the enemy closest to the shrine.'],
  binder:['Binders','Attack Dusk Binders in range first, otherwise target the enemy closest to the shrine.'],
  warden:['Wardens','Attack Lantern Wardens in range first, otherwise target the enemy closest to the shrine.'],
  boss:['Boss','Attack the boss in range first, otherwise target the enemy closest to the shrine.'],
@@ -923,9 +924,10 @@ const TARGET_COPY={
 function targetPanel(t,s){
  const hasWardens=TD.wardensInMode(s.map,s.mode,s.scenario)||t.target==='warden';
  const hasBinders=TD.bindersInMode(s.map,s.mode,s.scenario)||t.target==='binder';
+ const hasScribes=TD.nullScribesInMode(s.map,s.mode,s.scenario)||t.target==='nullscribe';
  const hasShields=['prism','rift'].includes(t.type)||t.target==='shielded';
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
- return '<div class="td-target'+(hasWardens||hasBinders||hasShields?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
+ return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
  return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small><span id="td-selected-damage">'+a.damage+' DMG</span> · '+a.range.toFixed(1)+' RNG · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small>'+(['nova','bell','tide','phoenix'].includes(t.type)?'<small class="td-terrain-note">Area radius · '+a.splash.toFixed(2)+' tiles</small>':'')+'<small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+'<small id="td-time-lock" class="td-terrain-note"'+(t.timeLock>0?'':' hidden')+'>⌛ Time-locked · attacks paused</small>'+(terrain?.heroDamage?'<small id="td-relay-status" class="td-terrain-note">'+(TD.relayActive(s,t.cell)?'Gear Relay · Hero in range':'Gear Relay · Hero outside range')+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='weaver'?'<small class="td-terrain-note">✧ Hero recovery aura · 2 tiles · Nonstacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
@@ -982,7 +984,7 @@ function waveInfo(s,g){
  const archiveTip=has('archivist')?'The Archivist charges a seal. Two normal hero attacks interrupt it; otherwise skill recovery stops for four seconds. ':'';
  const chronoTip=has('chronarch')?'The Chronarch charges a time lock. Hit with three different guardians to interrupt it. ':'';
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
- const nullTip=has('nullscribe')?'Null Scribe cleanses allied damage marks. Freeze it with Yuki’s skill to stop the pulse. ':'';
+ const nullTip=has('nullscribe')?'Null Scribe cleanses allied damage marks. Set guardians to Scribes priority or freeze it with Yuki’s skill to stop the pulse. ':'';
  const inkTip=has('ink')?'Ink Shade reduces direct guardian damage by 40%. Two normal hero attacks disperse its veil. ':'';
  const hourTip=has('hourglass')?'Hourglass Sprites wind up every four seconds. Slow or freeze them to cancel the dash. ':'';
  const cogTip=has('cog')?'Cog Revenant adapts to repeated hits from the same guardian. Alternate attackers. ':'';

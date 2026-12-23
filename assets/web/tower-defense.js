@@ -216,7 +216,7 @@ function place(s,type,cell){
 }
 function upgrade(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';if(t.level>=maxLevel(t))return t.spec?'Max level reached.':'Max level reached. Choose an ascension path.';const cost=upgradeCost(t);if(s.gold<cost)return 'Not enough battle gold.';s.gold-=cost;t.spent+=cost;t.level++;return '';}
 function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t||t.level!==3||t.spec||!['focus','spread'].includes(spec))return 'Ascension unavailable.';t.spec=spec;return '';}
-const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss','shielded']);
+const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss','shielded','nullscribe']);
 function setTarget(s,cell,mode){const t=towerAt(s,cell);if(!t||!TARGET_MODES.includes(mode)||!['build','wave'].includes(s.phase))return false;t.target=mode;return true;}
 function sell(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';s.gold+=Math.floor(t.spent*.6);s.towers=s.towers.filter(x=>x!==t);if(s.practiceStats)s.practiceStats.sales++;return '';}
 const PRACTICE_SCENARIOS={
@@ -407,6 +407,7 @@ function practiceObjective(s){
  return {label:PRACTICE_GOALS[s.scenario],detail,complete:s.phase==='won'&&met};
 }
 const practiceScenario=id=>Object.hasOwn(PRACTICE_SCENARIOS,id)?id:'mixed';
+const nullScribesInMode=(map,mode,scenario)=>mode==='survival'||(mode==='campaign'&&map===14)||(mode==='practice'&&PRACTICE_SCENARIOS[scenario]?.waves.some(w=>w.includes('nullscribe')));
 const bindersInMode=(map,mode,scenario)=>mode==='survival'||(mode==='campaign'&&map>=9)||(mode==='practice'&&scenario==='moonlitSiege');
 const wardensInMode=(map,mode,scenario)=>mode==='survival'||(mode==='campaign'&&map>=4)||(mode==='practice'&&scenario==='mirrors');
 function createMirrorTrial(){
@@ -515,7 +516,7 @@ function defeatEffect(s,e){
 function hitFx(s,e,amount,color){if(amount>=25)effect(s,{to:point(s,e),kind:'number',amount,color,ttl:.5});}
 function burn(e,dps,duration){e.burn=Math.max(e.burn||0,duration);e.burnDps=Math.max(e.burnDps||0,dps);}
 function select(s,origin,range,target='first'){const es=s.enemies.filter(e=>e.hp>0&&dist(origin,point(s,e))<=range);
- if(target==='healer'||target==='warden'||target==='binder'||target==='boss'||target==='shielded'){
+ if(target==='healer'||target==='warden'||target==='binder'||target==='boss'||target==='shielded'||target==='nullscribe'){
   const matches=e=>target==='boss'?isBoss(e.type):target==='shielded'?(e.shield||0)>0:e.type===target;
   return es.sort((a,b)=>(Number(matches(b))-Number(matches(a)))||b.progress-a.progress);
  }
@@ -927,5 +928,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

@@ -1665,3 +1665,11 @@ test('Null Scribe clears damage marks on nearby ordinary allies but freeze stops
  n.freeze=1;n.nullCooldown=.01;a.stormMark=3;TD.step(s,.05);assert.ok(a.stormMark>0);
  assert.ok(TD.waveQueue(9,14).includes('nullscribe'));assert.ok(TD.waveQueue(44,0,'survival').includes('nullscribe'));
 });
+
+test('Scribes priority attacks actual Null Scribes first and persists when saved',()=>{
+ const s=TD.create(14);TD.place(s,'blade',13);assert.equal(TD.setTarget(s,13,'nullscribe'),true);
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(restored,13).target,'nullscribe');
+ TD.startWave(s);s.spawnQueue=[];const a={id:70,type:'scout',progress:2.2,hp:500,maxHp:500},b={id:71,type:'nullscribe',progress:1.65,hp:500,maxHp:500};s.enemies=[a,b];
+ TD.step(s,.05);assert.equal(a.hp,500);assert.ok(b.hp<500);
+ b.hp=0;TD.towerAt(s,13).cooldown=0;TD.step(s,.05);assert.ok(a.hp<500);
+});
