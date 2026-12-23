@@ -464,6 +464,7 @@ function terrainBrief(g,p,difficulty){
  }).join(''):'';
  const terrainNotes=[TERRAIN_BRIEF[m.theme],m.burnStopsRegen&&FOREST_FIRE_NOTE,terrain&&terrain.symbol+' '+terrain.name+' · '+terrain.label+' for the guardian on that tile.',routeTerrain&&routeTerrain.symbol+' '+routeTerrain.name+' · '+routeTerrain.label+'.'].filter(Boolean);
  const marks=terrain?layout.cells.map(cell=>{const {x,y}=TD.xy(cell);if(layout.kind==='breaker')return '<path class="td-brief-terrain-mark" d="M '+x+' '+(y-.31)+' l .28 .15 v .18 q -.07 .18 -.28 .29 q -.21 -.11 -.28 -.29 v -.18 z" fill="'+terrain.color+'"/>';if(layout.kind==='lantern')return '<circle class="td-brief-terrain-mark" cx="'+x+'" cy="'+y+'" r=".24" fill="'+terrain.color+'"/>';return '<rect class="td-brief-terrain-mark" x="'+(x-.23)+'" y="'+(y-.23)+'" width=".46" height=".46" fill="'+terrain.color+'" transform="rotate(45 '+x+' '+y+')"/>';}).join(''):'';
+ const finale=bosses.at(-1),finalePicks=finale?scoutRecommendations({groups:[{type:finale.type}]}):[];
  const [start,end]=[battle.path[0],battle.path.at(-1)];
  const route=battle.path.map(([x,y])=>(x+.5)+','+(y+.5)).join(' ');
  const bendCount=battle.path.slice(1,-1).filter(([x,y],n)=>battle.path[n][0]!==battle.path[n+2][0]&&battle.path[n][1]!==battle.path[n+2][1]).length;
@@ -476,6 +477,7 @@ function terrainBrief(g,p,difficulty){
  '<div><p><strong>'+battle.gold+' gold</strong> · '+battle.lives+' shrine lives · '+battle.totalWaves+' waves</p>'+
  (terrainNotes.length?terrainNotes.map(note=>'<p>'+note+'</p>').join(''):'<p>No realm modifier. Look for bends to cover more of the route.</p>')+
  '<p class="td-boss-forecast"><strong>Boss encounters</strong></p><ul class="td-boss-forecast-list">'+bosses.map(({wave,type})=>'<li>Wave '+wave+' · '+E(TD.ENEMIES[type].name)+'</li>').join('')+'</ul>'+
+ (finalePicks.length?'<section class="td-finale-plan" aria-label="Final boss counters"><h4>Counter '+E(TD.ENEMIES[finale.type].name)+'</h4><ul>'+finalePicks.map(({type,why})=>'<li><strong>'+E(TD.TOWERS[type].name)+' · '+TD.TOWERS[type].cost+' gold</strong><small>'+E(why)+'</small></li>').join('')+'</ul></section>':'')+
  '<small>'+(unlocked(p,i)?'Unlocked':'Clear '+TD.MAPS[i-1].name+' to unlock')+'</small></div></div>'+realmRoster(i,!!g.tdBriefRoster)+'</section>';
 }
 const practiceKey=fixed=>fixed?'play-earn-td-fixed-training-records-v1':'play-earn-td-training-records-v1';

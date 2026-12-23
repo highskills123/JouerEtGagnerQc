@@ -1494,3 +1494,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - L'accueil et l'arcade présentent le nouveau panorama Emberglass Palace et donnent accès au neuvième défi de boss, avec son record fixe réel. Frostspire et les sept anciens défis restent accessibles; l'ancien succès Boss Challenger conserve les cinq défis d'origine.
 - Vérification tactile des deux entrées, du score affiché et de la reprise intacte de Sakura Gate.
 - 240 tests automatisés et 152 parcours Chromium mobile.
+
+## V265 · Stratégie du boss final avant la mission
+
+- La reconnaissance de chaque royaume propose trois gardiens et leur coût contre le véritable boss final, avec raisons concrètes. Pour Emberglass, Ember Witch interrompt le Rime Dragon et Phoenix Brazier expose les escortes protégées. Disponible même si le royaume est verrouillé, sans achat ni écriture.
+- Référence des 30 vagues d'Emberglass, Story Akira et Elite Ren : achats, spécialisations, reliques et compétences réels, trois étoiles, sanctuaire intact 16/16 et 13/13.
+- 241 tests automatisés et 152 parcours Chromium mobile.

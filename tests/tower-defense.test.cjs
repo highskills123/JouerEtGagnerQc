@@ -1869,3 +1869,24 @@ test('Emberglass Court full fixed kit wins with both Rime breaths interrupted',(
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.rimeDragons,1);assert.equal(s.practiceStats.rimeBreathsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Emberglass full 30-wave Story Akira and Elite Ren reference defenses finish intact',()=>{
+ for(const [difficulty,hero] of [['normal','akira'],['hard','ren']]){
+  const s=TD.create(16,{difficulty,hero,talents:{power:1,wealth:1,sanctuary:1}});TD.moveHero(s,31);
+  const buy=type=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+  for(const [type,cell] of [['flame',32],['cinderblade',42],['spirit',33],['frost',43],['prism',35],['sun',52]])assert.equal(TD.place(s,type,cell),'');
+  for(let w=1;w<=s.totalWaves;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives-2&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){
+    for(const type of ['thunder','phoenix','tide','harp','nova','rift'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');
+    if(w<=12)while(s.gold>=150&&s.towers.length<14)if(buy(s.towers.length%3===0?'frost':hero==='akira'?'cinderblade':'spirit'))break;
+    for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}
+    while(s.gold>=125&&s.towers.length<25)if(buy('spirit'))break;
+   }
+   for(const t of s.towers)if(t.type==='cinderblade')TD.setTarget(s,t.cell,'burning');
+   assert.ok(TD.startWave(s));let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies.find(e=>e.type==='rime')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(s.enemies.length>=3||TD.isBoss(e.type)))TD.heroSkill(s,cell);}}
+   assert.ok(n<40000);assert.ok(s.gold>=0);if(w<s.totalWaves)assert.equal(s.phase,'build');
+  }
+  assert.equal(s.phase,'won');assert.equal(s.wave,30);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);assert.ok(s.kills>1000);
+ }
+});

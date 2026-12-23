@@ -22,6 +22,13 @@ with sync_playwright() as p:
     expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 12 · Jade Sovereign','Wave 18 · Astral Matriarch','Wave 24 · The Chronarch'])
     page.locator('[data-td-action="briefNext"]').tap()
     expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 13 · Tempest King','Wave 20 · The Chronarch','Wave 26 · The Archivist'])
+    page.locator('[data-td-action="briefNext"]').tap()
+    page.locator('[data-td-action="briefNext"]').tap()
+    expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 15 · Frostspire Monarch','Wave 22 · The Chronarch','Wave 30 · Rime Dragon'])
+    plan=page.get_by_role('region',name='Final boss counters')
+    expect(plan).to_contain_text('Counter Rime Dragon')
+    expect(plan).to_contain_text('Ember Witch · 135 gold')
+    expect(plan).to_contain_text('Phoenix Brazier · 165 gold')
     assert page.evaluate('()=>({...localStorage})')==before
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors
