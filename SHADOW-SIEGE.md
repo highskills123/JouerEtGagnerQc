@@ -856,3 +856,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le profil donne la priorité à l'identité du joueur et à Shadow Siege, puis sépare Arcade & cosmetics, Account et Privacy & data. Le mode local démo/compte réel est visible; chaque groupe est balisé et les boutons tactiles font au moins 44 px de haut.
 - Les liens boutique, succès, connexion, administration, parrainage et confidentialité restent disponibles avec leurs règles existantes. Aucun changement de portefeuille, de récompenses ou de connexion.
 - 160 tests automatisés et 68 parcours Chromium mobile, dont navigation et absence de modification de sauvegarde.
+
+## V159 · Transfert de la campagne V150
+
+- Une campagne synthétique a été exportée via l'interface exacte de V150 (124f9f87), puis importée dans une installation vide et relue après redémarrage. Les six versions précédentes restent couvertes.
+- Refus vérifié d'écraser une bataille existante; ni les pièces arcade ni la progression hors campagne ne sont modifiées.
+- 160 tests automatisés et 69 parcours Chromium mobile.
