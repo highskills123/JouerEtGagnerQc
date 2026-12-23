@@ -2022,3 +2022,12 @@ test('Linked priority intercepts genuine Harbinger-linked shields, then boss and
  assert.equal(TD.guardianTargetPreview(s,t).type,'glassharbinger');t.cooldown=0;TD.step(s,.05);assert.ok(boss.hp<600);
  s.enemies=[a,b];assert.equal(TD.guardianTargetPreview(s,t).type,'scout');
 });
+
+test('Bastion Ram adds two shrine damage only while its shield remains, and spawns in late Survival',()=>{
+ assert.ok(!TD.waveQueue(69,0,'survival').includes('ram'));assert.ok(TD.waveQueue(70,0,'survival').includes('ram'));
+ for(const [shield,leak] of [[1,4],[0,2]]){
+  const s=TD.create(0,{hero:'akira',mode:'survival'});TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const before=s.lives;
+  s.enemies=[{id:900,type:'ram',progress:s.path.length-1-.01,hp:500,maxHp:500,shield,maxShield:100}];TD.step(s,.05);
+  assert.equal(s.lives,before-leak);assert.equal(s.enemies.length,0);
+ }
+});
