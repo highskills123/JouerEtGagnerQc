@@ -1434,3 +1434,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingt-et-unième gardien : 150 or, dégâts de base 30, portée 1,9, intervalle 0,95 s. +45% de dégâts directs sur une cible déjà en feu. Ne crée ni ne consomme la brûlure. Synergie avec Ember Witch, Phoenix Brazier, Akira et l'armure de Rime Shell.
 - Trois poses originales, codex classé Damage, conseils contre Rime Shell, achat et reprise de formation vérifiés avec vrais dégâts. Aucun changement de récompense ou ancien format.
 - 231 tests automatisés et 143 parcours Chromium mobile.
+
+## V255 · Priorité Burning
+
+- Cinder Duelist dispose d'une priorité propre : cible les ennemis en feu accessibles avant les autres; si aucun ne brûle, revient à First. La sélection utilise la même règle que le tir réel et la cible prévisualisée.
+- Réglage tactile explicite, focus conservé et reprise du checkpoint. Les autres gardiens ne peuvent pas adopter cette priorité; les anciens réglages sont inchangés.
+- 232 tests automatisés et 144 parcours Chromium mobile.

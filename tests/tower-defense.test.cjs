@@ -1814,3 +1814,12 @@ test('Cinder Duelist boosts actual direct hits against burning enemies and leave
  e.burn=2;e.burnDps=0;e.slow=1;t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,426.5);assert.ok(e.burn>1.9);
  e.burn=0;t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,407);assert.ok(TD.rimeGuarded(e));
 });
+
+test('Burning priority is exclusive to Cinder Duelist and selects a burning foe with First fallback',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'cinderblade',11);TD.place(s,'blade',12);
+ assert.ok(TD.setTarget(s,11,'burning'));assert.equal(TD.setTarget(s,12,'burning'),false);
+ const r=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(r,11).target,'burning');
+ TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const a={id:70,type:'scout',progress:1.8,hp:500,maxHp:500},b={id:71,type:'scout',progress:1.5,hp:500,maxHp:500,burn:1,burnDps:0};s.enemies=[a,b];
+ TD.towerAt(s,12).cooldown=99;assert.equal(TD.guardianTargetPreview(s,TD.towerAt(s,11)).type,'scout');TD.step(s,.05);assert.equal(a.hp,500);assert.equal(b.hp,456.5);
+ b.burn=0;TD.towerAt(s,11).cooldown=0;TD.step(s,.05);assert.equal(a.hp,470);
+});
