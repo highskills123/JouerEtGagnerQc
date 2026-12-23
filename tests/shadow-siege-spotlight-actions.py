@@ -11,6 +11,8 @@ with sync_playwright() as p:
     trial=feature.get_by_role('button',name='Play boss challenge')
     storm=feature.get_by_role('button',name='Play storm challenge')
     jade=feature.get_by_role('button',name='Play jade challenge')
+    mist=feature.get_by_role('button',name='Play mist challenge')
+    assert mist.bounding_box()['height']>=44
     resume=feature.get_by_role('button',name='Resume saved battle')
     open_game=feature.get_by_role('button',name='Open Shadow Siege')
     assert trial.bounding_box()['height']>=44 and storm.bounding_box()['height']>=44 and jade.bounding_box()['height']>=44
@@ -40,6 +42,11 @@ with sync_playwright() as p:
     jade.tap()
     assert page.evaluate('() => game.td.scenario==="sovereignTrial" && game.td.quickTrial')
     expect(page.locator('#td-gold')).to_have_text('1470')
+    assert page.evaluate('() => ({...localStorage})')==before
+    page.locator('nav [data-nav="games"]').tap()
+    mist.tap()
+    assert page.evaluate('() => game.td.scenario==="mistTrial" && game.td.quickTrial')
+    expect(page.locator('#td-gold')).to_have_text('1570')
     assert page.evaluate('() => ({...localStorage})')==before
     page.locator('nav [data-nav="games"]').tap()
     resume.tap()

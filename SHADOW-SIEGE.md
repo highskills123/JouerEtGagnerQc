@@ -777,3 +777,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Défi du cinquième boss accessible dès le menu Shadow Siege, sans déverrouiller Eclipse Throne. Trois vagues, Yuki fixe rang 1, Tide Keeper et Frost Mage déjà installés, 1570 pièces d'or restantes.
 - Vaincre Mist Regent et disperser au moins un voile; la stratégie de référence termine à 15/15 et disperse les deux voiles. Le bouton Play again répète le même défi et sa meilleure note reste séparée.
 - 153 tests automatisés et 57 parcours Chromium mobile, dont partie gagnée, rejeu et sauvegarde de campagne protégée.
+
+## V146 · Mist Court en vedette
+
+- Accueil et Arcade mettent le nouveau challenge en vedette avec un bouton cyan pleine largeur, distinct du vert de Sovereign Court. Les trois défis historiques, le menu Shadow Siege et la reprise restent disponibles.
+- Les raccourcis de défi utilisent un entraînement fixe, n'écrasent aucun point de contrôle et n'attribuent aucune pièce arcade. La navigation mobile a été testée à 320 px, y compris retour et reprise de formation.
+- 153 tests automatisés et 57 parcours Chromium mobile.

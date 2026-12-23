@@ -488,3 +488,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-boss-bar[data-boss="regent"] .td-boss-head small{color:#b9e1ed}
 
 .td-mist-trial{margin-block:8px;background:linear-gradient(135deg,#264557,#262238);border-color:#a0d9e6}.td-mist-trial h3,.td-mist-trial .td-tempest-seal{color:#b9e1ed}
+
+.ss-feature-mist{grid-column:1/-1;background:linear-gradient(110deg,#234f62,#314361);color:#d1f5ff;border-color:#9edce8}.ss-feature-mist:hover{background:#345d73}
