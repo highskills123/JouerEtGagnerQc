@@ -976,3 +976,15 @@ test('Tempest King charges at two thresholds, dashes, and is grounded by slows o
  assert.ok(TD.isBoss('tempest'));assert.ok(TD.waveQueue(9,10).includes('tempest'));assert.ok(TD.waveQueue(18,0,'survival').includes('tempest'));
  assert.ok(TD.waveQueue(8,9).includes('empress'));assert.ok(TD.waveQueue(18,10).includes('boss'));
 });
+
+test('Storm Throne fixed challenge wins and grounds the Tempest King without campaign writes',()=>{
+ const s=TD.createTempestTrial();assert.equal(s.gold,1325);assert.equal(s.hero.type,'yuki');
+ for(const [t,c] of [['frost',27],['spirit',44],['spirit',37],['nova',53],['thunder',36],['flame',26],['frost',54]])assert.equal(TD.place(s,t,c),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));
+  for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length>=2){const e=s.enemies.find(e=>e.type==='tempest')||s.enemies[0],p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.tempestGrounded,2);assert.equal(TD.practiceObjective(s).complete,true);assert.equal(TD.checkpoint(s),null);
+});

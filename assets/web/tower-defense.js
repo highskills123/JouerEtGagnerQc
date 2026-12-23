@@ -92,7 +92,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -194,6 +194,12 @@ const PRACTICE_SCENARIOS={
   ['hound','scout','hound','swift','hound','armor'],
   ['hound','swift','armor','hound','shield','hound','healer'],
   ['hound','shield','hound','titan','hound','boss']
+ ]},
+ tempestTrial:{name:'Storm Throne',hero:'yuki',map:10,gold:1550,
+  tip:'Slow or freeze the Tempest King during a charge or dash. Gale Fan controls his escort.',waves:[
+  ['hound','swift','hound','armor','scout'],
+  ['hound','shield','armor','hound','healer','titan'],
+  ['hound','shield','hound','tempest']
  ]}
 };
 const SHAMAN_TARGET=PRACTICE_SCENARIOS.forest.waves.flat().filter(type=>type==='healer').length;
@@ -205,7 +211,8 @@ const PRACTICE_GOALS=Object.freeze({
  lanterns:'Win without selling a guardian.',
  forest:'Win and defeat all '+SHAMAN_TARGET+' Shamans.',
  mirrors:'Win, defeat the Mirror Empress and stop her reflections.',
- galeRun:'Win and push back three different Ash Hounds.'
+ galeRun:'Win and push back three different Ash Hounds.',
+ tempestTrial:'Win, defeat the Tempest King and stop at least one storm rush.'
 });
 function practiceObjective(s){
  if(s.mode!=='practice'||!s.practiceStats)return null;
@@ -216,6 +223,7 @@ function practiceObjective(s){
   case 'shields':met=sentinels>=SENTINEL_TARGET;detail=sentinels+'/'+SENTINEL_TARGET+' Sentinels defeated';break;
   case 'forest':met=shamans>=SHAMAN_TARGET;detail=shamans+'/'+SHAMAN_TARGET+' Shamans defeated';break;
   case 'mirrors':met=empresses>=1&&reflectionLeaks===0;detail=empresses+'/1 Empress defeated · '+reflectionLeaks+' reflections escaped';break;
+  case 'tempestTrial':{const stopped=s.practiceStats.tempestGrounded||0,killed=s.practiceStats.tempestDefeated||0;met=stopped>=1&&killed>=1;detail=killed+'/1 Tempest King defeated · '+stopped+' rushes stopped';break;}
   case 'galeRun':{const count=s.practiceStats.houndsPushed||0;met=count>=3;detail=Math.min(count,3)+'/3 different Ash Hounds pushed';break;}
   case 'lanterns':met=sales===0;detail=sales+(sales===1?' guardian sold':' guardians sold');break;
   default:met=s.lives*5>=s.maxLives*4;detail=Math.floor(100*s.lives/s.maxLives)+'% shrine health';
@@ -230,6 +238,12 @@ function createMirrorTrial(){
  place(s,'prism',32);setTarget(s,32,'warden');place(s,'bell',31);
  s.quickTrial=true;
  s.notice='Prism Scribe and Lotus Bell are ready. Build support, then launch wave 1.';
+ return s;
+}
+function createTempestTrial(){
+ const s=create(10,{mode:'practice',scenario:'tempestTrial',difficulty:'normal',fixedKit:true});
+ place(s,'frost',11);place(s,'gale',13);
+ s.quickTrial=true;s.notice='Frost Mage and Gale Fan ready. Stop the Tempest King’s rushes!';
  return s;
 }
 function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=18&&w%10===8)q.push('tempest');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===9?'empress':map===10?'tempest':'boss');if(w===total)queue.push('boss');return queue;}
@@ -424,6 +438,7 @@ function step(s,dt){
    e.tempestRecover=Math.max(0,(e.tempestRecover||0)-dt);
    if((e.tempestCharge>0||e.tempestDash>0)&&(e.slow>0||e.freeze>0)){
     e.tempestCharge=0;e.tempestDash=0;e.tempestRecover=1.1;
+    if(s.practiceStats&&s.scenario==='tempestTrial')s.practiceStats.tempestGrounded++;
     s.notice='Tempest King grounded! Frost stopped the charge.';
    }else if(e.tempestCharge>0){
     e.tempestCharge=Math.max(0,e.tempestCharge-dt);
@@ -452,7 +467,7 @@ function step(s,dt){
    if(e.type==='husk'&&!e.charred&&!(e.burn>0)){
     surviving.push(makeEnemy(s,'splinter',e.progress),makeEnemy(s,'splinter',Math.max(0,e.progress-.32)));
    }
-   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const terrain=activePathTerrain(s,e.progress),b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,(MAPS[s.map].theme==='ice'&&!terrain?.ignoreIceResistance)? .45:0),slow=e.slow>0?(.58+resist*.42):1;
   e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*(houndSurging(e)?HOUND_SURGE:1)*(e.type==='tempest'&&e.tempestDash>0?3:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){if(s.practiceStats){if(s.wave===1)s.practiceStats.openingLeaks++;if(e.type==='reflection')s.practiceStats.reflectionLeaks++;}s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
@@ -527,5 +542,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,waveRemaining,wardensInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,waveRemaining,wardensInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

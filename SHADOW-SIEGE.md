@@ -608,3 +608,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau boss de Scarlet Skyline (vague 9) et de certaines vagues de Survie dès 18. À 65 % puis 30 % de santé, il annonce sa charge avant un sprint à triple vitesse. Ralentir ou geler le boss coupe la charge ou le sprint; la pause fige les délais.
 - Deux silhouettes originales à six poses, barre de vie et seuils propres, alertes « Charging », « Dashing », « Grounded » et conseils au codex. Les autres boss et le format de sauvegarde restent inchangés.
 - 133 tests automatisés (85 Node, 38 historiques, 10 APK) et 32 parcours Chromium, notamment l'apparition réelle du boss, son sprite chargé et l'interruption par le gel.
+
+## V118 · Storm Throne
+
+- Défi accessible depuis le menu du jeu et Training Grounds sans déverrouiller Scarlet Skyline. Trois vagues, Yuki au rang 1 et deux gardiens déjà placés (Frost Mage et Gale Fan); il reste 1325 pièces d'or.
+- Objectif : gagner, vaincre Tempest King et interrompre au moins une charge. Le record est indépendant de la campagne et les deux défis de boss restent rejouables.
+- La stratégie de référence gagne 15/15 vies et arrête les deux charges; 134 tests automatisés et 33 parcours Chromium mobile, dont la victoire et le rejeu sans écraser le point de contrôle existant.
