@@ -12,7 +12,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('region',name='Selected guardian details')).to_contain_text('third consecutive attack')
     page.locator('[data-td-cell="11"]').tap()
     expect(page.locator('#td-gold')).to_have_text('90')
-    page.wait_for_function('window.moonDrawn')
+    page.wait_for_function('()=>window.moonDrawn')
     page.locator('[data-td-action="wave"]').tap()
     page.evaluate("""()=>{const s=game.td,t=TowerDefense.towerAt(s,11);s.hero.cooldown=99;s.spawnQueue=[];s.enemies=[{id:80,type:'scout',hp:1000,maxHp:1000,progress:1}];s.paused=false;for(let i=0;i<2;i++){t.cooldown=0;TowerDefense.step(s,.05)}s.paused=true}""")
     expect(page.locator('#td-moon-charge')).to_contain_text('2/3 consecutive hits')

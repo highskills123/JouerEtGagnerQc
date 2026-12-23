@@ -21,9 +21,9 @@ with sync_playwright() as p:
     assert page.evaluate("cueNotes")==0
     button.tap()
     expect(button).to_have_attribute("aria-pressed","true")
-    page.wait_for_function("cueNotes>=2")
+    page.wait_for_function("()=>cueNotes>=2")
     page.locator('[data-td-action="wave"]').tap()
-    page.wait_for_function("cueNotes>=4")
+    page.wait_for_function("()=>cueNotes>=4")
     button.tap()
     expect(button).to_have_attribute("aria-pressed","false")
     page.evaluate("Object.assign(game.td,{phase:'won',wave:3})")

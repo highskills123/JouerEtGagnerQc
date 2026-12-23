@@ -1688,3 +1688,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 29e exercice : kit Yuki fixe, trois vagues, six Bastion Rams. Objectif : gagner et toucher quatre Rams distincts avec le bonus réel du Gate Sentinel sur la fin du trajet.
 - Référence vérifiée : deux Gate Sentinels près du sanctuaire et Rift Hammer, améliorations entre vagues, six Rams touchés et 15/15 vies. Accessible dès une nouvelle installation; campagne, pièces de l'arcade et sauvegarde inchangées.
 - 264 tests automatisés et 173 parcours Chromium mobile.
+
+## V297 · Stabilité des contrôles Chrome
+
+- Le build V290 a signé et validé son identité, mais le contrôle Dusk Binder a échoué sur une expression JavaScript de test rejetée par la politique CSP. Correctif des attentes Binder, Moon Lance et audio avec fonctions explicites, sans affaiblir la sécurité ou retirer un test.
+- Deux contrôles automatisés analysent toutes les attentes des tests mobiles et conservent `script-src 'self'`. Ils précèdent chaque parcours, y compris le précontrôle APK. Les quatre tests ciblés réussissent avec la politique stricte.
+- 266 tests automatisés et 173 parcours Chromium mobile.

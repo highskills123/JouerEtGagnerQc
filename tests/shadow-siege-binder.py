@@ -21,7 +21,7 @@ with sync_playwright() as p:
     page.evaluate("""()=>{const s=game.td;while(!s.enemies.some(e=>e.type==='binder')&&s.elapsed<40)TowerDefense.step(s,.05);const e=s.enemies.find(e=>e.type==='binder');e.progress=1;TowerDefense.towerAt(s,31).cooldown=99;}""")
     expect(page.locator('#td-bind-status')).to_be_visible()
     expect(page.locator('#td-selected-interval')).to_have_text(page.evaluate("(TowerDefense.TOWERS.blade.interval*1.25).toFixed(2)+' SEC'"))
-    page.wait_for_function('window.binderDrawn&&window.bindMark')
+    page.wait_for_function('()=>window.binderDrawn&&window.bindMark')
     page.evaluate("""()=>{const e=game.td.enemies.find(e=>e.type==='binder');e.freeze=3;window.bindMark=false;}""")
     expect(page.locator('#td-bind-status')).to_be_hidden()
     expect(page.locator('#td-selected-interval')).to_have_text('0.58 SEC')
