@@ -23,7 +23,7 @@ with sync_playwright() as p:
     ids=visible.evaluate_all('els=>els.map(e=>e.dataset.codexEnemy)')
     assert 'briarqueen' in ids and 'thorncharger' not in ids
     query.fill('nothing-matches');expect(visible).to_have_count(0);expect(codex.locator('#td-enemy-search-empty')).to_be_visible()
-    codex.get_by_role('button',name='Clear').tap();expect(query).to_be_focused();expect(visible).to_have_count(15)
+    codex.get_by_role('button',name='Clear').tap();expect(query).to_be_focused();expect(visible).to_have_count(16)
     codex.get_by_role('button',name='Close codex').tap()
     assert page.evaluate('()=>({...localStorage})')==before
     page.locator('[data-td-action="resume"]').tap();assert page.evaluate('()=>game.td.towers[0].cell===11')

@@ -19,7 +19,7 @@ with sync_playwright() as p:
     expect(cards).to_have_count(len(types))
     assert set(cards.evaluate_all('els=>els.map(e=>e.dataset.codexEnemy)'))==set(types)
     assert page.evaluate('() => document.documentElement.scrollWidth===innerWidth')
-    assert codex.locator('[data-codex-enemy="cog"] .td-codex-icon').evaluate('el=>getComputedStyle(el).backgroundSize')=='384px 4288px'
+    assert codex.locator('[data-codex-enemy="cog"] .td-codex-icon').evaluate('el=>getComputedStyle(el).backgroundSize')=='384px 4416px'
     assert codex.locator('[data-codex-enemy="cog"] .td-codex-icon').evaluate('el=>getComputedStyle(el).backgroundPositionY')=='-2112px'
     for enemy in types:
         card=cards.filter(has=page.locator('strong',has_text=page.evaluate(f'TowerDefense.ENEMIES[{enemy!r}].name')))
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     bosses.tap()
     expect(bosses).to_be_focused()
     expect(bosses).to_have_attribute('aria-pressed','true')
-    expect(cards).to_have_count(15)
+    expect(cards).to_have_count(16)
     expect(codex.locator('[data-codex-enemy="tempest"]')).to_contain_text('Slow or freeze')
     expect(codex.locator('[data-codex-enemy="empress"]')).to_contain_text('Crown Reflections')
     expect(codex.locator('[data-codex-enemy="boss"]')).to_contain_text('Eclipse Ward')
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     expect(cards).to_have_count(2)
     expect(codex.locator('[data-codex-enemy="splinter"]')).to_contain_text('No extra bounty')
     codex.get_by_role('button',name='Monsters').tap()
-    expect(cards).to_have_count(len(types)-17)
+    expect(cards).to_have_count(len(types)-18)
     expect(codex.locator('[data-codex-enemy="warden"]')).to_contain_text('Prism Scribe')
     codex.get_by_role('button',name='Close codex').tap()
     expect(cards).to_have_count(0)

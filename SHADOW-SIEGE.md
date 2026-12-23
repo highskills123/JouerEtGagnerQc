@@ -2269,3 +2269,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Lien direct « Compare heroes » depuis les rangs du profil vers un panneau compact, équipé/base, sans passer par les options de campagne.
 - Focus et retour explicites, reprise du combat sauvegardé et formation intacte.
+
+
+## V393 · Reef King
+
+- 16e boss, 50e ennemi, douze poses originales. En Survie dès la vague 139, le Roi déclenche Pearl Chorus à 65 % et 30 % de vie. Deux gardiens distincts protégés par Pearl Sentinel doivent toucher directement pendant les quatre secondes. Sinon, bouclier de 16 % des PV maximaux.
+- Codex, reconnaissance et HUD affichent les vrais compteurs de charge et d'interruption, avec animation spécifique.

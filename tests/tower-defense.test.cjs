@@ -2585,3 +2585,15 @@ test('Coral Choir fixed Mira wins with genuinely protected guardian range, nonst
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.pearlProtectedTime>=6);assert.equal(TD.practiceObjective(s).complete,true);
  const q=TD.create(0,{mode:'practice',fixedKit:true,scenario:'coralChoir'});q.gold=900;for(const [type,c]of [['pearl',11],['spirit',12],['pearl',13],['frost',14]])TD.place(q,type,c);TD.startWave(q);q.spawnQueue=[];q.enemies=[{id:1,type:'siren',hp:1000,maxHp:1000,progress:2,freeze:5}];for(const t of q.towers)t.cooldown=99;TD.step(q,.1);assert.equal(q.practiceStats.pearlProtectedTime,0);q.enemies[0].freeze=0;TD.step(q,.1);assert.equal(q.practiceStats.pearlProtectedTime,.1);
 });
+
+test('Reef King actual Pearl-protected direct hits interrupt unique chorus, failure restores shield',()=>{
+ assert.ok(TD.waveQueue(139,0,'survival').includes('reefking'));assert.ok(!TD.waveQueue(138,0,'survival').includes('reefking'));assert.ok(TD.isBoss('reefking'));
+ const s=TD.create(0,{hero:null});s.gold=1000;for(const [type,c]of [['pearl',11],['spirit',12],['frost',1]])assert.equal(TD.place(s,type,c),'');
+ TD.startWave(s);s.spawnQueue=[];const e={id:100,type:'reefking',hp:1100,maxHp:1720,shield:0,maxShield:0,progress:1,freeze:30};s.enemies=[e];
+ for(const t of s.towers)t.cooldown=100;
+ TD.step(s,.05);assert.equal(e.reefCharge,4);
+ s.towers[1].cooldown=0;TD.step(s,.05);assert.equal(e.reefSources.length,1);
+ s.towers[1].cooldown=0;TD.step(s,.05);assert.equal(e.reefSources.length,1);
+ s.towers[2].cooldown=0;TD.step(s,.05);assert.equal(e.reefCharge,0);assert.ok(e.reefBroken);
+ const f=TD.create(0,{hero:null});TD.startWave(f);f.spawnQueue=[];let boss={id:100,type:'reefking',hp:1000,maxHp:1720,shield:0,maxShield:0,progress:1,freeze:30,reefCharge:.1,reefSources:[]};f.enemies=[boss];TD.step(f,.1);assert.equal(boss.shield,275);assert.equal(boss.reefBroken,false);
+});
