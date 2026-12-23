@@ -450,7 +450,7 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-map-9 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-9.svg');background-position:center;background-size:cover}
 .td-map-10 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-10.svg');background-position:center;background-size:cover}
 .td-map-11 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-11.svg');background-position:center;background-size:cover}
-.td-campaign-art{background-image:linear-gradient(90deg,#100d20 0%,#100d2080 50%,transparent 100%),url('art/td-realm-11.svg');background-position:center;background-size:cover}
+.td-campaign-art{background-image:linear-gradient(90deg,#100d20ee 0%,#100d2080 55%,#100d2010 100%),linear-gradient(0deg,#100d20ee 0%,transparent 72%),url('art/ss-dawnwatch-keyart.webp'),url('art/td-realm-18.svg');background-position:center;background-size:cover}
 
 .td-guardian-brief{margin-top:10px;border:1px solid #675282;border-radius:12px;background:#1a1830;padding:9px}
 .td-guardian-brief-head{display:flex;gap:8px;align-items:center}
@@ -703,3 +703,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-feature-solar,.td-solar-trial{background:linear-gradient(115deg,#634a36,#42324f);border-color:#ffd49b;color:#fff3d7}.td-solar-trial .td-tempest-seal{color:#ffd49b}
 
 .ss-twilight-forge{background:linear-gradient(110deg,#593950,#34445f);border-color:#eab0ec}.ss-twilight-forge .ss-next-story-play{background:#765179;border-color:#eab0ec;color:#fff0ff}
+
+.td-campaign-copy p{max-width:245px;text-shadow:0 1px 3px #100d20}.td-campaign-copy .td-campaign-chapter{font-size:11px;color:#ffe0ad;letter-spacing:.3px;margin-top:3px;font-weight:750}
