@@ -960,3 +960,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Seizième entraînement, à Aurora Observatory, Yuki fixe rang 1 et 1850 or. Vaincre six Rune Leeches et récupérer réellement sa compétence pendant au moins cinq secondes sous Star Weaver, sans subir de drain.
 - Le compteur mesure la durée durant laquelle le cooldown est actif et le soutien réellement disponible (pas le temps inactif). La stratégie de référence termine à 15/15. Le défi est filtrable dans Tactics.
 - 173 tests automatisés et 82 parcours Chromium mobile; progression, pièces arcade et sauvegarde de campagne restent séparées.
+
+## V176 · Planification du soutien au héros
+
+- Les suggestions de pose de Star Weaver privilégient une case qui apporterait réellement un nouveau soutien au héros, avant la couverture de la route. Le cercle et le lien prévus sont visibles; l'interface indique aussi un soutien déjà actif et l'absence de cumul.
+- La prévisualisation ne modifie ni la formation ni l'or; le déploiement reste une action distincte. Le test compare une zone non soutenue, un achat et une seconde aura redondante.
+- 174 tests automatisés et 83 parcours Chromium mobile.

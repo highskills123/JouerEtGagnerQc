@@ -155,8 +155,9 @@ function deploymentPlan(s,type,cell){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type)||!validCell(cell)||s.pathSet.has(cell)||towerAt(s,cell))return null;
  const kind=TOWERS[type],origin=xy(cell),{range,interval,splash}=stats({type,level:1,cell},s);
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
+ const heroAura=type==='weaver'&&s.hero?{cell:s.hero.cell,inRange:dist(origin,xy(s.hero.cell))<=kind.heroAuraRadius,already:!!heroWeaverSource(s)}:null;
  const aura=type==='sun'?s.towers.filter(t=>t.type!=='sun'&&dist(origin,xy(t.cell))<=kind.auraRadius).map(t=>({cell:t.cell,already:!!auraSource(s,t)})):null;
- return {cell,origin,range,interval,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {})};
+ return {cell,origin,range,interval,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {}),...(heroAura?{heroAura}:{})};
 }
 function placementSuggestions(s,type){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];
@@ -164,12 +165,12 @@ function placementSuggestions(s,type){
  const choices=[];
  for(let cell=0;cell<COLS*ROWS;cell++){
   const plan=deploymentPlan(s,type,cell);
-  if(!plan||(!plan.covered.length&&!plan.aura?.length))continue;
+  if(!plan||(!plan.covered.length&&!plan.aura?.length&&!plan.heroAura?.inRange))continue;
   const newTiles=plan.covered.filter(([x,y])=>!coveredCells.has(y*COLS+x)).length;
   const furthest=s.path.indexOf(plan.covered[plan.covered.length-1]);
-  choices.push({cell,newTiles,total:plan.covered.length,furthest,...(plan.aura?{supported:plan.aura.length,newSupport:plan.aura.filter(t=>!t.already).length}:{})});
+  choices.push({cell,newTiles,total:plan.covered.length,furthest,...(plan.aura?{supported:plan.aura.length,newSupport:plan.aura.filter(t=>!t.already).length}:{}),...(plan.heroAura?{newHero:Number(plan.heroAura.inRange&&!plan.heroAura.already),heroInRange:plan.heroAura.inRange}: {})});
  }
- return choices.sort((a,b)=>(type==='sun'?(b.newSupport-a.newSupport||b.supported-a.supported):0)||b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
+ return choices.sort((a,b)=>(type==='sun'?(b.newSupport-a.newSupport||b.supported-a.supported):type==='weaver'?((b.newHero||0)-(a.newHero||0)):0)||b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
 }
 const guardianLimit=s=>s.mode==='practice'?PRACTICE_SCENARIOS[s.scenario]?.guardianLimit??null:null;
 function place(s,type,cell){

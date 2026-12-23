@@ -1376,3 +1376,12 @@ test('Rune Watch fixed drill measures actual supported recovery and kills, not i
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.leeches,6);assert.ok(s.practiceStats.weaverTime>=5);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Star Weaver placement prioritizes new hero support and does not mutate the battle',()=>{
+ const s=TD.create(0,{hero:'akira'});s.gold=500;TD.moveHero(s,11);
+ const before=TD.checkpointJSON(s),a=TD.deploymentPlan(s,'weaver',12),far=TD.deploymentPlan(s,'weaver',79);
+ assert.deepEqual(a.heroAura,{cell:11,inRange:true,already:false});assert.equal(far.heroAura.inRange,false);
+ assert.ok(TD.placementSuggestions(s,'weaver').every(p=>p.newHero===1));assert.equal(TD.checkpointJSON(s),before);
+ TD.place(s,'weaver',12);assert.equal(TD.deploymentPlan(s,'weaver',10).heroAura.already,true);
+ assert.ok(TD.placementSuggestions(s,'weaver').every(p=>p.newHero===0));
+});
