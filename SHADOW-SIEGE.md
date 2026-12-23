@@ -1639,3 +1639,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dixième défi rapide : kit Ren avec Prism Scribe, Obsidian Needle et Rift Hammer, 2190 or restant. Objectif : vaincre le Harbinger et interrompre un véritable rituel avec au moins une escorte effectivement liée, pas une charge sans cible.
 - Référence réelle trois vagues, priorité Boss puis Shielded pendant le rituel, 15/15 et une vraie interruption. Campagne complète 32 vagues Story Yuki et Elite Ren testée avec achats/runes/ascensions, trois étoiles et sanctuaire intact.
 - 259 tests automatisés et 167 parcours Chromium mobile.
+
+## V289 · Prismforge Court en vedette
+
+- Nouveau panorama Prismforge Bastion sur l'accueil et l'arcade, accès direct à Prismforge Court avec le record fixe réel. Emberglass reste en vedette et huit anciens défis sont regroupés sous un bouton. Le profil affiche dix défis; les conditions historiques de Boss Challenger sont conservées.
+- Vérification des raccourcis et du record, navigation tactile et retour à la formation sauvegardée. Les autres défis, le portefeuille et les anciens badges demeurent accessibles.
+- 259 tests automatisés et 168 parcours Chromium mobile.

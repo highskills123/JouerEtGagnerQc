@@ -6,6 +6,7 @@ with sync_playwright() as p:
     page=b.new_page(viewport={'width':320,'height':720},is_mobile=True,has_touch=True)
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ['SHADOW_SIEGE_URL']);before=page.evaluate('()=>({...localStorage})')
+    page.get_by_role('button',name='Show 8 more boss trials').tap()
     page.get_by_role('button',name='Play frostspire challenge').tap()
     expect(page.locator('.td-game-head h2')).to_have_text('Frostspire Citadel')
     expect(page.locator('#td-gold')).to_have_text('1940')

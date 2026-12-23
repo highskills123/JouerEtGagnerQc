@@ -13,7 +13,7 @@ with sync_playwright() as p:
         page.locator('.tabbar [data-nav="'+tab+'"]').tap()
         feature=page.get_by_role('region',name='Shadow Siege')
         expect(feature.locator('#ss-record-emberglassTrial')).to_have_text('Best shrine · 80%')
-        expect(feature.get_by_role('button',name='Play frostspire challenge')).to_be_visible()
+        expect(feature.get_by_role('button',name='Play prismforge challenge')).to_be_visible()
         feature.get_by_role('button',name='Play emberglass challenge').tap()
         expect(page.locator('.td-game-head h2')).to_have_text('Emberglass Palace')
         expect(page.locator('#td-gold')).to_have_text('2050')

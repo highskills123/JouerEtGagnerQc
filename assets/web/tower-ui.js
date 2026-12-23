@@ -2240,7 +2240,7 @@ function campaignOverview(){
   saved:saved?{realm:saved.mode==='survival'?'Endless War':TD.MAPS[saved.map].name,wave:saved.wave+1}:null};
 }
 function bossTrialOverview(){
- return ['emberglassTrial','frostspireTrial','archiveTrial','clockworkTrial','astralTrial','mistTrial','sovereignTrial','mirrors','tempestTrial'].map(id=>{
+ return ['prismforgeTrial','emberglassTrial','frostspireTrial','archiveTrial','clockworkTrial','astralTrial','mistTrial','sovereignTrial','mirrors','tempestTrial'].map(id=>{
   const best=trainingBest(id,'normal',true);
   return {id,name:TD.PRACTICE_SCENARIOS[id].name,best:best?Math.floor(100*best.lives/best.maxLives):null};
  });

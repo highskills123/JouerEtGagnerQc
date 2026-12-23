@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     feature=page.get_by_role('region',name='Shadow Siege')
     banner=feature.locator('.ss-feature-banner')
-    assert 'td-realm-16.svg' in banner.evaluate('el=>getComputedStyle(el).backgroundImage')
+    assert 'td-realm-17.svg' in banner.evaluate('el=>getComputedStyle(el).backgroundImage')
     portraits=feature.locator('.ss-hero-sprite')
     expect(portraits).to_have_count(4)
     assert len(set(portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==4
@@ -24,4 +24,4 @@ with sync_playwright() as p:
     assert page.evaluate('()=>({...localStorage})')==before
     assert not errors and not missing,(errors,missing)
     b.close()
-    print('Actual Emberglass Palace landscape and four real hero sprites on both featured panels, no save writes.')
+    print('Actual Prismforge Bastion landscape and four real hero sprites on both featured panels, no save writes.')
