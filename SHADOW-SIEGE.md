@@ -2005,3 +2005,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le Seal Monk et le Verdant Hunter peuvent cibler spécifiquement le Herald réellement lié à la couronne de Briar Queen, avant les autres soutiens et le premier ennemi. Le lien doit appartenir au boss en train d'incanter; un Herald ordinaire ne reçoit pas cette priorité spéciale.
 - Le tir, l'aperçu et le texte de cible indiquent le vrai lien; une fois la couronne interrompue, le repli cible les autres soutiens. La priorité est conservée dans la formation et les plans locaux, et refusée sur les autres gardiens.
 - 307 tests automatisés et 219 parcours Chromium mobile.
+
+## V348 · Briar Warder
+
+- 27e gardien, soutien à 150 or : 18 dégâts, portée 2,0, intervalle 1,4 s. Protège les autres gardiens dans un rayon de 1,8 tuile contre le malus d'intervalle de Dusk Binder. Ne se protège pas lui-même, aucun empilement et l'aura se coupe lorsque le Warder est verrouillé dans le temps. Il ne retire pas les verrous.
+- Trois poses originales, codex, statut de protection lisible et vrai calcul d'intervalle. Placement tactile, aura inactive durant un verrou et sauvegarde vérifiés.
+- 308 tests automatisés et 220 parcours Chromium mobile.

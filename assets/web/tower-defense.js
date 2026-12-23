@@ -26,6 +26,7 @@ const TOWERS={
  twilight:{name:'Twilight Archer',symbol:'✧',cost:160,damage:30,range:2.45,interval:1.15,color:'#eab0ec',twilightBonus:1.8,desc:'Deals 80% extra damage against enemies simultaneously burning and slowed or frozen. Does not apply either status itself; pair Ember Witch and Frost Mage.'},
  gate:{name:'Gate Sentinel',symbol:'♜',cost:150,damage:24,range:2.35,interval:1.05,color:'#f6d39b',gateBonus:1.75,desc:'Deals 75% extra damage in the final three path segments before the shrine. A last line of defense; use placement preview to cover the final stretch.'},
  obsidian:{name:'Obsidian Needle',symbol:'⟡',cost:145,damage:19,range:2.35,interval:1.15,color:'#e7a3d9',repairBlockTime:3,desc:'Marks ordinary shield-bearing foes for 3 seconds: Glass Mender repairs and Jade Scarab shield regeneration are blocked. Does not affect boss wards or normal health healing.'},
+ warder:{name:'Briar Warder',symbol:'✿',cost:150,damage:18,range:2,interval:1.4,color:'#c6e9a0',warderRadius:1.8,desc:'Nearby other guardians within 1.8 tiles ignore Dusk Binder’s attack-interval penalty. The warder cannot protect itself, multiple auras never stack, and its aura stops while time-locked. It cannot remove time locks.'},
  hunter:{name:'Verdant Hunter',symbol:'❧',cost:145,damage:24,range:2.45,interval:1.1,color:'#a8eac0',supportBonus:1.8,desc:'Deals 80% extra direct damage to ordinary support foes. Starts with Support foes priority, but can use any standard target mode. Bosses receive normal damage.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
 };
@@ -195,10 +196,16 @@ function auraSource(s,t){
  if(!validCell(t.cell)||t.type==='sun')return null;
  const p=xy(t.cell);return s?.towers?.find(a=>a.type==='sun'&&dist(p,xy(a.cell))<=TOWERS.sun.auraRadius)||null;
 }
-function binderSource(s,t){
+function warderSource(s,t){
+ if(!validCell(t.cell))return null;
+ const p=xy(t.cell);return s?.towers?.find(a=>a!==t&&a.type==='warder'&&!(a.timeLock>0)&&dist(p,xy(a.cell))<=TOWERS.warder.warderRadius)||null;
+}
+function rawBinderSource(s,t){
  if(!validCell(t.cell))return null;
  const p=xy(t.cell);return s?.enemies?.find(e=>binding(e)&&dist(p,point(s,e))<=BIND_RADIUS)||null;
 }
+function binderSource(s,t){return warderSource(s,t)?null:rawBinderSource(s,t);}
+
 function heroRelayCountAt(s,heroCell){if(!s?.hero||!validCell(heroCell))return 0;return s.towers.filter(t=>{const terrain=buildTerrainAt(s,t.cell);return terrain?.heroDamage&&dist(xy(heroCell),xy(t.cell))<=terrain.heroRadius;}).length;}
 function relayActive(s,cell){const terrain=buildTerrainAt(s,cell);return !!(terrain?.heroDamage&&s?.hero&&dist(xy(cell),xy(s.hero.cell))<=terrain.heroRadius);}
 function stats(t,s=null){
@@ -1334,5 +1341,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,createPrismforgeTrial,createSolarTrial,createLunarTrial,createBriarTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,supportEnemy,formationBlueprint,validateFormationBlueprint,applyFormationBlueprint,briarLinked,phaseVeiled,lunarVeiled,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,repairBlocked,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,glassLinks,glassLinked,sealMuted,glassPulsing,nullPulsing,purifierPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,hanaSupportArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,createPrismforgeTrial,createSolarTrial,createLunarTrial,createBriarTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,warderSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,supportEnemy,formationBlueprint,validateFormationBlueprint,applyFormationBlueprint,briarLinked,phaseVeiled,lunarVeiled,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,repairBlocked,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,glassLinks,glassLinked,sealMuted,glassPulsing,nullPulsing,purifierPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,hanaSupportArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

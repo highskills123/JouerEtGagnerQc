@@ -2403,3 +2403,15 @@ test('Crown link targeting prioritizes the actual owner-linked Herald, then supp
  t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'purifier');TD.step(s,.025);assert.ok(support.hp<900);
  s.enemies=[lead,q];t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');
 });
+
+test('Briar Warder prevents Binding for nearby other guardians, does not stack, and cannot remove time lock',()=>{
+ const s=TD.create(0);s.gold=1000;TD.place(s,'blade',11);TD.place(s,'warder',12);TD.place(s,'blade',8);TD.place(s,'warder',13);
+ const t=TD.towerAt(s,11),w=TD.towerAt(s,12),w2=TD.towerAt(s,13),far=TD.towerAt(s,8);
+ const make=(id,progress)=>({id,type:'binder',progress,hp:900,maxHp:900});
+ s.enemies=[make(1,1),make(2,13)];
+ assert.equal(TD.warderSource(s,t),w);assert.equal(TD.binderSource(s,t),null);assert.equal(TD.stats(t,s).interval,TD.TOWERS.blade.interval);
+ assert.equal(TD.warderSource(s,w),w2);w2.timeLock=2;assert.equal(TD.warderSource(s,w),null);assert.ok(TD.binderSource(s,w));
+ w.timeLock=2;assert.ok(TD.binderSource(s,t));assert.equal(TD.stats(t,s).interval,TD.TOWERS.blade.interval*1.25);
+ assert.equal(TD.warderSource(s,far),null);t.timeLock=2;w.timeLock=0;assert.equal(TD.warderSource(s,t),w);assert.equal(t.timeLock,2);
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(restored,12).type,'warder');
+});
