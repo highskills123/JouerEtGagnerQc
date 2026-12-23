@@ -705,3 +705,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-twilight-forge{background:linear-gradient(110deg,#593950,#34445f);border-color:#eab0ec}.ss-twilight-forge .ss-next-story-play{background:#765179;border-color:#eab0ec;color:#fff0ff}
 
 .td-campaign-copy p{max-width:245px;text-shadow:0 1px 3px #100d20}.td-campaign-copy .td-campaign-chapter{font-size:11px;color:#ffe0ad;letter-spacing:.3px;margin-top:3px;font-weight:750}
+
+.td-boss-bar[data-boss="lunar"]{border-color:#cbd7ff}.td-boss-bar[data-boss="lunar"] #td-boss-phase{color:#e5efff}.td-boss-bar[data-boss="lunar"] .td-boss-thresholds{background:linear-gradient(90deg,transparent calc(30% - 1px),#cbd7ff 30%,transparent calc(30% + 1px),transparent calc(65% - 1px),#cbd7ff 65%,transparent calc(65% + 1px))}.td-boss-bar[data-boss="lunar"][data-phase="1"]{box-shadow:0 0 0 2px #cbd7ff80}

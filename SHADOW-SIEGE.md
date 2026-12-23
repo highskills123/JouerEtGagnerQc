@@ -1812,3 +1812,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 32e exercice : trois vagues, Yuki fixe et 1550 or. Révéler quatre Phase Stalkers distincts avec la véritable aura du Moon Beacon, puis gagner. Accessible immédiatement, sans récompenses permanentes.
 - Référence réelle six Stalkers révélés, 15/15 vies, record fixe séparé, sauvegarde de campagne inchangée. Filtres d'entraînement testés.
 - 280 tests automatisés et 190 parcours Chromium mobile.
+
+## V317 · Lunar Gatekeeper
+
+- 13e boss, Survie à partir de la vague 84 : 1320 PV, armure 18 %, vitesse 0,43. À 65 % et 30 % de vie, charge un voile lunaire de 3,2 secondes. Pour interrompre, le héros doit se trouver à 2,4 tuiles et un Moon Beacon actif à 1,8 tuile.
+- Sinon, le boss évite la sélection directe des gardiens durant 2,2 secondes; héros, brûlure et zone le touchent encore. Trois poses animées de six images, statut et avertissement de phase lisibles, codex et reconnaissance.
+- Tests de la vraie apparition, des deux conditions de position, voile, retour du ciblage et dommages héroïques. 281 tests automatisés et 191 parcours Chromium mobile.

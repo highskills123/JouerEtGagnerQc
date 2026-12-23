@@ -2185,3 +2185,16 @@ test('Moonwatch fixed kit reveals all six distinct Stalkers and wins with intact
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.stalkersRevealed,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Lunar Gatekeeper shroud needs both nearby hero and Beacon, otherwise direct guardian targeting is blocked temporarily',()=>{
+ assert.ok(TD.waveQueue(84,0,'survival').includes('lunar'));assert.ok(!TD.waveQueue(64,0,'survival').includes('lunar'));
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;TD.place(s,'beacon',11);TD.place(s,'blade',12);TD.moveHero(s,79);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const beacon=TD.towerAt(s,11),blade=TD.towerAt(s,12);beacon.cooldown=blade.cooldown=99;
+ const e={id:995,type:'lunar',hp:650,maxHp:1000,progress:1.5},a={id:996,type:'scout',hp:500,maxHp:500,progress:1.4};s.enemies=[e,a];
+ TD.step(s,.05);assert.ok(e.lunarCharge>0);TD.step(s,.05);assert.ok(e.lunarCharge>0);
+ s.hero.moveCd=0;TD.moveHero(s,22);TD.step(s,.05);assert.equal(e.lunarCharge,0);assert.ok(e.lunarBroken);
+ e.hp=300;e.lunarRecover=0;s.hero.moveCd=0;TD.moveHero(s,79);TD.step(s,.05);e.lunarCharge=.01;TD.step(s,.05);
+ assert.ok(TD.lunarVeiled(e));assert.equal(TD.guardianTargetPreview(s,blade).type,'scout');
+ s.hero.moveCd=0;TD.moveHero(s,22);s.hero.cooldown=0;a.hp=0;const old=e.hp;TD.step(s,.05);assert.ok(e.hp<old);assert.ok(TD.lunarVeiled(e));
+ e.lunarVeil=.01;TD.step(s,.05);assert.equal(TD.lunarVeiled(e),false);assert.equal(TD.guardianTargetPreview(s,blade).type,'lunar');
+});
