@@ -1190,3 +1190,18 @@ test('Mist Regent shields nearby ordinary escorts only, slow or freeze interrupt
  assert.equal(boss.mistCharge,0);assert.equal(boss.mistBlocked,false);assert.equal(ally.shield,120);assert.equal(nearby.shield,100);assert.equal(other.shield,0);assert.equal(far.shield,0);
  assert.ok(TD.isBoss('regent'));assert.ok(TD.waveQueue(10,11).includes('regent'));assert.ok(TD.waveQueue(19,0,'survival').includes('regent'));
 });
+
+test('Mist Court quick challenge restores no campaign and can break both veils',()=>{
+ const s=TD.createMistTrial();assert.equal(s.gold,1570);assert.equal(s.hero.type,'yuki');
+ for(const [type,cell] of [['tide',42],['frost',32],['sun',22],['spirit',23],['tide',33],['frost',45],['spirit',46],['thunder',56],['frost',63],['nova',68],['spirit',58]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));
+  for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   if(s.hero.skillCd<=0&&(s.enemies.length>=2||s.enemies.some(e=>e.type==='regent'))){const e=s.enemies.find(e=>e.type==='regent')||s.enemies[0],p=TD.point(s,e);if(e.type!=='regent'||e.mistCharge>0)TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.regents,1);assert.equal(s.practiceStats.veilsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

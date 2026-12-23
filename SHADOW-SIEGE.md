@@ -771,3 +771,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Cinquième boss de Shadow Siege, à Eclipse Throne vague 10 et en Survie à partir de 19 sur les vagues se terminant par 9. À 65 % et 30 % de santé, prépare une brume durant deux secondes qui confère aux escortes ordinaires à 2,25 cases un bouclier d'au moins 20 % de leur santé maximale; ne cumule pas les boucliers et ne protège aucun boss.
 - Ralentir ou geler le Regent pendant la préparation interrompt le voile. Deux rangées de sprites originaux, barre du boss avec seuils, états et signal accessible, codex et reconnaissance.
 - 152 tests automatisés et 56 parcours Chromium mobile. Les 38 campagnes historiques restent réussies; aucune réinitialisation ni nouvelle règle de sauvegarde.
+
+## V145 · Mist Court
+
+- Défi du cinquième boss accessible dès le menu Shadow Siege, sans déverrouiller Eclipse Throne. Trois vagues, Yuki fixe rang 1, Tide Keeper et Frost Mage déjà installés, 1570 pièces d'or restantes.
+- Vaincre Mist Regent et disperser au moins un voile; la stratégie de référence termine à 15/15 et disperse les deux voiles. Le bouton Play again répète le même défi et sa meilleure note reste séparée.
+- 153 tests automatisés et 57 parcours Chromium mobile, dont partie gagnée, rejeu et sauvegarde de campagne protégée.
