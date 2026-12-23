@@ -1464,7 +1464,7 @@ test('Shield priority selects a currently shielded foe then returns to First whe
 test('Clockwork Bastion has a unique route, three valid special tiles and genuine boss waves',()=>{
  const s=TD.create(13);assert.equal(s.totalWaves,24);assert.equal(s.gold,720);
  assert.ok(TD.MAPS[13].buildTerrain.cells.every(i=>!s.pathSet.has(i)));
- assert.deepEqual(TD.campaignBosses(13).map(x=>[x.wave,x.type]),[[12,'sovereign'],[18,'matriarch'],[24,'boss']]);
+ assert.deepEqual(TD.campaignBosses(13).map(x=>[x.wave,x.type]),[[12,'sovereign'],[18,'matriarch'],[24,'chronarch']]);
  assert.ok(TD.waveQueue(8,13).includes('anchor'));assert.ok(TD.waveQueue(17,13).includes('leech'));
  assert.equal(TD.restore(TD.checkpoint(s)).map,13);
 });
@@ -1495,4 +1495,19 @@ test('Harmony Harp marks once and bonus is consumed only by a different guardian
  a.cooldown=0;TD.step(s,.05);assert.equal(e.hp,460);assert.ok(TD.harpMarked(e));
  a.cooldown=99;b.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-432.7)<.001);assert.ok(!TD.harpMarked(e));
  b.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-411.7)<.001);
+});
+
+test('Chronarch time lock counts distinct direct guardians and disables only nearby towers if not stopped',()=>{
+ const s=TD.create(13);s.gold=3000;for(const cell of [23,11,31,79])assert.equal(TD.place(s,'blade',cell),'');
+ TD.startWave(s);s.spawnQueue=[];for(const t of s.towers)t.cooldown=99;
+ const e={id:99,type:'chronarch',progress:5,hp:650,maxHp:1000};s.enemies=[e];
+ TD.step(s,.05);assert.ok(e.timeCharge>0);assert.deepEqual(e.timeSources,[]);
+ const a=TD.towerAt(s,23),b=TD.towerAt(s,11),c=TD.towerAt(s,31);
+ a.cooldown=0;TD.step(s,.05);assert.equal(e.timeSources.length,1);
+ a.cooldown=0;TD.step(s,.05);assert.equal(e.timeSources.length,1);
+ b.cooldown=0;c.cooldown=0;TD.step(s,.05);assert.equal(e.timeCharge,0);assert.ok(e.timeBroken);
+ e.timeRecover=0;e.hp=300;for(const t of s.towers)t.cooldown=99;TD.step(s,.05);assert.ok(e.timeCharge>0);
+ e.timeCharge=.01;TD.step(s,.05);assert.ok(a.timeLock>2);assert.ok(!TD.towerAt(s,79).timeLock);
+ const old=a.cooldown;TD.step(s,.05);assert.equal(a.cooldown,old);
+ assert.ok(TD.waveQueue(24,13).includes('chronarch'));assert.ok(TD.waveQueue(32,0,'survival').includes('chronarch'));
 });

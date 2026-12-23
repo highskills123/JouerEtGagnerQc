@@ -12,7 +12,7 @@ with sync_playwright() as p:
     toggle=page.locator('[data-td-action="bossFilterToggle"]')
     toggle.tap()
     group=page.get_by_role('group',name='Filter realms by boss')
-    expect(group.get_by_role('button')).to_have_count(7)
+    expect(group.get_by_role('button')).to_have_count(8)
     matriarch=group.get_by_role('button',name='Astral Matriarch')
     matriarch.tap();expect(matriarch).to_be_focused();expect(cards).to_have_count(2);expect(cards.first).to_be_disabled()
     expect(cards.first).to_contain_text('Aurora Observatory')

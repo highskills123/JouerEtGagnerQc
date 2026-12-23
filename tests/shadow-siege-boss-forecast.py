@@ -19,7 +19,7 @@ with sync_playwright() as p:
     page.locator('[data-td-action="briefNext"]').tap()
     expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 11 · Tempest King','Wave 16 · Mist Regent','Wave 22 · Astral Matriarch'])
     page.locator('[data-td-action="briefNext"]').tap()
-    expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 12 · Jade Sovereign','Wave 18 · Astral Matriarch','Wave 24 · Void Lord'])
+    expect(page.locator('.td-boss-forecast-list li')).to_have_text(['Wave 12 · Jade Sovereign','Wave 18 · Astral Matriarch','Wave 24 · The Chronarch'])
     assert page.evaluate('()=>({...localStorage})')==before
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors

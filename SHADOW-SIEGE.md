@@ -1080,3 +1080,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Seizième gardien, soutien 150 or, 20 dégâts, portée 2,4 cases, intervalle 1,5 s. Une marque de trois secondes améliore de 30 % le prochain coup direct d'un gardien différent, puis disparaît. Une attaque ultérieure de la même harpe la renouvelle sans profiter du bonus. Les héros et dégâts périodiques ne consomment pas la marque, aucun cumul.
 - Trois poses originales, portrait et rôle Support, symbole de marque en bataille. Test d'achat tactile, coups réels avec et sans bonus, passage entre les gardiens.
 - 190 tests automatisés et 99 parcours Chromium mobile.
+
+## V196 · The Chronarch
+
+- Septième boss, final de Clockwork Bastion vague 24 et vagues Survival 32+. À 65 % et 30 % de santé, charge une distorsion de 2,8 secondes. Trois gardiens différents qui touchent directement pendant la charge l'interrompent (les tirs répétés ne comptent pas deux fois). Sinon les gardiens dans un rayon de 2,4 cases cessent d'attaquer pendant 2,2 secondes.
+- Douze images originales sur deux formes, indication de progression 0/3 à 3/3 et état de gardien bloqué; le héros et les gardiens éloignés restent libres. Le verrou s'efface en fin de vague et ne change pas les checkpoints.
+- 191 tests automatisés et 100 parcours Chromium mobile.

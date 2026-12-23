@@ -54,13 +54,16 @@ const ENEMIES={
  scarab:{name:'Jade Scarab',hp:105,speed:.82,bounty:33,color:'#91e9af',symbol:'⬡',leak:2,shield:70},
  binder:{name:'Dusk Binder',hp:92,speed:.94,bounty:32,color:'#d0b0ff',symbol:'☍',leak:2},
  courier:{name:'Mist Courier',hp:80,speed:1.16,bounty:31,color:'#8cf1e7',symbol:'➶',leak:2},
+ chronarch:{name:'The Chronarch',hp:850,speed:.47,bounty:260,color:'#ffd191',symbol:'⌛',leak:5,armor:.14},
  matriarch:{name:'Astral Matriarch',hp:780,speed:.48,bounty:240,color:'#d9b7ff',symbol:'♝',leak:5,armor:.13},
  regent:{name:'Mist Regent',hp:735,speed:.50,bounty:220,color:'#b9e1ed',symbol:'♖',leak:5,armor:.13},
  sovereign:{name:'Jade Sovereign',hp:690,speed:.50,bounty:215,color:'#d7ed9d',symbol:'♔',leak:5,armor:.14},
  tempest:{name:'Tempest King',hp:720,speed:.52,bounty:210,color:'#a2f5d0',symbol:'♜',leak:5,armor:.16},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
-const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign'||type==='regent'||type==='matriarch';
+const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign'||type==='regent'||type==='matriarch'||type==='chronarch';
+const CHRONO_RADIUS=2.4,CHRONO_LOCK_TIME=2.2;
+function registerChronoHit(e,source,dealt){if(e.type==='chronarch'&&e.timeCharge>0&&dealt>0&&source!==undefined){e.timeSources=e.timeSources||[];if(!e.timeSources.includes(source))e.timeSources.push(source);}}
 const harpMarked=e=>e.hp>0&&e.harpTime>0;
 function harmonicMultiplier(e,source){if(!harpMarked(e)||source===undefined||source===e.harpSource)return 1;e.harpTime=0;return TOWERS.harp.harmonicBonus;}
 const cogGuarded=e=>e.type==='cog'&&e.hp>0&&e.cogGuarded===true;
@@ -398,7 +401,7 @@ function createAstralTrial(){
  s.notice='Tide Keeper and Spirit Archer ready. Move the hero near the Matriarch to break constellations!';
  return s;
 }
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w>=23&&w%4===3)q[16]='cinder';if(w>=26&&w%4===2)q[18]='moth';if(w>=27&&w%4===3)q[19]='leech';if(w>=29&&w%4===1)q[20]='anchor';if(w>=32&&w%4===0)q[21]='cog';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');else if(w>=19&&w%10===9)q.push('regent');else if(w>=31&&w%10===1)q.push('matriarch');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map===7&&(w===8||w===13))queue[11]='cinder';if(map===12&&(w===9||w===14))queue[13]='cinder';if(map===12&&(w===8||w===15||w===19))queue[14]='moth';if(map===12&&(w===9||w===18))queue[15]='leech';if(map===12&&(w===13||w===20))queue[16]='anchor';if(map===13&&(w===8||w===14||w===21))queue[14]='anchor';if(map===13&&(w===10||w===17))queue[15]='leech';if(map===13&&(w===6||w===15||w===22))queue[12]='cog';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':map===11?'regent':map===12?'tempest':map===13?'sovereign':'boss');if(map===12&&w===16)queue.push('regent');if(map===13&&w===18)queue.push('matriarch');if(w===total)queue.push(map===12?'matriarch':'boss');return queue;}
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w>=23&&w%4===3)q[16]='cinder';if(w>=26&&w%4===2)q[18]='moth';if(w>=27&&w%4===3)q[19]='leech';if(w>=29&&w%4===1)q[20]='anchor';if(w>=32&&w%4===0)q[21]='cog';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');else if(w>=19&&w%10===9)q.push('regent');else if(w>=31&&w%10===1)q.push('matriarch');else if(w>=32&&w%10===2)q.push('chronarch');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map===7&&(w===8||w===13))queue[11]='cinder';if(map===12&&(w===9||w===14))queue[13]='cinder';if(map===12&&(w===8||w===15||w===19))queue[14]='moth';if(map===12&&(w===9||w===18))queue[15]='leech';if(map===12&&(w===13||w===20))queue[16]='anchor';if(map===13&&(w===8||w===14||w===21))queue[14]='anchor';if(map===13&&(w===10||w===17))queue[15]='leech';if(map===13&&(w===6||w===15||w===22))queue[12]='cog';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':map===11?'regent':map===12?'tempest':map===13?'sovereign':'boss');if(map===12&&w===16)queue.push('regent');if(map===13&&w===18)queue.push('matriarch');if(w===total)queue.push(map===12?'matriarch':map===13?'chronarch':'boss');return queue;}
 function campaignBosses(map){
  if(!Number.isInteger(map)||!MAPS[map])return [];
  const encounters=[];
@@ -408,7 +411,7 @@ function campaignBosses(map){
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
- s.relicChoices=[];s.echoes=[];for(const t of s.towers)if(t.type==='moon'){delete t.focusId;delete t.focusHits;}s.wave++;s.waveReport=null;s.waveStart={kills:s.kills,lives:s.lives,elapsed:s.elapsed,bounty:0};s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode,s.scenario);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — '+(ENEMIES[s.spawnQueue.findLast(isBoss)]?.name||'Boss')+' incoming!':'Wave '+s.wave+' incoming!';return true;
+ s.relicChoices=[];s.echoes=[];for(const t of s.towers){delete t.timeLock;if(t.type==='moon'){delete t.focusId;delete t.focusHits;}}s.wave++;s.waveReport=null;s.waveStart={kills:s.kills,lives:s.lives,elapsed:s.elapsed,bounty:0};s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode,s.scenario);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — '+(ENEMIES[s.spawnQueue.findLast(isBoss)]?.name||'Boss')+' incoming!':'Wave '+s.wave+' incoming!';return true;
 }
 function chooseRelic(s,key){if(s.phase!=='build'||!s.relicChoices.includes(key)||!RELICS[key])return false;s.relicAwarded.push(s.wave);s.relics.push(key);s.relicChoices=[];if(key==='ward')s.lives=Math.min(s.maxLives,s.lives+4);s.notice=RELICS[key].name+' acquired!';return true;}
 function startingVitals(s,type,wave){const b=ENEMIES[type],factor=MAPS[s.map].scale*DIFFICULTIES[s.difficulty].hp*(1+.125*(wave-1))*(s.mode==='survival'?Math.pow(1.045,Math.min(wave,200)):1);const hp=Math.round(b.hp*factor*modifier(wave,s.totalWaves).hp),shield=Math.round(((b.shield||0)+(MAPS[s.map].theme==='void'&&['armor','boss','shield'].includes(type)?22:0))*factor);return {hp,shield};}
@@ -521,6 +524,7 @@ function releaseEmber(s,enemy,impact){
  effect(s,{to:impact,kind:'emberSplash',color:'#ff9b6b',ttl:.4,radius:EMBER_RADIUS});
 }
 function aimAttack(s,t,dt){
+ if(t.timeLock>0){t.timeLock=Math.max(0,t.timeLock-dt);return;}
  t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)return;
  const spec=stats(t,s),origin=xy(t.cell),candidates=select(s,origin,spec.range,t.target);if(!candidates.length)return;
  const target=candidates[0],p=point(s,target);t.cooldown=spec.interval;t.aim=p;
@@ -554,6 +558,7 @@ function aimAttack(s,t,dt){
   if(t.type==='tide'){e.courierHaste=0;e.slow=Math.max(e.slow||0,spec.tideSlow);}
   const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage*guardianHitMultiplier(e,t.id)*harmonicMultiplier(e,t.id),spec.pierce,false,spec.shieldMultiplier);
+  registerChronoHit(e,t.id,dealt);
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}
   if(s.scenario==='jadeBastion'&&s.practiceStats&&e.type==='scarab'&&dealt>0&&!e.sunCounted&&auraSource(s,t)){e.sunCounted=true;s.practiceStats.sunScarabs++;}
   if(t.type==='harp'&&e.hp>0){e.harpSource=t.id;e.harpTime=spec.harmonicTime;}
@@ -582,7 +587,8 @@ function stepEchoes(s,dt){
    if(e.hp<=0||dist(to,point(s,e))>radius)continue;
    const shatter=e.frostSigil&&e.freeze>0;
    if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
-   hitFx(s,e,hurt(s,e,damage*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1)*guardianHitMultiplier(e,source)*harmonicMultiplier(e,source),pierce,false,shieldMultiplier),color);
+   const dealt=hurt(s,e,damage*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1)*guardianHitMultiplier(e,source)*harmonicMultiplier(e,source),pierce,false,shieldMultiplier);
+   registerChronoHit(e,source,dealt);hitFx(s,e,dealt,color);
    if(e.hp>0)e.slow=Math.max(e.slow||0,slow);
   }
   effect(s,{to,radius,color,kind:'bellEcho',ttl:.44});
@@ -659,6 +665,22 @@ function step(s,dt){
     e.jadeStage=(e.jadeStage||0)+1;e.jadeCharge=2.6;e.jadeDamage=0;e.jadeBroken=false;
     s.notice='Jade healing ritual! Deal 8% of maximum health before it finishes.';
     effect(s,{to:point(s,e),kind:'heroSkill',color:'#d7ed9d',ttl:.7,radius:1.5});
+   }
+  }
+  if(e.type==='chronarch'&&e.hp>0){
+   e.timeRecover=Math.max(0,(e.timeRecover||0)-dt);
+   if(e.timeCharge>0){
+    if((e.timeSources||[]).length>=3){
+     e.timeCharge=0;e.timeRecover=1.2;e.timeBroken=true;s.notice='Time lock interrupted by three different guardians!';
+     effect(s,{to:point(s,e),kind:'heroSkill',color:'#fff5cd',ttl:.5,radius:CHRONO_RADIUS});
+    }else{
+     e.timeCharge=Math.max(0,e.timeCharge-dt);
+     if(!e.timeCharge){const pos=point(s,e);for(const t of s.towers)if(dist(pos,xy(t.cell))<=CHRONO_RADIUS)t.timeLock=Math.max(t.timeLock||0,CHRONO_LOCK_TIME);
+      e.timeRecover=1.2;e.timeBroken=false;s.notice='Time lock released! Nearby guardians cannot attack for 2.2 seconds.';effect(s,{to:pos,kind:'heroSkill',color:'#ffd191',ttl:.7,radius:CHRONO_RADIUS});}
+    }
+   }else if(!e.timeRecover&&(e.timeStage||0)<2&&e.hp<=e.maxHp*((e.timeStage||0)===0?.65:.30)){
+    e.timeStage=(e.timeStage||0)+1;e.timeCharge=2.8;e.timeSources=[];e.timeBroken=false;s.notice='Time lock charging! Hit with three different guardians.';
+    effect(s,{to:point(s,e),kind:'heroSkill',color:'#ffd191',ttl:.7,radius:CHRONO_RADIUS});
    }
   }
   if(e.type==='matriarch'&&e.hp>0){
@@ -757,7 +779,7 @@ function step(s,dt){
  if(!s.enemies.length&&!s.spawnQueue.length){
   s.echoes=[];
   if(s.wave===s.totalWaves){finishWaveReport(s,0);s.phase='won';s.notice='The realm is safe!';return;}
-  for(const t of s.towers)if(t.type==='moon'){delete t.focusId;delete t.focusHits;}
+  for(const t of s.towers){delete t.timeLock;if(t.type==='moon'){delete t.focusId;delete t.focusHits;}}
   const bonus=40+s.wave*8;s.gold+=bonus;finishWaveReport(s,bonus);s.phase='build';s.effects=s.effects.filter(f=>f.kind==='defeat');s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
   if(s.wave%3===0&&s.relics.length<5){const keys=Object.keys(RELICS),idx=(s.wave/3-1+s.map)%keys.length;s.relicChoices=[keys[idx],keys[(idx+2)%keys.length],keys[(idx+4)%keys.length]];}
   if(s.hero)s.hero.moveCd=0;
@@ -824,5 +846,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,CHRONO_RADIUS,CHRONO_LOCK_TIME,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);
