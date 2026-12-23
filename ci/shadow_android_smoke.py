@@ -1,0 +1,153 @@
+"""Black-box tests against the already-built debug APK on an isolated Android AVD.
+
+ADB touches the actual native WebView through Android accessibility bounds.
+There are no injected JavaScript calls, synthetic visibility events, or player data.
+"""
+from pathlib import Path
+import os
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+ADB = os.environ.get("ADB", "adb")
+PACKAGE = os.environ.get("SHADOW_ANDROID_PACKAGE", "com.joueretgagner.jouer_et_gagner.ssv110test")
+OUT = Path(os.environ.get("SHADOW_ANDROID_REPORT", "android-smoke"))
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+def adb(*args, timeout=30):
+    return subprocess.check_output([ADB, *args], timeout=timeout, stderr=subprocess.STDOUT).decode(errors="replace").strip()
+
+
+def dump():
+    # Delete stale XML: uiautomator can report success without producing a new dump.
+    adb("shell", "rm", "-f", "/sdcard/shadow-ui.xml")
+    adb("shell", "uiautomator", "dump", "/sdcard/shadow-ui.xml", timeout=25)
+    raw = adb("shell", "cat", "/sdcard/shadow-ui.xml")
+    (OUT/"last-ui.xml").write_text(raw)
+    return ET.fromstring(raw[raw.index("<"):]).iter("node")
+
+
+def labels(node):
+    return [" ".join(s.split()) for s in (node.get("text", ""), node.get("content-desc", "")) if s.strip()]
+
+
+def bounds(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "[0,0][0,0]")))
+    return x1, y1, x2, y2
+
+
+def find(pattern, *, scroll=None, tries=10, clickable=False):
+    rx = re.compile(pattern, re.I)
+    seen = []
+    for _ in range(tries):
+        try:
+            nodes = list(dump())
+            seen = [s for node in nodes for s in labels(node)]
+        except (subprocess.SubprocessError, ValueError, ET.ParseError) as exc:
+            print("Waiting for UI:", str(exc)[:160], flush=True)
+            time.sleep(1)
+            continue
+        matches = []
+        for node in nodes:
+            if not any(rx.search(s) for s in labels(node)):
+                continue
+            x1,y1,x2,y2 = bounds(node)
+            if x2-x1<5 or y2-y1<5 or node.get("visible-to-user") == "false":
+                continue
+            if clickable and (node.get("enabled")=="false"):
+                continue
+            # Prefer buttons/interactive nodes over duplicate static text.
+            score = (node.get("clickable")=="true" or node.get("class","").endswith("Button"), (x2-x1)*(y2-y1))
+            matches.append((score, node))
+        if matches:
+            chosen = max(matches, key=lambda entry:entry[0])[1]
+            print("Found:", labels(chosen), bounds(chosen), flush=True)
+            return chosen
+        if scroll:
+            # Avoid the fixed bottom navigation and status bars.
+            y1,y2 = (1100, 430) if scroll=="down" else (430, 1100)
+            adb("shell", "input", "swipe", "360", str(y1), "360", str(y2), "450")
+        time.sleep(.4)
+    raise AssertionError(f"Did not find {pattern!r}. Last visible labels: {seen}")
+
+
+def tap(pattern, *, scroll=None, tries=10):
+    node = find(pattern, scroll=scroll, tries=tries, clickable=True)
+    x1,y1,x2,y2 = bounds(node)
+    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+
+
+def foreground():
+    activity = adb("shell", "cmd", "package", "resolve-activity", "--brief", PACKAGE).splitlines()[-1]
+    assert activity.startswith(PACKAGE+"/"), activity
+    adb("shell", "am", "start", "-W", "-n", activity)
+
+
+def capture():
+    try:
+        (OUT/"last-screen.png").write_bytes(subprocess.check_output([ADB,"exec-out","screencap","-p"],timeout=15))
+    except subprocess.SubprocessError:
+        pass
+    try:
+        (OUT/"logcat.txt").write_text(adb("logcat","-d","-t","1000",timeout=15))
+    except subprocess.SubprocessError:
+        pass
+
+
+def main():
+    # A fresh emulator, not a real player's installation.
+    adb("shell", "wm", "size", "720x1440")
+    adb("shell", "wm", "density", "320")
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    adb("shell", "svc", "wifi", "disable")
+    adb("shell", "svc", "data", "disable")
+    assert adb("shell", "settings", "get", "global", "airplane_mode_on")=="1"
+    foreground()
+    find(r"^Ready to play\?$", tries=20)
+    tap(r"^Open Shadow Siege", scroll="down")
+    find(r"^ECLIPSE$", scroll="up")
+    tap(r"^Play boss challenge$", scroll="down")
+    find(r"^Crystal Abyss$", scroll="up")
+    find(r"^0/3$")
+    find(r"^1065$")
+    tap(r"^Maps$", scroll="up")
+    # If leaving the trial is confirmed, perform only that explicit in-app step.
+    tap(r"^Campaign Twelve realms$", scroll="up")
+    tap(r"Sakura Gate", scroll="down", tries=8)
+    find(r"^Sakura Gate$", scroll="up")
+    tap(r"^Build tile at 2, 2(?: ·|$)", scroll="down")
+    find(r"^Blade Guardian, level 1 at 2, 2", scroll="up")
+    tap(r"^Start wave 1$", scroll="down")
+    # Touch the native Home button immediately, before the first wave can finish.
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(2)
+    foreground()
+    find(r"^Paused while you were away\.$", scroll="up")
+    tap(r"^Resume wave$", scroll="up")
+    # Interrupt the run. The checkpoint should be the formation before wave 1,
+    # not the transient training or partially played wave.
+    adb("shell", "am", "force-stop", PACKAGE)
+    foreground()
+    find(r"^Ready to play\?$", tries=15)
+    find(r"Saved battle available", scroll="down")
+    tap(r"^Open Shadow Siege", scroll="up")
+    tap(r"^Resume Sakura Gate · Wave 1$", scroll="down")
+    find(r"^Blade Guardian, level 1 at 2, 2", scroll="down")
+    find(r"^Start wave 1$", scroll="down")
+    # Return to Home, scroll in content, and touch the fixed bottom navigation.
+    tap(r"^Home$", tries=4)
+    adb("shell", "input", "swipe", "360", "1100", "360", "430", "450")
+    tap(r"^Arcade$", tries=4)
+    find(r"^6 of 6 games$", scroll="down")
+    print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, fixed Arcade navigation", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        capture()
