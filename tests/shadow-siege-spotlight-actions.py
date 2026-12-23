@@ -13,6 +13,8 @@ with sync_playwright() as p:
     jade=feature.get_by_role('button',name='Play jade challenge')
     astral=feature.get_by_role('button',name='Play astral challenge')
     assert astral.bounding_box()['height']>=44
+    clockwork=feature.get_by_role('button',name='Play clockwork challenge')
+    assert clockwork.bounding_box()['height']>=44
     mist=feature.get_by_role('button',name='Play mist challenge')
     assert mist.bounding_box()['height']>=44
     resume=feature.get_by_role('button',name='Resume saved battle')
@@ -49,6 +51,11 @@ with sync_playwright() as p:
     mist.tap()
     assert page.evaluate('() => game.td.scenario==="mistTrial" && game.td.quickTrial')
     expect(page.locator('#td-gold')).to_have_text('1570')
+    assert page.evaluate('() => ({...localStorage})')==before
+    page.locator('nav [data-nav="games"]').tap()
+    clockwork.tap()
+    assert page.evaluate('() => game.td.scenario==="clockworkTrial" && game.td.quickTrial')
+    expect(page.locator('#td-gold')).to_have_text('1680')
     assert page.evaluate('() => ({...localStorage})')==before
     page.locator('nav [data-nav="games"]').tap()
     astral.tap()

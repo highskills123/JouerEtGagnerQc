@@ -11,7 +11,7 @@ with sync_playwright() as p:
     page.locator('nav [data-nav="profile"]').tap()
     page.get_by_role('region',name='Arcade & cosmetics').get_by_role('button',name='View').tap()
     region=page.get_by_role('region',name='Shadow Siege achievements')
-    expect(region.locator('.ss-achievement-head')).to_contain_text('0/8 earned')
+    expect(region.locator('.ss-achievement-head')).to_contain_text('0/9 earned')
     expect(page.get_by_role('region',name='Arcade achievements').locator('.achievement')).to_have_count(5)
     page.evaluate("""seed=>{localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(seed));localStorage.setItem('play-earn-td-fixed-training-records-v1',JSON.stringify({'astralTrial:normal':{lives:15,maxLives:15}}));}""",seed)
     page.reload();page.locator('nav [data-nav="profile"]').tap()
@@ -26,4 +26,4 @@ with sync_playwright() as p:
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors
     b.close()
-    print('Eight real local Shadow Siege achievements, old arcade badges preserved and no save writes.')
+    print('Nine real local Shadow Siege achievements, old arcade badges preserved and no save writes.')

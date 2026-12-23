@@ -1092,3 +1092,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Défi vedette de trois vagues, accessible dès une installation vide, sur Clockwork Bastion. Sora fixe, Harmony Harp sur un Gear Relay, Frost Mage et Rift Hammer préplacés, 1680 or disponible. Vaincre The Chronarch et interrompre au moins une distorsion de trois gardiens distincts.
 - Le parcours de référence gagne à 15/15 et interrompt les deux charges. Rejouable, record séparé et aucune récompense de campagne. Le dix-neuvième drill apparaît dans la catégorie Bosses.
 - 192 tests automatisés et 101 parcours Chromium mobile.
+
+## V198 · Clockwork Court en vedette
+
+- Vitrine d'accueil et arcade avec le nouveau paysage réel de Clockwork Bastion et quatre portraits. Bouton Clockwork Court en premier, accès direct au défi avec ses trois gardiens et record fixe. Les cinq anciens raccourcis et la reprise restent disponibles.
+- Le sixième record apparaît sur la vitrine; le badge Boss Challenger original reste lié aux cinq premiers défis, et Timekeeper récompense la réussite de Clockwork Court. Aucune modification aux récompenses ou aux sauvegardes.
+- 192 tests automatisés et 101 parcours Chromium mobile; les tests vérifient les six raccourcis, les records, le badge et la lisibilité.
