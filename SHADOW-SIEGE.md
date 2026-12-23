@@ -1362,3 +1362,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accès direct au prochain royaume Story disponible depuis l'accueil et l'arcade, avec chapitre, nombre de vagues et progression réelle. Disparaît si tous les royaumes Story sont terminés.
 - Si une bataille existe, ouvre la confirmation de remplacement déjà éprouvée; conserver la sauvegarde laisse son contenu identique. Ouverture explicite d'une nouvelle mission uniquement après confirmation.
 - 223 tests automatisés et 136 parcours Chromium mobile.
+
+## V243 · Aperçu du héros équipé
+
+- Dans le choix des héros, compare le rang permanent, dégâts normaux, dégâts de compétence, délai et portée/intervalle à l'entrée en bataille. Calcul réel avec équipement, rang, butin et compétences, avant les bonus temporaires du terrain.
+- Sélection accessible et focus conservé. Test d'un ancien export Sora équipé comparant l'aperçu au HUD réel, sans écriture de campagne avant la bataille.
+- 223 tests automatisés et 137 parcours Chromium mobile.
