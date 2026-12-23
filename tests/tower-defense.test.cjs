@@ -1160,3 +1160,18 @@ test('Tide Keeper cleanses courier haste across a cluster and suppresses lethal 
  assert.equal(far.hp,500);assert.ok(far.courierHaste>0);
  assert.ok(s.effects.some(f=>f.kind==='tide'&&f.radius===1.05));
 });
+
+test('Mist Harbor fixed training rewards prevention of courier pulses, not merely pulse-free isolation',()=>{
+ const s=TD.create(6,{mode:'practice',scenario:'mistHarbor',fixedKit:true});
+ assert.equal(s.hero.type,'yuki');assert.equal(s.gold,1650);
+ for(const [type,cell] of [['tide',20],['frost',21],['tide',11],['sun',4],['spirit',23],['tide',24],['frost',34],['spirit',44],['blade',46],['spirit',47],['thunder',67],['nova',68]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   if(s.hero.skillCd<=0&&(s.enemies.length>=2||s.enemies.some(e=>e.type==='boss'))){const e=s.enemies.find(e=>e.type==='courier')||s.enemies[0],p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.couriers,6);assert.ok(s.practiceStats.quietCouriers>=4&&s.practiceStats.quietCouriers<=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

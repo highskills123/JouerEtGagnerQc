@@ -759,3 +759,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Douzième gardien, 125 pièces d'or, rôle Support. Une pulsation d'eau inflige 14 dégâts aux ennemis à 1,05 case autour de la cible et ralentit durant 1,15 seconde. Elle dissipe la hâte de Mist Courier, et ralentit avant d'infliger les dégâts, empêchant l'impulsion si elle tue le Courier.
 - Trois poses originales, sélection via les filtres et fiche de statistiques existante. La spécialisation Spread élargit la pulsation à 1,35 case.
 - 150 tests automatisés et 54 parcours Chromium mobile, dont effet de zone réel, dissipation, placement et reprise de formation.
+
+## V143 · Mist Harbor
+
+- Douzième entraînement à Neon Harbor avec Yuki fixe rang 1 et 1650 pièces d'or, trois vagues. Vaincre six Mist Couriers et empêcher quatre impulsions en les ralentissant ou les gelant avant leur défaite.
+- La stratégie de référence avec Tide Keepers, Frost Mages et Yuki termine à 15/15. Le succès de l'objectif mesure les vrais ralentissements/gels à la défaite, pas les Couriers isolés qui n'auraient touché personne.
+- 151 tests automatisés et 55 parcours Chromium mobile. Entraînement et campagnes restent séparés.
