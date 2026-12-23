@@ -1,0 +1,30 @@
+SHADOW SIEGE V140 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V140-Test et décompresse-le.
+2. Ouvre ShadowSiege-V140-Test.apk sur ton téléphone Android.
+3. Garde la V130 et toutes tes anciennes versions : V140 s'installe à côté.
+
+POUR REPRENDRE UNE CAMPAGNE V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V140, ouvre Campaign backup dans V130
+(ou V120, V110, V100, V90), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V140, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V140 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement et les pièces arcade ne
+sont pas copiés. V80 et antérieures n'ont pas de menu de transfert : garde-les.
+
+NOUVEAU CONTENU
+
+Dusk Binder ralentit les attaques des gardiens proches : utilise le feu ou le gel.
+Moon Lance double son troisième tir consécutif sur le même adversaire.
+Le défi Moonlit Siege (Training Grounds) permet de tester les deux.
+Les filtres de rôle des gardiens, les suggestions de soutien Sun Herald, la
+priorité Binder et les filtres de royaume améliorent la préparation.
+Profile affiche désormais la progression locale du jeu et permet la reprise.
+
+Android-verification.txt : identité de l'application, contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90, V100, V110, V120 et V130.
+Il s'agit d'une version de test, pas d'une publication Google Play.

@@ -741,3 +741,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Une campagne synthétique avec trois royaumes réussis, équipement épique, rangs de héros et meilleur niveau de Survie a été exportée directement via l'interface du commit V130 fbc4459ad.
 - Le test reproduit l'import dans une installation vierge, la vérification après redémarrage et le refus d'écraser une bataille existante. Les quatre anciennes versions de sauvegarde restent couvertes.
 - 147 tests automatisés et 52 parcours Chromium mobile.
+
+## V140 · Jalon Android signé
+
+- APK test distinct `com.joueretgagner.jouer_et_gagner.ssv140test` : filtres de gardiens, planification de Sun Herald, Dusk Binder, Moon Lance, Moonlit Siege, ciblage Binder, navigateur des royaumes et profil de campagne.
+- Le workflow du jalon vérifie 148 tests (97 Node, 38 historiques, 13 identité/paquet), la signature, l'identité et les contenus exacts, puis 52 parcours Chromium sur les fichiers extraits de l'APK. Le job Android 14 installé est séparé; son résultat doit être vérifié avant de déclarer V140 testée sur Android.
+- La V130 exacte a passé le test Android 14 installé. Instructions de transfert V90–V130 dans `ci/android-v140-install.txt`. Aucune modification du backend, du portefeuille ou de Google Play.
