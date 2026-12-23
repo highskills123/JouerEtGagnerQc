@@ -58,6 +58,12 @@ def find(pattern, *, scroll=None, tries=10, clickable=False):
                 continue
             if clickable and (node.get("enabled")=="false"):
                 continue
+            # WebView can report off-screen DOM bounds clipped at the device edge,
+            # even when the fixed app navigation overlays that coordinate.
+            # Scroll ordinary content fully above the navigation before touching.
+            nav = any(s.casefold() in {"home","arcade","earn","wallet","profile"} for s in labels(node))
+            if clickable and not nav and (y1<60 or y2>1260):
+                continue
             # Prefer buttons/interactive nodes over duplicate static text.
             score = (node.get("clickable")=="true" or node.get("class","").endswith("Button"), (x2-x1)*(y2-y1))
             matches.append((score, node))
