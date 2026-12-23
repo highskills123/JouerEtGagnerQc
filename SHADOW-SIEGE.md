@@ -1074,3 +1074,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre adaptatif de Clockwork Bastion (vagues 6, 15, 22) et de certaines vagues de Survie 32+. Les coups directs consécutifs d'un même gardien font 35 % moins de dégâts; un autre gardien réinitialise la série. Les compétences du héros et les brûlures périodiques ne sont pas réduites. Lotus Bell conserve l'identité du gardien dans son écho.
 - Six poses originales, marque de plaque adaptative et avertissement de reconnaissance. Correction de l'échelle du codex des ennemis selon la hauteur réelle de l'atlas : tous les portraits correspondent désormais à leur ligne.
 - 189 tests automatisés et 98 parcours Chromium mobile.
+
+## V195 · Harmony Harp
+
+- Seizième gardien, soutien 150 or, 20 dégâts, portée 2,4 cases, intervalle 1,5 s. Une marque de trois secondes améliore de 30 % le prochain coup direct d'un gardien différent, puis disparaît. Une attaque ultérieure de la même harpe la renouvelle sans profiter du bonus. Les héros et dégâts périodiques ne consomment pas la marque, aucun cumul.
+- Trois poses originales, portrait et rôle Support, symbole de marque en bataille. Test d'achat tactile, coups réels avec et sans bonus, passage entre les gardiens.
+- 190 tests automatisés et 99 parcours Chromium mobile.

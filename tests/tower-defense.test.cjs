@@ -1487,3 +1487,12 @@ test('Cog Revenant reduces successive direct hits by the same guardian but not a
  a.cooldown=99;b.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-444.35)<.001);assert.ok(!TD.cogGuarded(e));
  assert.ok(TD.waveQueue(6,13).includes('cog'));assert.ok(TD.waveQueue(32,0,'survival').includes('cog'));
 });
+
+test('Harmony Harp marks once and bonus is consumed only by a different guardian',()=>{
+ const s=TD.create(0);s.gold=1000;TD.place(s,'harp',11);TD.place(s,'blade',12);TD.startWave(s);s.spawnQueue=[];
+ const a=TD.towerAt(s,11),b=TD.towerAt(s,12),e={id:98,type:'scout',progress:1.7,hp:500,maxHp:500};s.enemies=[e];b.cooldown=99;
+ TD.step(s,.05);assert.equal(e.hp,480);assert.ok(TD.harpMarked(e));
+ a.cooldown=0;TD.step(s,.05);assert.equal(e.hp,460);assert.ok(TD.harpMarked(e));
+ a.cooldown=99;b.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-432.7)<.001);assert.ok(!TD.harpMarked(e));
+ b.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-411.7)<.001);
+});
