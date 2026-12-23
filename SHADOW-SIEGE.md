@@ -1930,3 +1930,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les cartes de royaume signalent un plan local existant et sa taille. Depuis la campagne, une bibliothèque repliable réunit les formations par royaume, permet de consulter gratuitement leurs gardiens, positions, priorités et prix de base.
 - Suppression explicite d'un seul plan, après confirmation liée au contenu affiché, sans toucher aux sauvegardes de campagne ou de bataille. Annulation, rechargement et reprise de la formation intacte vérifiés à 320 px.
 - 294 tests automatisés et 207 parcours Chromium mobile.
+
+## V336 · Priorité tactique Support
+
+- Nouveau choix de cible pour tous les gardiens : les ennemis ordinaires de soutien passent devant le premier ennemi en portée, qu'ils soignent, protègent, accélèrent, purifient ou perturbent. Sans soutien en portée, la priorité revient au premier ennemi. Aucun changement des anciennes formations.
+- Le tir réel, l'aperçu de cible, la persistance et le contrôle tactile à 320 px concordent; le plan de formation conserve également cette priorité.
+- 295 tests automatisés et 208 parcours Chromium mobile.

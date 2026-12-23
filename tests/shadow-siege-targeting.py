@@ -15,10 +15,11 @@ with sync_playwright() as p:
     tower.tap()
     group=page.get_by_role("group",name="Target priority")
     buttons=group.get_by_role("button")
-    assert buttons.count()==6
+    assert buttons.count()==7
+    expect(group.get_by_role('button',name='Support foes',exact=True)).to_be_visible()
     bounds=[button.bounding_box() for button in buttons.all()]
     assert all(r and r['height']>=44 and r['width']>=44 for r in bounds),bounds
-    assert len({round(r['y']) for r in bounds})==2,bounds
+    assert len({round(r['y']) for r in bounds})==3,bounds
     assert page.evaluate("() => document.documentElement.scrollWidth === window.innerWidth")
     strong=group.get_by_role("button",name="Strong",exact=True)
     strong.focus()

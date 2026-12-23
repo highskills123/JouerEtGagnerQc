@@ -2292,3 +2292,15 @@ test('Formation blueprint deploys atomically only in an empty matching campaign 
  const s=TD.create(0);assert.equal(TD.applyFormationBlueprint(s,p),'');assert.equal(s.gold,70);assert.equal(s.towers.length,2);assert.equal(s.towers[0].target,'boss');assert.equal(s.towers[0].level,1);
  assert.notEqual(TD.applyFormationBlueprint(s,p),'');assert.equal(s.gold,70);assert.equal(s.towers.length,2);
 });
+
+test('Support priority selects true in-range support foes and falls back to First; checkpoint retains mode',()=>{
+ const build=TD.create(0);TD.place(build,'blade',11);assert.equal(TD.setTarget(build,11,'support'),true);
+ const s=TD.restore(TD.checkpoint(build));assert.equal(TD.towerAt(s,11).target,'support');
+ assert.equal(TD.supportEnemy('purifier'),true);assert.equal(TD.supportEnemy('boss'),false);assert.equal(TD.supportEnemy('armor'),false);
+ TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=99;
+ const e=(id,type,progress)=>({id,type,progress,hp:900,maxHp:900,shield:0,maxShield:0,healCd:50,freeze:50,burn:0});
+ const lead=e(1,'scout',2),purifier=e(2,'purifier',.3),far=e(3,'warden',6);s.enemies=[lead,purifier,far];
+ const t=TD.towerAt(s,11);assert.equal(TD.guardianTargetPreview(s,t).type,'purifier');TD.step(s,.025);
+ assert.ok(purifier.hp<900);assert.equal(lead.hp,900);assert.equal(far.hp,900);
+ purifier.hp=0;t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');TD.step(s,.025);assert.ok(lead.hp<900);
+});

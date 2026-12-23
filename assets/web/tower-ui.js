@@ -1005,6 +1005,7 @@ const TARGET_COPY={
  near:['Near','Closest to this guardian.'],
  weak:['Weak','Least health and shield remaining.'],
  healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
+ support:['Support foes','Prioritize ordinary enemies that heal, protect, cleanse, accelerate or disrupt; otherwise First.'],
  twilight:['Dual status','Attack foes both burning and slowed or frozen first; otherwise First.'],
  linked:['Linked','Prioritize active Harbinger-linked shields in range, then bosses, then First.'],
  repairable:['Repairable','Prefer unmarked ordinary foes with shield capacity, even after their shield breaks; then marked foes, then First.'],
