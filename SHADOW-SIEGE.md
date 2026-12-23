@@ -1720,3 +1720,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Last Stand reste en vedette; les deux exercices précédents sont regroupés sous un bouton accessible sur l'accueil. L'arcade continue à les afficher directement, et les records sont conservés.
 - Contrôle tactile réel à 320 et 390 px : la section quotidienne remonte d'au moins 110 px, ouverture/repli avec focus et état annoncés, navigation et campagne préservées. Contrôle Android mis à jour pour ouvrir le groupe.
 - 269 tests automatisés et 177 parcours Chromium mobile.
+
+## V302 · Accès rapide au roster en combat
+
+- Un bouton dans Quick deploy mène au roster complet, puis Battlefield ramène immédiatement au terrain. Les gardiens rapides, filtres, sélection actuelle et état de pause restent intacts.
+- Focus clavier et tactile à 320 et 390 px, aucun achat implicite, aucune progression pendant la pause; les commandes compactes restent visibles.
+- 269 tests automatisés et 178 parcours Chromium mobile.
