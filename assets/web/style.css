@@ -613,3 +613,8 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-loadout-preview>div:first-child{display:grid;gap:2px}.td-loadout-preview strong{font-size:13px;color:#f4e9ff}.td-loadout-preview small{font-size:10px;color:#cfc2e2}
 .td-loadout-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
 .td-loadout-stats span{padding:6px;border-radius:8px;background:#332943}.td-loadout-stats small,.td-loadout-stats b{display:block}.td-loadout-stats b{font-size:13px;color:#d4ffed}
+
+.td-formation-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px;font-size:10px;color:#eadcf6;text-align:center}
+.td-formation-roles span{padding:5px 2px;border-radius:7px;background:#352a48}.td-formation-roles b{color:#f8d9a3}
+.td-inspect-guardian{display:block;width:100%;min-height:40px;margin-top:6px;text-align:center}
+.td-formation-unit .td-unit-art{width:30px;height:30px;flex:0 0 30px}

@@ -1374,3 +1374,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingt-quatrième entraînement, 2050 or, Yuki fixe. Toucher six Lattice Sentinels distincts avec les coups bonifiés de Glacier Ronin sur des ennemis déjà ralentis/gelés; un même ennemi ne compte jamais deux fois. Trois vagues.
 - Combinaison réelle de Frost Mage, ciblage Chilled et Glacier Ronin : référence 6/6 et sanctuaire 15/15. Entraînement séparé, aucune récompense permanente ni remplacement de campagne.
 - 224 tests automatisés et 138 parcours Chromium mobile.
+
+## V245 · Formation et accès aux détails
+
+- Répartition réelle Damage, Control, Support dans la revue de formation; portraits plus compacts. Bouton Inspect pour le gardien sélectionné, qui défile jusqu'à ses statistiques et place le focus sans achat ni action de combat. Même accès après sélection d'une case sur le terrain.
+- La vente retire le gardien et actualise les rôles. Test tactile des quantités, sélection sans dépense, accès direct, vente et reprise.
+- 224 tests automatisés et 138 parcours Chromium mobile.

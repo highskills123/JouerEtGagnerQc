@@ -12,10 +12,14 @@ with sync_playwright() as p:
     page.locator('[data-td-cell="11"]').tap()
     page.locator('[data-td-type="frost"]').tap();page.locator('[data-td-cell="12"]').tap()
     expect(review).to_contain_text('Formation · 2')
+    expect(review.locator('.td-formation-roles')).to_contain_text('1 Damage')
+    expect(review.locator('.td-formation-roles')).to_contain_text('1 Control')
     before=page.evaluate("localStorage.getItem('play-earn-td-save-v1')")
     gold=page.locator('#td-gold').inner_text()
     unit=review.locator('[data-td-formation-cell="11"]');unit.tap();expect(unit).to_be_focused();expect(unit).to_have_attribute('aria-pressed','true')
     expect(page.locator('.td-upgrade h3')).to_contain_text('Blade Guardian')
+    review.get_by_role('button',name='Inspect Blade Guardian · Lv. 1').tap()
+    expect(page.locator('#td-selected-guardian')).to_be_focused()
     assert page.locator('#td-gold').inner_text()==gold
     assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==before
     review.locator('[data-td-formation-cell="12"]').tap()
