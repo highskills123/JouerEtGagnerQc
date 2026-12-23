@@ -1458,3 +1458,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Avant lancement, le panneau affiche les véritables or, vies du sanctuaire, héros et rang, avec difficulté sélectionnée. Le calcul utilise exactement la même création de bataille que le bouton Start training, y compris le kit fixe et les talents du joueur.
 - Le choix du drill et du kit conserve le focus; vérification tactile des valeurs d'un Sora équipé puis du kit fixe Yuki en Elite, sans modification de campagne.
 - 233 tests automatisés et 147 parcours Chromium mobile.
+
+## V259 · Transfert de la campagne V250
+
+- Export effectué depuis le code exact V250, avec les 16 royaumes terminés, Frostspire Elite, Sora XP 6320/gear 4, équipements protégés et Survie 109. Restauration en installation vierge, rechargement et réexport exactement identiques.
+- Refus d'écraser une bataille existante, pas de changement du solde arcade, anciennes versions conservées.
+- 233 tests automatisés et 148 parcours Chromium mobile.
