@@ -1897,3 +1897,11 @@ test('Target conditions reflect live armor and bonus without modifying combat',(
  assert.deepEqual(TD.guardianTargetPreview(s,t,true),{count:1,type:'rime',hp:240,shield:30,conditions:['Frozen','Rime armor','Breath armor']});assert.equal(JSON.stringify(s),before);
  e.burn=2;assert.deepEqual(TD.guardianTargetPreview(s,t,true).conditions,['Burning','Frozen','Cinder bonus +45%']);
 });
+
+test('Relic preview uses actual stats and is read-only until chosen',()=>{
+ const s=TD.create(0,{hero:'ren',talents:{power:2,wealth:2,sanctuary:1}});buy(s,'spirit');buy(s,'blade');
+ for(let w=1;w<=3;w++){TD.startWave(s);finishWave(s);assert.equal(s.phase,'build');}
+ const t=s.towers[0],before=JSON.stringify(s);assert.ok(s.relicChoices.includes('fury'));
+ const v=TD.relicPreview(s,'fury',t.cell);assert.equal(v.before.damage,TD.stats(t,s).damage);assert.equal(JSON.stringify(s),before);
+ assert.ok(TD.chooseRelic(s,'fury'));assert.equal(v.after.damage,TD.stats(t,s).damage);assert.equal(TD.relicPreview(s,'fury',t.cell),null);
+});

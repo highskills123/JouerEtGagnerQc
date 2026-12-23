@@ -1531,3 +1531,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Corrige la barre de navigation tactile qui pouvait perdre son hit-testing après remplacement du long écran campagne sur Chromium récent (APK V260 non livrée). Barre permanente, contexte de rendu séparé et marge de défilement sur les contrôles plutôt que sur le viewport; test de touches aux coordonnées exactes à 320 et 390 px.
 - Contrôles d'identité, signature, 27 ressources, Chromium sur fichiers extraits et émulateur Android 14 isolé avec le défi Emberglass et conservation de la formation existante. Transfert V260 vérifié; ne remplace aucune ancienne installation.
 - 243 tests automatisés et 155 parcours Chromium mobile.
+
+## V271 · Aperçu des reliques méritées
+
+- Les reliques offertes comparent les véritables statistiques du gardien sélectionné (dégâts, portée, intervalle), du héros équipé, du sanctuaire ou de la prime d'un Shadow. Le soin est plafonné aux vies maximales.
+- Projection sans achat, sans modifier la formation ou le checkpoint. Test de trois vagues réelles et choix explicite de Crimson Pact donnant exactement le bonus affiché.
+- 244 tests automatisés et 156 parcours Chromium mobile.
