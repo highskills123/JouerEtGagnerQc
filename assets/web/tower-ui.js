@@ -16,7 +16,7 @@ root.jgNativeLifecycle=(away,returned=false)=>{
 };
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -854,7 +854,7 @@ function targetPanel(t,s){
  return '<div class="td-target'+(hasWardens||hasBinders?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
- return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small>'+(['nova','bell','tide'].includes(t.type)?'<small class="td-terrain-note">Area radius · '+a.splash.toFixed(2)+' tiles</small>':'')+'<small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
+ return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small>'+(['nova','bell','tide','phoenix'].includes(t.type)?'<small class="td-terrain-note">Area radius · '+a.splash.toFixed(2)+' tiles</small>':'')+'<small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
@@ -953,7 +953,7 @@ function guardianBudget(s,g){
  return full?'Guardian limit reached. Sell one to deploy.':missing?missing+' more gold needed':'Ready to deploy for '+kind.cost+' gold';
 }
 const GUARDIAN_ROLES=Object.freeze({
- blade:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',
+ blade:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
  frost:'control',bell:'control',gale:'control',prism:'support',sun:'support',tide:'support'
 });
 const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
@@ -1198,7 +1198,7 @@ function drawBase(s){
  realmLandmark(c,s.path.at(-1),m,true,s);
  return cv;
 }
-const PALETTES={tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
+const PALETTES={phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
  const reduced=motionReduced();
  const motion=reduced?0:attack;

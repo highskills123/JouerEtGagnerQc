@@ -832,3 +832,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre blindé d'Ashen Temple (vagues 8 et 13) et de certaines vagues de Survie à partir de 23. Sa carapace absorbe les dégâts périodiques de brûlure tant que son bouclier est intact. Les attaques directes restent efficaces; Prism Scribe ouvre la carapace, puis Ember Witch profite des brûlures et des failles.
 - Six poses originales, symbole de carapace, reconnaissance et conseil dans le codex. La brûlure conserve sa durée normale et reprend ses dégâts après rupture.
 - 157 tests automatisés et 64 parcours Chromium mobile, dont tir réel de Prism et brûlure amplifiée après rupture.
+
+## V155 · Phoenix Brazier
+
+- Treizième gardien, 165 pièces d'or, rôle Damage : une explosion de feu inflige 18 dégâts et embrase les ennemis à 1,00 case (1,35 Spread), pendant trois secondes. Les brûlures ne se cumulent pas. Les Resonance Docks élargissent cette zone; les Ember Rifts amplifient les brûlures sur la route.
+- Trois poses originales, achat et sauvegarde indépendants, rayon affiché dans le plan et la fiche. Test d'ennemis groupés et d'un ennemi éloigné non touché.
+- 158 tests automatisés et 65 parcours Chromium mobile; anciennes formations intactes.

@@ -13,7 +13,8 @@ const TOWERS={
  gale:{name:'Gale Fan',symbol:'≋',cost:120,damage:18,range:2.15,interval:1.7,color:'#aef0ce',push:.75,pushGuard:3,desc:'Pushes a normal foe back 0.75 tiles. Each foe resists further pushes for 3 seconds. Bosses and Titans cannot be pushed.'},
  sun:{name:'Sun Herald',symbol:'☀',cost:130,damage:12,range:1.65,interval:1.4,color:'#ffe196',auraRadius:1.6,auraInterval:.85,desc:'Attacks nearby foes and shortens other guardians’ attack intervals by 15% within 1.6 tiles. Auras do not stack or affect Sun Heralds or heroes.'},
  moon:{name:'Moon Lance',symbol:'☾',cost:155,damage:28,range:2.65,interval:.75,color:'#c6b5ff',desc:'Each third consecutive attack on the same enemy deals double damage. Switching targets or starting a new wave resets the sequence.'},
- tide:{name:'Tide Keeper',symbol:'≈',cost:125,damage:14,range:2.05,interval:1.45,color:'#70dce6',tideRadius:1.05,tideSlow:1.15,desc:'A water pulse damages and briefly slows nearby enemies, washing away Mist Courier haste. Effective against clustered foes.'}
+ tide:{name:'Tide Keeper',symbol:'≈',cost:125,damage:14,range:2.05,interval:1.45,color:'#70dce6',tideRadius:1.05,tideSlow:1.15,desc:'A water pulse damages and briefly slows nearby enemies, washing away Mist Courier haste. Effective against clustered foes.'},
+ phoenix:{name:'Phoenix Brazier',symbol:'♨',cost:165,damage:18,range:1.95,interval:1.5,color:'#ffc185',fireRadius:1.0,fireDuration:3,desc:'Ignites all enemies in a fiery burst around its target. Burns do not stack; pair with shield-breaking guardians against Cinder Carapace.'}
 };
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
@@ -55,7 +56,7 @@ const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
  lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85},
  breaker:{name:'Wardbreaker Seal',symbol:'✶',label:'+25% guardian damage against shields',color:'#d2b4ff',shieldMultiplier:1.25},
- resonance:{name:'Resonance Dock',symbol:'◎',label:'+0.30 area radius (Nova, Lotus, Tide)',color:'#7ce8ec',splash:.3}
+ resonance:{name:'Resonance Dock',symbol:'◎',label:'+0.30 area radius (Nova, Lotus, Tide, Phoenix)',color:'#7ce8ec',splash:.3}
 };
 const PATH_TERRAIN={
  rush:{name:'Crimson Current',symbol:'»',label:'+18% enemy speed on this stretch',color:'#ffd1a1',speed:1.18},
@@ -132,7 +133,7 @@ function binderSource(s,t){
 }
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:(b.tideRadius?(spread?1.35:b.tideRadius):b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9)+(['nova','bell','tide'].includes(t.type)?(terrain?.splash||0):0),pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:(b.fireRadius?(spread?1.35:b.fireRadius):b.tideRadius?(spread?1.35:b.tideRadius):b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9)+(['nova','bell','tide','phoenix'].includes(t.type)?(terrain?.splash||0):0),pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -149,7 +150,7 @@ function deploymentPlan(s,type,cell){
  const kind=TOWERS[type],origin=xy(cell),{range,interval,splash}=stats({type,level:1,cell},s);
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
  const aura=type==='sun'?s.towers.filter(t=>t.type!=='sun'&&dist(origin,xy(t.cell))<=kind.auraRadius).map(t=>({cell:t.cell,already:!!auraSource(s,t)})):null;
- return {cell,origin,range,interval,covered,...(['nova','bell','tide'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {})};
+ return {cell,origin,range,interval,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {})};
 }
 function placementSuggestions(s,type){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];
@@ -454,7 +455,7 @@ function aimAttack(s,t,dt){
  }
  let hits=[target];
  if(t.type==='tide')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=spec.splash);
- if(t.type==='nova')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=spec.splash);
+ if(t.type==='nova'||t.type==='phoenix')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=spec.splash);
  if(t.type==='thunder'){
   hits=[target];let from=target;
   for(let n=1;n<(t.spec==='spread'?5:3);n++){const next=s.enemies.filter(e=>e.hp>0&&!hits.includes(e)&&dist(point(s,from),point(s,e))<=1.7).sort((a,b)=>dist(point(s,from),point(s,a))-dist(point(s,from),point(s,b)))[0];if(!next)break;effect(s,{from:point(s,from),to:point(s,next),color:spec.color,kind:'thunder',ttl:.28});hits.push(next);from=next;}
@@ -475,13 +476,14 @@ function aimAttack(s,t,dt){
   if(i===0)releaseEmber(s,e,p);
   if(t.type==='frost')e.slow=Math.max(e.slow||0,t.spec==='spread'?3:2);
   if(t.type==='flame')burn(e,spec.damage*.37,3.2);
+  if(t.type==='phoenix')burn(e,spec.damage*.4,spec.fireDuration);
   if(spec.push&&e.hp>0&&!isBoss(e.type)&&e.type!=='titan'&&!(e.pushGuard>0)&&e.progress>0){
    e.progress=Math.max(0,e.progress-spec.push);e.pushGuard=spec.pushGuard;
    if(s.scenario==='galeRun'&&s.practiceStats&&e.type==='hound'&&!e.galeCounted){e.galeCounted=true;s.practiceStats.houndsPushed++;}
    effect(s,{to:p,kind:'galePush',color:spec.color,ttl:.38,radius:.6});
   }
  }
- effect(s,{from:origin,to:p,color:spec.color,kind:t.type,ttl:.25,radius:['nova','tide'].includes(t.type)?spec.splash:0});
+ effect(s,{from:origin,to:p,color:spec.color,kind:t.type,ttl:.25,radius:['nova','tide','phoenix'].includes(t.type)?spec.splash:0});
 }
 function stepEchoes(s,dt){
  if(!s.echoes.length)return;

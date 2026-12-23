@@ -1248,3 +1248,15 @@ test('Cinder Carapace resists periodic burn only while its shield is intact, Pri
  const before=e.hp;TD.step(s,.1);assert.equal(e.hp,before-3);
  assert.ok(TD.waveQueue(8,7).includes('cinder'));assert.ok(TD.waveQueue(23,0,'survival').includes('cinder'));
 });
+
+test('Phoenix Brazier ignites nearby foes without stacking and benefits from Resonance Dock area',()=>{
+ const s=TD.create(0);s.gold=1000;assert.equal(TD.place(s,'phoenix',11),'');TD.startWave(s);s.spawnQueue=[];
+ const e=(id,progress)=>({id,type:'scout',progress,hp:500,maxHp:500,burn:0,burnDps:0});
+ const a=e(10,1.5),b=e(11,.7),far=e(12,3.5);
+ const tower=TD.towerAt(s,11);s.enemies=[a,b,far];TD.step(s,.05);
+ // Both are directly damaged, then periodically burned; distant enemy is untouched.
+ assert.ok(a.hp<482&&b.hp<482);assert.equal(far.hp,500);assert.equal(a.burnDps,7.2);assert.equal(b.burnDps,7.2);
+ tower.cooldown=0;TD.step(s,.05);assert.equal(a.burnDps,7.2);assert.equal(b.burnDps,7.2);assert.ok(a.burn<=3);
+ const dock=TD.create(6);assert.equal(TD.stats({type:'phoenix',cell:21,level:1},dock).splash,1.3);
+ const build=TD.create(0);build.gold=200;TD.place(build,'phoenix',11);assert.equal(TD.restore(TD.checkpoint(build)).towers[0].type,'phoenix');
+});
