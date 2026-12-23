@@ -2118,3 +2118,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 38e exercice, 14e défi de boss, trois vagues au Neon Harbor avec Sora en kit fixe. Spirit Archer, Frost Mage et Star Weaver sont déjà déployés ; 2725 or restant. Le défi est accessible directement sur l'accueil et dans l'arcade.
 - Formation et déplacements de référence : victoire réelle 15/15 vies, deux Tidal Grasps évités, objectif accompli. Record séparé, aucune modification de campagne ou récompense permanente.
+
+## V366 · Abyssal Harbor, 22e royaume
+
+- 40 vagues, route originale de 31 tuiles, docks de résonance et sources de récupération. Ennemis Thorn Charger et Glass Mender, Solar Colossus vague 20, Briar Queen vague 32, Abyssal Leviathan vague 40.
+- Paysage SVG original de port submergé, sceau, voie balisée, sanctuaire et décor aquatique de chaque tuile. Le royaume est débloqué après Briar Crown Garden.
+- Campagnes complètes Story et Elite validées avec trois étoiles et sanctuaire final intact ; sauvegardes historiques, prévision des boss, rendu et reprise de formation testés.

@@ -745,3 +745,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .td-boss-bar[data-boss="leviathan"]{border-color:#7fe3e4}.td-boss-bar[data-boss="leviathan"] #td-boss-phase{color:#b7f7ff}
 
 .ss-feature-abyss{background:linear-gradient(125deg,#153f51,#235968);border-color:#7fe3e4;color:#d9fbfb}.td-abyss-trial{border-color:#7fe3e4;background:linear-gradient(125deg,#173647,#25495b)}
+
+.td-map-21 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-21.svg");background-size:cover;background-position:center}

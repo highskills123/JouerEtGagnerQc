@@ -434,7 +434,8 @@ const REALM_SEALS=[
  'M12 2l8 5v10l-8 5-8-5V7zM4 7l8 7 8-7M12 14v8M8 5l4 4 4-4' , // prismforge
  'M3 19h18M4 19v-9h4v9m8 0v-9h4v9M8 10h8M12 2l2 4 4 1-4 2-2 4-2-4-4-2 4-1z' , // dawnwatch
  'M12 2a10 10 0 1 0 10 10A8 8 0 0 1 12 2zM16 3v6m-3-3h6M5 20h14', // lunarglass
- 'M3 5l5 4 4-6 4 6 5-4-3 11H6L3 5zm3 14h12M9 19v3m6-3v3' // briarcrown
+ 'M3 5l5 4 4-6 4 6 5-4-3 11H6L3 5zm3 14h12M9 19v3m6-3v3', // briarcrown
+ 'M12 2v13M8 6h8M4 11v6q0 3 8 5 8-2 8-5v-6M2 13l2-3 2 3m12 0 2-3 2 3M8 17l4 2 4-2' // abyssal
 ];
 function realmSeal(i){
  const map=TD.MAPS[i],path=REALM_SEALS[i];if(!map||!path)return '';
@@ -1409,7 +1410,7 @@ function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillS
 const ROUTE_STYLES=[
  ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
  ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
- ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],['briarcrown','#d2ec9b'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],['briarcrown','#d2ec9b'],['abyssal','#7fe3e4'],
 ];
 function pathDraw(c,s){
  const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
@@ -1459,6 +1460,10 @@ function pathDraw(c,s){
   case 'prismforge':
    for(const xx of [-15,0,15]){poly(c,[[xx,-18],[xx+7,-7],[xx,4],[xx-7,-7]],light+'88','#34416b',1);poly(c,[[xx,6],[xx+6,13],[xx,20],[xx-6,13]],'#a6e6df88','#504571',1);}
    line(c,-22,0,22,0,'#e2bbff88',1.4);break;
+  case 'abyssal':
+   for(const side of [-1,1]){line(c,-22,side*18,22,side*18,'#284860',3);for(const xx of [-16,0,16])circ(c,xx,side*17,3,light+'99','#395f6c',1);}
+   for(const x of [-12,0,12]){line(c,x-6,-7,x,0,'#b5e9e588',1.5);line(c,x,0,x+6,-7,'#b5e9e588',1.5);}
+   line(c,-21,10,21,10,'#4f8d9b',2);break;
   case 'briarcrown':
    for(const side of [-1,1]){line(c,-22,side*17,22,side*17,'#536344',3);for(const xx of [-15,0,15])poly(c,[[xx-5,side*10],[xx+6,side*16],[xx-5,side*23]],light+'99','#486450',1);}
    circ(c,0,0,10,null,'#e8f4b877',1.5);line(c,-16,0,16,0,'#d2ec9b88',1.5);break;
@@ -1506,7 +1511,7 @@ const REALM_LANDMARKS=[
  ['grove','#2d5a46','#aaf2ad'],['rift','#432d63','#d6b5ff'],
  ['gantry','#19485d','#73f0ef'],['forge','#56303e','#ffeeab'],
  ['grove','#375649','#ebff8f'],['crystal','#43417a','#d2bfff'],
- ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],['clock','#60404d','#f9ce91'],['archive','#383764','#e6e0ff'],['frostspire','#225567','#bfffea'],['emberglass','#613c58','#ffe0aa'],['prismforge','#464b75','#d5edff'],['dawnwatch','#7d594d','#ffe0a7'],['lunarglass','#454b76','#dceaff'],['briarcrown','#365f4b','#ebf6bf'],
+ ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],['clock','#60404d','#f9ce91'],['archive','#383764','#e6e0ff'],['frostspire','#225567','#bfffea'],['emberglass','#613c58','#ffe0aa'],['prismforge','#464b75','#d5edff'],['dawnwatch','#7d594d','#ffe0a7'],['lunarglass','#454b76','#dceaff'],['briarcrown','#365f4b','#ebf6bf'],['abyssal','#294c66','#b5f9e9'],
 ];
 function realmLandmark(c,cell,map,isGoal,s){
  const [kind,deep,light]=REALM_LANDMARKS[s.map]||REALM_LANDMARKS[0];
@@ -1564,6 +1569,9 @@ function realmLandmark(c,cell,map,isGoal,s){
   case 'prismforge':
   for(const side of [-1,1]){poly(c,[[side*24,13],[side*22,-15],[side*14,-24],[side*7,-12],[side*7,13]],deep,ink,2);poly(c,[[side*15,-17],[side*20,-5],[side*15,5],[side*10,-5]],light,ink,1.3);}
   poly(c,[[0,-26],[11,-15],[9,0],[0,11],[-9,0],[-11,-15]],trim,ink,2);line(c,-8,-12,8,-12,light,1.5);line(c,0,-25,0,9,light,1.6);break;
+ case 'abyssal':
+  for(const side of [-1,1]){poly(c,[[side*24,15],[side*23,-7],[side*16,-23],[side*10,-7],[side*8,15]],deep,ink,2);circ(c,side*16,-11,5,light,ink,1.2);}
+  line(c,0,-23,0,7,light,3);line(c,-9,-16,9,-16,trim,2);line(c,-12,4,0,10,light,2);line(c,0,10,12,4,light,2);break;
  case 'briarcrown':
   for(const side of [-1,1]){poly(c,[[side*24,14],[side*23,-11],[side*14,-25],[side*8,-9],[side*8,14]],deep,ink,2);poly(c,[[side*15,-16],[side*21,-7],[side*15,1],[side*10,-7]],light,ink,1.3);}
   poly(c,[[-13,-21],[-6,-13],[0,-26],[6,-13],[13,-21],[9,3],[-9,3]],trim,ink,2);line(c,-9,6,9,6,light,2);break;
@@ -1625,7 +1633,12 @@ function scenery(c,m){
 function realmDetails(c,s){
  const m=TD.MAPS[s.map];for(let i=0;i<80;i++){if(s.pathSet.has(i))continue;const x=i%10*60+30,y=Math.floor(i/10)*60+30,n=(i*17+s.map*13)%11;
  c.save();c.translate(x,y);c.globalAlpha=.8;
- if(s.map===20){
+ if(s.map===21){
+  // Sunken docks and pearls, with clear buildable tile centers.
+  if(n<4){for(const side of [-1,1]){poly(c,[[side*24,12],[side*20,-12],[side*12,-17],[side*9,12]],'#305469','#193248',1.4);line(c,side*18,-8,side*18,9,'#8dcfd0',1.5);}}
+  else if(n<7){ellipse(c,0,8,22,8,'#254858');for(let j=0;j<4;j++)circ(c,-15+j*10,4+(j%2)*4,3.5,j%2?'#88bace':'#c6f4de','#426d7b',1);}
+  else{for(const side of [-1,1]){line(c,side*22,-15,side*22,14,'#315267',4);circ(c,side*22,-16,4,'#7fe3e4','#b5f9e9',1);}line(c,-18,15,18,15,'#5c8d98',2);}
+ }else if(s.map===20){
   // Royal garden: low trimmed hedges, stone planters, thorn arches and crown mosaics.
   // Keep the middle of each build tile clear for guardian sprites.
   if(n<3){
@@ -1659,12 +1672,12 @@ function terrainLayer(s){
 }
 function drawBase(s){
  const cv=document.createElement('canvas');cv.width=600;cv.height=480;const c=cv.getContext('2d'),m=TD.MAPS[s.map];if(!c)return null;
- scenery(c,m);realmDetails(c,s);const bg=imgs['realm-'+s.map];if(bg){c.save();c.globalAlpha=s.map===20?.30:.22;const z=Math.max(600/bg.width,480/bg.height);c.drawImage(bg,(600-bg.width*z)/2,(480-bg.height*z)/2,bg.width*z,bg.height*z);c.restore();}const grad=c.createLinearGradient(0,0,600,480);if(grad?.addColorStop){grad.addColorStop(0,'#fff1');grad.addColorStop(1,'#0004');c.fillStyle=grad;c.fillRect(0,0,600,480);}
+ scenery(c,m);realmDetails(c,s);const bg=imgs['realm-'+s.map];if(bg){c.save();c.globalAlpha=s.map>=20?.30:.22;const z=Math.max(600/bg.width,480/bg.height);c.drawImage(bg,(600-bg.width*z)/2,(480-bg.height*z)/2,bg.width*z,bg.height*z);c.restore();}const grad=c.createLinearGradient(0,0,600,480);if(grad?.addColorStop){grad.addColorStop(0,'#fff1');grad.addColorStop(1,'#0004');c.fillStyle=grad;c.fillRect(0,0,600,480);}
  for(let y=0;y<8;y++)for(let x=0;x<10;x++){const k=y*10+x,cx=x*60+30,cy=y*60+30;
  c.fillStyle=(x+y)%2?'#ffffff08':'#0000000a';c.fillRect(x*60+1,y*60+1,58,58);
  if(!s.pathSet.has(k)){c.strokeStyle='#fff1';c.strokeRect(x*60+1,y*60+1,58,58);ellipse(c,cx,cy+15,22,8,'#07091325');circ(c,cx,cy,17,'#00000009',m.color+'28',1);
  const rand=(x*31+y*17+s.map*11)%7;
- if(s.map!==20&&(rand===0||rand===4)){const tx=cx-18,ty=cy-16;line(c,tx,ty+12,tx,ty,'#624950',3);
+ if(s.map<20&&(rand===0||rand===4)){const tx=cx-18,ty=cy-16;line(c,tx,ty+12,tx,ty,'#624950',3);
  for(let i=0;i<3;i++)circ(c,tx+(i-1)*6,ty-3+(i%2)*5,6,m.color+'b0','#10151d55',1);}
  if(s.map!==20&&rand===1){poly(c,[[cx+13,cy+13],[cx+24,cy+12],[cx+18,cy+2]],m.color+'65','#0003',1);}
  }}

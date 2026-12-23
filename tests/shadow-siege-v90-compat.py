@@ -45,17 +45,19 @@ with sync_playwright() as playwright:
     expect(locked).to_be_enabled()
     if version=='160':
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('12/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('12/22 cleared')
     if version in ['170','180','190']:
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('13/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('13/22 cleared')
     if version=='180':
         expect(page.locator('[data-td-hero="sora"]')).to_be_visible()
         assert 'sora' not in campaign['heroes'] and campaign['survival']['normal']==47
     expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
     if version=='350':
         expect(page.locator('[data-td-map="20"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('21/21 cleared')
+        expect(page.locator('[data-td-map="21"]')).to_be_enabled()
+        expect(page.locator('[data-td-map="21"]')).to_contain_text('Not cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('21/22 cleared')
         assert campaign['records']['20:normal']['stars']==3 and campaign['records']['20:hard']['stars']==3
         assert campaign['heroes']['hana']=={'xp':6200,'gear':4} and campaign['skills']['hana']=={'attack':4,'magic':2,'support':2}
         assert campaign['survival']['normal']==245
@@ -65,7 +67,7 @@ with sync_playwright() as playwright:
     if version=='340':
         expect(page.locator('[data-td-map="20"]')).to_be_enabled()
         expect(page.locator('[data-td-map="20"]')).to_contain_text('Not cleared')
-        expect(page.locator('.td-map-progress')).to_contain_text('20/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('20/22 cleared')
         assert campaign['heroes']['hana']=={'xp':4000,'gear':4} and campaign['skills']['hana']=={'attack':3,'magic':2,'support':1}
         assert campaign['survival']['normal']==225 and '20:normal' not in campaign['records']
         page.locator('[data-td-hero="hana"]').tap()
@@ -73,7 +75,7 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='330':
         expect(page.locator('[data-td-map="19"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('20/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('20/22 cleared')
         assert campaign['heroes']['hana']=={'xp':2600,'gear':3} and campaign['skills']['hana']=={'attack':2,'magic':1,'support':2}
         assert campaign['records']['19:nightmare']['stars']==3 and campaign['survival']['normal']==201
         page.locator('[data-td-hero="hana"]').tap()
@@ -81,7 +83,7 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='320':
         expect(page.locator('[data-td-map="19"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('20/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('20/22 cleared')
         assert 'hana' not in campaign['heroes']
         assert campaign['heroes']['sora']=={'xp':12500,'gear':4} and campaign['survival']['normal']==188
         assert campaign['records']['19:hard']['stars']==3
@@ -92,7 +94,7 @@ with sync_playwright() as playwright:
     if version=='310':
         expect(page.locator('[data-td-map="19"]')).to_be_enabled()
         expect(page.locator('[data-td-map="19"]')).to_contain_text('Not cleared')
-        expect(page.locator('.td-map-progress')).to_contain_text('19/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('19/22 cleared')
         assert campaign['heroes']['sora']=={'xp':11400,'gear':4} and campaign['survival']['normal']==175
         assert campaign['records']['18:nightmare']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -100,7 +102,7 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='300':
         expect(page.locator('[data-td-map="18"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('19/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('19/22 cleared')
         assert campaign['heroes']['sora']=={'xp':10500,'gear':4} and campaign['survival']['normal']==162
         assert campaign['records']['18:hard']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -109,7 +111,7 @@ with sync_playwright() as playwright:
     if version=='290':
         expect(page.locator('[data-td-map="18"]')).to_be_enabled()
         expect(page.locator('[data-td-map="18"]')).to_contain_text('Not cleared')
-        expect(page.locator('.td-map-progress')).to_contain_text('18/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('18/22 cleared')
         assert campaign['heroes']['sora']=={'xp':9510,'gear':4} and campaign['survival']['normal']==150
         assert campaign['records']['17:hard']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -118,7 +120,7 @@ with sync_playwright() as playwright:
     if version=='280':
         expect(page.locator('[data-td-map="17"]')).to_be_enabled()
         expect(page.locator('[data-td-map="17"]')).to_contain_text('Not cleared')
-        expect(page.locator('.td-map-progress')).to_contain_text('17/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('17/22 cleared')
         assert campaign['heroes']['sora']=={'xp':8640,'gear':4} and campaign['survival']['normal']==139
         assert campaign['records']['16:nightmare']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -126,7 +128,7 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='270':
         expect(page.locator('[data-td-map="16"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('17/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('17/22 cleared')
         assert campaign['heroes']['sora']=={'xp':7810,'gear':4} and campaign['survival']['normal']==128
         assert campaign['records']['16:hard']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -135,7 +137,7 @@ with sync_playwright() as playwright:
     if version=='260':
         expect(page.locator('[data-td-map="16"]')).to_be_enabled()
         expect(page.locator('[data-td-map="16"]')).to_contain_text('Not cleared')
-        expect(page.locator('.td-map-progress')).to_contain_text('16/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('16/22 cleared')
         assert campaign['heroes']['sora']=={'xp':7040,'gear':4} and campaign['survival']['normal']==117
         assert campaign['records']['15:nightmare']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -143,7 +145,7 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='250':
         expect(page.locator('[data-td-map="15"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('16/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('16/22 cleared')
         assert campaign['heroes']['sora']=={'xp':6320,'gear':4} and campaign['survival']['normal']==109
         assert campaign['records']['15:hard']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -151,7 +153,7 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='240':
         expect(page.locator('[data-td-map="15"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('16/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('16/22 cleared')
         assert campaign['heroes']['sora']=={'xp':5550,'gear':4} and campaign['survival']['normal']==100
         assert campaign['records']['15:normal']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -159,7 +161,7 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='230':
         expect(page.locator('[data-td-map="15"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('15/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('15/22 cleared')
         assert campaign['heroes']['sora']=={'xp':4720,'gear':4} and campaign['survival']['normal']==91
         assert campaign['records']['14:hard']['stars']==3
         page.locator('[data-td-hero="sora"]').tap()
@@ -167,20 +169,20 @@ with sync_playwright() as playwright:
         page.locator('[data-td-hero="akira"]').tap()
     if version=='220':
         expect(page.locator('[data-td-map="14"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('15/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('15/22 cleared')
         assert campaign['heroes']['sora']=={'xp':4060,'gear':3} and campaign['survival']['normal']==83
         page.locator('[data-td-hero="sora"]').tap()
         expect(page.get_by_role('list',name='Sora equipment')).to_contain_text('Legendary')
         page.locator('[data-td-hero="akira"]').tap()
     if version=='210':
         expect(page.locator('[data-td-map="14"]')).to_be_enabled()
-        expect(page.locator('.td-map-progress')).to_contain_text('14/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('14/22 cleared')
         assert campaign['heroes']['sora']=={'xp':3200,'gear':3} and campaign['survival']['normal']==70
         page.locator('[data-td-hero="sora"]').tap()
         expect(page.get_by_role('list',name='Sora equipment')).to_contain_text('Legendary')
         page.locator('[data-td-hero="akira"]').tap()
     if version=='200':
-        expect(page.locator('.td-map-progress')).to_contain_text('14/21 cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('14/22 cleared')
         expect(page.locator('[data-td-map="13"]')).to_contain_text('Best: 14/15')
         assert campaign['heroes']['sora']=={'xp':2500,'gear':3} and campaign['survival']['normal']==61
         page.locator('[data-td-hero="sora"]').tap()

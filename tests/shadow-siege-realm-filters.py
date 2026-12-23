@@ -13,16 +13,16 @@ with sync_playwright() as p:
     before=page.evaluate('()=>({...localStorage})')
     group=page.get_by_role('group',name='Filter campaign realms')
     cards=page.locator('[data-td-map]')
-    expect(cards).to_have_count(21);expect(page.locator('.td-map-progress')).to_contain_text('3/21 cleared')
-    for label,count in [('Ready',1),('Cleared',3),('Locked',17),('All',21)]:
+    expect(cards).to_have_count(22);expect(page.locator('.td-map-progress')).to_contain_text('3/22 cleared')
+    for label,count in [('Ready',1),('Cleared',3),('Locked',18),('All',22)]:
         btn=group.get_by_role('button',name=label);btn.tap()
         expect(btn).to_be_focused();expect(btn).to_have_attribute('aria-pressed','true')
-        expect(cards).to_have_count(count);expect(page.locator('.td-map-count')).to_contain_text(f'{count} of 21 realms')
+        expect(cards).to_have_count(count);expect(page.locator('.td-map-count')).to_contain_text(f'{count} of 22 realms')
         if label=='Locked':assert cards.evaluate_all('els=>els.every(e=>e.disabled)')
         assert page.evaluate('()=>({...localStorage})')==before
     group.get_by_role('button',name='Cleared').tap()
     page.locator('[data-td-difficulty="hard"]').tap()
-    expect(cards).to_have_count(0);expect(page.locator('.td-map-progress')).to_contain_text('0/21 cleared')
+    expect(cards).to_have_count(0);expect(page.locator('.td-map-progress')).to_contain_text('0/22 cleared')
     expect(page.locator('.td-map-empty')).to_contain_text('Elite')
     group.get_by_role('button',name='Ready').tap()
     expect(cards).to_have_count(4)
