@@ -1555,3 +1555,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Sous le terrain, quatre gardiens maximum : sélection actuelle, favoris épinglés, puis Blade/Frost/Spirit par défaut. Le coût est visible et le nom complet accessible. La sélection reste indépendante du filtre de la grande liste.
 - Aucun achat implicite : le joueur choisit une tour puis une case libre. Le raccourci conserve les favoris et la formation après reprise; test tactile 320 px.
 - 244 tests automatisés et 157 parcours Chromium mobile.
+
+## V275 · En-tête de combat compact
+
+- L'écran de combat actif n'affiche plus deux grands titres superposés. Il conserve le titre Shadow Siege, le retour Arcade, les pièces, le royaume et les réglages, mais récupère de la hauteur pour le terrain, le bouton Start wave et les choix rapides.
+- Contrôle visuel et tactile à 320×720 et 390×844, lancement visible, navigation de retour conservée. Aucun changement des récompenses ou règles de combat.
+- 244 tests automatisés et 158 parcours Chromium mobile.
