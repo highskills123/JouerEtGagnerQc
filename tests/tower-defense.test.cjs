@@ -1581,7 +1581,7 @@ test('Tempo Dial shortens real temporary push resistance without bypassing shiel
 test('Celestial Archive unique fifteenth route, three valid path sites and full boss forecast',()=>{
  const s=TD.create(14);assert.equal(s.totalWaves,26);assert.equal(s.gold,760);
  assert.ok(TD.MAPS[14].pathTerrain.cells.every(i=>s.pathSet.has(i)));
- assert.deepEqual(TD.campaignBosses(14).map(x=>[x.wave,x.type]),[[13,'tempest'],[20,'chronarch'],[26,'boss']]);
+ assert.deepEqual(TD.campaignBosses(14).map(x=>[x.wave,x.type]),[[13,'tempest'],[20,'chronarch'],[26,'archivist']]);
  assert.ok(TD.waveQueue(8,14).includes('cog'));assert.ok(TD.waveQueue(19,14).includes('hourglass'));
  assert.equal(TD.restore(TD.checkpoint(s)).map,14);
 });
@@ -1602,4 +1602,14 @@ test('Ink Shade guardian damage veil disperses permanently after two normal hero
  h.cooldown=0;TD.step(s,.05);assert.ok(!TD.inkVeiled(e));assert.equal(e.inkHits,2);
  h.cooldown=99;t.cooldown=0;const before=e.hp;TD.step(s,.05);assert.ok(Math.abs(before-e.hp-21)<.001);
  assert.ok(TD.waveQueue(6,14).includes('ink'));assert.ok(TD.waveQueue(36,0,'survival').includes('ink'));
+});
+
+test('Archivist seal requires two normal hero attacks and failed seal pauses only skill recovery',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.moveHero(s,22);TD.startWave(s);s.spawnQueue=[];const h=s.hero,e={id:99,type:'archivist',progress:1.7,hp:650,maxHp:1000};s.enemies=[e];h.cooldown=99;
+ TD.step(s,.05);assert.ok(e.studyCharge>0);h.cooldown=0;TD.step(s,.05);assert.equal(e.studyHits,1);
+ h.cooldown=0;TD.step(s,.05);assert.equal(e.studyCharge,0);assert.ok(e.studyBroken);
+ e.hp=300;e.studyRecover=0;h.cooldown=99;TD.step(s,.05);assert.ok(e.studyCharge>0);e.studyCharge=.01;TD.step(s,.05);assert.ok(h.sealTime>=4);
+ h.skillCd=10;h.cooldown=0;const before=e.hp;TD.step(s,.05);assert.ok(e.hp<before);assert.equal(h.skillCd,10);assert.equal(TD.heroRecovery(s),0);
+ assert.equal(TD.moveHero(s,23),'');h.sealTime=.01;TD.step(s,.05);assert.ok(h.skillCd<10);
+ assert.ok(TD.waveQueue(26,14).includes('archivist'));assert.ok(TD.waveQueue(43,0,'survival').includes('archivist'));
 });

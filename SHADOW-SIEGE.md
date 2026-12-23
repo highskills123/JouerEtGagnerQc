@@ -1200,3 +1200,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre des archives (vagues 6, 15, 22) et de Survie 36+. Son voile réduit de 40 % les dégâts directs des gardiens jusqu'à deux attaques normales du héros, après lesquelles la protection est dissipée définitivement. Les compétences actives et brûlures périodiques ne sont pas réduites.
 - Six poses originales, symbole de voile et recommandations de reconnaissance. Tests de la vraie vague, de l'atténuation du premier coup et de la disparition de la défense après deux coups normaux.
 - 205 tests automatisés et 114 parcours Chromium mobile.
+
+## V216 · The Archivist
+
+- Huitième boss, finale de Celestial Archive à la vague 26 et Survie 43+. À 65 % et 30 % de santé, annonce un sceau de 3,2 secondes. Deux attaques normales du héros pendant la charge l'interrompent. S'il aboutit, la récupération de compétence est arrêtée quatre secondes; les attaques normales, le déplacement et une compétence déjà prête restent disponibles.
+- Douze images originales (deux formes), compteur de deux coups, état du héros et signes de charge lisibles. Le sceau est temporaire et s'efface en fin de vague; pas de nouveau champ de sauvegarde.
+- 206 tests automatisés et 115 parcours Chromium mobile.
