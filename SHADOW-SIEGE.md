@@ -942,3 +942,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les six mini-jeux hors Shadow Siege ont chacun une illustration vectorielle originale liée à leur mécanique : cartes jumelles, calculatrice, suite, lettres, couleur de l'encre et carte géographique. Pas de pictogrammes génériques ni d'assets distants.
 - Les cartes restent tactiles, filtrables et jouables, avec les mêmes libellés, progression et règles de pièces. Aucun changement de sauvegarde ni de compte.
 - 170 tests automatisés et 79 parcours Chromium mobile.
+
+## V173 · Rune Leech
+
+- Nouveau monstre d'Aurora Observatory (vagues 9 et 18) et de certaines vagues de Survie à partir de 27. À 1,6 case du héros, il réduit sa récupération de compétence de 40 %, sans toucher aux attaques normales ni au déplacement. Geler le Leech ou s'éloigner annule le malus; plusieurs Leeches ne cumulent pas.
+- Le calcul se combine avec Aurora Well (75 % de récupération normale si les deux effets s'appliquent). Six poses originales, symbole du malus, état en direct sur la fiche du héros et conseils de reconnaissance.
+- 171 tests automatisés et 80 parcours Chromium mobile. La colonne du champ de bataille reste limitée à la largeur du téléphone, même quand les états du héros s'allongent; les illustrations des cartes Arcade s'alignent en haut.

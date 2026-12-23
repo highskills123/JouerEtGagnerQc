@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -750,6 +750,7 @@ const CODEX_TIPS={
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
+ leech:['Disruptor','Reduces hero skill recovery by 40% within 1.6 tiles. Multiple Leeches do not stack; move the hero away or freeze the Leech. Normal hero attacks and movement cooldown are unaffected.'],
  moth:['Veiled','Takes 30% less normal damage outside 2.4 tiles of the hero. Move the hero near its path to disperse the veil. Periodic burn and Ren’s Stormfall bypass it.'],
  cinder:['Shielded','Its heatproof shell blocks periodic burn damage while shielded. Direct attacks still break the shield; use Prism Scribe then Ember Witch on the exposed core.'],
  scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster.'],
@@ -907,14 +908,15 @@ function waveInfo(s,g){
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
+ const leechTip=has('leech')?'Rune Leech drains hero skill recovery nearby. Reposition the hero or freeze it. ':'';
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+matriarchTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+matriarchTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
-function heroPanel(s,g){const h=s.hero;if(!h)return '';const v=TD.HEROES[h.type],well=TD.pathTerrainAt(s,h.cell)?.heroRecovery;return '<div class="td-hero-panel">'+heroPortrait(h.type,v)+'<div class="td-hero-panel-info"><strong>'+v.name+' <span id="td-hero-lv">Lv. '+h.level+'</span></strong><small>'+v.title+'</small>'+(well?'<small class="td-hero-terrain">✧ Aurora Well · 25% faster skill recovery</small>':'')+'<div class="td-hero-xp"><i id="td-xp" style="width:'+Math.min(100,h.level>=5?100:h.xp%100)+'%"></i></div></div><button class="td-mini '+(g.tdMode==='move'?'active':'')+'" data-td-action="moveHero" id="td-move">Move</button><button class="td-skill '+(g.tdMode==='skill'?'active':'')+'" style="--skill:'+v.color+'" data-td-action="heroSkill" id="td-skill" '+(s.phase!=='wave'||h.skillCd>0||s.paused?'disabled':'')+'>'+v.symbol+' <span id="td-skill-text">'+(h.skillCd>0?Math.ceil(h.skillCd)+'s':v.skill)+'</span></button></div>';}
+function heroPanel(s,g){const h=s.hero;if(!h)return '';const v=TD.HEROES[h.type],well=TD.pathTerrainAt(s,h.cell)?.heroRecovery;return '<div class="td-hero-panel">'+heroPortrait(h.type,v)+'<div class="td-hero-panel-info"><strong>'+v.name+' <span id="td-hero-lv">Lv. '+h.level+'</span></strong><small>'+v.title+'</small><small id="td-hero-leech" class="td-hero-leech"'+(TD.heroLeechSource(s)?'':' hidden')+'>⌁ Rune Leech · skill recovery reduced</small>'+(well?'<small class="td-hero-terrain">✧ Aurora Well · 25% faster skill recovery</small>':'')+'<div class="td-hero-xp"><i id="td-xp" style="width:'+Math.min(100,h.level>=5?100:h.xp%100)+'%"></i></div></div><button class="td-mini '+(g.tdMode==='move'?'active':'')+'" data-td-action="moveHero" id="td-move">Move</button><button class="td-skill '+(g.tdMode==='skill'?'active':'')+'" style="--skill:'+v.color+'" data-td-action="heroSkill" id="td-skill" '+(s.phase!=='wave'||h.skillCd>0||s.paused?'disabled':'')+'>'+v.symbol+' <span id="td-skill-text">'+(h.skillCd>0?Math.ceil(h.skillCd)+'s':v.skill)+'</span></button></div>';}
 function currentPlan(g){
  return g.tdMode==='plan'?TD.deploymentPlan(g.td,g.tdType,g.tdCell):null;
 }
@@ -1277,6 +1279,7 @@ const ENEMY_MARKS=[
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
  ['☍','Binding aura · guardian attacks slowed','#d0b0ff',TD.binding],
  ['➶','Mist Courier haste · +25% movement','#8cf1e7',e=>e.courierHaste>0],
+ ['⌁','Rune Leech · hero recovery reduced','#b4a7ef',TD.leechActive],
  ['✣','Astral veil · −30% normal damage','#d7c3ff',(e,s)=>TD.mothVeiled(s,e)],
  ['⬟','Heatproof shell · blocks burn damage','#ff9e68',e=>e.type==='cinder'&&e.shield>0],
  ['↻','Shield recharging','#91e9af',TD.shellRecharging],
@@ -1306,7 +1309,7 @@ function enemyUnit(c,e,p,time,direction,s){
  const spriteKey=e.type==='matriarch'?(e.astralCharge>0?'matriarch-constellation':'matriarch'):e.type==='regent'?(e.mistCharge>0?'regent-veil':'regent'):e.type==='empress'?(e.mirrorAwakened?'empress-awakened':'empress'):e.type==='sovereign'?(e.jadeCharge>0?'sovereign-ritual':'sovereign'):e.type==='tempest'?(e.tempestCharge>0||e.tempestDash>0?'tempest-charged':'tempest'):big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
  const spriteRow=SPRITE_ROWS.indexOf(spriteKey);
  if(enemyAtlas&&spriteRow>=0){
-  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent','moth','matriarch'].includes(e.type);
+  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent','moth','matriarch','leech'].includes(e.type);
   const animation=flying?time*(big?6+bossPhase*2:11):e.progress*20;
   const frame=e.freeze>0||reduced?0:(Math.floor(animation)+e.id)%6;
   const size=52*scale;
@@ -1569,7 +1572,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
   const percent=String(wavePercent(s,waveTotal));
   if(meter.getAttribute('aria-valuenow')!==percent){wavebar.style.width=percent+'%';meter.setAttribute('aria-valuenow',percent);}
  }
- if(s.hero){const h=s.hero;write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
+ if(s.hero){const h=s.hero,leech=el('td-hero-leech');if(leech)leech.hidden=!TD.heroLeechSource(s);write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
  battleWarning(s,bossHud(s,el,write));
  const finale=!battleHidden()&&!motionReduced()&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
  if(finale&&finaleStart===null)finaleStart=now;

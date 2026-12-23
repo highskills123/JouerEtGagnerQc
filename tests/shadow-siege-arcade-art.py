@@ -15,6 +15,7 @@ with sync_playwright() as p:
     expect(art).to_have_count(6)
     assert len(set(art.evaluate_all('els=>els.map(e=>e.innerHTML)')))==6
     assert all(x.bounding_box()['width']>60 for x in art.all())
+    assert abs(art.nth(0).bounding_box()['y']-art.nth(1).bounding_box()['y'])<1
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     before=page.evaluate('()=>({...localStorage})')
     cards.filter(has_text='Number Rush').tap()

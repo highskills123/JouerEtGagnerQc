@@ -521,3 +521,12 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-boss-filter-toggle{min-height:44px;justify-self:start;color:#e5d0ff}.td-boss-filter-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.td-boss-filter-panel[hidden]{display:none}.td-boss-filter-panel .td-mini{min-height:44px;min-width:0}.td-boss-filter-panel .td-mini[aria-pressed="true"]{background:#524064;border-color:#e2c2ff;color:#fff}
 
 .arcade-illustration{width:100%;height:100%;max-width:200px;position:relative;z-index:1;filter:drop-shadow(0 5px 5px #100d2866)}.gamecard .art:after{opacity:.45}.gamecard .info{flex-wrap:wrap}.gamecard .body h3{overflow-wrap:anywhere}
+
+.td-hero-leech{color:#d9c1ff;font-size:10px;line-height:1.3}.td-hero-leech[hidden]{display:none!important}
+
+/* Keep live hero status text from widening the battlefield at phone widths. */
+.td-game{grid-template-columns:minmax(0,1fr);min-width:0}
+.td-game>*{min-width:0}
+.td-hero-panel-info small{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.td-hero-panel .td-mini,.td-hero-panel .td-skill{flex-shrink:0}
+.gamecard{display:flex;flex-direction:column;align-items:stretch}.gamecard .art{flex-shrink:0}.gamecard .body{flex:1;display:flex;flex-direction:column}.gamecard .info{margin-top:auto;padding-top:9px}

@@ -1340,3 +1340,16 @@ test('Astral Court quick trial wins with a hero-proximity constellation interrup
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.matriarchs,1);assert.equal(s.practiceStats.constellationsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Rune Leech reduces hero skill recovery by 40% in range, nonstacking and disabled by freeze',()=>{
+ const s=TD.create(12,{hero:'ren'});TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=99;
+ const h=s.hero;h.cell=11;h.skillCd=10;h.moveCd=3;h.cooldown=99;
+ const index=s.path.findIndex(([x,y])=>y*10+x===11);
+ const e={id:901,type:'leech',progress:index,hp:500,maxHp:500},f={...e,id:902};
+ s.enemies=[e,f];assert.equal(TD.heroRecovery(s),.75);TD.step(s,.1);
+ assert.ok(Math.abs(h.skillCd-9.925)<1e-9);assert.equal(h.moveCd,2.9);
+ e.freeze=3;f.freeze=3;assert.equal(TD.heroLeechSource(s),null);assert.equal(TD.heroRecovery(s),1.25);TD.step(s,.1);
+ assert.ok(Math.abs(h.skillCd-9.8)<1e-9);
+ h.cell=79;e.freeze=0;f.freeze=0;assert.equal(TD.heroRecovery(s),1);
+ assert.ok(TD.waveQueue(9,12).includes('leech'));assert.ok(TD.waveQueue(27,0,'survival').includes('leech'));
+});
