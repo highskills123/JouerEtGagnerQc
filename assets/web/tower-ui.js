@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge','glassmender','glassharbinger','glassharbinger-charge','ram','solar','solar-charge','stalker','stalker-veiled','lunar','lunar-charge','lunar-veiled','purifier','briar','briarqueen','briarqueen-charge'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge','glassmender','glassharbinger','glassharbinger-charge','ram','solar','solar-charge','stalker','stalker-veiled','lunar','lunar-charge','lunar-veiled','purifier','briar','briarqueen','briarqueen-charge','thorncharger'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -784,6 +784,7 @@ const CODEX_TIPS={
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  rime:['Cold armor','Takes 35% less normal damage while slowed or frozen, unless burning. Combine chilled attackers with Ember Witch to melt its armor.'],
  lattice:['Formation','Takes 25% less normal damage while a non-boss, non-Lattice ally is within 1.05 tiles. Isolate with knockback, freeze it with Yuki or use a piercing hero skill.'],
+ thorncharger:['Shell sprint','Survival from wave 110. Once its first shield breaks, sprints 60% faster for two seconds. Slow or freeze it to stop or prevent the sprint; repairing the shield ends it, and it never triggers twice.'],
  briar:['Shield gift','Survival from wave 100. When defeated, grants a 40-point shield to up to three nearby ordinary escorts without shield capacity within 1.5 tiles. Existing shields, bosses and summons are unaffected. Freeze or silence the Herald before its defeat to prevent the gift.'],
  purifier:['Status cleanse','Survival from wave 90. Every 2.8 seconds removes burning and slow from nearby ordinary allies within 1.5 tiles. Does not remove freeze, damage marks or shields. Freeze or silence with Seal Monk to stop the pulse.'],
  stalker:['Phase veil','Survival from wave 80. Once below 55% health, cannot be selected by normal guardian attacks for 1.4 seconds. Basic hero attacks, hero skills, burns and splash attacks can still hit the Stalker. Moon Beacon passively ends the veil within 1.8 tiles.'],
@@ -1151,6 +1152,7 @@ function waveInfo(s,g){
  const rimeTip=has('rime')?'Rime Shell gains 35% damage reduction while slowed or frozen. Burning removes its cold armor. ':'';
  const latticeTip=has('lattice')?'Lattice Sentinel gains 25% normal damage reduction near ordinary escorts. Knockback or Yuki’s freeze exposes it. ':'';
  const briarQueenTip=has('briarqueen')?'Briar Queen charges a crown at 65% and 30% health. Freeze or silence the linked Herald within 4.5 seconds to prevent a new shield. ':'';
+ const thornTip=has('thorncharger')?'Thorn Charger sprints when its first shield breaks; slow or freeze to prevent or stop the burst. ':'';
  const briarTip=has('briar')?'Briar Herald grants 40-point shields to up to three nearby unshielded escorts on defeat. Freeze or silence it before defeating it. ':'';
  const purifierTip=has('purifier')?'Dawn Purifier removes allied burn and slow. Freeze it or use Seal Monk; freeze and damage marks are not cleansed. ':'';
  const stalkerTip=has('stalker')?'Phase Stalker veils once at 55% health for 1.4 seconds. Hero attacks, burns and area attacks still hit it; Moon Beacon reveals it within 1.8 tiles. ':'';
@@ -1165,7 +1167,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+lunarTip+solarTip+glassBossTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+briarQueenTip+briarTip+purifierTip+stalkerTip+ramTip+glassTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+lunarTip+solarTip+glassBossTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+briarQueenTip+thornTip+briarTip+purifierTip+stalkerTip+ramTip+glassTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPreviewText(s,key,cell){
@@ -1701,6 +1703,7 @@ const ENEMY_MARKS=[
  ['▧','Ink veil · two normal hero attacks to remove','#b8b1fa',TD.inkVeiled],
  ['⌛','Hourglass wind-up','#ffe6a6',TD.hourglassCharging],
  ['»','Hourglass dash · +65% movement','#ffe6a6',TD.hourglassSurging],
+ ['➤','Thorn Charger shell sprint · +60% movement','#b9e79a',TD.thornSurging],
  ['✎','Quill mark · next normal hero attack +40%','#d6caff',TD.scribeMarked],
  ['♫','Harmony mark · next different guardian hit +30%','#edadd9',TD.harpMarked],
  ['⚙','Adaptive plating · repeated guardian damage −35%','#f0c38e',TD.cogGuarded],
@@ -1727,7 +1730,7 @@ function enemyMarkLegend(){
   '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
 }
 function enemyUnit(c,e,p,time,direction,s){
- const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder','cinder','anchor','cog','lattice','rime'].includes(e.type)?20:15,scale=r/20;
+ const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder','cinder','anchor','cog','lattice','rime','thorncharger'].includes(e.type)?20:15,scale=r/20;
  const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
@@ -2221,7 +2224,7 @@ function handle(g,d){
  if(d.tdHero&&TD.HEROES[d.tdHero]&&!g.td){g.tdHero=d.tdHero;g.tdRefine=null;g.tdGearPreview=null;g.tdForgePreview=null;g.tdForgeNotice='';g.tdPendingSalvage=null;g.tdLootNotice='';restoreSettingFocus('[data-td-hero="'+d.tdHero+'"]');return true;}
  if(d.tdDifficulty&&TD.DIFFICULTIES[d.tdDifficulty]&&!g.td){g.tdDifficulty=d.tdDifficulty;restoreSettingFocus('[data-td-difficulty="'+d.tdDifficulty+'"]');return true;}
  if(d.tdTrain&&!g.td){train(progress(),d.tdTrain);return true;}
- if(!g.td&&g.tdDirectGuide&&['closeDirectGuide','guardianCodex'].includes(d.tdAction)){g.tdDirectGuide=false;g.tdGuardianCodexOpen=false;focusBattleControl('#ss-hub-title');return true;}
+ if(!g.td&&g.tdDirectGuide&&['closeDirectGuide','guardianCodex'].includes(d.tdAction)){g.tdDirectGuide=false;g.tdGuardianCodexOpen=false;root.queueMicrotask?.(()=>{root.scrollTo?.(0,0);root.document?.getElementById('ss-hub-title')?.focus({preventScroll:true});});return true;}
  if(d.tdAction==='guardianCodex'&&!g.td){g.tdGuardianCodexOpen=!g.tdGuardianCodexOpen;restoreSettingFocus('[data-td-action="guardianCodex"]');return true;}
  if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(GUARDIAN_CODEX_SORTS,d.tdCodexSort)){g.tdGuardianCodexSort=d.tdCodexSort;restoreSettingFocus('[data-td-codex-sort="'+d.tdCodexSort+'"]');return true;}
  if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(ROLE_LABELS,d.tdGuardianCodex)){g.tdGuardianCodexFilter=d.tdGuardianCodex;restoreSettingFocus('[data-td-guardian-codex="'+d.tdGuardianCodex+'"]');return true;}

@@ -2423,3 +2423,13 @@ test('Briar Warder placement preview counts newly protected and already protecte
  const hints=TD.placementSuggestions(s,'warder');assert.ok(hints.length);assert.equal(hints[0].newWard,2);
  assert.equal(TD.checkpointJSON(s),before);assert.equal(TD.place(s,'warder',11),'');assert.ok(TD.warderSource(s,TD.towerAt(s,12)));assert.ok(TD.warderSource(s,TD.towerAt(s,0)));
 });
+
+test('Thorn Charger appears at Survival 110 and its first shield break triggers only one controllable sprint',()=>{
+ const make=()=>{const s=TD.create(0,{mode:'survival'});s.wave=109;TD.startWave(s);while(!s.enemies.some(e=>e.type==='thorncharger')&&s.elapsed<100&&s.phase==='wave'){s.lives=s.maxLives;TD.step(s,.05)}const e=s.enemies.find(e=>e.type==='thorncharger');assert.ok(e);e.progress=1;s.enemies=[e];s.spawnQueue=[];if(s.hero)s.hero.cooldown=99;return {s,e}};
+ assert.ok(!TD.waveQueue(109,0,'survival').includes('thorncharger'));
+ assert.ok(TD.waveQueue(110,0,'survival').includes('thorncharger'));
+ const {s,e}=make();assert.ok(e.shield>0);e.shield=0;TD.step(s,.05);assert.ok(TD.thornSurging(e));assert.ok(e.thornSpent);
+ e.slow=1;TD.step(s,.05);assert.equal(e.thornDash,0);e.slow=0;e.shield=30;TD.step(s,.05);e.shield=0;TD.step(s,.05);assert.ok(!TD.thornSurging(e));
+ const frozen=make();frozen.e.shield=0;frozen.e.freeze=1;TD.step(frozen.s,.05);assert.ok(frozen.e.thornSpent);assert.ok(!TD.thornSurging(frozen.e));frozen.e.freeze=0;TD.step(frozen.s,.05);assert.ok(!TD.thornSurging(frozen.e));
+ const full=make();full.e.shield=0;const before=full.e.progress;TD.step(full.s,.05);const dashMove=full.e.progress-before;full.e.thornDash=0;const plain=full.e.progress;TD.step(full.s,.05);assert.ok(Math.abs(dashMove/(full.e.progress-plain)-1.6)<.001);
+});

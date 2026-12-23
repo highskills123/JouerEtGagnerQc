@@ -30,6 +30,8 @@ with sync_playwright() as p:
     assert page.evaluate('()=>game.td===null&&game.tdGuardianCodexOpen&&game.tdDirectGuide')
     page.get_by_role('button',name='Back to campaign').tap()
     expect(page.locator('#ss-hub-title')).to_be_focused()
+    assert page.evaluate('()=>window.scrollY<100')
+    assert page.locator('nav [data-nav="games"]').evaluate('e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
     assert page.evaluate('()=>({...localStorage})')==before
     page.locator('nav [data-nav="games"]').tap()
     feature.get_by_role('button',name='Resume saved battle').tap()

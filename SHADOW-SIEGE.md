@@ -2062,3 +2062,11 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les sept courts initiaux ont bien fonctionné sur V330 installé. Le test suivant retrouvait l’arcade à la position du dernier défi, en dessous de l’accès Shadow Siege ; le script cherchait alors dans le mauvais sens.
 - La recherche du guide commence maintenant vers le haut depuis la position restaurée, avec un repli borné dans l’autre sens. Contrôle unitaire des deux directions et du retour au hub d’un ancien APK.
 - Nouvelle vérification Android 14 épinglée sur l’APK V340 signé déjà livré, notamment Briar Grove ; aucun changement du jeu ou des sauvegardes.
+
+## V357 · Thorn Charger
+
+- Nouveau monstre de Survie dès la vague 110 : 210 PV, vitesse 0,88, bouclier 60, 57 or. À la première rupture du bouclier, il sprinte 60 % plus vite durant deux secondes. Gel ou ralentissement annule le sprint ; bouclier réparé l'interrompt, sans deuxième déclenchement.
+- Six nouvelles images animées originales, marque tactique, codex et reconnaissance : préparer un Frost Mage ou Yuki avant de briser la carapace. Aucun changement aux anciennes cartes de campagne.
+- Vérifications du vrai spawn, de la vitesse, de la prévention du sprint, de l'annulation et de l'absence de répétition.
+
+- Navigation tactile isolée en couche fixe du viewport : après retour du guide court vers le long menu, le focus revient en haut sans défilement forcé et la barre conserve sa zone de contact.
