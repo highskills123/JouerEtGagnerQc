@@ -15,6 +15,7 @@ const TOWERS={
  moon:{name:'Moon Lance',symbol:'☾',cost:155,damage:28,range:2.65,interval:.75,color:'#c6b5ff',desc:'Each third consecutive attack on the same enemy deals double damage. Switching targets or starting a new wave resets the sequence.'},
  tide:{name:'Tide Keeper',symbol:'≈',cost:125,damage:14,range:2.05,interval:1.45,color:'#70dce6',tideRadius:1.05,tideSlow:1.15,desc:'A water pulse damages and briefly slows nearby enemies, washing away Mist Courier haste. Effective against clustered foes.'},
  phoenix:{name:'Phoenix Brazier',symbol:'♨',cost:165,damage:18,range:1.95,interval:1.5,color:'#ffc185',fireRadius:1.0,fireDuration:3,desc:'Ignites all enemies in a fiery burst around its target. Burns do not stack; pair with shield-breaking guardians against Cinder Carapace.'},
+ dial:{name:'Tempo Dial',symbol:'◴',cost:140,damage:19,range:2.25,interval:1.0,color:'#b6d8ff',pushRecovery:1.2,desc:'Each hit removes 1.2 seconds from temporary knockback resistance. Pair with Gale Fan, Rift Hammer or Sora. Does not push by itself or bypass a boss, Titan or Anchor shield immunity.'},
  harp:{name:'Harmony Harp',symbol:'♫',cost:150,damage:20,range:2.4,interval:1.5,color:'#edadd9',harmonicTime:3,harmonicBonus:1.3,desc:'Marks a surviving enemy for three seconds. The next direct hit by a different guardian deals 30% extra damage and consumes the mark. Marks never stack; hero hits do not consume them.'},
  rift:{name:'Rift Hammer',symbol:'◆',cost:165,damage:36,range:1.65,interval:1.8,color:'#efbc8e',shieldMultiplier:2.25,breakPush:1.15,pushGuard:3,desc:'Deals 125% extra shield damage. A hit that actually breaks a shield knocks a surviving ordinary foe back 1.15 tiles. Does not push unshielded enemies.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
@@ -588,6 +589,7 @@ function aimAttack(s,t,dt){
   registerChronoHit(e,t.id,dealt);
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}
   if(s.scenario==='jadeBastion'&&s.practiceStats&&e.type==='scarab'&&dealt>0&&!e.sunCounted&&auraSource(s,t)){e.sunCounted=true;s.practiceStats.sunScarabs++;}
+  if(spec.pushRecovery&&e.hp>0&&e.pushGuard>0){e.pushGuard=Math.max(0,e.pushGuard-spec.pushRecovery);effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.32,radius:.45});}
   if(t.type==='harp'&&e.hp>0){e.harpSource=t.id;e.harpTime=spec.harmonicTime;}
   hitFx(s,e,dealt,spec.color);
   if(i===0)releaseEmber(s,e,p);

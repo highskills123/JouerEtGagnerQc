@@ -1152,3 +1152,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Lors du déplacement en préparation sur Clockwork Bastion, chaque destination affiche le nombre de plateformes actuellement occupées qui seraient alimentées (+25 % dégâts). Les cases sont annotées ⚙1/⚙2 et leur libellé est accessible. La fiche du héros affiche le compte réel en direct.
 - Le calcul exclut les plateformes vides et ne change ni l'or, ni la position, ni le checkpoint avant le choix de destination. Test comparant une, deux et zéro plateforme, puis placement réel du héros.
 - 197 tests automatisés et 108 parcours Chromium mobile.
+
+## V208 · Tempo Dial
+
+- Dix-septième gardien, soutien 140 or, 19 dégâts, portée 2,25, intervalle 1 seconde. Chaque coup retire 1,2 seconde à la résistance temporaire au recul; permet une nouvelle poussée de Gale Fan, Rift Hammer ou Sora plus tôt. Il ne repousse pas lui-même et ne change pas l'immunité des boss, Titans ou boucliers Anchor.
+- Trois poses vectorielles originales; fiche, reconnaissance et rôle support. Test des coups successifs, nouvelle poussée après expiration et bouclier d'ancrage toujours actif.
+- 198 tests automatisés et 109 parcours Chromium mobile.

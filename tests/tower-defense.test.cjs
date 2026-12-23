@@ -1567,3 +1567,13 @@ test('Hero relocation preview counts actual deployed Gear Relay guardians withou
  const before=TD.checkpointJSON(s);assert.equal(TD.heroRelayCountAt(s,22),1);assert.equal(TD.heroRelayCountAt(s,55),2);assert.equal(TD.heroRelayCountAt(s,0),0);assert.equal(TD.checkpointJSON(s),before);
  TD.moveHero(s,55);assert.equal(TD.heroRelayCountAt(s,s.hero.cell),2);assert.ok(!TD.relayActive(s,23));assert.ok(TD.relayActive(s,46));assert.ok(TD.relayActive(s,75));
 });
+
+test('Tempo Dial shortens real temporary push resistance without bypassing shield immunity',()=>{
+ const s=TD.create(0);s.gold=1000;TD.place(s,'gale',11);TD.place(s,'dial',12);TD.startWave(s);s.spawnQueue=[];
+ const gale=TD.towerAt(s,11),dial=TD.towerAt(s,12),e={id:99,type:'scout',progress:1.65,hp:500,maxHp:500};s.enemies=[e];dial.cooldown=99;
+ TD.step(s,.05);assert.ok(e.pushGuard>2.9);gale.cooldown=99;dial.cooldown=0;TD.step(s,.05);assert.ok(e.pushGuard>1.6&&e.pushGuard<1.8);
+ dial.cooldown=0;TD.step(s,.05);assert.ok(e.pushGuard>.3&&e.pushGuard<.6);
+ dial.cooldown=0;TD.step(s,.05);assert.equal(e.pushGuard,0);
+ e.progress=1.65;gale.cooldown=0;dial.cooldown=99;TD.step(s,.05);assert.ok(e.progress<1.65);assert.ok(e.pushGuard>0);
+ e.type='anchor';e.shield=500;e.pushGuard=0;e.progress=1.65;gale.cooldown=0;dial.cooldown=0;TD.step(s,.05);assert.ok(e.progress>1.65);assert.ok(TD.anchored(e));
+});
