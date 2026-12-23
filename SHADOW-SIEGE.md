@@ -820,3 +820,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Trois nouvelles cases spéciales à Neon Harbor ajoutent 0,30 case au rayon des attaques de zone de Nova Shrine, Lotus Bell et Tide Keeper (y compris leur spécialisation Spread). La portée d'acquisition et les dégâts de base ne changent pas; les tours monocibles n'en bénéficient pas.
 - Terrain visible dans la reconnaissance et sur la grille, rayon exact au moment de planifier une pose et sur la fiche de la tour déployée. Une attaque réelle dans la zone supplémentaire a été vérifiée.
 - 155 tests automatisés et 62 parcours Chromium mobile; les 38 campagnes historiques réussissent.
+
+## V153 · Ember Rifts
+
+- Trois segments de la route d'Ashen Temple amplifient de 50 % les dégâts de brûlure pendant que le monstre les traverse. Aucune brûlure gratuite et aucun bonus permanent à sa sortie; les attaques directes ne changent pas.
+- Marques et légende accessibles, reconnaissance avant la bataille. Test d'un ennemi en feu sur la faille et d'un voisin hors de la zone, puis passage hors faille.
+- 156 tests automatisés et 63 parcours Chromium mobile, sauvegardes et campagnes historiques préservées.

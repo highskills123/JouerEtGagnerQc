@@ -58,7 +58,8 @@ const BUILD_TERRAIN={
 };
 const PATH_TERRAIN={
  rush:{name:'Crimson Current',symbol:'»',label:'+18% enemy speed on this stretch',color:'#ffd1a1',speed:1.18},
- thaw:{name:'Thaw Vents',symbol:'♨',label:'Terrain slow resistance is disabled on this stretch',color:'#ffbfcf',ignoreIceResistance:true}
+ thaw:{name:'Thaw Vents',symbol:'♨',label:'Terrain slow resistance is disabled on this stretch',color:'#ffbfcf',ignoreIceResistance:true},
+ ember:{name:'Ember Rift',symbol:'✹',label:'+50% burn damage on this stretch',color:'#ffb277',burnMultiplier:1.5}
 };
 const MAPS=[
  {name:'Sakura Gate',subtitle:'Spring garden',color:'#db85b4',ground:'#343f3a',road:'#bf9b93',theme:'sakura',buildTerrain:{kind:'perch',cells:[12,44,47]},points:[[0,2],[3,2],[3,5],[6,5],[6,1],[9,1]],scale:1,waves:10,gold:245},
@@ -69,7 +70,7 @@ const MAPS=[
  {name:'Void Citadel',subtitle:'The shadow throne · elite shields',color:'#d2a2ff',ground:'#352548',road:'#806a97',theme:'void',buildTerrain:{kind:'breaker',cells:[24,45,57]},points:[[0,1],[3,1],[3,6],[6,6],[6,1],[8,1],[8,5],[9,5]],scale:2.05,waves:15,gold:420}
 ,
 {"name":"Neon Harbor","subtitle":"Cyberpunk waterfront","color":"#73e5ff","ground":"#25384b","road":"#647e98","theme":"moon","buildTerrain":{"kind":"resonance","cells":[21,24,46]},"points":[[0,3],[2,3],[2,1],[5,1],[5,5],[8,5],[8,2],[9,2]],"scale":2.15,"waves":15,"gold":460},
-{"name":"Ashen Temple","subtitle":"Ember sanctuary","color":"#ff9270","ground":"#49302e","road":"#a87962","theme":"crimson","points":[[0,6],[2,6],[2,2],[4,2],[4,5],[7,5],[7,1],[9,1]],"scale":2.25,"waves":15,"gold":490},
+{"name":"Ashen Temple","subtitle":"Ember sanctuary","color":"#ff9270","ground":"#49302e","road":"#a87962","theme":"crimson","pathTerrain":{"kind":"ember","cells":[42,24,47]},"points":[[0,6],[2,6],[2,2],[4,2],[4,5],[7,5],[7,1],[9,1]],"scale":2.25,"waves":15,"gold":490},
 {"name":"Jade Labyrinth","subtitle":"Ancient woodland","color":"#83edba","ground":"#23463d","road":"#779d89","theme":"forest","points":[[0,1],[1,1],[1,6],[4,6],[4,2],[7,2],[7,5],[9,5]],"scale":2.35,"waves":16,"gold":520},
 {"name":"Crystal Abyss","subtitle":"Frozen ruins","color":"#a5caff","ground":"#293950","road":"#8198bd","theme":"ice","points":[[0,4],[3,4],[3,1],[6,1],[6,6],[8,6],[8,3],[9,3]],"scale":2.45,"waves":16,"gold":550},
 {"name":"Scarlet Skyline","subtitle":"Midnight metropolis","color":"#ff759d","ground":"#3b2944","road":"#99718e","theme":"moon","points":[[0,2],[2,2],[2,6],[5,6],[5,1],[8,1],[8,4],[9,4]],"scale":2.55,"waves":18,"gold":580},
@@ -512,7 +513,7 @@ function step(s,dt){
  for(const e of s.enemies){
   if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);
   const burning=e.burn>0;
-  if(burning){hurt(s,e,e.burnDps*Math.min(dt,e.burn),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
+  if(burning){hurt(s,e,e.burnDps*Math.min(dt,e.burn)*(activePathTerrain(s,e.progress)?.burnMultiplier||1),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
   if(e.type==='scarab'){e.shellDelay=Math.max(0,(e.shellDelay||0)-dt);if(shellRecharging(e))e.shield=Math.min(e.maxShield,e.shield+e.maxShield*.25*dt);}
   if(MAPS[s.map].theme==='forest'&&e.hp>0&&!(MAPS[s.map].burnStopsRegen&&burning))e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
   if(e.type==='healer'){e.healCd=(e.healCd||0)-dt;if(e.healCd<=0){e.healCd=2.3;for(const a of s.enemies){if(a!==e&&a.hp>0&&dist(point(s,e),point(s,a))<1.45)a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.08));}effect(s,{to:point(s,e),kind:'heal',color:'#abf4a4',ttl:.4,radius:1.45});}}

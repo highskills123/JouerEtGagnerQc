@@ -1224,3 +1224,15 @@ test('Neon Harbor Resonance Docks expand actual area strikes only and remain sav
  const a=e(70,1.8),b=e(71,.6);s.enemies=[a,b];TD.step(s,.05);
  assert.equal(a.hp,486);assert.equal(b.hp,486);assert.ok(b.slow>0);
 });
+
+test('Ashen Temple Ember Rifts amplify burn damage on actual route segments, no permanent buff',()=>{
+ const s=TD.create(7);TD.startWave(s);s.spawnQueue=[];
+ const i=s.path.findIndex(([x,y])=>y*10+x===42);assert.ok(i>=0);
+ assert.equal(TD.pathTerrainAt(s,42).burnMultiplier,1.5);
+ assert.equal(TD.pathTerrainAt(s,32),null);
+ const e=(id,progress)=>({id,type:'scout',progress,hp:500,maxHp:500,burn:3,burnDps:20});
+ const a=e(20,i+.1),b=e(21,i+1.1);s.enemies=[a,b];
+ TD.step(s,.1);assert.equal(a.hp,497);assert.equal(b.hp,498);
+ a.progress=i+1.1;TD.step(s,.1);assert.equal(a.hp,495);assert.equal(b.hp,496);
+ assert.equal(a.burnDps,20);assert.equal(b.burnDps,20);
+});
