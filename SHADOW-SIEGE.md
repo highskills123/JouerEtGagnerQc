@@ -1158,3 +1158,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dix-septième gardien, soutien 140 or, 19 dégâts, portée 2,25, intervalle 1 seconde. Chaque coup retire 1,2 seconde à la résistance temporaire au recul; permet une nouvelle poussée de Gale Fan, Rift Hammer ou Sora plus tôt. Il ne repousse pas lui-même et ne change pas l'immunité des boss, Titans ou boucliers Anchor.
 - Trois poses vectorielles originales; fiche, reconnaissance et rôle support. Test des coups successifs, nouvelle poussée après expiration et bouclier d'ancrage toujours actif.
 - 198 tests automatisés et 109 parcours Chromium mobile.
+
+## V209 · Transfert V200
+
+- Export synthétique de la source V200 exacte 0aa4095ddb71, quatorze royaumes dont Clockwork Bastion 14/15, Sora 2500 XP et forge rang 3, amulette protégée et Survie 61. La V209 importe les données à l'identique, sans toucher aux autres données locales, puis réexporte le même format.
+- Tous les onze anciens exports restent validés; la restauration refuse d'écraser une campagne ou bataille existante.
+- 198 tests automatisés et 110 parcours Chromium mobile.
