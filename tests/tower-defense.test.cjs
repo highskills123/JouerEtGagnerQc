@@ -2317,3 +2317,16 @@ test('Verdant Hunter starts on Support priority, deals exactly 80% extra to supp
  assert.ok(Math.abs(support.damage-24*1.8)<1e-8);assert.equal(scout.damage,24);assert.ok(Math.abs(boss.damage-24*(1-TD.ENEMIES.boss.armor))<1e-8);
  assert.ok(support.conditions.includes('Hunter bonus +80%'));assert.ok(!boss.conditions.includes('Hunter bonus +80%'));
 });
+
+test('Briar Herald death gifts only three eligible nearby allies and is suppressed by freeze or silence',()=>{
+ assert.ok(!TD.waveQueue(96,0,'survival').includes('briar'));assert.ok(TD.waveQueue(100,0,'survival').includes('briar'));assert.ok(TD.supportEnemy('briar'));
+ const run=mode=>{
+  const s=TD.create(0,{mode:'survival'});TD.startWave(s);s.hero=null;s.spawnQueue=['scout'];s.spawnTimer=99;
+  const e=(id,type,p,extra={})=>({id,type,progress:p,hp:900,maxHp:900,shield:0,maxShield:0,freeze:0,...extra});
+  const b=e(1,'briar',1.5,{hp:0,[mode]:2}),eligible=[e(2,'scout',1.1),e(3,'swift',1.3),e(4,'scout',1.4),e(5,'scout',1.6)];
+  const exempt=[e(6,'shield',1.5,{shield:0,maxShield:55}),e(7,'boss',1.5),e(8,'splinter',1.5),e(9,'briar',1.5),e(10,'scout',6)];
+  s.enemies=[...eligible,...exempt,b];TD.step(s,.025);return {s,eligible,exempt};
+ };
+ const a=run('unused');assert.deepEqual(a.eligible.map(e=>e.shield),[0,40,40,40]);assert.deepEqual(a.exempt.map(e=>e.shield),[0,0,0,0,0]);assert.equal(a.s.kills,1);
+ for(const mode of ['freeze','sealMuted'])assert.deepEqual(run(mode).eligible.map(e=>e.shield),[0,0,0,0]);
+});

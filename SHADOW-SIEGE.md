@@ -1942,3 +1942,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 26e gardien : archer verdoyant original, 145 or, 24 dégâts, portée 2,45, intervalle 1,1 s. Attaque de base +80 % contre les véritables ennemis ordinaires de soutien. Priorité Support automatique au premier placement, modifiable ensuite; dégâts ordinaires contre les boss (armure normale).
 - Trois poses animées inédites dans l'atlas, codex, rôle Dégâts, bouton de sélection rapide et conseil de vague contre Dawn Purifier. Tir réel, calcul exact, sauvegarde et portrait à 320 px vérifiés.
 - 296 tests automatisés et 209 parcours Chromium mobile.
+
+## V338 · Briar Herald
+
+- Nouveau monstre de Survie dès la vague 100 : 205 PV, vitesse 0,84, 58 or. À sa défaite, attribue 40 points de bouclier à un maximum de trois alliés ordinaires proches sans capacité de bouclier, dans un rayon de 1,5 tuile. Ni boss, ni invocations, ni autres Heralds, ni blindage existant ne sont modifiés. Geler ou réduire au silence avant sa défaite annule le don.
+- Six sprites originaux, conseils de reconnaissance et vrai compteur de sélection des soutiens. Apparition réelle, rendu Canvas et limites du don vérifiés; le Verdant Hunter et le Seal Monk offrent des réponses distinctes.
+- 297 tests automatisés et 210 parcours Chromium mobile.
