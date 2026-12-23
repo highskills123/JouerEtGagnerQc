@@ -1319,76 +1319,82 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Seizième royaume, 28 vagues, 800 or initial, nouveau tracé, Thaw Vents et Resonance Docks. Lattice Sentinels, Astral Matriarch et Archivist font partie des rencontres, avant le boss final. Décor original de citadelle de glace, sceau, chemin de verre et portails distincts.
 - Déblocage à partir d'une campagne précédente complète, ancien badge Archive Defender conservé et nouveau Frostspire Defender. Extraction APK exige aussi la seizième illustration; anciens exports intacts.
-- 218 tests automatisés et 130 parcours Chromium mobile.
+- 221 tests automatisés et 130 parcours Chromium mobile.
 
 ## V236 · Frostspire Monarch
 
 - Neuvième boss, finale de Frostspire (vague 28), Survie à partir de 44. À 65% et 30% de vie, crée un bouclier de 12% de sa vie maximale, charge pendant 3,4 secondes. Briser le bouclier annule la charge; sinon deux Lattice Sentinels rejoignent la vague et le bouclier disparaît.
 - Douze poses originales (garde et charge), indication de vie du bouclier et conseils de reconnaissance. Test de vrais coups de Rift Hammer, interruption et invocation en cas d'échec.
-- 219 tests automatisés et 131 parcours Chromium mobile.
+- 222 tests automatisés et 131 parcours Chromium mobile.
 
 ## V237 · Frostspire Court
 
 - Huitième défi de boss en accès direct dès la première installation, mis en vedette sur l'accueil et l'arcade avec illustration de Frostspire. Yuki fixe, Rift Hammer, Prism Scribe et Glacier Ronin déjà placés, 1940 or restant. Trois vagues, vaincre le Monarque et briser une garde.
 - Ancien Archive Court et ses records conservés; huit records de défis distincts, Crystal Breaker ajouté sans changer Boss Challenger. Challenge sans récompense permanente ni remplacement de sauvegarde.
-- 220 tests automatisés et 132 parcours Chromium mobile.
+- 223 tests automatisés et 132 parcours Chromium mobile.
 
 ## V238 · Priorité Chilled et équilibre Frostspire
 
 - Glacier Ronin possède désormais un ciblage Chilled propre à son rôle : attaque les ennemis ralentis ou gelés, puis revient à First si aucun n'est accessible. Le réglage est explicite, accessible et conservé dans le checkpoint, sans changer les autres gardiens.
 - Campagne complète Frostspire, 28 vagues : stratégie de référence Story avec Yuki et Elite avec Ren, achats/ascensions/reliques réels, trois étoiles et sanctuaire intact. La stratégie Yuki de référence n'a pas suffi en Elite; Ren et des archers longue portée offrent une voie viable.
-- 222 tests automatisés et 133 parcours Chromium mobile.
+- 225 tests automatisés et 133 parcours Chromium mobile.
 
 ## V239 · Transfert de la campagne V230
 
 - Export réel du code exact V230 avec 15 royaumes terminés, Archive Elite, Sora XP 4720/gear 4, amulette légendaire protégée et Survie 91. Réimportation sans modification, Frostspire disponible mais non marqué comme terminé.
 - Réexport identique après rechargement, refus d'écraser une bataille existante et solde arcade inchangé. Les anciennes installations ne sont pas remplacées.
-- 222 tests automatisés et 134 parcours Chromium mobile.
+- 225 tests automatisés et 134 parcours Chromium mobile.
 
 ## V240 · Jalon Android signé
 
 - APK distinct V240; aucune installation précédente remplacée. Formation, HUD, Lattice Sentinel, Glacier Ronin, Frostspire Citadel, Frostspire Monarch, Frostspire Court et priorité Chilled intégrés.
 - Tests d'identité et de signature, 26 ressources requises, validation Chromium du contenu extrait et émulateur Android 14 séparé (preuve supplémentaire). Compatibilité V230 avec ancien export complet.
-- 223 tests automatisés et 134 parcours Chromium mobile.
+- 226 tests automatisés et 134 parcours Chromium mobile.
 
 ## V241 · Aperçu de la prochaine amélioration
 
 - Compare avant achat le niveau actuel et suivant du gardien déployé : dégâts, portée, intervalle réel et coût; indique l'or manquant. Bonus du terrain et des soutiens pris en compte et actualisés pendant la vague.
 - Aucun achat implicite. L'aperçu disparaît au niveau maximal ou à la porte d'ascension, puis revient après choix de voie.
-- 223 tests automatisés et 135 parcours Chromium mobile.
+- 226 tests automatisés et 135 parcours Chromium mobile.
 
 ## V242 · Prochaine mission depuis l'accueil
 
 - Accès direct au prochain royaume Story disponible depuis l'accueil et l'arcade, avec chapitre, nombre de vagues et progression réelle. Disparaît si tous les royaumes Story sont terminés.
 - Si une bataille existe, ouvre la confirmation de remplacement déjà éprouvée; conserver la sauvegarde laisse son contenu identique. Ouverture explicite d'une nouvelle mission uniquement après confirmation.
-- 223 tests automatisés et 136 parcours Chromium mobile.
+- 226 tests automatisés et 136 parcours Chromium mobile.
 
 ## V243 · Aperçu du héros équipé
 
 - Dans le choix des héros, compare le rang permanent, dégâts normaux, dégâts de compétence, délai et portée/intervalle à l'entrée en bataille. Calcul réel avec équipement, rang, butin et compétences, avant les bonus temporaires du terrain.
 - Sélection accessible et focus conservé. Test d'un ancien export Sora équipé comparant l'aperçu au HUD réel, sans écriture de campagne avant la bataille.
-- 223 tests automatisés et 137 parcours Chromium mobile.
+- 226 tests automatisés et 137 parcours Chromium mobile.
 
 ## V244 · Chilled Formation
 
 - Vingt-quatrième entraînement, 2050 or, Yuki fixe. Toucher six Lattice Sentinels distincts avec les coups bonifiés de Glacier Ronin sur des ennemis déjà ralentis/gelés; un même ennemi ne compte jamais deux fois. Trois vagues.
 - Combinaison réelle de Frost Mage, ciblage Chilled et Glacier Ronin : référence 6/6 et sanctuaire 15/15. Entraînement séparé, aucune récompense permanente ni remplacement de campagne.
-- 224 tests automatisés et 138 parcours Chromium mobile.
+- 227 tests automatisés et 138 parcours Chromium mobile.
 
 ## V245 · Formation et accès aux détails
 
 - Répartition réelle Damage, Control, Support dans la revue de formation; portraits plus compacts. Bouton Inspect pour le gardien sélectionné, qui défile jusqu'à ses statistiques et place le focus sans achat ni action de combat. Même accès après sélection d'une case sur le terrain.
 - La vente retire le gardien et actualise les rôles. Test tactile des quantités, sélection sans dépense, accès direct, vente et reprise.
-- 224 tests automatisés et 138 parcours Chromium mobile.
+- 227 tests automatisés et 138 parcours Chromium mobile.
 
 ## V246 · Alignement de l'accueil mobile
 
 - Contrôle visuel de l'accueil Frostspire : la prochaine mission et le bilan des défis prennent désormais toute la largeur des actions au lieu de se retrouver sur deux colonnes étroites. Titres longs lisibles et bouton Play stable, au moins 44 px de haut.
 - Vérification aux tailles 320 et 390 px sans débordement; chemin de reprise et confirmations inchangés. Le bouton Deploy de planification occupe une ligne tactile complète et reste accessible au-dessus de la barre fixe; test de hit-testing réel après défilement.
-- 224 tests automatisés et 138 parcours Chromium mobile.
+- 227 tests automatisés et 138 parcours Chromium mobile.
 
 ## V247 · Reconnaissance des ennemis par royaume
 
 - La fiche terrain offre une liste repliable des monstres ordinaires réellement programmés dans toutes les vagues : type, quantité totale, première et dernière apparition. Les boss restent dans leur calendrier dédié; divisions et invocations ne sont pas comptées comme apparitions initiales.
 - Disponible même pour consulter un royaume verrouillé, sans déblocage ni sauvegarde modifiée. Vérification de toutes les quantités Frostspire, navigation vers Archive, focus et écran mobile.
-- 224 tests automatisés et 139 parcours Chromium mobile.
+- 227 tests automatisés et 139 parcours Chromium mobile.
+
+## V248 · Cible actuelle des gardiens
+
+- Pendant une vague, le gardien sélectionné affiche le prochain ennemi qu'il ciblerait si son attaque partait maintenant et le nombre d'ennemis dans sa portée réelle. Le calcul utilise exactement la même sélection que le tir, sans modifier les ennemis ni la formation.
+- Changer de priorité Chilled/First actualise le texte, y compris pendant une pause; montre explicitement une portée vide. Test de vraie attaque et vérification mobile, aucune modification de règles.
+- 228 tests automatisés et 140 parcours Chromium mobile.

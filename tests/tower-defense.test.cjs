@@ -1784,3 +1784,12 @@ test('Chilled Formation full fixed drill wins with six distinct boosted Glacier 
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.chilledLattice,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Read-only target preview matches actual priority, range and shot without mutating formation',()=>{
+ const s=TD.create(0);TD.place(s,'glacier',11);TD.setTarget(s,11,'chilled');const t=TD.towerAt(s,11);
+ assert.equal(TD.guardianTargetPreview(s,t),null);TD.startWave(s);s.spawnQueue=[];
+ const a={id:70,type:'scout',progress:1.8,hp:500,maxHp:500},b={id:71,type:'swift',progress:1.5,hp:500,maxHp:500,freeze:1},c={id:72,type:'boss',progress:8,hp:500,maxHp:500};s.enemies=[a,b,c];
+ const before=JSON.stringify(s);assert.deepEqual(TD.guardianTargetPreview(s,t),{count:2,type:'swift'});assert.equal(JSON.stringify(s),before);
+ TD.step(s,.05);assert.equal(b.hp,458);assert.equal(a.hp,500);
+ TD.setTarget(s,11,'first');assert.deepEqual(TD.guardianTargetPreview(s,t),{count:2,type:'scout'});
+});
