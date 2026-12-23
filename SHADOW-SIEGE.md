@@ -789,3 +789,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accueil et Arcade affichent les quatre défis de boss, le nombre terminé et le meilleur pourcentage de sanctuaire de chacun. Seuls les records de difficulté Story avec équipement fixe sont comptés, car les raccourcis lancent exactement ce format.
 - Les badges ne touchent jamais aux sauvegardes, aux pièces arcade ou à la campagne. Les commandes tactiles et noms accessibles restent identiques.
 - 153 tests automatisés et 58 parcours Chromium mobile.
+
+## V148 · Filtres du terrain d'entraînement
+
+- Les treize entraînements sont regroupés en Basics, Tactics et Bosses avec compteur et sélection lisible. Filtrer ne sélectionne ni ne lance un autre exercice. Les boutons sont disposés sur deux colonnes tactiles, et le kit fixe/mode personnel reste indépendant.
+- 153 tests automatisés et 59 parcours Chromium mobile, dont filtre à 320 px, conservation du défi sélectionné et lancement explicite sans modification de sauvegarde.

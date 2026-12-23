@@ -502,11 +502,16 @@ function trainingResult(s,g){
   (objective?'<p class="td-practice-result"><strong>'+(objective.complete?'Bonus objective complete':'Bonus objective not completed')+'</strong> · '+E(objective.detail)+'</p>':'')+
   (best?'<p class="td-training-best">'+(g.tdNewTrainingBest?'New personal best: ':'Personal best: ')+trainingLabel(best)+'</p>':'');
 }
+const DRILL_CATEGORIES=Object.freeze({all:'All',basics:'Basics',tactics:'Tactics',bosses:'Bosses'});
+const DRILL_GROUPS=Object.freeze({mixed:'basics',rush:'basics',shields:'basics',lanterns:'basics',forest:'tactics',galeRun:'tactics',jadeBastion:'tactics',moonlitSiege:'tactics',mistHarbor:'tactics',mirrors:'bosses',tempestTrial:'bosses',sovereignTrial:'bosses',mistTrial:'bosses'});
 function practicePanel(g){
  const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],fixed=!!g.tdPracticeFixed,best=trainingBest(id,g.tdDifficulty||'normal',fixed);
- const buttons=Object.entries(TD.PRACTICE_SCENARIOS).map(([key,drill])=>
+ const category=Object.hasOwn(DRILL_CATEGORIES,g.tdDrillCategory)?g.tdDrillCategory:'all',entries=Object.entries(TD.PRACTICE_SCENARIOS).filter(([key])=>category==='all'||DRILL_GROUPS[key]===category);
+ const buttons=entries.map(([key,drill])=>
   '<button class="td-mini" data-td-action="practiceDrill" data-td-drill="'+key+'" aria-pressed="'+(key===id)+'">'+drill.name+'</button>').join('');
- return '<section class="td-practice-panel" aria-labelledby="td-jump-training"><h3 id="td-jump-training" tabindex="-1">Training Grounds</h3><div>'+buttons+'</div>'+
+ return '<section class="td-practice-panel" aria-labelledby="td-jump-training"><h3 id="td-jump-training" tabindex="-1">Training Grounds</h3>'+
+ '<div class="td-drill-filters" role="group" aria-label="Training categories">'+Object.entries(DRILL_CATEGORIES).map(([key,label])=>'<button class="td-mini" data-td-drill-category="'+key+'" aria-pressed="'+(key===category)+'">'+label+'</button>').join('')+'</div>'+
+ '<p class="td-drill-selection" role="status">'+entries.length+' of '+Object.keys(TD.PRACTICE_SCENARIOS).length+' drills · Selected: '+E(choice.name)+'</p><div class="td-drill-grid">'+buttons+'</div>'+
   '<div aria-label="Training loadout"><button class="td-mini" data-td-action="practiceKit" data-td-kit="own" aria-pressed="'+!fixed+'">My loadout</button><button class="td-mini" data-td-action="practiceKit" data-td-kit="fixed" aria-pressed="'+fixed+'">Fixed kit</button></div>'+
   '<p>'+TD.MAPS[choice.map].name+' · '+choice.gold+' base training gold · 3 waves</p><small>'+choice.tip+'</small>'+
   '<p><small>Bonus objective: '+TD.PRACTICE_GOALS[id]+'</small></p>'+
@@ -1726,6 +1731,7 @@ function handle(g,d){
   g.tdBriefMap=Math.min(TD.MAPS.length-1,Math.max(0,(g.tdBriefMap||0)+(d.tdAction==='briefNext'?1:-1)));return true;
  }
  if(d.tdAction==='battleTab'||d.tdAction==='talentTab'){if(!g.td)g.tdTalentTab=d.tdAction==='talentTab';return true;}
+ if(!g.td&&d.tdDrillCategory&&Object.hasOwn(DRILL_CATEGORIES,d.tdDrillCategory)){g.tdDrillCategory=d.tdDrillCategory;restoreSettingFocus('[data-td-drill-category="'+d.tdDrillCategory+'"]');return true;}
  if(d.tdAction==='practiceDrill'&&!g.td&&Object.hasOwn(TD.PRACTICE_SCENARIOS,d.tdDrill)){g.tdPracticeScenario=d.tdDrill;return true;}
  if(d.tdAction==='practiceKit'&&!g.td){g.tdPracticeFixed=d.tdKit==='fixed';return true;}
  if(d.tdAction==='mistTrial'&&(!g.td||g.finished)){
