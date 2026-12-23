@@ -1344,3 +1344,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export réel du code exact V230 avec 15 royaumes terminés, Archive Elite, Sora XP 4720/gear 4, amulette légendaire protégée et Survie 91. Réimportation sans modification, Frostspire disponible mais non marqué comme terminé.
 - Réexport identique après rechargement, refus d'écraser une bataille existante et solde arcade inchangé. Les anciennes installations ne sont pas remplacées.
 - 222 tests automatisés et 134 parcours Chromium mobile.
+
+## V240 · Jalon Android signé
+
+- APK distinct V240; aucune installation précédente remplacée. Formation, HUD, Lattice Sentinel, Glacier Ronin, Frostspire Citadel, Frostspire Monarch, Frostspire Court et priorité Chilled intégrés.
+- Tests d'identité et de signature, 26 ressources requises, validation Chromium du contenu extrait et émulateur Android 14 séparé (preuve supplémentaire). Compatibilité V230 avec ancien export complet.
+- 223 tests automatisés et 134 parcours Chromium mobile.

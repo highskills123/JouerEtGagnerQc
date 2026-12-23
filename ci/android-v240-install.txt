@@ -1,0 +1,27 @@
+SHADOW SIEGE V240 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V240-Test et décompresse-le.
+2. Ouvre ShadowSiege-V240-Test.apk sur Android.
+3. Garde V230 et toutes les anciennes versions : V240 s'installe à côté.
+
+TRANSFERT V230 OU VERSION PRÉCÉDENTE (V90 À V220)
+Avant de lancer une bataille, ouvre Campaign backup dans V230,
+copie le texte avec Copy campaign backup ou Select backup text.
+Dans V240, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, Verify backup, Prepare restore et Confirm campaign restore.
+La restauration exige une V240 sans campagne ni bataille sauvegardée.
+Les batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V240
+Revue de la formation, compteurs de vague en direct.
+Lattice Sentinel : garde de formation, isolation ou gel pour le contrer.
+Glacier Ronin, 20e gardien : dégâts sur cibles ralenties/gelées et priorité Chilled.
+Frostspire Citadel : 16e royaume, 28 vagues, terrain et illustration originale.
+Frostspire Monarch : 9e boss, briser le bouclier avant l'arrivée des escortes.
+Frostspire Court : 8e défi de boss, en vedette et accessible dès le départ.
+Transfert V230 vérifié, ancien royaume débloquant Frostspire.
+
+Android-verification.txt : identité, 26 ressources requises et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V230.
+Version de test, pas une publication Google Play.

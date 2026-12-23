@@ -118,6 +118,15 @@ def main():
     find(r"^Ready to play\?$", tries=20)
     tap(r"^Open Shadow Siege", scroll="down")
     find(r"^ECLIPSE$", scroll="up")
+    if os.environ.get("SHADOW_ANDROID_FROSTSPIRE")=="1":
+        tap(r"^Play frostspire challenge$", scroll="down")
+        find(r"^Frostspire Citadel$", scroll="up")
+        find(r"^1940$", allow_offscreen=True)
+        find(r"^Rift Hammer, level 1 at 2, 6", allow_offscreen=True)
+        find(r"^Prism Scribe, level 1 at 4, 6", allow_offscreen=True)
+        find(r"^Glacier Ronin, level 1 at 4, 4", allow_offscreen=True)
+        tap(r"^Maps$", scroll="up")
+        print("Verified installed Frostspire Court entry with Glacier Ronin and two shield breakers.",flush=True)
     if os.environ.get("SHADOW_ANDROID_ARCHIVE")=="1":
         tap(r"^Play archive challenge$", scroll="down")
         find(r"^Celestial Archive$", scroll="up")
