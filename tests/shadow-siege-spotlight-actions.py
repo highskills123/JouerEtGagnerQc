@@ -8,7 +8,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     feature=page.get_by_role('region',name='Shadow Siege')
-    toggle=feature.get_by_role('button',name='Show 5 more boss trials')
+    toggle=feature.get_by_role('button',name='Show 6 more boss trials')
     expect(toggle).to_have_attribute('aria-expanded','false')
     expect(feature.get_by_role('button',name='Play boss challenge')).to_have_count(0)
     toggle.tap();expect(toggle).to_have_count(0)
@@ -20,6 +20,8 @@ with sync_playwright() as p:
     assert astral.bounding_box()['height']>=44
     clockwork=feature.get_by_role('button',name='Play clockwork challenge')
     assert clockwork.bounding_box()['height']>=44
+    archive=feature.get_by_role('button',name='Play archive challenge')
+    assert archive.bounding_box()['height']>=44
     mist=feature.get_by_role('button',name='Play mist challenge')
     assert mist.bounding_box()['height']>=44
     resume=feature.get_by_role('button',name='Resume saved battle')
@@ -56,6 +58,11 @@ with sync_playwright() as p:
     mist.tap()
     assert page.evaluate('() => game.td.scenario==="mistTrial" && game.td.quickTrial')
     expect(page.locator('#td-gold')).to_have_text('1570')
+    assert page.evaluate('() => ({...localStorage})')==before
+    page.locator('nav [data-nav="games"]').tap()
+    archive.tap()
+    assert page.evaluate('() => game.td.scenario==="archiveTrial" && game.td.quickTrial')
+    expect(page.locator('#td-gold')).to_have_text('1825')
     assert page.evaluate('() => ({...localStorage})')==before
     page.locator('nav [data-nav="games"]').tap()
     clockwork.tap()

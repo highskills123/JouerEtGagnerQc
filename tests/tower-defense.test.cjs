@@ -1623,3 +1623,14 @@ test('Runic Quill marks next normal hero hit once, but active skill does not con
  h.cooldown=99;t.cooldown=0;TD.step(s,.05);assert.ok(TD.scribeMarked(e));
  TD.heroSkill(s,22);assert.ok(TD.scribeMarked(e));
 });
+
+test('Archive Court full fixed kit clears both seals with normal hero attacks and no campaign writes',()=>{
+ const s=TD.createArchiveTrial();assert.equal(s.hero.type,'ren');assert.equal(s.hero.cell,22);assert.equal(s.gold,1825);
+ for(const [type,cell] of [['frost',21],['blade',33],['spirit',35],['spirit',47],['nova',55]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='archivist')||s.enemies.find(e=>e.type==='ink')||s.enemies[0];if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&e.type!=='archivist'&&s.enemies.length>=2)TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.archivists,1);assert.equal(s.practiceStats.archiveSealsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

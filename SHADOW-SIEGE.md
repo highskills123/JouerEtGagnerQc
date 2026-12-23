@@ -1212,3 +1212,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dix-huitième gardien, soutien 145 or, 18 dégâts, portée 2,45 cases, intervalle 1,3 seconde. Marque de 2,8 secondes : prochain coup normal du héros sur la cible +40 % de dégâts, puis marque consommée. La compétence active ne la consomme pas et les marques ne se cumulent pas.
 - Trois poses originales, portrait et symbole de marque; la reconnaissance propose ce gardien contre Ink Shade et The Archivist. Test d'achat tactile et des vrais dégâts du héros avec/sans marque.
 - 207 tests automatisés et 116 parcours Chromium mobile.
+
+## V218 · Archive Court en vedette
+
+- Septième défi vedette, trois vagues, Celestial Archive, Ren fixe, Runic Quill, Frost Mage et Spirit Archer préplacés, 1825 or disponible. Vaincre The Archivist et interrompre un sceau par deux attaques normales du héros. La stratégie de référence gagne à 15/15 et interrompt les deux sceaux.
+- Vitrine et Arcade illustrées avec le véritable nouveau paysage, raccourci Archive Court, sept records distincts; accueil garde les six précédents repliables. Badge Master of Seals, sans retirer Boss Challenger ou Timekeeper.
+- 208 tests automatisés et 117 parcours Chromium mobile. Le record et le défi restent isolés des récompenses et de la campagne.
