@@ -398,3 +398,9 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 /* Keep the fixed navigation in the viewport's own hit-test layer after touch scrolling. */
 .tabbar{left:0;right:0;margin-inline:auto;transform:none;z-index:100}
+
+/* Featured entry points remain touch sized and wrap cleanly on narrow screens. */
+.ss-feature-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.ss-feature-actions .ss-feature-play{flex:1 1 13rem;min-width:0}
+.ss-feature-secondary{background:#261a3fe8;color:#f4e7ff;border-color:#ac86c7}
+.ss-feature-secondary:hover{background:#3b2859}

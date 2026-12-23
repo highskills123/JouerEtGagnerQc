@@ -562,3 +562,15 @@ Régénération : `python3 tools/draw-guardian-atlas.py`.
 La barre de navigation fixe n’utilise plus de translation CSS : le parcours mobile vérifie la cible à l’écran et simule un véritable toucher sur le bouton Arcade après un retour à l’écran contenant une sauvegarde.
 
 Le statut et les fichiers de livraison sont consignés dans les artifacts GitHub Actions du workflow Shadow Siege V110 test APK.
+
+## V111 · Contrôle de l’APK dans Android
+
+- Un workflow Android isolé récupère exactement l’APK V110 signé depuis son artifact (run 50969637379), contrôle le SHA-256 et la signature puis tente de l’installer sur Android 34 x86_64.
+- Le parcours ADB utilise les boutons affichés par le WebView : lancement hors ligne, Mirror Court, formation de Sakura Gate, mise en arrière-plan, reprise, redémarrage depuis la dernière préparation et navigation Arcade. Il ne touche aucune donnée réelle.
+- Le premier essai a confirmé le téléchargement, le SHA-256 et la signature, mais le runner Ubuntu 26.04 ne trouvait pas sdkmanager. Nouveau passage sous Ubuntu 24.04, avec chemin SDK explicite (run 51232242273). Le résultat de l’émulateur reste à vérifier avant d’affirmer que le parcours Android a réussi.
+
+## V112 · Jouer ou reprendre depuis l’accueil
+
+- La bannière de Shadow Siege sur Accueil et Arcade propose un accès direct à Mirror Court et, si une bataille existe, un bouton pour reprendre sa formation. Le royaume et le numéro de la prochaine vague restent visibles.
+- Le bouton Open Shadow Siege conserve l’accès au menu complet. Les actions se réorganisent sur les petits écrans et restent de taille tactile; tous les autres jeux, le portefeuille et les récompenses restent inchangés.
+- Le parcours Chromium à 320 px vérifie que le défi ne crée ni ne remplace de sauvegarde, que la véritable formation se retrouve après un retour à l’arcade et qu’un point de contrôle disparu ouvre simplement le menu. 81 tests Node, 38 historiques, 10 contrôles de paquet et 27 parcours Chromium mobile passent localement.
