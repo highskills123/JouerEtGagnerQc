@@ -2132,3 +2132,16 @@ test('Dual status priority selects the combined-status enemy, then returns to Fi
  assert.equal(TD.guardianTargetPreview(s,t).type,'shield');TD.step(s,.05);assert.equal(b.hp,446);assert.equal(a.hp,500);
  b.slow=0;t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');TD.step(s,.05);assert.equal(a.hp,470);
 });
+
+test('Twilight Forge fixed kit uses both status effects and actual distinct hits to finish intact',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'twilightForge',fixedKit:true,difficulty:'normal'});
+ for(const [t,c] of [['flame',11],['frost',12],['twilight',13],['twilight',31],['flame',32],['spirit',24],['gate',9],['rift',8],['twilight',41]])assert.equal(TD.place(s,t,c),'');
+ TD.moveHero(s,22);
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(t.type==='twilight')TD.setTarget(s,t.cell,'twilight');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++)TD.step(s,.05);
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.ok(s.practiceStats.twilightHits>=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

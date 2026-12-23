@@ -165,7 +165,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,twilightHits:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -323,6 +323,10 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ twilightForge:{name:'Twilight Forge',hero:'yuki',map:0,gold:1700,
+  tip:'Pair Ember Witch and Frost Mage then aim Twilight Archer at Dual status targets. Land bonus hits on six different enemies.',waves:[
+  ['armor','shield','scarab','titan','shield'],['rime','shield','scarab','armor','ram'],['anchor','titan','ram','scarab','ram']
+ ]},
  solarTrial:{name:'Solar Court',hero:'yuki',map:18,gold:2600,
   tip:'Burn and slow or freeze the Solar Colossus together. Ember Witch, Frost Mage and Tide Keeper start ready.',waves:[
   ['ram','scout','glassmender','swift','armor'],['ram','scarab','glassmender','anchor','shield'],['shield','solar','ram','glassmender','titan','swift']
@@ -441,6 +445,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ twilightForge:'Win and land Twilight Archer bonus hits on six distinct enemies with both burning and chilled status.',
  solarTrial:'Win, defeat Solar Colossus and interrupt at least one solar surge with simultaneous fire and frost.',
  lastStand:'Win and land boosted Gate Sentinel hits on four distinct Bastion Rams.',
  prismforgeTrial:'Win, defeat Glass Harbinger and interrupt a ritual that actually linked at least one escort.',
@@ -474,6 +479,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'twilightForge':{const hit=s.practiceStats.twilightHits||0;met=hit>=6;detail=Math.min(hit,6)+'/6 dual-status foes hit';break;}
   case 'solarTrial':{const killed=s.practiceStats.solarBosses||0,stopped=s.practiceStats.solarSurgesStopped||0;met=killed>=1&&stopped>=1;detail=killed+'/1 Colossus defeated · '+stopped+' solar surges interrupted';break;}
   case 'lastStand':{const hit=s.practiceStats.gateRams||0;met=hit>=4;detail=Math.min(hit,4)+'/4 Bastion Rams hit in the final stretch';break;}
   case 'prismforgeTrial':{const killed=s.practiceStats.glassHarbingers||0,broken=s.practiceStats.glassRituals||0;met=killed>=1&&broken>=1;detail=killed+'/1 Harbinger defeated · '+broken+' linked rituals interrupted';break;}
@@ -769,6 +775,7 @@ function aimAttack(s,t,dt){
   const gateBonus=spec.gateBonus&&e.progress>=s.path.length-4?spec.gateBonus:1;
   if(gateBonus>1&&e.type==='ram'&&s.scenario==='lastStand'&&s.practiceStats&&!e.gateCounted){e.gateCounted=true;s.practiceStats.gateRams++;}
   const twilightBonus=spec.twilightBonus&&e.burn>0&&(e.slow>0||e.freeze>0)?spec.twilightBonus:1;
+  if(twilightBonus>1&&s.scenario==='twilightForge'&&s.practiceStats&&!e.twilightCounted){e.twilightCounted=true;s.practiceStats.twilightHits++;}
   const damage=twilightBonus*gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   if(spec.wardBreakTime&&e.type==='warden'){

@@ -1756,3 +1756,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le test supplémentaire V290 a installé l'APK et joué plusieurs défis, mais son défilement de recherche du codex n'a pas atteint le bouton. Il utilise désormais le raccourci réel Guardian guide avant de toucher Open guardian codex, sans injection JavaScript ni contournement de l'interface.
 - Contrôle unitaire de l'ordre des touches ADB, et parcours Chromium tactile supplémentaire du raccourci jusqu'à l'ouverture/fermeture du codex. Le nouvel essai natif restera à valider sur le prochain APK.
 - 274 tests automatisés et 182 parcours Chromium mobile.
+
+## V308 · Twilight Forge
+
+- 31e exercice, kit Yuki fixe, trois vagues et 1700 or. Allier Ember Witch, Frost Mage et Twilight Archer, avec la priorité Dual status, pour toucher six ennemis différents sous deux états.
+- Référence réelle 15/15, quatorze ennemis distincts touchés par le bonus. Défi accessible immédiatement depuis Training Grounds et records séparés de la campagne.
+- 275 tests automatisés et 183 parcours Chromium mobile.
