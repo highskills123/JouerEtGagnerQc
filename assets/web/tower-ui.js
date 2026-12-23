@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
@@ -102,7 +102,7 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===GUARDIAN_ROWS.length*64)guardianAtlas=guardians;};
  guardians.src=artRoot()+'td-guardian-atlas.svg';
  for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){
-  if(name==='prism'||name==='bell')continue; // These guardians use the vector atlas and roster symbols.
+  if(['prism','bell','hound'].includes(name))continue; // These guardians use the vector atlas and roster symbols.
   const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=artRoot()+'td-'+name+'.webp';
  }
 }
@@ -728,6 +728,7 @@ const CODEX_TIPS={
  splinter:['Summoned','Fragile but quick; finish the pair using area damage. No extra bounty.'],
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
+ hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  boss:['Boss','Save a hero skill to interrupt Eclipse Ward and keep Boss priority pressure.']
 };
 const CODEX_FILTERS=[['all','All'],['monsters','Monsters'],['bosses','Bosses'],['summons','Summons']];
@@ -819,7 +820,8 @@ function waveInfo(s,g){
  const huskTip=has('husk')?'A Mirror Husk breaks into two fast splinters unless it is burning when defeated. Use Ember Witch or Akira’s fire. ':'';
  const mirrorTip=has('empress')?'At 60% health, the Mirror Empress summons two Crown Reflections. They reduce normal damage to her by '+Math.round(TD.MIRROR_REDUCTION*100)+'% until both are gone. Use First priority or area attacks to clear them. ':'';
  const tip=has('boss')?'Save a hero skill to interrupt the Void Lord’s Eclipse Ward. Use Boss priority to keep pressure on it.':has('healer')?'Set a guardian to Healers to stop shamans restoring the pack.':has('shield')||has('armor')||has('titan')?'Use armor penetration against armored targets; account for the separate shield shown below.':has('swift')?'Slow the fast Wisps near a bend to give your guardians more time to fire.':'Look for bends that let guardians cover the path twice.';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const houndTip=has('hound')?'Ash Hounds sprint 50% faster at half health unless slowed or frozen. Counter with Frost Mage, Lotus Bell or Yuki. ':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1157,7 +1159,8 @@ const ENEMY_MARKS=[
  ['✚','Frozen','#b5eeff',e=>e.freeze>0&&!e.frostSigil],
  ['≋','Slowed','#9edcfb',e=>e.slow>0&&!(e.freeze>0)],
  ['ϟ','Storm mark','#ffe59b',e=>e.stormMark>0],
- ['⊘','Ward silenced','#94ffdf',e=>e.wardMuted>0]
+ ['⊘','Ward silenced','#94ffdf',e=>e.wardMuted>0],
+ ['»','Ash Hound sprint','#ffad65',TD.houndSurging]
 ];
 function drawEnemyMarks(c,e,x,y,r){
  const marks=ENEMY_MARKS.filter(([, , ,active])=>active(e));

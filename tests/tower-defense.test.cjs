@@ -910,3 +910,21 @@ test('The fixed Mirror Court challenge is playable on a clean install and can de
  assert.equal(TD.checkpoint(s),null);
  assert.equal(s.practiceReports.length,3);
 });
+
+test('Ash Hound surges only when injured and unrestrained; later waves introduce one',()=>{
+ const TD=require('../assets/web/tower-defense.js');
+ function progress(hp,slow=0,freeze=0,paused=false){
+  const s=TD.create(6);s.hero=null;TD.startWave(s);s.spawnQueue=[];s.paused=paused;
+  const e={id:1,type:'hound',hp,maxHp:100,progress:2,slow,freeze};s.enemies=[e];
+  const active=TD.houndSurging(e);TD.step(s,.05);return [e.progress-2,active];
+ }
+ const [healthy]=progress(51),[injured,surge]=progress(50);
+ assert.ok(surge&&Math.abs(injured/healthy-1.5)<1e-8);
+ assert.equal(progress(50,2)[1],false);assert.ok(progress(50,2)[0]<healthy);
+ assert.equal(progress(50,0,2)[1],false);assert.ok(progress(50,0,2)[0]<healthy/10);
+ assert.equal(progress(50,0,0,true)[0],0);
+ assert.equal(TD.waveQueue(6,5).includes('hound'),false);
+ assert.equal(TD.waveQueue(6,6).filter(x=>x==='hound').length,1);
+ assert.equal(TD.waveQueue(13,0,'survival').includes('hound'),true);
+ assert.equal(TD.waveQueue(1,9,'practice','mirrors').includes('hound'),false);
+});

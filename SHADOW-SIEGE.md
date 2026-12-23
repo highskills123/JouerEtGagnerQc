@@ -580,3 +580,11 @@ Le statut et les fichiers de livraison sont consignés dans les artifacts GitHub
 - Le menu de Shadow Siege comporte un codex repliable avec les 14 ennemis, leurs sprites réels, statistiques de base et conseils contre leurs mécaniques. Les filtres distinguent monstres, boss et invocations.
 - Les valeurs proviennent du moteur et distinguent les statistiques de base des valeurs réelles de la vague. Le codex explique notamment les reflets de Mirror Empress, le Ward de Void Lord et les réponses au Lantern Warden.
 - Les commandes restent tactiles et lisibles sur 320 px. Ouvrir, filtrer ou fermer le codex préserve la formation et toute donnée de campagne. Les 129 tests automatisés et 28 parcours Chromium mobile passent.
+
+## V114 · Ash Hound
+
+- Ce nouveau monstre accélère de 50 % à mi-vie, sauf s’il est ralenti ou gelé. Une marque de sprint et son sprite original à six poses restent lisibles même lorsque les effets visuels sont réduits.
+- Il apparaît dans les vagues 6 et 9 des royaumes à partir du septième et dans certaines vagues de Survie à partir de 13. Les exercices existants et les anciens points de contrôle conservent leur format.
+- Le codex et le repérage expliquent les contre-mesures. Le test du moteur vérifie le seuil, le ralentissement, le gel et la pause; Chromium vérifie l’apparition réelle du monstre et de la marque.
+
+Le second essai Android (V111) avait installé le SDK mais échoué avant le lancement, car l’AVD n’était pas trouvé. Le troisième passage (51242541822), avec répertoire AVD explicite, a démarré Android 34. Le parcours de l’APK sur l’émulateur reste en cours.

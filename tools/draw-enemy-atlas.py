@@ -46,6 +46,10 @@ models = {
    'M27 1 44 10 51 27 44 42 27 55 10 42 3 27 10 10Z',
    'M27 7 40 14 45 27 39 40 27 47 15 40 9 27 15 14Z',
    'M16 27l15-13 7 5-22 20 7 5 14-14-6-2Z'),
+ 'hound': ('#713f38','#df8851','#fff1bd',
+   'M2 30 8 20 18 20 24 10 34 13 39 4 43 18 53 24 51 33 39 35 36 44 19 44 12 36 5 37Z',
+   'M10 25 23 22 28 16 36 17 42 23 36 29 27 26 20 35 12 32ZM39 21l9 5-10 4Z',
+   'M36 22l6 2-5 3ZM45 32l4-3-1 5ZM11 22l4 3-6 5Z'),
 }
 flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse','splinter','empress','empress-awakened','reflection'}
 size, count = 64, 6
