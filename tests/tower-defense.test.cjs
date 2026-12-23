@@ -2145,3 +2145,13 @@ test('Twilight Forge fixed kit uses both status effects and actual distinct hits
  }
  assert.equal(s.lives,15);assert.ok(s.practiceStats.twilightHits>=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Phase Stalker only veils once; normal guardian selection skips it but hero and area still deal damage',()=>{
+ assert.ok(TD.waveQueue(80,0,'survival').includes('stalker'));assert.ok(!TD.waveQueue(79,0,'survival').includes('stalker'));
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;TD.place(s,'blade',11);TD.place(s,'nova',12);TD.moveHero(s,22);TD.startWave(s);s.spawnQueue=[];
+ const blade=TD.towerAt(s,11),nova=TD.towerAt(s,12),e={id:991,type:'stalker',hp:100,maxHp:200,progress:1.5},a={id:992,type:'scout',hp:500,maxHp:500,progress:1.6};s.enemies=[e,a];blade.cooldown=nova.cooldown=s.hero.cooldown=99;
+ TD.step(s,.05);assert.ok(TD.phaseVeiled(e));assert.equal(TD.guardianTargetPreview(s,blade).type,'scout');const old=e.hp;
+ nova.cooldown=0;TD.step(s,.05);assert.ok(e.hp<old);
+ a.hp=0;s.hero.cooldown=0;nova.cooldown=99;const hp=e.hp;TD.step(s,.05);assert.ok(e.hp<hp);
+ e.phaseVeil=.01;TD.step(s,.05);assert.equal(TD.phaseVeiled(e),false);TD.step(s,.05);assert.equal(TD.phaseVeiled(e),false);assert.ok(e.phaseUsed);
+});

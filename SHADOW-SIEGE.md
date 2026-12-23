@@ -1788,3 +1788,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le panorama manga de V311 s'affiche aussi dans le menu de campagne, avec un dégradé différent pour préserver le titre Eclipse, les médailles et le nombre de royaumes. Le Royaume Dawnwatch reste identifiable; le SVG original est conservé en secours.
 - Vue inspectée à 390 px et testée à 320/390 px; aucune lecture-modification des sauvegardes, accès aux modes inchangé.
 - 276 tests automatisés et 186 parcours Chromium mobile.
+
+## V313 · Phase Stalker
+
+- Nouveau monstre de Survie à partir de la vague 80 : 175 PV, vitesse 1,3, 46 or. À 55 % de vie il passe une seule fois en voile de phase pendant 1,4 seconde : les gardiens ne peuvent pas le sélectionner directement, mais les attaques du héros, les brûlures et dégâts de zone le touchent encore.
+- Deux poses originales animées de six images, marque lisible, codex et reconnaissance. Tests du vrai changement de cible, dégâts de zone et héros, expiration et absence de répétition.
+- 277 tests automatisés et 187 parcours Chromium mobile.
