@@ -1,0 +1,37 @@
+"""Direct read-only scouting of a locked latest realm, navigation and saved checkpoint."""
+import os
+from playwright.sync_api import expect,sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'])
+    page=b.new_page(viewport={'width':320,'height':720},is_mobile=True,has_touch=True)
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(os.environ['SHADOW_SIEGE_URL'])
+    page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap();page.locator('[data-td-cell="11"]').tap()
+    page.locator('[data-td-action="campaign"]').tap()
+    def nav(dest):
+        btn=page.locator('nav [data-nav="'+dest+'"]');box=btn.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+        assert page.evaluate("([x,y,d])=>document.elementFromPoint(x,y)?.closest('button')?.dataset.nav===d",[x,y,dest])
+        page.touchscreen.tap(x,y)
+        expect(btn).to_have_attribute('aria-current','page')
+    nav('home');before=page.evaluate('()=>({...localStorage})')
+    for screen in ['home','games']:
+        if screen=='games':nav('games')
+        page.get_by_role('button',name='Scout latest realm').tap()
+        expect(page.locator('#td-direct-brief-title')).to_be_focused()
+        briefing=page.get_by_role('region',name='Terrain briefing')
+        expect(briefing).to_contain_text('Abyssal Harbor')
+        expect(briefing).to_contain_text('Clear Briar Crown Garden to unlock')
+        expect(briefing).to_contain_text('40 waves')
+        expect(briefing.locator('.td-boss-forecast-list li')).to_have_text(['Wave 20 · Solar Colossus','Wave 32 · Briar Queen','Wave 40 · Abyssal Leviathan'])
+        expect(briefing.get_by_role('button',name='Next ›')).to_be_disabled()
+        briefing.get_by_role('button',name='‹ Previous').tap();expect(briefing).to_contain_text('Briar Crown Garden')
+        briefing.get_by_role('button',name='Next ›').tap();expect(briefing).to_contain_text('Abyssal Harbor')
+        briefing.locator('[data-td-action="briefRoster"]').tap();expect(briefing.locator('[data-realm-enemy="thorncharger"]')).to_be_visible()
+        assert page.evaluate('()=>game.td===null&&({...localStorage})')==before
+        page.get_by_role('button',name='Back to campaign').tap();expect(page.locator('#ss-hub-title')).to_be_focused()
+        assert page.evaluate('()=>({...localStorage})')==before
+    page.locator('[data-td-action="resume"]').tap()
+    assert page.evaluate('()=>game.td.towers[0].cell===11&&game.td.map===0')
+    assert not errors,errors
+    b.close()
+    print('Direct latest realm reconnaissance, actual locked route, boss roster, and recovered campaign verified.')

@@ -2145,3 +2145,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK de test distinct, 22 royaumes, 28 gardiens, 15 boss, cinq héros, 38 exercices et 25 badges. Abyssal Harbor (40 vagues), Leviathan, défi Abyssal Court, repères de repli, guide de contres et recherche, royaume en vedette sur les deux écrans de l’application.
 - Export réellement produit par l’interface V360 à partir d’une campagne de test : 21 royaumes terminés, Briar Nightmare, Hana XP 8000, équipement 4, compétences 4/3/2, Survie 260. Restauration, reprise et refus d'écrasement vérifiés ; Abyssal Harbor débloqué sans être marqué terminé.
 - Signature, identité Android séparée et 33 ressources embarquées, suite mobile sur le jeu extrait de l'APK et vérification facultative du vrai APK en émulateur. Résultats à confirmer dans Actions.
+
+## V371 · Reconnaissance directe du royaume en vedette
+
+- Le bouton Scout route ouvre un écran compact de reconnaissance depuis l’accueil et l’arcade, même pour un royaume verrouillé : tracé, terrain, trois boss prévus, contres recommandés et liste des monstres.
+- Navigation précédent/suivant et retour campagne explicite. Aucun lancement de bataille, déblocage ni écriture de progression ; sauvegarde existante retrouvée intacte.
