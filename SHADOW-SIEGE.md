@@ -1851,3 +1851,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le profil conserve la progression globale et ajoute trois barres compactes Story, Elite et Nightmare calculées à partir des vrais records de campagne. Un même royaume terminé sur plusieurs difficultés est compté dans chacune, sans gonfler le total global.
 - Lecture seule; libellés accessibles, compte sur 20 royaumes et contrôle de reprise de formation inchangés. Tests de profil vierge, ancienne sauvegarde et navigation tactile.
 - 285 tests automatisés et 195 parcours Chromium mobile.
+
+## V323 · Transfert de campagne depuis le profil
+
+- Nouveau bouton Campaign backup / transfer dans le profil de progression. Il ouvre directement le panneau de copie et de vérification du jeu et place le focus sur le contrôle, sans chercher dans le long menu.
+- Export réel depuis ancienne sauvegarde; vérification d'une copie, refus d'écraser une campagne/bataille et aucune modification de la progression. Le transfert reste manuel et local.
+- 285 tests automatisés et 196 parcours Chromium mobile.
