@@ -12,7 +12,8 @@ const TOWERS={
  bell:{name:'Lotus Bell',symbol:'♧',cost:135,damage:23,range:2.35,interval:1.6,color:'#dcbaff',echoDelay:.55,echoRadius:1.2,echoSlow:1.8,desc:'Rings a fixed area after a short delay, damaging and slowing enemies still inside. Best near bends and Frost Mages.'},
  gale:{name:'Gale Fan',symbol:'≋',cost:120,damage:18,range:2.15,interval:1.7,color:'#aef0ce',push:.75,pushGuard:3,desc:'Pushes a normal foe back 0.75 tiles. Each foe resists further pushes for 3 seconds. Bosses and Titans cannot be pushed.'},
  sun:{name:'Sun Herald',symbol:'☀',cost:130,damage:12,range:1.65,interval:1.4,color:'#ffe196',auraRadius:1.6,auraInterval:.85,desc:'Attacks nearby foes and shortens other guardians’ attack intervals by 15% within 1.6 tiles. Auras do not stack or affect Sun Heralds or heroes.'},
- moon:{name:'Moon Lance',symbol:'☾',cost:155,damage:28,range:2.65,interval:.75,color:'#c6b5ff',desc:'Each third consecutive attack on the same enemy deals double damage. Switching targets or starting a new wave resets the sequence.'}
+ moon:{name:'Moon Lance',symbol:'☾',cost:155,damage:28,range:2.65,interval:.75,color:'#c6b5ff',desc:'Each third consecutive attack on the same enemy deals double damage. Switching targets or starting a new wave resets the sequence.'},
+ tide:{name:'Tide Keeper',symbol:'≈',cost:125,damage:14,range:2.05,interval:1.45,color:'#70dce6',tideRadius:1.05,tideSlow:1.15,desc:'A water pulse damages and briefly slows nearby enemies, washing away Mist Courier haste. Effective against clustered foes.'}
 };
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
@@ -425,6 +426,7 @@ function aimAttack(s,t,dt){
   return;
  }
  let hits=[target];
+ if(t.type==='tide')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=(t.spec==='spread'?1.35:spec.tideRadius));
  if(t.type==='nova')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=spec.splash);
  if(t.type==='thunder'){
   hits=[target];let from=target;
@@ -438,6 +440,7 @@ function aimAttack(s,t,dt){
    if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});
    e.wardMuted=Math.max(spec.wardBreakTime,e.wardMuted||0);
   }
+  if(t.type==='tide'){e.courierHaste=0;e.slow=Math.max(e.slow||0,spec.tideSlow);}
   const dealt=hurt(s,e,damage,spec.pierce,false,spec.shieldMultiplier);
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}
   if(s.scenario==='jadeBastion'&&s.practiceStats&&e.type==='scarab'&&dealt>0&&!e.sunCounted&&auraSource(s,t)){e.sunCounted=true;s.practiceStats.sunScarabs++;}
@@ -451,7 +454,7 @@ function aimAttack(s,t,dt){
    effect(s,{to:p,kind:'galePush',color:spec.color,ttl:.38,radius:.6});
   }
  }
- effect(s,{from:origin,to:p,color:spec.color,kind:t.type,ttl:.25,radius:t.type==='nova'?spec.splash:0});
+ effect(s,{from:origin,to:p,color:spec.color,kind:t.type,ttl:.25,radius:t.type==='nova'?spec.splash:t.type==='tide'?(t.spec==='spread'?1.35:spec.tideRadius):0});
 }
 function stepEchoes(s,dt){
  if(!s.echoes.length)return;

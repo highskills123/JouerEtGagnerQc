@@ -1150,3 +1150,13 @@ test('Mist Courier death pulse speeds only nearby ordinary allies, nonstacking a
  }
  assert.ok(TD.waveQueue(7,10).includes('courier'));assert.ok(TD.waveQueue(22,0,'survival').includes('courier'));
 });
+
+test('Tide Keeper cleanses courier haste across a cluster and suppresses lethal courier pulse',()=>{
+ const s=TD.create(0);s.gold=1000;assert.equal(TD.place(s,'tide',11),'');TD.startWave(s);s.spawnQueue=[];
+ const e=(type,id,progress,hp=500)=>({type,id,progress,hp,maxHp:500,slow:0,freeze:0,burn:0,courierHaste:2});
+ const courier=e('courier',91,1.4,10),ally=e('scout',92,1.1),far=e('scout',93,5);
+ s.enemies=[courier,ally,far];TD.step(s,.05);
+ assert.ok(!s.enemies.includes(courier));assert.equal(ally.hp,486);assert.equal(ally.courierHaste,0);assert.ok(ally.slow>1);
+ assert.equal(far.hp,500);assert.ok(far.courierHaste>0);
+ assert.ok(s.effects.some(f=>f.kind==='tide'&&f.radius===1.05));
+});

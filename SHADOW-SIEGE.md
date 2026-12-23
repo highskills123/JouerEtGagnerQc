@@ -753,3 +753,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre des deux royaumes finaux (vagues 7 et 14) et certaines vagues de Survie à partir de 22. À sa mort, accélère de 25 % les ennemis ordinaires à 1,5 case pendant 2,4 secondes, sans cumul ni effet sur les boss ou les autres Couriers. Ralentir ou geler le porteur avant sa défaite annule l'impulsion.
 - Six poses originales, symbole de vitesse, reconnaissance et codex. Le calcul applique les impulsions avant les déplacements, indépendamment de l'ordre des ennemis.
 - 149 tests automatisés et 53 parcours Chromium mobile, avec contrôle de la vitesse, fin du bonus, non-cumul et contre tactique. Les sauvegardes existantes restent inchangées.
+
+## V142 · Tide Keeper
+
+- Douzième gardien, 125 pièces d'or, rôle Support. Une pulsation d'eau inflige 14 dégâts aux ennemis à 1,05 case autour de la cible et ralentit durant 1,15 seconde. Elle dissipe la hâte de Mist Courier, et ralentit avant d'infliger les dégâts, empêchant l'impulsion si elle tue le Courier.
+- Trois poses originales, sélection via les filtres et fiche de statistiques existante. La spécialisation Spread élargit la pulsation à 1,35 case.
+- 150 tests automatisés et 54 parcours Chromium mobile, dont effet de zone réel, dissipation, placement et reprise de formation.
