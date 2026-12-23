@@ -2145,6 +2145,7 @@ function handle(g,d){
   return true;
  }
  if(d.tdAction==='starterPractice'&&(!g.td||g.finished)){g.tdStarter=true;g.tdPracticeScenario='mixed';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
+ if(d.tdAction==='twilightForge'&&(!g.td||g.finished)){g.tdPracticeScenario='twilightForge';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='lastStand'&&(!g.td||g.finished)){g.tdPracticeScenario='lastStand';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='glassworks'&&(!g.td||g.finished)){g.tdPracticeScenario='glassworks';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='rimeForge'&&(!g.td||g.finished)){g.tdPracticeScenario='rimeForge';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
@@ -2263,7 +2264,7 @@ function handle(g,d){
 // Read-only overview for the application profile; campaign and arcade remain separate.
 function campaignOverview(){
  const p=progress(),saved=resume(),next=nextRealm(p,'normal');
- return {nextStory:next>=0?{name:TD.MAPS[next].name,chapter:next+1,waves:TD.MAPS[next].waves}:null,storyCleared:TD.MAPS.filter((_,i)=>!!p.records[i+':normal']).length,cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,originalCleared:TD.MAPS.slice(0,13).filter((_,i)=>cleared(p,i)).length,clockworkCleared:cleared(p,13)?1:0,archiveCleared:cleared(p,14)?1:0,frostspireCleared:cleared(p,15)?1:0,emberglassCleared:cleared(p,16)?1:0,prismforgeCleared:cleared(p,17)?1:0,
+ return {nextStory:next>=0?{name:TD.MAPS[next].name,chapter:next+1,waves:TD.MAPS[next].waves}:null,storyCleared:TD.MAPS.filter((_,i)=>!!p.records[i+':normal']).length,cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,originalCleared:TD.MAPS.slice(0,13).filter((_,i)=>cleared(p,i)).length,clockworkCleared:cleared(p,13)?1:0,archiveCleared:cleared(p,14)?1:0,frostspireCleared:cleared(p,15)?1:0,emberglassCleared:cleared(p,16)?1:0,prismforgeCleared:cleared(p,17)?1:0,dawnwatchCleared:cleared(p,18)?1:0,
   stars:TD.MAPS.reduce((sum,_,i)=>sum+DIFFS.reduce((n,d)=>n+Math.max(0,Math.min(3,Math.floor(Number(p.records[i+':'+d]?.stars)||0))),0),0),
   survival:Math.max(0,...DIFFS.map(d=>Math.floor(Number(p.survival?.[d])||0))),
   heroes:HERO_LIST.map(id=>({name:TD.HEROES[id].name,rank:rankOf(profile(p,id))})),
@@ -2276,6 +2277,7 @@ function bossTrialOverview(){
  });
 }
 function starterPracticeAvailable(){return !trainingBest('mixed','normal',true);}
+function twilightForgeOverview(){const best=trainingBest('twilightForge','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function lastStandOverview(){const best=trainingBest('lastStand','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function glassworksOverview(){const best=trainingBest('glassworks','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function rimeForgeOverview(){const best=trainingBest('rimeForge','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
@@ -2284,5 +2286,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview};
 })(globalThis);

@@ -1762,3 +1762,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 31e exercice, kit Yuki fixe, trois vagues et 1700 or. Allier Ember Witch, Frost Mage et Twilight Archer, avec la priorité Dual status, pour toucher six ennemis différents sous deux états.
 - Référence réelle 15/15, quatorze ennemis distincts touchés par le bonus. Défi accessible immédiatement depuis Training Grounds et records séparés de la campagne.
 - 275 tests automatisés et 183 parcours Chromium mobile.
+
+## V309 · Twilight Forge en vedette et nouveaux badges
+
+- Twilight Forge devient l'exercice mis en vedette sur l'accueil et l'arcade. Last Stand rejoint les exercices repliables sur l'accueil et demeure accessible directement dans l'arcade.
+- Dawnwatch Defender et Solar Conqueror sont deux nouveaux badges locaux tirés des vrais records de campagne et kit fixe; les conditions des anciens badges restent identiques.
+- Tests de raccourcis, records, deux états de badges, retour à la formation et interface tactile compacte. 275 tests automatisés et 184 parcours Chromium mobile.

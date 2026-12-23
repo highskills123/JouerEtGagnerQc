@@ -22,6 +22,8 @@ with sync_playwright() as p:
     tap_nav('home')
     for tab in ['home','games']:
         tap_nav(tab)
+        if tab=='home':
+            toggle=page.locator('[data-shadow-training-toggle]');toggle.tap();expect(toggle).to_have_attribute('aria-expanded','true')
         go=page.get_by_role('button',name='Play Last Stand training')
         expect(page.locator('.ss-last-stand')).to_contain_text('Best shrine · 80%')
         expect(go).to_be_visible();go.scroll_into_view_if_needed();go.tap()
