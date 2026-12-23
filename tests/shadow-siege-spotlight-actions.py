@@ -8,7 +8,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     feature=page.get_by_role('region',name='Shadow Siege')
-    toggle=feature.get_by_role('button',name='Show 6 more boss trials')
+    toggle=feature.get_by_role('button',name='Show 7 more boss trials')
     expect(toggle).to_have_attribute('aria-expanded','false')
     expect(feature.get_by_role('button',name='Play boss challenge')).to_have_count(0)
     toggle.tap();expect(toggle).to_have_count(0)

@@ -1731,3 +1731,14 @@ test('Frostspire Monarch shield ward broken by real Rift Hammer hit; missed ward
  assert.equal(e.shield,0);assert.equal(e.crystalBroken,false);assert.equal(s.enemies.filter(a=>a.type==='lattice').length,2);
  assert.equal(TD.waveQueue(28,15).at(-1),'monarch');assert.equal(TD.waveQueue(44,0,'survival').at(-1),'monarch');
 });
+
+test('Frostspire Court fixed kit clears both wards and all three waves with full shrine',()=>{
+ const s=TD.createFrostspireTrial();assert.equal(s.hero.type,'yuki');assert.equal(s.gold,1940);
+ for(const [type,cell] of [['frost',43],['rift',41],['rift',31],['prism',45],['glacier',35],['spirit',13],['nova',27]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='monarch')||s.enemies[0];if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&s.enemies.length>=2)TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.monarchs,1);assert.equal(s.practiceStats.crystalWardsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

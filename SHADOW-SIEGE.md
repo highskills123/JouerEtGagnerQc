@@ -1326,3 +1326,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Neuvième boss, finale de Frostspire (vague 28), Survie à partir de 44. À 65% et 30% de vie, crée un bouclier de 12% de sa vie maximale, charge pendant 3,4 secondes. Briser le bouclier annule la charge; sinon deux Lattice Sentinels rejoignent la vague et le bouclier disparaît.
 - Douze poses originales (garde et charge), indication de vie du bouclier et conseils de reconnaissance. Test de vrais coups de Rift Hammer, interruption et invocation en cas d'échec.
 - 219 tests automatisés et 131 parcours Chromium mobile.
+
+## V237 · Frostspire Court
+
+- Huitième défi de boss en accès direct dès la première installation, mis en vedette sur l'accueil et l'arcade avec illustration de Frostspire. Yuki fixe, Rift Hammer, Prism Scribe et Glacier Ronin déjà placés, 1940 or restant. Trois vagues, vaincre le Monarque et briser une garde.
+- Ancien Archive Court et ses records conservés; huit records de défis distincts, Crystal Breaker ajouté sans changer Boss Challenger. Challenge sans récompense permanente ni remplacement de sauvegarde.
+- 220 tests automatisés et 132 parcours Chromium mobile.

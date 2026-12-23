@@ -150,7 +150,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -307,6 +307,12 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ frostspireTrial:{name:'Frostspire Court',hero:'yuki',map:15,gold:2350,
+  tip:'Break the Monarch’s crystal shield using Rift Hammer and Prism Scribe. Freeze the Lattice escort and let Glacier Ronin exploit slowed or frozen foes.',waves:[
+  ['lattice','lattice','swift','armor','scout'],
+  ['lattice','shield','anchor','healer','titan'],
+  ['lattice','shield','monarch','lattice','armor']
+ ]},
  archiveTrial:{name:'Archive Court',hero:'ren',map:14,gold:2200,
   tip:'Place Ren within normal attack range of The Archivist during its seal. Scriptorium Sigils and Runic Quill strengthen basic hits; skills do not count toward interruption.',waves:[
   ['ink','scout','ink','swift','armor'],
@@ -381,6 +387,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ frostspireTrial:'Win, defeat the Frostspire Monarch and shatter at least one crystal ward.',
  archiveTrial:'Win, defeat The Archivist and interrupt at least one archive seal with two normal hero attacks.',
  clockworkTrial:'Win, defeat The Chronarch and interrupt at least one time lock with three different guardians.',
  astralTrial:'Win, defeat the Astral Matriarch and break at least one constellation by moving the hero nearby.',
@@ -406,6 +413,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'frostspireTrial':{const killed=s.practiceStats.monarchs||0,broken=s.practiceStats.crystalWardsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Monarch defeated · '+broken+' crystal wards shattered';break;}
   case 'archiveTrial':{const killed=s.practiceStats.archivists||0,broken=s.practiceStats.archiveSealsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Archivist defeated · '+broken+' archive seals broken';break;}
   case 'clockworkTrial':{const killed=s.practiceStats.chronarchs||0,broken=s.practiceStats.timeLocksBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Chronarch defeated · '+broken+' time locks broken';break;}
   case 'astralTrial':{const killed=s.practiceStats.matriarchs||0,broken=s.practiceStats.constellationsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Astral Matriarch defeated · '+broken+' constellations broken';break;}
@@ -449,6 +457,12 @@ function createMistTrial(){
  const s=create(11,{mode:'practice',scenario:'mistTrial',difficulty:'normal',fixedKit:true});
  place(s,'tide',40);place(s,'frost',52);s.quickTrial=true;
  s.notice='Tide Keeper and Frost Mage ready. Slow or freeze the Regent before its veil completes!';
+ return s;
+}
+function createFrostspireTrial(){
+ const s=create(15,{mode:'practice',scenario:'frostspireTrial',difficulty:'normal',fixedKit:true});
+ place(s,'rift',51);place(s,'prism',53);place(s,'glacier',33);moveHero(s,32);s.quickTrial=true;
+ s.notice='Rift Hammer, Prism Scribe and Glacier Ronin ready. Shatter the Monarch’s crystal shield!';
  return s;
 }
 function createArchiveTrial(){
@@ -764,7 +778,7 @@ function step(s,dt){
    e.crystalRecover=Math.max(0,(e.crystalRecover||0)-dt);
    if(e.crystalCharge>0){
     if(!(e.shield>0)){
-     e.crystalCharge=0;e.crystalRecover=1.2;e.crystalBroken=true;
+     e.crystalCharge=0;e.crystalRecover=1.2;e.crystalBroken=true;if(s.scenario==='frostspireTrial'&&s.practiceStats)s.practiceStats.crystalWardsBroken++;
      s.notice='Crystal ward shattered! The Lattice escort was prevented.';
      effect(s,{to:point(s,e),kind:'heroSkill',color:'#ddfff4',ttl:.5,radius:1.6});
     }else{
@@ -895,7 +909,7 @@ function step(s,dt){
    if(e.type==='husk'&&!e.charred&&!(e.burn>0)){
     surviving.push(makeEnemy(s,'splinter',e.progress),makeEnemy(s,'splinter',Math.max(0,e.progress-.32)));
    }
-   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;if(e.type==='scarab')s.practiceStats.scarabs++;if(e.type==='sovereign')s.practiceStats.sovereigns++;if(e.type==='binder')s.practiceStats.binders++;if(e.type==='regent')s.practiceStats.regents++;if(e.type==='cinder')s.practiceStats.cinders++;if(e.type==='matriarch')s.practiceStats.matriarchs++;if(e.type==='chronarch')s.practiceStats.chronarchs++;if(e.type==='archivist')s.practiceStats.archivists++;if(e.type==='leech')s.practiceStats.leeches++;if(e.type==='hound')s.practiceStats.windHounds++;if(e.type==='anchor')s.practiceStats.anchors++;if(e.type==='hourglass')s.practiceStats.hourglasses++;if(e.type==='nullscribe')s.practiceStats.nullScribes++;if(e.type==='courier'){s.practiceStats.couriers++;if(e.slow>0||e.freeze>0)s.practiceStats.quietCouriers++;}}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;if(e.type==='scarab')s.practiceStats.scarabs++;if(e.type==='sovereign')s.practiceStats.sovereigns++;if(e.type==='binder')s.practiceStats.binders++;if(e.type==='regent')s.practiceStats.regents++;if(e.type==='cinder')s.practiceStats.cinders++;if(e.type==='matriarch')s.practiceStats.matriarchs++;if(e.type==='chronarch')s.practiceStats.chronarchs++;if(e.type==='archivist')s.practiceStats.archivists++;if(e.type==='monarch')s.practiceStats.monarchs++;if(e.type==='leech')s.practiceStats.leeches++;if(e.type==='hound')s.practiceStats.windHounds++;if(e.type==='anchor')s.practiceStats.anchors++;if(e.type==='hourglass')s.practiceStats.hourglasses++;if(e.type==='nullscribe')s.practiceStats.nullScribes++;if(e.type==='courier'){s.practiceStats.couriers++;if(e.slow>0||e.freeze>0)s.practiceStats.quietCouriers++;}}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   if(e.type==='hourglass'){
    const stopDash=()=>{e.hourDash=0;if(s.scenario==='hourglassRun'&&s.practiceStats&&!e.hourCounted){e.hourCounted=true;s.practiceStats.hourStopped++;}};
    if(e.hourDash>0){if(e.slow>0||e.freeze>0)stopDash();else e.hourDash=Math.max(0,e.hourDash-dt);}
@@ -976,5 +990,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,latticeGuarded,sealMuted,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,latticeGuarded,sealMuted,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);
