@@ -2190,3 +2190,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Nouveau filtre de progression combinable avec les catégories : tous, pas encore réussi, réussi et sanctuaire parfait. Le résultat correspond au kit et à la difficulté sélectionnés, pas à un record d'une autre configuration.
 - Recherche d’un exercice restant plus rapide parmi 39, état vide explicite, sélection préservée lorsqu’elle est masquée. Aucun changement des records pendant la consultation.
+
+## V380 · Jalon Android et transfert exact V370
+
+- APK test distinct, 22 royaumes, 29 gardiens, 15 boss, cinq héros, 39 exercices et 25 badges. Undertow Eel, Tide Lantern, Undertow Relay, aperçu de protection, reconnaissance directe du royaume et amélioration du profil/exercices.
+- Export synthétique réellement produit par l’interface V370 : 22 royaumes, Abyssal Story et Elite, Hana XP 10000, équipement 4, compétences 4/3/3 et Survie 275. Restauration, reprise et refus d'écrasement testés.
+- Identité Android de test séparée, signature, 33 ressources et tests sur fichiers extraits ; contrôle Android additionnel du défi Undertow Relay. Résultat à confirmer dans Actions.

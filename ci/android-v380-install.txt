@@ -1,0 +1,23 @@
+SHADOW SIEGE V380 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V380-Test et décompresse-le.
+2. Ouvre ShadowSiege-V380-Test.apk sur Android.
+3. Garde V370, V360 et les anciennes versions : V380 s'installe à côté.
+
+TRANSFERT V370 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version
+puis copie le texte. Dans V380, le profil propose Campaign backup / transfer.
+Colle le texte dans Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V380 doit être vierge de campagne et de bataille sauvegardée.
+Les batailles en cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V380
+22 royaumes, 29 gardiens, 15 boss, cinq héros, 39 exercices, 25 badges.
+Undertow Eel, Tide Lantern et Undertow Relay accessible depuis l'accueil.
+Reconnaissance du dernier royaume et planification de protection.
+Progression des exercices dans le profil, accès direct, filtres de résultats.
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 33 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V370 et les nouvelles rencontres.
+Version de test, pas une publication Google Play.

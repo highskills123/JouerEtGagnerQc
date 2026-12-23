@@ -41,7 +41,7 @@ curl -fsS --max-time 2 "$SHADOW_SIEGE_URL" >/dev/null
 
 # Optional fast gate for APK compilation. The full packaged suite is still mandatory.
 if [[ "${SHADOW_MOBILE_MODE:-full}" == "preflight" ]]; then
-  for test in arcade-navigation next-story rime-entry glassworks-entry last-stand-entry twilight-entry lotus-entry briar-grove briar-trial abyss-trial thorn-run warder-planning blueprint-deploy nav-persistent emberglass-entry prismforge-entry starter-practice sun-planning battle-layout; do
+  for test in arcade-navigation next-story rime-entry glassworks-entry last-stand-entry twilight-entry lotus-entry briar-grove briar-trial abyss-trial thorn-run undertow-entry tide-lantern-plan warder-planning blueprint-deploy nav-persistent emberglass-entry prismforge-entry starter-practice sun-planning battle-layout; do
     echo "=== $test ==="
     python "tests/shadow-siege-$test.py"
   done
@@ -138,3 +138,6 @@ SHADOW_BACKUP_VERSION=350 python tests/shadow-siege-v90-compat.py
 
 echo "=== v360-compat ==="
 SHADOW_BACKUP_VERSION=360 python tests/shadow-siege-v90-compat.py
+
+echo "=== v370-compat ==="
+SHADOW_BACKUP_VERSION=370 python tests/shadow-siege-v90-compat.py
