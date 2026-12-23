@@ -966,3 +966,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les suggestions de pose de Star Weaver privilégient une case qui apporterait réellement un nouveau soutien au héros, avant la couverture de la route. Le cercle et le lien prévus sont visibles; l'interface indique aussi un soutien déjà actif et l'absence de cumul.
 - La prévisualisation ne modifie ni la formation ni l'or; le déploiement reste une action distincte. Le test compare une zone non soutenue, un achat et une seconde aura redondante.
 - 174 tests automatisés et 83 parcours Chromium mobile.
+
+## V177 · Prévisualisation du déplacement du héros
+
+- En préparation, les destinations affichent la vitesse de récupération effective du héros quand elle diffère de 100 %. Aurora Well et Star Weaver combinés donnent 150 %. La fiche montre aussi le taux net en direct pendant la bataille, en tenant compte de Rune Leech.
+- La prévisualisation est un calcul sans mouvement ni écriture. En vague, seules les valeurs en direct sont affichées, pour éviter des indications périmées alors que les monstres bougent.
+- 175 tests automatisés et 84 parcours Chromium mobile.

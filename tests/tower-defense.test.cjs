@@ -1385,3 +1385,11 @@ test('Star Weaver placement prioritizes new hero support and does not mutate the
  TD.place(s,'weaver',12);assert.equal(TD.deploymentPlan(s,'weaver',10).heroAura.already,true);
  assert.ok(TD.placementSuggestions(s,'weaver').every(p=>p.newHero===0));
 });
+
+test('Hero recovery preview combines well and support at a potential destination without moving or saving',()=>{
+ const s=TD.create(12,{hero:'ren'});s.gold=1000;TD.place(s,'weaver',10);TD.moveHero(s,79);
+ const before=TD.checkpointJSON(s);
+ assert.equal(TD.heroRecoveryAt(s,11),1.5);
+ assert.equal(TD.heroRecoveryAt(s,79),1);
+ assert.equal(TD.heroRecovery(s),1);assert.equal(s.hero.cell,79);assert.equal(TD.checkpointJSON(s),before);
+});

@@ -526,6 +526,9 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 .td-hero-weaver{color:#e2bdff;font-size:10px;line-height:1.3}.td-hero-weaver[hidden]{display:none!important}
 
+.td-hero-rate{color:#c1ffe1;font-size:10px;font-weight:700}.td-hero-rate[hidden]{display:none!important}
+.td-hero-recovery-tile{position:absolute;right:1px;bottom:1px;z-index:2;pointer-events:none;font:bold 9px/1 system-ui;color:#c1ffe1;background:#173d39e8;border:1px solid #7ef5ce;border-radius:4px;padding:2px 1px}
+
 /* Keep live hero status text from widening the battlefield at phone widths. */
 .td-game{grid-template-columns:minmax(0,1fr);min-width:0}
 .td-game>*{min-width:0}

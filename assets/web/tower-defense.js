@@ -553,19 +553,21 @@ function stepEchoes(s,dt){
 }
 const LEECH_RADIUS=1.6,LEECH_RECOVERY=.6;
 const leechActive=e=>e.type==='leech'&&e.hp>0&&!(e.freeze>0);
-function heroLeechSource(s){
- if(!s.hero)return null;
- const position=xy(s.hero.cell);
+function heroLeechSource(s,cell=s.hero?.cell){
+ if(!s.hero||!validCell(cell))return null;
+ const position=xy(cell);
  return s.enemies.find(e=>leechActive(e)&&dist(position,point(s,e))<=LEECH_RADIUS)||null;
 }
-function heroWeaverSource(s){
- if(!s.hero)return null;
- const position=xy(s.hero.cell);
+function heroWeaverSource(s,cell=s.hero?.cell){
+ if(!s.hero||!validCell(cell))return null;
+ const position=xy(cell);
  return s.towers.find(t=>t.type==='weaver'&&dist(position,xy(t.cell))<=TOWERS.weaver.heroAuraRadius)||null;
 }
-function heroRecovery(s){
- return (pathTerrainAt(s,s.hero?.cell)?.heroRecovery||1)*(heroLeechSource(s)?LEECH_RECOVERY:1)*(heroWeaverSource(s)?TOWERS.weaver.heroAuraRecovery:1);
+function heroRecoveryAt(s,cell){
+ if(!s.hero||!validCell(cell))return 1;
+ return (pathTerrainAt(s,cell)?.heroRecovery||1)*(heroLeechSource(s,cell)?LEECH_RECOVERY:1)*(heroWeaverSource(s,cell)?TOWERS.weaver.heroAuraRecovery:1);
 }
+function heroRecovery(s){return heroRecoveryAt(s,s.hero?.cell);}
 function stepHero(s,dt){
  const h=s.hero;if(!h)return;
  const recovery=heroRecovery(s);
@@ -784,5 +786,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);
