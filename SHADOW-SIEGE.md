@@ -1537,3 +1537,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les reliques offertes comparent les véritables statistiques du gardien sélectionné (dégâts, portée, intervalle), du héros équipé, du sanctuaire ou de la prime d'un Shadow. Le soin est plafonné aux vies maximales.
 - Projection sans achat, sans modifier la formation ou le checkpoint. Test de trois vagues réelles et choix explicite de Crimson Pact donnant exactement le bonus affiché.
 - 244 tests automatisés et 156 parcours Chromium mobile.
+
+## V272 · Indications de combat réellement actives
+
+- Lors d'une vérification visuelle, le gardien Cinder Duelist affichait à tort « Time-locked » avant la première vague, car le style des notes forçait leur affichage malgré l'attribut hidden. Correction générale : les signaux de combat inactifs restent invisibles, sans masquer un signal actif.
+- Test de l'état normal d'Emberglass et du véritable verrou du Chronarch avant, pendant et après expiration. Aucune modification des règles du combat ni des données sauvegardées.
+- 244 tests automatisés et 156 parcours Chromium mobile.

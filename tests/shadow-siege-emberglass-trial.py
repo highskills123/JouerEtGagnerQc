@@ -11,6 +11,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Play emberglass challenge').tap()
     expect(page.locator('.td-game-head h2')).to_have_text('Emberglass Palace')
     expect(page.locator('#td-gold')).to_have_text('2050')
+    expect(page.locator('#td-time-lock')).to_be_hidden()
     assert page.evaluate('()=>game.td.towers.map(t=>t.type)')==['flame','cinderblade','phoenix']
     for kind,cell in [('flame',35),('spirit',33),('frost',43),('spirit',57),('cinderblade',56),('spirit',77)]:
         page.locator(f'[data-td-type="{kind}"]').tap();page.locator(f'[data-td-cell="{cell}"]').tap()

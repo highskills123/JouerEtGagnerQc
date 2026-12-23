@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.locator('[data-td-action="wave"]').tap()
     page.evaluate("""()=>{const s=game.td;while(!s.enemies.some(e=>e.type==='chronarch')&&s.elapsed<80)TowerDefense.step(s,.05);const e=s.enemies.find(e=>e.type==='chronarch');e.progress=5;s.enemies=[e];s.gold=1000;[23,11,31,79].forEach(cell=>TowerDefense.place(s,'blade',cell));s.towers.forEach(t=>t.cooldown=99);game.tdCell=23;render()}""")
     page.wait_for_function('()=>window.clockRows[2176]')
+    expect(page.locator('#td-time-lock')).to_be_hidden()
     page.evaluate("""()=>{const s=game.td,e=s.enemies[0];e.hp=e.maxHp*.65;TowerDefense.step(s,.05)}""")
     page.wait_for_function('()=>window.clockRows[2240]')
     expect(page.locator('#td-boss-phase')).to_contain_text('Time lock charging')
@@ -27,6 +28,8 @@ with sync_playwright() as p:
     assert result[0]>2 and result[1]==0,result
     expect(page.locator('#td-time-lock')).to_be_visible()
     page.wait_for_function('()=>window.lockMark')
+    page.evaluate("()=>{const s=game.td;for(let i=0;i<50;i++)TowerDefense.step(s,.05)}")
+    expect(page.locator('#td-time-lock')).to_be_hidden()
     assert not errors,errors
     b.close()
     print('Chronarch original final-wave forms, real distinct hits, interruption, nearby lock and cues verified.')

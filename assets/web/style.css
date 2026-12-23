@@ -665,3 +665,5 @@ html{scroll-padding-bottom:0}
 #app-view button,#app-view input,#app-view textarea{scroll-margin-block-end:90px}
 
 .td-relic-panel button .td-relic-preview{padding:5px 2px;border-top:1px solid #795b7c;color:#fff0b6;font-weight:700;overflow-wrap:anywhere}
+/* Author display rules must not make an inactive combat flag visible. */
+[hidden]{display:none!important}
