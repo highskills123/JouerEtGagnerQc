@@ -1488,3 +1488,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Neuvième défi de boss, accessible dès une installation neuve depuis Shadow Siege, avec Akira fixe, Ember Witch, Cinder Duelist (Burning) et Phoenix Brazier déjà placés. 2050 or restant, trois vagues, interruption du souffle du Rime Dragon par le feu.
 - Combat de référence réellement joué : deux souffles interrompus, Dragon vaincu, sanctuaire 15/15. Record propre au défi et bouton Play again recrée le même kit; aucune modification de campagne.
 - 240 tests automatisés et 151 parcours Chromium mobile.
+
+## V264 · Emberglass Court en vedette
+
+- L'accueil et l'arcade présentent le nouveau panorama Emberglass Palace et donnent accès au neuvième défi de boss, avec son record fixe réel. Frostspire et les sept anciens défis restent accessibles; l'ancien succès Boss Challenger conserve les cinq défis d'origine.
+- Vérification tactile des deux entrées, du score affiché et de la reprise intacte de Sakura Gate.
+- 240 tests automatisés et 152 parcours Chromium mobile.
