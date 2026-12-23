@@ -875,3 +875,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Treizième royaume de campagne, déverrouillé après Eclipse Throne. Nouvelle route à dix virages, vingt-deux vagues, 670 pièces d'or en Story. Tempest King (11), Mist Regent (16), Void Lord (22), avec escortes Cinder, Jade Scarab, Binder et Courier.
 - Paysage vectoriel original d'observatoire polaire sous aurore, nouveau sceau, entrée et sanctuaire, trois Resonance Docks. Les douze anciens royaumes, identifiants, sauvegardes et étoiles restent compatibles; le compteur passe à treize.
 - Le nouveau chapitre se joue jusqu'à la victoire avec la stratégie de référence. 165 tests automatisés (109 Node, 41 historiques, 15 paquet) et 70 parcours Chromium mobile; 23 fichiers web requis au prochain APK.
+
+## V162 · Aurora Wells
+
+- Le nouveau royaume contient trois puits d'aurore sur la route : un héros qui se trouve sur l'une de ces cases récupère sa compétence active 25 % plus vite, mais son attaque normale et son déplacement conservent leur cadence. Aucun effet sur les ennemis ou les tours.
+- Sur la grille et la fiche du héros, le bonus apparaît uniquement lorsque le héros occupe la case. Déplacer le héros hors du puits rétablit la récupération normale.
+- 166 tests automatisés et 71 parcours Chromium mobile; test réel du déplacement et du temps de récupération.

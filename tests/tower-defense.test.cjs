@@ -1292,3 +1292,12 @@ test('Aurora Observatory is a playable 22-wave expansion with three scheduled bo
  const fresh=TD.create(12);for(const cell of TD.MAPS[12].buildTerrain.cells)assert.ok(!fresh.pathSet.has(cell));
  assert.equal(TD.restore(TD.checkpoint(fresh)).map,12);
 });
+
+test('Aurora Wells accelerate hero skill cooldown only while occupied, not movement or normal attacks',()=>{
+ const s=TD.create(12,{hero:'ren'});TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=99;
+ const h=s.hero;h.cell=11;h.skillCd=10;h.moveCd=3;h.cooldown=5;
+ assert.equal(TD.pathTerrainAt(s,11).heroRecovery,1.25);
+ TD.step(s,.1);assert.equal(h.skillCd,9.875);assert.equal(h.moveCd,2.9);assert.equal(h.cooldown,4.9);
+ h.cell=12;TD.step(s,.1);assert.ok(Math.abs(h.skillCd-9.775)<1e-9);assert.equal(TD.pathTerrainAt(s,12),null);
+ for(const cell of TD.MAPS[12].pathTerrain.cells)assert.ok(s.pathSet.has(cell));
+});

@@ -61,7 +61,8 @@ const BUILD_TERRAIN={
 const PATH_TERRAIN={
  rush:{name:'Crimson Current',symbol:'»',label:'+18% enemy speed on this stretch',color:'#ffd1a1',speed:1.18},
  thaw:{name:'Thaw Vents',symbol:'♨',label:'Terrain slow resistance is disabled on this stretch',color:'#ffbfcf',ignoreIceResistance:true},
- ember:{name:'Ember Rift',symbol:'✹',label:'+50% burn damage on this stretch',color:'#ffb277',burnMultiplier:1.5}
+ ember:{name:'Ember Rift',symbol:'✹',label:'+50% burn damage on this stretch',color:'#ffb277',burnMultiplier:1.5},
+ aurora:{name:'Aurora Well',symbol:'✧',label:'Hero skill recovers 25% faster while standing here',color:'#a3f0df',heroRecovery:1.25}
 };
 const MAPS=[
  {name:'Sakura Gate',subtitle:'Spring garden',color:'#db85b4',ground:'#343f3a',road:'#bf9b93',theme:'sakura',buildTerrain:{kind:'perch',cells:[12,44,47]},points:[[0,2],[3,2],[3,5],[6,5],[6,1],[9,1]],scale:1,waves:10,gold:245},
@@ -77,7 +78,7 @@ const MAPS=[
 {"name":"Crystal Abyss","subtitle":"Frozen ruins","color":"#a5caff","ground":"#293950","road":"#8198bd","theme":"ice","points":[[0,4],[3,4],[3,1],[6,1],[6,6],[8,6],[8,3],[9,3]],"scale":2.45,"waves":16,"gold":550},
 {"name":"Scarlet Skyline","subtitle":"Midnight metropolis","color":"#ff759d","ground":"#3b2944","road":"#99718e","theme":"moon","points":[[0,2],[2,2],[2,6],[5,6],[5,1],[8,1],[8,4],[9,4]],"scale":2.55,"waves":18,"gold":580},
 {"name":"Eclipse Throne","subtitle":"Shadow throne","color":"#e0aaff","ground":"#332344","road":"#88699d","theme":"void","points":[[0,5],[1,5],[1,1],[4,1],[4,6],[7,6],[7,2],[9,2]],"scale":2.7,"waves":20,"gold":620},
-{"name":"Aurora Observatory","subtitle":"Beyond Eclipse · polar lights","color":"#a6f0d3","ground":"#29444d","road":"#6d9aab","theme":"ice","buildTerrain":{"kind":"resonance","cells":[23,45,75]},"points":[[0,4],[1,4],[1,1],[4,1],[4,3],[2,3],[2,6],[6,6],[6,1],[8,1],[8,5],[9,5]],"scale":2.8,"waves":22,"gold":670}
+{"name":"Aurora Observatory","subtitle":"Beyond Eclipse · polar lights","color":"#a6f0d3","ground":"#29444d","road":"#6d9aab","theme":"ice","buildTerrain":{"kind":"resonance","cells":[23,45,75]},"pathTerrain":{"kind":"aurora","cells":[11,52,36]},"points":[[0,4],[1,4],[1,1],[4,1],[4,3],[2,3],[2,6],[6,6],[6,1],[8,1],[8,5],[9,5]],"scale":2.8,"waves":22,"gold":670}
 ];
 const DIFFICULTIES={normal:{name:'Story',hp:1,speed:1,lives:15,gold:1},hard:{name:'Elite',hp:1.55,speed:1.13,lives:12,gold:.96},nightmare:{name:'Nightmare',hp:2.15,speed:1.26,lives:10,gold:.94}};
 const RELICS={
@@ -518,7 +519,7 @@ function stepEchoes(s,dt){
  });
 }
 function stepHero(s,dt){
- const h=s.hero;if(!h)return;h.cooldown=Math.max(0,h.cooldown-dt);h.skillCd=Math.max(0,h.skillCd-dt);h.moveCd=Math.max(0,h.moveCd-dt);if(h.cooldown>0)return;
+ const h=s.hero;if(!h)return;h.cooldown=Math.max(0,h.cooldown-dt);h.skillCd=Math.max(0,h.skillCd-dt*(pathTerrainAt(s,h.cell)?.heroRecovery||1));h.moveCd=Math.max(0,h.moveCd-dt);if(h.cooldown>0)return;
  const b=HEROES[h.type],o=xy(h.cell),candidate=select(s,o,b.range+.14*(h.level-1),'first')[0];if(!candidate)return;
  h.cooldown=b.interval;const p=point(s,candidate);h.aim=p;hitFx(s,candidate,hurt(s,candidate,heroCombatStats(h,s).attackDamage,.7),b.color);if(h.type==='yuki')candidate.slow=Math.max(candidate.slow||0,1.5);effect(s,{from:o,to:p,color:b.color,kind:'hero',ttl:.25});
 }
