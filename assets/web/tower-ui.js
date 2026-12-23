@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -751,6 +751,7 @@ const CODEX_TIPS={
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
+ anchor:['Shielded','Its anchor blocks knockback while the shield remains. Prism Scribe breaks the shield quickly; then Gale Fan or Sora can push it like other ordinary enemies.'],
  leech:['Disruptor','Reduces hero skill recovery by 40% within 1.6 tiles. Multiple Leeches do not stack; move the hero away or freeze the Leech. Normal hero attacks and movement cooldown are unaffected.'],
  moth:['Veiled','Takes 30% less normal damage outside 2.4 tiles of the hero. Move the hero near its path to disperse the veil. Periodic burn and Ren’s Stormfall bypass it.'],
  cinder:['Shielded','Its heatproof shell blocks periodic burn damage while shielded. Direct attacks still break the shield; use Prism Scribe then Ember Witch on the exposed core.'],
@@ -910,11 +911,12 @@ function waveInfo(s,g){
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
+ const anchorTip=has('anchor')?'Anchor Sentinel cannot be pushed while shielded. Break the shield first. ':'';
  const leechTip=has('leech')?'Rune Leech drains hero skill recovery nearby. Reposition the hero or freeze it. ':'';
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+matriarchTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+matriarchTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1281,6 +1283,7 @@ const ENEMY_MARKS=[
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
  ['☍','Binding aura · guardian attacks slowed','#d0b0ff',TD.binding],
  ['➶','Mist Courier haste · +25% movement','#8cf1e7',e=>e.courierHaste>0],
+ ['⚓','Anchored · knockback blocked','#9bdadf',TD.anchored],
  ['⌁','Rune Leech · hero recovery reduced','#b4a7ef',TD.leechActive],
  ['✣','Astral veil · −30% normal damage','#d7c3ff',(e,s)=>TD.mothVeiled(s,e)],
  ['⬟','Heatproof shell · blocks burn damage','#ff9e68',e=>e.type==='cinder'&&e.shield>0],
@@ -1303,7 +1306,7 @@ function enemyMarkLegend(){
   '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
 }
 function enemyUnit(c,e,p,time,direction,s){
- const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder','cinder'].includes(e.type)?20:15,scale=r/20;
+ const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder','cinder','anchor'].includes(e.type)?20:15,scale=r/20;
  const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');

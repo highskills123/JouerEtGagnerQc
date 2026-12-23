@@ -1002,3 +1002,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dix-septième entraînement, à Neon Harbor, Sora fixe rang 1, 1700 pièces d'or. Vaincre six Ash Hounds et repousser trois Hounds distincts avec Gale Break. Les Hounds arrivent par paires pour permettre une vraie attaque de zone; le recul de Gale Fan ne compte pas.
 - La stratégie de référence attend la paire de Hounds avant de lancer la compétence et termine à 15/15. L'objectif mesure le mouvement réel de chaque survivant, une seule fois.
 - 178 tests automatisés et 88 parcours Chromium mobile. Le défi apparaît dans les entraînements Tactics.
+
+## V183 · Anchor Sentinel
+
+- Nouveau monstre d'Aurora Observatory (vagues 13 et 20) et de certaines vagues de Survie à partir de 29. Le bouclier d'ancrage bloque le recul de Gale Fan et Gale Break tant qu'il est actif. Après rupture, l'ennemi redevient repoussable; les Titans et boss gardent leur immunité existante.
+- Six poses originales, marque d'ancre, codex et reconnaissance; les tests mesurent de vrais tirs et compétences avec puis sans bouclier.
+- 179 tests automatisés et 89 parcours Chromium mobile.

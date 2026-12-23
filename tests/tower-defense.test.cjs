@@ -1419,3 +1419,13 @@ test('Wind Gate fixed drill measures only distinct Hounds pushed by Sora, not Ga
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.windHounds,6);assert.ok(s.practiceStats.soraHounds>=3&&s.practiceStats.soraHounds<=6,JSON.stringify(s.practiceStats));assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Anchor Sentinel resists Gale Fan and Gale Break only until its shield is broken',()=>{
+ const s=TD.create(0,{hero:'sora'});s.gold=1000;TD.place(s,'gale',11);TD.startWave(s);s.spawnQueue=[];
+ const e={id:16,type:'anchor',progress:1.4,hp:500,maxHp:500,shield:300,maxShield:300};s.enemies=[e];s.hero.cooldown=99;
+ const tower=TD.towerAt(s,11);TD.step(s,.05);assert.equal(e.pushGuard,undefined);assert.ok(e.progress>1.4);assert.ok(TD.anchored(e));
+ const before=e.progress;TD.heroSkill(s,21);assert.equal(e.progress,before);assert.ok(TD.anchored(e));
+ e.shield=0;tower.cooldown=0;TD.step(s,.05);assert.ok(e.pushGuard>0);assert.ok(e.progress<before);
+ e.pushGuard=0;s.hero.skillCd=0;const p=e.progress;TD.heroSkill(s,21);assert.ok(e.progress<p);
+ assert.ok(TD.waveQueue(13,12).includes('anchor'));assert.ok(TD.waveQueue(29,0,'survival').includes('anchor'));
+});
