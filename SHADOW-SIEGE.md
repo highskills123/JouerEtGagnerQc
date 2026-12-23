@@ -735,3 +735,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - En présence d'une bataille sauvegardée, son royaume et sa prochaine vague sont affichés; reprise en un toucher avec formation préservée. Le menu de jeu reste accessible sans lancer de bataille.
 - La V130 exacte a réussi son test installé Android 14 hors ligne (run 51270749306, preuve 17637840657), dont Sovereign Court, Storm Throne, Mirror Court, pause système, reprise et restauration. Aucun téléphone physique testé.
 - 147 tests automatisés et 51 parcours Chromium mobile, dont le profil à 320 px et la reprise de sa formation.
+
+## V139 · Transfert de la campagne V130
+
+- Une campagne synthétique avec trois royaumes réussis, équipement épique, rangs de héros et meilleur niveau de Survie a été exportée directement via l'interface du commit V130 fbc4459ad.
+- Le test reproduit l'import dans une installation vierge, la vérification après redémarrage et le refus d'écraser une bataille existante. Les quatre anciennes versions de sauvegarde restent couvertes.
+- 147 tests automatisés et 52 parcours Chromium mobile.
