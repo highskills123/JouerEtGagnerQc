@@ -1070,3 +1070,13 @@ test('Jade Labyrinth remains winnable through the Sovereign and Void Lord',()=>{
  const s=playNew(8,'normal');
  assert.equal(s.phase,'won');assert.equal(s.wave,TD.MAPS[8].waves);assert.ok(s.lives>0);
 });
+
+test('Sun placement suggestions prioritize newly boosted neighbors without buying',()=>{
+ const s=TD.create(0);s.gold=2000;
+ for(const [type,cell] of [['blade',10],['spirit',12],['frost',1],['sun',0]])assert.equal(TD.place(s,type,cell),'');
+ const before=TD.checkpointJSON(s),p=TD.deploymentPlan(s,'sun',11);
+ assert.deepEqual(p.aura.map(a=>[a.cell,a.already]),[[10,true],[12,false],[1,true]]);
+ const hints=TD.placementSuggestions(s,'sun');
+ assert.ok(hints[0].newSupport>=1);assert.ok(hints.every(h=>h.newSupport<=hints[0].newSupport));
+ assert.equal(TD.checkpointJSON(s),before);
+});

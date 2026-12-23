@@ -692,3 +692,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Les dix gardiens sont filtrables par Damage, Control et Support. Le nombre de cartes et le gardien actuellement sélectionné restent visibles; filtrer ne sélectionne ni ne déploie une tour. Les boutons sont tactiles et conservent le focus.
 - 142 tests automatisés et 44 parcours Chromium mobile réussis. Le filtre ne modifie pas le budget, les tours déjà placées ni le point de contrôle; l'achat nécessite toujours une action explicite.
+
+## V132 · Planification du soutien solaire
+
+- Les suggestions de placement de Sun Herald privilégient maintenant les gardiens qui recevront réellement un nouveau bonus, avant la couverture de la route. Une aura déjà active n'est pas comptée comme un nouveau bonus.
+- Le mode planification montre les gardiens nouvellement soutenus et ceux déjà accélérés, le cercle et les liens prévus. L'achat reste explicite; aucune pièce dépensée pendant la prévisualisation.
+- 143 tests automatisés, 45 parcours Chromium mobile réussis; planification, achat unique et sauvegarde préservée.
