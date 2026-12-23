@@ -7,7 +7,7 @@ const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -102,7 +102,7 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===GUARDIAN_ROWS.length*64)guardianAtlas=guardians;};
  guardians.src=artRoot()+'td-guardian-atlas.svg';
  for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){
-  if(['prism','bell','hound'].includes(name))continue; // These guardians use the vector atlas and roster symbols.
+  if(['prism','bell','hound','gale'].includes(name))continue; // These guardians use the vector atlas and roster symbols.
   const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=artRoot()+'td-'+name+'.webp';
  }
 }
@@ -820,7 +820,7 @@ function waveInfo(s,g){
  const huskTip=has('husk')?'A Mirror Husk breaks into two fast splinters unless it is burning when defeated. Use Ember Witch or Akira’s fire. ':'';
  const mirrorTip=has('empress')?'At 60% health, the Mirror Empress summons two Crown Reflections. They reduce normal damage to her by '+Math.round(TD.MIRROR_REDUCTION*100)+'% until both are gone. Use First priority or area attacks to clear them. ':'';
  const tip=has('boss')?'Save a hero skill to interrupt the Void Lord’s Eclipse Ward. Use Boss priority to keep pressure on it.':has('healer')?'Set a guardian to Healers to stop shamans restoring the pack.':has('shield')||has('armor')||has('titan')?'Use armor penetration against armored targets; account for the separate shield shown below.':has('swift')?'Slow the fast Wisps near a bend to give your guardians more time to fire.':'Look for bends that let guardians cover the path twice.';
- const houndTip=has('hound')?'Ash Hounds sprint 50% faster at half health unless slowed or frozen. Counter with Frost Mage, Lotus Bell or Yuki. ':'';
+ const houndTip=has('hound')?'Ash Hounds sprint 50% faster at half health unless slowed or frozen. Counter with Frost Mage, Lotus Bell or Yuki. Gale Fan can push them back. ':'';
  const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
@@ -1160,7 +1160,8 @@ const ENEMY_MARKS=[
  ['≋','Slowed','#9edcfb',e=>e.slow>0&&!(e.freeze>0)],
  ['ϟ','Storm mark','#ffe59b',e=>e.stormMark>0],
  ['⊘','Ward silenced','#94ffdf',e=>e.wardMuted>0],
- ['»','Ash Hound sprint','#ffad65',TD.houndSurging]
+ ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
+ ['↶','Push resistant','#aef0ce',e=>e.pushGuard>0]
 ];
 function drawEnemyMarks(c,e,x,y,r){
  const marks=ENEMY_MARKS.filter(([, , ,active])=>active(e));
@@ -1332,6 +1333,7 @@ function draw(g){
  }
  for(const f of s.effects){const a=f.from,b=f.to,x=b.x*60,y=b.y*60;c.save();c.globalAlpha=Math.min(1,f.ttl*5);
  if(f.kind==='defeat'){defeatFx(c,x,y,f,calm);c.restore();continue;}
+ if(f.kind==='galePush'){circ(c,x,y,18,null,f.color,2);label(c,'↶',x,y-17,f.color,18);c.restore();continue;}
  if(f.kind==='number'){label(c,String(f.amount),x,y-22-(calm?0:(.5-f.ttl)*33),f.color,15);c.restore();continue;}
  if(calm){
   if(a)line(c,a.x*60,a.y*60,x,y,f.color+'66',2);

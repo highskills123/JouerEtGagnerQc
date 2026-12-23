@@ -588,3 +588,9 @@ Le statut et les fichiers de livraison sont consignés dans les artifacts GitHub
 - Le codex et le repérage expliquent les contre-mesures. Le test du moteur vérifie le seuil, le ralentissement, le gel et la pause; Chromium vérifie l’apparition réelle du monstre et de la marque.
 
 Le second essai Android (V111) avait installé le SDK mais échoué avant le lancement, car l’AVD n’était pas trouvé. Le troisième passage (51242541822), avec répertoire AVD explicite, a démarré Android 34. Le parcours de l’APK sur l’émulateur reste en cours.
+
+## V115 · Gale Fan
+
+- Nouvelle tour à 120 pièces d’or de combat : elle frappe un ennemi ordinaire et le repousse de 0,75 case sur son chemin. Chaque cible résiste aux nouveaux reculs pendant trois secondes; Titans et boss sont immunisés. La tour reste utile pour son dégât normal contre ces derniers.
+- Son sprite original possède trois poses et une marque indique la résistance au recul; l’effet reste visible en mode calme. Le recul ne change pas le compteur de vague, ne crée ni récompense ni nouvelle entité, et ne touche pas le format de sauvegarde.
+- Achat, restauration de la formation, animation du guardian et recul réel sont vérifiés dans Chromium; les tests du moteur couvrent notamment l’immunité et le délai partagé entre tours.

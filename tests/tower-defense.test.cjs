@@ -928,3 +928,19 @@ test('Ash Hound surges only when injured and unrestrained; later waves introduce
  assert.equal(TD.waveQueue(13,0,'survival').includes('hound'),true);
  assert.equal(TD.waveQueue(1,9,'practice','mirrors').includes('hound'),false);
 });
+
+test('Gale Fan buys, pushes a foe once per guard, respects heavy immunity and restores formation',()=>{
+ const s=TD.create(0);s.gold=500;
+ assert.equal(TD.place(s,'gale',11),'');assert.equal(s.gold,380);
+ assert.equal(TD.place(s,'gale',12),'');
+ const cp=TD.restore(TD.checkpoint(s));assert.equal(cp.towers[0].type,'gale');
+ assert.equal(TD.startWave(s),true);s.hero=null;s.spawnQueue=[];
+ const e={id:80,type:'hound',hp:500,maxHp:500,progress:2,slow:0};s.enemies=[e];
+ TD.step(s,.05);assert.ok(e.progress>1.25&&e.progress<1.4);assert.equal(e.pushGuard,3);
+ const first=e.progress;s.towers.forEach(t=>t.cooldown=0);TD.step(s,.05);assert.ok(e.progress>first);
+ e.pushGuard=.001;s.towers.forEach(t=>t.cooldown=0);const prev=e.progress;TD.step(s,.05);assert.ok(e.progress<prev);
+ for(const type of ['boss','empress','titan']){
+  const b={id:81,type,hp:500,maxHp:500,progress:2,slow:0};s.enemies=[b];s.towers.forEach(t=>t.cooldown=0);TD.step(s,.05);
+  assert.ok(b.progress>=2);assert.ok(!b.pushGuard);
+ }
+});
