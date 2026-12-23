@@ -1768,3 +1768,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Twilight Forge devient l'exercice mis en vedette sur l'accueil et l'arcade. Last Stand rejoint les exercices repliables sur l'accueil et demeure accessible directement dans l'arcade.
 - Dawnwatch Defender et Solar Conqueror sont deux nouveaux badges locaux tirés des vrais records de campagne et kit fixe; les conditions des anciens badges restent identiques.
 - Tests de raccourcis, records, deux états de badges, retour à la formation et interface tactile compacte. 275 tests automatisés et 184 parcours Chromium mobile.
+
+## V310 · Jalon Android signé
+
+- APK distinct V310 : 19 royaumes, 24 gardiens, 12 boss. Solar Colossus, Solar Court, Twilight Archer, priorité Dual status, Twilight Forge, nouveaux badges et raccourcis de navigation.
+- Export exact V300 : 19 royaumes terminés, Dawnwatch Elite, Sora XP 10500/gear 4, Survie 162. Restauration et réexport identiques, anciennes campagnes préservées; aucun écrasement autorisé.
+- Prévalidation tactile, conditions CSP strictes, identité distincte, signature et 29 ressources, Chromium sur contenu extrait et essai Android 14 actualisé (guide, Solar Court, Twilight Forge). 
+- 276 tests automatisés et 185 parcours Chromium mobile.

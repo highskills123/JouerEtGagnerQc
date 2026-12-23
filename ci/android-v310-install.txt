@@ -1,0 +1,26 @@
+SHADOW SIEGE V310 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V310-Test et décompresse-le.
+2. Ouvre ShadowSiege-V310-Test.apk sur Android.
+3. Garde V300, V290 et les anciennes versions : V310 s'installe à côté.
+
+TRANSFERT V300, V290 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V310, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V310 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V310
+19 royaumes, 24 gardiens, 12 boss. Solar Colossus : feu et froid simultanés.
+Solar Court en accès direct, défi sur trois vagues.
+Twilight Archer : 80 % de dégâts supplémentaires lorsque feu et froid se combinent.
+Priorité Dual status et Twilight Forge. Badges Dawnwatch Defender et Solar Conqueror.
+Accueil plus compact, bouton de navigation entre terrain et roster en combat.
+
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 29 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V300 (V280 et V290 inclus).
+Version de test, pas une publication Google Play.
