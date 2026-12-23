@@ -435,3 +435,18 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-unit-art.td-unit-atlas{position:relative;flex-shrink:0;background-image:var(--unit-atlas);background-repeat:no-repeat;background-size:var(--unit-atlas-size);background-position:var(--unit-atlas-position);background-color:#21192f}
 .td-unit-atlas .td-unit-symbol{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10px;line-height:1;background:#151123e8;color:var(--unit);border:1px solid var(--unit)}
 .td-hero-card .td-unit-atlas .td-unit-symbol{width:20px;height:20px;font-size:12px}
+
+/* Default original realm scenes are shipped in the APK. */
+.td-map-0 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-0.svg');background-position:center;background-size:cover}
+.td-map-1 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-1.svg');background-position:center;background-size:cover}
+.td-map-2 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-2.svg');background-position:center;background-size:cover}
+.td-map-3 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-3.svg');background-position:center;background-size:cover}
+.td-map-4 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-4.svg');background-position:center;background-size:cover}
+.td-map-5 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-5.svg');background-position:center;background-size:cover}
+.td-map-6 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-6.svg');background-position:center;background-size:cover}
+.td-map-7 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-7.svg');background-position:center;background-size:cover}
+.td-map-8 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-8.svg');background-position:center;background-size:cover}
+.td-map-9 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-9.svg');background-position:center;background-size:cover}
+.td-map-10 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-10.svg');background-position:center;background-size:cover}
+.td-map-11 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url('art/td-realm-11.svg');background-position:center;background-size:cover}
+.td-campaign-art{background-image:linear-gradient(90deg,#100d20 0%,#100d2080 50%,transparent 100%),url('art/td-realm-11.svg');background-position:center;background-size:cover}

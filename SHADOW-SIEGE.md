@@ -633,3 +633,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les cartes de héros et de déploiement montrent désormais les sprites originaux utilisés sur le champ de bataille, dont Prism Scribe, Lotus Bell et Gale Fan. Les symboles restent visibles, avec noms et coûts lisibles à 320 px.
 - Les trois atlas SVG remplacent les requêtes aux anciens portraits WebP absents du paquet; le dessin vectoriel reste disponible en cas d’échec. Les contrôles de jeu et les sauvegardes ne changent pas.
 - 135 tests automatisés et 35 parcours Chromium mobile passent; les neuf gardiens et trois héros ont des positions d'atlas distinctes et aucun portrait individuel manquant.
+
+## V122 · Douze paysages originaux intégrés
+
+- Les cartes de campagne affichent douze paysages SVG originaux, distincts par leurs palettes et repères (cerisiers, ville, sanctuaire, glace, forêt, citadelle, port, cendres, jade, cristal, skyline et éclipse). Le menu utilise également le paysage de l'éclipse.
+- Le champ de bataille affiche le paysage du royaume actif à faible opacité derrière le tracé tactique; la grille, les tours, les repères et les chemins restent prioritaires. La mémoire cache continue d'éviter le redessin et le chargement de tous les paysages de combat simultanément.
+- 135 tests et 36 parcours Chromium mobile réussis. Le test vérifie la présence des douze fichiers, l'affichage de la bonne carte et aucune requête de carte manquante. Les futures compilations contrôleront les octets de ces douze ressources dans l'APK.
