@@ -1332,3 +1332,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Huitième défi de boss en accès direct dès la première installation, mis en vedette sur l'accueil et l'arcade avec illustration de Frostspire. Yuki fixe, Rift Hammer, Prism Scribe et Glacier Ronin déjà placés, 1940 or restant. Trois vagues, vaincre le Monarque et briser une garde.
 - Ancien Archive Court et ses records conservés; huit records de défis distincts, Crystal Breaker ajouté sans changer Boss Challenger. Challenge sans récompense permanente ni remplacement de sauvegarde.
 - 220 tests automatisés et 132 parcours Chromium mobile.
+
+## V238 · Priorité Chilled et équilibre Frostspire
+
+- Glacier Ronin possède désormais un ciblage Chilled propre à son rôle : attaque les ennemis ralentis ou gelés, puis revient à First si aucun n'est accessible. Le réglage est explicite, accessible et conservé dans le checkpoint, sans changer les autres gardiens.
+- Campagne complète Frostspire, 28 vagues : stratégie de référence Story avec Yuki et Elite avec Ren, achats/ascensions/reliques réels, trois étoiles et sanctuaire intact. La stratégie Yuki de référence n'a pas suffi en Elite; Ren et des archers longue portée offrent une voie viable.
+- 222 tests automatisés et 133 parcours Chromium mobile.

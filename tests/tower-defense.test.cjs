@@ -1742,3 +1742,33 @@ test('Frostspire Court fixed kit clears both wards and all three waves with full
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.monarchs,1);assert.equal(s.practiceStats.crystalWardsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Chilled target priority picks a real frozen foe for Glacier Ronin and survives checkpoint',()=>{
+ const s=TD.create(0);TD.place(s,'glacier',11);assert.ok(TD.setTarget(s,11,'chilled'));
+ TD.place(s,'blade',12);assert.equal(TD.setTarget(s,12,'chilled'),false);
+ const r=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(r,11).target,'chilled');
+ TD.startWave(s);s.spawnQueue=[];const a={id:70,type:'scout',progress:1.8,hp:500,maxHp:500},b={id:71,type:'scout',progress:1.5,hp:500,maxHp:500,freeze:1};s.enemies=[a,b];
+ TD.towerAt(s,12).cooldown=99;TD.step(s,.05);assert.equal(a.hp,500);assert.equal(b.hp,458);
+ b.freeze=0;TD.towerAt(s,11).cooldown=0;TD.step(s,.05);assert.equal(a.hp,472);
+});
+
+test('Frostspire full 28-wave Story Yuki and Elite Ren reference defenses finish with full shrine',()=>{
+ for(const [difficulty,hero,first] of [['normal','yuki','rift'],['hard','ren','spirit']]){
+  const s=TD.create(15,{difficulty,hero,talents:{power:1,wealth:1,sanctuary:1}});TD.moveHero(s,32);
+  const buy=type=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+  for(const [type,cell] of [[first,51],['prism',53],['glacier',33],['frost',43],['spirit',31],['sun',41]])assert.equal(TD.place(s,type,cell),'');
+  for(let w=1;w<=s.totalWaves;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives-2&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){
+    for(const type of (hero==='yuki'?['thunder','flame','tide','harp','nova']:['thunder','flame','tide','harp','nova','rift']))if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');
+    if(w<=12)while(s.gold>=(hero==='yuki'?145:125)&&s.towers.length<14)if(buy(s.towers.length%3===0?'frost':hero==='yuki'?'glacier':'spirit'))break;
+    for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}
+    while(s.gold>=125&&s.towers.length<25)if(buy('spirit'))break;
+   }
+   for(const t of s.towers)if(t.type==='glacier')TD.setTarget(s,t.cell,'chilled');
+   assert.ok(TD.startWave(s));let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies.find(e=>e.type==='lattice')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(s.enemies.length>=3||TD.isBoss(e.type)))TD.heroSkill(s,cell);}}
+   assert.ok(n<40000);assert.ok(s.gold>=0);if(w<s.totalWaves)assert.equal(s.phase,'build');
+  }
+  assert.equal(s.phase,'won');assert.equal(s.wave,28);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);assert.ok(s.kills>900);
+ }
+});
