@@ -2163,3 +2163,13 @@ test('Moon Beacon passively reveals only in-range Phase Stalkers even on attack 
  TD.step(s,.05);assert.equal(TD.phaseVeiled(near),false);assert.ok(near.phaseRevealed>0);assert.ok(TD.phaseVeiled(far));assert.equal(near.hp,100);
  assert.equal(TD.guardianTargetPreview(s,t).type,'stalker');TD.step(s,.05);assert.equal(TD.phaseVeiled(near),false);
 });
+
+test('Moon Beacon placement suggestions prefer new reveal coverage instead of overlapping existing aura',()=>{
+ const s=TD.create(0);s.gold=1000;
+ const first=TD.placementSuggestions(s,'beacon')[0],plan=TD.deploymentPlan(s,'beacon',first.cell);
+ assert.equal(first.newReveal,plan.revealTiles.length);assert.ok(plan.revealTiles.length>0);assert.equal(plan.revealRadius,1.8);
+ assert.equal(TD.place(s,'beacon',first.cell),'');
+ const second=TD.placementSuggestions(s,'beacon')[0],next=TD.deploymentPlan(s,'beacon',second.cell);
+ assert.ok(second.newReveal>0);assert.equal(second.newReveal,next.newRevealTiles.length);
+ const before=s.gold;TD.deploymentPlan(s,'beacon',second.cell);assert.equal(s.gold,before);
+});

@@ -1800,3 +1800,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 25e gardien original : 150 or, 17 dégâts, portée 2,05, intervalle 1,2 s. Révèle passivement les Phase Stalkers à 1,8 tuile même lorsque son tir recharge; la brève marque de révélation est lisible et les ennemis hors portée conservent leur voile.
 - Trois poses originales, nouveau rôle Support et recommandation de reconnaissance. Achat, reprise et véritable révélation sans dégâts implicites testés.
 - 278 tests automatisés et 188 parcours Chromium mobile.
+
+## V315 · Prévisualisation de révélation
+
+- Moon Beacon affiche son véritable rayon passif (1,80 tuile), le nombre de nouvelles cases de route révélées et la couverture totale. Suggestions classées selon les zones supplémentaires plutôt que les doublons; cercle pointillé en planification et sur un Beacon sélectionné.
+- Vérifié à 320 px sans dépense avant confirmation; les anciennes suggestions de Star Weaver et Gate Sentinel restent distinctes.
+- 279 tests automatisés et 189 parcours Chromium mobile.
