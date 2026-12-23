@@ -524,6 +524,8 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 .td-hero-leech{color:#d9c1ff;font-size:10px;line-height:1.3}.td-hero-leech[hidden]{display:none!important}
 
+.td-hero-weaver{color:#e2bdff;font-size:10px;line-height:1.3}.td-hero-weaver[hidden]{display:none!important}
+
 /* Keep live hero status text from widening the battlefield at phone widths. */
 .td-game{grid-template-columns:minmax(0,1fr);min-width:0}
 .td-game>*{min-width:0}

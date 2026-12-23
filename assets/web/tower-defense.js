@@ -14,7 +14,8 @@ const TOWERS={
  sun:{name:'Sun Herald',symbol:'☀',cost:130,damage:12,range:1.65,interval:1.4,color:'#ffe196',auraRadius:1.6,auraInterval:.85,desc:'Attacks nearby foes and shortens other guardians’ attack intervals by 15% within 1.6 tiles. Auras do not stack or affect Sun Heralds or heroes.'},
  moon:{name:'Moon Lance',symbol:'☾',cost:155,damage:28,range:2.65,interval:.75,color:'#c6b5ff',desc:'Each third consecutive attack on the same enemy deals double damage. Switching targets or starting a new wave resets the sequence.'},
  tide:{name:'Tide Keeper',symbol:'≈',cost:125,damage:14,range:2.05,interval:1.45,color:'#70dce6',tideRadius:1.05,tideSlow:1.15,desc:'A water pulse damages and briefly slows nearby enemies, washing away Mist Courier haste. Effective against clustered foes.'},
- phoenix:{name:'Phoenix Brazier',symbol:'♨',cost:165,damage:18,range:1.95,interval:1.5,color:'#ffc185',fireRadius:1.0,fireDuration:3,desc:'Ignites all enemies in a fiery burst around its target. Burns do not stack; pair with shield-breaking guardians against Cinder Carapace.'}
+ phoenix:{name:'Phoenix Brazier',symbol:'♨',cost:165,damage:18,range:1.95,interval:1.5,color:'#ffc185',fireRadius:1.0,fireDuration:3,desc:'Ignites all enemies in a fiery burst around its target. Burns do not stack; pair with shield-breaking guardians against Cinder Carapace.'},
+ weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
 };
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
@@ -547,8 +548,13 @@ function heroLeechSource(s){
  const position=xy(s.hero.cell);
  return s.enemies.find(e=>leechActive(e)&&dist(position,point(s,e))<=LEECH_RADIUS)||null;
 }
+function heroWeaverSource(s){
+ if(!s.hero)return null;
+ const position=xy(s.hero.cell);
+ return s.towers.find(t=>t.type==='weaver'&&dist(position,xy(t.cell))<=TOWERS.weaver.heroAuraRadius)||null;
+}
 function heroRecovery(s){
- return (pathTerrainAt(s,s.hero?.cell)?.heroRecovery||1)*(heroLeechSource(s)?LEECH_RECOVERY:1);
+ return (pathTerrainAt(s,s.hero?.cell)?.heroRecovery||1)*(heroLeechSource(s)?LEECH_RECOVERY:1)*(heroWeaverSource(s)?TOWERS.weaver.heroAuraRecovery:1);
 }
 function stepHero(s,dt){
  const h=s.hero;if(!h)return;h.cooldown=Math.max(0,h.cooldown-dt);h.skillCd=Math.max(0,h.skillCd-dt*heroRecovery(s));h.moveCd=Math.max(0,h.moveCd-dt);if(h.cooldown>0)return;
@@ -765,5 +771,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroRecovery,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

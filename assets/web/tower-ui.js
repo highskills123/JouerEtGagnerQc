@@ -16,7 +16,7 @@ root.jgNativeLifecycle=(away,returned=false)=>{
 };
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -875,7 +875,7 @@ function targetPanel(t,s){
  return '<div class="td-target'+(hasWardens||hasBinders?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
- return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small>'+(['nova','bell','tide','phoenix'].includes(t.type)?'<small class="td-terrain-note">Area radius · '+a.splash.toFixed(2)+' tiles</small>':'')+'<small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
+ return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small>'+(['nova','bell','tide','phoenix'].includes(t.type)?'<small class="td-terrain-note">Area radius · '+a.splash.toFixed(2)+' tiles</small>':'')+'<small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='weaver'?'<small class="td-terrain-note">✧ Hero recovery aura · 2 tiles · Nonstacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
@@ -916,7 +916,7 @@ function waveInfo(s,g){
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
-function heroPanel(s,g){const h=s.hero;if(!h)return '';const v=TD.HEROES[h.type],well=TD.pathTerrainAt(s,h.cell)?.heroRecovery;return '<div class="td-hero-panel">'+heroPortrait(h.type,v)+'<div class="td-hero-panel-info"><strong>'+v.name+' <span id="td-hero-lv">Lv. '+h.level+'</span></strong><small>'+v.title+'</small><small id="td-hero-leech" class="td-hero-leech"'+(TD.heroLeechSource(s)?'':' hidden')+'>⌁ Rune Leech · skill recovery reduced</small>'+(well?'<small class="td-hero-terrain">✧ Aurora Well · 25% faster skill recovery</small>':'')+'<div class="td-hero-xp"><i id="td-xp" style="width:'+Math.min(100,h.level>=5?100:h.xp%100)+'%"></i></div></div><button class="td-mini '+(g.tdMode==='move'?'active':'')+'" data-td-action="moveHero" id="td-move">Move</button><button class="td-skill '+(g.tdMode==='skill'?'active':'')+'" style="--skill:'+v.color+'" data-td-action="heroSkill" id="td-skill" '+(s.phase!=='wave'||h.skillCd>0||s.paused?'disabled':'')+'>'+v.symbol+' <span id="td-skill-text">'+(h.skillCd>0?Math.ceil(h.skillCd)+'s':v.skill)+'</span></button></div>';}
+function heroPanel(s,g){const h=s.hero;if(!h)return '';const v=TD.HEROES[h.type],well=TD.pathTerrainAt(s,h.cell)?.heroRecovery;return '<div class="td-hero-panel">'+heroPortrait(h.type,v)+'<div class="td-hero-panel-info"><strong>'+v.name+' <span id="td-hero-lv">Lv. '+h.level+'</span></strong><small>'+v.title+'</small><small id="td-hero-leech" class="td-hero-leech"'+(TD.heroLeechSource(s)?'':' hidden')+'>⌁ Rune Leech · skill recovery reduced</small><small id="td-hero-weaver" class="td-hero-weaver"'+(TD.heroWeaverSource(s)?'':' hidden')+'>✧ Star Weaver · 20% faster skill recovery</small>'+(well?'<small class="td-hero-terrain">✧ Aurora Well · 25% faster skill recovery</small>':'')+'<div class="td-hero-xp"><i id="td-xp" style="width:'+Math.min(100,h.level>=5?100:h.xp%100)+'%"></i></div></div><button class="td-mini '+(g.tdMode==='move'?'active':'')+'" data-td-action="moveHero" id="td-move">Move</button><button class="td-skill '+(g.tdMode==='skill'?'active':'')+'" style="--skill:'+v.color+'" data-td-action="heroSkill" id="td-skill" '+(s.phase!=='wave'||h.skillCd>0||s.paused?'disabled':'')+'>'+v.symbol+' <span id="td-skill-text">'+(h.skillCd>0?Math.ceil(h.skillCd)+'s':v.skill)+'</span></button></div>';}
 function currentPlan(g){
  return g.tdMode==='plan'?TD.deploymentPlan(g.td,g.tdType,g.tdCell):null;
 }
@@ -978,7 +978,7 @@ function guardianBudget(s,g){
 }
 const GUARDIAN_ROLES=Object.freeze({
  blade:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
- frost:'control',bell:'control',gale:'control',prism:'support',sun:'support',tide:'support'
+ frost:'control',bell:'control',gale:'control',prism:'support',sun:'support',tide:'support',weaver:'support'
 });
 const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
 function guardianRoster(s,g,targeting){
@@ -1222,7 +1222,7 @@ function drawBase(s){
  realmLandmark(c,s.path.at(-1),m,true,s);
  return cv;
 }
-const PALETTES={phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
+const PALETTES={weaver:['#e2bdff','#8665bb','#3b2d54'],phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
  const reduced=motionReduced();
  const motion=reduced?0:attack;
@@ -1441,6 +1441,8 @@ function draw(g){
  if(s.hero){
   const p=TD.xy(s.hero.cell),aim=s.hero.aim;
   const facing=aim?Math.atan2(aim.y-p.y,aim.x-p.x):0;
+  const weaver=TD.heroWeaverSource(s);
+  if(weaver){const q=TD.xy(weaver.cell);c.save();c.setLineDash([4,4]);line(c,p.x*60,p.y*60,q.x*60,q.y*60,'#e2bdff',2);circ(c,q.x*60,q.y*60,TD.TOWERS.weaver.heroAuraRadius*60,null,'#e2bdff66',1.5);c.restore();}
   mangaUnit(c,s.hero.type,p.x*60,p.y*60-4,26,s.hero.level,visualTime,true,heroAttack?.power||0,heroAttack?.angle??facing);
  }
  if(s.echoes?.length){
@@ -1572,7 +1574,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
   const percent=String(wavePercent(s,waveTotal));
   if(meter.getAttribute('aria-valuenow')!==percent){wavebar.style.width=percent+'%';meter.setAttribute('aria-valuenow',percent);}
  }
- if(s.hero){const h=s.hero,leech=el('td-hero-leech');if(leech)leech.hidden=!TD.heroLeechSource(s);write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
+ if(s.hero){const h=s.hero,leech=el('td-hero-leech'),weaver=el('td-hero-weaver');if(leech)leech.hidden=!TD.heroLeechSource(s);if(weaver)weaver.hidden=!TD.heroWeaverSource(s);write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}
  battleWarning(s,bossHud(s,el,write));
  const finale=!battleHidden()&&!motionReduced()&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
  if(finale&&finaleStart===null)finaleStart=now;

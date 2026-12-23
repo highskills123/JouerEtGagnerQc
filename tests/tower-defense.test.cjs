@@ -1353,3 +1353,11 @@ test('Rune Leech reduces hero skill recovery by 40% in range, nonstacking and di
  h.cell=79;e.freeze=0;f.freeze=0;assert.equal(TD.heroRecovery(s),1);
  assert.ok(TD.waveQueue(9,12).includes('leech'));assert.ok(TD.waveQueue(27,0,'survival').includes('leech'));
 });
+
+test('Star Weaver boosts hero skill recovery in its aura, no stacking and no movement cooldown bonus',()=>{
+ const s=TD.create(12,{hero:'ren'});s.gold=1000;assert.equal(TD.place(s,'weaver',10),'');assert.equal(TD.place(s,'weaver',0),'');
+ s.hero.cell=11;assert.equal(TD.heroRecovery(s),1.5);assert.ok(TD.heroWeaverSource(s));
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(restored.towers[0].type,'weaver');assert.equal(TD.heroRecovery(restored),1.5);
+ TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=99;s.hero.skillCd=10;s.hero.moveCd=3;s.hero.cooldown=99;TD.step(s,.1);assert.equal(s.hero.skillCd,9.85);assert.equal(s.hero.moveCd,2.9);
+ s.hero.cell=79;assert.equal(TD.heroRecovery(s),1);assert.equal(TD.heroWeaverSource(s),null);
+});
