@@ -519,3 +519,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .home-shadow-drill h3{color:#d9c2ff}.home-drill-best{color:#dfc6ff!important;font-size:11px}.home-shadow-drill button{max-width:120px}
 
 .td-boss-filter-toggle{min-height:44px;justify-self:start;color:#e5d0ff}.td-boss-filter-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.td-boss-filter-panel[hidden]{display:none}.td-boss-filter-panel .td-mini{min-height:44px;min-width:0}.td-boss-filter-panel .td-mini[aria-pressed="true"]{background:#524064;border-color:#e2c2ff;color:#fff}
+
+.arcade-illustration{width:100%;height:100%;max-width:200px;position:relative;z-index:1;filter:drop-shadow(0 5px 5px #100d2866)}.gamecard .art:after{opacity:.45}.gamecard .info{flex-wrap:wrap}.gamecard .body h3{overflow-wrap:anywhere}

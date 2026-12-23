@@ -936,3 +936,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accueil et Arcade utilisent le vrai paysage d'Aurora Observatory, ainsi que les trois portraits issus de l'atlas animé d'Akira, Yuki et Ren, plutôt qu'un décor générique. La zone de défis reste lisible et le bouton principal est visible dès l'ouverture, même à 320 px.
 - Le visuel n'ajoute aucun téléchargement externe, aucun achat ni changement de sauvegarde. Les cinq raccourcis de boss et la reprise restent identiques.
 - 170 tests automatisés et 78 parcours Chromium mobile.
+
+## V172 · Arcade illustrée
+
+- Les six mini-jeux hors Shadow Siege ont chacun une illustration vectorielle originale liée à leur mécanique : cartes jumelles, calculatrice, suite, lettres, couleur de l'encre et carte géographique. Pas de pictogrammes génériques ni d'assets distants.
+- Les cartes restent tactiles, filtrables et jouables, avec les mêmes libellés, progression et règles de pièces. Aucun changement de sauvegarde ni de compte.
+- 170 tests automatisés et 79 parcours Chromium mobile.
