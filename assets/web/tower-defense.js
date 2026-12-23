@@ -64,6 +64,7 @@ const ENEMIES={
  scarab:{name:'Jade Scarab',hp:105,speed:.82,bounty:33,color:'#91e9af',symbol:'⬡',leak:2,shield:70},
  binder:{name:'Dusk Binder',hp:92,speed:.94,bounty:32,color:'#d0b0ff',symbol:'☍',leak:2},
  courier:{name:'Mist Courier',hp:80,speed:1.16,bounty:31,color:'#8cf1e7',symbol:'➶',leak:2},
+ rimedragon:{name:'Rime Dragon',hp:1050,speed:.44,bounty:320,color:'#b9deff',symbol:'◈',leak:5,armor:.15},
  monarch:{name:'Frostspire Monarch',hp:980,speed:.45,bounty:300,color:'#a9fff1',symbol:'❖',leak:5,armor:.16},
  archivist:{name:'The Archivist',hp:910,speed:.46,bounty:280,color:'#cfd4ff',symbol:'▤',leak:5,armor:.15},
  chronarch:{name:'The Chronarch',hp:850,speed:.47,bounty:260,color:'#ffd191',symbol:'⌛',leak:5,armor:.14},
@@ -73,7 +74,7 @@ const ENEMIES={
  tempest:{name:'Tempest King',hp:720,speed:.52,bounty:210,color:'#a2f5d0',symbol:'♜',leak:5,armor:.16},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
-const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign'||type==='regent'||type==='matriarch'||type==='chronarch'||type==='archivist'||type==='monarch';
+const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign'||type==='regent'||type==='matriarch'||type==='chronarch'||type==='archivist'||type==='monarch'||type==='rimedragon';
 const CHRONO_RADIUS=2.4,CHRONO_LOCK_TIME=2.2;
 const hourglassCharging=e=>e.type==='hourglass'&&e.hp>0&&!(e.hourDash>0)&&(e.hourCycle||0)>=3.2&&!(e.slow>0)&&!(e.freeze>0);
 const hourglassSurging=e=>e.type==='hourglass'&&e.hp>0&&e.hourDash>0&&!(e.slow>0)&&!(e.freeze>0);
@@ -501,7 +502,7 @@ function createAstralTrial(){
  s.notice='Tide Keeper and Spirit Archer ready. Move the hero near the Matriarch to break constellations!';
  return s;
 }
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w>=23&&w%4===3)q[16]='cinder';if(w>=26&&w%4===2)q[18]='moth';if(w>=27&&w%4===3)q[19]='leech';if(w>=29&&w%4===1)q[20]='anchor';if(w>=32&&w%4===0)q[21]='cog';if(w>=34&&w%4===2)q[22]='hourglass';if(w>=36&&w%4===0)q[23]='ink';if(w>=44&&w%4===0)q[24]='nullscribe';if(w>=45&&w%4===1)q[25]='lattice';if(w>=47&&w%4===3)q[26]='rime';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');else if(w>=19&&w%10===9)q.push('regent');else if(w>=31&&w%10===1)q.push('matriarch');else if(w>=32&&w%10===2)q.push('chronarch');else if(w>=43&&w%10===3)q.push('archivist');else if(w>=44&&w%10===4)q.push('monarch');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map===7&&(w===8||w===13))queue[11]='cinder';if(map===12&&(w===9||w===14))queue[13]='cinder';if(map===12&&(w===8||w===15||w===19))queue[14]='moth';if(map===12&&(w===9||w===18))queue[15]='leech';if(map===12&&(w===13||w===20))queue[16]='anchor';if(map===13&&(w===8||w===14||w===21))queue[14]='anchor';if(map===13&&(w===10||w===17))queue[15]='leech';if(map===13&&(w===6||w===15||w===22))queue[12]='cog';if(map===13&&(w===7||w===16||w===23))queue[13]='hourglass';if(map===14&&(w===8||w===17||w===23))queue[14]='cog';if(map===14&&(w===10||w===19||w===24))queue[15]='hourglass';if(map===14&&(w===11||w===18))queue[16]='leech';if(map===14&&(w===6||w===15||w===22))queue[13]='ink';if(map===14&&(w===9||w===16||w===25))queue[18]='nullscribe';if((map===14||map===15)&&(w===7||w===12||w===21))queue[9]='lattice';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':map===11?'regent':map===12?'tempest':map===13?'sovereign':map===14?'tempest':map===15?'matriarch':'boss');if(map===12&&w===16)queue.push('regent');if(map===13&&w===18)queue.push('matriarch');if(map===14&&w===20)queue.push('chronarch');if(map===15&&w===20)queue.push('archivist');if(w===total)queue.push(map===12?'matriarch':map===13?'chronarch':map===14?'archivist':map===15?'monarch':'boss');return queue;}
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w>=23&&w%4===3)q[16]='cinder';if(w>=26&&w%4===2)q[18]='moth';if(w>=27&&w%4===3)q[19]='leech';if(w>=29&&w%4===1)q[20]='anchor';if(w>=32&&w%4===0)q[21]='cog';if(w>=34&&w%4===2)q[22]='hourglass';if(w>=36&&w%4===0)q[23]='ink';if(w>=44&&w%4===0)q[24]='nullscribe';if(w>=45&&w%4===1)q[25]='lattice';if(w>=47&&w%4===3)q[26]='rime';if(w%5===0)q.push('boss');else if(w>=53&&w%20===13)q.push('rimedragon');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');else if(w>=19&&w%10===9)q.push('regent');else if(w>=31&&w%10===1)q.push('matriarch');else if(w>=32&&w%10===2)q.push('chronarch');else if(w>=43&&w%10===3)q.push('archivist');else if(w>=44&&w%10===4)q.push('monarch');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map===7&&(w===8||w===13))queue[11]='cinder';if(map===12&&(w===9||w===14))queue[13]='cinder';if(map===12&&(w===8||w===15||w===19))queue[14]='moth';if(map===12&&(w===9||w===18))queue[15]='leech';if(map===12&&(w===13||w===20))queue[16]='anchor';if(map===13&&(w===8||w===14||w===21))queue[14]='anchor';if(map===13&&(w===10||w===17))queue[15]='leech';if(map===13&&(w===6||w===15||w===22))queue[12]='cog';if(map===13&&(w===7||w===16||w===23))queue[13]='hourglass';if(map===14&&(w===8||w===17||w===23))queue[14]='cog';if(map===14&&(w===10||w===19||w===24))queue[15]='hourglass';if(map===14&&(w===11||w===18))queue[16]='leech';if(map===14&&(w===6||w===15||w===22))queue[13]='ink';if(map===14&&(w===9||w===16||w===25))queue[18]='nullscribe';if((map===14||map===15)&&(w===7||w===12||w===21))queue[9]='lattice';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':map===11?'regent':map===12?'tempest':map===13?'sovereign':map===14?'tempest':map===15?'matriarch':'boss');if(map===12&&w===16)queue.push('regent');if(map===13&&w===18)queue.push('matriarch');if(map===14&&w===20)queue.push('chronarch');if(map===15&&w===20)queue.push('archivist');if(w===total)queue.push(map===12?'matriarch':map===13?'chronarch':map===14?'archivist':map===15?'monarch':'boss');return queue;}
 function campaignBosses(map){
  if(!Number.isInteger(map)||!MAPS[map])return [];
  const encounters=[];
@@ -544,6 +545,7 @@ function latticeGuarded(s,e){
  const p=point(s,e);
  return s.enemies.some(a=>a!==e&&a.hp>0&&a.type!=='lattice'&&!isBoss(a.type)&&dist(p,point(s,a))<=1.05);
 }
+const dragonFrosted=e=>!isBoss(e.type)&&e.hp>0&&e.dragonFrost>0&&!(e.burn>0);
 const rimeGuarded=e=>e.type==='rime'&&e.hp>0&&(e.slow>0||e.freeze>0)&&!(e.burn>0);
 function hurt(s,e,amount,pierce=0,bypass=false,shieldMultiplier=1){
  if(e.hp<=0)return 0;
@@ -552,6 +554,7 @@ function hurt(s,e,amount,pierce=0,bypass=false,shieldMultiplier=1){
  if(!bypass&&mothVeiled(s,e))hit*=1-MOTH_REDUCTION;
  if(!bypass&&latticeGuarded(s,e))hit*=.75;
  if(!bypass&&rimeGuarded(e))hit*=.65;
+ if(!bypass&&dragonFrosted(e))hit*=.75;
  if(!bypass&&e.type==='empress'&&mirrorGuards(s,e).length)hit*=1-MIRROR_REDUCTION;
  if(!bypass&&(e.shield||0)>0){used=Math.min(e.shield,hit*shieldMultiplier);e.shield-=used;hit=Math.max(0,hit-used/shieldMultiplier);}
  if(e.type==='sovereign'&&e.jadeCharge>0)e.jadeDamage=(e.jadeDamage||0)+Math.min(Math.max(0,e.hp),hit);
@@ -747,7 +750,7 @@ function stepHero(s,dt){
 function step(s,dt){
  if(s.phase!=='wave'||s.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);s.elapsed+=dt;s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
  s.spawnTimer-=dt;while(s.spawnQueue.length&&s.spawnTimer<=0){s.enemies.push(makeEnemy(s,s.spawnQueue.shift()));s.spawnTimer+=Math.max(.30,.84-s.wave*.038);}
- for(const e of s.enemies){if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);if(e.sealMuted>0)e.sealMuted=Math.max(0,e.sealMuted-dt);if(e.harpTime>0)e.harpTime=Math.max(0,e.harpTime-dt);if(e.scribeTime>0)e.scribeTime=Math.max(0,e.scribeTime-dt);if(e.pushGuard>0)e.pushGuard=Math.max(0,e.pushGuard-dt);}
+ for(const e of s.enemies){if(e.dragonFrost>0)e.dragonFrost=Math.max(0,e.dragonFrost-dt);if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);if(e.sealMuted>0)e.sealMuted=Math.max(0,e.sealMuted-dt);if(e.harpTime>0)e.harpTime=Math.max(0,e.harpTime-dt);if(e.scribeTime>0)e.scribeTime=Math.max(0,e.scribeTime-dt);if(e.pushGuard>0)e.pushGuard=Math.max(0,e.pushGuard-dt);}
  stepEchoes(s,dt);
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  const reflections=[];
@@ -799,6 +802,19 @@ function step(s,dt){
     e.jadeStage=(e.jadeStage||0)+1;e.jadeCharge=2.6;e.jadeDamage=0;e.jadeBroken=false;
     s.notice='Jade healing ritual! Deal 8% of maximum health before it finishes.';
     effect(s,{to:point(s,e),kind:'heroSkill',color:'#d7ed9d',ttl:.7,radius:1.5});
+   }
+  }
+  if(e.type==='rimedragon'&&e.hp>0){
+   e.dragonRecover=Math.max(0,(e.dragonRecover||0)-dt);
+   if(e.dragonCharge>0){
+    if(burning){e.dragonCharge=0;e.dragonRecover=1.2;e.dragonBroken=true;s.notice='Rime breath interrupted by fire!';effect(s,{to:point(s,e),kind:'heroSkill',color:'#ffbd8c',ttl:.5,radius:1.8});}
+    else{e.dragonCharge=Math.max(0,e.dragonCharge-dt);if(!e.dragonCharge){
+     e.dragonRecover=1.2;e.dragonBroken=false;const pos=point(s,e);
+     for(const ally of s.enemies)if(ally!==e&&ally.hp>0&&!isBoss(ally.type)&&dist(pos,point(s,ally))<=2.2&&!(ally.burn>0))ally.dragonFrost=4;
+     s.notice='Rime breath released! Nearby escorts have frost armor; burn them to expose them.';effect(s,{to:pos,kind:'heroSkill',color:'#b9deff',ttl:.65,radius:2.2});
+    }}
+   }else if(!e.dragonRecover&&(e.dragonStage||0)<2&&e.hp<=e.maxHp*((e.dragonStage||0)===0?.65:.30)){
+    e.dragonStage=(e.dragonStage||0)+1;e.dragonCharge=3;e.dragonBroken=false;s.notice='Rime breath charging! Ignite the Dragon to interrupt it.';effect(s,{to:point(s,e),kind:'heroSkill',color:'#b9deff',ttl:.65,radius:2.2});
    }
   }
   if(e.type==='monarch'&&e.hp>0){
@@ -1017,5 +1033,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,latticeGuarded,rimeGuarded,sealMuted,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,sealMuted,nullPulsing,inkVeiled,hourglassCharging,hourglassSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

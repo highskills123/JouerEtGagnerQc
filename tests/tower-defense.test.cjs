@@ -1835,3 +1835,18 @@ test('Rime Forge full fixed drill wins with six distinct boosted Cinder hits',()
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.burningRime,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Rime Dragon interrupts on real Ember Witch attack, otherwise protects nearby ordinary escorts',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'flame',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:701,type:'rimedragon',progress:1.5,hp:650,maxHp:1000},a={id:702,type:'scout',progress:1.2,hp:500,maxHp:500},far={id:703,type:'scout',progress:7,hp:500,maxHp:500};
+ s.enemies=[e,a,far];const t=TD.towerAt(s,11);t.cooldown=99;TD.step(s,.05);assert.equal(e.dragonCharge,3);
+ t.cooldown=0;TD.step(s,.05);assert.ok(e.burn>0);assert.equal(e.dragonBroken,true);assert.equal(e.dragonCharge,0);
+ e.hp=300;e.burn=0;e.dragonRecover=0;t.cooldown=99;TD.step(s,.05);assert.equal(e.dragonStage,2);e.dragonCharge=.01;TD.step(s,.05);
+ assert.equal(e.dragonBroken,false);assert.ok(TD.dragonFrosted(a));assert.equal(TD.dragonFrosted(far),false);assert.equal(TD.dragonFrosted(e),false);
+ a.burn=1;assert.equal(TD.dragonFrosted(a),false);
+ const s2=TD.create(0,{hero:'akira'});TD.place(s2,'blade',11);TD.startWave(s2);s2.spawnQueue=[];s2.hero.cooldown=99;
+ const escort={id:705,type:'scout',progress:1.5,hp:500,maxHp:500,dragonFrost:4};s2.enemies=[escort];
+ const blade=TD.towerAt(s2,11);TD.step(s2,.05);assert.equal(escort.hp,484.25);escort.burn=1;escort.burnDps=0;blade.cooldown=0;TD.step(s2,.05);assert.equal(escort.hp,463.25);
+
+ assert.ok(TD.isBoss('rimedragon'));assert.ok(TD.waveQueue(53,0,'survival').includes('rimedragon'));assert.ok(TD.waveQueue(45,0,'survival').includes('boss'));
+});

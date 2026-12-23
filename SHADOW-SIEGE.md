@@ -1470,3 +1470,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK de test distinct V260, regroupant tri du codex, reprise Frostspire, nouveau monstre Rime Shell, gardien Cinder Duelist, priorité Burning et accès Rime Forge en vedette; aperçu réel des conditions d'entraînement.
 - Vérifications d'identité, signature, 26 ressources, Chromium mobile sur fichiers extraits et émulateur Android 14 isolé avec chemin Rime Forge et retour à la formation existante. Transfert V250 testé; ne remplace aucune autre installation.
 - 234 tests automatisés et 148 parcours Chromium mobile.
+
+## V261 · Rime Dragon
+
+- Dixième boss, en Survie à partir de la vague 53. À 65% puis 30% de vie, charge un souffle pendant trois secondes. L'embraser interrompt la charge; sinon les escortes ordinaires dans 2,2 cases gagnent 25% de réduction des dégâts normaux pendant quatre secondes, tant qu'elles ne brûlent pas. Aucun boss ne bénéficie de cette armure.
+- Deux formes originales de six frames, alerte accessible, marque d'armure et conseils de reconnaissance. Le filtre de boss de campagne ne propose que les boss réellement présents en campagne. Test de vraie attaque de feu et apparition en Survie.
+- 235 tests automatisés et 149 parcours Chromium mobile.
