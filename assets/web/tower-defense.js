@@ -880,7 +880,7 @@ function heroSkill(s,cell){
  let supported=0;if(h.type==='hana')for(const t of s.towers){if(t.cooldown>0&&dist(origin,xy(t.cell))<=heroSkillRadius(h)){t.cooldown*=.5;supported++;if(s.scenario==='lotusRelay'&&s.practiceStats&&!t.hanaCounted){t.hanaCounted=true;s.practiceStats.hanaAccelerated++;}}}
  const stepped=h.type==='mira'&&h.moveCd>0&&!(h.graspLock>0);if(stepped)h.moveCd=0;
  h.skillCd=power.skillCooldown;effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
- if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(stepped)s.notice+=' Movement refreshed.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
+ if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(stepped)s.notice+=' Movement refreshed.';else if(h.type==='mira'&&h.graspLock>0)s.notice+=' Tidal Grasp still locks movement.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
 }
 const EMBER_RADIUS=1.1,EMBER_DAMAGE=24;
 function releaseEmber(s,enemy,impact){

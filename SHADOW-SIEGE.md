@@ -2207,3 +2207,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Sixième héroïne originale accessible dès le menu : 28 dégâts, portée 2,4, cadence 0,72 s ; Riptide Step (105 dégâts de zone, cooldown 22 s) rafraîchit le déplacement du héros uniquement lors d’un vrai toucher. Ne retire jamais un blocage Tidal Grasp.
 - Quatre poses manga originales, portraits dans l’accueil, l’arcade et le profil, sélection/sauvegarde et équipement individuel. Les anciennes copies ne reçoivent pas artificiellement Mira.
 - Tests du vrai cast, du miss gratuit, de la reprise de formation et de la protection du verrouillage de déplacement.
+
+
+## V383 · Retour sur le déplacement et transfert de Mira
+
+- Le bouton de déplacement affiche le temps restant réel, y compris le ralentissement Undertow ; le verrou Tidal Grasp est nommé séparément. Riptide Step indique explicitement quand le verrou empêche son effet de rafraîchissement.
+- Test mobile à 320 px du bouton, du verrou et du retour à l’état prêt. Export et restauration de la progression de Mira et de Hana ensemble, conservation fidèle des héros antérieurs et reprise après rechargement.

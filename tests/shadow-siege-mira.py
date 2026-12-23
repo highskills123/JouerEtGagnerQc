@@ -17,7 +17,11 @@ with sync_playwright() as p:
     assert page.evaluate("""()=>{const s=game.td;s.paused=false;let miss=TowerDefense.heroSkill(s,79);let unchanged=s.hero.moveCd===2.5&&s.hero.skillCd===0;let hit=TowerDefense.heroSkill(s,21);s.paused=true;render();return !!miss&&unchanged&&!hit&&s.hero.moveCd===0&&s.enemies[0].hp===895}""")
     expect(page.locator('#td-notice')).to_contain_text('Movement refreshed')
     page.evaluate("""()=>{const s=game.td;s.hero.skillCd=0;s.hero.graspLock=3.5;s.hero.moveCd=3.5;s.paused=false;TowerDefense.heroSkill(s,21);s.paused=true;render()}""")
-    expect(page.locator('#td-hero-grasp-lock')).to_be_visible();assert page.evaluate('()=>game.td.hero.moveCd===3.5')
+    expect(page.locator('#td-hero-grasp-lock')).to_be_visible();expect(page.locator('#td-move')).to_have_text('Locked 4s');expect(page.locator('#td-move')).to_be_disabled();expect(page.locator('#td-notice')).to_contain_text('Tidal Grasp still locks movement');assert page.evaluate('()=>game.td.hero.moveCd===3.5')
+    page.evaluate("()=>{game.td.hero.graspLock=0;game.td.hero.moveCd=2.1;render()}")
+    expect(page.locator('#td-move')).to_have_text('Move 3s');expect(page.locator('#td-move')).to_be_disabled()
+    page.evaluate("()=>{game.td.hero.moveCd=0;render()}")
+    expect(page.locator('#td-move')).to_have_text('Move');expect(page.locator('#td-move')).to_be_enabled()
     assert not errors,errors
     b.close()
     print('Mira sixth hero atlas, actual saved selection, hit refresh and Tidal Grasp lock preserved.')
