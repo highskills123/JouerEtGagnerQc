@@ -1887,3 +1887,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le dernier exercice Hana, Lotus Relay, apparaît sur l'accueil et l'arcade. Moonwatch et Twilight Forge restent accessibles directement dans l'arcade et dans le groupe de cinq exercices repliables de l'accueil.
 - Les meilleurs records du vrai kit fixe sont affichés. Le contrôle Android sait ouvrir le groupe quel que soit le nombre de défis. Les raccourcis conduisent au vrai défi sans altérer une bataille sauvegardée.
 - 289 tests automatisés et 201 parcours Chromium mobile.
+
+## V329 · Dawn Purifier
+
+- Nouveau monstre de Survie dès la vague 90 : 185 PV, vitesse 0,88, 54 or. Chaque 2,8 s élimine brûlure et ralentissement des alliés ordinaires dans un rayon de 1,5 tuile, sans retirer freeze, marques ou boucliers. Le gel ou le silence du Seal Monk suspend son impulsion.
+- Six sprites originaux animés, marque tactique et conseils de reconnaissance. Tests de l'apparition réelle, des états préservés, des alliés éloignés et de l'interruption par le silence.
+- 290 tests automatisés et 202 parcours Chromium mobile.

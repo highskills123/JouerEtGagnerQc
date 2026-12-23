@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge','glassmender','glassharbinger','glassharbinger-charge','ram','solar','solar-charge','stalker','stalker-veiled','lunar','lunar-charge','lunar-veiled'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge','glassmender','glassharbinger','glassharbinger-charge','ram','solar','solar-charge','stalker','stalker-veiled','lunar','lunar-charge','lunar-veiled','purifier'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -783,6 +783,7 @@ const CODEX_TIPS={
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  rime:['Cold armor','Takes 35% less normal damage while slowed or frozen, unless burning. Combine chilled attackers with Ember Witch to melt its armor.'],
  lattice:['Formation','Takes 25% less normal damage while a non-boss, non-Lattice ally is within 1.05 tiles. Isolate with knockback, freeze it with Yuki or use a piercing hero skill.'],
+ purifier:['Status cleanse','Survival from wave 90. Every 2.8 seconds removes burning and slow from nearby ordinary allies within 1.5 tiles. Does not remove freeze, damage marks or shields. Freeze or silence with Seal Monk to stop the pulse.'],
  stalker:['Phase veil','Survival from wave 80. Once below 55% health, cannot be selected by normal guardian attacks for 1.4 seconds. Basic hero attacks, hero skills, burns and splash attacks can still hit the Stalker. Moon Beacon passively ends the veil within 1.8 tiles.'],
  ram:['Shrine breaker','Survival from wave 70. Deals 4 shrine damage if any shield remains when it reaches the shrine, or 2 after its shield breaks. Use Prism Scribe or Rift Hammer.'],
  glassmender:['Shield repair','Every 2.4 seconds, repairs 20% of maximum shield for nearby ordinary allies within 1.6 tiles. Never creates shields or repairs bosses. Freeze or silence with Seal Monk. Obsidian Needle blocks repair on marked escorts for 3 seconds, including depleted shields.'],
@@ -1076,6 +1077,7 @@ function scoutRecommendations(report){
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
+ if(has('purifier')){add('exorcist','Silence the cleansing pulse');add('spirit','Direct damage remains effective');}
  if(has('stalker')){add('beacon','Passively reveal Phase Stalkers');add('nova','Area hits can strike a veiled Stalker');add('phoenix','Burn and area damage bypass the target veil');}
  if(has('ram')){add('prism','Break Bastion Ram shields before the shrine');add('rift','Break the ram shield and push it away');add('gate','75% extra damage in the final stretch');}
  if(has('lunar')){add('beacon','Combine reveal aura and nearby hero');add('nova','Area hits can strike through shroud');}
@@ -1138,6 +1140,7 @@ function waveInfo(s,g){
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
  const rimeTip=has('rime')?'Rime Shell gains 35% damage reduction while slowed or frozen. Burning removes its cold armor. ':'';
  const latticeTip=has('lattice')?'Lattice Sentinel gains 25% normal damage reduction near ordinary escorts. Knockback or Yuki’s freeze exposes it. ':'';
+ const purifierTip=has('purifier')?'Dawn Purifier removes allied burn and slow. Freeze it or use Seal Monk; freeze and damage marks are not cleansed. ':'';
  const stalkerTip=has('stalker')?'Phase Stalker veils once at 55% health for 1.4 seconds. Hero attacks, burns and area attacks still hit it; Moon Beacon reveals it within 1.8 tiles. ':'';
  const ramTip=has('ram')?'Bastion Ram deals 4 shrine damage while shielded, 2 once its shield breaks. Prioritize Shields before it reaches the shrine. ':'';
  const glassTip=has('glassmender')?'Glass Mender repairs nearby ordinary shields. Freeze or silence it, then break the shields. Obsidian Needle on Repairable priority marks shield-bearing escorts even when their shields are depleted. ':'';
@@ -1150,7 +1153,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+lunarTip+solarTip+glassBossTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+stalkerTip+ramTip+glassTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+lunarTip+solarTip+glassBossTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+purifierTip+stalkerTip+ramTip+glassTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPreviewText(s,key,cell){
@@ -1624,6 +1627,7 @@ const ENEMY_MARKS=[
  ['⟡','Obsidian mark · shield repair blocked','#e7a3d9',TD.repairBlocked],
  ['◒','Lunar shroud · hero and area still hit','#cbd7ff',TD.lunarVeiled],
  ['☽','Moon Beacon · veil revealed','#cbd7ff',e=>e.phaseRevealed>0],
+ ['✽','Dawn Purifier · burn and slow cleansed','#a9e5d9',TD.purifierPulsing],
  ['◐','Phase veil · hero and splash still hit','#c6adff',TD.phaseVeiled],
  ['♜','Bastion Ram · 4 shrine damage while shielded','#f4c987',e=>e.type==='ram'&&e.shield>0],
  ['✙','Glass Mender · allied shields repaired','#a9e4bc',TD.glassPulsing],

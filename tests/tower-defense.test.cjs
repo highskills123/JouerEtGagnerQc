@@ -2267,3 +2267,14 @@ test('Hana support preview counts actual eligible cooling guardians only where e
  const preview=TD.hanaSupportArea(s);assert.equal(preview[22],2);assert.equal(preview[77],0);
  assert.equal(s.towers[0].cooldown,2);assert.equal(TD.heroSkill(s,22),'');assert.equal(s.towers[0].cooldown,1);assert.equal(s.towers[1].cooldown,.5);assert.equal(TD.hanaSupportArea(s),null);
 });
+
+test('Dawn Purifier cleanses only burning and slow of nearby ordinary allies, with freeze and Seal Monk counters',()=>{
+ assert.ok(TD.waveQueue(90,0,'survival').includes('purifier'));assert.ok(!TD.waveQueue(86,0,'survival').includes('purifier'));
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;TD.place(s,'exorcist',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const t=TD.towerAt(s,11);t.cooldown=99;
+ const p={id:1201,type:'purifier',hp:500,maxHp:500,progress:1.4,purifierCooldown:.01};
+ const a={id:1202,type:'shield',hp:500,maxHp:500,progress:1.6,burn:3,burnDps:0,slow:3,freeze:2,stormMark:4,shield:50,maxShield:50};
+ const boss={id:1203,type:'boss',hp:500,maxHp:500,progress:1.7,burn:3,burnDps:0,slow:3};const far={id:1204,type:'scout',hp:500,maxHp:500,progress:8,burn:3,burnDps:0,slow:3};s.enemies=[p,a,boss,far];
+ TD.step(s,.05);assert.equal(a.burn,0);assert.equal(a.slow,0);assert.ok(a.freeze>0&&a.stormMark>0&&a.shield===50);assert.ok(boss.burn>0&&far.burn>0);assert.ok(TD.purifierPulsing(p));
+ a.burn=3;a.slow=3;p.purifierCooldown=.01;p.freeze=1;TD.step(s,.05);assert.ok(a.burn>0&&a.slow>0);
+ p.freeze=0;p.purifierCooldown=.01;s.enemies=[p,a];p.progress=1.7;a.progress=1.4;t.cooldown=0;TD.step(s,.05);assert.ok(TD.sealMuted(p));assert.ok(a.burn>0&&a.slow>0);
+});
