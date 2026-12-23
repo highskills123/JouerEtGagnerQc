@@ -1,0 +1,186 @@
+name: Shadow Siege V350 exact APK rebuild
+on:
+  push:
+    branches: [shadow-siege]
+    paths: ['.github/workflows/shadow-siege-v350-exact-rebuild.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SHADOW_MILESTONE: '350'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pin exact V350 source and carry corrected test only
+        run: |
+          set -euo pipefail
+          test_path=tests/shadow-siege-achievements.py
+          cp "$test_path" "$RUNNER_TEMP/achievements.py"
+          printf 'Test harness: %s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/Source-verification.txt"
+          git fetch --depth=1 origin b6fe61f8ebd9829978251f1b4f109a961f54ba98
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = b6fe61f8ebd9829978251f1b4f109a961f54ba98
+          cp "$RUNNER_TEMP/achievements.py" "$test_path"
+          test "$(git diff --name-only)" = "$test_path"
+          git diff --quiet -- assets/web
+          printf 'Exact V350 source: %s\nOnly test override: %s\n' "$(git rev-parse HEAD)" "$test_path" >> "$RUNNER_TEMP/Source-verification.txt"
+          cp "$RUNNER_TEMP/Source-verification.txt" Source-verification.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Shadow Siege regression tests
+        run: |
+          node --test tests/*.test.cjs
+          node tests/shadow-siege-v17.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install source and packaged game test browser
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Check critical touch paths before Android build
+        run: |
+          set -euo pipefail
+          SHADOW_MOBILE_MODE=preflight bash ci/shadow_mobile_smoke.sh | tee Mobile-preflight.txt
+          python tests/test_android_build.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Configure separate Android test app
+        run: |
+          python tests/test_shadow_milestone.py
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --org com.joueretgagner --project-name jouer_et_gagner .
+          fi
+          python ci/prepare_shadow_milestone.py "$SHADOW_MILESTONE"
+      - run: flutter pub get
+      - name: Build side-by-side test APK
+        run: bash ci/build_shadow_apk.sh
+      - name: Verify Android identity, assets, and signature
+        run: |
+          set -euo pipefail
+          aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          test -n "$aapt"
+          export ANDROID_BUILD_TOOLS="${aapt%/*}"
+          apk="ShadowSiege-V${SHADOW_MILESTONE}-Test.apk"
+          python ci/verify_shadow_milestone.py "$apk" "$SHADOW_MILESTONE" | tee Android-verification.txt
+          sha256sum "$apk" >> Android-verification.txt
+      - name: Play mobile checks from the packaged APK assets
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/shadow-apk-site"
+          mkdir -p "$site"
+          apk="ShadowSiege-V${SHADOW_MILESTONE}-Test.apk"
+          unzip -q "$apk" 'assets/flutter_assets/assets/web/*' -d "$site"
+          SHADOW_WEB_ROOT="$site/assets/flutter_assets/assets/web" bash ci/shadow_mobile_smoke.sh | tee Mobile-verification.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShadowSiege-V350-Test
+          path: |
+            ShadowSiege-V350-Test.apk
+            Android-verification.txt
+            Mobile-verification.txt
+            Mobile-preflight.txt
+            Source-verification.txt
+            ci/android-v350-install.txt
+          if-no-files-found: error
+          compression-level: 0
+  installed:
+    name: Installed Android 14 smoke (additional evidence)
+    needs: apk
+    continue-on-error: true
+    env:
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv350test
+      SHADOW_ANDROID_STORM: "1"
+      SHADOW_ANDROID_JADE: "1"
+      SHADOW_ANDROID_MIST: "1"
+      SHADOW_ANDROID_ASTRAL: "1"
+      SHADOW_ANDROID_ACHIEVEMENTS: "1"
+      SHADOW_ANDROID_GUARDIAN_CODEX: "1"
+      SHADOW_ANDROID_SEAL_MONK: "1"
+      SHADOW_ANDROID_FROSTSPIRE: "1"
+      SHADOW_ANDROID_NEXT_STORY: "1"
+      SHADOW_ANDROID_RIME_FORGE: "1"
+      SHADOW_ANDROID_EMBERGLASS: "1"
+      SHADOW_ANDROID_PRISMFORGE: "1"
+      SHADOW_ANDROID_LAST_STAND: "1"
+      SHADOW_ANDROID_TWILIGHT_FORGE: "1"
+      SHADOW_ANDROID_SOLAR: "1"
+      SHADOW_ANDROID_LUNAR: "1"
+      SHADOW_ANDROID_LOTUS_RELAY: "1"
+      SHADOW_ANDROID_BRIAR_GROVE: "1"
+      SHADOW_ANDROID_BRIAR_TRIAL: "1"
+      SHADOW_ANDROID_CLOCKWORK: "1"
+      SHADOW_ANDROID_SCOUT: "1"
+      SHADOW_ANDROID_ARCHIVE: "1"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve the exact signed V350 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ShadowSiege-V350-Test
+          path: delivered
+      - name: Verify original APK digest and signature
+        run: |
+          set -euo pipefail
+          cd delivered
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V350-Test.apk$' Android-verification.txt | sha256sum --check
+          tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$tools" verify --print-certs ShadowSiege-V350-Test.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare isolated Android 34 emulator
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager=$(find "${ANDROID_HOME:?}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          test -x "$sdkmanager"
+          cmdline=${sdkmanager%/*}
+          export PATH="$cmdline:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          "$sdkmanager" --install 'platform-tools' 'emulator' 'system-images;android-34;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/shadow-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf 'no\n' | avdmanager create avd -n shadow-ci -k 'system-images;android-34;google_apis;x86_64' -p "$ANDROID_AVD_HOME/shadow-ci.avd" --force
+          ls -la "$ANDROID_AVD_HOME"
+          emulator -list-avds | grep -Fx shadow-ci
+          emulator -avd shadow-ci -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -cores 2 -memory 3072 > "${RUNNER_TEMP}/shadow-emulator.log" 2>&1 &
+          emulator_pid=$!
+          for attempt in {1..90}; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$RUNNER_TEMP/shadow-emulator.log"; exit 1; fi
+            if adb get-state 2>/dev/null | grep -Fxq device; then break; fi
+            sleep 2
+          done
+          adb get-state | grep -Fx device
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 2; done'
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys webviewupdate
+      - name: Install and drive the actual Android application offline
+        run: |
+          set -euo pipefail
+          adb install delivered/ShadowSiege-V350-Test.apk
+          mkdir -p android-smoke
+          python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
+      - name: Save emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowSiege-V350-Android-smoke
+          path: |
+            android-smoke/
+            ${{ runner.temp }}/shadow-emulator.log
+          if-no-files-found: warn

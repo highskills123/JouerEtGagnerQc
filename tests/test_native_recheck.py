@@ -10,6 +10,12 @@ class NativeRecheckTests(unittest.TestCase):
         self.assertNotIn('contents: write',yml)
         self.assertNotIn('Build side-by-side test APK',yml)
 
+    def test_exact_v350_rebuild_carries_only_corrected_test(self):
+        yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-v350-exact-rebuild.yml').read_text()
+        for expected in ('b6fe61f8ebd9829978251f1b4f109a961f54ba98','git diff --quiet -- assets/web','tests/shadow-siege-achievements.py','git diff --name-only','Source-verification.txt',"SHADOW_MILESTONE: '350'",'Play mobile checks from the packaged APK assets'):
+            self.assertIn(expected,yml)
+        self.assertNotIn('contents: write',yml)
+
     def test_pinned_source_and_artifact(self):
         yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-v320-native-recheck.yml').read_text()
         self.assertIn("51403506260",yml)

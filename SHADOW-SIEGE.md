@@ -2042,3 +2042,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le test sur APK installé revient par la vraie navigation de l’arcade et utilise le nouveau raccourci du guide lorsqu’il est disponible. Pour les anciens APK, il rouvre Shadow Siege en haut du menu et défile vers le bas jusqu'au guide.
 - Nouvelle vérification Android 14 isolée, épinglée sur le SHA exact et l'APK signé V330 déjà livré. Le chemin vise notamment Lotus Relay que le précédent essai n'a pas atteint.
 - Contrôles unitaires des deux chemins natifs et de l'artefact original, sans injection JavaScript ni écrasement de sauvegarde. Résultat Android à vérifier dans Actions.
+
+## V354 · Compteur des essais et contrôle exact de V350
+
+- La suite mobile signalait une attente obsolète de douze défis alors que le profil affichait correctement les treize défis après Briar Crown Court. Le contrôle compare maintenant le compteur à la liste réelle, en vérifiant l'identité de chaque défi et la progression après un enregistrement Briar.
+- Une compilation de récupération épingle le commit V350 exact, atteste l'identité des ressources de jeu et ne transporte que ce test corrigé. Le téléchargement demeure V350, sans modifier le jeu ni les anciennes installations.
+- Vérification mobile des anciens records et du nouveau record Briar ; suite intégrale et APK signé à confirmer dans Actions.
