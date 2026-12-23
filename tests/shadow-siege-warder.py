@@ -7,7 +7,7 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap();page.get_by_role('button',name='Open guardian codex').tap()
     card=page.locator('[data-codex-guardian="warder"]');expect(card).to_contain_text('Briar Warder');expect(card).to_contain_text('ignore Dusk Binder');expect(card.locator('.td-unit-atlas')).to_have_count(1)
-    assert page.evaluate("""async()=>{const i=new Image();i.src='art/td-guardian-atlas.svg';await i.decode();return i.naturalHeight===1728}""")
+    assert page.evaluate("""async()=>{const i=new Image();i.src='art/td-guardian-atlas.svg';await i.decode();return i.naturalHeight===Object.keys(TowerDefense.TOWERS).length*64}""")
     page.get_by_role('button',name='Close guardian codex').tap();page.locator('[data-td-map="0"]').tap()
     page.locator('[data-td-cell="11"]').tap();page.locator('[data-td-type="warder"]').tap();page.locator('[data-td-cell="12"]').tap();page.locator('[data-td-cell="11"]').tap()
     expect(page.locator('#td-warder-status')).to_be_visible();expect(page.locator('#td-gold')).to_have_text('25')

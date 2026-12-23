@@ -10,9 +10,9 @@ with sync_playwright() as p:
     button=page.get_by_role('button',name='Open guardian codex')
     button.tap()
     panel=page.get_by_role('region',name='Guardian codex');cards=panel.locator('[data-codex-guardian]')
-    expect(cards).to_have_count(27)
-    assert cards.locator('.td-unit-atlas').count()==27
-    assert len(set(cards.locator('.td-unit-atlas').evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==27
+    expect(cards).to_have_count(28)
+    assert cards.locator('.td-unit-atlas').count()==28
+    assert len(set(cards.locator('.td-unit-atlas').evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==28
     roles=panel.get_by_role('group',name='Guardian codex roles')
     order=panel.get_by_role('group',name='Guardian codex order')
     for label,field,sign in [('Lowest cost','cost',1),('Longest range','range',-1),('Fastest attack','interval',1)]:
@@ -23,12 +23,12 @@ with sync_playwright() as p:
         expected=page.evaluate('([key,sign])=>Object.entries(TowerDefense.TOWERS).sort((a,b)=>sign*(a[1][key]-b[1][key])||a[1].name.localeCompare(b[1].name)).map(([id])=>id)',[field,sign])
         assert actual==expected,(label,actual,expected)
     roles.get_by_role('button',name='Control').tap()
-    expect(cards).to_have_count(4)
+    expect(cards).to_have_count(5)
     intervals=cards.evaluate_all('els=>els.map(e=>TowerDefense.TOWERS[e.dataset.codexGuardian].interval)')
     assert intervals==sorted(intervals)
     order.get_by_role('button',name='Roster').tap()
 
-    for role,n in [('Damage',12),('Support',11),('Control',4)]:
+    for role,n in [('Damage',12),('Support',11),('Control',5)]:
         selected=roles.get_by_role('button',name=role);selected.tap()
         expect(selected).to_be_focused();expect(cards).to_have_count(n)
     card=panel.locator('[data-codex-guardian="rift"]')

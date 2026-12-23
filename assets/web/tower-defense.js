@@ -26,6 +26,7 @@ const TOWERS={
  twilight:{name:'Twilight Archer',symbol:'✧',cost:160,damage:30,range:2.45,interval:1.15,color:'#eab0ec',twilightBonus:1.8,desc:'Deals 80% extra damage against enemies simultaneously burning and slowed or frozen. Does not apply either status itself; pair Ember Witch and Frost Mage.'},
  gate:{name:'Gate Sentinel',symbol:'♜',cost:150,damage:24,range:2.35,interval:1.05,color:'#f6d39b',gateBonus:1.75,desc:'Deals 75% extra damage in the final three path segments before the shrine. A last line of defense; use placement preview to cover the final stretch.'},
  obsidian:{name:'Obsidian Needle',symbol:'⟡',cost:145,damage:19,range:2.35,interval:1.15,color:'#e7a3d9',repairBlockTime:3,desc:'Marks ordinary shield-bearing foes for 3 seconds: Glass Mender repairs and Jade Scarab shield regeneration are blocked. Does not affect boss wards or normal health healing.'},
+ netter:{name:'Thorn Netter',symbol:'⌗',cost:155,damage:28,range:2.3,interval:1.25,color:'#d8b5f6',rushBonus:1.5,netTime:2,desc:'Deals 50% extra damage to actively sprinting ordinary foes, slowing them for two seconds. A direct hit that breaks a Thorn Charger’s first shield prevents its sprint. Does not affect boss sprint mechanics.'},
  warder:{name:'Briar Warder',symbol:'✿',cost:150,damage:18,range:2,interval:1.4,color:'#c6e9a0',warderRadius:1.8,desc:'Nearby other guardians within 1.8 tiles ignore Dusk Binder’s attack-interval penalty. The warder cannot protect itself, multiple auras never stack, and its aura stops while time-locked. It cannot remove time locks.'},
  hunter:{name:'Verdant Hunter',symbol:'❧',cost:145,damage:24,range:2.45,interval:1.1,color:'#a8eac0',supportBonus:1.8,desc:'Deals 80% extra direct damage to ordinary support foes. Starts with Support foes priority, but can use any standard target mode. Bosses receive normal damage.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
@@ -97,6 +98,7 @@ const CHRONO_RADIUS=2.4,CHRONO_LOCK_TIME=2.2;
 const hourglassCharging=e=>e.type==='hourglass'&&e.hp>0&&!(e.hourDash>0)&&(e.hourCycle||0)>=3.2&&!(e.slow>0)&&!(e.freeze>0);
 const thornSurging=e=>e.type==='thorncharger'&&e.hp>0&&e.thornDash>0&&!(e.slow>0)&&!(e.freeze>0)&&!(e.shield>0);
 const hourglassSurging=e=>e.type==='hourglass'&&e.hp>0&&e.hourDash>0&&!(e.slow>0)&&!(e.freeze>0);
+const rushEnemy=e=>e.hp>0&&!isBoss(e.type)&&(houndSurging(e)||hourglassSurging(e)||thornSurging(e));
 function registerChronoHit(e,source,dealt){if(e.type==='chronarch'&&e.timeCharge>0&&dealt>0&&source!==undefined){e.timeSources=e.timeSources||[];if(!e.timeSources.includes(source))e.timeSources.push(source);}}
 const scribeMarked=e=>e.hp>0&&e.scribeTime>0;
 const harpMarked=e=>e.hp>0&&e.harpTime>0;
@@ -781,6 +783,7 @@ function guardianTargetPreview(s,t,details=false){
  if(mothVeiled(s,e))conditions.push('Astral veil');
  if(e.type==='empress'&&mirrorGuards(s,e).length)conditions.push('Reflection ward');
  if(t.type==='hunter'&&supportEnemy(e.type))conditions.push('Hunter bonus +80%');
+ if(t.type==='netter'&&rushEnemy(e))conditions.push('Netter bonus +50%');
  if(t.type==='twilight'&&e.burn>0&&(e.slow>0||e.freeze>0))conditions.push('Twilight bonus +80%');
  if(t.type==='gate'&&e.progress>=s.path.length-4)conditions.push('Gate bonus +75%');
  if(t.type==='cinderblade'&&e.burn>0)conditions.push('Cinder bonus +45%');
@@ -881,7 +884,8 @@ function aimAttack(s,t,dt){
   if(gateBonus>1&&e.type==='ram'&&s.scenario==='lastStand'&&s.practiceStats&&!e.gateCounted){e.gateCounted=true;s.practiceStats.gateRams++;}
   const twilightBonus=spec.twilightBonus&&e.burn>0&&(e.slow>0||e.freeze>0)?spec.twilightBonus:1;
   if(twilightBonus>1&&s.scenario==='twilightForge'&&s.practiceStats&&!e.twilightCounted){e.twilightCounted=true;s.practiceStats.twilightHits++;}
-  const damage=(spec.supportBonus&&supportEnemy(e.type)?spec.supportBonus:1)*twilightBonus*gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
+  const rushing=spec.rushBonus&&rushEnemy(e);
+  const damage=(rushing?spec.rushBonus:1)*(spec.supportBonus&&supportEnemy(e.type)?spec.supportBonus:1)*twilightBonus*gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   if(spec.wardBreakTime&&e.type==='warden'){
    if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});
@@ -891,6 +895,7 @@ function aimAttack(s,t,dt){
   const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage*guardianHitMultiplier(e,t.id)*harmonicMultiplier(e,t.id),spec.pierce,false,spec.shieldMultiplier);
   registerChronoHit(e,t.id,dealt);
+  if(spec.netTime&&e.hp>0&&(rushing||(e.type==='thorncharger'&&!e.thornSpent&&shieldBefore>0&&e.shield<=0))){e.slow=Math.max(e.slow||0,spec.netTime);effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.4,radius:.65});}
   if(kindled&&dealt>0){effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.28,radius:.45});if(s.scenario==='rimeForge'&&s.practiceStats&&e.type==='rime'&&!e.cinderCounted){e.cinderCounted=true;s.practiceStats.burningRime++;}}
   if(chilled&&dealt>0){effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.28,radius:.4});if(s.scenario==='chillFormation'&&s.practiceStats&&e.type==='lattice'&&!e.glacierCounted){e.glacierCounted=true;s.practiceStats.chilledLattice++;}}
   if(s.scenario==='moonlitSiege'&&s.practiceStats&&t.type==='moon'&&moonBonus===2&&dealt>0&&!e.moonCounted){e.moonCounted=true;s.practiceStats.moonStrikes++;}

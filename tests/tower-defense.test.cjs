@@ -2433,3 +2433,10 @@ test('Thorn Charger appears at Survival 110 and its first shield break triggers 
  const frozen=make();frozen.e.shield=0;frozen.e.freeze=1;TD.step(frozen.s,.05);assert.ok(frozen.e.thornSpent);assert.ok(!TD.thornSurging(frozen.e));frozen.e.freeze=0;TD.step(frozen.s,.05);assert.ok(!TD.thornSurging(frozen.e));
  const full=make();full.e.shield=0;const before=full.e.progress;TD.step(full.s,.05);const dashMove=full.e.progress-before;full.e.thornDash=0;const plain=full.e.progress;TD.step(full.s,.05);assert.ok(Math.abs(dashMove/(full.e.progress-plain)-1.6)<.001);
 });
+
+test('Thorn Netter slows an active rush and prevents first shield-break sprint without bonuses to ordinary foes',()=>{
+ const get=(type,attrs)=>{const s=TD.create(0);s.gold=500;assert.equal(TD.place(s,'netter',11),'');TD.startWave(s);s.spawnQueue=[];const e={id:1,type,hp:900,maxHp:900,progress:1,shield:0,maxShield:0,...attrs};s.enemies=[e];const preview=TD.guardianTargetPreview(s,TD.towerAt(s,11),true);TD.step(s,.025);return {s,e,preview}};
+ const active=get('thorncharger',{thornSpent:true,thornDash:2});assert.ok(active.preview.conditions.includes('Netter bonus +50%'));assert.equal(active.e.hp,858);assert.equal(active.e.thornDash,0);assert.ok(active.e.slow>1.9);
+ const ordinary=get('scout',{});assert.equal(ordinary.e.hp,872);assert.ok(!(ordinary.e.slow>0));
+ const shell=get('thorncharger',{shield:20,maxShield:60});assert.equal(shell.e.shield,0);assert.ok(shell.e.thornSpent);assert.ok(!TD.thornSurging(shell.e));assert.ok(shell.e.slow>1.9);
+});

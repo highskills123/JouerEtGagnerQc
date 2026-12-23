@@ -2070,3 +2070,11 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vérifications du vrai spawn, de la vitesse, de la prévention du sprint, de l'annulation et de l'absence de répétition.
 
 - Navigation tactile isolée en couche fixe du viewport : après retour du guide court vers le long menu, le focus revient en haut sans défilement forcé et la barre conserve sa zone de contact.
+
+## V358 · Thorn Netter
+
+- 28e gardien, contrôle ciblé : 155 or, 28 dégâts, portée 2,3, cadence 1,25 s. Inflige 50 % de dégâts supplémentaires aux sprints de monstres ordinaires et ralentit durant deux secondes. Empêche aussi le premier sprint du Thorn Charger lorsqu'il brise directement son bouclier.
+- Trois poses originales, rôle Contrôle, aperçu du bonus réel, recommandation de reconnaissance et sauvegarde de formation. Les boss et les ennemis ordinaires sans sprint ne reçoivent pas de bonus.
+- Le test historique des portraits vérifie désormais la longueur réelle du roster ; le test Hunter corrigé réussit aussi sur les ressources exactes V350.
+
+- Le chemin tactile du guide touche les coordonnées réellement présentes dans le viewport (sans clic forcé ni défilement automatique du locator) et confirme que l’écran attendu s’ouvre.

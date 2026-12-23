@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Open guardian codex').tap()
     card=page.locator('[data-codex-guardian="hunter"]');expect(card).to_contain_text('Verdant Hunter');expect(card).to_contain_text('80% extra')
     expect(card.locator('.td-unit-atlas')).to_have_count(1)
-    assert page.evaluate("""async()=>{const i=new Image();i.src='art/td-guardian-atlas.svg';await i.decode();return i.naturalWidth===192&&i.naturalHeight===1664}""")
+    assert page.evaluate("""async()=>{const i=new Image();i.src='art/td-guardian-atlas.svg';await i.decode();return i.naturalWidth===192&&i.naturalHeight===Object.keys(TowerDefense.TOWERS).length*64}""")
     page.get_by_role('button',name='Close guardian codex').tap();page.locator('[data-td-map="0"]').tap();page.locator('[data-td-type="hunter"]').tap();page.locator('[data-td-cell="11"]').tap()
     expect(page.get_by_role('button',name='Support foes')).to_have_attribute('aria-pressed','true');expect(page.locator('#td-gold')).to_have_text('100')
     page.reload();page.locator('[data-game="tower"]').tap();page.locator('[data-td-action="resume"]').tap();page.locator('[data-td-cell="11"]').tap()
