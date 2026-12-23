@@ -2257,3 +2257,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Milestone Android séparé : 22 royaumes, 30 gardiens, 15 boss, 49 ennemis, six héros, 41 exercices, 25 badges. Mira, deux exercices, Coral Siren et Pearl Sentinel, protection planifiable et retour de déplacement.
 - Nouvelle copie synthétique réellement exportée dans l'interface V380 : 22 royaumes, Abyssal Nightmare, Hana XP 12500 équipement 4 compétences 4/4/3, Survie 300. Test de migration, reprise et refus d'écraser une bataille ; Mira n'est pas ajoutée artificiellement.
 - Contrôle des chemins critiques, signature Android puis suite mobile complète sur les ressources extraites; contrôle Android additionnel du raccourci Riptide Run. Résultats à confirmer sur Actions.
+
+
+## V391 · Comparaison des héros
+
+- Comparer les six héros en kit de base ou avec leurs bonus réellement équipés. Affichage dégâts de base, compétence, récupération et portée, portrait et héros sélectionné.
+- Panneau repliable, lisible à 320 px, mode conservé lors de la sélection ; aucune modification de sauvegarde ni achat.
