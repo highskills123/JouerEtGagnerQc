@@ -8,10 +8,14 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap()
     quick=page.get_by_role('region',name='Quick guardian selection')
     expect(quick.get_by_role('button',name='Select Blade Guardian · 70 gold')).to_be_visible()
+    expect(quick.get_by_role('button',name='Select Blade Guardian · 70 gold')).to_contain_text('Blade')
+    assert quick.bounding_box()['y'] < page.locator('.td-hero-panel').bounding_box()['y']
+    assert page.evaluate('()=>document.documentElement.scrollWidth===innerWidth')
     before=page.evaluate("localStorage.getItem('play-earn-td-save-v1')")
     page.locator('[data-td-type="cinderblade"]').tap();page.locator('[data-td-toggle-pin="cinderblade"]').tap()
     frost=quick.get_by_role('button',name='Select Frost Mage · 105 gold');frost.tap();expect(frost).to_be_focused();expect(frost).to_have_attribute('aria-pressed','true')
     expect(quick.get_by_role('button',name='Select Cinder Duelist · 150 gold')).to_be_visible()
+    expect(quick.get_by_role('button',name='Select Cinder Duelist · 150 gold')).to_contain_text('Cinder')
     assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==before
     expect(page.locator('#td-gold')).to_have_text('245')
     page.locator('[data-td-cell="11"]').tap();expect(page.locator('#td-gold')).to_have_text('140')

@@ -1567,3 +1567,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - La seconde compilation V270 a révélé que Chromium 151 pouvait toujours attribuer une touche au long panneau campagne plutôt qu'à la barre fixe, malgré la barre permanente. La navigation devient désormais sticky dans le flux réel, avec une zone de contenu extensible; elle garde son emplacement en bas et ne dépend plus d'une couche fixed indépendante.
 - Le parcours Rime Forge vérifie le véritable élément sous le point tactile avant chaque geste à l'écran, puis la navigation réellement active. Le test de la barre permanente couvre aussi 320 et 390 px. Les actions de navigation et sauvegardes sont inchangées.
 - 244 tests automatisés et 158 parcours Chromium mobile.
+
+## V277 · Raccourcis de déploiement lisibles
+
+- Les quatre choix rapides affichent un nom court reconnaissable sous leur portrait, leur prix et l'étoile si épinglés. Le nom complet reste accessible. La rangée vient juste après le terrain et les indications de ciblage, avant les notes et le héros.
+- Test de lisibilité à 320 px, sélection sans achat, achat explicite et reprise de la formation préservée.
+- 244 tests automatisés et 158 parcours Chromium mobile.

@@ -677,3 +677,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 #app-view{flex:1 0 auto;padding-bottom:20px}
 .tabbar{position:sticky;bottom:0;left:auto;right:auto;margin:0;align-self:center;flex:0 0 auto;width:calc(100% + 40px);max-width:940px}
 @media(max-width:540px){#app{padding-bottom:0}.tabbar{width:calc(100% + 28px)}}
+
+.td-quick-grid .td-mini{flex-direction:column;gap:2px;min-height:52px}.td-quick-copy{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 4px;min-width:0;max-width:100%;line-height:1.15}.td-quick-copy b{font-size:10px;overflow-wrap:anywhere;color:#fff0df}.td-quick-grid .td-unit-art{width:24px;height:24px;flex:0 0 24px}
