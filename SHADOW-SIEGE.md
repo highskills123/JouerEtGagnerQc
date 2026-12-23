@@ -669,3 +669,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Quatrième boss original, présent au milieu de Jade Labyrinth (vague 8) et certaines vagues de Survie à partir de 17. À 68 % et 32 % de santé, il ralentit le temps d'un rituel de 2,6 secondes. Infligez 8 % de sa santé maximale durant ce rituel pour l'interrompre; sinon il regagne 12 % de santé, sans répéter les seuils.
 - Deux silhouettes à six poses examinées, barre de vie nommée, seuils, avertissement et phase lisibles même en mode calme. Le codex et la reconnaissance expliquent la stratégie; la pause fige le rituel.
 - 140 tests automatisés (91 Node, 38 historiques, 11 APK), dont une victoire de campagne complète en Jade Labyrinth, et 41 parcours Chromium mobile réussis.
+
+## V128 · Sovereign Court
+
+- Défi du nouveau boss jouable immédiatement depuis le menu Shadow Siege, sans déverrouiller Jade Labyrinth. Trois vagues, Ren fixe rang 1, Sun Herald et Prism Scribe installés, 1470 pièces d'or restantes. Le joueur doit vaincre Jade Sovereign et casser au moins un rituel.
+- La stratégie de référence gagne à 15/15 et interrompt les deux rituels. Le record reste distinct de la campagne; le bouton Play again rejoue le même défi.
+- 141 tests automatisés et 42 parcours Chromium mobile réussis, y compris victoire, rejouabilité et intégrité du point de contrôle.

@@ -1051,6 +1051,21 @@ test('Jade Sovereign channels two healing rituals and health damage interrupts t
  assert.ok(TD.isBoss('sovereign'));assert.ok(TD.waveQueue(8,8).includes('sovereign'));assert.ok(TD.waveQueue(17,0,'survival').includes('sovereign'));
 });
 
+test('Sovereign Court quick challenge wins and interrupts both healing rituals without campaign writes',()=>{
+ const s=TD.createSovereignTrial();assert.equal(s.gold,1470);assert.equal(s.hero.type,'ren');
+ for(const [type,cell] of [['sun',2],['prism',3],['blade',12],['flame',22],['spirit',23],['thunder',32],['nova',45],['frost',53],['spirit',46],['spirit',65],['thunder',56]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));
+  for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   if(s.hero.skillCd<=0&&(s.enemies.length>=2||s.enemies.some(e=>e.type==='sovereign'))){const e=s.enemies.find(e=>e.type==='sovereign'&&e.jadeCharge>0)||s.enemies.find(e=>e.type==='scarab')||s.enemies[0],p=TD.point(s,e);if(w!==3||e.type!=='sovereign'||e.jadeCharge>0)TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.jadeRituals,2);assert.equal(s.practiceStats.sovereigns,1);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
+
 test('Jade Labyrinth remains winnable through the Sovereign and Void Lord',()=>{
  const s=playNew(8,'normal');
  assert.equal(s.phase,'won');assert.equal(s.wave,TD.MAPS[8].waves);assert.ok(s.lives>0);
