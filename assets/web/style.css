@@ -570,3 +570,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-hero-seal{display:block;color:#e0d6ff;font-size:11px}.td-hero-seal[hidden]{display:none}
 
 .td-hero-power{display:block;font-size:11px;color:#f5dfb2;line-height:1.2;overflow-wrap:anywhere}
+
+.td-next-realm .td-difficulty{margin:2px 0 0}.td-next-realm .td-difficulty .td-mini{min-height:44px}.td-next-realm .td-difficulty [aria-pressed="true"]{background:#6b538b;color:#fff;border-color:#e2c9ff}

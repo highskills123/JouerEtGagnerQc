@@ -1236,3 +1236,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - La fiche du héros montre les dégâts de base et de compétence réellement calculés : progression, équipement et sigil actif. Le déplacement sur une case Scriptorium fait varier uniquement les dégâts de base, avec affichage immédiatement actualisé.
 - Test de référence de Celestial Archive en Story et Elite : placement réel, dépenses, ascensions, améliorations, déplacements de Ren et reliques. Les deux difficultés sont franchies en 26 vagues, sanctuaire intact et trois étoiles. Aucun changement aux règles ni à l'or de départ.
 - 210 tests automatisés et 118 parcours Chromium mobile.
+
+## V222 · Difficulté au moment de choisir une mission
+
+- Le sélecteur Story, Elite, Nightmare se trouve désormais dans la carte Prochaine mission, près du bouton de démarrage. Le royaume recommandé et la progression changent immédiatement, le choix est signalé visuellement et accessible (focus et état sélectionné).
+- Les mêmes contrôles servent à la campagne et aux entraînements personnalisés; les défis à kit fixe restent indépendants. Aucun changement de progression ou de confirmation de remplacement. Test tactile étendu de la mission suivante.
+- 210 tests automatisés et 118 parcours Chromium mobile.

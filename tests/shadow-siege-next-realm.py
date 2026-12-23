@@ -11,10 +11,11 @@ with sync_playwright() as p:
     card=page.get_by_role('region',name='Next campaign mission')
     expect(card).to_contain_text('Frozen Peaks');expect(card).to_contain_text('3/15 cleared')
     before=page.evaluate('()=>({...localStorage})')
-    page.locator('[data-td-difficulty="hard"]').tap()
+    picker=card.get_by_role('group',name='Campaign difficulty')
+    hard=picker.get_by_role('button',name='Elite');hard.tap();expect(hard).to_be_focused();expect(hard).to_have_attribute('aria-pressed','true')
     expect(card).to_contain_text('Sakura Gate');expect(card).to_contain_text('Elite')
     assert page.evaluate('()=>({...localStorage})')==before
-    page.locator('[data-td-difficulty="normal"]').tap()
+    picker.get_by_role('button',name='Story').tap()
     page.locator('[data-td-map="0"]').tap();page.locator('[data-td-cell="11"]').tap()
     page.locator('[data-td-action="campaign"]').tap()
     saved=page.evaluate('()=>({...localStorage})')
