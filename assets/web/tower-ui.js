@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -754,6 +754,7 @@ const CODEX_TIPS={
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
+ cog:['Adaptive','Consecutive direct hits from the same guardian deal 35% less damage. Alternate guardians; hero hits and periodic burns are not reduced.'],
  anchor:['Shielded','Its anchor blocks knockback while the shield remains. Prism Scribe breaks the shield quickly; Rift Hammer can break and push it in one hit; Gale Fan or Sora can push it after the shield is gone.'],
  leech:['Disruptor','Reduces hero skill recovery by 40% within 1.6 tiles. Multiple Leeches do not stack; move the hero away or freeze the Leech. Normal hero attacks and movement cooldown are unaffected.'],
  moth:['Veiled','Takes 30% less normal damage outside 2.4 tiles of the hero. Move the hero near its path to disperse the veil. Periodic burn and Ren’s Stormfall bypass it.'],
@@ -782,7 +783,7 @@ function enemyCodex(g){
    '<ul class="td-codex-list">'+visible.map(id=>{
     const enemy=TD.ENEMIES[id],row=SPRITE_ROWS.indexOf(id),tip=CODEX_TIPS[id]||['Enemy','Scout the next wave for actual battle values.'];
     const stats=[enemy.hp+' HP',enemy.shield?enemy.shield+' shield':null,enemy.armor?Math.round(enemy.armor*100)+'% armor':null,enemy.leak+' shrine damage'].filter(Boolean);
-    return '<li data-codex-enemy="'+id+'"><div class="td-codex-icon" aria-hidden="true" style="--enemy-color:'+enemy.color+';--enemy-row:'+(-Math.max(0,row)*64)+'px"><b>'+enemy.symbol+'</b></div>'+
+    return '<li data-codex-enemy="'+id+'"><div class="td-codex-icon" aria-hidden="true" style="--enemy-color:'+enemy.color+';--enemy-row:'+(-Math.max(0,row)*64)+'px;--enemy-atlas-height:'+SPRITE_ROWS.length*64+'px"><b>'+enemy.symbol+'</b></div>'+
      '<div><strong>'+E(enemy.name)+'</strong><small class="td-codex-role">'+tip[0]+'</small><div class="td-codex-stats">'+stats.map(x=>'<span>'+x+'</span>').join('')+'</div>'+
      '<p>'+E(tip[1])+'</p></div></li>';
    }).join('')+'</ul>':'')+'</div></section>';
@@ -926,12 +927,13 @@ function waveInfo(s,g){
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
+ const cogTip=has('cog')?'Cog Revenant adapts to repeated hits from the same guardian. Alternate attackers. ':'';
  const anchorTip=has('anchor')?'Anchor Sentinel cannot be pushed while shielded. Break the shield first. ':'';
  const leechTip=has('leech')?'Rune Leech drains hero skill recovery nearby. Reposition the hero or freeze it. ':'';
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+matriarchTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+matriarchTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1305,6 +1307,7 @@ const ENEMY_MARKS=[
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
  ['☍','Binding aura · guardian attacks slowed','#d0b0ff',TD.binding],
  ['➶','Mist Courier haste · +25% movement','#8cf1e7',e=>e.courierHaste>0],
+ ['⚙','Adaptive plating · repeated guardian damage −35%','#f0c38e',TD.cogGuarded],
  ['⚓','Anchored · knockback blocked','#9bdadf',TD.anchored],
  ['⌁','Rune Leech · hero recovery reduced','#b4a7ef',TD.leechActive],
  ['✣','Astral veil · −30% normal damage','#d7c3ff',(e,s)=>TD.mothVeiled(s,e)],
@@ -1328,7 +1331,7 @@ function enemyMarkLegend(){
   '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
 }
 function enemyUnit(c,e,p,time,direction,s){
- const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder','cinder','anchor'].includes(e.type)?20:15,scale=r/20;
+ const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder','cinder','anchor','cog'].includes(e.type)?20:15,scale=r/20;
  const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');

@@ -1068,3 +1068,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Trois plateformes exclusives à Clockwork Bastion : +25 % de dégâts du gardien posé sur la plateforme seulement si le héros se trouve à deux cases ou moins. Les gardiens hors plateforme, le héros lui-même et les autres terrains ne gagnent rien. Pas de cumul.
 - Aperçu chiffré des dégâts avant achat, état du relais dans la fiche en direct, marques lisibles dans le terrain. L'effet est recalculé après déplacement et confirmé sur deux attaques réelles; aucune donnée de sauvegarde supplémentaire.
 - 188 tests automatisés et 97 parcours Chromium mobile.
+
+## V194 · Cog Revenant
+
+- Nouveau monstre adaptatif de Clockwork Bastion (vagues 6, 15, 22) et de certaines vagues de Survie 32+. Les coups directs consécutifs d'un même gardien font 35 % moins de dégâts; un autre gardien réinitialise la série. Les compétences du héros et les brûlures périodiques ne sont pas réduites. Lotus Bell conserve l'identité du gardien dans son écho.
+- Six poses originales, marque de plaque adaptative et avertissement de reconnaissance. Correction de l'échelle du codex des ennemis selon la hauteur réelle de l'atlas : tous les portraits correspondent désormais à leur ligne.
+- 189 tests automatisés et 98 parcours Chromium mobile.

@@ -1478,3 +1478,12 @@ test('Gear Relay boosts guardian damage only while a hero is within two tiles',(
  const e={id:90,type:'scout',progress:5,hp:500,maxHp:500};s.enemies=[e];TD.step(s,.05);assert.equal(e.hp,455);
  TD.moveHero(s,79);t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,419);assert.equal(TD.stats(t,s).damage,36);
 });
+
+test('Cog Revenant reduces successive direct hits by the same guardian but not alternating hits',()=>{
+ const s=TD.create(0);s.gold=1000;TD.place(s,'blade',11);TD.place(s,'blade',12);TD.startWave(s);s.spawnQueue=[];
+ const a=TD.towerAt(s,11),b=TD.towerAt(s,12),e={id:99,type:'cog',progress:1.7,hp:500,maxHp:500};s.enemies=[e];
+ b.cooldown=99;TD.step(s,.05);assert.equal(e.hp,479);assert.ok(!TD.cogGuarded(e));
+ a.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-465.35)<.001);assert.ok(TD.cogGuarded(e));
+ a.cooldown=99;b.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-444.35)<.001);assert.ok(!TD.cogGuarded(e));
+ assert.ok(TD.waveQueue(6,13).includes('cog'));assert.ok(TD.waveQueue(32,0,'survival').includes('cog'));
+});
