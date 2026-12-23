@@ -1948,3 +1948,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre de Survie dès la vague 100 : 205 PV, vitesse 0,84, 58 or. À sa défaite, attribue 40 points de bouclier à un maximum de trois alliés ordinaires proches sans capacité de bouclier, dans un rayon de 1,5 tuile. Ni boss, ni invocations, ni autres Heralds, ni blindage existant ne sont modifiés. Geler ou réduire au silence avant sa défaite annule le don.
 - Six sprites originaux, conseils de reconnaissance et vrai compteur de sélection des soutiens. Apparition réelle, rendu Canvas et limites du don vérifiés; le Verdant Hunter et le Seal Monk offrent des réponses distinctes.
 - 297 tests automatisés et 210 parcours Chromium mobile.
+
+## V339 · Briar Grove
+
+- 35e exercice, trois vagues, Yuki fixe et 1750 or. Jouable directement depuis l'accueil ou l'arcade : Verdant Hunter, Briar Herald, Dawn Purifier et Seal Monk, objectif de quatre dons de bouclier empêchés par gel ou silence réel.
+- Référence intégrale : six dons interrompus, 15/15 vies, record local séparé. Le terrain et la progression de campagne sont inchangés. Les 35 exercices restent filtrables, les anciennes entrées demeurent accessibles.
+- 298 tests automatisés et 211 parcours Chromium mobile.

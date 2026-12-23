@@ -2330,3 +2330,10 @@ test('Briar Herald death gifts only three eligible nearby allies and is suppress
  const a=run('unused');assert.deepEqual(a.eligible.map(e=>e.shield),[0,40,40,40]);assert.deepEqual(a.exempt.map(e=>e.shield),[0,0,0,0,0]);assert.equal(a.s.kills,1);
  for(const mode of ['freeze','sealMuted'])assert.deepEqual(run(mode).eligible.map(e=>e.shield),[0,0,0,0]);
 });
+
+test('Briar Grove reference formation clears all three waves while suppressing six genuine Herald gifts',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'briarGrove',fixedKit:true});assert.equal(s.hero.type,'yuki');assert.equal(s.gold,1750);TD.moveHero(s,22);
+ for(const [kind,cell] of [['exorcist',11],['exorcist',12],['hunter',13],['hunter',31],['frost',32],['prism',24],['nova',41],['spirit',9],['gate',8],['sun',42]]){assert.equal(TD.place(s,kind,cell),'');if(kind==='exorcist')TD.setTarget(s,cell,'support');}
+ for(let wave=1;wave<=3;wave++){if(wave>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0){const e=s.enemies.find(e=>e.type==='briar'&&e.hp>0&&!e.sealMuted);if(e){const p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*TD.COLS+Math.floor(p.x));}}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,15);assert.equal(s.practiceStats.briarStopped,6);assert.equal(TD.practiceObjective(s).complete,true);
+});

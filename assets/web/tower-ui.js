@@ -536,7 +536,7 @@ function trainingResult(s,g){
   (best?'<p class="td-training-best">'+(g.tdNewTrainingBest?'New personal best: ':'Personal best: ')+trainingLabel(best)+'</p>':'');
 }
 const DRILL_CATEGORIES=Object.freeze({all:'All',basics:'Basics',tactics:'Tactics',bosses:'Bosses'});
-const DRILL_GROUPS=Object.freeze({mixed:'basics',rush:'basics',shields:'basics',lanterns:'basics',forest:'tactics',galeRun:'tactics',jadeBastion:'tactics',moonlitSiege:'tactics',mistHarbor:'tactics',cinderForge:'tactics',runeWatch:'tactics',windGate:'tactics',hourglassRun:'tactics',silentArchive:'tactics',anchorBreak:'tactics',mirrors:'bosses',tempestTrial:'bosses',sovereignTrial:'bosses',mistTrial:'bosses',astralTrial:'bosses',clockworkTrial:'bosses',archiveTrial:'bosses',frostspireTrial:'bosses',chillFormation:'tactics',rimeForge:'tactics',emberglassTrial:'bosses',glassworks:'tactics',lastStand:'tactics',moonwatch:'tactics',lotusRelay:'tactics',twilightForge:'tactics',lunarTrial:'bosses',solarTrial:'bosses',prismforgeTrial:'bosses'});
+const DRILL_GROUPS=Object.freeze({mixed:'basics',rush:'basics',shields:'basics',lanterns:'basics',forest:'tactics',galeRun:'tactics',jadeBastion:'tactics',moonlitSiege:'tactics',mistHarbor:'tactics',cinderForge:'tactics',runeWatch:'tactics',windGate:'tactics',hourglassRun:'tactics',silentArchive:'tactics',anchorBreak:'tactics',mirrors:'bosses',tempestTrial:'bosses',sovereignTrial:'bosses',mistTrial:'bosses',astralTrial:'bosses',clockworkTrial:'bosses',archiveTrial:'bosses',frostspireTrial:'bosses',chillFormation:'tactics',rimeForge:'tactics',emberglassTrial:'bosses',glassworks:'tactics',lastStand:'tactics',moonwatch:'tactics',lotusRelay:'tactics',briarGrove:'tactics',twilightForge:'tactics',lunarTrial:'bosses',solarTrial:'bosses',prismforgeTrial:'bosses'});
 function createSelectedPractice(g){
  const p=progress(),id=g.tdHero||'akira',scenario=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[scenario];
  return TD.create(choice.map,{mode:'practice',scenario,fixedKit:!!g.tdPracticeFixed,difficulty:g.tdDifficulty||'normal',hero:id,talents:p.talents,rank:rankOf(profile(p,id)),gear:profile(p,id).gear,loot:lootBonus(p,id),skills:heroSkills(p,id)});
@@ -2237,6 +2237,7 @@ function handle(g,d){
   return true;
  }
  if(d.tdAction==='starterPractice'&&(!g.td||g.finished)){g.tdStarter=true;g.tdPracticeScenario='mixed';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
+ if(d.tdAction==='briarGrove'&&(!g.td||g.finished)){g.tdPracticeScenario='briarGrove';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='lotusRelay'&&(!g.td||g.finished)){g.tdPracticeScenario='lotusRelay';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='moonwatch'&&(!g.td||g.finished)){g.tdPracticeScenario='moonwatch';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='twilightForge'&&(!g.td||g.finished)){g.tdPracticeScenario='twilightForge';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
@@ -2381,6 +2382,7 @@ function bossTrialOverview(){
  });
 }
 function starterPracticeAvailable(){return !trainingBest('mixed','normal',true);}
+function briarGroveOverview(){const best=trainingBest('briarGrove','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function lotusRelayOverview(){const best=trainingBest('lotusRelay','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function moonwatchOverview(){const best=trainingBest('moonwatch','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function twilightForgeOverview(){const best=trainingBest('twilightForge','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
@@ -2392,5 +2394,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview};
 })(globalThis);
