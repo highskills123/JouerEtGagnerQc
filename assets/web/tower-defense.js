@@ -26,6 +26,7 @@ const TOWERS={
  twilight:{name:'Twilight Archer',symbol:'✧',cost:160,damage:30,range:2.45,interval:1.15,color:'#eab0ec',twilightBonus:1.8,desc:'Deals 80% extra damage against enemies simultaneously burning and slowed or frozen. Does not apply either status itself; pair Ember Witch and Frost Mage.'},
  gate:{name:'Gate Sentinel',symbol:'♜',cost:150,damage:24,range:2.35,interval:1.05,color:'#f6d39b',gateBonus:1.75,desc:'Deals 75% extra damage in the final three path segments before the shrine. A last line of defense; use placement preview to cover the final stretch.'},
  obsidian:{name:'Obsidian Needle',symbol:'⟡',cost:145,damage:19,range:2.35,interval:1.15,color:'#e7a3d9',repairBlockTime:3,desc:'Marks ordinary shield-bearing foes for 3 seconds: Glass Mender repairs and Jade Scarab shield regeneration are blocked. Does not affect boss wards or normal health healing.'},
+ hunter:{name:'Verdant Hunter',symbol:'❧',cost:145,damage:24,range:2.45,interval:1.1,color:'#a8eac0',supportBonus:1.8,desc:'Deals 80% extra direct damage to ordinary support foes. Starts with Support foes priority, but can use any standard target mode. Bosses receive normal damage.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
 };
 const HEROES={
@@ -243,7 +244,7 @@ function place(s,type,cell){
  const limit=guardianLimit(s);
  if(limit!==null&&s.towers.length>=limit)return 'Guardian limit reached. Sell one before deploying another.';
  if(s.gold<TOWERS[type].cost)return 'Not enough battle gold.';
- s.gold-=TOWERS[type].cost;s.towers.push({id:s.nextId++,type,cell,level:1,cooldown:0,spent:TOWERS[type].cost,spec:null,target:'first'});return '';
+ s.gold-=TOWERS[type].cost;s.towers.push({id:s.nextId++,type,cell,level:1,cooldown:0,spent:TOWERS[type].cost,spec:null,target:type==='hunter'?'support':'first'});return '';
 }
 function upgrade(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';if(t.level>=maxLevel(t))return t.spec?'Max level reached.':'Max level reached. Choose an ascension path.';const cost=upgradeCost(t);if(s.gold<cost)return 'Not enough battle gold.';s.gold-=cost;t.spent+=cost;t.level++;return '';}
 function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t||t.level!==3||t.spec||!['focus','spread'].includes(spec))return 'Ascension unavailable.';t.spec=spec;return '';}
@@ -745,6 +746,7 @@ function guardianTargetPreview(s,t,details=false){
  if(glassLinked(e,s))conditions.push('Harbinger link');
  if(mothVeiled(s,e))conditions.push('Astral veil');
  if(e.type==='empress'&&mirrorGuards(s,e).length)conditions.push('Reflection ward');
+ if(t.type==='hunter'&&supportEnemy(e.type))conditions.push('Hunter bonus +80%');
  if(t.type==='twilight'&&e.burn>0&&(e.slow>0||e.freeze>0))conditions.push('Twilight bonus +80%');
  if(t.type==='gate'&&e.progress>=s.path.length-4)conditions.push('Gate bonus +75%');
  if(t.type==='cinderblade'&&e.burn>0)conditions.push('Cinder bonus +45%');
@@ -845,7 +847,7 @@ function aimAttack(s,t,dt){
   if(gateBonus>1&&e.type==='ram'&&s.scenario==='lastStand'&&s.practiceStats&&!e.gateCounted){e.gateCounted=true;s.practiceStats.gateRams++;}
   const twilightBonus=spec.twilightBonus&&e.burn>0&&(e.slow>0||e.freeze>0)?spec.twilightBonus:1;
   if(twilightBonus>1&&s.scenario==='twilightForge'&&s.practiceStats&&!e.twilightCounted){e.twilightCounted=true;s.practiceStats.twilightHits++;}
-  const damage=twilightBonus*gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
+  const damage=(spec.supportBonus&&supportEnemy(e.type)?spec.supportBonus:1)*twilightBonus*gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   if(spec.wardBreakTime&&e.type==='warden'){
    if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});

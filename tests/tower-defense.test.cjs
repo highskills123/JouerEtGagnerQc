@@ -2304,3 +2304,16 @@ test('Support priority selects true in-range support foes and falls back to Firs
  assert.ok(purifier.hp<900);assert.equal(lead.hp,900);assert.equal(far.hp,900);
  purifier.hp=0;t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');TD.step(s,.025);assert.ok(lead.hp<900);
 });
+
+test('Verdant Hunter starts on Support priority, deals exactly 80% extra to support, normal damage to scout and boss',()=>{
+ const build=TD.create(0);assert.equal(TD.place(build,'hunter',11),'');assert.equal(build.gold,100);const t=TD.towerAt(build,11);assert.equal(t.target,'support');
+ const restored=TD.restore(TD.checkpoint(build));assert.equal(TD.towerAt(restored,11).type,'hunter');assert.equal(TD.towerAt(restored,11).target,'support');
+ const shot=type=>{
+  const s=TD.restore(TD.checkpoint(build));TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=99;
+  const e={id:1,type,hp:900,maxHp:900,armor:0,shield:0,progress:.3,freeze:50,healCd:50};s.enemies=[e];
+  const preview=TD.guardianTargetPreview(s,TD.towerAt(s,11),true);TD.step(s,.025);return {damage:900-e.hp,conditions:preview.conditions};
+ };
+ const support=shot('purifier'),scout=shot('scout'),boss=shot('boss');
+ assert.ok(Math.abs(support.damage-24*1.8)<1e-8);assert.equal(scout.damage,24);assert.ok(Math.abs(boss.damage-24*(1-TD.ENEMIES.boss.armor))<1e-8);
+ assert.ok(support.conditions.includes('Hunter bonus +80%'));assert.ok(!boss.conditions.includes('Hunter bonus +80%'));
+});
