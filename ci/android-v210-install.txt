@@ -1,0 +1,29 @@
+SHADOW SIEGE V210 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V210-Test et décompresse-le.
+2. Ouvre ShadowSiege-V210-Test.apk sur Android.
+3. Garde V200 et toutes tes anciennes versions : V210 s'installe à côté.
+
+TRANSFERT V200, V190, V180, V170, V160, V150, V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V210, ouvre Campaign backup dans V200
+(ou une version compatible), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V210, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+La restauration exige une V210 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement, les records arcade locaux
+et les pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V210
+Accueil compact avec le défi Clockwork et les cinq anciens défis repliables.
+Gear Relay : lien visible et aperçu lors du déplacement du héros.
+Tri de prix, filtre Affordable only, reconnaissance qui propose les contres
+et ouvre le mode de planification sans achat.
+Hourglass Sprite et défi Hourglass Run; Tempo Dial (17e gardien).
+Campagne Clockwork testée sur Story et Elite jusqu'à la vague 24.
+Transfert V200 avec Sora et les quatorze royaumes.
+
+Android-verification.txt : identité de l'application, 24 contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V200.
+Version de test, pas une publication Google Play.

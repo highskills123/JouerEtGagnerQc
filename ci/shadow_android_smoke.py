@@ -173,7 +173,18 @@ def main():
     tap(r"^Campaign (?:Twelve|12|13|14) realms$", scroll="up" if os.environ.get("SHADOW_ANDROID_GUARDIAN_CODEX")=="1" else "down", tries=16)
     tap(r"Sakura Gate", scroll="down", tries=8)
     find(r"^Sakura Gate$", scroll="up")
-    tap(r"^Build tile at 2, 2(?: ·|$)", scroll="down")
+    if os.environ.get("SHADOW_ANDROID_SCOUT")=="1":
+        tap(r"^Scout next wave$", scroll="down")
+        find(r"^Suggested guardians$", allow_offscreen=True)
+        tap(r"^Blade Guardian.*Low-cost damage", scroll="down")
+        find(r"^Preview only|^Scout suggestion", allow_offscreen=True)
+        find(r"^245$", allow_offscreen=True)
+        tap(r"^Build tile at 2, 2(?: ·|$)", scroll="up")
+        find(r"^245$", allow_offscreen=True)
+        tap(r"^Deploy · 70 gold$", scroll="down")
+        print("Verified installed scout recommendation and a free preview followed by explicit purchase.",flush=True)
+    else:
+        tap(r"^Build tile at 2, 2(?: ·|$)", scroll="down")
     find(r"^Blade Guardian, level 1 at 2, 2", scroll="up")
     # Resolve the launch button first, then use one shell command for start +
     # Home so runner scheduling cannot consume the entire opening wave.

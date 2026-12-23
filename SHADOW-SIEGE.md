@@ -1164,3 +1164,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export synthétique de la source V200 exacte 0aa4095ddb71, quatorze royaumes dont Clockwork Bastion 14/15, Sora 2500 XP et forge rang 3, amulette protégée et Survie 61. La V209 importe les données à l'identique, sans toucher aux autres données locales, puis réexporte le même format.
 - Tous les onze anciens exports restent validés; la restauration refuse d'écraser une campagne ou bataille existante.
 - 198 tests automatisés et 110 parcours Chromium mobile.
+
+## V210 · Jalon Android signé
+
+- APK test distinct com.joueretgagner.jouer_et_gagner.ssv210test : accueil compact, validation Clockwork, budget et prix des gardiens, recommandations de reconnaissance, Hourglass Sprite et Hourglass Run, aperçu des relais, Tempo Dial, transfert V200.
+- Le workflow vérifie 199 tests (135 Node, 44 historiques, 20 identité/paquet), signature, 24 ressources et 110 parcours Chromium sur le contenu extrait. L'essai Android installé vérifie en plus la recommandation Scout, l'aperçu gratuit et l'achat explicite.
+- Instructions ci/android-v210-install.txt, aucune modification serveur, portefeuille, récompenses ou Google Play.
