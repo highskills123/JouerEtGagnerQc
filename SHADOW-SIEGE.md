@@ -681,3 +681,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accueil et Arcade permettent maintenant d'ouvrir Sovereign Court en un toucher, avec un bouton pleine largeur mis en vedette. Mirror Court, Storm Throne et la reprise d'une bataille restent accessibles; aucun changement des autres jeux.
 - Une campagne synthétique a été exportée depuis la vraie interface V120 (commit c7c9fb6c), puis importée et relue après redémarrage. L'import refuse toujours d'écraser une bataille existante. V90, V100 et V110 restent testées.
 - 141 tests automatisés, 43 parcours Chromium mobile réussis, navigation à 320 px et sauvegardes préservées.
+
+## V130 · Jalon Android signé
+
+- Nouveau test APK distinct `com.joueretgagner.jouer_et_gagner.ssv130test` regroupant V121–V129 : portraits, paysages, fiches gardiens, Jade Scarab, Sun Herald, Jade Sovereign, Jade Bastion et Sovereign Court.
+- Le workflow vérifie 142 tests (92 Node, 38 historiques et 12 identité/paquet), signature, identité, contenus exacts, et 43 parcours Chromium sur les fichiers extraits de l'APK. Le job Android installé est séparé et vérifie aussi Sovereign Court avant les autres défis.
+- L'APK V120 exact a déjà réussi le test Android 14 émulé. La V130 n'est déclarée testée sur Android qu'après le résultat de son propre job. Instructions de transfert testées V90–V120 dans `ci/android-v130-install.txt`. Aucune modification de backend, portefeuille ou Play Store.

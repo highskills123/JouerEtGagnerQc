@@ -1,0 +1,29 @@
+SHADOW SIEGE V130 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V130-Test et décompresse-le.
+2. Ouvre ShadowSiege-V130-Test.apk sur ton téléphone Android.
+3. Garde la V120 et toutes tes anciennes versions : V130 s'installe à côté.
+
+POUR REPRENDRE UNE CAMPAGNE V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V130, ouvre Campaign backup dans V120
+(ou V110, V100, V90), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V130, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V130 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement et les pièces arcade ne
+sont pas copiés. V80 et antérieures n'ont pas de menu de transfert : garde-les.
+
+NOUVEAU CONTENU
+
+Depuis Accueil ou Arcade, appuie sur Sovereign Court : Sun Herald et Prism Scribe
+sont déjà placés. Garde Ren's Stormfall pour le rituel du Jade Sovereign; inflige
+8% de sa santé maximale durant le rituel de 2,6 s pour empêcher une guérison.
+Jade Bastion est disponible dans Training Grounds : teste Sun Herald et les Scarabs.
+Mirror Court et Storm Throne demeurent accessibles.
+
+Android-verification.txt : identité de l'application, contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+y compris les nouveaux défis et la restauration V90, V100, V110, V120.
+Il s'agit d'une version de test, pas d'une publication Google Play.

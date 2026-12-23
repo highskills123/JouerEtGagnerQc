@@ -118,6 +118,14 @@ def main():
     find(r"^Ready to play\?$", tries=20)
     tap(r"^Open Shadow Siege", scroll="down")
     find(r"^ECLIPSE$", scroll="up")
+    if os.environ.get("SHADOW_ANDROID_JADE")=="1":
+        tap(r"^Play jade challenge$", scroll="down")
+        find(r"^Jade Labyrinth$", scroll="up")
+        find(r"^1470$", allow_offscreen=True)
+        find(r"^Sun Herald, level 1 at 4, 5", allow_offscreen=True)
+        find(r"^Prism Scribe, level 1 at 4, 4", allow_offscreen=True)
+        tap(r"^Maps$", scroll="up")
+        print("Verified installed Sovereign Court entry with Sun Herald and Prism Scribe.",flush=True)
     if os.environ.get("SHADOW_ANDROID_STORM")=="1":
         tap(r"^Play storm challenge$", scroll="down")
         find(r"^Scarlet Skyline$", scroll="up")
