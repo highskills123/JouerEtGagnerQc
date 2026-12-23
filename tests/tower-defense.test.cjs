@@ -961,3 +961,18 @@ test('Gale Run is achievable with a fixed kit and counts each pushed Hound only 
  assert.equal(s.lives,s.maxLives);assert.equal(TD.practiceObjective(s).complete,true);
  assert.ok(s.practiceStats.houndsPushed<=9);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Tempest King charges at two thresholds, dashes, and is grounded by slows or freeze',()=>{
+ const s=TD.create(10);s.hero=null;TD.startWave(s);s.spawnQueue=[];
+ const e={id:88,type:'tempest',hp:650,maxHp:1000,progress:1,slow:0,freeze:0};s.enemies=[e];
+ TD.step(s,.05);assert.equal(e.tempestStage,1);assert.equal(e.tempestCharge,1.2);
+ const saved=e.tempestCharge;s.paused=true;TD.step(s,.1);assert.equal(e.tempestCharge,saved);s.paused=false;
+ for(let i=0;i<13;i++)TD.step(s,.1);assert.ok(e.tempestDash>0);
+ let start=e.progress;TD.step(s,.1);assert.ok(e.progress-start>.12);
+ e.slow=2;TD.step(s,.1);assert.equal(e.tempestDash,0);assert.ok(e.tempestRecover>0);
+ e.hp=300;for(let i=0;i<12;i++)TD.step(s,.1);assert.equal(e.tempestStage,2);
+ e.freeze=2;TD.step(s,.1);assert.equal(e.tempestCharge,0);
+ for(let i=0;i<30;i++)TD.step(s,.05);assert.equal(e.tempestStage,2);assert.equal(e.tempestDash,0);
+ assert.ok(TD.isBoss('tempest'));assert.ok(TD.waveQueue(9,10).includes('tempest'));assert.ok(TD.waveQueue(18,0,'survival').includes('tempest'));
+ assert.ok(TD.waveQueue(8,9).includes('empress'));assert.ok(TD.waveQueue(18,10).includes('boss'));
+});

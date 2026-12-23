@@ -50,8 +50,16 @@ models = {
    'M2 30 8 20 18 20 24 10 34 13 39 4 43 18 53 24 51 33 39 35 36 44 19 44 12 36 5 37Z',
    'M10 25 23 22 28 16 36 17 42 23 36 29 27 26 20 35 12 32ZM39 21l9 5-10 4Z',
    'M36 22l6 2-5 3ZM45 32l4-3-1 5ZM11 22l4 3-6 5Z'),
+ 'tempest': ('#235b59','#67d7bb','#edfff2',
+  'M27 1 34 14 46 5 49 19 54 28 44 37 39 51 27 57 15 51 10 37 0 28 5 19 8 5 20 14Z',
+  'M7 15l13 7-8 9-9-3ZM47 15l-13 7 8 9 9-3ZM16 34l11-15 11 15-11 15Z',
+  'M27 22l5 12-5 9-5-9ZM11 21l4 5-7-1ZM43 21l-4 5 7-1Z'),
+ 'tempest-charged': ('#286b66','#a2f5d0','#ffffff',
+  'M27 0 37 12 53 2 49 20 55 28 43 35 50 50 34 46 27 58 20 46 4 50 11 35 0 28 5 20 1 2 17 12Z',
+  'M9 9l13 13-12 8-4-6ZM45 9l-13 13 12 8 4-6ZM16 35l11-16 11 16-11 17Z',
+  'M27 21l7 13-7 14-7-14ZM5 30l8-4-2 9ZM49 30l-8-4 2 9Z'),
 }
-flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse','splinter','empress','empress-awakened','reflection'}
+flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse','splinter','empress','empress-awakened','reflection','tempest','tempest-charged'}
 size, count = 64, 6
 out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{count*size}" height="{len(models)*size}" viewBox="0 0 {count*size} {len(models)*size}">']
 out.append('<defs>')

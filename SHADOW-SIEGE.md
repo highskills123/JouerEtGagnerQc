@@ -602,3 +602,9 @@ Le second essai Android (V111) avait installé le SDK mais échoué avant le lan
 - Le test complet gagne avec 15/15 vies, l’objectif bonus et le record d’entraînement fixe, sans toucher au point de contrôle d’une campagne existante. Les 132 tests automatisés et 31 parcours Chromium mobile passent.
 
 Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’APK original dans Android 14 et ouvert l’accueil hors ligne puis le menu Shadow Siege. Le test ADB a ensuite choisi un bouton dont les coordonnées exposées se trouvaient sous la navigation fixe. Il a touché Earn au lieu de Play boss challenge. Le test est corrigé pour faire défiler entièrement les commandes avant un toucher (nouvel essai 51243180156). Aucun succès de parcours complet ni test de téléphone physique n’est revendiqué.
+
+## V117 · Tempest King
+
+- Nouveau boss de Scarlet Skyline (vague 9) et de certaines vagues de Survie dès 18. À 65 % puis 30 % de santé, il annonce sa charge avant un sprint à triple vitesse. Ralentir ou geler le boss coupe la charge ou le sprint; la pause fige les délais.
+- Deux silhouettes originales à six poses, barre de vie et seuils propres, alertes « Charging », « Dashing », « Grounded » et conseils au codex. Les autres boss et le format de sauvegarde restent inchangés.
+- 133 tests automatisés (85 Node, 38 historiques, 10 APK) et 32 parcours Chromium, notamment l'apparition réelle du boss, son sprite chargé et l'interruption par le gel.

@@ -414,9 +414,12 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-codex-filters [aria-pressed="true"]{background:#57417a;border-color:#e7c5ff}
 .td-codex-list{display:grid;gap:8px;list-style:none;padding:0;margin:8px 0 0}
 .td-codex-list li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:9px;padding:9px;background:#151425;border:1px solid #463955;border-radius:12px}
-.td-codex-icon{width:64px;height:64px;position:relative;background:#21192e url('art/td-enemy-atlas.svg') no-repeat 0 var(--enemy-row);background-size:384px 1152px;border-radius:10px}
+.td-codex-icon{width:64px;height:64px;position:relative;background:#21192e url('art/td-enemy-atlas.svg') no-repeat 0 var(--enemy-row);background-size:384px 1280px;border-radius:10px}
 .td-codex-icon b{position:absolute;left:2px;top:2px;font-size:12px;color:var(--enemy-color);text-shadow:0 1px 2px #100d20}
 .td-codex-role{display:block;color:#ceb6eb;font-size:11px}
 .td-codex-stats{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
 .td-codex-stats span{padding:3px 5px;background:#302843;border-radius:5px;color:#f5eafb;font-size:11px}
 .td-codex-list p{margin:6px 0 0;font-size:12px;line-height:1.4;color:#ddd1ec}
+
+.td-boss-bar[data-boss="tempest"] .td-boss-thresholds{background:linear-gradient(90deg,transparent calc(30% - 1px),#e0fff2 30%,transparent calc(30% + 1px),transparent calc(65% - 1px),#e0fff2 65%,transparent calc(65% + 1px))}
+.td-boss-bar[data-boss="tempest"] .td-boss-head small{color:#a2f5d0}
