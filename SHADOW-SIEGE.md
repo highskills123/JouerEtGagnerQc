@@ -1794,3 +1794,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre de Survie à partir de la vague 80 : 175 PV, vitesse 1,3, 46 or. À 55 % de vie il passe une seule fois en voile de phase pendant 1,4 seconde : les gardiens ne peuvent pas le sélectionner directement, mais les attaques du héros, les brûlures et dégâts de zone le touchent encore.
 - Deux poses originales animées de six images, marque lisible, codex et reconnaissance. Tests du vrai changement de cible, dégâts de zone et héros, expiration et absence de répétition.
 - 277 tests automatisés et 187 parcours Chromium mobile.
+
+## V314 · Moon Beacon
+
+- 25e gardien original : 150 or, 17 dégâts, portée 2,05, intervalle 1,2 s. Révèle passivement les Phase Stalkers à 1,8 tuile même lorsque son tir recharge; la brève marque de révélation est lisible et les ennemis hors portée conservent leur voile.
+- Trois poses originales, nouveau rôle Support et recommandation de reconnaissance. Achat, reprise et véritable révélation sans dégâts implicites testés.
+- 278 tests automatisés et 188 parcours Chromium mobile.

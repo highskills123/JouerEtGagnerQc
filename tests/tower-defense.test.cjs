@@ -2155,3 +2155,11 @@ test('Phase Stalker only veils once; normal guardian selection skips it but hero
  a.hp=0;s.hero.cooldown=0;nova.cooldown=99;const hp=e.hp;TD.step(s,.05);assert.ok(e.hp<hp);
  e.phaseVeil=.01;TD.step(s,.05);assert.equal(TD.phaseVeiled(e),false);TD.step(s,.05);assert.equal(TD.phaseVeiled(e),false);assert.ok(e.phaseUsed);
 });
+
+test('Moon Beacon passively reveals only in-range Phase Stalkers even on attack cooldown',()=>{
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;assert.equal(TD.place(s,'beacon',11),'');assert.equal(TD.towerAt(TD.restore(TD.checkpoint(s)),11).type,'beacon');
+ TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const t=TD.towerAt(s,11);t.cooldown=99;
+ const near={id:990,type:'stalker',hp:100,maxHp:200,progress:1.5,phaseVeil:1.4,phaseUsed:true},far={id:991,type:'stalker',hp:100,maxHp:200,progress:8,phaseVeil:1.4,phaseUsed:true};s.enemies=[near,far];
+ TD.step(s,.05);assert.equal(TD.phaseVeiled(near),false);assert.ok(near.phaseRevealed>0);assert.ok(TD.phaseVeiled(far));assert.equal(near.hp,100);
+ assert.equal(TD.guardianTargetPreview(s,t).type,'stalker');TD.step(s,.05);assert.equal(TD.phaseVeiled(near),false);
+});

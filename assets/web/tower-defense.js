@@ -22,6 +22,7 @@ const TOWERS={
  harp:{name:'Harmony Harp',symbol:'♫',cost:150,damage:20,range:2.4,interval:1.5,color:'#edadd9',harmonicTime:3,harmonicBonus:1.3,desc:'Marks a surviving enemy for three seconds. The next direct hit by a different guardian deals 30% extra damage and consumes the mark. Marks never stack; hero hits do not consume them.'},
  rift:{name:'Rift Hammer',symbol:'◆',cost:165,damage:36,range:1.65,interval:1.8,color:'#efbc8e',shieldMultiplier:2.25,breakPush:1.15,pushGuard:3,desc:'Deals 125% extra shield damage. A hit that actually breaks a shield knocks a surviving ordinary foe back 1.15 tiles. Does not push unshielded enemies.'},
  cinderblade:{name:'Cinder Duelist',symbol:'⟐',cost:150,damage:30,range:1.9,interval:.95,color:'#ffb674',burnBonus:1.45,desc:'Deals 45% extra direct damage to enemies already burning. Does not ignite or consume the burn; pair with Ember Witch, Phoenix Brazier or Akira.'},
+ beacon:{name:'Moon Beacon',symbol:'☽',cost:150,damage:17,range:2.05,interval:1.2,color:'#cbd7ff',revealRadius:1.8,desc:'Passively reveals Phase Stalkers within 1.8 tiles, ending their one-time veil immediately even while the Beacon is cooling down. Also fires modest direct attacks.'},
  twilight:{name:'Twilight Archer',symbol:'✧',cost:160,damage:30,range:2.45,interval:1.15,color:'#eab0ec',twilightBonus:1.8,desc:'Deals 80% extra damage against enemies simultaneously burning and slowed or frozen. Does not apply either status itself; pair Ember Witch and Frost Mage.'},
  gate:{name:'Gate Sentinel',symbol:'♜',cost:150,damage:24,range:2.35,interval:1.05,color:'#f6d39b',gateBonus:1.75,desc:'Deals 75% extra damage in the final three path segments before the shrine. A last line of defense; use placement preview to cover the final stretch.'},
  obsidian:{name:'Obsidian Needle',symbol:'⟡',cost:145,damage:19,range:2.35,interval:1.15,color:'#e7a3d9',repairBlockTime:3,desc:'Marks ordinary shield-bearing foes for 3 seconds: Glass Mender repairs and Jade Scarab shield regeneration are blocked. Does not affect boss wards or normal health healing.'},
@@ -860,8 +861,15 @@ function stepHero(s,dt){
 function step(s,dt){
  if(s.phase!=='wave'||s.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);s.elapsed+=dt;s.effects=s.effects.filter(f=>(f.ttl-=dt)>0);
  s.spawnTimer-=dt;while(s.spawnQueue.length&&s.spawnTimer<=0){s.enemies.push(makeEnemy(s,s.spawnQueue.shift()));s.spawnTimer+=Math.max(.30,.84-s.wave*.038);}
- for(const e of s.enemies){if(e.repairBlock>0)e.repairBlock=Math.max(0,e.repairBlock-dt);if(e.dragonFrost>0)e.dragonFrost=Math.max(0,e.dragonFrost-dt);if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);if(e.sealMuted>0)e.sealMuted=Math.max(0,e.sealMuted-dt);if(e.harpTime>0)e.harpTime=Math.max(0,e.harpTime-dt);if(e.scribeTime>0)e.scribeTime=Math.max(0,e.scribeTime-dt);if(e.pushGuard>0)e.pushGuard=Math.max(0,e.pushGuard-dt);}
+ for(const e of s.enemies){if(e.phaseRevealed>0)e.phaseRevealed=Math.max(0,e.phaseRevealed-dt);if(e.repairBlock>0)e.repairBlock=Math.max(0,e.repairBlock-dt);if(e.dragonFrost>0)e.dragonFrost=Math.max(0,e.dragonFrost-dt);if(e.wardMuted>0)e.wardMuted=Math.max(0,e.wardMuted-dt);if(e.sealMuted>0)e.sealMuted=Math.max(0,e.sealMuted-dt);if(e.harpTime>0)e.harpTime=Math.max(0,e.harpTime-dt);if(e.scribeTime>0)e.scribeTime=Math.max(0,e.scribeTime-dt);if(e.pushGuard>0)e.pushGuard=Math.max(0,e.pushGuard-dt);}
  stepEchoes(s,dt);
+ for(const t of s.towers)if(t.type==='beacon'&&!(t.timeLock>0)){
+  const origin=xy(t.cell);
+  for(const e of s.enemies)if(phaseVeiled(e)&&dist(origin,point(s,e))<=TOWERS.beacon.revealRadius){
+   e.phaseVeil=0;e.phaseRevealed=.55;s.notice='Moon Beacon revealed a Phase Stalker!';
+   effect(s,{to:point(s,e),kind:'wardMuted',color:'#cbd7ff',ttl:.45,radius:.8});
+  }
+ }
  for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
  const reflections=[];
  for(const e of s.enemies){

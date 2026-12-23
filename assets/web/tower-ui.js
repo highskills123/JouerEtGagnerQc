@@ -16,7 +16,7 @@ root.jgNativeLifecycle=(away,returned=false)=>{
 };
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist','glacier','cinderblade','obsidian','gate','twilight'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist','glacier','cinderblade','obsidian','gate','twilight','beacon'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -782,7 +782,7 @@ const CODEX_TIPS={
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  rime:['Cold armor','Takes 35% less normal damage while slowed or frozen, unless burning. Combine chilled attackers with Ember Witch to melt its armor.'],
  lattice:['Formation','Takes 25% less normal damage while a non-boss, non-Lattice ally is within 1.05 tiles. Isolate with knockback, freeze it with Yuki or use a piercing hero skill.'],
- stalker:['Phase veil','Survival from wave 80. Once below 55% health, cannot be selected by normal guardian attacks for 1.4 seconds. Basic hero attacks, hero skills, burns and splash attacks can still hit the Stalker.'],
+ stalker:['Phase veil','Survival from wave 80. Once below 55% health, cannot be selected by normal guardian attacks for 1.4 seconds. Basic hero attacks, hero skills, burns and splash attacks can still hit the Stalker. Moon Beacon passively ends the veil within 1.8 tiles.'],
  ram:['Shrine breaker','Survival from wave 70. Deals 4 shrine damage if any shield remains when it reaches the shrine, or 2 after its shield breaks. Use Prism Scribe or Rift Hammer.'],
  glassmender:['Shield repair','Every 2.4 seconds, repairs 20% of maximum shield for nearby ordinary allies within 1.6 tiles. Never creates shields or repairs bosses. Freeze or silence with Seal Monk. Obsidian Needle blocks repair on marked escorts for 3 seconds, including depleted shields.'],
  nullscribe:['Disruptor','Every 2.2 seconds, removes Ren, Harmony Harp and Runic Quill damage marks from nearby non-boss allies within 1.6 tiles. Freezing pauses its pulse. Slows, burns and other effects stay.'],
@@ -1067,7 +1067,7 @@ function scoutRecommendations(report){
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
- if(has('stalker')){add('nova','Area hits can strike a veiled Stalker');add('phoenix','Burn and area damage bypass the target veil');}
+ if(has('stalker')){add('beacon','Passively reveal Phase Stalkers');add('nova','Area hits can strike a veiled Stalker');add('phoenix','Burn and area damage bypass the target veil');}
  if(has('ram')){add('prism','Break Bastion Ram shields before the shrine');add('rift','Break the ram shield and push it away');add('gate','75% extra damage in the final stretch');}
  if(has('solar')){add('flame','Ignite the Colossus');add('frost','Slow it while burning');add('twilight','Dual status priority amplifies combined fire and frost');}
  if(has('glassharbinger')){add('prism','Linked priority targets the actual linked escorts');add('rift','Break and push shield-bearing escorts');}
@@ -1126,7 +1126,7 @@ function waveInfo(s,g){
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
  const rimeTip=has('rime')?'Rime Shell gains 35% damage reduction while slowed or frozen. Burning removes its cold armor. ':'';
  const latticeTip=has('lattice')?'Lattice Sentinel gains 25% normal damage reduction near ordinary escorts. Knockback or Yuki’s freeze exposes it. ':'';
- const stalkerTip=has('stalker')?'Phase Stalker veils once at 55% health for 1.4 seconds. Hero attacks, burns and area attacks still hit it. ':'';
+ const stalkerTip=has('stalker')?'Phase Stalker veils once at 55% health for 1.4 seconds. Hero attacks, burns and area attacks still hit it; Moon Beacon reveals it within 1.8 tiles. ':'';
  const ramTip=has('ram')?'Bastion Ram deals 4 shrine damage while shielded, 2 once its shield breaks. Prioritize Shields before it reaches the shrine. ':'';
  const glassTip=has('glassmender')?'Glass Mender repairs nearby ordinary shields. Freeze or silence it, then break the shields. Obsidian Needle on Repairable priority marks shield-bearing escorts even when their shields are depleted. ':'';
  const nullTip=has('nullscribe')?'Null Scribe cleanses allied damage marks. Set guardians to Scribes priority, use Seal Monk or freeze it with Yuki’s skill to stop the pulse. ':'';
@@ -1220,14 +1220,14 @@ function guardianBudget(s,g){
 }
 const GUARDIAN_ROLES=Object.freeze({
  twilight:'damage',gate:'damage',blade:'damage',cinderblade:'damage',glacier:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
- frost:'control',bell:'control',gale:'control',prism:'support',sun:'support',tide:'support',weaver:'support',rift:'control',obsidian:'support',harp:'support',dial:'support',quill:'support',exorcist:'support'
+ frost:'control',bell:'control',gale:'control',beacon:'support',prism:'support',sun:'support',tide:'support',weaver:'support',rift:'control',obsidian:'support',harp:'support',dial:'support',quill:'support',exorcist:'support'
 });
 const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
 const guardianPinsKey='play-earn-td-guardian-pins-v1';
 const pinnedGuardians=new Set();
 try{const raw=JSON.parse(localStorage.getItem(guardianPinsKey));if(Array.isArray(raw))for(const id of raw)if(typeof id==='string'&&Object.hasOwn(TD.TOWERS,id))pinnedGuardians.add(id);}catch{}
 function toggleGuardianPin(id){if(!Object.hasOwn(TD.TOWERS,id))return;if(pinnedGuardians.has(id))pinnedGuardians.delete(id);else pinnedGuardians.add(id);try{localStorage.setItem(guardianPinsKey,JSON.stringify([...pinnedGuardians]));}catch{}}
-const QUICK_NAMES={blade:'Blade',frost:'Frost',spirit:'Archer',nova:'Nova',thunder:'Thunder',flame:'Ember',prism:'Prism',bell:'Lotus',gale:'Gale',sun:'Sun',moon:'Moon',tide:'Tide',phoenix:'Phoenix',weaver:'Star',rift:'Rift',harp:'Harp',dial:'Tempo',quill:'Quill',exorcist:'Seal',glacier:'Glacier',cinderblade:'Cinder',obsidian:'Needle',gate:'Gate',twilight:'Twilight'};
+const QUICK_NAMES={blade:'Blade',frost:'Frost',spirit:'Archer',nova:'Nova',thunder:'Thunder',flame:'Ember',prism:'Prism',bell:'Lotus',gale:'Gale',sun:'Sun',moon:'Moon',tide:'Tide',phoenix:'Phoenix',weaver:'Star',rift:'Rift',harp:'Harp',dial:'Tempo',quill:'Quill',exorcist:'Seal',glacier:'Glacier',cinderblade:'Cinder',obsidian:'Needle',gate:'Gate',twilight:'Twilight',beacon:'Beacon'};
 function quickGuardianBar(s,g,targeting){
  const choices=[...new Set([g.tdType,...pinnedGuardians,'blade','frost','spirit'])].filter(id=>Object.hasOwn(TD.TOWERS,id)).slice(0,4);
  return '<section class="td-quick-guardians" aria-label="Quick guardian selection"><div><div class="td-quick-head"><strong>Quick deploy</strong><small>Select, then tap a free tile</small></div><button class="td-mini td-roster-jump" data-td-jump="roster" aria-controls="td-roster-jump">All guardians ›</button></div><div class="td-quick-grid">'+choices.map(id=>{
@@ -1592,6 +1592,7 @@ const ENEMY_MARKS=[
  ['⬢','Lattice formation · −25% normal damage','#92e8c8',(e,s)=>TD.latticeGuarded(s,e)],
  ['⬙','Harbinger link · break this shield','#e4a8eb',TD.glassLinked],
  ['⟡','Obsidian mark · shield repair blocked','#e7a3d9',TD.repairBlocked],
+ ['☽','Moon Beacon · veil revealed','#cbd7ff',e=>e.phaseRevealed>0],
  ['◐','Phase veil · hero and splash still hit','#c6adff',TD.phaseVeiled],
  ['♜','Bastion Ram · 4 shrine damage while shielded','#f4c987',e=>e.type==='ram'&&e.shield>0],
  ['✙','Glass Mender · allied shields repaired','#a9e4bc',TD.glassPulsing],

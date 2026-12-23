@@ -21,7 +21,7 @@ with sync_playwright() as p:
     expect(page.locator('.td-guardian-filter-note')).to_contain_text('Selection: Harmony Harp')
     page.get_by_role('group',name='Guardian roles').get_by_role('button',name='Support').tap()
     expect(cards).to_have_count(0);expect(page.locator('.td-guardian-empty')).to_be_visible()
-    affordable.tap();expect(cards).to_have_count(9)
+    affordable.tap();expect(cards).to_have_count(10);expect(cards.filter(has_text="Moon Beacon")).to_have_count(1)
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors
     b.close()
