@@ -1613,3 +1613,13 @@ test('Archivist seal requires two normal hero attacks and failed seal pauses onl
  assert.equal(TD.moveHero(s,23),'');h.sealTime=.01;TD.step(s,.05);assert.ok(h.skillCd<10);
  assert.ok(TD.waveQueue(26,14).includes('archivist'));assert.ok(TD.waveQueue(43,0,'survival').includes('archivist'));
 });
+
+test('Runic Quill marks next normal hero hit once, but active skill does not consume it',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.moveHero(s,22);s.gold=1000;TD.place(s,'quill',11);TD.startWave(s);s.spawnQueue=[];
+ const h=s.hero,t=TD.towerAt(s,11),e={id:70,type:'scout',hp:500,maxHp:500,progress:1.5};s.enemies=[e];h.cooldown=99;t.cooldown=0;
+ TD.step(s,.05);assert.equal(e.hp,482);assert.ok(TD.scribeMarked(e));
+ t.cooldown=99;h.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-437.2)<.001);assert.ok(!TD.scribeMarked(e));
+ h.cooldown=0;const old=e.hp;TD.step(s,.05);assert.ok(Math.abs(old-e.hp-32)<.001);
+ h.cooldown=99;t.cooldown=0;TD.step(s,.05);assert.ok(TD.scribeMarked(e));
+ TD.heroSkill(s,22);assert.ok(TD.scribeMarked(e));
+});

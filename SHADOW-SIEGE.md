@@ -1206,3 +1206,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Huitième boss, finale de Celestial Archive à la vague 26 et Survie 43+. À 65 % et 30 % de santé, annonce un sceau de 3,2 secondes. Deux attaques normales du héros pendant la charge l'interrompent. S'il aboutit, la récupération de compétence est arrêtée quatre secondes; les attaques normales, le déplacement et une compétence déjà prête restent disponibles.
 - Douze images originales (deux formes), compteur de deux coups, état du héros et signes de charge lisibles. Le sceau est temporaire et s'efface en fin de vague; pas de nouveau champ de sauvegarde.
 - 206 tests automatisés et 115 parcours Chromium mobile.
+
+## V217 · Runic Quill
+
+- Dix-huitième gardien, soutien 145 or, 18 dégâts, portée 2,45 cases, intervalle 1,3 seconde. Marque de 2,8 secondes : prochain coup normal du héros sur la cible +40 % de dégâts, puis marque consommée. La compétence active ne la consomme pas et les marques ne se cumulent pas.
+- Trois poses originales, portrait et symbole de marque; la reconnaissance propose ce gardien contre Ink Shade et The Archivist. Test d'achat tactile et des vrais dégâts du héros avec/sans marque.
+- 207 tests automatisés et 116 parcours Chromium mobile.

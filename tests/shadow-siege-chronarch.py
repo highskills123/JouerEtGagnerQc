@@ -20,10 +20,10 @@ with sync_playwright() as p:
     page.wait_for_function('()=>window.clockRows[2240]')
     expect(page.locator('#td-boss-phase')).to_contain_text('Time lock charging')
     expect(page.locator('#td-eclipse-alert')).to_contain_text('0/3')
-    result=page.evaluate("""()=>{const s=game.td,e=s.enemies[0],a=TowerDefense.towerAt(s,23),b=TowerDefense.towerAt(s,11),c=TowerDefense.towerAt(s,31);a.cooldown=0;TowerDefense.step(s,.05);const one=e.timeSources.length;a.cooldown=0;TowerDefense.step(s,.05);const same=e.timeSources.length;b.cooldown=0;c.cooldown=0;TowerDefense.step(s,.05);return [one,same,e.timeCharge,e.timeBroken]}""")
+    result=page.evaluate("""()=>{const s=game.td,e=s.enemies[0],a=TowerDefense.towerAt(s,23),b=TowerDefense.towerAt(s,11),c=TowerDefense.towerAt(s,31);e.progress=5;a.cooldown=0;TowerDefense.step(s,.05);const one=e.timeSources.length;a.cooldown=0;TowerDefense.step(s,.05);const same=e.timeSources.length;b.cooldown=0;c.cooldown=0;TowerDefense.step(s,.05);return [one,same,e.timeCharge,e.timeBroken]}""")
     assert result==[1,1,0,True],result
     expect(page.locator('#td-boss-phase')).to_contain_text('Time lock broken')
-    result=page.evaluate("""()=>{const s=game.td,e=s.enemies[0];e.hp=e.maxHp*.30;e.timeRecover=0;s.towers.forEach(t=>t.cooldown=99);TowerDefense.step(s,.05);e.timeCharge=.01;TowerDefense.step(s,.05);return [TowerDefense.towerAt(s,23).timeLock,TowerDefense.towerAt(s,79).timeLock||0]}""")
+    result=page.evaluate("""()=>{const s=game.td,e=s.enemies[0];e.hp=e.maxHp*.30;e.progress=5;e.timeRecover=0;s.towers.forEach(t=>t.cooldown=99);TowerDefense.step(s,.05);e.timeCharge=.01;TowerDefense.step(s,.05);return [TowerDefense.towerAt(s,23).timeLock,TowerDefense.towerAt(s,79).timeLock||0]}""")
     assert result[0]>2 and result[1]==0,result
     expect(page.locator('#td-time-lock')).to_be_visible()
     page.wait_for_function('()=>window.lockMark')
