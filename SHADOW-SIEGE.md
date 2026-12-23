@@ -2048,3 +2048,11 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - La suite mobile signalait une attente obsolète de douze défis alors que le profil affichait correctement les treize défis après Briar Crown Court. Le contrôle compare maintenant le compteur à la liste réelle, en vérifiant l'identité de chaque défi et la progression après un enregistrement Briar.
 - Une compilation de récupération épingle le commit V350 exact, atteste l'identité des ressources de jeu et ne transporte que ce test corrigé. Le téléchargement demeure V350, sans modifier le jeu ni les anciennes installations.
 - Vérification mobile des anciens records et du nouveau record Briar ; suite intégrale et APK signé à confirmer dans Actions.
+
+## V355 · Quatre badges de Lunarglass et Briar
+
+- Le profil affiche maintenant 23 badges ; les nouveaux récompensent les vraies victoires en campagne à Lunarglass Observatory et Briar Crown Garden, ainsi que les deux défis fixes correspondants.
+- Une victoire d’exercice ne débloque pas le badge de campagne, les anciennes difficultés et anciennes sauvegardes restent reconnues ; aucune récompense monétaire ni écriture de progression à la consultation.
+- Tests tactiles à 320 px : verrouillage, déblocage distinct, compteur des défis et retour profil.
+
+- Le guide direct possède son propre écran concis et un retour campagne. Le parcours tactile ne défile plus à travers le long hub ; la navigation principale reste réellement touchable, y compris après filtrage.

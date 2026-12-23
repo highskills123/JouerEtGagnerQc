@@ -729,3 +729,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .td-boss-head .td-boss-countdown{flex-shrink:0;font-variant-numeric:tabular-nums;color:#fff0b8;border:1px solid #b59b68;padding:2px 5px;border-radius:5px;background:#272231;font-size:11px}.td-boss-head .td-boss-countdown[hidden]{display:none}
 
 .ss-guide-entry{min-height:44px;border-color:#436761;background:rgba(49,92,79,.19);color:#a9efcf;font-size:.91rem}
+
+.td-direct-guide>.btn{margin:6px 0 4px}.td-direct-guide .td-guardian-codex{margin-top:4px}.td-direct-guide .td-codex-heading{align-items:flex-start}
