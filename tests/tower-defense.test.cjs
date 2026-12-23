@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all nineteen maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,19);
+test('all twenty maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,20);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -2197,4 +2197,31 @@ test('Lunar Gatekeeper shroud needs both nearby hero and Beacon, otherwise direc
  assert.ok(TD.lunarVeiled(e));assert.equal(TD.guardianTargetPreview(s,blade).type,'scout');
  s.hero.moveCd=0;TD.moveHero(s,22);s.hero.cooldown=0;a.hp=0;const old=e.hp;TD.step(s,.05);assert.ok(e.hp<old);assert.ok(TD.lunarVeiled(e));
  e.lunarVeil=.01;TD.step(s,.05);assert.equal(TD.lunarVeiled(e),false);assert.equal(TD.guardianTargetPreview(s,blade).type,'lunar');
+});
+
+test('Lunarglass Observatory distinct 36-wave realm has real Stalker and Lunar, Solar and Glass boss waves',()=>{
+ const s=TD.create(19);assert.equal(s.totalWaves,36);assert.equal(s.gold,1030);
+ for(const cell of TD.MAPS[19].pathTerrain.cells)assert.ok(s.pathSet.has(cell),cell);for(const cell of TD.MAPS[19].buildTerrain.cells)assert.ok(!s.pathSet.has(cell),cell);
+ assert.ok(TD.waveQueue(7,19).includes('stalker'));assert.ok(TD.waveQueue(36,19).includes('ram'));
+ assert.deepEqual(TD.campaignBosses(19),[{wave:18,type:'solar'},{wave:27,type:'glassharbinger'},{wave:36,type:'lunar'}]);
+ assert.equal(TD.place(s,'beacon',23),'');assert.equal(TD.restore(TD.checkpoint(s)).map,19);
+});
+
+test('Lunarglass completes 36 waves Story Yuki and Elite Ren with intact shrine',()=>{
+ for(const [difficulty,hero] of [['normal','yuki'],['hard','ren']]){
+  const s=TD.create(19,{difficulty,hero,talents:{power:1,wealth:1,sanctuary:1}});TD.moveHero(s,21);
+  const buy=type=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+  for(const t of ['spirit','spirit','nova','thunder','frost','flame','blade'])assert.equal(buy(t),'');
+  for(let w=1;w<=s.totalWaves;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){if(w>=3)for(const type of ['beacon','twilight','gate','sun','obsidian','rift','prism','exorcist','harp','tide'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');
+    if(w<=12)while(s.gold>=125&&s.towers.length<15)if(buy(s.towers.length%3===0?'frost':'spirit'))break;
+    for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}
+   }
+   for(const t of s.towers)if(t.type==='obsidian')TD.setTarget(s,t.cell,'repairable');else if(['prism','rift'].includes(t.type))TD.setTarget(s,t.cell,'linked');else if(t.type==='twilight')TD.setTarget(s,t.cell,'twilight');
+   assert.ok(TD.startWave(s));let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies.find(e=>e.type==='glassmender')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(TD.isBoss(e.type)||s.enemies.length>=3))TD.heroSkill(s,cell);}}
+   assert.equal(s.phase,w===36?'won':'build');
+  }
+  assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
+ }
 });

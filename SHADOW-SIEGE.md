@@ -1818,3 +1818,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 13e boss, Survie à partir de la vague 84 : 1320 PV, armure 18 %, vitesse 0,43. À 65 % et 30 % de vie, charge un voile lunaire de 3,2 secondes. Pour interrompre, le héros doit se trouver à 2,4 tuiles et un Moon Beacon actif à 1,8 tuile.
 - Sinon, le boss évite la sélection directe des gardiens durant 2,2 secondes; héros, brûlure et zone le touchent encore. Trois poses animées de six images, statut et avertissement de phase lisibles, codex et reconnaissance.
 - Tests de la vraie apparition, des deux conditions de position, voile, retour du ciblage et dommages héroïques. 281 tests automatisés et 191 parcours Chromium mobile.
+
+## V318 · Lunarglass Observatory
+
+- 20e royaume : 36 vagues, 1030 or, route unique de 24 tuiles, Moon Lantern et Aurora Wells. Phase Stalkers, Bastion Rams, Glass Menders; Solar Colossus en vague 18, Glass Harbinger en vague 27 et Lunar Gatekeeper en finale.
+- Nouveau paysage original d'observatoire nocturne, sceau, matériau de route et sanctuaire distincts. Le menu indique le dernier royaume; l'illustration manga Dawnwatch reste visible.
+- Défense de référence Story Yuki et Elite Ren sur 36 vagues, trois étoiles et sanctuaire intact. Déverrouillage depuis vrai export V300, reprise et filtres des nouveaux boss vérifiés.
+- 283 tests automatisés et 192 parcours Chromium mobile.
