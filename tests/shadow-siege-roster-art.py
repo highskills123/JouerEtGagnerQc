@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.locator('[data-td-map="0"]').tap()
     towers=page.locator('.td-towers .td-unit-atlas')
     expect(towers).to_have_count(page.evaluate('Object.keys(TowerDefense.TOWERS).length'))
-    assert len(set(towers.evaluate_all("els=>els.map(e=>getComputedStyle(e).backgroundPosition)")))==9
+    assert len(set(towers.evaluate_all("els=>els.map(e=>getComputedStyle(e).backgroundPosition)")))==page.evaluate("Object.keys(TowerDefense.TOWERS).length")
     assert all('td-guardian-atlas.svg' in u for u in towers.evaluate_all("els=>els.map(e=>getComputedStyle(e).backgroundImage)"))
     page.locator('[data-td-type="gale"]').tap()
     page.locator('[data-td-cell="11"]').tap()

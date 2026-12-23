@@ -7,7 +7,7 @@ const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -807,7 +807,7 @@ function targetPanel(t,s){
  return '<div class="td-target'+(hasWardens?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>k!=='warden'||hasWardens).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
- return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
+ return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
@@ -905,7 +905,7 @@ function guardianBrief(s,g){
  return '<section class="td-guardian-brief" aria-label="Selected guardian details"><div class="td-guardian-brief-head">'+
   heroPortrait(g.tdType,kind)+'<div><strong>'+E(kind.name)+'</strong><small id="td-guardian-budget">'+guardianBudget(s,g)+'</small></div></div>'+
   '<div class="td-guardian-stats"><div><b>'+stats.damage+'</b><small>Damage / hit</small></div><div><b>'+stats.range.toFixed(2)+'</b><small>Range · tiles</small></div><div><b>'+stats.interval.toFixed(2)+'s</b><small>Attack interval</small></div></div>'+
-  '<p class="td-description">'+E(kind.desc)+'</p><small>Level 1 with current bonuses; tile effects, enemy armor and upgrades may change results.</small></section>';
+  '<p class="td-description">'+E(kind.desc)+'</p><small>Level 1 with current bonuses; tile effects, nearby Sun Heralds, enemy armor and upgrades may change results.</small></section>';
 }
 function html(g){
  if(!g.td)return choose(g);settle(g);const s=g.td,map=TD.MAPS[s.map],selected=TD.towerAt(s,g.tdCell);if(g.finished)return result(g);if(s.phase==='build')checkpoint(s);
@@ -1296,6 +1296,12 @@ function defeatFx(c,x,y,f,reduced){
 function draw(g){
  if(!context)return;const c=context,s=g.td,m=TD.MAPS[s.map],calm=motionReduced();if(!base)base=terrainLayer(s);if(!base)return;c.clearRect(0,0,600,480);c.drawImage(base,0,0);
  const t=TD.towerAt(s,g.tdCell);if(t){const p=TD.xy(t.cell),color=TD.TOWERS[t.type].color;circ(c,p.x*60,p.y*60,TD.stats(t,s).range*60,color+'13',color+'a0',2);}
+ if(t?.type==='sun'){
+  const p=TD.xy(t.cell),x=p.x*60,y=p.y*60,color=TD.TOWERS.sun.color;
+  c.save();c.setLineDash([4,4]);circ(c,x,y,TD.TOWERS.sun.auraRadius*60,null,color,1.8);
+  for(const u of s.towers){const q=TD.xy(u.cell);if(u.type!=='sun'&&Math.hypot(p.x-q.x,p.y-q.y)<=TD.TOWERS.sun.auraRadius)line(c,x,y,q.x*60,q.y*60,color,2);}
+  c.restore();
+ }
  const preview=currentPlan(g);
  if(preview){
   const {origin,range,covered}=preview,color=TD.TOWERS[g.tdType].color,px=origin.x*60,py=origin.y*60;
@@ -1323,7 +1329,7 @@ function draw(g){
  if(!f.from||!f.to)continue;const k=Math.floor(f.from.y)*TD.COLS+Math.floor(f.from.x);const attack={power:Math.min(1,f.ttl*5),angle:Math.atan2(f.to.y-f.from.y,f.to.x-f.from.x)};
  if(f.kind==='hero'){if(!heroAttack||heroAttack.power<=attack.power)heroAttack=attack;}
  else attacks.set(k,attack);}
- for(const unit of s.towers){const p=TD.xy(unit.cell),a=attacks.get(unit.cell);mangaUnit(c,unit.type,p.x*60,p.y*60,23,unit.level,visualTime,false,a?.power||0,a?.angle||0);}
+ for(const unit of s.towers){const p=TD.xy(unit.cell),a=attacks.get(unit.cell);mangaUnit(c,unit.type,p.x*60,p.y*60,23,unit.level,visualTime,false,a?.power||0,a?.angle||0);if(TD.auraSource(s,unit)){circ(c,p.x*60+19,p.y*60-18,8,'#251c22','#ffe196');label(c,'☀',p.x*60+19,p.y*60-18,'#ffe196',12);}}
  if(s.hero){
   const p=TD.xy(s.hero.cell),aim=s.hero.aim;
   const facing=aim?Math.atan2(aim.y-p.y,aim.x-p.x):0;

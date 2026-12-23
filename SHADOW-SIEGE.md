@@ -651,3 +651,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre des royaumes 9–12 (vagues 7 et 12) et de certaines vagues de Survie à partir de 15 : 105 santé et 70 bouclier de base. Après 2,5 secondes sans dégâts, il récupère 25 % de son bouclier maximal chaque seconde. Les frappes rapides, la brûlure et Prism Scribe offrent des contre-stratégies; la pause fige le délai.
 - Sprite original à six poses, ressource contrôlée et examinée, codex, reconnaissance et symbole ↻ pendant la recharge en mode calme inclus. Aucun changement du format de sauvegarde.
 - 136 tests automatisés et 38 parcours Chromium mobile. Le contrôle natif V120 a installé le vrai APK hors ligne, ouvert les deux défis, démarré la campagne, suspendu et repris la vague via Android puis restauré la formation et 175 pièces d'or après fermeture forcée. L'assertion finale a rejeté une tuile hors écran dont le libellé figurait dans l'arbre d'accessibilité; le test corrigé distingue une assertion de contenu d'un vrai toucher, et sera rejoué sur l'APK exact V120.
+
+## V125 · Sun Herald
+
+- Dixième gardien, 130 pièces d'or : attaque à courte portée et réduit de 15 % l'intervalle d'attaque des gardiens situés à 1,6 case ou moins. Les auras ne se cumulent pas, n'accélèrent ni héros ni autres Sun Heralds. La cadence réelle utilise ce bonus; la vente annule immédiatement la source, sans toucher aux sauvegardes.
+- Trois poses originales, cercle et liens de soutien à la sélection, symbole soleil sur chaque gardien soutenu, statistiques et nombre de voisins dans l'interface. Les neuf anciens gardiens gardent leurs sprites et leurs statistiques.
+- 137 tests automatisés et 39 parcours Chromium mobile, notamment achat tactile, cadence réelle, restauration, retrait du bonus après vente et anciennes sauvegardes.

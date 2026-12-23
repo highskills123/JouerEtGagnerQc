@@ -10,7 +10,8 @@ const TOWERS={
  flame:{name:'Ember Witch',symbol:'♨',cost:135,damage:26,range:2.05,interval:.9,color:'#ff8265',desc:'Ignites enemies for sustained damage; ideal against shields.'},
  prism:{name:'Prism Scribe',symbol:'◬',cost:100,damage:17,range:2.2,interval:1.2,color:'#94ffdf',shieldMultiplier:1.6,wardBreakTime:2.4,desc:'Deals 60% more damage to shields. Hits silence a Lantern Warden’s protective links for 2.4 seconds.'},
  bell:{name:'Lotus Bell',symbol:'♧',cost:135,damage:23,range:2.35,interval:1.6,color:'#dcbaff',echoDelay:.55,echoRadius:1.2,echoSlow:1.8,desc:'Rings a fixed area after a short delay, damaging and slowing enemies still inside. Best near bends and Frost Mages.'},
- gale:{name:'Gale Fan',symbol:'≋',cost:120,damage:18,range:2.15,interval:1.7,color:'#aef0ce',push:.75,pushGuard:3,desc:'Pushes a normal foe back 0.75 tiles. Each foe resists further pushes for 3 seconds. Bosses and Titans cannot be pushed.'}
+ gale:{name:'Gale Fan',symbol:'≋',cost:120,damage:18,range:2.15,interval:1.7,color:'#aef0ce',push:.75,pushGuard:3,desc:'Pushes a normal foe back 0.75 tiles. Each foe resists further pushes for 3 seconds. Bosses and Titans cannot be pushed.'},
+ sun:{name:'Sun Herald',symbol:'☀',cost:130,damage:12,range:1.65,interval:1.4,color:'#ffe196',auraRadius:1.6,auraInterval:.85,desc:'Attacks nearby foes and shortens other guardians’ attack intervals by 15% within 1.6 tiles. Auras do not stack or affect Sun Heralds or heroes.'}
 };
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
@@ -109,9 +110,13 @@ function activePathTerrain(s,progress){
  return tile?pathTerrainAt(s,tile[1]*COLS+tile[0]):null;
 }
 const countRelic=(s,key)=>s?.relics?.filter(x=>x===key).length||0;
+function auraSource(s,t){
+ if(!validCell(t.cell)||t.type==='sun')return null;
+ const p=xy(t.cell);return s?.towers?.find(a=>a.type==='sun'&&dist(p,xy(a.cell))<=TOWERS.sun.auraRadius)||null;
+}
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -546,5 +551,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,BUILD_TERRAIN,buildTerrainAt,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,waveRemaining,wardensInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,BUILD_TERRAIN,buildTerrainAt,auraSource,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,wavePreview,waveIntel,waveRemaining,wardensInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

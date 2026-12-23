@@ -1004,3 +1004,17 @@ test('Jade Scarab shield recharges only after uninterrupted time without damage'
  assert.ok(TD.waveQueue(7,8).includes('scarab'));assert.ok(!TD.waveQueue(7,7).includes('scarab'));
  assert.ok(TD.waveQueue(15,0,'survival').includes('scarab'));
 });
+
+test('Sun Herald grants nonstacking 15% shorter intervals to nearby other guardians',()=>{
+ const s=TD.create(0);s.gold=2000;
+ for(const [type,cell] of [['blade',11],['blade',14],['sun',10],['sun',12]])assert.equal(TD.place(s,type,cell),'');
+ const a=TD.towerAt(s,11),b=TD.towerAt(s,14),sun=TD.towerAt(s,10);
+ assert.equal(TD.stats(a,s).interval,TD.TOWERS.blade.interval*.85);
+ assert.equal(TD.stats(b,s).interval,TD.TOWERS.blade.interval);
+ assert.equal(TD.stats(sun,s).interval,TD.TOWERS.sun.interval);
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.stats(TD.towerAt(restored,11),restored).interval,TD.stats(a,s).interval);
+ assert.ok(TD.startWave(restored));restored.spawnQueue=[];restored.enemies=[{id:90,type:'titan',hp:10000,maxHp:10000,progress:0}];
+ TD.step(restored,.05);assert.equal(TD.towerAt(restored,11).cooldown,TD.TOWERS.blade.interval*.85);
+ assert.equal(TD.sell(s,10),'');assert.equal(TD.stats(a,s).interval,TD.TOWERS.blade.interval*.85);
+ assert.equal(TD.sell(s,12),'');assert.equal(TD.stats(a,s).interval,TD.TOWERS.blade.interval);
+});
