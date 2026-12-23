@@ -1325,3 +1325,18 @@ test('Astral Matriarch constellation is interrupted by a nearby hero and otherwi
  assert.equal(s.enemies.filter(e=>e.type==='moth').length,2);
  assert.ok(TD.isBoss('matriarch'));assert.ok(TD.waveQueue(22,12).includes('matriarch'));assert.ok(TD.waveQueue(31,0,'survival').includes('matriarch'));
 });
+
+test('Astral Court quick trial wins with a hero-proximity constellation interrupt',()=>{
+ const s=TD.createAstralTrial();assert.equal(s.gold,1600);assert.equal(s.hero.type,'yuki');
+ for(const [type,cell] of [['frost',10],['sun',22],['spirit',3],['tide',15],['prism',35],['spirit',45],['moon',54],['frost',55],['thunder',74],['spirit',75],['phoenix',77]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   const e=s.enemies.find(e=>e.type==='matriarch')||s.enemies.find(e=>e.type==='moth')||s.enemies[0];
+   if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(s.enemies.length>=2||e.type==='matriarch'))TD.heroSkill(s,cell);}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.matriarchs,1);assert.equal(s.practiceStats.constellationsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

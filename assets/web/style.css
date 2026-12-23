@@ -509,3 +509,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 .td-boss-bar[data-boss="matriarch"] .td-boss-thresholds{background:linear-gradient(90deg,transparent calc(30% - 1px),#d9b7ff 30%,transparent calc(30% + 1px),transparent calc(65% - 1px),#d9b7ff 65%,transparent calc(65% + 1px))}
 .td-boss-bar[data-boss="matriarch"] .td-boss-head small{color:#d9b7ff}
+
+.td-astral-trial{margin-block:8px;background:linear-gradient(135deg,#46305c,#24243c);border-color:#d9b7ff}.td-astral-trial h3,.td-astral-trial .td-tempest-seal{color:#efd5ff}

@@ -893,3 +893,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Sixième boss, finale d'Aurora Observatory vague 22 (remplace le Void Lord seulement dans ce nouveau royaume) et en Survie à partir de 31 certaines vagues. À 65 % et 30 % de santé, prépare une constellation de 2,6 secondes. Un héros à 2,4 cases ou moins la disperse; sinon deux Astral Moths arrivent derrière elle.
 - Deux rangées de sprites originaux, seuils et signal accessible, reconnaissance/codex et stratégie de rapprochement. Le test vérifie une constellation interrompue et une réussie donnant exactement deux moths, sans apparition répétée.
 - 168 tests automatisés et 73 parcours Chromium mobile; le treizième royaume reste gagnable avec le nouveau boss.
+
+## V165 · Astral Court
+
+- Défi immédiatement disponible depuis le menu Shadow Siege, sans déverrouiller Aurora Observatory. Trois vagues, Yuki fixe rang 1, Tide Keeper et Spirit Archer déjà installés, 1600 pièces d'or disponibles.
+- Vaincre la Matriarch et briser au moins une constellation en rapprochant le héros. La stratégie de référence termine 15/15 et brise les deux constellations. Le résultat d'entraînement, le rejeu et la sauvegarde de campagne sont indépendants.
+- 169 tests automatisés et 74 parcours Chromium mobile.
