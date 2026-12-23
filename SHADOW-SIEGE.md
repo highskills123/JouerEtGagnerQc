@@ -1242,3 +1242,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le sélecteur Story, Elite, Nightmare se trouve désormais dans la carte Prochaine mission, près du bouton de démarrage. Le royaume recommandé et la progression changent immédiatement, le choix est signalé visuellement et accessible (focus et état sélectionné).
 - Les mêmes contrôles servent à la campagne et aux entraînements personnalisés; les défis à kit fixe restent indépendants. Aucun changement de progression ou de confirmation de remplacement. Test tactile étendu de la mission suivante.
 - 210 tests automatisés et 118 parcours Chromium mobile.
+
+## V223 · Gardiens favoris
+
+- Le joueur peut épingler le gardien sélectionné dans sa fiche et retrouver ses favoris avec Pinned only, combinable avec rôle, prix et budget. L'étoile identifie les cartes épinglées. Aucun achat implicite, sélection conservée même si un filtre masque la carte.
+- Préférence locale séparée de la campagne et du portefeuille, retrouvée après rechargement. Tests d'épinglage de deux gardiens, filtre, retrait et vérification de la sauvegarde inchangée.
+- 210 tests automatisés et 119 parcours Chromium mobile.

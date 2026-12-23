@@ -572,3 +572,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-hero-power{display:block;font-size:11px;color:#f5dfb2;line-height:1.2;overflow-wrap:anywhere}
 
 .td-next-realm .td-difficulty{margin:2px 0 0}.td-next-realm .td-difficulty .td-mini{min-height:44px}.td-next-realm .td-difficulty [aria-pressed="true"]{background:#6b538b;color:#fff;border-color:#e2c9ff}
+
+.td-pin-button{min-height:44px;padding:8px;margin:4px 0;color:#f2da9e}.td-pin-button[aria-pressed="true"]{background:#5b453d;border-color:#f5be75;color:#fff3c5}.td-pin-star{color:#ffd191;font-size:11px}

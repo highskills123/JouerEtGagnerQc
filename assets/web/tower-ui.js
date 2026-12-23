@@ -1057,23 +1057,27 @@ const GUARDIAN_ROLES=Object.freeze({
  frost:'control',bell:'control',gale:'control',prism:'support',sun:'support',tide:'support',weaver:'support',rift:'control',harp:'support',dial:'support',quill:'support'
 });
 const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
+const guardianPinsKey='play-earn-td-guardian-pins-v1';
+const pinnedGuardians=new Set();
+try{const raw=JSON.parse(localStorage.getItem(guardianPinsKey));if(Array.isArray(raw))for(const id of raw)if(typeof id==='string'&&Object.hasOwn(TD.TOWERS,id))pinnedGuardians.add(id);}catch{}
+function toggleGuardianPin(id){if(!Object.hasOwn(TD.TOWERS,id))return;if(pinnedGuardians.has(id))pinnedGuardians.delete(id);else pinnedGuardians.add(id);try{localStorage.setItem(guardianPinsKey,JSON.stringify([...pinnedGuardians]));}catch{}}
 function guardianRoster(s,g,targeting){
  const role=Object.hasOwn(ROLE_LABELS,g.tdRoleFilter)?g.tdRoleFilter:'all';
- const affordable=s.phase==='build'&&!!g.tdAffordableOnly,sorted=!!g.tdSortPrice;
- const roster=Object.entries(TD.TOWERS).filter(([id,t])=>(role==='all'||GUARDIAN_ROLES[id]===role)&&(!affordable||t.cost<=s.gold));
+ const affordable=s.phase==='build'&&!!g.tdAffordableOnly,sorted=!!g.tdSortPrice,pins=!!g.tdPinnedOnly;
+ const roster=Object.entries(TD.TOWERS).filter(([id,t])=>(role==='all'||GUARDIAN_ROLES[id]===role)&&(!affordable||t.cost<=s.gold)&&(!pins||pinnedGuardians.has(id)));
  if(sorted)roster.sort((a,b)=>a[1].cost-b[1].cost||a[1].name.localeCompare(b[1].name));
  return '<div class="td-guardian-filters" role="group" aria-label="Guardian roles">'+Object.entries(ROLE_LABELS).map(([id,label])=>
   '<button class="td-mini" data-td-role-filter="'+id+'" aria-pressed="'+(role===id)+'">'+label+'</button>').join('')+'</div>'+
-  '<div class="td-guardian-tools" role="group" aria-label="Guardian budget and sort"><button class="td-mini" data-td-roster-sort="price" aria-pressed="'+sorted+'">Price: low first</button>'+(s.phase==='build'?'<button class="td-mini" data-td-budget-filter="affordable" aria-pressed="'+affordable+'">Affordable only</button>':'')+'</div>'+
+  '<div class="td-guardian-tools" role="group" aria-label="Guardian budget and sort"><button class="td-mini" data-td-roster-sort="price" aria-pressed="'+sorted+'">Price: low first</button>'+(s.phase==='build'?'<button class="td-mini" data-td-budget-filter="affordable" aria-pressed="'+affordable+'">Affordable only</button>':'')+'<button class="td-mini" data-td-pin-filter="1" aria-pressed="'+pins+'">Pinned only · '+pinnedGuardians.size+'</button></div>'+
   '<small class="td-guardian-filter-note" role="status">'+roster.length+' of '+Object.keys(TD.TOWERS).length+' guardians · Selection: '+E(TD.TOWERS[g.tdType].name)+'</small>'+
-  '<div class="td-towers">'+roster.map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>'+(!roster.length?'<p class="td-guardian-empty" role="status">No guardians match this budget and role. Change the filters or earn more battle gold.</p>':'');
+  '<div class="td-towers">'+roster.map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+(pinnedGuardians.has(id)?' <span aria-hidden="true" class="td-pin-star">★</span>':'')+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>'+(!roster.length?'<p class="td-guardian-empty" role="status">No guardians match these filters. Change the role, budget or pinned list.</p>':'');
 }
 function guardianBrief(s,g){
  const kind=TD.TOWERS[g.tdType],stats=TD.stats({type:g.tdType,level:1,cell:-1},s);
  return '<section class="td-guardian-brief" aria-label="Selected guardian details"><div class="td-guardian-brief-head">'+
   heroPortrait(g.tdType,kind)+'<div><strong>'+E(kind.name)+'</strong><small id="td-guardian-budget">'+guardianBudget(s,g)+'</small></div></div>'+
   '<div class="td-guardian-stats"><div><b>'+stats.damage+'</b><small>Damage / hit</small></div><div><b>'+stats.range.toFixed(2)+'</b><small>Range · tiles</small></div><div><b>'+stats.interval.toFixed(2)+'s</b><small>Attack interval</small></div></div>'+
-  '<p class="td-description">'+E(kind.desc)+'</p><small>Level 1 with current bonuses; tile effects, nearby Sun Heralds, enemy armor and upgrades may change results.</small></section>';
+  '<p class="td-description">'+E(kind.desc)+'</p><button class="td-mini td-pin-button" data-td-toggle-pin="'+g.tdType+'" aria-pressed="'+pinnedGuardians.has(g.tdType)+'">'+(pinnedGuardians.has(g.tdType)?'★ Unpin guardian':'☆ Pin guardian')+'</button><small>Level 1 with current bonuses; tile effects, nearby Sun Heralds, enemy armor and upgrades may change results.</small></section>';
 }
 function html(g){
  if(!g.td)return choose(g);settle(g);const s=g.td,map=TD.MAPS[s.map],selected=TD.towerAt(s,g.tdCell);if(g.finished)return result(g);if(s.phase==='build')checkpoint(s);
@@ -1952,6 +1956,8 @@ function handle(g,d){
  }
  if(!g.td||g.finished)return false;const s=g.td;
  if(s.phase==='build'&&g.tdWaveIntel&&Object.hasOwn(TD.TOWERS,d.tdScoutType)){g.tdType=d.tdScoutType;g.tdMode='plan';g.tdCell=null;s.notice='Scout suggestion: preview '+TD.TOWERS[g.tdType].name+' without spending gold.';focusBattleControl('[data-td-action="plan"]');return true;}
+ if(d.tdPinFilter==='1'){g.tdPinnedOnly=!g.tdPinnedOnly;restoreSettingFocus('[data-td-pin-filter]');return true;}
+ if(d.tdTogglePin&&TD.TOWERS[d.tdTogglePin]){toggleGuardianPin(d.tdTogglePin);restoreSettingFocus('[data-td-toggle-pin="'+d.tdTogglePin+'"]');return true;}
  if(d.tdRosterSort==='price'){g.tdSortPrice=!g.tdSortPrice;restoreSettingFocus('[data-td-roster-sort="price"]');return true;}
  if(d.tdBudgetFilter==='affordable'&&s.phase==='build'){g.tdAffordableOnly=!g.tdAffordableOnly;restoreSettingFocus('[data-td-budget-filter="affordable"]');return true;}
  if(Object.hasOwn(ROLE_LABELS,d.tdRoleFilter)){g.tdRoleFilter=d.tdRoleFilter;restoreSettingFocus('[data-td-role-filter="'+d.tdRoleFilter+'"]');return true;}
