@@ -1,0 +1,26 @@
+SHADOW SIEGE V250 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V250-Test et décompresse-le.
+2. Ouvre ShadowSiege-V250-Test.apk sur Android.
+3. Garde V240 et toutes les anciennes versions : V250 s'installe à côté.
+
+TRANSFERT V240 OU VERSION PRÉCÉDENTE (V90 À V230)
+Avant de lancer une bataille, ouvre Campaign backup dans V240
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V250, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V250 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V250
+Aperçu des améliorations et du héros réellement équipé.
+Prochaine mission Story en accès direct, sans écraser une sauvegarde.
+Chilled Formation : 24e entraînement, six Lattice à toucher avec Glacier Ronin.
+Revue de formation, rôles et raccourci Inspect.
+Reconnaissance de tous les monstres par royaume; prochaine cible et nombre en portée.
+Interface Home mobile alignée, transfert V240 complet vérifié.
+
+Android-verification.txt : identité, 26 ressources et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V240.
+Version de test, pas une publication Google Play.

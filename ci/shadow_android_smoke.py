@@ -265,6 +265,15 @@ def main():
         tap(r"^Profile$", tries=4)
         find(r"^Sakura Gate · Wave 1$", allow_offscreen=True)
         print("Verified installed campaign achievements and Home daily drill with checkpoint preserved.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_NEXT_STORY")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play next Story mission$", scroll="down")
+        find(r"^Start a new battle\?$", scroll="up")
+        tap(r"^Keep current save$", scroll="down")
+        tap(r"^Resume Sakura Gate · Wave 1$", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed next Story shortcut and explicit keep-save confirmation.",flush=True)
     print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, fixed Arcade navigation", flush=True)
 
 

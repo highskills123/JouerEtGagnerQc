@@ -1,8 +1,8 @@
-name: Shadow Siege V240 test APK
+name: Shadow Siege V250 test APK
 on:
   push:
     branches: [shadow-siege]
-    paths: ['.github/workflows/shadow-siege-apk.yml'] # V240: signed side-by-side APK plus installed Android checks
+    paths: ['.github/workflows/shadow-siege-apk.yml'] # V250: signed side-by-side APK plus installed Android checks
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SHADOW_MILESTONE: '240'
+      SHADOW_MILESTONE: '250'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,12 +66,12 @@ jobs:
           SHADOW_WEB_ROOT="$site/assets/flutter_assets/assets/web" bash ci/shadow_mobile_smoke.sh | tee Mobile-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V240-Test
+          name: ShadowSiege-V250-Test
           path: |
-            ShadowSiege-V240-Test.apk
+            ShadowSiege-V250-Test.apk
             Android-verification.txt
             Mobile-verification.txt
-            ci/android-v240-install.txt
+            ci/android-v250-install.txt
           if-no-files-found: error
           compression-level: 0
   installed:
@@ -79,7 +79,7 @@ jobs:
     needs: apk
     continue-on-error: true
     env:
-      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv240test
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv250test
       SHADOW_ANDROID_STORM: "1"
       SHADOW_ANDROID_JADE: "1"
       SHADOW_ANDROID_MIST: "1"
@@ -88,6 +88,7 @@ jobs:
       SHADOW_ANDROID_GUARDIAN_CODEX: "1"
       SHADOW_ANDROID_SEAL_MONK: "1"
       SHADOW_ANDROID_FROSTSPIRE: "1"
+      SHADOW_ANDROID_NEXT_STORY: "1"
       SHADOW_ANDROID_CLOCKWORK: "1"
       SHADOW_ANDROID_SCOUT: "1"
       SHADOW_ANDROID_ARCHIVE: "1"
@@ -95,18 +96,18 @@ jobs:
     timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
-      - name: Retrieve the exact signed V240 artifact
+      - name: Retrieve the exact signed V250 artifact
         uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-V240-Test
+          name: ShadowSiege-V250-Test
           path: delivered
       - name: Verify original APK digest and signature
         run: |
           set -euo pipefail
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-V240-Test.apk$' Android-verification.txt | sha256sum --check
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V250-Test.apk$' Android-verification.txt | sha256sum --check
           tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$tools" verify --print-certs ShadowSiege-V240-Test.apk
+          "$tools" verify --print-certs ShadowSiege-V250-Test.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -142,14 +143,14 @@ jobs:
       - name: Install and drive the actual Android application offline
         run: |
           set -euo pipefail
-          adb install delivered/ShadowSiege-V240-Test.apk
+          adb install delivered/ShadowSiege-V250-Test.apk
           mkdir -p android-smoke
           python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
       - name: Save emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V240-Android-smoke
+          name: ShadowSiege-V250-Android-smoke
           path: |
             android-smoke/
             ${{ runner.temp }}/shadow-emulator.log

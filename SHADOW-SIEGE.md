@@ -1404,3 +1404,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export réalisé depuis le code V240 : 16 royaumes terminés dont Frostspire, Archive Elite, Sora XP 5550/gear 4, amulette légendaire protégée, Survie 100. Restauration, rechargement et réexport identique sur installation vierge, sans écraser une bataille existante ni modifier l'arcade.
 - Aucun changement destructif de format ou des installations précédentes.
 - 228 tests automatisés et 141 parcours Chromium mobile.
+
+## V250 · Jalon Android signé
+
+- APK de test séparé V250 : aperçu des améliorations et des héros, accès Story en vedette, Chilled Formation, inspection des gardiens, reconnaissance du royaume et cible réelle. Sauvegardes V240 compatibles; anciennes installations conservées.
+- Contrôles d'identité Android, 26 ressources, signature, Chromium sur le contenu extrait et émulateur Android 14 séparé avec le raccourci Story et la confirmation de conservation de sauvegarde.
+- 229 tests automatisés et 141 parcours Chromium mobile.
