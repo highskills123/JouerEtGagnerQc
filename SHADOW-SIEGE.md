@@ -1973,3 +1973,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les raccourcis Campagne, entraînement, défi du jour, Survie et héros passent juste après l'illustration et les onglets. La reprise et la prochaine mission sont aussi placées devant les réglages audio, visuels et les sauvegardes, qui restent accessibles.
 - Vérifié à 390×844 : les deux premiers raccourcis sont directement visibles, l'onglet Talents conserve les options, et reprendre la formation reste intact.
 - 299 tests automatisés et 214 parcours Chromium mobile.
+
+## V343 · Briar Queen
+
+- 14e boss, Survie dès la vague 107 : 1450 PV de base, 18 % armure, 390 or. À 65 % et 30 % de vie, fait apparaître un Herald lié et prépare une couronne de 4,5 s. Geler ou réduire au silence cet Herald interrompt la couronne; le tuer sans contrôle ne suffit pas. En cas d'échec, bouclier de 18 % des PV maximum, sans empilement.
+- Deux rangées animées originales (repos et incantation), véritable symbole sur le Herald lié, HUD et reconnaissance avec contre-mesures. Apparition en Survie, deux phases, bouclier plafonné et vraie compétence de Yuki validés.
+- 300 tests automatisés et 215 parcours Chromium mobile.

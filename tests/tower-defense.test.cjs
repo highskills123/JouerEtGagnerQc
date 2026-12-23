@@ -2337,3 +2337,13 @@ test('Briar Grove reference formation clears all three waves while suppressing s
  for(let wave=1;wave<=3;wave++){if(wave>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0){const e=s.enemies.find(e=>e.type==='briar'&&e.hp>0&&!e.sealMuted);if(e){const p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*TD.COLS+Math.floor(p.x));}}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,15);assert.equal(s.practiceStats.briarStopped,6);assert.equal(TD.practiceObjective(s).complete,true);
 });
+
+test('Briar Queen crown summons an owned Herald; only its freeze or silence prevents the capped shield',()=>{
+ assert.ok(TD.isBoss('briarqueen'));assert.ok(TD.waveQueue(107,0,'survival').includes('briarqueen'));
+ const make=()=>{const s=TD.create(0,{mode:'survival'});TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=999;s.hero=null;
+  const q={id:900,type:'briarqueen',hp:600,maxHp:1000,shield:0,maxShield:0,progress:1.5,freeze:0};s.enemies=[q];TD.step(s,.025);
+  const link=s.enemies.find(e=>e.type==='briar');assert.ok(link&&TD.briarLinked(link,s));assert.equal(q.briarCharge,4.5);return {s,q,link};};
+ for(const mode of ['freeze','sealMuted']){const {s,q,link}=make();link[mode]=2;TD.step(s,.025);assert.equal(q.briarCharge,0);assert.equal(q.briarBroken,true);assert.equal(q.shield,0);assert.ok(!TD.briarLinked(link,s));}
+ const {s,q,link}=make();link.hp=0;q.briarCharge=.01;TD.step(s,.025);assert.equal(q.briarBroken,false);assert.equal(q.shield,180);assert.equal(q.maxShield,180);
+ q.briarRecover=0;q.hp=290;TD.step(s,.025);const next=s.enemies.find(e=>TD.briarLinked(e,s));assert.ok(next&&next.id!==link.id);q.briarCharge=.01;TD.step(s,.025);assert.equal(q.shield,180);
+});
