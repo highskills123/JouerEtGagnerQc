@@ -598,3 +598,9 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-frostspire-trial{background:linear-gradient(145deg,#28576b,#233b58);border-color:#a9fff1}.td-frostspire-trial .td-tempest-seal{color:#c8fff0}
 .ss-feature-frostspire{grid-column:1/-1;background:linear-gradient(110deg,#286575,#294a67);color:#f0fffc;border-color:#a9fff1}
 .td-map-15 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-15.svg");background-position:center;background-size:cover}
+
+.td-upgrade-preview{padding:8px;background:#201e35;border:1px solid #5a4d70;border-radius:10px}
+.td-upgrade-preview>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px}.td-upgrade-preview strong{font-size:12px}.td-upgrade-preview small{color:#cfbfdc;font-size:10px}
+.td-upgrade-comparisons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.td-upgrade-comparisons span{background:#2d2642;border-radius:7px;padding:5px;text-align:center;min-width:0}
+.td-upgrade-comparisons b,.td-upgrade-comparisons small{display:block}.td-upgrade-comparisons b{font-size:11px;color:#e4ffe9;overflow-wrap:anywhere}

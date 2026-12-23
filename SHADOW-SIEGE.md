@@ -1350,3 +1350,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK distinct V240; aucune installation précédente remplacée. Formation, HUD, Lattice Sentinel, Glacier Ronin, Frostspire Citadel, Frostspire Monarch, Frostspire Court et priorité Chilled intégrés.
 - Tests d'identité et de signature, 26 ressources requises, validation Chromium du contenu extrait et émulateur Android 14 séparé (preuve supplémentaire). Compatibilité V230 avec ancien export complet.
 - 223 tests automatisés et 134 parcours Chromium mobile.
+
+## V241 · Aperçu de la prochaine amélioration
+
+- Compare avant achat le niveau actuel et suivant du gardien déployé : dégâts, portée, intervalle réel et coût; indique l'or manquant. Bonus du terrain et des soutiens pris en compte et actualisés pendant la vague.
+- Aucun achat implicite. L'aperçu disparaît au niveau maximal ou à la porte d'ascension, puis revient après choix de voie.
+- 223 tests automatisés et 135 parcours Chromium mobile.
