@@ -2250,3 +2250,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 41e exercice, 23e tactique, kit fixe Mira. Trois vagues de Sirènes et objectif de 6 secondes de protection de portée effectivement active via Pearl Sentinel. Chaque instant ne compte qu'une fois, aucun crédit pour une Sirène gelée/silencée.
 - Victoire 15/15, 9,25 secondes protégées dans la formation testée ; record séparé, aucun changement de campagne ni récompense permanente.
+
+
+## V390 · APK Mira et Coral Choir
+
+- Milestone Android séparé : 22 royaumes, 30 gardiens, 15 boss, 49 ennemis, six héros, 41 exercices, 25 badges. Mira, deux exercices, Coral Siren et Pearl Sentinel, protection planifiable et retour de déplacement.
+- Nouvelle copie synthétique réellement exportée dans l'interface V380 : 22 royaumes, Abyssal Nightmare, Hana XP 12500 équipement 4 compétences 4/4/3, Survie 300. Test de migration, reprise et refus d'écraser une bataille ; Mira n'est pas ajoutée artificiellement.
+- Contrôle des chemins critiques, signature Android puis suite mobile complète sur les ressources extraites; contrôle Android additionnel du raccourci Riptide Run. Résultats à confirmer sur Actions.

@@ -1,0 +1,22 @@
+SHADOW SIEGE V390 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V390-Test et décompresse-le.
+2. Ouvre ShadowSiege-V390-Test.apk sur Android.
+3. Garde V380 et toutes les anciennes versions : V390 s'installe à côté.
+
+TRANSFERT DE CAMPAGNE
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version.
+Dans V390, le profil propose Campaign backup / transfer. Colle dans
+Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+V390 doit être vierge de campagne et de bataille sauvegardée. Les batailles en
+cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V390
+22 royaumes, 30 gardiens, 15 boss, 49 ennemis, six héros, 41 exercices, 25 badges.
+Mira Tide Dancer et Riptide Run en vedette; Coalition Coral Siren et Pearl Sentinel.
+Coral Choir, planification de protection, temps de déplacement réel.
+Mobile-preflight.txt : chemins critiques sur les fichiers source.
+Android-verification.txt : identité, ressources et signature.
+Mobile-verification.txt : contrôles sur fichiers extraits de l'APK, restauration
+V90 à V380 et les rencontres récentes. Test Android isolé additionnel séparé.
+Version de test, pas une publication Google Play.

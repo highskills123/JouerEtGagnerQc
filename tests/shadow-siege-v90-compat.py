@@ -1,11 +1,11 @@
-"""Synthetic campaigns exported by V90 through V370 survive an upgrade."""
+"""Synthetic campaigns exported by V90 through V380 survive an upgrade."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 version=os.getenv('SHADOW_BACKUP_VERSION','90')
-assert version in ['90','100','110','120','130','140','150','160','170','180','190','200','210','220','230','240','250','260','270','280','290','300','310','320','330','340','350','360','370']
+assert version in ['90','100','110','120','130','140','150','160','170','180','190','200','210','220','230','240','250','260','270','280','290','300','310','320','330','340','350','360','370','380']
 fixture=Path(__file__).with_name('fixtures')/f'shadow-siege-v{version}-campaign.json'
 export=fixture.read_text()
 campaign=json.loads(export)['campaign']
@@ -53,6 +53,15 @@ with sync_playwright() as playwright:
         expect(page.locator('[data-td-hero="sora"]')).to_be_visible()
         assert 'sora' not in campaign['heroes'] and campaign['survival']['normal']==47
     expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
+    if version=='380':
+        expect(page.locator('[data-td-map="21"]')).to_be_enabled()
+        expect(page.locator('.td-map-progress')).to_contain_text('22/22 cleared')
+        assert campaign['records']['21:nightmare']['stars']==3 and campaign['survival']['normal']==300
+        assert campaign['heroes']['hana']=={'xp':12500,'gear':4} and campaign['skills']['hana']=={'attack':4,'magic':4,'support':3}
+        assert 'mira' not in campaign['heroes'] and 'mira' not in campaign['skills']
+        page.locator('[data-td-hero="hana"]').tap()
+        expect(page.get_by_role('list',name='Hana equipment')).to_be_visible()
+        page.locator('[data-td-hero="akira"]').tap()
     if version=='370':
         expect(page.locator('[data-td-map="21"]')).to_be_enabled()
         expect(page.locator('.td-map-progress')).to_contain_text('22/22 cleared')
