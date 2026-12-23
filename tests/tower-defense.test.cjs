@@ -2415,3 +2415,11 @@ test('Briar Warder prevents Binding for nearby other guardians, does not stack, 
  assert.equal(TD.warderSource(s,far),null);t.timeLock=2;w.timeLock=0;assert.equal(TD.warderSource(s,t),w);assert.equal(t.timeLock,2);
  const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(restored,12).type,'warder');
 });
+
+test('Briar Warder placement preview counts newly protected and already protected guardians without purchases or save changes',()=>{
+ const s=TD.create(0);s.gold=650;for(const [type,cell] of [['blade',10],['spirit',12],['frost',1],['warder',0]])assert.equal(TD.place(s,type,cell),'');
+ const before=TD.checkpointJSON(s),p=TD.deploymentPlan(s,'warder',11);
+ assert.equal(p.warderRadius,1.8);assert.deepEqual(p.wardAura.map(t=>[t.cell,t.already]),[[10,true],[12,false],[1,true],[0,false]]);
+ const hints=TD.placementSuggestions(s,'warder');assert.ok(hints.length);assert.equal(hints[0].newWard,2);
+ assert.equal(TD.checkpointJSON(s),before);assert.equal(TD.place(s,'warder',11),'');assert.ok(TD.warderSource(s,TD.towerAt(s,12)));assert.ok(TD.warderSource(s,TD.towerAt(s,0)));
+});

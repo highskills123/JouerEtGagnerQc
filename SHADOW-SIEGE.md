@@ -2011,3 +2011,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 27e gardien, soutien à 150 or : 18 dégâts, portée 2,0, intervalle 1,4 s. Protège les autres gardiens dans un rayon de 1,8 tuile contre le malus d'intervalle de Dusk Binder. Ne se protège pas lui-même, aucun empilement et l'aura se coupe lorsque le Warder est verrouillé dans le temps. Il ne retire pas les verrous.
 - Trois poses originales, codex, statut de protection lisible et vrai calcul d'intervalle. Placement tactile, aura inactive durant un verrou et sauvegarde vérifiés.
 - 308 tests automatisés et 220 parcours Chromium mobile.
+
+## V349 · Prévisualisation de la protection
+
+- Le Briar Warder dispose d'un cercle de protection réel et de suggestions classées par gardiens nouvellement protégés, puis couverture. Les gardiens déjà couverts sont distingués visuellement, sans empilement. Un Warder verrouillé dans le temps affiche son aura inactive.
+- Le plan montre la portée, gardiens protégés et déjà couverts, prix et liens; il ne dépense rien avant le bouton de déploiement explicite. Une vraie nouvelle protection est retrouvée après l'achat.
+- 309 tests automatisés et 221 parcours Chromium mobile.

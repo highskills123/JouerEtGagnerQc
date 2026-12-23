@@ -1190,13 +1190,13 @@ function planPanel(g,coverage){
  const active=g.tdMode==='plan',p=currentPlan(g),terrain=p&&TD.buildTerrainAt(s,p.cell);
  const limit=TD.guardianLimit(s),full=limit!==null&&s.towers.length>=limit;
  const suggestions=active?TD.placementSuggestions(s,g.tdType):[];
- const hints=suggestions.length?'<div class="td-plan-suggestions"><small>Suggested tiles · '+(g.tdType==='sun'?'Most newly boosted guardians first':g.tdType==='weaver'?'New hero support first':g.tdType==='gate'?'Most final tiles first':g.tdType==='beacon'?'Most new reveal tiles first':'Most new route coverage first')+'</small><div>'+
-  suggestions.map(({cell,newTiles,total,supported,newSupport,newHero,heroInRange,gateTiles,revealTiles,newReveal})=>{
+ const hints=suggestions.length?'<div class="td-plan-suggestions"><small>Suggested tiles · '+(g.tdType==='sun'?'Most newly boosted guardians first':g.tdType==='warder'?'Most newly protected guardians first':g.tdType==='weaver'?'New hero support first':g.tdType==='gate'?'Most final tiles first':g.tdType==='beacon'?'Most new reveal tiles first':'Most new route coverage first')+'</small><div>'+
+  suggestions.map(({cell,newTiles,total,supported,newSupport,warded,newWard,newHero,heroInRange,gateTiles,revealTiles,newReveal})=>{
    const coord=(cell%TD.COLS+1)+', '+(Math.floor(cell/TD.COLS)+1),spot=TD.buildTerrainAt(s,cell);
-   return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+(g.tdType==='sun'?newSupport+' new boosts · '+supported+' nearby':g.tdType==='weaver'?(newHero?'Hero boost · ':heroInRange?'Hero in range · ':'Hero outside · ')+total+' path tiles':g.tdType==='gate'?gateTiles+' final · '+total+' in range':g.tdType==='beacon'?newReveal+' new reveal · '+revealTiles+' total':newTiles+' new · '+total+' in range')+'</small>'+(spot?'<small>'+spot.symbol+' '+spot.name+'</small>':'')+'</button>';
+   return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+(g.tdType==='sun'?newSupport+' new boosts · '+supported+' nearby':g.tdType==='warder'?newWard+' new wards · '+warded+' nearby':g.tdType==='weaver'?(newHero?'Hero boost · ':heroInRange?'Hero in range · ':'Hero outside · ')+total+' path tiles':g.tdType==='gate'?gateTiles+' final · '+total+' in range':g.tdType==='beacon'?newReveal+' new reveal · '+revealTiles+' total':newTiles+' new · '+total+' in range')+'</small>'+(spot?'<small>'+spot.symbol+' '+spot.name+'</small>':'')+'</button>';
   }).join('')+'</div></div>':'';
 
- const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.damage+' DMG · '+p.covered.length+' path tiles in range · '+p.interval.toFixed(2)+'s per attack'+(p.gateTiles?' · '+p.gateTiles.length+' final tiles covered (75% bonus)':'')+(p.revealTiles?' · '+p.newRevealTiles.length+' newly revealed path tiles · '+p.revealTiles.length+' total · '+p.revealRadius.toFixed(2)+' reveal radius':'')+(p.splash?' · '+p.splash.toFixed(2)+' area radius':'')+(p.aura?' · '+p.aura.filter(t=>!t.already).length+' newly supported · '+p.aura.filter(t=>t.already).length+' already boosted':'')+(p.heroAura?' · '+(p.heroAura.inRange?(p.heroAura.already?'Hero already supported · no stacking':'Hero gains 20% faster skill recovery'):'Hero outside aura'):'')+(terrain?' · '+terrain.name+' '+terrain.label:'')+(terrain?.heroDamage?(TD.relayActive(s,p.cell)?' · Hero in range':' · Hero outside range'):'')+(full?' · Sell a guardian to free a slot':p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable||full?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
+ const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.damage+' DMG · '+p.covered.length+' path tiles in range · '+p.interval.toFixed(2)+'s per attack'+(p.gateTiles?' · '+p.gateTiles.length+' final tiles covered (75% bonus)':'')+(p.revealTiles?' · '+p.newRevealTiles.length+' newly revealed path tiles · '+p.revealTiles.length+' total · '+p.revealRadius.toFixed(2)+' reveal radius':'')+(p.splash?' · '+p.splash.toFixed(2)+' area radius':'')+(p.aura?' · '+p.aura.filter(t=>!t.already).length+' newly supported · '+p.aura.filter(t=>t.already).length+' already boosted':'')+(p.wardAura?' · '+p.wardAura.filter(t=>!t.already).length+' newly protected · '+p.wardAura.filter(t=>t.already).length+' already protected · '+p.warderRadius.toFixed(2)+' protection radius':'')+(p.heroAura?' · '+(p.heroAura.inRange?(p.heroAura.already?'Hero already supported · no stacking':'Hero gains 20% faster skill recovery'):'Hero outside aura'):'')+(terrain?' · '+terrain.name+' '+terrain.label:'')+(terrain?.heroDamage?(TD.relayActive(s,p.cell)?' · Hero in range':' · Hero outside range'):'')+(full?' · Sell a guardian to free a slot':p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable||full?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
  return '<div class="td-plan"><button class="td-mini '+(active?'active':'')+'" data-td-action="plan" aria-pressed="'+active+'">Plan placement</button><button class="td-mini '+(coverage?'active':'')+'" data-td-action="coverage" aria-pressed="'+!!coverage+'">Route coverage</button>'+panel+hints+details+'</div>';
 }
 function battlePhase(s){
@@ -1808,6 +1808,11 @@ function draw(g){
   c.restore();
  }
  if(t?.type==='beacon'){const p=TD.xy(t.cell);c.save();c.setLineDash([4,4]);circ(c,p.x*60,p.y*60,TD.TOWERS.beacon.revealRadius*60,null,TD.TOWERS.beacon.color,2);c.restore();}
+ if(t?.type==='warder'){
+  const p=TD.xy(t.cell),col=t.timeLock>0?'#998b9b':TD.TOWERS.warder.color; c.save();c.setLineDash([4,4]);circ(c,p.x*60,p.y*60,TD.TOWERS.warder.warderRadius*60,null,col,1.8);
+  if(!(t.timeLock>0))for(const u of s.towers){const q=TD.xy(u.cell);if(u!==t&&Math.hypot(p.x-q.x,p.y-q.y)<=TD.TOWERS.warder.warderRadius)line(c,p.x*60,p.y*60,q.x*60,q.y*60,col,2);}
+  c.restore();
+ }
  if(t?.type==='sun'){
   const p=TD.xy(t.cell),x=p.x*60,y=p.y*60,color=TD.TOWERS.sun.color;
   c.save();c.setLineDash([4,4]);circ(c,x,y,TD.TOWERS.sun.auraRadius*60,null,color,1.8);
@@ -1823,6 +1828,11 @@ function draw(g){
    const q=TD.xy(preview.heroAura.cell),col=preview.heroAura.already?'#a99b90':color;
    c.setLineDash([4,4]);circ(c,px,py,TD.TOWERS.weaver.heroAuraRadius*60,null,color,1.8);
    if(preview.heroAura.inRange){line(c,px,py,q.x*60,q.y*60,col,2);circ(c,q.x*60,q.y*60,25,null,col,1.5);}
+   c.setLineDash([]);
+  }
+  if(preview.wardAura){
+   c.setLineDash([4,4]);circ(c,px,py,preview.warderRadius*60,null,color,1.8);
+   for(const a of preview.wardAura){const q=TD.xy(a.cell),col=a.already?'#a99b90':color;line(c,px,py,q.x*60,q.y*60,col,2);circ(c,q.x*60,q.y*60,24,null,col,1.5);}
    c.setLineDash([]);
   }
   if(preview.aura){
