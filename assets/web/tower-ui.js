@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
@@ -734,6 +734,7 @@ const CODEX_TIPS={
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster.'],
+ binder:['Disruptor','Increases nearby guardians’ attack intervals by 25% within 1.45 tiles. Burning or freezing shuts down its aura; multiple Binders do not stack.'],
  sovereign:['Boss','At 68% and 32% health, begins a 2.6-second healing ritual. Deal 8% of maximum HP during the ritual to prevent a 12% heal. Save hero skills and burst attacks.'],
  tempest:['Boss','Charges at 65% and 30% health, then dashes at triple speed. Slow or freeze to stop each rush.'],
  boss:['Boss','Save a hero skill to interrupt Eclipse Ward and keep Boss priority pressure.']
@@ -815,7 +816,7 @@ function targetPanel(t,s){
  return '<div class="td-target'+(hasWardens?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>k!=='warden'||hasWardens).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
- return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · '+a.interval.toFixed(2)+' SEC</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
+ return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small><small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
@@ -844,8 +845,9 @@ function waveInfo(s,g){
  const houndTip=has('hound')?'Ash Hounds sprint 50% faster at half health unless slowed or frozen. Counter with Frost Mage, Lotus Bell or Yuki. Gale Fan can push them back. ':'';
  const tempestTip=has('tempest')?'Tempest King charges at 65% and 30% health, then dashes. Slow or freeze him to cancel each rush. ':'';
  const sovereignTip=has('sovereign')?'Jade Sovereign charges a healing ritual at 68% and 32% health. Deal 8% of maximum HP in 2.6 seconds to interrupt. ':'';
+ const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1210,6 +1212,7 @@ const ENEMY_MARKS=[
  ['ϟ','Storm mark','#ffe59b',e=>e.stormMark>0],
  ['⊘','Ward silenced','#94ffdf',e=>e.wardMuted>0],
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
+ ['☍','Binding aura · guardian attacks slowed','#d0b0ff',TD.binding],
  ['↻','Shield recharging','#91e9af',TD.shellRecharging],
  ['↶','Push resistant','#aef0ce',e=>e.pushGuard>0]
 ];
@@ -1229,7 +1232,7 @@ function enemyMarkLegend(){
   '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
 }
 function enemyUnit(c,e,p,time,direction){
- const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab'].includes(e.type)?20:15,scale=r/20;
+ const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab','binder'].includes(e.type)?20:15,scale=r/20;
  const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
@@ -1357,6 +1360,15 @@ function draw(g){
  if(f.kind==='hero'){if(!heroAttack||heroAttack.power<=attack.power)heroAttack=attack;}
  else attacks.set(k,attack);}
  for(const unit of s.towers){const p=TD.xy(unit.cell),a=attacks.get(unit.cell);mangaUnit(c,unit.type,p.x*60,p.y*60,23,unit.level,visualTime,false,a?.power||0,a?.angle||0);if(TD.auraSource(s,unit)){circ(c,p.x*60+19,p.y*60-18,8,'#251c22','#ffe196');label(c,'☀',p.x*60+19,p.y*60-18,'#ffe196',12);}}
+ if(s.enemies.some(TD.binding)){
+  c.save();c.setLineDash([3,4]);
+  for(const unit of s.towers){const source=TD.binderSource(s,unit);if(!source)continue;
+   const p=TD.xy(unit.cell),q=TD.point(s,source);
+   line(c,q.x*60,q.y*60,p.x*60,p.y*60,'#d0b0ff',1.7);
+   circ(c,p.x*60-19,p.y*60-18,8,'#251c32','#d0b0ff');label(c,'☍',p.x*60-19,p.y*60-18,'#d0b0ff',12);
+  }
+  c.restore();
+ }
  if(s.hero){
   const p=TD.xy(s.hero.cell),aim=s.hero.aim;
   const facing=aim?Math.atan2(aim.y-p.y,aim.x-p.x):0;
@@ -1478,6 +1490,8 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  }
  if(!document.hidden&&!s.paused&&s.phase==='wave'){acc=Math.min(.45,acc+dt*s.speed);while(acc>=.025){TD.step(s,.025);acc-=.025;if(s.phase!=='wave')break;}}
  write('td-wave',s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves));write('td-gold',s.gold);write('td-lives',s.lives+'/'+s.maxLives);write('td-kills',s.kills);write('td-notice',s.notice);write('td-guardian-budget',guardianBudget(s,g));
+ const selectedTower=TD.towerAt(s,g.tdCell),bindStatus=el('td-bind-status');
+ if(selectedTower&&bindStatus){bindStatus.hidden=!TD.binderSource(s,selectedTower);write('td-selected-interval',TD.stats(selectedTower,s).interval.toFixed(2)+' SEC');}
  if(s.practiceStats)write('td-practice-detail',TD.practiceObjective(s).detail);
  write('td-battle-phase',battlePhase(s));
  const shrine=el('td-shrine-status'),condition=shrineCondition(s);

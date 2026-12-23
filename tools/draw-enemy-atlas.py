@@ -70,6 +70,10 @@ models = {
    'M27 0 38 11 52 2 48 18 55 27 49 40 38 43 39 52 27 58 15 52 16 43 5 40 0 27 6 18 2 2 16 11Z',
    'M6 9l14 12-9 9-5-8ZM48 9l-14 12 9 9 5-8ZM15 36l12-18 12 18-12 19Z',
    'M27 20l8 14-8 12-8-12Z M9 31l7-2-3 7Z M45 31l-7-2 3 7Z'),
+ 'binder': ('#4d3864','#a78ad7','#f2dfff',
+   'M27 3 36 11 43 8 49 21 45 33 51 45 39 51 27 46 15 51 3 45 9 33 5 21 11 8 18 11Z',
+   'M13 19l14-9 14 9-4 10-10 6-10-6Z M11 34l9 3-3 9-7-2ZM43 34l-9 3 3 9 7-2Z',
+   'M21 23h12l-3 5h-6Z M27 35l7 5-7 7-7-7Z M8 18l3-6 3 6ZM46 18l-3-6-3 6Z'),
 }
 flying = {'phantom','swift','wraith','boss','boss-enraged','boss-eclipse','splinter','empress','empress-awakened','reflection','tempest','tempest-charged'}
 size, count = 64, 6

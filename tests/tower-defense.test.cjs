@@ -1080,3 +1080,18 @@ test('Sun placement suggestions prioritize newly boosted neighbors without buyin
  assert.ok(hints[0].newSupport>=1);assert.ok(hints.every(h=>h.newSupport<=hints[0].newSupport));
  assert.equal(TD.checkpointJSON(s),before);
 });
+
+test('Dusk Binder disrupts nearby guardian attack intervals without stacking, fire and freeze disable it',()=>{
+ const s=TD.create(9);s.gold=1000;TD.place(s,'blade',31);TD.place(s,'blade',11);
+ TD.startWave(s);s.spawnQueue=[];
+ const t=TD.towerAt(s,31),far=TD.towerAt(s,11);
+ const e={id:40,type:'binder',hp:500,maxHp:500,progress:1,freeze:0,burn:0};
+ // Crystal Abyss starts across row five; position above the lane.
+ s.enemies=[e,{...e,id:41}];
+ assert.ok(TD.binderSource(s,t));assert.equal(TD.stats(t,s).interval,TD.TOWERS.blade.interval*1.25);
+ assert.equal(TD.stats(far,s).interval,TD.TOWERS.blade.interval);
+ TD.step(s,.05);assert.equal(t.cooldown,TD.TOWERS.blade.interval*1.25);
+ s.enemies[0].burn=2;s.enemies[1].freeze=2;
+ assert.equal(TD.binderSource(s,t),null);assert.equal(TD.stats(t,s).interval,TD.TOWERS.blade.interval);
+ assert.ok(TD.waveQueue(8,9).includes('binder'));assert.ok(TD.waveQueue(21,0,'survival').includes('binder'));
+});

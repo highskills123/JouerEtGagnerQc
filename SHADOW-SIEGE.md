@@ -698,3 +698,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les suggestions de placement de Sun Herald privilégient maintenant les gardiens qui recevront réellement un nouveau bonus, avant la couverture de la route. Une aura déjà active n'est pas comptée comme un nouveau bonus.
 - Le mode planification montre les gardiens nouvellement soutenus et ceux déjà accélérés, le cercle et les liens prévus. L'achat reste explicite; aucune pièce dépensée pendant la prévisualisation.
 - 143 tests automatisés, 45 parcours Chromium mobile réussis; planification, achat unique et sauvegarde préservée.
+
+## V133 · Dusk Binder
+
+- Nouveau monstre des royaumes 10–12 (vagues 8 et 13) et de certaines vagues de Survie à partir de 21. Il allonge de 25 % l'intervalle d'attaque des gardiens à 1,45 case ou moins, sans cumul. La brûlure ou le gel désactive son aura; le changement est pris en compte lors de l'attaque suivante.
+- Sprite original six poses, symbole et liens lisibles, intervalle de la tour sélectionnée mis à jour pendant la vague, reconnaissance et codex. Les héros ne subissent pas ce malus.
+- 144 tests automatisés et 46 parcours Chromium mobile réussis, dont cadence réelle, non-cumul et suppression du malus par le gel, sans toucher aux sauvegardes.
