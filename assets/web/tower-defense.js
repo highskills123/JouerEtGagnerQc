@@ -24,6 +24,7 @@ const binding=e=>e.type==='binder'&&e.hp>0&&!(e.freeze>0)&&!(e.burn>0);
 const WARD_RADIUS=1.6,WARD_REDUCTION=.30,MIRROR_REDUCTION=.45,HOUND_SURGE=1.5;
 const houndSurging=e=>e.type==='hound'&&e.hp>0&&e.hp<=e.maxHp*.5&&!(e.slow>0)&&!(e.freeze>0);
 const shellRecharging=e=>e.type==='scarab'&&e.hp>0&&e.shield<e.maxShield&&!(e.shellDelay>0)&&!(e.burn>0);
+const COURIER_HASTE=1.25,COURIER_DURATION=2.4,COURIER_RADIUS=1.5;
 const ENEMIES={
  phantom:{name:'Phantom',hp:145,speed:1.65,bounty:36,color:'#b3aaff',symbol:'◇',leak:2,slowResist:.85},
  titan:{name:'Titan',hp:340,speed:.55,bounty:65,color:'#e7a36d',symbol:'⬢',leak:3,armor:.55,shield:90},
@@ -41,6 +42,7 @@ const ENEMIES={
  hound:{name:'Ash Hound',hp:82,speed:1.12,bounty:25,color:'#ffad65',symbol:'»',leak:2},
  scarab:{name:'Jade Scarab',hp:105,speed:.82,bounty:33,color:'#91e9af',symbol:'⬡',leak:2,shield:70},
  binder:{name:'Dusk Binder',hp:92,speed:.94,bounty:32,color:'#d0b0ff',symbol:'☍',leak:2},
+ courier:{name:'Mist Courier',hp:80,speed:1.16,bounty:31,color:'#8cf1e7',symbol:'➶',leak:2},
  sovereign:{name:'Jade Sovereign',hp:690,speed:.50,bounty:215,color:'#d7ed9d',symbol:'♔',leak:5,armor:.14},
  tempest:{name:'Tempest King',hp:720,speed:.52,bounty:210,color:'#a2f5d0',symbol:'♜',leak:5,armor:.16},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
@@ -296,7 +298,7 @@ function createSovereignTrial(){
  s.notice='Sun Herald and Prism Scribe ready. Break the Jade Sovereign’s healing rituals!';
  return s;
 }
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':'boss');if(w===total)queue.push('boss');return queue;}
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':'boss');if(w===total)queue.push('boss');return queue;}
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
@@ -539,6 +541,15 @@ function step(s,dt){
   }
   if(e.type==='boss'&&e.phase===1&&e.hp>0&&e.hp<e.maxHp*.22){e.eclipseCharge=3;e.phase=2;e.shield+=Math.round(e.maxHp*.08);e.maxShield=Math.max(e.maxShield,e.shield);effect(s,{to:point(s,e),kind:'heroSkill',color:'#d6a0ff',ttl:.7,radius:2});s.notice='Eclipse Ward charging. Hit the Void Lord with a hero skill to interrupt!';}
  }
+ // Apply each defeated courier's pulse before movement, independent of enemy array order.
+ // Slowing or freezing the carrier on the killing blow prevents its pulse.
+ for(const e of s.enemies)if(e.type==='courier'&&e.hp<=0&&!(e.slow>0)&&!(e.freeze>0)){
+  const pos=point(s,e);let boosted=false;
+  for(const ally of s.enemies)if(ally.hp>0&&!isBoss(ally.type)&&ally.type!=='courier'&&dist(pos,point(s,ally))<=COURIER_RADIUS){
+   ally.courierHaste=Math.max(COURIER_DURATION,ally.courierHaste||0);boosted=true;
+  }
+  if(boosted){effect(s,{to:pos,kind:'courierPulse',color:'#8cf1e7',ttl:.5,radius:COURIER_RADIUS});s.notice='Mist Courier released a haste pulse! Slow it before defeating it.';}
+ }
  const surviving=reflections;
  for(const e of s.enemies){
   if(e.hp<=0){
@@ -548,7 +559,7 @@ function step(s,dt){
    }
    s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;if(e.type==='scarab')s.practiceStats.scarabs++;if(e.type==='sovereign')s.practiceStats.sovereigns++;if(e.type==='binder')s.practiceStats.binders++;}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const terrain=activePathTerrain(s,e.progress),b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,(MAPS[s.map].theme==='ice'&&!terrain?.ignoreIceResistance)? .45:0),slow=e.slow>0?(.58+resist*.42):1;
-  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*(houndSurging(e)?HOUND_SURGE:1)*(e.type==='tempest'&&e.tempestDash>0?3:1)*(e.type==='sovereign'&&e.jadeCharge>0?.55:1)*dt;e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
+  e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*(houndSurging(e)?HOUND_SURGE:1)*(e.courierHaste>0?COURIER_HASTE:1)*(e.type==='tempest'&&e.tempestDash>0?3:1)*(e.type==='sovereign'&&e.jadeCharge>0?.55:1)*dt;if(e.courierHaste>0)e.courierHaste=Math.max(0,e.courierHaste-dt);e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){if(s.practiceStats){if(s.wave===1)s.practiceStats.openingLeaks++;if(e.type==='reflection')s.practiceStats.reflectionLeaks++;}s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
  }
  s.enemies=surviving;if(s.lives<=0){s.echoes=[];finishWaveReport(s,0);s.phase='lost';s.notice='The shrine has fallen.';return;}

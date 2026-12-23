@@ -747,3 +747,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK test distinct `com.joueretgagner.jouer_et_gagner.ssv140test` : filtres de gardiens, planification de Sun Herald, Dusk Binder, Moon Lance, Moonlit Siege, ciblage Binder, navigateur des royaumes et profil de campagne.
 - Le workflow du jalon vérifie 148 tests (97 Node, 38 historiques, 13 identité/paquet), la signature, l'identité et les contenus exacts, puis 52 parcours Chromium sur les fichiers extraits de l'APK. Le job Android 14 installé est séparé; son résultat doit être vérifié avant de déclarer V140 testée sur Android.
 - La V130 exacte a passé le test Android 14 installé. Instructions de transfert V90–V130 dans `ci/android-v140-install.txt`. Aucune modification du backend, du portefeuille ou de Google Play.
+
+## V141 · Mist Courier
+
+- Nouveau monstre des deux royaumes finaux (vagues 7 et 14) et certaines vagues de Survie à partir de 22. À sa mort, accélère de 25 % les ennemis ordinaires à 1,5 case pendant 2,4 secondes, sans cumul ni effet sur les boss ou les autres Couriers. Ralentir ou geler le porteur avant sa défaite annule l'impulsion.
+- Six poses originales, symbole de vitesse, reconnaissance et codex. Le calcul applique les impulsions avant les déplacements, indépendamment de l'ordre des ennemis.
+- 149 tests automatisés et 53 parcours Chromium mobile, avec contrôle de la vitesse, fin du bonus, non-cumul et contre tactique. Les sauvegardes existantes restent inchangées.

@@ -1131,3 +1131,22 @@ test('Binder priority persists and targets disruptors before leading foes',()=>{
  TD.startWave(a);a.spawnQueue=[];a.enemies=[{id:70,type:'scout',hp:500,maxHp:500,progress:1.8},{id:71,type:'binder',hp:500,maxHp:500,progress:1}];
  TD.step(a,.05);assert.equal(a.enemies[0].hp,500);assert.ok(a.enemies[1].hp<500);
 });
+
+test('Mist Courier death pulse speeds only nearby ordinary allies, nonstacking and prevented by slow or freeze',()=>{
+ const setup=(status={})=>{
+  const s=TD.create(10);TD.startWave(s);s.spawnQueue=[];
+  const enemy=(type,id,progress,hp=500)=>({type,id,progress,hp,maxHp:500,slow:0,freeze:0,burn:0});
+  const ally=enemy('scout',11,1.2),far=enemy('scout',12,5),boss=enemy('boss',13,1.3),courier={...enemy('courier',14,1,0),...status};
+  s.enemies=[ally,far,boss,courier,{...courier,id:15}];return {s,ally,far,boss};
+ };
+ const {s,ally,far,boss}=setup();TD.step(s,.1);
+ assert.ok(Math.abs(ally.progress-(1.2+TD.ENEMIES.scout.speed*.125))<1e-9);
+ assert.ok(Math.abs(far.progress-(5+TD.ENEMIES.scout.speed*.1))<1e-9);
+ assert.equal(boss.courierHaste,undefined);assert.ok(ally.courierHaste>2&&ally.courierHaste<2.4);
+ for(let i=0;i<25;i++)TD.step(s,.1);
+ assert.equal(ally.courierHaste,0);
+ for(const status of [{slow:2},{freeze:2}]){
+  const f=setup(status);TD.step(f.s,.1);assert.equal(f.ally.courierHaste,undefined);assert.ok(Math.abs(f.ally.progress-(1.2+TD.ENEMIES.scout.speed*.1))<1e-9);
+ }
+ assert.ok(TD.waveQueue(7,10).includes('courier'));assert.ok(TD.waveQueue(22,0,'survival').includes('courier'));
+});
