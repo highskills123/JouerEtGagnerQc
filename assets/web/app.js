@@ -57,7 +57,9 @@ const gameCards=(list=games)=>'<div class="cards">'+list.map(g=>'<button class="
 const balance=()=>'<div class="hero"><div class="primarylabel"><small>'+(mode==='demo'?'Demo cash balance':'Available cash balance')+'</small><span>USD</span></div><div class="amountrow"><div class="amount">'+cash(state().cash)+'</div>'+button('withdraw','Cash out ↗')+'</div><div class="smallrow"><div><small>Pending cash-out</small><div class="pending">'+cash(state().held)+'</div></div><div><small>Arcade coins</small><h2 class="gold">◆ '+fmt(state().coins)+'</h2></div></div></div>';
 const goal=()=>{let n=todayPlays(),claimed=state().goalDay===C.utcDay();return '<div class="card"><div class="goalrow"><div class="glyph">⚡</div><div class="grow"><h3>Daily arcade challenge</h3><small>Complete 3 successful games · '+Math.min(3,n)+'/3</small></div>'+(claimed?'<span class="green">✓ Complete</span>':(n>=3?button('goal','Claim +75'):button('games','Play','secondary')) )+'</div><div class="progress"><i style="width:'+Math.min(100,n/3*100)+'%"></i></div><small>+75 arcade coins after completion</small></div>'};
 function shadowSpotlight(){
- const saved=TowerUI.resume();
+ const saved=TowerUI.resume(),records=TowerUI.bossTrialOverview();
+ const trialStatus=id=>{const r=records.find(r=>r.id===id);return '<small class="ss-trial-record" id="ss-record-'+id+'">'+(r.best===null?'Not cleared':'Best shrine · '+r.best+'%')+'</small>';};
+ const trialCount=records.filter(r=>r.best!==null).length;
  return '<section class="ss-spotlight" aria-labelledby="ss-feature-title">'+
   '<svg class="ss-landscape" viewBox="0 0 440 245" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'+
   '<circle cx="330" cy="72" r="39" fill="#e2b4ff"/><circle cx="342" cy="64" r="38" fill="#634082"/>'+
@@ -71,11 +73,11 @@ function shadowSpotlight(){
   '<div class="ss-feature-actions">'+
   (saved?'<button type="button" class="ss-feature-play" data-shadow-entry="resume">Resume saved battle <span aria-hidden="true">›</span></button>':'')+
   '<button type="button" class="ss-feature-play'+(saved?' ss-feature-secondary':'')+'" data-game="tower">Open Shadow Siege <span aria-hidden="true">›</span></button>'+
-  '<div class="ss-feature-challenges" aria-label="Featured boss challenges">'+
-  '<button type="button" class="ss-feature-play ss-feature-mist" data-shadow-entry="mistTrial" aria-label="Play mist challenge">New · Mist Court <span aria-hidden="true">›</span></button>'+
-  '<button type="button" class="ss-feature-play ss-feature-jade" data-shadow-entry="sovereignTrial" aria-label="Play jade challenge">Sovereign Court <span aria-hidden="true">›</span></button>'+
-  '<button type="button" class="ss-feature-play ss-feature-secondary" data-shadow-entry="mirrorTrial" aria-label="Play boss challenge">Mirror Court <span aria-hidden="true">›</span></button>'+
-  '<button type="button" class="ss-feature-play ss-feature-storm" data-shadow-entry="tempestTrial" aria-label="Play storm challenge">Storm Throne <span aria-hidden="true">›</span></button></div>'+
+  '<p class="ss-trial-overview">'+trialCount+'/4 boss trials cleared · Fixed kit records</p><div class="ss-feature-challenges" aria-label="Featured boss challenges">'+
+  '<button type="button" class="ss-feature-play ss-feature-mist" data-shadow-entry="mistTrial" aria-label="Play mist challenge" aria-describedby="ss-record-mistTrial"><span class="ss-trial-copy">New · Mist Court'+trialStatus('mistTrial')+'</span><span aria-hidden="true">›</span></button>'+
+  '<button type="button" class="ss-feature-play ss-feature-jade" data-shadow-entry="sovereignTrial" aria-label="Play jade challenge" aria-describedby="ss-record-sovereignTrial"><span class="ss-trial-copy">Sovereign Court'+trialStatus('sovereignTrial')+'</span><span aria-hidden="true">›</span></button>'+
+  '<button type="button" class="ss-feature-play ss-feature-secondary" data-shadow-entry="mirrorTrial" aria-label="Play boss challenge" aria-describedby="ss-record-mirrors"><span class="ss-trial-copy">Mirror Court'+trialStatus('mirrors')+'</span><span aria-hidden="true">›</span></button>'+
+  '<button type="button" class="ss-feature-play ss-feature-storm" data-shadow-entry="tempestTrial" aria-label="Play storm challenge" aria-describedby="ss-record-tempestTrial"><span class="ss-trial-copy">Storm Throne'+trialStatus('tempestTrial')+'</span><span aria-hidden="true">›</span></button></div>'+
   '</div></div></section>';
 }
 function homeToday(){

@@ -783,3 +783,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accueil et Arcade mettent le nouveau challenge en vedette avec un bouton cyan pleine largeur, distinct du vert de Sovereign Court. Les trois défis historiques, le menu Shadow Siege et la reprise restent disponibles.
 - Les raccourcis de défi utilisent un entraînement fixe, n'écrasent aucun point de contrôle et n'attribuent aucune pièce arcade. La navigation mobile a été testée à 320 px, y compris retour et reprise de formation.
 - 153 tests automatisés et 57 parcours Chromium mobile.
+
+## V147 · Progression des défis vedettes
+
+- Accueil et Arcade affichent les quatre défis de boss, le nombre terminé et le meilleur pourcentage de sanctuaire de chacun. Seuls les records de difficulté Story avec équipement fixe sont comptés, car les raccourcis lancent exactement ce format.
+- Les badges ne touchent jamais aux sauvegardes, aux pièces arcade ou à la campagne. Les commandes tactiles et noms accessibles restent identiques.
+- 153 tests automatisés et 58 parcours Chromium mobile.

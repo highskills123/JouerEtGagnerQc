@@ -490,3 +490,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-mist-trial{margin-block:8px;background:linear-gradient(135deg,#264557,#262238);border-color:#a0d9e6}.td-mist-trial h3,.td-mist-trial .td-tempest-seal{color:#b9e1ed}
 
 .ss-feature-mist{grid-column:1/-1;background:linear-gradient(110deg,#234f62,#314361);color:#d1f5ff;border-color:#9edce8}.ss-feature-mist:hover{background:#345d73}
+
+.ss-trial-overview{font-size:12px;color:#e3cde9;margin:2px 0 0}.ss-trial-copy{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-width:0}.ss-trial-record{font-size:10px;line-height:1.25;color:#f1e7f8;font-weight:500}

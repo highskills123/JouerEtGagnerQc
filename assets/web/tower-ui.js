@@ -1849,5 +1849,11 @@ function campaignOverview(){
   heroes:HERO_LIST.map(id=>({name:TD.HEROES[id].name,rank:rankOf(profile(p,id))})),
   saved:saved?{realm:saved.mode==='survival'?'Endless War':TD.MAPS[saved.map].name,wave:saved.wave+1}:null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview};
+function bossTrialOverview(){
+ return ['mistTrial','sovereignTrial','mirrors','tempestTrial'].map(id=>{
+  const best=trainingBest(id,'normal',true);
+  return {id,name:TD.PRACTICE_SCENARIOS[id].name,best:best?Math.floor(100*best.lives/best.maxLives):null};
+ });
+}
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview};
 })(globalThis);
