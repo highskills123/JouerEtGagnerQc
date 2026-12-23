@@ -1895,5 +1895,10 @@ function bossTrialOverview(){
   return {id,name:TD.PRACTICE_SCENARIOS[id].name,best:best?Math.floor(100*best.lives/best.maxLives):null};
  });
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview};
+function dailyOverview(){
+ const d=todayDrill(),choice=TD.PRACTICE_SCENARIOS[d.scenario],best=dailyBest(d.day);
+ return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
+  best:best?Math.floor(100*best.lives/best.maxLives):null};
+}
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview};
 })(globalThis);

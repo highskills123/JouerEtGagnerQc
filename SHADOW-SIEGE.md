@@ -905,3 +905,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accueil et Arcade mettent Astral Court au premier plan dans une carte pleine largeur; les quatre défis précédents restent accessibles sur une grille compacte à deux colonnes. Les cinq meilleurs records affichent leur pourcentage en kit fixe Story, sans transformer la carte en longue liste.
 - L'entrée directe ne modifie pas la campagne; les raccourcis historiques et la reprise du point de contrôle restent fonctionnels.
 - 169 tests automatisés et 74 parcours Chromium mobile, y compris les cinq records et la navigation à 320 px.
+
+## V167 · Entraînement quotidien sur l'accueil
+
+- Dans Today, le défi Shadow Siege du jour affiche son exercice, difficulté, kit fixe et meilleur score local. Un toucher ouvre directement l'entraînement, et Replay permet de recommencer. Les activités et récompenses arcade existantes ne changent pas.
+- Le raccourci contrôle la date locale au moment du toucher : une page laissée ouverte après minuit n'ouvre jamais l'exercice de la veille. Aucun point de contrôle ni pièce arcade n'est modifié.
+- 169 tests automatisés et 75 parcours Chromium mobile, y compris meilleur score et refus d'une date périmée.

@@ -514,3 +514,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 .ss-feature-astral{grid-column:1/-1;background:linear-gradient(110deg,#503b75,#2c3e59);color:#f5deff;border-color:#d6b7ff}.ss-feature-astral:hover{background:#67518b}
 .ss-feature-mist,.ss-feature-jade{grid-column:auto}
+
+.home-shadow-drill h3{color:#d9c2ff}.home-drill-best{color:#dfc6ff!important;font-size:11px}.home-shadow-drill button{max-width:120px}
