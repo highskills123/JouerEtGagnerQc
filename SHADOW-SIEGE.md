@@ -794,3 +794,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Les treize entraînements sont regroupés en Basics, Tactics et Bosses avec compteur et sélection lisible. Filtrer ne sélectionne ni ne lance un autre exercice. Les boutons sont disposés sur deux colonnes tactiles, et le kit fixe/mode personnel reste indépendant.
 - 153 tests automatisés et 59 parcours Chromium mobile, dont filtre à 320 px, conservation du défi sélectionné et lancement explicite sans modification de sauvegarde.
+
+## V149 · Transfert de la campagne V140
+
+- Export d'une campagne synthétique directement depuis le commit V140 4eb3a862, avec trois royaumes réussis, équipement épique, héros avancés et record de Survie.
+- Test d'import propre, relecture après redémarrage et refus d'écrasement d'une bataille; les cinq versions précédentes restent testées.
+- 153 tests automatisés et 60 parcours Chromium mobile.
