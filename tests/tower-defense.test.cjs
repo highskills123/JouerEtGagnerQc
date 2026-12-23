@@ -1941,3 +1941,15 @@ test('Repairable priority distributes marks among eligible foes and survives che
  assert.equal(TD.guardianTargetPreview(s,t).type,'scarab');t.cooldown=0;TD.step(s,.05);assert.ok(TD.repairBlocked(c));assert.equal(a.hp,500);
  s.enemies=[a];assert.equal(TD.guardianTargetPreview(s,t).type,'scout');t.cooldown=0;TD.step(s,.05);assert.equal(a.hp,481);
 });
+
+test('Glassworks fixed drill wins and prevents ten real repairs on distinct shield-bearing foes',()=>{
+ const s=TD.create(16,{mode:'practice',scenario:'glassworks',fixedKit:true});TD.moveHero(s,31);
+ for(const [type,cell] of [['obsidian',32],['obsidian',42],['obsidian',52],['obsidian',33],['frost',43],['blade',53],['obsidian',35],['spirit',57],['phoenix',56],['prism',77],['spirit',36]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(t.type==='obsidian')TD.setTarget(s,t.cell,'repairable');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&TD.isBoss(e.type))TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.glassRepairsBlocked,10);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

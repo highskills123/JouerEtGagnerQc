@@ -1609,3 +1609,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Obsidian Needle cible d'abord les ennemis ordinaires ayant une capacité de bouclier et non marqués, même lorsque leur bouclier est vide. Préfère ensuite les cibles déjà marquées, puis First. Cette priorité répartit la protection anti-réparation au lieu de tirer systématiquement sur le même ennemi.
 - Réglage spécifique au gardien, sauvegardé, repris et affiché par le calcul de cible réel. Vérification des deux marques obtenues et du repli si aucun ennemi réparable.
 - 251 tests automatisés et 162 parcours Chromium mobile.
+
+## V284 · Glassworks
+
+- Vingt-septième entraînement, Sora fixe, 2250 or, trois vagues. Le joueur doit empêcher quatre réparations de Glass Mender sur quatre ennemis marqués différents. Ne compte que l'instant où la réparation aurait réellement eu lieu : pas de simple marque ni de répétition sur le même ennemi.
+- Référence jouée avec Obsidian Needle et Repairable : dix réparations distinctes empêchées, sanctuaire intact 15/15. Record local séparé et campagne intacte.
+- 252 tests automatisés et 163 parcours Chromium mobile.

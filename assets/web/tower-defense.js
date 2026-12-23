@@ -158,7 +158,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -315,6 +315,12 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ glassworks:{name:'Glassworks',hero:'sora',map:16,gold:2250,
+  tip:'Mark shield-bearing foes using Obsidian Needle. Prevent four Glass Mender repairs on different marked enemies. Repairable priority spreads marks.',waves:[
+  ['glassmender','shield','scarab','glassmender','anchor','armor'],
+  ['glassmender','titan','shield','glassmender','scarab','anchor'],
+  ['glassmender','shield','scarab','glassmender','anchor','rimedragon']
+ ]},
  emberglassTrial:{name:'Emberglass Court',hero:'akira',map:16,gold:2500,
   tip:'Burn the Rime Dragon to interrupt its breath. Ember Witch, Cinder Duelist and Phoenix Brazier already guard the entrance.',waves:[
   ['rime','rime','scout','swift','armor'],
@@ -413,6 +419,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ glassworks:'Win and prevent Glass Mender shield repair on four distinct marked foes.',
  emberglassTrial:'Win, defeat the Rime Dragon and interrupt at least one Rime Breath with fire.',
  rimeForge:'Win and land boosted Cinder Duelist hits on six distinct burning Rime Shells.',
  chillFormation:'Win and land boosted Glacier Ronin hits on six distinct chilled Lattice Sentinels.',
@@ -442,6 +449,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'glassworks':{const blocked=s.practiceStats.glassRepairsBlocked||0;met=blocked>=4;detail=Math.min(blocked,4)+'/4 distinct shield repairs prevented';break;}
   case 'emberglassTrial':{const killed=s.practiceStats.rimeDragons||0,broken=s.practiceStats.rimeBreathsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Dragon defeated · '+broken+' rime breaths interrupted';break;}
   case 'rimeForge':{const hit=s.practiceStats.burningRime||0;met=hit>=6;detail=hit+'/6 burning Rime Shells hit';break;}
   case 'chillFormation':{const hit=s.practiceStats.chilledLattice||0;met=hit>=6;detail=hit+'/6 chilled Lattice Sentinels hit';break;}
@@ -816,7 +824,8 @@ function step(s,dt){
    if(!(e.freeze>0)&&!(e.sealMuted>0)){
     e.glassCooldown=(e.glassCooldown??2.4)-dt;
     if(e.glassCooldown<=0){e.glassCooldown=2.4;const pos=point(s,e);let healed=0;
-     for(const ally of s.enemies)if(ally!==e&&ally.hp>0&&!isBoss(ally.type)&&ally.maxShield>0&&!repairBlocked(ally)&&(ally.shield||0)<ally.maxShield&&dist(pos,point(s,ally))<=1.6){
+     for(const ally of s.enemies)if(ally!==e&&ally.hp>0&&!isBoss(ally.type)&&ally.maxShield>0&&(ally.shield||0)<ally.maxShield&&dist(pos,point(s,ally))<=1.6){
+      if(repairBlocked(ally)){if(s.scenario==='glassworks'&&s.practiceStats&&!ally.glassBlockedCounted){ally.glassBlockedCounted=true;s.practiceStats.glassRepairsBlocked++;}continue;}
       ally.shield=Math.min(ally.maxShield,(ally.shield||0)+Math.max(1,Math.round(ally.maxShield*.2)));healed++;
      }
      if(healed){e.glassPulse=.5;effect(s,{to:pos,kind:'heal',color:'#a9e4bc',ttl:.45,radius:1.6});s.notice='Glass Mender repaired nearby shields! Freeze or silence the Mender.';}
