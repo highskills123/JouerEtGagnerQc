@@ -993,6 +993,7 @@ const TARGET_COPY={
  near:['Near','Closest to this guardian.'],
  weak:['Weak','Least health and shield remaining.'],
  healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
+ twilight:['Dual status','Attack foes both burning and slowed or frozen first; otherwise First.'],
  linked:['Linked','Prioritize active Harbinger-linked shields in range, then bosses, then First.'],
  repairable:['Repairable','Prefer unmarked ordinary foes with shield capacity, even after their shield breaks; then marked foes, then First.'],
  burning:['Burning','Attack burning foes in range first to use Cinder Duelist’s bonus; otherwise attack the foe closest to the shrine.'],
@@ -1009,7 +1010,7 @@ function targetPanel(t,s){
  const hasScribes=TD.nullScribesInMode(s.map,s.mode,s.scenario)||t.target==='nullscribe';
  const hasShields=['prism','rift'].includes(t.type)||t.target==='shielded';
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
- return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'||t.type==='obsidian'?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')&&(k!=='repairable'||t.type==='obsidian')&&(k!=='linked'||['prism','rift'].includes(t.type))).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
+ return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'||t.type==='obsidian'||t.type==='twilight'?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')&&(k!=='repairable'||t.type==='obsidian')&&(k!=='linked'||['prism','rift'].includes(t.type))&&(k!=='twilight'||t.type==='twilight')).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function nextUpgrade(s,t){
  if(t.level>=TD.maxLevel(t))return null;
@@ -1066,7 +1067,7 @@ function scoutRecommendations(report){
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
  if(has('ram')){add('prism','Break Bastion Ram shields before the shrine');add('rift','Break the ram shield and push it away');add('gate','75% extra damage in the final stretch');}
- if(has('solar')){add('flame','Ignite the Colossus');add('frost','Slow it while burning');add('tide','Wash away the escort haste');}
+ if(has('solar')){add('flame','Ignite the Colossus');add('frost','Slow it while burning');add('twilight','Dual status priority amplifies combined fire and frost');}
  if(has('glassharbinger')){add('prism','Linked priority targets the actual linked escorts');add('rift','Break and push shield-bearing escorts');}
  if(has('rimedragon')){add('flame','Ignite the Dragon to interrupt Rime Breath');add('phoenix','Burn frost-armored escorts');}
  if(has('monarch')){add('rift','Break the Monarch’s crystal shield');add('prism','Extra damage to the crystal shield');}
@@ -1114,7 +1115,7 @@ function waveInfo(s,g){
  const regentTip=has('regent')?'Mist Regent charges two escort-shielding veils. Slow or freeze it to interrupt. ':'';
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
- const solarTip=has('solar')?'Solar Colossus charges a 3.6-second surge. Burn and slow or freeze together to interrupt; Tide Keeper clears escort haste. ':'';
+ const solarTip=has('solar')?'Solar Colossus charges a 3.6-second surge. Burn and slow or freeze together to interrupt; Twilight Archer on Dual status priority amplifies damage. Tide Keeper clears escort haste. ':'';
  const glassBossTip=has('glassharbinger')?'Glass Harbinger links nearby shield-bearing escorts. Break all linked shields before the ritual finishes. Use Linked priority on Prism Scribe or Rift Hammer to intercept the linked shields and automatically return to Boss. ':'';
  const dragonTip=has('rimedragon')?'Rime Dragon charges Rime Breath. Ignite the Dragon before 3 seconds; otherwise its nearby escorts gain temporary frost armor. ':'';
  const monarchTip=has('monarch')?'Frostspire Monarch charges a crystal ward. Break its shield before 3.4 seconds to prevent two Lattice Sentinels. ':'';

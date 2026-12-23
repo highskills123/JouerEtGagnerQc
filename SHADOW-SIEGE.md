@@ -1744,3 +1744,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 24e gardien original : 160 or, 30 dégâts, 2,45 portée et 1,15 seconde. Bonus de 80 % contre un ennemi simultanément brûlant et ralenti ou gelé, sans produire lui-même les états.
 - Trois poses originales, nouveau portrait, détails/codex, filtre Damage et aperçu de la cible en direct. Les vrais tirs infligent 30 dégâts si aucun état ou un seul, 54 si les deux.
 - 272 tests automatisés et 181 parcours Chromium mobile.
+
+## V306 · Priorité Dual status
+
+- Twilight Archer cible automatiquement les ennemis avec les deux états (brûlure et ralentissement ou gel), puis revient à First si aucun n'est à portée. Cette priorité reste spécifique à ce gardien.
+- Sélecteur commun entre aperçu et tir, sauvegarde de formation, focus tactile et reconnaissance du Solar Colossus mis à jour. Dégâts réels 54 sur une cible combinée puis 30 sur la première cible.
+- 273 tests automatisés et 182 parcours Chromium mobile.

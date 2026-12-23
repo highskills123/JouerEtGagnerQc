@@ -2122,3 +2122,13 @@ test('Twilight Archer gains bonus only on enemies with both real status conditio
   assert.equal(TD.guardianTargetPreview(s,t,true).conditions.includes('Twilight bonus +80%'),damage===54);TD.step(s,.05);assert.equal(hp-e.hp,damage);
  }
 });
+
+test('Dual status priority selects the combined-status enemy, then returns to First, and is restricted to Twilight Archer',()=>{
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;assert.equal(TD.place(s,'twilight',11),'');assert.equal(TD.place(s,'blade',12),'');
+ assert.ok(TD.setTarget(s,11,'twilight'));assert.equal(TD.setTarget(s,12,'twilight'),false);
+ assert.equal(TD.towerAt(TD.restore(TD.checkpoint(s)),11).target,'twilight');TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const t=TD.towerAt(s,11);TD.towerAt(s,12).cooldown=99;
+ const a={id:96,type:'scout',progress:1.8,hp:500,maxHp:500,burn:2,burnDps:0},b={id:97,type:'shield',progress:1.5,hp:500,maxHp:500,burn:2,burnDps:0,slow:2};s.enemies=[a,b];
+ assert.equal(TD.guardianTargetPreview(s,t).type,'shield');TD.step(s,.05);assert.equal(b.hp,446);assert.equal(a.hp,500);
+ b.slow=0;t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');TD.step(s,.05);assert.equal(a.hp,470);
+});
