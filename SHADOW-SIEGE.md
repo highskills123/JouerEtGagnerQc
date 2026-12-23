@@ -1038,3 +1038,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau ciblage dédié aux spécialistes Prism Scribe et Rift Hammer : attaque les ennemis ayant encore un bouclier (pas le type statique de monstre), puis revient automatiquement à la cible la plus avancée si aucun bouclier ne reste à portée.
 - Choix explicite conservé dans la formation et restauré après reprise; groupe de boutons lisible à 320 px, cible réelle vérifiée avec deux ennemis. Aucun changement aux ciblages par défaut.
 - 182 tests automatisés et 94 parcours Chromium mobile.
+
+## V189 · Transfert V180 vers le nouveau roster
+
+- Export synthétique de la source V180 exacte ba5cd7321e4d, treize royaumes, rangs modifiés et record Survie 47. La V189 restaure les anciens héros et données à l'identique, Sora reste disponible sans créer de fausse progression; un export d'ancienne campagne reste exactement compatible.
+- Import en installation vide, après rechargement, contrôle équipement et refus d'écraser une campagne ou bataille. Aucun changement au format v1.
+- 182 tests automatisés et 95 parcours Chromium mobile.
