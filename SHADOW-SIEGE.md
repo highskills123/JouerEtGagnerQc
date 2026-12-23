@@ -2107,3 +2107,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Les monstres et boss avec des contres spécifiques proposent jusqu’à trois gardiens illustrés : nom, prix en or de base et raison tactique. Les suggestions utilisent exactement les recommandations de reconnaissance des vagues ; les ennemis sans contre spécifique ne reçoivent pas de liste artificielle.
 - Exemples : Thorn Charger (Netter/Frost), Briar Queen (Seal Monk/Hunter/Prism), Glass Mender (Obsidian/Seal Monk/Prism). Consultation repliable à 320 px, aucun achat ni modification de sauvegarde.
+
+## V364 · Abyssal Leviathan
+
+- 15e boss original de Survie dès la vague 118 : 1580 PV, vitesse 0,43, armure 18 %. À 65 % et 30 % de vie, charge Tidal Grasp pendant quatre secondes ; maintenir le héros hors de son rayon de 2,6 tuiles durant 0,8 seconde consécutive interrompt l'attaque. En cas d'échec, déplacement du héros bloqué 3,5 secondes, attaques et compétences toujours disponibles.
+- Douze images originales (normal/charge), rayon et avertissement visibles, compte à rebours et conseils du codex/reconnaissance. Privilégier des gardiens à longue portée pendant le repli du héros.
+- Vrai spawn de Survie, évitement soutenu, échec et récupération du héros vérifiés.

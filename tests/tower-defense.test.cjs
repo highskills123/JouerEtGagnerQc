@@ -2451,3 +2451,10 @@ test('Thorn Run reference fixed kit clears all three waves with six genuine stop
  }
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.thornStopped,6);assert.ok(TD.practiceObjective(s).complete);
 });
+
+test('Abyssal Leviathan true survival spawn at 118, sustained retreat interrupts, failed grasp locks only movement',()=>{
+ assert.ok(!TD.waveQueue(117,0,'survival').includes('leviathan'));assert.ok(TD.waveQueue(118,0,'survival').includes('leviathan'));
+ const make=()=>{const s=TD.create(0,{mode:'survival',hero:'yuki'});s.wave=117;TD.startWave(s);while(!s.enemies.some(e=>e.type==='leviathan')&&s.elapsed<140&&s.phase==='wave'){s.lives=s.maxLives;TD.step(s,.05)}const e=s.enemies.find(e=>e.type==='leviathan');assert.ok(e);e.progress=1;e.freeze=50;e.hp=e.maxHp*.64;s.enemies=[e];s.spawnQueue=[];s.hero.cell=s.path[1][1]*TD.COLS+s.path[1][0];s.hero.cooldown=99;s.hero.moveCd=0;s.hero.skillCd=8;TD.step(s,.05);assert.ok(e.abyssCharge>0);return {s,e}};
+ const a=make();assert.equal(TD.moveHero(a.s,79),'');for(let i=0;i<10;i++)TD.step(a.s,.05);assert.ok(a.e.abyssCharge>0);for(let i=0;i<8;i++)TD.step(a.s,.05);assert.ok(a.e.abyssBroken);assert.equal(a.e.abyssCharge,0);
+ const f=make();for(let i=0;i<85;i++)TD.step(f.s,.05);assert.equal(f.e.abyssCharge,0);assert.equal(f.e.abyssBroken,false);assert.ok(f.s.hero.moveCd>3);assert.ok(f.s.hero.skillCd<4);assert.equal(TD.moveHero(f.s,79),'Hero movement cooling down.');
+});
