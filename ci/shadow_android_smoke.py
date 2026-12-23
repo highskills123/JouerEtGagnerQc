@@ -87,6 +87,13 @@ def tap(pattern, *, scroll=None, tries=10):
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
 
+def open_guardian_codex():
+    # Use the app's intentional navigation shortcut instead of walking the long
+    # campaign hub. ADB still taps actual WebView accessibility coordinates.
+    tap(r"^Guardian guide [0-9]+ guardians$", scroll="up", tries=20)
+    tap(r"^Open guardian codex$", scroll="down", tries=8)
+
+
 def foreground():
     activity = adb("shell", "cmd", "package", "resolve-activity", "--brief", PACKAGE).splitlines()[-1]
     assert activity.startswith(PACKAGE+"/"), activity
@@ -181,7 +188,7 @@ def main():
     find(r"^1065$")
     tap(r"^Maps$", scroll="up")
     if os.environ.get("SHADOW_ANDROID_GUARDIAN_CODEX")=="1":
-        tap(r"^Open guardian codex$", scroll="down")
+        open_guardian_codex()
         tap(r"^Control$", scroll="down")
         find(r"^Rift Hammer$", scroll="down", allow_offscreen=True)
         if os.environ.get("SHADOW_ANDROID_SEAL_MONK")=="1":

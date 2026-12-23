@@ -1750,3 +1750,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Twilight Archer cible automatiquement les ennemis avec les deux états (brûlure et ralentissement ou gel), puis revient à First si aucun n'est à portée. Cette priorité reste spécifique à ce gardien.
 - Sélecteur commun entre aperçu et tir, sauvegarde de formation, focus tactile et reconnaissance du Solar Colossus mis à jour. Dégâts réels 54 sur une cible combinée puis 30 sur la première cible.
 - 273 tests automatisés et 182 parcours Chromium mobile.
+
+## V307 · Parcours Android de reconnaissance fiabilisé
+
+- Le test supplémentaire V290 a installé l'APK et joué plusieurs défis, mais son défilement de recherche du codex n'a pas atteint le bouton. Il utilise désormais le raccourci réel Guardian guide avant de toucher Open guardian codex, sans injection JavaScript ni contournement de l'interface.
+- Contrôle unitaire de l'ordre des touches ADB, et parcours Chromium tactile supplémentaire du raccourci jusqu'à l'ouverture/fermeture du codex. Le nouvel essai natif restera à valider sur le prochain APK.
+- 274 tests automatisés et 182 parcours Chromium mobile.

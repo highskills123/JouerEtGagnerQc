@@ -2,6 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 python tests/test_mobile_csp.py
+python tests/test_android_navigation.py
 
 if [[ -z "${CHROMIUM_PATH:-}" ]]; then
   CHROMIUM_PATH=$(python - <<'PY'

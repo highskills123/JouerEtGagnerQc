@@ -22,6 +22,11 @@ with sync_playwright() as p:
         expect(target).to_be_in_viewport()
         expect(target).to_contain_text(destination)
         assert page.evaluate("game.td == null && location.hash===''")
+        if mode=='guides':
+            open_guide=page.get_by_role('button',name='Open guardian codex')
+            expect(open_guide).to_be_in_viewport()
+            open_guide.tap();expect(page.get_by_role('button',name='Close guardian codex')).to_be_visible()
+            page.get_by_role('button',name='Close guardian codex').tap()
     page.locator('[data-td-map="0"]').tap()
     saved = page.evaluate("localStorage.getItem('play-earn-td-save-v1')")
     assert saved
