@@ -1,0 +1,25 @@
+SHADOW SIEGE V230 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V230-Test et décompresse-le.
+2. Ouvre ShadowSiege-V230-Test.apk sur Android.
+3. Garde V220 et les anciennes versions : V230 s'installe à côté.
+
+TRANSFERT V220 OU VERSION PRÉCÉDENTE (V90 À V210)
+Avant de lancer une bataille, ouvre Campaign backup dans V220, copie le texte
+avec Copy campaign backup ou Select backup text. Dans V230, ouvre Shadow Siege,
+Campaign backup puis Check a backup, colle le texte, Verify backup, Prepare restore
+et Confirm campaign restore. La restauration exige une installation vierge.
+Les batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V230
+HUD des dégâts du héros, difficulté directement dans la prochaine mission.
+Épingle les gardiens favoris et filtre la liste.
+Null Scribe nettoie les marques; ciblage Scribes et exercice Silent Archive.
+Reconnaissance du héros avec aperçu gratuit de sa destination.
+Seal Monk, 19e gardien : silence temporaire des monstres de soutien.
+Transfert vérifié de la campagne complète V220.
+
+Android-verification.txt : identité, contenus et signature.
+Mobile-verification.txt : tests sur les fichiers extraits de l'APK,
+dont la restauration V90 à V220.
+Version de test, pas une publication Google Play.

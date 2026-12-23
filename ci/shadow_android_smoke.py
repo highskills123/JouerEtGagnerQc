@@ -175,6 +175,10 @@ def main():
         tap(r"^Open guardian codex$", scroll="down")
         tap(r"^Control$", scroll="down")
         find(r"^Rift Hammer$", scroll="down", allow_offscreen=True)
+        if os.environ.get("SHADOW_ANDROID_SEAL_MONK")=="1":
+            tap(r"^Support$", scroll="up")
+            find(r"^Seal Monk$", scroll="down", allow_offscreen=True)
+            print("Verified installed Seal Monk in the support guardian codex.",flush=True)
         tap(r"^Close guardian codex$", scroll="up")
         find(r"^Sora(?:$| Wind Dancer)", scroll="down", allow_offscreen=True)
         print("Verified installed Guardian codex with Rift Hammer and fourth hero Sora.",flush=True)

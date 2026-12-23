@@ -1284,3 +1284,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export réel du code V220 avec les 15 royaumes terminés, progression Sora, amulette légendaire protégée et Survie 83. Import dans une installation vierge, contrôle après rechargement et réexport identique.
 - Refus d'écraser une bataille existante, économie de l'arcade inchangée. Aucune migration destructive.
 - 214 tests automatisés et 125 parcours Chromium mobile.
+
+## V230 · Jalon Android signé
+
+- APK de test séparé V230, sans remplacement des installations V220 ou précédentes. Regroupe HUD, difficulté, favoris, Null Scribe, ciblage, Silent Archive, reconnaissance tactique et Seal Monk.
+- Vérification d'identité, ressources, signature, tests sur les ressources extraites, puis test Android 14 installé (preuve distincte) avec le Seal Monk dans le codex Support. Transfert V220 validé sans écrasement.
+- 215 tests automatisés et 125 parcours Chromium mobile.
