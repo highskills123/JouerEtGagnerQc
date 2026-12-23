@@ -61,14 +61,10 @@ function shadowSpotlight(){
  const trialStatus=id=>{const r=records.find(r=>r.id===id);return '<small class="ss-trial-record" id="ss-record-'+id+'">'+(r.best===null?'Not cleared':'Best shrine · '+r.best+'%')+'</small>';};
  const trialCount=records.filter(r=>r.best!==null).length;
  return '<section class="ss-spotlight" aria-labelledby="ss-feature-title">'+
-  '<svg class="ss-landscape" viewBox="0 0 440 245" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'+
-  '<circle cx="330" cy="72" r="39" fill="#e2b4ff"/><circle cx="342" cy="64" r="38" fill="#634082"/>'+
-  '<path fill="#513664" d="M0 211 70 138 145 189 226 123 273 165 351 105 440 181V245H0Z"/>'+
-  '<path fill="#302342" d="M0 229 82 184 154 229 248 176 309 207 371 160 440 212V245H0Z"/>'+
-  '<path fill="#201628" d="m301 176 53-13 52 13-15 7h-76zM318 184h9v44h-9zm65 0h9v44h-9zm-61 9h66v6h-66z"/>'+
-  '<path fill="none" stroke="#a876a7" stroke-width="2" d="m301 176 53-13 52 13m-83 18h66"/>'+
-  '</svg><div class="ss-feature-copy"><span class="ss-feature-label">Featured tower defense</span>'+
+  '<div class="ss-feature-copy"><div class="ss-feature-banner"><span class="ss-feature-label">Featured tower defense</span>'+
   '<h2 id="ss-feature-title">Shadow Siege</h2><p>Build your defense. Protect the last shrine across '+TowerDefense.MAPS.length+' realms.</p>'+
+  '<div class="ss-hero-line" aria-label="Playable heroes">'+Object.values(TowerDefense.HEROES).map((h,i)=>'<div class="ss-banner-hero"><span class="ss-hero-sprite" aria-hidden="true" style="--hero-row:'+(i*50)+'%;--hero-accent:'+h.color+'"></span><small>'+E(h.name)+'</small></div>').join('')+'<small class="ss-realm-caption">Aurora Observatory</small></div></div>'+
+  '<div class="ss-feature-body">'+
   (saved?'<small class="ss-feature-save">Saved battle available · '+E(saved.mode==='survival'?'Endless War':TowerDefense.MAPS[saved.map].name)+' · Wave '+(saved.wave+1)+'</small>':'')+
   '<div class="ss-feature-actions">'+
   (saved?'<button type="button" class="ss-feature-play" data-shadow-entry="resume">Resume saved battle <span aria-hidden="true">›</span></button>':'')+
@@ -79,7 +75,7 @@ function shadowSpotlight(){
   '<button type="button" class="ss-feature-play ss-feature-jade" data-shadow-entry="sovereignTrial" aria-label="Play jade challenge" aria-describedby="ss-record-sovereignTrial"><span class="ss-trial-copy">Sovereign Court'+trialStatus('sovereignTrial')+'</span><span aria-hidden="true">›</span></button>'+
   '<button type="button" class="ss-feature-play ss-feature-secondary" data-shadow-entry="mirrorTrial" aria-label="Play boss challenge" aria-describedby="ss-record-mirrors"><span class="ss-trial-copy">Mirror Court'+trialStatus('mirrors')+'</span><span aria-hidden="true">›</span></button>'+
   '<button type="button" class="ss-feature-play ss-feature-storm" data-shadow-entry="tempestTrial" aria-label="Play storm challenge" aria-describedby="ss-record-tempestTrial"><span class="ss-trial-copy">Storm Throne'+trialStatus('tempestTrial')+'</span><span aria-hidden="true">›</span></button></div>'+
-  '</div></div></section>';
+  '</div></div></div></section>';
 }
 function homeToday(){
  const s=state(),streak=currentStreak(),played=Math.min(3,todayPlays()),day=C.utcDay(),drill=TowerUI.dailyOverview();

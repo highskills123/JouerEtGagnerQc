@@ -930,3 +930,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le workflow vérifie 170 tests (113 Node, 41 historiques, 16 identité/paquet), la signature et les 23 ressources, puis 77 parcours Chromium sur les fichiers extraits. Le job Android installé vérifie aussi le nouveau royaume et ses gardiens dans Astral Court.
 - Instructions de transfert V90–V160 dans `ci/android-v170-install.txt`. Aucune modification du backend, du portefeuille ou de Google Play.
 - Le workflow autonome de vérification d'une APK déjà livrée cible désormais la V160 exacte. Il ne se relance plus pour chaque simple modification du script; il reste déclenchable à la demande.
+
+## V171 · Vitrine illustrée
+
+- Accueil et Arcade utilisent le vrai paysage d'Aurora Observatory, ainsi que les trois portraits issus de l'atlas animé d'Akira, Yuki et Ren, plutôt qu'un décor générique. La zone de défis reste lisible et le bouton principal est visible dès l'ouverture, même à 320 px.
+- Le visuel n'ajoute aucun téléchargement externe, aucun achat ni changement de sauvegarde. Les cinq raccourcis de boss et la reprise restent identiques.
+- 170 tests automatisés et 78 parcours Chromium mobile.
