@@ -2007,3 +2007,18 @@ test('Prismforge full 32-wave Story Yuki and Elite Ren reference defenses finish
   assert.equal(s.phase,'won');assert.equal(s.wave,32);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
  }
 });
+
+test('Linked priority intercepts genuine Harbinger-linked shields, then boss and First, with checkpoint safety',()=>{
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;TD.place(s,'prism',11);TD.place(s,'blade',12);
+ assert.ok(TD.setTarget(s,11,'linked'));assert.equal(TD.setTarget(s,12,'linked'),false);
+ assert.equal(TD.towerAt(TD.restore(TD.checkpoint(s)),11).target,'linked');
+ TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;TD.towerAt(s,12).cooldown=99;
+ const a={id:80,type:'scout',progress:1.8,hp:500,maxHp:500,shield:100,maxShield:100};
+ const b={id:81,type:'shield',progress:1.5,hp:500,maxHp:500,shield:20,maxShield:100};
+ const boss={id:82,type:'glassharbinger',progress:1.2,hp:600,maxHp:1000,shield:0,maxShield:0,glassCharge:3,glassStage:1,glassLinks:[81]};
+ s.enemies=[a,b,boss];const t=TD.towerAt(s,11);
+ assert.equal(TD.guardianTargetPreview(s,t,true).type,'shield');assert.ok(TD.guardianTargetPreview(s,t,true).conditions.includes('Harbinger link'));
+ TD.step(s,.05);assert.equal(b.shield,0);assert.equal(a.shield,100);
+ assert.equal(TD.guardianTargetPreview(s,t).type,'glassharbinger');t.cooldown=0;TD.step(s,.05);assert.ok(boss.hp<600);
+ s.enemies=[a,b];assert.equal(TD.guardianTargetPreview(s,t).type,'scout');
+});

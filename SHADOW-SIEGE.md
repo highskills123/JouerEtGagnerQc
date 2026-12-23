@@ -1664,3 +1664,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Codex et reconnaissance expliquent comment Obsidian Needle bloque la recharge, même sur une escorte au bouclier vide, et comment utiliser la priorité Shielded pendant le rituel du Harbinger avant de revenir à Boss.
 - Conseils spécifiques à Yuki contre Glass Mender et Akira contre Rime Dragon, sans modification des règles de combat ou des sauvegardes.
 - 260 tests automatisés et 169 parcours Chromium mobile.
+
+## V293 · Priorité Linked
+
+- Prism Scribe et Rift Hammer peuvent cibler automatiquement les boucliers effectivement liés par le Glass Harbinger. En leur absence, la priorité revient à un boss à portée puis à First; les autres boucliers ne détournent pas l'attaque d'une escorte liée.
+- Même sélecteur pour l'aperçu et le tir réel, aide accessible, sauvegarde de formation et anciens modes conservés. Codex et reconnaissance expliquent le nouveau mode.
+- 261 tests automatisés et 170 parcours Chromium mobile.

@@ -791,7 +791,7 @@ const CODEX_TIPS={
  scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster. Obsidian Needle blocks regeneration for 3 seconds.'],
  binder:['Disruptor','Increases nearby guardians’ attack intervals by 25% within 1.45 tiles. Burning or freezing shuts down its aura; multiple Binders do not stack.'],
  courier:['Support','On defeat, nearby non-boss allies sprint 25% faster for 2.4 seconds within 1.5 tiles. Slow or freeze Mist Courier before its defeat to prevent the pulse.'],
- glassharbinger:['Boss','Survival from wave 66. At 65% and 30% health, links up to three nearby shielded ordinary escorts for 3.2 seconds. Break their shields to interrupt the ritual; otherwise half of their remaining shields transfer to the boss, capped at 15% of maximum HP. Switch Prism Scribe or Rift Hammer to Shielded while escorts are linked, then back to Boss.'],
+ glassharbinger:['Boss','Survival from wave 66. At 65% and 30% health, links up to three nearby shielded ordinary escorts for 3.2 seconds. Break their shields to interrupt the ritual; otherwise half of their remaining shields transfer to the boss, capped at 15% of maximum HP. Set Prism Scribe or Rift Hammer to Linked: intercept linked shields, then automatically focus the boss.'],
  rimedragon:['Boss','Survival from wave 53. At 65% and 30% health, charges Rime Breath for 3 seconds. Ignite it to interrupt; otherwise nearby ordinary escorts gain 25% damage reduction for 4 seconds while not burning.'],
  monarch:['Boss','At 65% and 30% health, charges a crystal ward for 3.4 seconds with a shield equal to 12% of maximum HP. Break the shield to prevent two Lattice Sentinels from joining the wave. Use Prism Scribe or Rift Hammer.'],
  archivist:['Boss','At 65% and 30% health, charges a seal for 3.2 seconds. Two normal hero attacks during the charge interrupt it. If it succeeds, hero skill recovery stops for four seconds; normal attacks and movement still work.'],
@@ -981,6 +981,7 @@ const TARGET_COPY={
  near:['Near','Closest to this guardian.'],
  weak:['Weak','Least health and shield remaining.'],
  healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
+ linked:['Linked','Prioritize active Harbinger-linked shields in range, then bosses, then First.'],
  repairable:['Repairable','Prefer unmarked ordinary foes with shield capacity, even after their shield breaks; then marked foes, then First.'],
  burning:['Burning','Attack burning foes in range first to use Cinder Duelist’s bonus; otherwise attack the foe closest to the shrine.'],
  chilled:['Chilled','Attack slowed or frozen foes in range first to use Glacier Ronin’s bonus; otherwise attack the foe closest to the shrine.'],
@@ -996,7 +997,7 @@ function targetPanel(t,s){
  const hasScribes=TD.nullScribesInMode(s.map,s.mode,s.scenario)||t.target==='nullscribe';
  const hasShields=['prism','rift'].includes(t.type)||t.target==='shielded';
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
- return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'||t.type==='obsidian'?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')&&(k!=='repairable'||t.type==='obsidian')).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
+ return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'||t.type==='obsidian'?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')&&(k!=='repairable'||t.type==='obsidian')&&(k!=='linked'||['prism','rift'].includes(t.type))).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function nextUpgrade(s,t){
  if(t.level>=TD.maxLevel(t))return null;
@@ -1052,7 +1053,7 @@ function scoutRecommendations(report){
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
- if(has('glassharbinger')){add('prism','Shielded priority during linked ritual');add('rift','Break and push shield-bearing escorts');}
+ if(has('glassharbinger')){add('prism','Linked priority targets the actual linked escorts');add('rift','Break and push shield-bearing escorts');}
  if(has('rimedragon')){add('flame','Ignite the Dragon to interrupt Rime Breath');add('phoenix','Burn frost-armored escorts');}
  if(has('monarch')){add('rift','Break the Monarch’s crystal shield');add('prism','Extra damage to the crystal shield');}
  if(has('anchor'))add('rift','Break the anchor shield and push');
@@ -1099,7 +1100,7 @@ function waveInfo(s,g){
  const regentTip=has('regent')?'Mist Regent charges two escort-shielding veils. Slow or freeze it to interrupt. ':'';
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
- const glassBossTip=has('glassharbinger')?'Glass Harbinger links nearby shield-bearing escorts. Break all linked shields before the ritual finishes. Use Shielded priority during the ritual, then return to Boss. ':'';
+ const glassBossTip=has('glassharbinger')?'Glass Harbinger links nearby shield-bearing escorts. Break all linked shields before the ritual finishes. Use Linked priority on Prism Scribe or Rift Hammer to intercept the linked shields and automatically return to Boss. ':'';
  const dragonTip=has('rimedragon')?'Rime Dragon charges Rime Breath. Ignite the Dragon before 3 seconds; otherwise its nearby escorts gain temporary frost armor. ':'';
  const monarchTip=has('monarch')?'Frostspire Monarch charges a crystal ward. Break its shield before 3.4 seconds to prevent two Lattice Sentinels. ':'';
  const archiveTip=has('archivist')?'The Archivist charges a seal. Two normal hero attacks interrupt it; otherwise skill recovery stops for four seconds. ':'';
