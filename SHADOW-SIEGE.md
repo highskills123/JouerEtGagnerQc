@@ -1140,3 +1140,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre rapide de Clockwork Bastion (vagues 7, 16, 23) et de Survie 34+. Toutes les quatre secondes, une préparation visible annonce une ruée de 1,1 seconde à +65 % de vitesse. Le ralentissement ou le gel annule la ruée, avant ou pendant le mouvement.
 - Six images originales, symboles de préparation et de ruée, signalement dans la reconnaissance et conseils de Frost Mage. Test de déplacement réel, ralentissement et présence sur la vague; les 24 vagues de Clockwork restent jouables : Story 16/16, Elite 11/13, trois étoiles dans les deux difficultés.
 - 195 tests automatisés et 106 parcours Chromium mobile.
+
+## V206 · Hourglass Run
+
+- Vingtième entraînement, catégorie Tactics, Clockwork Bastion avec Yuki fixe et 1800 or. Vaincre six Sprites et annuler quatre véritables ruées sur des Sprites différents avec ralentissement ou gel, avant le déclenchement ou pendant la ruée. Une cible qui meurt avant sa ruée ou une annulation répétée sur la même cible ne compte pas.
+- Stratégie de référence : 15/15, cinq ruées annulées. Résultat et record séparés de la campagne, aucun changement de récompense.
+- 196 tests automatisés et 107 parcours Chromium mobile.

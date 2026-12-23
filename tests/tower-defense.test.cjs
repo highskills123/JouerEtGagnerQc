@@ -1550,3 +1550,14 @@ test('Hourglass Sprite telegraphs and dashes periodically but slowing cancels th
  e.hourCycle=3.99;TD.step(s,.05);assert.ok(!TD.hourglassSurging(e));
  assert.ok(TD.waveQueue(7,13).includes('hourglass'));assert.ok(TD.waveQueue(34,0,'survival').includes('hourglass'));
 });
+
+test('Hourglass Run fixed kit wins with distinct canceled dashes and no campaign save',()=>{
+ const s=TD.create(13,{mode:'practice',scenario:'hourglassRun',fixedKit:true});assert.equal(s.hero.type,'yuki');assert.equal(s.gold,1800);assert.equal(TD.moveHero(s,22),'');
+ for(const [kind,cell] of [['frost',31],['frost',23],['spirit',34],['nova',46],['sun',47],['spirit',55],['rift',75],['harp',77]])assert.equal(TD.place(s,kind,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(!['sun','frost'].includes(t.type)&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='hourglass'&&e.hourCycle>=3.2&&!e.hourCounted)||s.enemies.find(e=>e.type==='boss');if(e&&s.hero.skillCd<=0){const q=TD.point(s,e);TD.heroSkill(s,Math.floor(q.y)*10+Math.floor(q.x));}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.hourglasses,6);assert.equal(s.practiceStats.hourStopped,5);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
