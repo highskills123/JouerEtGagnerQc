@@ -1863,3 +1863,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Cinquième héroïne originale : Hana, 27 dégâts de base, portée 2,6, intervalle 0,82 s. Lotus Pulse inflige 90 dégâts de zone et divise par deux le temps restant avant les attaques des gardiens dans le rayon 2,1, sans supprimer un verrouillage temporel ni consommer une compétence sur une zone vide.
 - Quatre poses originales, portrait dans l'accueil, menu, profil et terrain; sélection et reprise réelle. Les anciennes copies de campagne qui ne contiennent pas encore Hana sont restaurées et réexportées à l'identique.
 - 286 tests automatisés et 197 parcours Chromium mobile.
+
+## V325 · Raccourcis Android pour les défis
+
+- Sur V310 installé, plusieurs défis fonctionnaient mais le test ADB s'est arrêté en cherchant Jade Court dans le menu du jeu très long. L'outil de test passe désormais par la navigation Arcade et les raccourcis directs, sans modifier les mécanismes du jeu ni injecter du JavaScript.
+- Deux contrôles unitaires de l'ordre des touches Android et parcours tactiles Chromium des entrées directes et du guide. Ce nouveau chemin reste à valider sur un émulateur réel.
+- 287 tests automatisés et 197 parcours Chromium mobile.

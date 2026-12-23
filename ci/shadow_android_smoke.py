@@ -87,6 +87,14 @@ def tap(pattern, *, scroll=None, tries=10):
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
 
+def enter_arcade_challenge(pattern):
+    # The Arcade exposes every boss shortcut directly in a much shorter scroll
+    # area. Tap the actual native navigation rather than chasing offscreen hub
+    # cards in a long WebView accessibility dump.
+    tap(r"^Arcade$", tries=6)
+    tap(pattern, scroll="down", tries=18)
+
+
 def open_guardian_codex():
     # Use the app's intentional navigation shortcut instead of walking the long
     # campaign hub. ADB still taps actual WebView accessibility coordinates.
@@ -126,7 +134,7 @@ def main():
     tap(r"^Open Shadow Siege", scroll="down")
     find(r"^ECLIPSE$", scroll="up")
     if os.environ.get("SHADOW_ANDROID_FROSTSPIRE")=="1":
-        tap(r"^Play frostspire challenge$", scroll="down")
+        enter_arcade_challenge(r"^Play frostspire challenge$")
         find(r"^Frostspire Citadel$", scroll="up")
         find(r"^1940$", allow_offscreen=True)
         find(r"^Rift Hammer, level 1 at 2, 6", allow_offscreen=True)
@@ -135,7 +143,7 @@ def main():
         tap(r"^Maps$", scroll="up")
         print("Verified installed Frostspire Court entry with Glacier Ronin and two shield breakers.",flush=True)
     if os.environ.get("SHADOW_ANDROID_ARCHIVE")=="1":
-        tap(r"^Play archive challenge$", scroll="down")
+        enter_arcade_challenge(r"^Play archive challenge$")
         find(r"^Celestial Archive$", scroll="up")
         find(r"^1825$", allow_offscreen=True)
         find(r"^Runic Quill, level 1 at 4, 3", allow_offscreen=True)
@@ -144,7 +152,7 @@ def main():
         tap(r"^Maps$", scroll="up")
         print("Verified installed Archive Court entry with Ren and three original guardians.",flush=True)
     if os.environ.get("SHADOW_ANDROID_CLOCKWORK")=="1":
-        tap(r"^Play clockwork challenge$", scroll="down")
+        enter_arcade_challenge(r"^Play clockwork challenge$")
         find(r"^Clockwork Bastion$", scroll="up")
         find(r"^1680$", allow_offscreen=True)
         find(r"^Harmony Harp, level 1 at 4, 3", allow_offscreen=True)
@@ -153,7 +161,7 @@ def main():
         tap(r"^Maps$", scroll="up")
         print("Verified installed Clockwork Court entry with three different guardians in position.",flush=True)
     if os.environ.get("SHADOW_ANDROID_ASTRAL")=="1":
-        tap(r"^Play astral challenge$", scroll="down")
+        enter_arcade_challenge(r"^Play astral challenge$")
         find(r"^Aurora Observatory$", scroll="up")
         find(r"^1600$", allow_offscreen=True)
         find(r"^Tide Keeper, level 1 at 4, 3", allow_offscreen=True)
@@ -161,7 +169,7 @@ def main():
         tap(r"^Maps$", scroll="up")
         print("Verified installed Astral Court entry, original realm and fixed guardians.",flush=True)
     if os.environ.get("SHADOW_ANDROID_MIST")=="1":
-        tap(r"^Play mist challenge$", scroll="down")
+        enter_arcade_challenge(r"^Play mist challenge$")
         find(r"^Eclipse Throne$", scroll="up")
         find(r"^1570$", allow_offscreen=True)
         find(r"^Tide Keeper, level 1 at 1, 5", allow_offscreen=True)
@@ -169,7 +177,7 @@ def main():
         tap(r"^Maps$", scroll="up")
         print("Verified installed Mist Court entry with Tide Keeper and Frost Mage.",flush=True)
     if os.environ.get("SHADOW_ANDROID_JADE")=="1":
-        tap(r"^Play jade challenge$", scroll="down")
+        enter_arcade_challenge(r"^Play jade challenge$")
         find(r"^Jade Labyrinth$", scroll="up")
         find(r"^1470$", allow_offscreen=True)
         find(r"^Sun Herald, level 1 at 4, 5", allow_offscreen=True)
@@ -177,12 +185,12 @@ def main():
         tap(r"^Maps$", scroll="up")
         print("Verified installed Sovereign Court entry with Sun Herald and Prism Scribe.",flush=True)
     if os.environ.get("SHADOW_ANDROID_STORM")=="1":
-        tap(r"^Play storm challenge$", scroll="down")
+        enter_arcade_challenge(r"^Play storm challenge$")
         find(r"^Scarlet Skyline$", scroll="up")
         find(r"^1325$")
         tap(r"^Maps$", scroll="up")
         print("Verified installed Storm Throne entry with fixed kit.",flush=True)
-    tap(r"^Play boss challenge$", scroll="down")
+    enter_arcade_challenge(r"^Play boss challenge$")
     find(r"^Crystal Abyss$", scroll="up")
     find(r"^0/3$")
     find(r"^1065$")

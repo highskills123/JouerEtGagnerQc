@@ -8,6 +8,14 @@ with tempfile.TemporaryDirectory() as report:
         import shadow_android_smoke as smoke
 
 class AndroidNavigationTests(unittest.TestCase):
+    def test_boss_uses_arcade_shortcut_instead_of_long_hub_scroll(self):
+        with patch.object(smoke,'tap') as tap:
+            smoke.enter_arcade_challenge(r"^Play jade challenge$")
+        self.assertEqual(tap.call_count,2)
+        self.assertEqual(tap.call_args_list[0].args,(r"^Arcade$",))
+        self.assertEqual(tap.call_args_list[1].args,(r"^Play jade challenge$",))
+        self.assertEqual(tap.call_args_list[1].kwargs,{'scroll':'down','tries':18})
+
     def test_guardian_codex_uses_direct_guide_first(self):
         with patch.object(smoke,'tap') as tap:
             smoke.open_guardian_codex()
