@@ -274,6 +274,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed next Story shortcut and explicit keep-save confirmation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_RIME_FORGE")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play Rime Forge training$", scroll="down")
+        find(r"^2200$", allow_offscreen=True)
+        find(r"0/6 burning Rime Shells hit", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Rime Forge direct entry and unchanged campaign formation.",flush=True)
     print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, fixed Arcade navigation", flush=True)
 
 

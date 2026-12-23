@@ -1464,3 +1464,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export effectué depuis le code exact V250, avec les 16 royaumes terminés, Frostspire Elite, Sora XP 6320/gear 4, équipements protégés et Survie 109. Restauration en installation vierge, rechargement et réexport exactement identiques.
 - Refus d'écraser une bataille existante, pas de changement du solde arcade, anciennes versions conservées.
 - 233 tests automatisés et 148 parcours Chromium mobile.
+
+## V260 · Jalon Android signé
+
+- APK de test distinct V260, regroupant tri du codex, reprise Frostspire, nouveau monstre Rime Shell, gardien Cinder Duelist, priorité Burning et accès Rime Forge en vedette; aperçu réel des conditions d'entraînement.
+- Vérifications d'identité, signature, 26 ressources, Chromium mobile sur fichiers extraits et émulateur Android 14 isolé avec chemin Rime Forge et retour à la formation existante. Transfert V250 testé; ne remplace aucune autre installation.
+- 234 tests automatisés et 148 parcours Chromium mobile.

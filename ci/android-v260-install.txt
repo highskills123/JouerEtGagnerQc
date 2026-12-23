@@ -1,0 +1,25 @@
+SHADOW SIEGE V260 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V260-Test et décompresse-le.
+2. Ouvre ShadowSiege-V260-Test.apk sur Android.
+3. Garde V250 et toutes les anciennes versions : V260 s'installe à côté.
+
+TRANSFERT V250 OU VERSION PRÉCÉDENTE (V90 À V240)
+Avant de lancer une bataille, ouvre Campaign backup dans V250
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V260, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V260 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V260
+Rime Shell : armure froide vulnérable à la brûlure.
+Cinder Duelist : 21e gardien, +45% de dégâts aux ennemis en feu, priorité Burning.
+Rime Forge : 25e entraînement, accès direct Home/Arcade en kit fixe.
+Tri du codex par coût, portée et intervalle, aperçu réel du kit d'entraînement.
+Rejouer Frostspire Court sans basculer vers Mirror Court.
+
+Android-verification.txt : identité, 26 ressources et signature.
+Mobile-verification.txt : tests Chromium à partir des fichiers extraits de l'APK,
+dont la restauration V90 à V250.
+Version de test, pas une publication Google Play.
