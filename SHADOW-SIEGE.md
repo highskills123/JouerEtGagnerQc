@@ -2030,3 +2030,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le terrain de Briar Crown Garden devient un vrai jardin royal : haies taillées fleuries, bacs de pierre, arches de ronces et mosaïques de couronne. Palette d'émeraude et pierre chaude, paysage un peu plus visible, centre des cases préservé pour les sprites.
 - Le chemin de 25 cases, les emplacements, l'or et la difficulté restent identiques. Le rendu Canvas des trois motifs est vérifié en situation réelle sur téléphone.
 - 310 tests automatisés et 223 parcours Chromium mobile.
+
+## V352 · Guide des gardiens directement depuis l’application
+
+- Nouveau bouton tactile « Compare 27 guardians » sur l’accueil et dans l’arcade, juste sous l’accès Shadow Siege. La liste illustrée s’ouvre directement et le focus se place sur son titre.
+- Consulter ou filtrer le guide ne lance aucune bataille ni ne modifie une formation existante ; retour et reprise de la sauvegarde testés à 320 px.
+- 310 tests automatisés et 224 parcours Chromium mobile prévus.
