@@ -1772,3 +1772,15 @@ test('Frostspire full 28-wave Story Yuki and Elite Ren reference defenses finish
   assert.equal(s.phase,'won');assert.equal(s.wave,28);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);assert.ok(s.kills>900);
  }
 });
+
+test('Chilled Formation full fixed drill wins with six distinct boosted Glacier hits',()=>{
+ const s=TD.create(15,{mode:'practice',scenario:'chillFormation',fixedKit:true});TD.moveHero(s,32);
+ for(const [type,cell] of [['frost',51],['glacier',53],['frost',31],['glacier',33],['frost',43],['glacier',41],['glacier',45],['frost',35],['glacier',13],['prism',27],['spirit',47]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(t.type==='glacier')TD.setTarget(s,t.cell,'chilled');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='lattice'&&!e.glacierCounted)||s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const q=TD.point(s,e),cell=Math.floor(q.y)*10+Math.floor(q.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&s.enemies.length>=2)TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.chilledLattice,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

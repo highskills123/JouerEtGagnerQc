@@ -1368,3 +1368,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dans le choix des héros, compare le rang permanent, dégâts normaux, dégâts de compétence, délai et portée/intervalle à l'entrée en bataille. Calcul réel avec équipement, rang, butin et compétences, avant les bonus temporaires du terrain.
 - Sélection accessible et focus conservé. Test d'un ancien export Sora équipé comparant l'aperçu au HUD réel, sans écriture de campagne avant la bataille.
 - 223 tests automatisés et 137 parcours Chromium mobile.
+
+## V244 · Chilled Formation
+
+- Vingt-quatrième entraînement, 2050 or, Yuki fixe. Toucher six Lattice Sentinels distincts avec les coups bonifiés de Glacier Ronin sur des ennemis déjà ralentis/gelés; un même ennemi ne compte jamais deux fois. Trois vagues.
+- Combinaison réelle de Frost Mage, ciblage Chilled et Glacier Ronin : référence 6/6 et sanctuaire 15/15. Entraînement séparé, aucune récompense permanente ni remplacement de campagne.
+- 224 tests automatisés et 138 parcours Chromium mobile.
