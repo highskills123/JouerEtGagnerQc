@@ -1603,3 +1603,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingt-deuxième gardien, 145 or, 19 dégâts, portée 2,35, intervalle 1,15 s. Marque pendant trois secondes les ennemis ordinaires dotés d'un bouclier : empêche la réparation du Glass Mender et la régénération du Jade Scarab, sans toucher les boucliers de boss ni les soins de vie.
 - Trois poses originales, rôle soutien, icône de marque et détail de cible lisible. Achat et reprise de formation, dégâts réels et expiration testés.
 - 250 tests automatisés et 161 parcours Chromium mobile.
+
+## V283 · Priorité Repairable
+
+- Obsidian Needle cible d'abord les ennemis ordinaires ayant une capacité de bouclier et non marqués, même lorsque leur bouclier est vide. Préfère ensuite les cibles déjà marquées, puis First. Cette priorité répartit la protection anti-réparation au lieu de tirer systématiquement sur le même ennemi.
+- Réglage spécifique au gardien, sauvegardé, repris et affiché par le calcul de cible réel. Vérification des deux marques obtenues et du repli si aucun ennemi réparable.
+- 251 tests automatisés et 162 parcours Chromium mobile.

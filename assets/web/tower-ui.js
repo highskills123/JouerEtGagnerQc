@@ -972,6 +972,7 @@ const TARGET_COPY={
  near:['Near','Closest to this guardian.'],
  weak:['Weak','Least health and shield remaining.'],
  healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
+ repairable:['Repairable','Prefer unmarked ordinary foes with shield capacity, even after their shield breaks; then marked foes, then First.'],
  burning:['Burning','Attack burning foes in range first to use Cinder Duelist’s bonus; otherwise attack the foe closest to the shrine.'],
  chilled:['Chilled','Attack slowed or frozen foes in range first to use Glacier Ronin’s bonus; otherwise attack the foe closest to the shrine.'],
  nullscribe:['Scribes','Attack Null Scribes in range first, otherwise target the enemy closest to the shrine.'],
@@ -986,7 +987,7 @@ function targetPanel(t,s){
  const hasScribes=TD.nullScribesInMode(s.map,s.mode,s.scenario)||t.target==='nullscribe';
  const hasShields=['prism','rift'].includes(t.type)||t.target==='shielded';
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
- return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
+ return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'||t.type==='obsidian'?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')&&(k!=='repairable'||t.type==='obsidian')).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function nextUpgrade(s,t){
  if(t.level>=TD.maxLevel(t))return null;

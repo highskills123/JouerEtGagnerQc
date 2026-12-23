@@ -1930,3 +1930,14 @@ test('Obsidian Needle blocks only ordinary shield repair, with real hits and exp
  a.repairBlock=0;a.shellDelay=99;m.glassCooldown=.01;t.cooldown=99;TD.step(s,.05);assert.equal(a.shield,31);
  a.type='boss';a.repairBlock=0;t.cooldown=0;TD.step(s,.05);assert.equal(TD.repairBlocked(a),false);
 });
+
+test('Repairable priority distributes marks among eligible foes and survives checkpoints',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'obsidian',11);TD.place(s,'blade',12);
+ assert.ok(TD.setTarget(s,11,'repairable'));assert.equal(TD.setTarget(s,12,'repairable'),false);
+ assert.equal(TD.towerAt(TD.restore(TD.checkpoint(s)),11).target,'repairable');
+ TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;TD.towerAt(s,12).cooldown=99;
+ const a={id:70,type:'scout',progress:1.8,hp:500,maxHp:500},b={id:71,type:'shield',progress:1.6,hp:500,maxHp:500,shield:0,maxShield:100},c={id:72,type:'scarab',progress:1.4,hp:500,maxHp:500,shield:0,maxShield:100};
+ s.enemies=[a,b,c];const t=TD.towerAt(s,11);assert.equal(TD.guardianTargetPreview(s,t).type,'shield');TD.step(s,.05);assert.ok(TD.repairBlocked(b));
+ assert.equal(TD.guardianTargetPreview(s,t).type,'scarab');t.cooldown=0;TD.step(s,.05);assert.ok(TD.repairBlocked(c));assert.equal(a.hp,500);
+ s.enemies=[a];assert.equal(TD.guardianTargetPreview(s,t).type,'scout');t.cooldown=0;TD.step(s,.05);assert.equal(a.hp,481);
+});
