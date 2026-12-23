@@ -697,3 +697,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-training-archive:not([hidden]){display:grid;gap:8px;flex:1 0 100%;min-width:0}.ss-training-archive[hidden]{display:none}.ss-training-toggle{flex:1 0 100%;min-width:0;justify-content:center;text-align:center}
 
 .td-quick-head{display:grid;gap:1px;min-width:0}.td-roster-jump,.td-field-jump{flex:0 0 auto;min-height:44px;white-space:nowrap}.td-roster-heading{display:flex;gap:8px;align-items:center;justify-content:space-between}.td-roster-heading h3{margin:0;min-width:0}#td-battlefield-jump,#td-roster-jump{scroll-margin-top:12px}#td-battlefield-jump:focus,#td-roster-jump:focus{outline:2px solid #d9c4fc;outline-offset:2px}
+
+.td-boss-bar[data-boss="solar"]{border-color:#ffd49b}.td-boss-bar[data-boss="solar"] #td-boss-phase{color:#ffe8bd}.td-boss-bar[data-boss="solar"] .td-boss-thresholds{background:linear-gradient(90deg,transparent calc(30% - 1px),#ffd49b 30%,transparent calc(30% + 1px),transparent calc(65% - 1px),#ffd49b 65%,transparent calc(65% + 1px))}.td-boss-bar[data-boss="solar"][data-phase="1"]{box-shadow:0 0 0 2px #ffd49b80}

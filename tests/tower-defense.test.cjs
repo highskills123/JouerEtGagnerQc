@@ -2085,3 +2085,17 @@ test('Dawnwatch completes all 34 waves Story Yuki and Elite Ren with intact shri
   assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
  }
 });
+
+test('Solar Colossus requires burn plus slow, otherwise grants non-stacking ordinary escort haste that Tide Keeper clears',()=>{
+ assert.ok(TD.waveQueue(77,0,'survival').includes('solar'));assert.ok(!TD.waveQueue(67,0,'survival').includes('solar'));
+ const s=TD.create(0,{hero:'akira',mode:'survival'});TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:930,type:'solar',hp:650,maxHp:1000,progress:1.5},a={id:931,type:'scout',hp:1000,maxHp:1000,progress:1.4,courierHaste:4},other={id:932,type:'boss',hp:1000,maxHp:1000,progress:1.3};s.enemies=[e,a,other];
+ TD.step(s,.05);assert.ok(e.solarCharge>0);
+ e.burn=2;e.burnDps=1;TD.step(s,.05);assert.ok(e.solarCharge>0);
+ e.slow=2;TD.step(s,.05);assert.equal(e.solarCharge,0);assert.equal(e.solarBroken,true);
+ e.hp=300;e.solarRecover=0;e.slow=0;e.burn=0;
+ TD.step(s,.05);e.solarCharge=.01;const pos=a.progress;TD.step(s,.05);
+ assert.ok(a.solarHaste>0);assert.ok(!other.solarHaste);assert.equal(e.solarBroken,false);
+ assert.ok(Math.abs(a.progress-pos-TD.ENEMIES.scout.speed*TD.modifier(s.wave,s.totalWaves).speed*1.45*.05)<1e-8);
+ s.gold=1000;assert.equal(TD.place(s,'tide',11),'');TD.towerAt(s,11).cooldown=0;s.enemies=[a];a.progress=1.4;TD.step(s,.05);assert.equal(a.solarHaste,0);assert.equal(a.courierHaste,0);
+});

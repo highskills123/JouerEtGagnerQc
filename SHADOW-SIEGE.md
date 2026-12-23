@@ -1726,3 +1726,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Un bouton dans Quick deploy mène au roster complet, puis Battlefield ramène immédiatement au terrain. Les gardiens rapides, filtres, sélection actuelle et état de pause restent intacts.
 - Focus clavier et tactile à 320 et 390 px, aucun achat implicite, aucune progression pendant la pause; les commandes compactes restent visibles.
 - 269 tests automatisés et 178 parcours Chromium mobile.
+
+## V303 · Solar Colossus
+
+- 12e boss original, Survie vague 77+. 1200 PV de base, 17 % d'armure. À 65 % et 30 % de vie, charge solaire de 3,6 secondes. Il faut appliquer brûlure et ralentissement/gel ensemble; sinon les escortes ordinaires à 2,4 tuiles gagnent 45 % de vitesse pendant quatre secondes.
+- Vitesse du Courier et du Colossus non cumulable, Tide Keeper dissipe les deux. Deux poses animées de six images originales, barre de phase et avertissement accessibles, codex et reconnaissance.
+- Tests des vrais dégâts, deux états de charge, vitesse effective, portée, et suppression du bonus. 270 tests automatisés et 179 parcours Chromium mobile.
