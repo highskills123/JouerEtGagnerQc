@@ -1,11 +1,11 @@
-"""Synthetic campaigns exported by V90 through V180 (ba5cd7321e4d) survive an upgrade."""
+"""Synthetic campaigns exported by V90 through V190 (38fc17901fee) survive an upgrade."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 version=os.getenv('SHADOW_BACKUP_VERSION','90')
-assert version in ['90','100','110','120','130','140','150','160','170','180']
+assert version in ['90','100','110','120','130','140','150','160','170','180','190']
 fixture=Path(__file__).with_name('fixtures')/f'shadow-siege-v{version}-campaign.json'
 export=fixture.read_text()
 campaign=json.loads(export)['campaign']
@@ -46,13 +46,20 @@ with sync_playwright() as playwright:
     if version=='160':
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
         expect(page.locator('.td-map-progress')).to_contain_text('12/14 cleared')
-    if version in ['170','180']:
+    if version in ['170','180','190']:
         expect(page.locator('[data-td-map="12"]')).to_be_enabled()
         expect(page.locator('.td-map-progress')).to_contain_text('13/14 cleared')
     if version=='180':
         expect(page.locator('[data-td-hero="sora"]')).to_be_visible()
         assert 'sora' not in campaign['heroes'] and campaign['survival']['normal']==47
     expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
+    if version=='190':
+        expect(page.locator('[data-td-map="13"]')).to_be_enabled()
+        assert campaign['heroes']['sora']=={'xp':1520,'gear':2} and campaign['survival']['normal']==53
+        page.locator('[data-td-hero="sora"]').tap()
+        expect(page.get_by_role('list',name='Sora equipment')).to_contain_text('Amulet')
+        expect(page.get_by_role('list',name='Sora equipment')).to_contain_text('Legendary')
+        page.locator('[data-td-hero="akira"]').tap()
     expect(page.locator('[data-td-action="resume"]')).to_have_count(0)
     page.locator('[data-td-action="exportCampaign"]').tap()
     assert json.loads(page.get_by_label('Campaign backup text').input_value())==json.loads(export)

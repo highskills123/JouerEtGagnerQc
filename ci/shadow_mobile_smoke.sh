@@ -69,3 +69,6 @@ SHADOW_BACKUP_VERSION=170 python tests/shadow-siege-v90-compat.py
 
 echo "=== v180-compat ==="
 SHADOW_BACKUP_VERSION=180 python tests/shadow-siege-v90-compat.py
+
+echo "=== v190-compat ==="
+SHADOW_BACKUP_VERSION=190 python tests/shadow-siege-v90-compat.py

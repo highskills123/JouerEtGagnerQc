@@ -1098,3 +1098,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vitrine d'accueil et arcade avec le nouveau paysage réel de Clockwork Bastion et quatre portraits. Bouton Clockwork Court en premier, accès direct au défi avec ses trois gardiens et record fixe. Les cinq anciens raccourcis et la reprise restent disponibles.
 - Le sixième record apparaît sur la vitrine; le badge Boss Challenger original reste lié aux cinq premiers défis, et Timekeeper récompense la réussite de Clockwork Court. Aucune modification aux récompenses ou aux sauvegardes.
 - 192 tests automatisés et 101 parcours Chromium mobile; les tests vérifient les six raccourcis, les records, le badge et la lisibilité.
+
+## V199 · Transfert V190 avec Sora et déverrouillage Clockwork
+
+- Export synthétique de la source V190 exacte 38fc17901fee : 13 royaumes, Sora avec 1520 XP, forge niveau 2, maîtrise et amulette protégée, Survie 53. Import dans le roster V199 sans changement, Clockwork Bastion est déverrouillé mais pas déclaré gagné.
+- Relecture après redémarrage, équipement du quatrième héros et réexport exact, refus d'écraser une bataille. Les dix anciens formats restent acceptés.
+- 192 tests automatisés et 102 parcours Chromium mobile.
