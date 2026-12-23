@@ -18,7 +18,7 @@ with sync_playwright() as p:
         expect(page.locator('#td-practice-detail')).to_have_text('0/4 guardian attacks accelerated')
         assert page.evaluate('()=>game.td.fixedKit&&game.td.hero.type==="hana"')
         page.locator('nav [data-nav="'+tab+'"]').tap()
-        if tab=='home':page.get_by_role('button',name='Show 5 more tactical drills').tap()
+        if tab=='home':page.get_by_role('button',name='Show 6 more tactical drills').tap()
         expect(page.locator('.ss-moonwatch')).to_contain_text('Best shrine · 100%')
         page.get_by_role('button',name='Play Moonwatch training').tap()
         expect(page.locator('#td-gold')).to_have_text('1550')

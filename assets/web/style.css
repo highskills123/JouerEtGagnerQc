@@ -758,3 +758,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 @media(max-width:350px){.ss-realm-spotlight{grid-template-columns:76px 1fr;gap:8px}.ss-realm-spotlight strong{font-size:13px}}
 
 .ss-realm-scout{grid-column:1/-1;min-height:44px;color:#c6fff2;background:#234858;border:1px solid #76bfbd80;font-size:13px}.td-direct-guide #td-direct-brief-title{margin:6px 0;color:#e1fff8}
+
+.ss-undertow-relay{border-color:#82d9d5;background:linear-gradient(120deg,#1d4858,#263b57)}

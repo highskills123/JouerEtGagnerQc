@@ -2170,3 +2170,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 39e exercice, catégorie Tactics, Sora en kit fixe et 1850 or. Trois vagues avec Undertow Eel ; récupérer au moins six secondes de délai de mouvement sous protection du Tide Lantern, en se déplaçant réellement près d’un Eel actif.
 - La formation de référence gagne les trois vagues avec 15/15 vies et plus de dix secondes effectivement protégées. Aucun progrès ni récompense de campagne modifié ; record d’exercice distinct.
+
+## V376 · Undertow Relay en vedette
+
+- Accès direct au nouveau défi Undertow Relay dans l’accueil et l’arcade, avec record du kit fixe. Briar Grove reste dans l’archive repliable de six exercices sur l’accueil et visible dans l’arcade ; Lotus Relay reste en vedette.
+- Les raccourcis ouvrent Sora et la vraie formation fixe sans remplacer une campagne. Parcours native Android optionnel ajouté pour V380.
