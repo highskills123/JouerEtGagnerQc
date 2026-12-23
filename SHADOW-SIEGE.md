@@ -1218,3 +1218,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Septième défi vedette, trois vagues, Celestial Archive, Ren fixe, Runic Quill, Frost Mage et Spirit Archer préplacés, 1825 or disponible. Vaincre The Archivist et interrompre un sceau par deux attaques normales du héros. La stratégie de référence gagne à 15/15 et interrompt les deux sceaux.
 - Vitrine et Arcade illustrées avec le véritable nouveau paysage, raccourci Archive Court, sept records distincts; accueil garde les six précédents repliables. Badge Master of Seals, sans retirer Boss Challenger ou Timekeeper.
 - 208 tests automatisés et 117 parcours Chromium mobile. Le record et le défi restent isolés des récompenses et de la campagne.
+
+## V219 · Transfert V210 vers les archives
+
+- Export synthétique issu de la source V210 exacte 474bca4108c8 : quatorze royaumes terminés, Sora 3200 XP, équipement protégé, Survie 70. La nouvelle installation conserve les données à l'identique, déverrouille Celestial Archive sans la déclarer terminée, et réexporte le même JSON.
+- Les douze exports historiques restent compatibles; restauration uniquement dans une installation vide, jamais sur une campagne ou bataille existante.
+- 208 tests automatisés et 118 parcours Chromium mobile.
