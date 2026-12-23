@@ -1511,3 +1511,14 @@ test('Chronarch time lock counts distinct direct guardians and disables only nea
  const old=a.cooldown;TD.step(s,.05);assert.equal(a.cooldown,old);
  assert.ok(TD.waveQueue(24,13).includes('chronarch'));assert.ok(TD.waveQueue(32,0,'survival').includes('chronarch'));
 });
+
+test('Clockwork Court direct fixed trial wins at full shrine health and breaks genuine time locks',()=>{
+ const s=TD.createClockworkTrial();assert.equal(s.hero.type,'sora');assert.equal(s.gold,1680);assert.equal(s.hero.cell,22);
+ for(const [type,cell] of [['nova',24],['frost',21],['blade',33],['spirit',34],['tide',46],['spirit',47],['nova',55]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='chronarch');if(e&&s.hero.skillCd<=0&&!e.timeCharge){const q=TD.point(s,e);TD.heroSkill(s,Math.floor(q.y)*10+Math.floor(q.x));}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.chronarchs,1);assert.equal(s.practiceStats.timeLocksBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

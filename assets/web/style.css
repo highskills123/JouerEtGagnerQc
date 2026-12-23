@@ -547,3 +547,5 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-mode-hero{--mode-accent:#a8efbc}.td-mode-guides{--mode-accent:#e6c7ff}
 
 .td-map-13 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-13.svg");background-position:center;background-size:cover}
+
+.td-clockwork-trial{background:linear-gradient(145deg,#50394a,#2a253c);border-color:#d8a87b}.td-clockwork-trial .td-tempest-seal{color:#ffda9d}

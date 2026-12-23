@@ -1086,3 +1086,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Septième boss, final de Clockwork Bastion vague 24 et vagues Survival 32+. À 65 % et 30 % de santé, charge une distorsion de 2,8 secondes. Trois gardiens différents qui touchent directement pendant la charge l'interrompent (les tirs répétés ne comptent pas deux fois). Sinon les gardiens dans un rayon de 2,4 cases cessent d'attaquer pendant 2,2 secondes.
 - Douze images originales sur deux formes, indication de progression 0/3 à 3/3 et état de gardien bloqué; le héros et les gardiens éloignés restent libres. Le verrou s'efface en fin de vague et ne change pas les checkpoints.
 - 191 tests automatisés et 100 parcours Chromium mobile.
+
+## V197 · Clockwork Court
+
+- Défi vedette de trois vagues, accessible dès une installation vide, sur Clockwork Bastion. Sora fixe, Harmony Harp sur un Gear Relay, Frost Mage et Rift Hammer préplacés, 1680 or disponible. Vaincre The Chronarch et interrompre au moins une distorsion de trois gardiens distincts.
+- Le parcours de référence gagne à 15/15 et interrompt les deux charges. Rejouable, record séparé et aucune récompense de campagne. Le dix-neuvième drill apparaît dans la catégorie Bosses.
+- 192 tests automatisés et 101 parcours Chromium mobile.
