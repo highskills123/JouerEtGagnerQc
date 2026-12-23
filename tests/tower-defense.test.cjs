@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all fifteen maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,16);
+test('all seventeen maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,17);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -1849,4 +1849,12 @@ test('Rime Dragon interrupts on real Ember Witch attack, otherwise protects near
  const blade=TD.towerAt(s2,11);TD.step(s2,.05);assert.equal(escort.hp,484.25);escort.burn=1;escort.burnDps=0;blade.cooldown=0;TD.step(s2,.05);assert.equal(escort.hp,463.25);
 
  assert.ok(TD.isBoss('rimedragon'));assert.ok(TD.waveQueue(53,0,'survival').includes('rimedragon'));assert.ok(TD.waveQueue(45,0,'survival').includes('boss'));
+});
+
+test('Emberglass Palace route, terrain, monster waves and final Rime Dragon are playable',()=>{
+ const s=TD.create(16,{hero:'akira'});assert.equal(s.totalWaves,30);assert.equal(s.gold,850);assert.equal(s.pathSet.size,s.path.length);
+ for(const cell of TD.MAPS[16].pathTerrain.cells)assert.ok(s.pathSet.has(cell),cell);
+ for(const cell of TD.MAPS[16].buildTerrain.cells)assert.ok(!s.pathSet.has(cell),cell);
+ assert.ok(TD.waveQueue(29,16).includes('rime'));assert.deepEqual(TD.campaignBosses(16),[{wave:15,type:'monarch'},{wave:22,type:'chronarch'},{wave:30,type:'rimedragon'}]);
+ assert.equal(TD.place(s,'cinderblade',32),'');assert.equal(TD.restore(TD.checkpoint(s)).map,16);
 });
