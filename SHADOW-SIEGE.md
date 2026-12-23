@@ -2102,3 +2102,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Recherche du codex des ennemis par nom, capacité ou contre (par exemple « freeze »). Les filtres monstres, boss et invocations se combinent avec le texte, le compteur et l’état vide.
 - Consultation tactile à 320 px sans écriture : fermeture et reprise de la véritable formation sauvegardée vérifiées.
+
+## V363 · Contres illustrés dans le codex
+
+- Les monstres et boss avec des contres spécifiques proposent jusqu’à trois gardiens illustrés : nom, prix en or de base et raison tactique. Les suggestions utilisent exactement les recommandations de reconnaissance des vagues ; les ennemis sans contre spécifique ne reçoivent pas de liste artificielle.
+- Exemples : Thorn Charger (Netter/Frost), Briar Queen (Seal Monk/Hunter/Prism), Glass Mender (Obsidian/Seal Monk/Prism). Consultation repliable à 320 px, aucun achat ni modification de sauvegarde.

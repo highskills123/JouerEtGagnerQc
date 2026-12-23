@@ -832,6 +832,11 @@ function filterEnemySearch(g,value){
  const empty=root.document?.querySelector('#td-enemy-search-empty');if(empty)empty.hidden=count!==0;
  return true;
 }
+function enemyCounterCards(id){
+ const picks=scoutRecommendations({groups:[{type:id}]},false);
+ if(!picks.length)return '';
+ return '<details class="td-enemy-counters"><summary>Recommended guardians ('+picks.length+')</summary><div>'+picks.map(({type,why})=>'<article data-counter-guardian="'+type+'">'+heroPortrait(type,TD.TOWERS[type])+'<div><strong>'+E(TD.TOWERS[type].name)+' · '+TD.TOWERS[type].cost+' gold</strong><small>'+E(why)+'</small></div></article>').join('')+'</div></details>';
+}
 function enemyCodex(g){
  const open=!!g.tdCodexOpen,filter=CODEX_FILTERS.some(([id])=>id===g.tdCodexFilter)?g.tdCodexFilter:'all';
  const types=Object.keys(TD.ENEMIES);
@@ -849,7 +854,7 @@ function enemyCodex(g){
     const stats=[enemy.hp+' HP',enemy.shield?enemy.shield+' shield':null,enemy.armor?Math.round(enemy.armor*100)+'% armor':null,id==='ram'?'2–4 shrine damage':enemy.leak+' shrine damage'].filter(Boolean);
     return '<li data-codex-enemy="'+id+'"'+(enemyMatches(id,query)?'':' hidden')+'><div class="td-codex-icon" aria-hidden="true" style="--enemy-color:'+enemy.color+';--enemy-row:'+(-Math.max(0,row)*64)+'px;--enemy-atlas-height:'+SPRITE_ROWS.length*64+'px"><b>'+enemy.symbol+'</b></div>'+
      '<div><strong>'+E(enemy.name)+'</strong><small class="td-codex-role">'+tip[0]+'</small><div class="td-codex-stats">'+stats.map(x=>'<span>'+x+'</span>').join('')+'</div>'+
-     '<p>'+E(tip[1])+'</p></div></li>';
+     '<p>'+E(tip[1])+'</p>'+enemyCounterCards(id)+'</div></li>';
    }).join('')+'</ul>':'')+'</div></section>';
 }
 const GUARDIAN_CODEX_SORTS={
@@ -1113,7 +1118,7 @@ function waveSummary(s){
   '<span><b>+'+(r.bounty+r.bonus)+'</b> Combat gold</span><span><b>'+r.seconds+'s</b> Battle time</span>'+
   '</div><small>'+r.bounty+' bounty'+(r.bonus?' · '+r.bonus+' clear bonus':'')+' · Excludes guardian sales</small></section>';
 }
-function scoutRecommendations(report){
+function scoutRecommendations(report,includeFallback=true){
  const has=type=>report.groups.some(group=>group.type===type),picks=[];
  const add=(type,why)=>{if(!picks.some(p=>p.type===type))picks.push({type,why});};
  if(has('archivist')||has('ink'))add('quill','Strengthen the next normal hero attack');
@@ -1143,7 +1148,7 @@ function scoutRecommendations(report){
  if(has('ink')||has('husk')||has('binder')||has('moth')||has('scarab'))add('flame','Burn through enemy special effects');
  if(has('armor')||has('titan')||has('sovereign')||has('healer')||has('boss'))add('spirit','Piercing, long-range direct damage');
  if(has('empress')||has('reflection'))add('nova','Area attacks clear grouped reflections');
- add('blade','Low-cost damage at a bend');add('nova','Area damage where enemies group');
+ if(includeFallback){add('blade','Low-cost damage at a bend');add('nova','Area damage where enemies group');}
  return picks.slice(0,3);
 }
 function scoutTools(report){

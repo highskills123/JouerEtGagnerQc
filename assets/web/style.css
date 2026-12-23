@@ -739,3 +739,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 @media(max-width:540px){.tabbar{width:100%}}
 
 .td-guardian-search{display:grid;gap:5px;margin-top:12px}.td-guardian-search label{font-size:12px;color:#ddd1ec;font-weight:750}.td-guardian-search>div{display:flex;gap:6px}.td-guardian-search input{flex:1;min-width:0;font-size:14px}.td-guardian-search button{min-width:54px}
+
+.td-enemy-counters{margin-top:9px;border-top:1px solid #594865;padding-top:6px}.td-enemy-counters summary{min-height:44px;display:flex;align-items:center;color:#bceccc;font-size:12px;font-weight:750;cursor:pointer}.td-enemy-counters>div{display:grid;gap:6px}.td-enemy-counters article{display:flex;gap:6px;align-items:center;padding:6px;border-radius:8px;background:#29243b}.td-enemy-counters article .td-unit-art{width:34px;height:34px;flex:0 0 34px}.td-enemy-counters article small{display:block;font-size:11px;line-height:1.3;overflow-wrap:anywhere}.td-enemy-counters article strong{font-size:11px;line-height:1.3}
