@@ -714,6 +714,42 @@ function exportPanel(p,g){
     '<button class="td-mini" data-td-action="showBackupReview">Check a backup</button>'):'')+
   '</div></section>';
 }
+const CODEX_TIPS={
+ phantom:['Resistant','Nearly ignores normal slowing. Prioritize sustained damage and freeze.'],
+ titan:['Armored','Heavy armor and shields absorb attacks. Use Spirit Archer and Prism Scribe.'],
+ scout:['Basic','Fast sword strikes and inexpensive Blade Guardians cover early groups.'],
+ swift:['Swift','High movement speed. Slow them near corners with Frost Mage or Lotus Bell.'],
+ armor:['Armored','Reduces normal damage. Use piercing attacks from Spirit Archer.'],
+ shield:['Shielded','A separate shield absorbs damage. Prism Scribe breaks shields faster.'],
+ healer:['Support','Restores nearby allies. A guardian set to Healers intercepts the Shaman.'],
+ wraith:['Resistant','Partially resists slow. Long-range attacks cover more of its route.'],
+ warden:['Support','Reduces nearby allies’ normal damage by '+Math.round(TD.WARD_REDUCTION*100)+'%. Freeze it or silence its links with Prism Scribe.'],
+ husk:['Splitter','Splits into two fast fragments unless burning at defeat. Use Ember Witch or Akira.'],
+ splinter:['Summoned','Fragile but quick; finish the pair using area damage. No extra bounty.'],
+ empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
+ reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
+ boss:['Boss','Save a hero skill to interrupt Eclipse Ward and keep Boss priority pressure.']
+};
+const CODEX_FILTERS=[['all','All'],['monsters','Monsters'],['bosses','Bosses'],['summons','Summons']];
+function enemyCodex(g){
+ const open=!!g.tdCodexOpen,filter=CODEX_FILTERS.some(([id])=>id===g.tdCodexFilter)?g.tdCodexFilter:'all';
+ const types=Object.keys(TD.ENEMIES);
+ const included=type=>filter==='all'||(filter==='bosses'?TD.isBoss(type):filter==='summons'?CODEX_TIPS[type]?.[0]==='Summoned':!TD.isBoss(type)&&CODEX_TIPS[type]?.[0]!=='Summoned');
+ const visible=types.filter(included);
+ return '<section class="td-codex" aria-labelledby="td-codex-title"><div class="td-codex-heading"><div><h3 id="td-codex-title">Enemy codex</h3><small>'+types.length+' foes · Know their strengths and counters</small></div>'+
+  '<button class="td-mini" data-td-action="codex" aria-controls="td-codex-panel" aria-expanded="'+open+'">'+(open?'Close codex':'Open codex')+'</button></div>'+
+  '<div id="td-codex-panel"'+(open?'':' hidden')+'>'+(open?
+   '<div class="td-codex-filters" role="group" aria-label="Enemy category">'+CODEX_FILTERS.map(([id,label])=>
+    '<button class="td-mini" data-td-action="codexFilter" data-td-codex="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</div>'+
+   '<p class="td-codex-note" role="status">'+visible.length+' of '+types.length+' foes · Base stats; actual health and shields scale by realm, wave and difficulty.</p>'+
+   '<ul class="td-codex-list">'+visible.map(id=>{
+    const enemy=TD.ENEMIES[id],row=SPRITE_ROWS.indexOf(id),tip=CODEX_TIPS[id]||['Enemy','Scout the next wave for actual battle values.'];
+    const stats=[enemy.hp+' HP',enemy.shield?enemy.shield+' shield':null,enemy.armor?Math.round(enemy.armor*100)+'% armor':null,enemy.leak+' shrine damage'].filter(Boolean);
+    return '<li data-codex-enemy="'+id+'"><div class="td-codex-icon" aria-hidden="true" style="--enemy-color:'+enemy.color+';--enemy-row:'+(-Math.max(0,row)*64)+'px"><b>'+enemy.symbol+'</b></div>'+
+     '<div><strong>'+E(enemy.name)+'</strong><small class="td-codex-role">'+tip[0]+'</small><div class="td-codex-stats">'+stats.map(x=>'<span>'+x+'</span>').join('')+'</div>'+
+     '<p>'+E(tip[1])+'</p></div></li>';
+   }).join('')+'</ul>':'')+'</div></section>';
+}
 function mirrorTrialCard(){
  const best=trainingBest('mirrors','normal',true);
  return '<section class="td-mirror-trial" aria-labelledby="td-mirror-title"><div><small class="td-mirror-kicker">NEW BOSS CHALLENGE</small>'+
@@ -725,7 +761,7 @@ function mirrorTrialCard(){
 function choose(g){const p=progress(),diff=g.tdDifficulty||'normal',hero=g.tdHero||'akira';
  const point=savedBattle(),saved=point?.state;return '<section class="td-campaign"><div class="td-ascension-hero"><div class="td-campaign-art"><span>✦</span></div><div class="td-campaign-copy"><small>SHADOW SIEGE</small><h2 id="ss-hub-title" tabindex="-1">ECLIPSE</h2><p>Twelve realms. One last shrine. Choose your legend.</p></div><div class="td-medal"><b>★ '+medals(p)+'</b><small>Campaign medals</small></div></div><div class="td-campaign-tabs">'+action('battleTab','Campaign',!g.tdTalentTab?'active':'')+action('talentTab','Talents',g.tdTalentTab?'active':'')+'</div>'+soundSettings()+effectsSettings()+exportPanel(p,g)+(g.tdTalentTab?
  '<div class="td-training"><h3>Guardian training</h3><p class="muted">Spend medals earned from your best campaign clears. Permanent local upgrades.</p><b class="gold">'+balance(p)+' medals available</b>'+Object.entries(TD.TALENTS).map(([id,t])=>{const rank=p.talents[id]||0;return '<div class="td-training-row"><div><h3>'+t.name+'</h3><small>'+t.desc+'</small><div class="td-stars">'+('★'.repeat(rank)+'☆'.repeat(3-rank))+'</div></div><button class="btn secondary" data-td-train="'+id+'" '+(rank>=3||balance(p)<talentCost(rank)?'disabled':'')+'>'+(rank>=3?'MAX':talentCost(rank)+' ★')+'</button></div>';}).join('')+'</div>':
- modeShortcuts(diff,saved)+newBattleReview(g,point)+resumeCard(point)+mirrorTrialCard()+'<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+'<button class="btn secondary wide" id="td-jump-endless" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3 id="td-jump-campaign" tabindex="-1">Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
+ modeShortcuts(diff,saved)+newBattleReview(g,point)+resumeCard(point)+mirrorTrialCard()+enemyCodex(g)+'<div class="td-loadout"><h3>Choose your hero</h3><div class="td-hero-select">'+HERO_LIST.map(id=>{const h=TD.HEROES[id];return '<button class="td-hero-card '+(hero===id?'active':'')+'" data-td-hero="'+id+'" style="--unit:'+h.color+'">'+heroPortrait(id,h)+'<strong>'+h.name+'</strong><small>'+h.title+'</small></button>';}).join('')+'</div><small class="td-hero-desc">'+TD.HEROES[hero].skill+' — '+TD.HEROES[hero].desc+'</small></div>'+equipmentPanel(p,hero,g)+skillPanel(p,hero)+inventory(p,hero,g)+questPanel(p)+'<h3>Difficulty</h3><div class="td-difficulty">'+DIFFS.map(id=>'<button class="td-mini '+(diff===id?'active':'')+'" data-td-difficulty="'+id+'">'+TD.DIFFICULTIES[id].name+'</button>').join('')+'</div>'+'<button class="btn secondary wide" id="td-jump-endless" data-td-action="survival">Endless War · Best wave '+(p.survival?.[diff]||0)+'</button>'+practicePanel(g)+dailyPanel()+'<h3 id="td-jump-campaign" tabindex="-1">Campaign missions</h3><button class="td-mini td-brief-toggle" data-td-action="terrainBrief" aria-expanded="'+!!g.tdBriefOpen+'">'+(g.tdBriefOpen?'Hide terrain briefing':'Scout campaign terrain')+'</button>'+terrainBrief(g,p,diff)+TD.MAPS.map((m,i)=>{const r=p.records[i+':'+diff],lock=!unlocked(p,i);return '<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small><small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>';}).join(''))+'<p class="legal">Victory earns 25 cosmetic arcade coins within the daily limit. Medals and battle gold have no cash value.</p></section>';
 }
 function settle(g){if(!g?.td||g.finished||!['won','lost'].includes(g.td.phase))return false;g.finished=true;if(g.td.mode==='practice'){g.score=0;g.tdRankReward=null;g.tdNewTrainingBest=Number.isInteger(g.td.dailyDay)?saveDailyBest(g.td):saveTrainingBest(g.td);return true;}g.tdRankReward=awardHero(g.td);g.score=g.td.phase==='won'?3:0;if(g.td.mode==='survival'){const p=progress();p.survival=p.survival||{};p.survival[g.td.difficulty]=Math.max(p.survival[g.td.difficulty]||0,g.td.wave-1);saveProgress(p);}else if(g.td.phase==='won')record(g.td);clearCheckpoint();return true;}
 const ASCENSION_INFO={
@@ -1571,6 +1607,10 @@ function handle(g,d){
  if(d.tdHero&&TD.HEROES[d.tdHero]&&!g.td){g.tdHero=d.tdHero;g.tdRefine=null;g.tdGearPreview=null;g.tdForgePreview=null;g.tdForgeNotice='';g.tdPendingSalvage=null;g.tdLootNotice='';return true;}
  if(d.tdDifficulty&&TD.DIFFICULTIES[d.tdDifficulty]&&!g.td){g.tdDifficulty=d.tdDifficulty;return true;}
  if(d.tdTrain&&!g.td){train(progress(),d.tdTrain);return true;}
+ if(d.tdAction==='codex'&&!g.td){g.tdCodexOpen=!g.tdCodexOpen;restoreSettingFocus('[data-td-action="codex"]');return true;}
+ if(d.tdAction==='codexFilter'&&!g.td&&g.tdCodexOpen&&CODEX_FILTERS.some(([id])=>id===d.tdCodex)){
+  g.tdCodexFilter=d.tdCodex;restoreSettingFocus('[data-td-codex="'+d.tdCodex+'"]');return true;
+ }
  if(d.tdAction==='terrainBrief'&&!g.td){g.tdBriefOpen=!g.tdBriefOpen;return true;}
  if(['briefPrev','briefNext'].includes(d.tdAction)&&!g.td&&g.tdBriefOpen){
   g.tdBriefMap=Math.min(TD.MAPS.length-1,Math.max(0,(g.tdBriefMap||0)+(d.tdAction==='briefNext'?1:-1)));return true;

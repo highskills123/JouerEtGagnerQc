@@ -574,3 +574,9 @@ Le statut et les fichiers de livraison sont consignés dans les artifacts GitHub
 - La bannière de Shadow Siege sur Accueil et Arcade propose un accès direct à Mirror Court et, si une bataille existe, un bouton pour reprendre sa formation. Le royaume et le numéro de la prochaine vague restent visibles.
 - Le bouton Open Shadow Siege conserve l’accès au menu complet. Les actions se réorganisent sur les petits écrans et restent de taille tactile; tous les autres jeux, le portefeuille et les récompenses restent inchangés.
 - Le parcours Chromium à 320 px vérifie que le défi ne crée ni ne remplace de sauvegarde, que la véritable formation se retrouve après un retour à l’arcade et qu’un point de contrôle disparu ouvre simplement le menu. 81 tests Node, 38 historiques, 10 contrôles de paquet et 27 parcours Chromium mobile passent localement.
+
+## V113 · Codex des monstres illustré
+
+- Le menu de Shadow Siege comporte un codex repliable avec les 14 ennemis, leurs sprites réels, statistiques de base et conseils contre leurs mécaniques. Les filtres distinguent monstres, boss et invocations.
+- Les valeurs proviennent du moteur et distinguent les statistiques de base des valeurs réelles de la vague. Le codex explique notamment les reflets de Mirror Empress, le Ward de Void Lord et les réponses au Lantern Warden.
+- Les commandes restent tactiles et lisibles sur 320 px. Ouvrir, filtrer ou fermer le codex préserve la formation et toute donnée de campagne. Les 129 tests automatisés et 28 parcours Chromium mobile passent.

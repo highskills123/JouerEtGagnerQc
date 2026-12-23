@@ -404,3 +404,19 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .ss-feature-actions .ss-feature-play{flex:1 1 13rem;min-width:0}
 .ss-feature-secondary{background:#261a3fe8;color:#f4e7ff;border-color:#ac86c7}
 .ss-feature-secondary:hover{background:#3b2859}
+
+.td-codex{padding:12px;margin:10px 0;border:1px solid #67517f;border-radius:14px;background:#211a35}
+.td-codex-heading{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.td-codex-heading h3{margin:0 0 3px;color:#eedfff}
+.td-codex-heading small,.td-codex-note{color:#d4c6e4;font-size:12px;line-height:1.4}
+.td-codex .td-mini{min-height:44px;flex-shrink:0}
+.td-codex-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+.td-codex-filters [aria-pressed="true"]{background:#57417a;border-color:#e7c5ff}
+.td-codex-list{display:grid;gap:8px;list-style:none;padding:0;margin:8px 0 0}
+.td-codex-list li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:9px;padding:9px;background:#151425;border:1px solid #463955;border-radius:12px}
+.td-codex-icon{width:64px;height:64px;position:relative;background:#21192e url('art/td-enemy-atlas.svg') no-repeat 0 var(--enemy-row);background-size:384px 1088px;border-radius:10px}
+.td-codex-icon b{position:absolute;left:2px;top:2px;font-size:12px;color:var(--enemy-color);text-shadow:0 1px 2px #100d20}
+.td-codex-role{display:block;color:#ceb6eb;font-size:11px}
+.td-codex-stats{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.td-codex-stats span{padding:3px 5px;background:#302843;border-radius:5px;color:#f5eafb;font-size:11px}
+.td-codex-list p{margin:6px 0 0;font-size:12px;line-height:1.4;color:#ddd1ec}
