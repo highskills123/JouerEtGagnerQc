@@ -1051,7 +1051,8 @@ function battleStatus(s,exitPending){
    '<p id="td-away-message" role="status">Paused while you were away.</p>'+
    '<button class="td-mini" data-td-action="resumeAway" aria-describedby="td-away-message">Resume wave</button></div>':'')+
   '<div class="td-wave-progress" id="td-wave-meter"'+(live?' role="progressbar" aria-label="Wave progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"':' aria-hidden="true"')+'>'+
-  '<i id="td-wave-progress" style="width:'+percent+'%"></i></div></div>';
+  '<i id="td-wave-progress" style="width:'+percent+'%"></i></div>'+
+  (live?'<div class="td-wave-counts" aria-label="Enemy counts"><span>On field <b id="td-active-count">'+s.enemies.length+'</b></span><span>Incoming <b id="td-incoming-count">'+s.spawnQueue.length+'</b></span><span>Wave <b id="td-wave-percent">'+percent+'%</b></span></div>':'')+'</div>';
 }
 function exitBattlePanel(g){
  if(!g.tdExitBattle)return '';
@@ -1715,6 +1716,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  const wavebar=el('td-wave-progress'),meter=el('td-wave-meter');
  if(wavebar&&meter&&s.phase==='wave'){
   const percent=String(wavePercent(s,waveTotal));
+  write('td-active-count',s.enemies.length);write('td-incoming-count',s.spawnQueue.length);write('td-wave-percent',percent+'%');
   if(meter.getAttribute('aria-valuenow')!==percent){wavebar.style.width=percent+'%';meter.setAttribute('aria-valuenow',percent);}
  }
  if(s.hero){const h=s.hero,leech=el('td-hero-leech'),weaver=el('td-hero-weaver'),rate=el('td-hero-rate'),percent=Math.round(TD.heroRecovery(s)*100);if(rate){rate.hidden=percent===100;write('td-hero-rate','Skill recovery · '+percent+'%');}if(leech)leech.hidden=!TD.heroLeechSource(s);if(weaver)weaver.hidden=!TD.heroWeaverSource(s);if(el('td-hero-seal'))el('td-hero-seal').hidden=!(h.sealTime>0);if(el('td-hero-relays'))write('td-hero-relays','⚙ Powered relays · '+TD.heroRelayCountAt(s,h.cell));if(el('td-hero-script'))write('td-hero-script',TD.heroAttackFactorAt(s,h.cell)>1?'▤ Scriptorium · basic attacks +30%':'▤ Move onto a Scriptorium Sigil');const heroPower=TD.heroCombatStats(h,s);write('td-hero-power','Basic '+heroPower.attackDamage.toFixed(1)+' · Skill '+heroPower.skillDamage.toFixed(1));write('td-hero-lv','Lv. '+h.level);write('td-skill-text',h.skillCd>0?Math.ceil(h.skillCd)+'s':TD.HEROES[h.type].skill);const xp=el('td-xp');if(xp)xp.style.width=(h.level>=5?100:h.xp%100)+'%';const btn=el('td-skill');if(btn)btn.disabled=s.phase!=='wave'||h.skillCd>0||s.paused;const mv=el('td-move');if(mv)mv.disabled=h.moveCd>0;}

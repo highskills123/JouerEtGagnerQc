@@ -1296,3 +1296,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Panneau compact des gardiens réellement déployés, or investi et limite du mode. Liste ordonnée par case, portrait, niveau et coordonnées. Sélection directe sans achat ni déplacement, ouvre les statistiques existantes et conserve le focus.
 - Ouverture/fermeture, placement, sélection, vente et restauration vérifiés sur écran mobile 320 px; aucun changement de règles.
 - 215 tests automatisés et 126 parcours Chromium mobile.
+
+## V232 · Compteurs de vague en direct
+
+- Sous la jauge de progression, nombre réel d'ennemis sur le terrain, en attente et pourcentage de vague, avec texte lisible et chiffres stables. Les invocations sont comptées individuellement dans le nombre présent; la jauge garde son calcul pondéré pour les divisions/reflets.
+- Texte et jauge restent figés lors de la pause, disparaissent en préparation. Test mobile du HUD, pause et sanctuaire critique intégré à la suite.
+- 215 tests automatisés et 127 parcours Chromium mobile.

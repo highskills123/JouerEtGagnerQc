@@ -588,3 +588,6 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-formation-unit span{min-width:0}.td-formation-unit b,.td-formation-unit small{display:block;overflow-wrap:anywhere}
 .td-formation-unit b{font-size:11px}.td-formation-unit small{color:#cbbad9;font-size:10px}
 .td-formation-unit .td-portrait{width:30px;height:30px;flex:0 0 30px}
+
+.td-wave-counts{display:flex;gap:4px;justify-content:space-between;margin-top:2px;font-size:10px;color:#d5cce3;font-variant-numeric:tabular-nums}
+.td-wave-counts span{white-space:nowrap}.td-wave-counts b{color:#fff0c3}

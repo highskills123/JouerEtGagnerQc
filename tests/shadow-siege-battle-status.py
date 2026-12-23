@@ -24,6 +24,9 @@ with sync_playwright() as p:
       game.td.spawnQueue=['scout','swift','scout'];game.td.lives=3;
     }""")
     expect(meter).to_have_attribute('aria-valuenow','50')
+    expect(page.locator('#td-active-count')).to_have_text('0')
+    expect(page.locator('#td-incoming-count')).to_have_text('3')
+    expect(page.locator('#td-wave-percent')).to_have_text('50%')
     expect(danger).to_have_text('Shrine critical')
     page.locator('[data-td-action="pause"]').tap()
     expect(phase).to_have_text('Paused · Wave 1')
@@ -32,6 +35,7 @@ with sync_playwright() as p:
     page.evaluate("game.td.spawnQueue=[]")
     expect(phase).to_have_text('Prepare · Wave 2')
     expect(meter).to_have_count(0)
+    expect(page.locator('.td-wave-counts')).to_have_count(0)
     assert not errors,errors
     browser.close()
     print("Combat state, pause, critical shrine and wave progress verified in mobile Chromium.")
