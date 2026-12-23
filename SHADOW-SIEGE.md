@@ -2113,3 +2113,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 15e boss original de Survie dès la vague 118 : 1580 PV, vitesse 0,43, armure 18 %. À 65 % et 30 % de vie, charge Tidal Grasp pendant quatre secondes ; maintenir le héros hors de son rayon de 2,6 tuiles durant 0,8 seconde consécutive interrompt l'attaque. En cas d'échec, déplacement du héros bloqué 3,5 secondes, attaques et compétences toujours disponibles.
 - Douze images originales (normal/charge), rayon et avertissement visibles, compte à rebours et conseils du codex/reconnaissance. Privilégier des gardiens à longue portée pendant le repli du héros.
 - Vrai spawn de Survie, évitement soutenu, échec et récupération du héros vérifiés.
+
+## V365 · Abyssal Court, accès immédiat au nouveau boss
+
+- 38e exercice, 14e défi de boss, trois vagues au Neon Harbor avec Sora en kit fixe. Spirit Archer, Frost Mage et Star Weaver sont déjà déployés ; 2725 or restant. Le défi est accessible directement sur l'accueil et dans l'arcade.
+- Formation et déplacements de référence : victoire réelle 15/15 vies, deux Tidal Grasps évités, objectif accompli. Record séparé, aucune modification de campagne ou récompense permanente.

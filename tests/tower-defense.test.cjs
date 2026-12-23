@@ -2458,3 +2458,12 @@ test('Abyssal Leviathan true survival spawn at 118, sustained retreat interrupts
  const a=make();assert.equal(TD.moveHero(a.s,79),'');for(let i=0;i<10;i++)TD.step(a.s,.05);assert.ok(a.e.abyssCharge>0);for(let i=0;i<8;i++)TD.step(a.s,.05);assert.ok(a.e.abyssBroken);assert.equal(a.e.abyssCharge,0);
  const f=make();for(let i=0;i<85;i++)TD.step(f.s,.05);assert.equal(f.e.abyssCharge,0);assert.equal(f.e.abyssBroken,false);assert.ok(f.s.hero.moveCd>3);assert.ok(f.s.hero.skillCd<4);assert.equal(TD.moveHero(f.s,79),'Hero movement cooling down.');
 });
+
+test('Abyssal Court fixed kit clears all three waves, evading both actual Tidal Grasps',()=>{
+ const s=TD.createAbyssTrial();assert.equal(s.hero.type,'sora');assert.equal(s.gold,2725);assert.equal(s.towers.length,3);
+ for(const type of ['netter','spirit','prism','frost','sun','gate','tide','nova','flame','harp','rift','phoenix','glacier','cinderblade','spirit']){const p=TD.placementSuggestions(s,type)[0];if(p&&s.gold>=TD.TOWERS[type].cost)assert.equal(TD.place(s,type,p.cell),'');}
+ for(let wave=1;wave<=3;wave++){if(wave>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);
+  for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='leviathan')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0){if(e.type==='leviathan'&&e.abyssCharge>0){const away=Array.from({length:80},(_,i)=>i).sort((a,b)=>Math.hypot(TD.xy(b).x-p.x,TD.xy(b).y-p.y)-Math.hypot(TD.xy(a).x-p.x,TD.xy(a).y-p.y))[0];TD.moveHero(s,away);}else TD.moveHero(s,cell);}if(s.hero.skillCd<=0&&e.type==='leviathan')TD.heroSkill(s,cell);}}
+ }
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.abyssGraspsStopped,2);assert.ok(TD.practiceObjective(s).complete);
+});
