@@ -1260,3 +1260,18 @@ test('Phoenix Brazier ignites nearby foes without stacking and benefits from Res
  const dock=TD.create(6);assert.equal(TD.stats({type:'phoenix',cell:21,level:1},dock).splash,1.3);
  const build=TD.create(0);build.gold=200;TD.place(build,'phoenix',11);assert.equal(TD.restore(TD.checkpoint(build)).towers[0].type,'phoenix');
 });
+
+test('Cinder Forge fixed tactical training exposes and burns at least four different cores',()=>{
+ const s=TD.create(7,{mode:'practice',scenario:'cinderForge',fixedKit:true});assert.equal(s.gold,1750);assert.equal(s.hero.type,'akira');
+ for(const [type,cell] of [['prism',51],['phoenix',41],['sun',31],['prism',43],['flame',33],['phoenix',25],['prism',35],['frost',45],['spirit',46],['thunder',65],['flame',66],['spirit',68]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));
+  for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   if(s.hero.skillCd<=0&&(s.enemies.length>=2||s.enemies.some(e=>e.type==='boss'))){const e=s.enemies.find(e=>e.type==='cinder'&&!(e.shield>0))||s.enemies.find(e=>e.type==='boss')||s.enemies[0],p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.cinders,6);assert.ok(s.practiceStats.cinderBurns>=4&&s.practiceStats.cinderBurns<=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

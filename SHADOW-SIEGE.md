@@ -838,3 +838,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Treizième gardien, 165 pièces d'or, rôle Damage : une explosion de feu inflige 18 dégâts et embrase les ennemis à 1,00 case (1,35 Spread), pendant trois secondes. Les brûlures ne se cumulent pas. Les Resonance Docks élargissent cette zone; les Ember Rifts amplifient les brûlures sur la route.
 - Trois poses originales, achat et sauvegarde indépendants, rayon affiché dans le plan et la fiche. Test d'ennemis groupés et d'un ennemi éloigné non touché.
 - 158 tests automatisés et 65 parcours Chromium mobile; anciennes formations intactes.
+
+## V156 · Cinder Forge
+
+- Quatorzième exercice, à Ashen Temple, Akira fixe rang 1 et 1750 pièces d'or. Vaincre six Cinder Carapaces et brûler réellement au moins quatre noyaux exposés après rupture de leur bouclier. Un même ennemi n'est compté qu'une fois.
+- Les Prism Scribes ouvrent les protections, les Phoenix Braziers et Ember Witches embrasent les noyaux; l'objectif est réalisable à 15/15 avec la stratégie de référence. L'exercice est filtrable dans Tactics.
+- 159 tests automatisés et 66 parcours Chromium mobile, dont victoire, objectif et conservation de la campagne.

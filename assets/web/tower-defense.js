@@ -108,7 +108,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -255,8 +255,15 @@ const PRACTICE_SCENARIOS={
   ['courier','swift','courier','armor','scout'],
   ['courier','shield','healer','courier','titan'],
   ['courier','armor','shield','regent','swift']
+ ]},
+ cinderForge:{name:'Cinder Forge',hero:'akira',map:7,gold:1750,
+  tip:'Use Prism Scribe to expose Cinder Carapace. Ignite the core with Phoenix Brazier and Ember Witch, especially along the Ember Rifts.',waves:[
+  ['cinder','scout','cinder','swift','armor','swift'],
+  ['cinder','shield','cinder','healer','husk','swift'],
+  ['cinder','titan','cinder','armor','boss']
  ]}
 };
+const CINDER_TARGET=PRACTICE_SCENARIOS.cinderForge.waves.flat().filter(type=>type==='cinder').length;
 const COURIER_TARGET=PRACTICE_SCENARIOS.mistHarbor.waves.flat().filter(type=>type==='courier').length;
 const BINDER_TARGET=PRACTICE_SCENARIOS.moonlitSiege.waves.flat().filter(type=>type==='binder').length;
 const SCARAB_TARGET=PRACTICE_SCENARIOS.jadeBastion.waves.flat().filter(type=>type==='scarab').length;
@@ -271,6 +278,7 @@ const PRACTICE_GOALS=Object.freeze({
  mirrors:'Win, defeat the Mirror Empress and stop her reflections.',
  galeRun:'Win and push back three different Ash Hounds.',
  tempestTrial:'Win, defeat the Tempest King and stop at least one storm rush.',
+ cinderForge:'Win, defeat all '+CINDER_TARGET+' Cinder Carapaces and burn at least four different exposed cores.',
  mistTrial:'Win, defeat the Mist Regent and disperse at least one shielding veil.',
  mistHarbor:'Win, defeat all '+COURIER_TARGET+' Mist Couriers and prevent the pulse of at least four by slowing or freezing them.',
  moonlitSiege:'Win, defeat all '+BINDER_TARGET+' Dusk Binders and land charged Moon Lance hits on three different enemies.',
@@ -287,6 +295,7 @@ function practiceObjective(s){
   case 'forest':met=shamans>=SHAMAN_TARGET;detail=shamans+'/'+SHAMAN_TARGET+' Shamans defeated';break;
   case 'mirrors':met=empresses>=1&&reflectionLeaks===0;detail=empresses+'/1 Empress defeated · '+reflectionLeaks+' reflections escaped';break;
   case 'tempestTrial':{const stopped=s.practiceStats.tempestGrounded||0,killed=s.practiceStats.tempestDefeated||0;met=stopped>=1&&killed>=1;detail=killed+'/1 Tempest King defeated · '+stopped+' rushes stopped';break;}
+  case 'cinderForge':{const killed=s.practiceStats.cinders||0,burned=s.practiceStats.cinderBurns||0;met=killed>=CINDER_TARGET&&burned>=4;detail=killed+'/'+CINDER_TARGET+' Carapaces defeated · '+Math.min(burned,4)+'/4 exposed cores burned';break;}
   case 'mistTrial':{const killed=s.practiceStats.regents||0,broken=s.practiceStats.veilsBroken||0;met=killed>=1&&broken>=1;detail=killed+'/1 Mist Regent defeated · '+broken+' veils dispersed';break;}
   case 'mistHarbor':{const killed=s.practiceStats.couriers||0,quiet=s.practiceStats.quietCouriers||0;met=killed>=COURIER_TARGET&&quiet>=4;detail=killed+'/'+COURIER_TARGET+' Couriers defeated · '+Math.min(quiet,4)+'/4 pulses prevented';break;}
   case 'moonlitSiege':{const killed=s.practiceStats.binders||0,strikes=s.practiceStats.moonStrikes||0;met=killed>=BINDER_TARGET&&strikes>=3;detail=killed+'/'+BINDER_TARGET+' Dusk Binders defeated · '+Math.min(strikes,3)+'/3 enemies hit by charged lances';break;}
@@ -516,7 +525,14 @@ function step(s,dt){
  for(const e of s.enemies){
   if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);
   const burning=e.burn>0;
-  if(burning){if(!(e.type==='cinder'&&e.shield>0))hurt(s,e,e.burnDps*Math.min(dt,e.burn)*(activePathTerrain(s,e.progress)?.burnMultiplier||1),.8,true);e.burn-=dt;if(e.burn<=0)e.burnDps=0;}
+  if(burning){
+   if(!(e.type==='cinder'&&e.shield>0)){
+    const before=e.hp;
+    hurt(s,e,e.burnDps*Math.min(dt,e.burn)*(activePathTerrain(s,e.progress)?.burnMultiplier||1),.8,true);
+    if(s.scenario==='cinderForge'&&s.practiceStats&&e.type==='cinder'&&!e.cinderBurned&&e.hp<before){e.cinderBurned=true;s.practiceStats.cinderBurns++;}
+   }
+   e.burn-=dt;if(e.burn<=0)e.burnDps=0;
+  }
   if(e.type==='scarab'){e.shellDelay=Math.max(0,(e.shellDelay||0)-dt);if(shellRecharging(e))e.shield=Math.min(e.maxShield,e.shield+e.maxShield*.25*dt);}
   if(MAPS[s.map].theme==='forest'&&e.hp>0&&!(MAPS[s.map].burnStopsRegen&&burning))e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.009*dt);
   if(e.type==='healer'){e.healCd=(e.healCd||0)-dt;if(e.healCd<=0){e.healCd=2.3;for(const a of s.enemies){if(a!==e&&a.hp>0&&dist(point(s,e),point(s,a))<1.45)a.hp=Math.min(a.maxHp,a.hp+Math.round(a.maxHp*.08));}effect(s,{to:point(s,e),kind:'heal',color:'#abf4a4',ttl:.4,radius:1.45});}}
@@ -612,7 +628,7 @@ function step(s,dt){
    if(e.type==='husk'&&!e.charred&&!(e.burn>0)){
     surviving.push(makeEnemy(s,'splinter',e.progress),makeEnemy(s,'splinter',Math.max(0,e.progress-.32)));
    }
-   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;if(e.type==='scarab')s.practiceStats.scarabs++;if(e.type==='sovereign')s.practiceStats.sovereigns++;if(e.type==='binder')s.practiceStats.binders++;if(e.type==='regent')s.practiceStats.regents++;if(e.type==='courier'){s.practiceStats.couriers++;if(e.slow>0||e.freeze>0)s.practiceStats.quietCouriers++;}}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
+   s.kills++;if(s.practiceStats){if(e.type==='shield')s.practiceStats.sentinels++;if(e.type==='healer')s.practiceStats.shamans++;if(e.type==='empress')s.practiceStats.empresses++;if(e.type==='tempest')s.practiceStats.tempestDefeated++;if(e.type==='scarab')s.practiceStats.scarabs++;if(e.type==='sovereign')s.practiceStats.sovereigns++;if(e.type==='binder')s.practiceStats.binders++;if(e.type==='regent')s.practiceStats.regents++;if(e.type==='cinder')s.practiceStats.cinders++;if(e.type==='courier'){s.practiceStats.couriers++;if(e.slow>0||e.freeze>0)s.practiceStats.quietCouriers++;}}const bounty=Math.round(ENEMIES[e.type].bounty*(1+.18*countRelic(s,'bounty')));s.gold+=bounty;if(s.waveStart)s.waveStart.bounty+=bounty;if(s.hero&&!['splinter','reflection'].includes(e.type)){s.hero.xp+=isBoss(e.type)?40:4;s.hero.level=Math.min(5,1+Math.floor(s.hero.xp/100));}defeatEffect(s,e);continue;}
   const terrain=activePathTerrain(s,e.progress),b=ENEMIES[e.type],resist=Math.max(b.slowResist||0,(MAPS[s.map].theme==='ice'&&!terrain?.ignoreIceResistance)? .45:0),slow=e.slow>0?(.58+resist*.42):1;
   e.progress+=b.speed*DIFFICULTIES[s.difficulty].speed*modifier(s.wave,s.totalWaves).speed*(e.phase===2?1.5:e.phase===1?1.3:1)*slow*(terrain?.speed||1)*(e.freeze>0?.05:1)*(houndSurging(e)?HOUND_SURGE:1)*(e.courierHaste>0?COURIER_HASTE:1)*(e.type==='tempest'&&e.tempestDash>0?3:1)*(e.type==='sovereign'&&e.jadeCharge>0?.55:1)*dt;if(e.courierHaste>0)e.courierHaste=Math.max(0,e.courierHaste-dt);e.slow=Math.max(0,(e.slow||0)-dt);e.freeze=Math.max(0,(e.freeze||0)-dt);if(e.freeze===0&&e.frostSigil)e.frostSigil=false;
   if(e.progress>=s.path.length-1){if(s.practiceStats){if(s.wave===1)s.practiceStats.openingLeaks++;if(e.type==='reflection')s.practiceStats.reflectionLeaks++;}s.lives=Math.max(0,s.lives-b.leak);effect(s,{to:point(s,e),kind:'burst',color:'#ff547c',ttl:.4});}else surviving.push(e);
