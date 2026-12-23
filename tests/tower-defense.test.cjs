@@ -1205,3 +1205,22 @@ test('Mist Court quick challenge restores no campaign and can break both veils',
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.regents,1);assert.equal(s.practiceStats.veilsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Neon Harbor Resonance Docks expand actual area strikes only and remain save compatible',()=>{
+ const s=TD.create(6);s.gold=1000;assert.equal(TD.place(s,'tide',21),'');
+ const t=TD.towerAt(s,21);
+ assert.equal(TD.buildTerrainAt(s,21).name,'Resonance Dock');
+ assert.equal(TD.buildTerrainAt(s,20),null);
+ assert.equal(TD.stats(t,s).splash,1.35);assert.equal(TD.stats({...t,cell:20},s).splash,1.05);
+ assert.equal(TD.stats({...t,type:'nova'},s).splash,1.2);
+ assert.equal(TD.stats({...t,type:'blade'},s).splash,0.9);
+ assert.equal(TD.stats({...t,type:'bell',spec:'spread'},s).splash,1.8);
+ assert.equal(TD.deploymentPlan(s,'tide',24).splash,1.35);
+ assert.equal(TD.stats(TD.towerAt(TD.restore(TD.checkpoint(s)),21),s).splash,1.35);
+ TD.startWave(s);s.spawnQueue=[];
+ // Along the right-angle path near the first dock, target at progress 1.8,
+ // neighbor 1.2 path tiles behind (outside the normal 1.05 area).
+ const e=(id,progress)=>({id,type:'scout',progress,hp:500,maxHp:500,slow:0,freeze:0,burn:0});
+ const a=e(70,1.8),b=e(71,.6);s.enemies=[a,b];TD.step(s,.05);
+ assert.equal(a.hp,486);assert.equal(b.hp,486);assert.ok(b.slow>0);
+});

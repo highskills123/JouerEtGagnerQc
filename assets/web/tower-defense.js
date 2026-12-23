@@ -53,7 +53,8 @@ const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='so
 const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
  lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85},
- breaker:{name:'Wardbreaker Seal',symbol:'✶',label:'+25% guardian damage against shields',color:'#d2b4ff',shieldMultiplier:1.25}
+ breaker:{name:'Wardbreaker Seal',symbol:'✶',label:'+25% guardian damage against shields',color:'#d2b4ff',shieldMultiplier:1.25},
+ resonance:{name:'Resonance Dock',symbol:'◎',label:'+0.30 area radius (Nova, Lotus, Tide)',color:'#7ce8ec',splash:.3}
 };
 const PATH_TERRAIN={
  rush:{name:'Crimson Current',symbol:'»',label:'+18% enemy speed on this stretch',color:'#ffd1a1',speed:1.18},
@@ -67,7 +68,7 @@ const MAPS=[
  {name:'Spirit Forest',subtitle:'Bewitched woodland · regeneration',color:'#9ef1b8',ground:'#20483e',road:'#8ab3a4',theme:'forest',burnStopsRegen:true,points:[[0,6],[3,6],[3,2],[6,2],[6,6],[8,6],[8,1],[9,1]],scale:1.82,waves:12,gold:375},
  {name:'Void Citadel',subtitle:'The shadow throne · elite shields',color:'#d2a2ff',ground:'#352548',road:'#806a97',theme:'void',buildTerrain:{kind:'breaker',cells:[24,45,57]},points:[[0,1],[3,1],[3,6],[6,6],[6,1],[8,1],[8,5],[9,5]],scale:2.05,waves:15,gold:420}
 ,
-{"name":"Neon Harbor","subtitle":"Cyberpunk waterfront","color":"#73e5ff","ground":"#25384b","road":"#647e98","theme":"moon","points":[[0,3],[2,3],[2,1],[5,1],[5,5],[8,5],[8,2],[9,2]],"scale":2.15,"waves":15,"gold":460},
+{"name":"Neon Harbor","subtitle":"Cyberpunk waterfront","color":"#73e5ff","ground":"#25384b","road":"#647e98","theme":"moon","buildTerrain":{"kind":"resonance","cells":[21,24,46]},"points":[[0,3],[2,3],[2,1],[5,1],[5,5],[8,5],[8,2],[9,2]],"scale":2.15,"waves":15,"gold":460},
 {"name":"Ashen Temple","subtitle":"Ember sanctuary","color":"#ff9270","ground":"#49302e","road":"#a87962","theme":"crimson","points":[[0,6],[2,6],[2,2],[4,2],[4,5],[7,5],[7,1],[9,1]],"scale":2.25,"waves":15,"gold":490},
 {"name":"Jade Labyrinth","subtitle":"Ancient woodland","color":"#83edba","ground":"#23463d","road":"#779d89","theme":"forest","points":[[0,1],[1,1],[1,6],[4,6],[4,2],[7,2],[7,5],[9,5]],"scale":2.35,"waves":16,"gold":520},
 {"name":"Crystal Abyss","subtitle":"Frozen ruins","color":"#a5caff","ground":"#293950","road":"#8198bd","theme":"ice","points":[[0,4],[3,4],[3,1],[6,1],[6,6],[8,6],[8,3],[9,3]],"scale":2.45,"waves":16,"gold":550},
@@ -129,7 +130,7 @@ function binderSource(s,t){
 }
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9,pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:(b.tideRadius?(spread?1.35:b.tideRadius):b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9)+(['nova','bell','tide'].includes(t.type)?(terrain?.splash||0):0),pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -143,10 +144,10 @@ function routeCoverage(s){
 }
 function deploymentPlan(s,type,cell){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type)||!validCell(cell)||s.pathSet.has(cell)||towerAt(s,cell))return null;
- const kind=TOWERS[type],origin=xy(cell),{range,interval}=stats({type,level:1,cell},s);
+ const kind=TOWERS[type],origin=xy(cell),{range,interval,splash}=stats({type,level:1,cell},s);
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
  const aura=type==='sun'?s.towers.filter(t=>t.type!=='sun'&&dist(origin,xy(t.cell))<=kind.auraRadius).map(t=>({cell:t.cell,already:!!auraSource(s,t)})):null;
- return {cell,origin,range,interval,covered,cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {})};
+ return {cell,origin,range,interval,covered,...(['nova','bell','tide'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {})};
 }
 function placementSuggestions(s,type){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];
@@ -450,7 +451,7 @@ function aimAttack(s,t,dt){
   return;
  }
  let hits=[target];
- if(t.type==='tide')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=(t.spec==='spread'?1.35:spec.tideRadius));
+ if(t.type==='tide')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=spec.splash);
  if(t.type==='nova')hits=s.enemies.filter(e=>e.hp>0&&dist(p,point(s,e))<=spec.splash);
  if(t.type==='thunder'){
   hits=[target];let from=target;
@@ -478,7 +479,7 @@ function aimAttack(s,t,dt){
    effect(s,{to:p,kind:'galePush',color:spec.color,ttl:.38,radius:.6});
   }
  }
- effect(s,{from:origin,to:p,color:spec.color,kind:t.type,ttl:.25,radius:t.type==='nova'?spec.splash:t.type==='tide'?(t.spec==='spread'?1.35:spec.tideRadius):0});
+ effect(s,{from:origin,to:p,color:spec.color,kind:t.type,ttl:.25,radius:['nova','tide'].includes(t.type)?spec.splash:0});
 }
 function stepEchoes(s,dt){
  if(!s.echoes.length)return;

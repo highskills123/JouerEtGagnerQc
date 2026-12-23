@@ -814,3 +814,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le test Android autonome relance l'APK V150 exacte avec déclenchement Home groupé et confirmation du changement d'activité. Ce test ne contient pas le nouveau code V151; il faut encore compiler et vérifier la future APK pour valider le pont natif.
 - 154 tests automatisés et 61 parcours Chromium mobile.
 - Un workflow de validation interne (distinct des livraisons APK) compile et installe aussi le pont Flutter V151 sur Android 14 pour tester le changement avant V160.
+
+## V152 · Resonance Docks
+
+- Trois nouvelles cases spéciales à Neon Harbor ajoutent 0,30 case au rayon des attaques de zone de Nova Shrine, Lotus Bell et Tide Keeper (y compris leur spécialisation Spread). La portée d'acquisition et les dégâts de base ne changent pas; les tours monocibles n'en bénéficient pas.
+- Terrain visible dans la reconnaissance et sur la grille, rayon exact au moment de planifier une pose et sur la fiche de la tour déployée. Une attaque réelle dans la zone supplémentaire a été vérifiée.
+- 155 tests automatisés et 62 parcours Chromium mobile; les 38 campagnes historiques réussissent.
