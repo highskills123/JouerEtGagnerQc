@@ -2263,3 +2263,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Comparer les six héros en kit de base ou avec leurs bonus réellement équipés. Affichage dégâts de base, compétence, récupération et portée, portrait et héros sélectionné.
 - Panneau repliable, lisible à 320 px, mode conservé lors de la sélection ; aucune modification de sauvegarde ni achat.
+
+
+## V392 · Comparaison depuis le profil
+
+- Lien direct « Compare heroes » depuis les rangs du profil vers un panneau compact, équipé/base, sans passer par les options de campagne.
+- Focus et retour explicites, reprise du combat sauvegardé et formation intacte.
