@@ -294,6 +294,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Emberglass Court direct entry and unchanged campaign formation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_PRISMFORGE")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play prismforge challenge$", scroll="down")
+        find(r"^2190$", allow_offscreen=True)
+        find(r"linked rituals interrupted", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Prismforge Court direct entry and unchanged campaign formation.",flush=True)
     print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, sticky Arcade navigation", flush=True)
 
 

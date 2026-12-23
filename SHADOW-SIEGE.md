@@ -1645,3 +1645,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau panorama Prismforge Bastion sur l'accueil et l'arcade, accès direct à Prismforge Court avec le record fixe réel. Emberglass reste en vedette et huit anciens défis sont regroupés sous un bouton. Le profil affiche dix défis; les conditions historiques de Boss Challenger sont conservées.
 - Vérification des raccourcis et du record, navigation tactile et retour à la formation sauvegardée. Les autres défis, le portefeuille et les anciens badges demeurent accessibles.
 - 259 tests automatisés et 168 parcours Chromium mobile.
+
+## V290 · Jalon Android signé
+
+- APK de test distinct V290 : Glass Mender, Obsidian Needle, priorité Repairable, Glassworks, Glass Harbinger, Prismforge Bastion (32 vagues) et Prismforge Court en vedette.
+- Export effectué avec le code exact V280, 17 royaumes terminés, Emberglass Nightmare, Sora XP 8640/gear 4 et Survie 139. Restauration et réexport identiques; Prismforge accessible mais non terminé. Pas d'écrasement de campagne ou de changement d'arcade.
+- Prévalidation tactile, reprise réseau temporaire, identité Android, signature, 28 ressources, Chromium complet sur contenu extrait, et émulateur Android 14 isolé avec l'accès Prismforge.
+- 260 tests automatisés et 169 parcours Chromium mobile.

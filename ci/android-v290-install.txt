@@ -1,0 +1,26 @@
+SHADOW SIEGE V290 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V290-Test et décompresse-le.
+2. Ouvre ShadowSiege-V290-Test.apk sur Android.
+3. Garde V280 et toutes les anciennes versions : V290 s'installe à côté.
+
+TRANSFERT V280 OU AUTRE VERSION À PARTIR DE V90
+Avant de lancer une bataille, ouvre Campaign backup dans V280
+puis copie le texte avec Copy campaign backup ou Select backup text.
+Dans V290, ouvre Shadow Siege, Campaign backup, Check a backup.
+Colle le texte, Verify backup, Prepare restore puis Confirm campaign restore.
+L'installation V290 doit être vierge de campagne et de bataille sauvegardée.
+Batailles en cours, records d'entraînement et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V290
+18 royaumes, 22 gardiens, 11 boss, Prismforge Bastion et Glass Harbinger.
+Glass Mender répare les boucliers; Obsidian Needle bloque leur réparation.
+Glassworks et Prismforge Court en accès direct.
+Prismforge : 32 vagues Story et Elite vérifiées.
+Raccourcis rapides et interface de combat compacte conservés.
+
+Mobile-preflight.txt : chemins tactiles critiques sur les fichiers source.
+Android-verification.txt : identité, 28 ressources et signature.
+Mobile-verification.txt : tests Chromium sur fichiers extraits de l'APK,
+dont les restaurations V90 à V280 (V250 inclus).
+Version de test, pas une publication Google Play.
