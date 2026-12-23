@@ -11,7 +11,7 @@ permissions:
   actions: read
 jobs:
   installed:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
@@ -29,12 +29,21 @@ jobs:
           grep -E '^[0-9a-f]{64}  ShadowSiege-V110-Test.apk$' Android-verification.txt | sha256sum --check
           tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$tools" verify --print-certs ShadowSiege-V110-Test.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Prepare isolated Android 34 emulator
         run: |
           set -euo pipefail
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
-          sdkmanager --install 'platform-tools' 'emulator' 'system-images;android-34;google_apis;x86_64'
+          sdkmanager=$(find "${ANDROID_HOME:?}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          test -x "$sdkmanager"
+          cmdline=${sdkmanager%/*}
+          export PATH="$cmdline:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          "$sdkmanager" --install 'platform-tools' 'emulator' 'system-images;android-34;google_apis;x86_64'
           echo no | avdmanager create avd -n shadow-ci -k 'system-images;android-34;google_apis;x86_64' --force
           emulator -avd shadow-ci -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -cores 2 -memory 3072 > "${RUNNER_TEMP}/shadow-emulator.log" 2>&1 &
           timeout 300 adb wait-for-device
