@@ -841,19 +841,37 @@ const GUARDIAN_CODEX_SORTS={
  range:['Longest range',(a,b)=>b.range-a.range],
  rhythm:['Fastest attack',(a,b)=>a.interval-b.interval]
 };
+const guardianSearchText=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function guardianMatches(id,t,query){
+ const words=guardianSearchText(query).split(/\s+/).filter(Boolean);
+ const hay=guardianSearchText(t.name+' '+t.desc+' '+ROLE_LABELS[GUARDIAN_ROLES[id]]);
+ return words.every(word=>hay.includes(word));
+}
+function guardianSearchCount(count,total){return count+' of '+total+' guardians · Base level-one stats, before talents, upgrades and terrain bonuses.';}
+function filterGuardianSearch(g,value){
+ if(!g||g.type!=='tower'||g.td||!g.tdGuardianCodexOpen)return false;
+ g.tdGuardianQuery=String(value||'').slice(0,80);
+ const list=root.document?.querySelectorAll('[data-codex-guardian]')||[];
+ let count=0;for(const card of list){const id=card.dataset.codexGuardian,t=TD.TOWERS[id];card.hidden=!t||!guardianMatches(id,t,g.tdGuardianQuery);if(!card.hidden)count++;}
+ const note=root.document?.querySelector('#td-guardian-search-count');if(note)note.textContent=guardianSearchCount(count,Object.keys(TD.TOWERS).length);
+ const empty=root.document?.querySelector('#td-guardian-search-empty');if(empty)empty.hidden=count!==0;
+ return true;
+}
 function guardianCodex(g){
  const open=!!g.tdGuardianCodexOpen,filter=Object.hasOwn(ROLE_LABELS,g.tdGuardianCodexFilter)?g.tdGuardianCodexFilter:'all';
  const entries=Object.entries(TD.TOWERS),visible=entries.filter(([id])=>filter==='all'||GUARDIAN_ROLES[id]===filter);
  const sort=Object.hasOwn(GUARDIAN_CODEX_SORTS,g.tdGuardianCodexSort)?g.tdGuardianCodexSort:'roster';
  const compare=GUARDIAN_CODEX_SORTS[sort][1];
+ const query=g.tdGuardianQuery||'',matched=visible.filter(([id,t])=>guardianMatches(id,t,query)).length;
  if(compare)visible.sort((a,b)=>compare(a[1],b[1])||a[1].name.localeCompare(b[1].name));
  return '<section class="td-codex td-guardian-codex" aria-labelledby="td-guardian-codex-title"><div class="td-codex-heading"><div><h3 id="td-guardian-codex-title"><span id="td-jump-guides" tabindex="-1">Guardian codex</span></h3><small>'+entries.length+' guardians · Compare before battle</small></div>'+
   '<button class="td-mini" data-td-action="guardianCodex" aria-controls="td-guardian-codex-panel" aria-expanded="'+open+'">'+(open?'Close guardian codex':'Open guardian codex')+'</button></div>'+
   '<div id="td-guardian-codex-panel"'+(open?'':' hidden')+'>'+(open?
+  '<div class="td-guardian-search"><label for="td-guardian-query">Search guardians</label><div><input id="td-guardian-query" data-td-guardian-search type="search" maxlength="80" placeholder="Name or ability" value="'+E(query)+'"><button class="td-mini" data-td-action="clearGuardianQuery">Clear</button></div></div>'+
   '<div class="td-codex-filters" role="group" aria-label="Guardian codex roles">'+Object.entries(ROLE_LABELS).map(([id,label])=>'<button class="td-mini" data-td-guardian-codex="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</div>'+
   '<div class="td-codex-filters" role="group" aria-label="Guardian codex order">'+Object.entries(GUARDIAN_CODEX_SORTS).map(([id,[label]])=>'<button class="td-mini" data-td-codex-sort="'+id+'" aria-pressed="'+(id===sort)+'">'+label+'</button>').join('')+'</div>'+
-  '<p class="td-codex-note" role="status">'+visible.length+' of '+entries.length+' guardians · Base level-one stats, before talents, upgrades and terrain bonuses.</p>'+
-  '<ul class="td-codex-list">'+visible.map(([id,t])=>'<li data-codex-guardian="'+id+'" style="--unit:'+t.color+'">'+heroPortrait(id,t)+'<div><strong>'+E(t.name)+'</strong><small class="td-codex-role">'+ROLE_LABELS[GUARDIAN_ROLES[id]]+'</small><div class="td-codex-stats"><span>'+t.cost+' gold</span><span>'+t.damage+' DMG</span><span>'+t.range.toFixed(2)+' tiles</span><span>'+t.interval.toFixed(2)+'s</span></div><p>'+E(t.desc)+'</p></div></li>').join('')+'</ul>':'')+'</div></section>';
+  '<p class="td-codex-note" id="td-guardian-search-count" role="status">'+guardianSearchCount(matched,entries.length)+'</p><p class="td-codex-note" id="td-guardian-search-empty"'+(matched?' hidden':'')+'>No guardians match. Try a different name, ability or role.</p>'+
+  '<ul class="td-codex-list">'+visible.map(([id,t])=>'<li data-codex-guardian="'+id+'"'+(guardianMatches(id,t,query)?'':' hidden')+' style="--unit:'+t.color+'">'+heroPortrait(id,t)+'<div><strong>'+E(t.name)+'</strong><small class="td-codex-role">'+ROLE_LABELS[GUARDIAN_ROLES[id]]+'</small><div class="td-codex-stats"><span>'+t.cost+' gold</span><span>'+t.damage+' DMG</span><span>'+t.range.toFixed(2)+' tiles</span><span>'+t.interval.toFixed(2)+'s</span></div><p>'+E(t.desc)+'</p></div></li>').join('')+'</ul>':'')+'</div></section>';
 }
 function mirrorTrialCard(){
  const best=trainingBest('mirrors','normal',true);
@@ -2226,6 +2244,7 @@ function handle(g,d){
  if(d.tdDifficulty&&TD.DIFFICULTIES[d.tdDifficulty]&&!g.td){g.tdDifficulty=d.tdDifficulty;restoreSettingFocus('[data-td-difficulty="'+d.tdDifficulty+'"]');return true;}
  if(d.tdTrain&&!g.td){train(progress(),d.tdTrain);return true;}
  if(!g.td&&g.tdDirectGuide&&['closeDirectGuide','guardianCodex'].includes(d.tdAction)){g.tdDirectGuide=false;g.tdGuardianCodexOpen=false;root.queueMicrotask?.(()=>{root.scrollTo?.(0,0);root.document?.getElementById('ss-hub-title')?.focus({preventScroll:true});});return true;}
+ if(!g.td&&g.tdGuardianCodexOpen&&d.tdAction==='clearGuardianQuery'){g.tdGuardianQuery='';restoreSettingFocus('#td-guardian-query');return true;}
  if(d.tdAction==='guardianCodex'&&!g.td){g.tdGuardianCodexOpen=!g.tdGuardianCodexOpen;restoreSettingFocus('[data-td-action="guardianCodex"]');return true;}
  if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(GUARDIAN_CODEX_SORTS,d.tdCodexSort)){g.tdGuardianCodexSort=d.tdCodexSort;restoreSettingFocus('[data-td-codex-sort="'+d.tdCodexSort+'"]');return true;}
  if(!g.td&&g.tdGuardianCodexOpen&&Object.hasOwn(ROLE_LABELS,d.tdGuardianCodex)){g.tdGuardianCodexFilter=d.tdGuardianCodex;restoreSettingFocus('[data-td-guardian-codex="'+d.tdGuardianCodex+'"]');return true;}
@@ -2446,5 +2465,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview};
 })(globalThis);

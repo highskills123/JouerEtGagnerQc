@@ -737,3 +737,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 #app-view{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .tabbar{position:fixed;bottom:0;left:0;right:0;width:100%;max-width:940px;margin:0 auto;transform:translateZ(0);will-change:transform;backface-visibility:hidden;z-index:1000}
 @media(max-width:540px){.tabbar{width:100%}}
+
+.td-guardian-search{display:grid;gap:5px;margin-top:12px}.td-guardian-search label{font-size:12px;color:#ddd1ec;font-weight:750}.td-guardian-search>div{display:flex;gap:6px}.td-guardian-search input{flex:1;min-width:0;font-size:14px}.td-guardian-search button{min-width:54px}

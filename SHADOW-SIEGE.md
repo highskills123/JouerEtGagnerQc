@@ -2092,3 +2092,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Identité Android de test, contrôle de signature, 32 ressources embarquées et suite tactique sur les fichiers extraits ; résultat à confirmer dans Actions.
 
 - Récupération du téléchargement V350 en parallèle : deux seuls tests corrigés (compteur des défis et dimension de l’atlas). 142 parcours restants, de Hunter jusqu’aux restaurations V340, réussis sur les ressources V350 exactes ; les parcours précédents réussissaient déjà en CI. Recompilation/signature et test empaqueté complets toujours requis.
+
+## V361 · Recherche dans les gardiens
+
+- Champ de recherche immédiate par nom ou capacité dans le guide illustré, compatible filtres de rôle et tri par prix, portée ou cadence. Le clavier conserve le focus pendant la saisie ; effacer revient au filtre sélectionné.
+- Le nombre de correspondances et l’état vide sont lisibles à 320 px. Aucun achat, changement de sélection de défense ni écriture de sauvegarde.
