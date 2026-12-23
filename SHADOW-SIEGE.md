@@ -2275,3 +2275,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 16e boss, 50e ennemi, douze poses originales. En Survie dès la vague 139, le Roi déclenche Pearl Chorus à 65 % et 30 % de vie. Deux gardiens distincts protégés par Pearl Sentinel doivent toucher directement pendant les quatre secondes. Sinon, bouclier de 16 % des PV maximaux.
 - Codex, reconnaissance et HUD affichent les vrais compteurs de charge et d'interruption, avec animation spécifique.
+
+
+## V394 · Pearl Court
+
+- 42e exercice, 15e défi de boss. Mira fixe, trois vagues, Pearl Sentinel et deux attaquants déjà placés ; accès depuis l’accueil et l’arcade.
+- Victoire 15/15 avec deux choruses effectivement interrompus. Record local, aucun effet sur la campagne, reprise et autres défis préservés.

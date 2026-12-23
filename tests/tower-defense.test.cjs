@@ -2597,3 +2597,10 @@ test('Reef King actual Pearl-protected direct hits interrupt unique chorus, fail
  s.towers[2].cooldown=0;TD.step(s,.05);assert.equal(e.reefCharge,0);assert.ok(e.reefBroken);
  const f=TD.create(0,{hero:null});TD.startWave(f);f.spawnQueue=[];let boss={id:100,type:'reefking',hp:1000,maxHp:1720,shield:0,maxShield:0,progress:1,freeze:30,reefCharge:.1,reefSources:[]};f.enemies=[boss];TD.step(f,.1);assert.equal(boss.shield,275);assert.equal(boss.reefBroken,false);
 });
+
+test('Pearl Court real fixed-kit victory and two Pearl Chorus interruptions',()=>{
+ const s=TD.createReefTrial();assert.equal(s.hero.type,'mira');assert.ok(s.quickTrial);
+ for(const [t,c] of [['pearl',13],['spirit',14],['frost',34],['tide',35],['pearl',44],['spirit',45]])assert.equal(TD.place(s,t,c),'');
+ for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='reefking')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(s.enemies.length>=3||e.type==='reefking'))TD.heroSkill(s,cell);}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.reefChoruses,2);assert.equal(TD.practiceObjective(s).complete,true);
+});
