@@ -1224,3 +1224,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export synthétique issu de la source V210 exacte 474bca4108c8 : quatorze royaumes terminés, Sora 3200 XP, équipement protégé, Survie 70. La nouvelle installation conserve les données à l'identique, déverrouille Celestial Archive sans la déclarer terminée, et réexporte le même JSON.
 - Les douze exports historiques restent compatibles; restauration uniquement dans une installation vide, jamais sur une campagne ou bataille existante.
 - 208 tests automatisés et 118 parcours Chromium mobile.
+
+## V220 · Jalon Android signé
+
+- APK test distinct com.joueretgagner.jouer_et_gagner.ssv220test : prochaine mission, 15e royaume Celestial Archive et sigils, Ink Shade, Runic Quill, The Archivist, Archive Court en vedette, transfert V210.
+- Le workflow vérifie 209 tests (141 Node, 47 historiques, 21 identité/paquet), signature, 25 ressources et 118 parcours Chromium sur les fichiers extraits. L'essai Android installé inclut Archive Court avec Ren et trois gardiens préplacés.
+- Instructions ci/android-v220-install.txt. Aucun changement serveur, portefeuille, récompenses ou Google Play.

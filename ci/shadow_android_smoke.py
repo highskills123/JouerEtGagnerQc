@@ -118,6 +118,15 @@ def main():
     find(r"^Ready to play\?$", tries=20)
     tap(r"^Open Shadow Siege", scroll="down")
     find(r"^ECLIPSE$", scroll="up")
+    if os.environ.get("SHADOW_ANDROID_ARCHIVE")=="1":
+        tap(r"^Play archive challenge$", scroll="down")
+        find(r"^Celestial Archive$", scroll="up")
+        find(r"^1825$", allow_offscreen=True)
+        find(r"^Runic Quill, level 1 at 4, 3", allow_offscreen=True)
+        find(r"^Frost Mage, level 1 at 2, 4", allow_offscreen=True)
+        find(r"^Spirit Archer, level 1 at 4, 2", allow_offscreen=True)
+        tap(r"^Maps$", scroll="up")
+        print("Verified installed Archive Court entry with Ren and three original guardians.",flush=True)
     if os.environ.get("SHADOW_ANDROID_CLOCKWORK")=="1":
         tap(r"^Play clockwork challenge$", scroll="down")
         find(r"^Clockwork Bastion$", scroll="up")
@@ -170,7 +179,7 @@ def main():
         find(r"^Sora(?:$| Wind Dancer)", scroll="down", allow_offscreen=True)
         print("Verified installed Guardian codex with Rift Hammer and fourth hero Sora.",flush=True)
     # If leaving the trial is confirmed, perform only that explicit in-app step.
-    tap(r"^Campaign (?:Twelve|12|13|14) realms$", scroll="up" if os.environ.get("SHADOW_ANDROID_GUARDIAN_CODEX")=="1" else "down", tries=16)
+    tap(r"^Campaign (?:Twelve|12|13|14|15) realms$", scroll="up" if os.environ.get("SHADOW_ANDROID_GUARDIAN_CODEX")=="1" else "down", tries=16)
     tap(r"Sakura Gate", scroll="down", tries=8)
     find(r"^Sakura Gate$", scroll="up")
     if os.environ.get("SHADOW_ANDROID_SCOUT")=="1":

@@ -1,0 +1,29 @@
+SHADOW SIEGE V220 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V220-Test et décompresse-le.
+2. Ouvre ShadowSiege-V220-Test.apk sur Android.
+3. Garde V210 et toutes les anciennes versions : V220 s'installe à côté.
+
+TRANSFERT V210, V200, V190, V180, V170, V160, V150, V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V220, ouvre Campaign backup dans V210
+(ou une version compatible), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V220, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+La restauration exige une V220 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement, les records arcade locaux
+et les pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V220
+Prochaine mission accessible sur la difficulté choisie.
+Celestial Archive, 15e royaume, 26 vagues, Scriptorium Sigils.
+Ink Shade : deux coups normaux du héros dispersent son voile.
+Runic Quill : améliore le prochain coup normal du héros.
+The Archivist, 8e boss; deux coups normaux interrompent son sceau.
+Archive Court : défi en vedette, Ren fixe et trois gardiens déjà placés.
+Transfert V210 avec les anciens royaumes et Sora.
+
+Android-verification.txt : identité de l'application, 25 contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V210.
+Version de test, pas une publication Google Play.
