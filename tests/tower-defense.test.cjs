@@ -1461,10 +1461,20 @@ test('Shield priority selects a currently shielded foe then returns to First whe
  b.shield=0;t.cooldown=0;TD.step(s,.05);assert.equal(a.hp,464);assert.equal(b.hp,500);
 });
 
-test('Clockwork Bastion has a unique route, three wardbreaker tiles and genuine boss waves',()=>{
+test('Clockwork Bastion has a unique route, three valid special tiles and genuine boss waves',()=>{
  const s=TD.create(13);assert.equal(s.totalWaves,24);assert.equal(s.gold,720);
  assert.ok(TD.MAPS[13].buildTerrain.cells.every(i=>!s.pathSet.has(i)));
  assert.deepEqual(TD.campaignBosses(13).map(x=>[x.wave,x.type]),[[12,'sovereign'],[18,'matriarch'],[24,'boss']]);
  assert.ok(TD.waveQueue(8,13).includes('anchor'));assert.ok(TD.waveQueue(17,13).includes('leech'));
  assert.equal(TD.restore(TD.checkpoint(s)).map,13);
+});
+
+test('Gear Relay boosts guardian damage only while a hero is within two tiles',()=>{
+ const s=TD.create(13,{hero:'sora'});TD.moveHero(s,22);
+ const plan=TD.deploymentPlan(s,'rift',23);assert.equal(plan.damage,45);assert.equal(s.gold,720);
+ assert.equal(TD.place(s,'rift',23),'');const t=TD.towerAt(s,23);
+ assert.equal(TD.stats(t,s).damage,45);assert.equal(TD.stats({type:'rift',level:1,cell:24},s).damage,36);
+ TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:90,type:'scout',progress:5,hp:500,maxHp:500};s.enemies=[e];TD.step(s,.05);assert.equal(e.hp,455);
+ TD.moveHero(s,79);t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,419);assert.equal(TD.stats(t,s).damage,36);
 });

@@ -1062,3 +1062,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Quatorzième royaume, labyrinthe de cuivre et cadrans, 24 vagues, 720 or de départ, trois sceaux de rupture de bouclier. Vaincre Aurora Observatory ouvre Clockwork Bastion; Jade Sovereign, Astral Matriarch puis Void Lord constituent les trois rencontres actuelles.
 - Paysage vectoriel original de 600 × 480, sceau, chemin en cuivre et portails d'horlogerie dessinés dans le terrain. Les anciennes cartes et leurs sauvegardes restent identiques; les anciens badges Beyond Eclipse (13 royaumes) restent gagnés, le nouveau badge Clockwork Conqueror récompense uniquement cette carte.
 - 187 tests automatisés et 96 parcours Chromium mobile; le paquet vérifie désormais 24 ressources originales.
+
+## V193 · Gear Relay
+
+- Trois plateformes exclusives à Clockwork Bastion : +25 % de dégâts du gardien posé sur la plateforme seulement si le héros se trouve à deux cases ou moins. Les gardiens hors plateforme, le héros lui-même et les autres terrains ne gagnent rien. Pas de cumul.
+- Aperçu chiffré des dégâts avant achat, état du relais dans la fiche en direct, marques lisibles dans le terrain. L'effet est recalculé après déplacement et confirmé sur deux attaques réelles; aucune donnée de sauvegarde supplémentaire.
+- 188 tests automatisés et 97 parcours Chromium mobile.

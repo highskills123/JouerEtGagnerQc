@@ -65,6 +65,7 @@ const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
  lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85},
  breaker:{name:'Wardbreaker Seal',symbol:'✶',label:'+25% guardian damage against shields',color:'#d2b4ff',shieldMultiplier:1.25},
+ relay:{name:'Gear Relay',symbol:'⚙',label:'+25% guardian damage with hero within 2 tiles',color:'#f8ca89',heroRadius:2,heroDamage:1.25},
  resonance:{name:'Resonance Dock',symbol:'◎',label:'+0.30 area radius (Nova, Lotus, Tide, Phoenix)',color:'#7ce8ec',splash:.3}
 };
 const PATH_TERRAIN={
@@ -88,7 +89,7 @@ const MAPS=[
 {"name":"Scarlet Skyline","subtitle":"Midnight metropolis","color":"#ff759d","ground":"#3b2944","road":"#99718e","theme":"moon","points":[[0,2],[2,2],[2,6],[5,6],[5,1],[8,1],[8,4],[9,4]],"scale":2.55,"waves":18,"gold":580},
 {"name":"Eclipse Throne","subtitle":"Shadow throne","color":"#e0aaff","ground":"#332344","road":"#88699d","theme":"void","points":[[0,5],[1,5],[1,1],[4,1],[4,6],[7,6],[7,2],[9,2]],"scale":2.7,"waves":20,"gold":620},
 {"name":"Aurora Observatory","subtitle":"Beyond Eclipse · polar lights","color":"#a6f0d3","ground":"#29444d","road":"#6d9aab","theme":"ice","buildTerrain":{"kind":"resonance","cells":[23,45,75]},"pathTerrain":{"kind":"aurora","cells":[11,52,36]},"points":[[0,4],[1,4],[1,1],[4,1],[4,3],[2,3],[2,6],[6,6],[6,1],[8,1],[8,5],[9,5]],"scale":2.8,"waves":22,"gold":670},
-{name:"Clockwork Bastion",subtitle:"Brass labyrinth · shield-breaking seals",color:"#f2c68a",ground:"#403647",road:"#9c7d68",theme:"moon",buildTerrain:{kind:"breaker",cells:[23,46,75]},points:[[0,5],[2,5],[2,1],[5,1],[5,4],[3,4],[3,6],[8,6],[8,2],[9,2]],scale:2.9,waves:24,gold:720}
+{name:"Clockwork Bastion",subtitle:"Brass labyrinth · hero relays",color:"#f2c68a",ground:"#403647",road:"#9c7d68",theme:"moon",buildTerrain:{kind:"relay",cells:[23,46,75]},points:[[0,5],[2,5],[2,1],[5,1],[5,4],[3,4],[3,6],[8,6],[8,2],[9,2]],scale:2.9,waves:24,gold:720}
 ];
 const DIFFICULTIES={normal:{name:'Story',hp:1,speed:1,lives:15,gold:1},hard:{name:'Elite',hp:1.55,speed:1.13,lives:12,gold:.96},nightmare:{name:'Nightmare',hp:2.15,speed:1.26,lives:10,gold:.94}};
 const RELICS={
@@ -143,9 +144,10 @@ function binderSource(s,t){
  if(!validCell(t.cell))return null;
  const p=xy(t.cell);return s?.enemies?.find(e=>binding(e)&&dist(p,point(s,e))<=BIND_RADIUS)||null;
 }
+function relayActive(s,cell){const terrain=buildTerrainAt(s,cell);return !!(terrain?.heroDamage&&s?.hero&&dist(xy(cell),xy(s.hero.cell))<=terrain.heroRadius);}
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:(b.fireRadius?(spread?1.35:b.fireRadius):b.tideRadius?(spread?1.35:b.tideRadius):b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9)+(['nova','bell','tide','phoenix'].includes(t.type)?(terrain?.splash||0):0),pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))*(relayActive(s,t.cell)?terrain.heroDamage:1)),range:b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:(b.fireRadius?(spread?1.35:b.fireRadius):b.tideRadius?(spread?1.35:b.tideRadius):b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9)+(['nova','bell','tide','phoenix'].includes(t.type)?(terrain?.splash||0):0),pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -159,11 +161,11 @@ function routeCoverage(s){
 }
 function deploymentPlan(s,type,cell){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type)||!validCell(cell)||s.pathSet.has(cell)||towerAt(s,cell))return null;
- const kind=TOWERS[type],origin=xy(cell),{range,interval,splash}=stats({type,level:1,cell},s);
+ const kind=TOWERS[type],origin=xy(cell),{range,interval,splash,damage}=stats({type,level:1,cell},s);
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
  const heroAura=type==='weaver'&&s.hero?{cell:s.hero.cell,inRange:dist(origin,xy(s.hero.cell))<=kind.heroAuraRadius,already:!!heroWeaverSource(s)}:null;
  const aura=type==='sun'?s.towers.filter(t=>t.type!=='sun'&&dist(origin,xy(t.cell))<=kind.auraRadius).map(t=>({cell:t.cell,already:!!auraSource(s,t)})):null;
- return {cell,origin,range,interval,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {}),...(heroAura?{heroAura}:{})};
+ return {cell,origin,range,interval,damage,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {}),...(heroAura?{heroAura}:{})};
 }
 function placementSuggestions(s,type){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];
@@ -815,5 +817,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,auraSource,binderSource,binding,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,mothVeiled,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,chooseRelic,moveHero,heroSkill,heroCombatStats,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,heroRankProgress,heroSkillArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);
