@@ -101,10 +101,8 @@ function loadArt(){if(artReady||typeof Image==='undefined')return;artReady=true;
  const guardians=new Image();
  guardians.onload=()=>{if(guardians.naturalWidth===192&&guardians.naturalHeight===GUARDIAN_ROWS.length*64)guardianAtlas=guardians;};
  guardians.src=artRoot()+'td-guardian-atlas.svg';
- for(const name of [...Object.keys(TD.TOWERS),...Object.keys(TD.ENEMIES),...HERO_LIST]){
-  if(['prism','bell','hound','gale','tempest'].includes(name))continue; // These guardians use the vector atlas and roster symbols.
-  const img=new Image();img.onload=()=>{imgs[name]=img;};img.src=artRoot()+'td-'+name+'.webp';
- }
+ // The three bundled atlases are authoritative; geometric drawing is the fallback.
+ // Do not request missing legacy per-unit WebP files.
 }
 function loadRealmArt(map){
  if(typeof Image==='undefined'||!TD.MAPS[map]||requestedRealmArt.has(map))return;
@@ -174,7 +172,13 @@ const unlocked=(p,i)=>i<3||cleared(p,i-1);
 function talentCost(rank){return 2+rank;}
 function train(p,key){const t=TD.TALENTS[key],rank=Number(p.talents[key]||0);if(!t||rank>=t.max||balance(p)<talentCost(rank))return false;p.talents[key]=rank+1;p.spent+=talentCost(rank);saveProgress(p);return true;}
 const action=(id,t,extra='',disabled=false)=>'<button class="td-mini '+extra+'" data-td-action="'+id+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
-const heroPortrait=(id,h,cl='')=>'<span class="td-unit-art td-unit-'+id+' '+cl+'" style="--unit:'+h.color+'">'+h.symbol+'</span>';
+function heroPortrait(id,h,cl=''){
+ const hero=HERO_LIST.includes(id),rows=hero?HERO_LIST:GUARDIAN_ROWS,row=rows.indexOf(id);
+ const pos=row<0?0:row/Math.max(1,rows.length-1)*100;
+ const atlas=row<0?'':';--unit-atlas:url('+artRoot()+(hero?'td-hero-atlas.svg':'td-guardian-atlas.svg')+');--unit-atlas-size:'+(hero?400:300)+'% '+rows.length*100+'%;--unit-atlas-position:0% '+pos+'%';
+ return '<span class="td-unit-art td-unit-'+id+' '+(row>=0?'td-unit-atlas ':'')+cl+'" style="--unit:'+h.color+atlas+'" aria-hidden="true">'+
+  '<span class="td-unit-symbol">'+h.symbol+'</span></span>';
+}
 const rarity=['Common','Rare','Epic','Legendary','Mythic'];
 function profile(p,id){const v=p.heroes?.[id]||{};return {xp:Math.max(0,Number(v.xp)||0),gear:Math.max(0,Math.min(4,Math.floor(Number(v.gear)||0)))};}
 const rankOf=v=>TD.heroRankProgress(v.xp).rank;

@@ -627,3 +627,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Le workflow vérifie 135 tests automatisés, l'identité Android (y compris l'absence de collision V110), la signature, les octets des assets essentiels et 34 parcours Chromium sur le contenu exact extrait de l'APK.
 - Un job supplémentaire installe l'APK signé dans un émulateur Android 14 isolé, avec traces et résultat distinct du test Chromium. Aucune affirmation de réussite native avant le résultat réel.
 - Anciennes installations conservées. Les campagnes V90, V100 et V110 sont restaurables dans une installation V120 vierge; aucune migration de bataille active ou pièces arcade. Instructions dans `ci/android-v120-install.txt`. Aucun changement Play Store, backend ou portefeuille.
+
+## V121 · Portraits réels des héros et gardiens
+
+- Les cartes de héros et de déploiement montrent désormais les sprites originaux utilisés sur le champ de bataille, dont Prism Scribe, Lotus Bell et Gale Fan. Les symboles restent visibles, avec noms et coûts lisibles à 320 px.
+- Les trois atlas SVG remplacent les requêtes aux anciens portraits WebP absents du paquet; le dessin vectoriel reste disponible en cas d’échec. Les contrôles de jeu et les sauvegardes ne changent pas.
+- 135 tests automatisés et 35 parcours Chromium mobile passent; les neuf gardiens et trois héros ont des positions d'atlas distinctes et aucun portrait individuel manquant.
