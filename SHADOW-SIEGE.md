@@ -1356,3 +1356,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Compare avant achat le niveau actuel et suivant du gardien déployé : dégâts, portée, intervalle réel et coût; indique l'or manquant. Bonus du terrain et des soutiens pris en compte et actualisés pendant la vague.
 - Aucun achat implicite. L'aperçu disparaît au niveau maximal ou à la porte d'ascension, puis revient après choix de voie.
 - 223 tests automatisés et 135 parcours Chromium mobile.
+
+## V242 · Prochaine mission depuis l'accueil
+
+- Accès direct au prochain royaume Story disponible depuis l'accueil et l'arcade, avec chapitre, nombre de vagues et progression réelle. Disparaît si tous les royaumes Story sont terminés.
+- Si une bataille existe, ouvre la confirmation de remplacement déjà éprouvée; conserver la sauvegarde laisse son contenu identique. Ouverture explicite d'une nouvelle mission uniquement après confirmation.
+- 223 tests automatisés et 136 parcours Chromium mobile.
