@@ -1845,3 +1845,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - À la victoire de l'exercice, une carte explique comment passer à Sakura Gate sans lancer ni écraser une campagne automatiquement. L'assistance reste absente durant les vagues actives pour garder le terrain visible.
 - Véritable exercice de trois vagues terminé sur écran tactile; aucune dépense de sélection, sauvegarde ou récompense permanente modifiée.
 - 285 tests automatisés et 195 parcours Chromium mobile.
+
+## V322 · Progression du profil par difficulté
+
+- Le profil conserve la progression globale et ajoute trois barres compactes Story, Elite et Nightmare calculées à partir des vrais records de campagne. Un même royaume terminé sur plusieurs difficultés est compté dans chacune, sans gonfler le total global.
+- Lecture seule; libellés accessibles, compte sur 20 royaumes et contrôle de reprise de formation inchangés. Tests de profil vierge, ancienne sauvegarde et navigation tactile.
+- 285 tests automatisés et 195 parcours Chromium mobile.

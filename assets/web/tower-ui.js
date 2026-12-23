@@ -2303,7 +2303,7 @@ function handle(g,d){
 // Read-only overview for the application profile; campaign and arcade remain separate.
 function campaignOverview(){
  const p=progress(),saved=resume(),next=nextRealm(p,'normal');
- return {nextStory:next>=0?{name:TD.MAPS[next].name,chapter:next+1,waves:TD.MAPS[next].waves}:null,storyCleared:TD.MAPS.filter((_,i)=>!!p.records[i+':normal']).length,cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,originalCleared:TD.MAPS.slice(0,13).filter((_,i)=>cleared(p,i)).length,clockworkCleared:cleared(p,13)?1:0,archiveCleared:cleared(p,14)?1:0,frostspireCleared:cleared(p,15)?1:0,emberglassCleared:cleared(p,16)?1:0,prismforgeCleared:cleared(p,17)?1:0,dawnwatchCleared:cleared(p,18)?1:0,
+ return {nextStory:next>=0?{name:TD.MAPS[next].name,chapter:next+1,waves:TD.MAPS[next].waves}:null,storyCleared:TD.MAPS.filter((_,i)=>!!p.records[i+':normal']).length,difficultyProgress:DIFFS.map(id=>({id,name:TD.DIFFICULTIES[id].name,cleared:TD.MAPS.filter((_,i)=>!!p.records[i+':'+id]).length})),cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,originalCleared:TD.MAPS.slice(0,13).filter((_,i)=>cleared(p,i)).length,clockworkCleared:cleared(p,13)?1:0,archiveCleared:cleared(p,14)?1:0,frostspireCleared:cleared(p,15)?1:0,emberglassCleared:cleared(p,16)?1:0,prismforgeCleared:cleared(p,17)?1:0,dawnwatchCleared:cleared(p,18)?1:0,
   stars:TD.MAPS.reduce((sum,_,i)=>sum+DIFFS.reduce((n,d)=>n+Math.max(0,Math.min(3,Math.floor(Number(p.records[i+':'+d]?.stars)||0))),0),0),
   survival:Math.max(0,...DIFFS.map(d=>Math.floor(Number(p.survival?.[d])||0))),
   heroes:HERO_LIST.map(id=>({name:TD.HEROES[id].name,rank:rankOf(profile(p,id))})),

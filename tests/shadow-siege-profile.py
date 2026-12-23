@@ -11,12 +11,19 @@ with sync_playwright() as p:
     profile=page.locator('nav [data-nav="profile"]')
     profile.tap()
     panel=page.get_by_role('region',name='Shadow Siege progress')
-    expect(panel.get_by_role('progressbar')).to_have_attribute('aria-valuenow','0')
+    expect(panel.get_by_role('progressbar',name='Campaign realms cleared')).to_have_attribute('aria-valuenow','0')
+    for name in ['Story','Elite','Nightmare']:
+        expect(panel.get_by_role('progressbar',name=name+' realms cleared')).to_have_attribute('aria-valuenow','0')
     expect(panel.get_by_role('button',name='Resume saved battle')).to_have_count(0)
     page.evaluate("(campaign)=>localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(campaign))",seed)
     page.reload();profile.tap()
     before=page.evaluate('()=>({...localStorage})')
-    expect(panel.get_by_role('progressbar')).to_have_attribute('aria-valuenow','3')
+    expect(panel.get_by_role('progressbar',name='Campaign realms cleared')).to_have_attribute('aria-valuenow','3')
+    for key,name in [('normal','Story'),('hard','Elite'),('nightmare','Nightmare')]:
+        expected=sum(1 for record in seed['records'] if record.endswith(':'+key))
+        bar=panel.get_by_role('progressbar',name=name+' realms cleared')
+        expect(bar).to_have_attribute('aria-valuenow',str(expected))
+        expect(bar).to_have_attribute('aria-valuemax','20')
     expect(panel.locator('.ss-profile-stats')).to_contain_text('8Campaign stars')
     expect(panel.locator('.ss-profile-stats')).to_contain_text('19Best survival wave')
     assert panel.locator('.ss-profile-heroes span').count()==4
