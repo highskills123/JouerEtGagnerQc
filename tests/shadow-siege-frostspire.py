@@ -1,0 +1,25 @@
+"""Frostspire unlock with old campaign, original art, purchase and checkpoint."""
+import os,json
+from pathlib import Path
+from playwright.sync_api import expect,sync_playwright
+seed=json.loads(Path(__file__).with_name('fixtures').joinpath('shadow-siege-v220-campaign.json').read_text())['campaign']
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'])
+    page=b.new_page(viewport={'width':320,'height':720},is_mobile=True,has_touch=True)
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.add_init_script('''window.frostDrawn=false;const ctx=CanvasRenderingContext2D.prototype,d=ctx.drawImage;ctx.drawImage=function(img,...args){if(img.src?.endsWith('/td-realm-15.svg'))window.frostDrawn=true;return d.call(this,img,...args)};''')
+    page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap()
+    card=page.locator('[data-td-map="15"]');expect(card).to_be_disabled()
+    expect(card).to_contain_text('Clear Celestial Archive to unlock')
+    page.evaluate("(c)=>localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(c))",seed)
+    page.reload();page.locator('[data-game="tower"]').tap();expect(card).to_be_enabled()
+    expect(card).to_contain_text('28 waves');card.tap()
+    expect(page.locator('.td-game-head h2')).to_have_text('Frostspire Citadel')
+    expect(page.locator('#td-wave')).to_have_text('0/28');page.wait_for_function('()=>window.frostDrawn')
+    page.locator('[data-td-type="glacier"]').tap();page.locator('[data-td-cell="33"]').tap()
+    expect(page.locator('.td-upgrade h3')).to_contain_text('Glacier Ronin')
+    page.locator('[data-td-action="campaign"]').tap();page.locator('[data-td-action="resume"]').tap()
+    assert page.evaluate('()=>game.td.map===15&&game.td.towers[0].cell===33')
+    assert not errors,errors
+    b.close()
+    print('Frostspire actual unlock from V220 campaign, original landscape, placement and checkpoint verified.')

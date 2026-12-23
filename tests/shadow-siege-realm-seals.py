@@ -11,12 +11,12 @@ with sync_playwright() as p:
     for sel in ('nav [data-nav="games"]','[data-game="tower"]'):
         page.locator(sel).tap()
     cards=page.locator('.td-level [data-realm-seal]')
-    expect(cards).to_have_count(15)
+    expect(cards).to_have_count(16)
     paths=cards.locator('path').evaluate_all("nodes=>nodes.map(x=>x.getAttribute('d'))")
-    assert len(set(paths))==15
+    assert len(set(paths))==16
     assert page.evaluate('document.documentElement.scrollWidth===window.innerWidth')
     page.locator('[data-td-action="terrainBrief"]').tap()
-    for i in range(15):
+    for i in range(16):
         seal=page.locator('.td-brief-head [data-realm-seal]')
         expect(seal).to_have_attribute('data-realm-seal',str(i))
         expect(seal.locator('path')).to_have_attribute('d',paths[i])

@@ -428,7 +428,8 @@ const REALM_SEALS=[
  'M4 17l-1-9 5 3 4-8 4 8 5-3-1 9zM4 20h16M12 8v5', // crown
  'M3 17h18M5 17v-4a7 7 0 0 1 14 0v4M12 5V2m-2 2h4M8 20h8', // observatory
  'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14zm0 3v4l3 2', // clockwork
- 'M2 6q6-2 10 3 4-5 10-3v14q-6-2-10 2-4-4-10-2zM12 9v13M5 10l4 2m-4 2 4 2m10-6-4 2m4 2-4 2' // archive
+ 'M2 6q6-2 10 3 4-5 10-3v14q-6-2-10 2-4-4-10-2zM12 9v13M5 10l4 2m-4 2 4 2m10-6-4 2m4 2-4 2' , // archive
+ 'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM12 2v20M2 12h20M5 5l14 14M19 5 5 19' // frostspire
 ];
 function realmSeal(i){
  const map=TD.MAPS[i],path=REALM_SEALS[i];if(!map||!path)return '';
@@ -1135,7 +1136,7 @@ function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillS
 const ROUTE_STYLES=[
  ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
  ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
- ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],
 ];
 function pathDraw(c,s){
  const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
@@ -1182,6 +1183,9 @@ function pathDraw(c,s){
     for(let k=0;k<3;k++)ellipse(c,-17+k*15,side*(18+k%2*2),4,2,light+'aa');
    }
    break;
+  case 'frostglass':
+   for(const side of [-1,1]){line(c,-21,side*18,21,side*18,'#1c4654',3);for(const xx of [-15,0,15])poly(c,[[xx-4,side*12],[xx,side*21],[xx+4,side*12]],light+'bb','#397789',1);}
+   line(c,-17,-10,17,10,'#d8ffff77',1.5);line(c,-15,10,15,-10,'#d8ffff77',1.5);break;
   case 'script':
    for(const side of [-1,1]){line(c,-22,side*18,22,side*18,'#231f39',3);for(const xx of [-17,-5,7,19]){line(c,xx-2,side*13,xx+2,side*17,light,1.5);line(c,xx+2,side*17,xx+5,side*13,'#766d99',1);}}
    for(const xx of [-14,14]){poly(c,[[xx-5,-7],[xx+4,-9],[xx+6,6],[xx-4,8]],'#a4a7da90','#3d3b62',1);line(c,xx-1,-4,xx+2,3,light,1.4);}break;
@@ -1214,7 +1218,7 @@ const REALM_LANDMARKS=[
  ['grove','#2d5a46','#aaf2ad'],['rift','#432d63','#d6b5ff'],
  ['gantry','#19485d','#73f0ef'],['forge','#56303e','#ffeeab'],
  ['grove','#375649','#ebff8f'],['crystal','#43417a','#d2bfff'],
- ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],['clock','#60404d','#f9ce91'],['archive','#383764','#e6e0ff'],
+ ['gantry','#4f3159','#ffadc5'],['rift','#4e304e','#ffd688'],['crystal','#245869','#a9f8df'],['clock','#60404d','#f9ce91'],['archive','#383764','#e6e0ff'],['frostspire','#225567','#bfffea'],
 ];
 function realmLandmark(c,cell,map,isGoal,s){
  const [kind,deep,light]=REALM_LANDMARKS[s.map]||REALM_LANDMARKS[0];
@@ -1269,6 +1273,9 @@ function realmLandmark(c,cell,map,isGoal,s){
    else for(let i=0;i<3;i++)ellipse(c,side*(11+i*4),-18+i%2*4,5,3,i===0?light:trim);
   }
   break;
+ case 'frostspire':
+  for(const side of [-1,1]){poly(c,[[side*22,13],[side*22,-10],[side*15,-26],[side*8,-10],[side*8,13]],deep,ink,2);line(c,side*15,-21,side*15,7,light,2);}
+  poly(c,[[0,-27],[8,-15],[0,-4],[-8,-15]],light,ink,2);line(c,-10,4,10,4,trim,2);break;
  case 'archive':
   for(const side of [-1,1]){poly(c,[[side*23,13],[side*23,-15],[side*15,-24],[side*9,-15],[side*9,13]],deep,ink,2);line(c,side*18,-12,side*18,9,trim,2);for(let y=-8;y<8;y+=7)line(c,side*20,y,side*14,y,light,1.4);}
   poly(c,[[-13,-14],[-6,-17],[0,-12],[6,-17],[13,-14],[13,-1],[6,-4],[0,0],[-6,-4],[-13,-1]],light,ink,1.8);line(c,0,-12,0,-1,deep,1.5);break;
@@ -2065,7 +2072,7 @@ function handle(g,d){
 // Read-only overview for the application profile; campaign and arcade remain separate.
 function campaignOverview(){
  const p=progress(),saved=resume();
- return {cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,originalCleared:TD.MAPS.slice(0,13).filter((_,i)=>cleared(p,i)).length,clockworkCleared:cleared(p,13)?1:0,archiveCleared:cleared(p,14)?1:0,
+ return {cleared:TD.MAPS.filter((_,i)=>cleared(p,i)).length,total:TD.MAPS.length,originalCleared:TD.MAPS.slice(0,13).filter((_,i)=>cleared(p,i)).length,clockworkCleared:cleared(p,13)?1:0,archiveCleared:cleared(p,14)?1:0,frostspireCleared:cleared(p,15)?1:0,
   stars:TD.MAPS.reduce((sum,_,i)=>sum+DIFFS.reduce((n,d)=>n+Math.max(0,Math.min(3,Math.floor(Number(p.records[i+':'+d]?.stars)||0))),0),0),
   survival:Math.max(0,...DIFFS.map(d=>Math.floor(Number(p.survival?.[d])||0))),
   heroes:HERO_LIST.map(id=>({name:TD.HEROES[id].name,rank:rankOf(profile(p,id))})),

@@ -591,3 +591,4 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 
 .td-wave-counts{display:flex;gap:4px;justify-content:space-between;margin-top:2px;font-size:10px;color:#d5cce3;font-variant-numeric:tabular-nums}
 .td-wave-counts span{white-space:nowrap}.td-wave-counts b{color:#fff0c3}
+.td-map-15 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-15.svg");background-position:center;background-size:cover}

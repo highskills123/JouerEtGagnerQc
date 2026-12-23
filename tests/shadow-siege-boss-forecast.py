@@ -8,7 +8,7 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap()
     before=page.evaluate('()=>({...localStorage})')
     cards=page.locator('[data-td-map]')
-    expect(cards).to_have_count(15)
+    expect(cards).to_have_count(16)
     expect(cards.nth(0).locator('.td-map-boss')).to_have_text('♜ Void Lord')
     expect(cards.nth(11)).to_be_disabled()
     expect(cards.nth(11).locator('.td-map-boss')).to_have_text('♜ Mist Regent · Void Lord')

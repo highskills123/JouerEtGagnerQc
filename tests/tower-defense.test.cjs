@@ -6,7 +6,7 @@ function buy(s,type){
  return TD.place(s,type,cells[0]);
 }
 test('all fifteen maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,15);
+ assert.equal(TD.MAPS.length,16);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -1712,4 +1712,12 @@ test('Glacier Ronin actual hits deal 50% extra to already slowed or frozen foes 
  t.cooldown=0;e.slow=2;let old=e.hp;TD.step(s,.05);assert.equal(old-e.hp,42);
  t.cooldown=0;e.slow=0;e.freeze=2;old=e.hp;TD.step(s,.05);assert.equal(old-e.hp,42);
  t.cooldown=0;e.freeze=0;old=e.hp;TD.step(s,.05);assert.equal(old-e.hp,28);
+});
+
+test('Frostspire Citadel sixteenth map route and terrain are unique and valid',()=>{
+ const s=TD.create(15);assert.equal(s.totalWaves,28);assert.equal(s.gold,800);assert.equal(s.pathSet.size,s.path.length);
+ assert.equal(TD.MAPS[15].name,'Frostspire Citadel');
+ for(const cell of TD.MAPS[15].pathTerrain.cells)assert.ok(s.pathSet.has(cell),cell);
+ for(const cell of TD.MAPS[15].buildTerrain.cells)assert.ok(!s.pathSet.has(cell),cell);
+ assert.ok(TD.waveQueue(7,15).includes('lattice'));assert.ok(TD.campaignBosses(15).some(x=>x.type==='archivist'));
 });

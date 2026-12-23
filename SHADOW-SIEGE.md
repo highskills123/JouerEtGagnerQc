@@ -1314,3 +1314,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingtième gardien : 145 or, 28 dégâts, portée 2,05, intervalle 1 s. Dégâts +50% sur une cible déjà ralentie ou gelée, sans appliquer lui-même de ralentissement. Synergie avec Yuki, Frost Mage, Tide Keeper et Lotus Bell, sans toucher aux autres gardiens.
 - Trois poses originales, rôle Damage, conseil de reconnaissance contre Lattice Sentinel. Achat, coups ordinaires et coups sur cibles ralenties/gelées vérifiés.
 - 217 tests automatisés et 129 parcours Chromium mobile.
+
+## V235 · Frostspire Citadel
+
+- Seizième royaume, 28 vagues, 800 or initial, nouveau tracé, Thaw Vents et Resonance Docks. Lattice Sentinels, Astral Matriarch et Archivist font partie des rencontres, avant le boss final. Décor original de citadelle de glace, sceau, chemin de verre et portails distincts.
+- Déblocage à partir d'une campagne précédente complète, ancien badge Archive Defender conservé et nouveau Frostspire Defender. Extraction APK exige aussi la seizième illustration; anciens exports intacts.
+- 218 tests automatisés et 130 parcours Chromium mobile.
