@@ -968,6 +968,18 @@ function scoutRecommendations(report){
 function scoutTools(report){
  return '<section class="td-scout-tools" aria-label="Suggested guardians"><h4>Suggested guardians</h4><small>Plan a placement without spending gold.</small><div>'+scoutRecommendations(report).map(({type,why})=>'<button class="td-mini" data-td-scout-type="'+type+'"><strong>'+E(TD.TOWERS[type].name)+'</strong><small>'+E(why)+' · '+TD.TOWERS[type].cost+' gold</small><span aria-hidden="true">Plan ›</span></button>').join('')+'</div></section>';
 }
+function scoutHeroAdvice(report,s){
+ if(!s.hero)return '';
+ const has=type=>report.groups.some(group=>group.type===type),tips=[];
+ if(has('archivist'))tips.push('The Archivist needs two normal hero hits during its seal. Keep the hero close.');
+ if(has('ink'))tips.push('Ink Shade loses its veil after two normal hero hits.');
+ if(has('matriarch'))tips.push('Move within 2.4 tiles of the Astral Matriarch during its constellation.');
+ if(has('leech'))tips.push('Keep the hero outside Rune Leech’s drain radius or freeze it.');
+ if(has('nullscribe')&&s.hero.type==='yuki')tips.push('Frozen Realm pauses Null Scribe’s cleansing pulse.');
+ if(!tips.length)return '';
+ const terrain=TD.MAPS[s.map].pathTerrain?.kind==='script'?'Scriptorium Sigils strengthen normal hero attacks.':TD.MAPS[s.map].buildTerrain?.kind==='relay'?'Gear Relay guardians can gain damage when the hero moves nearby.':'';
+ return '<section class="td-scout-hero" aria-label="Hero tactical advice"><h4>Hero tactics · '+E(TD.HEROES[s.hero.type].name)+'</h4><p>'+E(tips.slice(0,2).join(' '))+(terrain?' '+E(terrain):'')+'</p><button class="td-mini" data-td-action="scoutHeroMove">Preview hero position</button></section>';
+}
 function waveInfo(s,g){
  const report=TD.waveIntel(s);if(!report)return '';
  const mod=TD.modifier(report.wave,s.totalWaves),has=type=>report.groups.some(group=>group.type===type);
@@ -993,7 +1005,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+archiveTip+chronoTip+matriarchTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+archiveTip+chronoTip+matriarchTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1961,6 +1973,7 @@ function handle(g,d){
   return true;
  }
  if(!g.td||g.finished)return false;const s=g.td;
+ if(d.tdAction==='scoutHeroMove'&&s.phase==='build'&&g.tdWaveIntel&&s.hero){g.tdMode='move';g.tdCell=null;s.notice='Scout suggestion: preview a hero destination without moving yet.';focusBattleControl('#td-move');return true;}
  if(s.phase==='build'&&g.tdWaveIntel&&Object.hasOwn(TD.TOWERS,d.tdScoutType)){g.tdType=d.tdScoutType;g.tdMode='plan';g.tdCell=null;s.notice='Scout suggestion: preview '+TD.TOWERS[g.tdType].name+' without spending gold.';focusBattleControl('[data-td-action="plan"]');return true;}
  if(d.tdPinFilter==='1'){g.tdPinnedOnly=!g.tdPinnedOnly;restoreSettingFocus('[data-td-pin-filter]');return true;}
  if(d.tdTogglePin&&TD.TOWERS[d.tdTogglePin]){toggleGuardianPin(d.tdTogglePin);restoreSettingFocus('[data-td-toggle-pin="'+d.tdTogglePin+'"]');return true;}

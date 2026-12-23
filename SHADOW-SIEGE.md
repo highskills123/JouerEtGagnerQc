@@ -1266,3 +1266,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingt-deuxième entraînement, archives, Yuki fixe et 1950 or. Vaincre six Null Scribes et en geler quatre différents avec Frozen Realm. Les ennemis arrivent par paires; les coups de Frost Mage ne comptent pas pour l'objectif de gel du héros.
 - La stratégie de référence finit à 15/15 avec quatre Scribes gelés, en gardant Yuki hors de la route initiale pour ne pas éliminer les cibles trop tôt. Record fixe séparé, aucun changement de récompense.
 - 213 tests automatisés et 122 parcours Chromium mobile.
+
+## V227 · Reconnaissance tactique du héros
+
+- Les vagues contenant Ink Shade, Archivist, Astral Matriarch, Rune Leech ou Null Scribe (avec Yuki) proposent des conseils adaptés au héros et au terrain. Les sigils et relais sont rappelés si pertinents.
+- Le bouton Preview hero position ouvre directement le mode de destination, sans déplacer le héros avant confirmation par choix de case. Le focus, l'état de la sauvegarde et les annotations de déplacement sont vérifiés sur mobile.
+- 213 tests automatisés et 123 parcours Chromium mobile.
