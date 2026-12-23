@@ -1278,3 +1278,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dix-neuvième gardien de soutien : 155 or, 24 dégâts, portée 2,25, intervalle 1,4 s. Les coups réduisent au silence Dusk Binder, Rune Leech et Null Scribe pendant 2,5 s, désactivant leurs capacités de soutien. Le silence ne se cumule pas et ne bloque jamais les phases des boss.
 - Trois poses originales, rôle Support, marque de silence et conseils de reconnaissance; les effets de gel/brûlure déjà présents restent distincts. Test de tir et des trois mécanismes, puis retour du pouvoir à expiration.
 - 214 tests automatisés et 124 parcours Chromium mobile.
+
+## V229 · Transfert de la campagne V220
+
+- Export réel du code V220 avec les 15 royaumes terminés, progression Sora, amulette légendaire protégée et Survie 83. Import dans une installation vierge, contrôle après rechargement et réexport identique.
+- Refus d'écraser une bataille existante, économie de l'arcade inchangée. Aucune migration destructive.
+- 214 tests automatisés et 125 parcours Chromium mobile.
