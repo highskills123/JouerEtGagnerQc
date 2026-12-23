@@ -1857,3 +1857,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau bouton Campaign backup / transfer dans le profil de progression. Il ouvre directement le panneau de copie et de vérification du jeu et place le focus sur le contrôle, sans chercher dans le long menu.
 - Export réel depuis ancienne sauvegarde; vérification d'une copie, refus d'écraser une campagne/bataille et aucune modification de la progression. Le transfert reste manuel et local.
 - 285 tests automatisés et 196 parcours Chromium mobile.
+
+## V324 · Hana, Lotus Conductor
+
+- Cinquième héroïne originale : Hana, 27 dégâts de base, portée 2,6, intervalle 0,82 s. Lotus Pulse inflige 90 dégâts de zone et divise par deux le temps restant avant les attaques des gardiens dans le rayon 2,1, sans supprimer un verrouillage temporel ni consommer une compétence sur une zone vide.
+- Quatre poses originales, portrait dans l'accueil, menu, profil et terrain; sélection et reprise réelle. Les anciennes copies de campagne qui ne contiennent pas encore Hana sont restaurées et réexportées à l'identique.
+- 286 tests automatisés et 197 parcours Chromium mobile.

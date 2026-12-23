@@ -2237,3 +2237,12 @@ test('Lunarglass Court real fixed-kit combat wins intact after interrupting both
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.lunarShroudsStopped,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Hana Lotus Pulse advances only in-range guardian cooldowns after a genuine skill cast',()=>{
+ const s=TD.create(0,{hero:'hana'});s.gold=1000;TD.place(s,'blade',11);TD.place(s,'spirit',12);TD.place(s,'frost',77);
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(restored.hero.type,'hana');
+ TD.startWave(s);s.spawnQueue=[];const near=TD.towerAt(s,11),mid=TD.towerAt(s,12),far=TD.towerAt(s,77);near.cooldown=2;mid.cooldown=1;far.cooldown=2;mid.timeLock=3;
+ assert.notEqual(TD.heroSkill(s,22),'');assert.equal(near.cooldown,2);assert.equal(s.hero.skillCd,0);
+ const e={id:1200,type:'scout',hp:500,maxHp:500,progress:1.5};s.enemies=[e];assert.equal(TD.heroSkill(s,22),'');
+ assert.equal(e.hp,410);assert.equal(near.cooldown,1);assert.equal(mid.cooldown,.5);assert.equal(far.cooldown,2);assert.equal(mid.timeLock,3);assert.equal(s.hero.skillCd,24);
+});

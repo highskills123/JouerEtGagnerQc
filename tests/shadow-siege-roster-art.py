@@ -10,8 +10,8 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     page.locator('[data-game="tower"]').tap()
     heroes=page.locator('.td-hero-card .td-unit-atlas')
-    expect(heroes).to_have_count(4)
-    assert len(set(heroes.evaluate_all("els=>els.map(e=>getComputedStyle(e).backgroundPosition)")))==4
+    expect(heroes).to_have_count(5)
+    assert len(set(heroes.evaluate_all("els=>els.map(e=>getComputedStyle(e).backgroundPosition)")))==5
     assert all('td-hero-atlas.svg' in u for u in heroes.evaluate_all("els=>els.map(e=>getComputedStyle(e).backgroundImage)"))
     page.locator('[data-td-map="0"]').tap()
     towers=page.locator('.td-towers .td-unit-atlas')

@@ -32,7 +32,8 @@ const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
  yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',skillDamage:80,cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
  ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'},
- sora:{name:'Sora',title:'Wind Dancer',symbol:'≋',color:'#a9efbc',damage:29,range:2.2,interval:.68,skill:'Gale Break',skillDamage:105,cooldown:23,desc:'A gust damages a group, slows survivors for 1.4 seconds and pushes ordinary foes back 0.85 tiles. Bosses, Titans and push-resistant foes cannot be pushed.'}
+ sora:{name:'Sora',title:'Wind Dancer',symbol:'≋',color:'#a9efbc',damage:29,range:2.2,interval:.68,skill:'Gale Break',skillDamage:105,cooldown:23,desc:'A gust damages a group, slows survivors for 1.4 seconds and pushes ordinary foes back 0.85 tiles. Bosses, Titans and push-resistant foes cannot be pushed.'},
+ hana:{name:'Hana',title:'Lotus Conductor',symbol:'✿',color:'#b8ebc8',damage:27,range:2.6,interval:.82,skill:'Lotus Pulse',skillDamage:90,cooldown:24,desc:'Damages a group and halves the remaining attack cooldown of guardians within the targeted area. Does not remove time locks or cast on an empty area.'}
 };
 const BIND_RADIUS=1.45,BIND_INTERVAL=1.25;
 const binding=e=>e.type==='binder'&&e.hp>0&&!(e.freeze>0)&&!(e.burn>0)&&!(e.sealMuted>0);
@@ -758,8 +759,9 @@ function heroSkill(s,cell){
   if(h.type==='sora'&&e.hp>0){e.slow=Math.max(e.slow||0,1.4);if(canPush(e)){const impact=point(s,e);e.progress=Math.max(0,e.progress-.85);e.pushGuard=3;if(s.scenario==='windGate'&&s.practiceStats&&e.type==='hound'&&!e.soraCounted){e.soraCounted=true;s.practiceStats.soraHounds++;}effect(s,{to:impact,kind:'galePush',color:spec.color,ttl:.38,radius:.6});}}
   if(e.eclipseCharge>0){e.eclipseCharge=0;interrupted=true;}
  }
+ let supported=0;if(h.type==='hana')for(const t of s.towers){if(t.cooldown>0&&dist(origin,xy(t.cell))<=heroSkillRadius(h)){t.cooldown*=.5;supported++;}}
  h.skillCd=power.skillCooldown;effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
- if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
+ if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
 }
 const EMBER_RADIUS=1.1,EMBER_DAMAGE=24;
 function releaseEmber(s,enemy,impact){

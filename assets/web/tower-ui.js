@@ -642,7 +642,7 @@ function campaignExport(p){
   records[id]={lives:r.lives,maxLives:r.maxLives,stars:r.stars};
  }
  const talents=Object.fromEntries(Object.entries(TD.TALENTS).map(([id,t])=>[id,int(p.talents[id],0,t.max)]));
- const exportHeroes=HERO_LIST.filter(id=>id!=='sora'||Object.hasOwn(p.heroes||{},id)||Object.hasOwn(p.skills||{},id)||lootBag(p).some(item=>item.owner===id));
+ const exportHeroes=HERO_LIST.filter(id=>!['sora','hana'].includes(id)||Object.hasOwn(p.heroes||{},id)||Object.hasOwn(p.skills||{},id)||lootBag(p).some(item=>item.owner===id));
  const heroes=Object.fromEntries(exportHeroes.map(id=>{
   const v=profile(p,id);
   return [id,{xp:int(v.xp),gear:v.gear}];
@@ -1558,7 +1558,7 @@ function drawBase(s){
  realmLandmark(c,s.path.at(-1),m,true,s);
  return cv;
 }
-const PALETTES={glacier:['#9de9ff','#4785ad','#304268'],exorcist:['#b4e4da','#568e8c','#284c5c'],quill:['#d6caff','#8179b6','#443d6c'],dial:['#b6d8ff','#678db7','#304562'],harp:['#edadd9','#b065a1','#493352'],rift:['#efbc8e','#ab704e','#43344b'],sora:['#a9efbc','#4f9f83','#20474a'],weaver:['#e2bdff','#8665bb','#3b2d54'],phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
+const PALETTES={hana:['#b8ebc8','#668f91','#31505c'],glacier:['#9de9ff','#4785ad','#304268'],exorcist:['#b4e4da','#568e8c','#284c5c'],quill:['#d6caff','#8179b6','#443d6c'],dial:['#b6d8ff','#678db7','#304562'],harp:['#edadd9','#b065a1','#493352'],rift:['#efbc8e','#ab704e','#43344b'],sora:['#a9efbc','#4f9f83','#20474a'],weaver:['#e2bdff','#8665bb','#3b2d54'],phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
  const reduced=motionReduced();
  const motion=reduced?0:attack;
