@@ -1104,3 +1104,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export synthétique de la source V190 exacte 38fc17901fee : 13 royaumes, Sora avec 1520 XP, forge niveau 2, maîtrise et amulette protégée, Survie 53. Import dans le roster V199 sans changement, Clockwork Bastion est déverrouillé mais pas déclaré gagné.
 - Relecture après redémarrage, équipement du quatrième héros et réexport exact, refus d'écraser une bataille. Les dix anciens formats restent acceptés.
 - 192 tests automatisés et 102 parcours Chromium mobile.
+
+## V200 · Jalon Android signé
+
+- APK test distinct com.joueretgagner.jouer_et_gagner.ssv200test : 14e royaume Clockwork Bastion, Gear Relay, Cog Revenant, Harmony Harp, The Chronarch, Clockwork Court, accueil en vedette et transfert V190 avec Sora.
+- Le workflow vérifie 193 tests (130 Node, 44 historiques, 19 identité/paquet), signature, 24 ressources, et 102 parcours Chromium sur les fichiers extraits; un test Android installé vérifie aussi le défi Clockwork Court et les trois gardiens préplacés.
+- Instructions V90–V190 dans ci/android-v200-install.txt. Aucun changement serveur, portefeuille, règles de récompenses ou Google Play.

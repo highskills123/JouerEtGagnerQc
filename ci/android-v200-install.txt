@@ -1,0 +1,28 @@
+SHADOW SIEGE V200 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V200-Test et décompresse-le.
+2. Ouvre ShadowSiege-V200-Test.apk sur Android.
+3. Garde V190 et toutes tes anciennes versions : V200 s'installe à côté.
+
+TRANSFERT V190, V180, V170, V160, V150, V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V200, ouvre Campaign backup dans V190
+(ou une version compatible), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V200, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+La restauration exige une V200 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement, les records arcade locaux
+et les pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V200
+Clockwork Bastion : quatorzième royaume, 24 vagues, Gear Relay.
+Cog Revenant : réduit les dégâts répétés d'un même gardien.
+Harmony Harp : prochaine attaque d'un autre gardien +30 %.
+The Chronarch : septième boss, ses charges nécessitent trois gardiens différents.
+Clockwork Court : défi accessible directement depuis l'accueil, trois gardiens prêts.
+Nouveau paysage, guide des héros, succès et transfert de Sora depuis V190.
+
+Android-verification.txt : identité de l'application, 24 contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V190.
+Version de test, pas une publication Google Play.
