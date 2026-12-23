@@ -10,7 +10,10 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     feature=page.get_by_role('region',name='Shadow Siege')
     banner=feature.locator('.ss-feature-banner')
+    assert 'ss-dawnwatch-keyart.webp' in banner.evaluate('el=>getComputedStyle(el).backgroundImage')
     assert 'td-realm-18.svg' in banner.evaluate('el=>getComputedStyle(el).backgroundImage')
+    art=page.request.get(os.environ['SHADOW_SIEGE_URL']+'art/ss-dawnwatch-keyart.webp')
+    assert art.ok and art.body()[:4]==b'RIFF' and art.body()[8:12]==b'WEBP'
     portraits=feature.locator('.ss-hero-sprite')
     expect(portraits).to_have_count(4)
     assert len(set(portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==4
