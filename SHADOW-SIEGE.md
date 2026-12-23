@@ -1900,3 +1900,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export exact V320 : 20 royaumes terminés, Lunarglass Elite, Sora XP12500, Survie188. Les anciennes copies n'ajoutent pas artificiellement Hana; ses nouveaux rang, équipement et compétences sont également exportés, restaurés et réexportés à l'identique. Aucune campagne existante écrasée.
 - Prévalidation tactile, contrôles CSP stricts, navigation native via Arcade, identité et signature, 31 ressources, test Chromium sur APK extrait et Android 14 isolé (Lotus Relay).
 - 291 tests automatisés et 204 parcours Chromium mobile.
+
+## V331 · Recontrôle Android de l'APK V320 exact
+
+- Nouveau workflow de contrôle supplémentaire : télécharge uniquement l'artefact V320 exact issu du run 51403506260, vérifie le SHA source et le digest/signature de l'APK, puis installe cette copie sur Android 14 isolé et joue les parcours natifs avec le script de navigation récent.
+- Ne recompile, ne remplace ni ne publie aucune application. Les droits du workflow sont en lecture seule. Le contrôle unitaires vérifie le lien de l'artefact, SHA, identité et vérifications cryptographiques.
+- 292 tests automatisés et 204 parcours Chromium mobile.
