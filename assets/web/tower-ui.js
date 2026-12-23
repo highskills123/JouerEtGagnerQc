@@ -16,7 +16,7 @@ root.jgNativeLifecycle=(away,returned=false)=>{
 };
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist','glacier'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -955,7 +955,7 @@ function scoutRecommendations(report){
  const add=(type,why)=>{if(!picks.some(p=>p.type===type))picks.push({type,why});};
  if(has('archivist')||has('ink'))add('quill','Strengthen the next normal hero attack');
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
- if(has('lattice'))add('gale','Separate the protected formation with knockback');
+ if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
  if(has('anchor'))add('rift','Break the anchor shield and push');
  if(has('cog')){add('harp','Boost hits from alternating guardians');add('spirit','Add a different long-range attacker');}
  if(has('warden')||has('cinder')||has('shield')||has('scarab'))add('prism','Break shields or protective links');
@@ -1075,7 +1075,7 @@ function guardianBudget(s,g){
  return full?'Guardian limit reached. Sell one to deploy.':missing?missing+' more gold needed':'Ready to deploy for '+kind.cost+' gold';
 }
 const GUARDIAN_ROLES=Object.freeze({
- blade:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
+ blade:'damage',glacier:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
  frost:'control',bell:'control',gale:'control',prism:'support',sun:'support',tide:'support',weaver:'support',rift:'control',harp:'support',dial:'support',quill:'support',exorcist:'support'
 });
 const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
@@ -1348,7 +1348,7 @@ function drawBase(s){
  realmLandmark(c,s.path.at(-1),m,true,s);
  return cv;
 }
-const PALETTES={exorcist:['#b4e4da','#568e8c','#284c5c'],quill:['#d6caff','#8179b6','#443d6c'],dial:['#b6d8ff','#678db7','#304562'],harp:['#edadd9','#b065a1','#493352'],rift:['#efbc8e','#ab704e','#43344b'],sora:['#a9efbc','#4f9f83','#20474a'],weaver:['#e2bdff','#8665bb','#3b2d54'],phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
+const PALETTES={glacier:['#9de9ff','#4785ad','#304268'],exorcist:['#b4e4da','#568e8c','#284c5c'],quill:['#d6caff','#8179b6','#443d6c'],dial:['#b6d8ff','#678db7','#304562'],harp:['#edadd9','#b065a1','#493352'],rift:['#efbc8e','#ab704e','#43344b'],sora:['#a9efbc','#4f9f83','#20474a'],weaver:['#e2bdff','#8665bb','#3b2d54'],phoenix:['#ffc185','#c35a37','#58313c'],tide:['#70dce6','#338d9b','#183948'],blade:['#ffbd72','#c55c48','#352237'],frost:['#78e5ff','#7396d8','#252640'],spirit:['#fc83cb','#b261ad','#3a2548'],nova:['#bda4ff','#7968b4','#30264c'],thunder:['#ffe567','#bc9857','#342a42'],flame:['#ff8265','#ce5348','#40202e'],akira:['#ff9b6b','#bc483f','#2d2032'],yuki:['#7adfff','#8ea9e2','#23374f'],ren:['#ffe27a','#ddaa4a','#372e47']};
 function mangaUnit(c,key,x,y,r,level,t,hero=false,attack=0,angle=0){
  const reduced=motionReduced();
  const motion=reduced?0:attack;

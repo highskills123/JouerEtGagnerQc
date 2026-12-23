@@ -1308,3 +1308,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre de Celestial Archive (vagues 7, 12, 21), Survie 45+. Réduit de 25% les dégâts ordinaires reçus si un allié non-boss hors Lattice se trouve à 1,05 case. L'effet disparaît s'il est isolé ou gelé, et les compétences perforantes ignorent la garde.
 - Six poses originales de sentinelle à armure de jade, marque de formation et reconnaissance tactique. Vraie vague, attaque, isolation et gel vérifiés; campagne Archive Story/Elite rejouée.
 - 216 tests automatisés et 128 parcours Chromium mobile.
+
+## V234 · Glacier Ronin
+
+- Vingtième gardien : 145 or, 28 dégâts, portée 2,05, intervalle 1 s. Dégâts +50% sur une cible déjà ralentie ou gelée, sans appliquer lui-même de ralentissement. Synergie avec Yuki, Frost Mage, Tide Keeper et Lotus Bell, sans toucher aux autres gardiens.
+- Trois poses originales, rôle Damage, conseil de reconnaissance contre Lattice Sentinel. Achat, coups ordinaires et coups sur cibles ralenties/gelées vérifiés.
+- 217 tests automatisés et 129 parcours Chromium mobile.

@@ -1704,3 +1704,12 @@ test('Lattice Sentinel formation reduces actual hits only near ordinary escorts 
  e.freeze=0;a.type='boss';assert.equal(TD.latticeGuarded(s,e),false);
  assert.ok(TD.waveQueue(7,14).includes('lattice'));assert.ok(TD.waveQueue(45,0,'survival').includes('lattice'));
 });
+
+test('Glacier Ronin actual hits deal 50% extra to already slowed or frozen foes only',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'glacier',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:70,type:'scout',hp:500,maxHp:500,progress:1.5};s.enemies=[e];const t=TD.towerAt(s,11);
+ t.cooldown=0;TD.step(s,.05);assert.equal(e.hp,472);assert.ok(!(e.slow>0));
+ t.cooldown=0;e.slow=2;let old=e.hp;TD.step(s,.05);assert.equal(old-e.hp,42);
+ t.cooldown=0;e.slow=0;e.freeze=2;old=e.hp;TD.step(s,.05);assert.equal(old-e.hp,42);
+ t.cooldown=0;e.freeze=0;old=e.hp;TD.step(s,.05);assert.equal(old-e.hp,28);
+});
