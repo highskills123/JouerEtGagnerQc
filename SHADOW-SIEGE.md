@@ -657,3 +657,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dixième gardien, 130 pièces d'or : attaque à courte portée et réduit de 15 % l'intervalle d'attaque des gardiens situés à 1,6 case ou moins. Les auras ne se cumulent pas, n'accélèrent ni héros ni autres Sun Heralds. La cadence réelle utilise ce bonus; la vente annule immédiatement la source, sans toucher aux sauvegardes.
 - Trois poses originales, cercle et liens de soutien à la sélection, symbole soleil sur chaque gardien soutenu, statistiques et nombre de voisins dans l'interface. Les neuf anciens gardiens gardent leurs sprites et leurs statistiques.
 - 137 tests automatisés et 39 parcours Chromium mobile, notamment achat tactile, cadence réelle, restauration, retrait du bonus après vente et anciennes sauvegardes.
+
+## V126 · Jade Bastion
+
+- Neuvième entraînement, sélectionnable sans débloquer la campagne. Jade Labyrinth, Ren en kit fixe, 1500 pièces d'or, trois vagues. Objectif : vaincre les neuf Scarabs et atteindre trois Scarabs distincts avec des attaques directes accélérées par Sun Herald.
+- Les objectifs suivent les attaques réellement infligées, sans crédit double ni récompense permanente. La stratégie de référence réussit à 15/15 vies, et l'entraînement ne remplace pas la campagne.
+- 138 tests automatisés, 40 parcours Chromium mobile réussis. Le contrôle natif de l'APK V120 exact a réussi sur Android 14 émulé (installation, hors ligne, défis, pause et reprise native, fermeture forcée et restauration, navigation) dans le run 51260402432. Aucun test sur téléphone physique.

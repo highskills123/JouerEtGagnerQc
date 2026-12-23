@@ -1018,3 +1018,19 @@ test('Sun Herald grants nonstacking 15% shorter intervals to nearby other guardi
  assert.equal(TD.sell(s,10),'');assert.equal(TD.stats(a,s).interval,TD.TOWERS.blade.interval*.85);
  assert.equal(TD.sell(s,12),'');assert.equal(TD.stats(a,s).interval,TD.TOWERS.blade.interval);
 });
+
+test('Jade Bastion fixed training can defeat all Scarabs and boost direct attacks',()=>{
+ const s=TD.create(8,{mode:'practice',scenario:'jadeBastion',fixedKit:true});
+ assert.equal(s.hero.type,'ren');assert.equal(s.gold,1500);
+ for(const [type,cell] of [['sun',2],['prism',3],['blade',12],['flame',22],['spirit',23],['sun',43],['thunder',33],['nova',45],['frost',53],['spirit',46],['spirit',65],['thunder',56]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));
+  for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);
+   if(s.hero.skillCd<=0&&(s.enemies.length>=2||s.enemies.some(e=>e.type==='boss'))){const e=s.enemies.find(e=>e.type==='boss')||s.enemies.find(e=>e.type==='scarab')||s.enemies[0],p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.scarabs,9);assert.ok(s.practiceStats.sunScarabs>=3&&s.practiceStats.sunScarabs<=9);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
