@@ -687,3 +687,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau test APK distinct `com.joueretgagner.jouer_et_gagner.ssv130test` regroupant V121–V129 : portraits, paysages, fiches gardiens, Jade Scarab, Sun Herald, Jade Sovereign, Jade Bastion et Sovereign Court.
 - Le workflow vérifie 142 tests (92 Node, 38 historiques et 12 identité/paquet), signature, identité, contenus exacts, et 43 parcours Chromium sur les fichiers extraits de l'APK. Le job Android installé est séparé et vérifie aussi Sovereign Court avant les autres défis.
 - L'APK V120 exact a déjà réussi le test Android 14 émulé. La V130 n'est déclarée testée sur Android qu'après le résultat de son propre job. Instructions de transfert testées V90–V120 dans `ci/android-v130-install.txt`. Aucune modification de backend, portefeuille ou Play Store.
+
+## V131 · Filtres de rôles des gardiens
+
+- Les dix gardiens sont filtrables par Damage, Control et Support. Le nombre de cartes et le gardien actuellement sélectionné restent visibles; filtrer ne sélectionne ni ne déploie une tour. Les boutons sont tactiles et conservent le focus.
+- 142 tests automatisés et 44 parcours Chromium mobile réussis. Le filtre ne modifie pas le budget, les tours déjà placées ni le point de contrôle; l'achat nécessite toujours une action explicite.

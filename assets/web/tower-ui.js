@@ -909,6 +909,19 @@ function guardianBudget(s,g){
  const limit=TD.guardianLimit(s),missing=Math.max(0,kind.cost-s.gold),full=limit!==null&&s.towers.length>=limit;
  return full?'Guardian limit reached. Sell one to deploy.':missing?missing+' more gold needed':'Ready to deploy for '+kind.cost+' gold';
 }
+const GUARDIAN_ROLES=Object.freeze({
+ blade:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',
+ frost:'control',bell:'control',gale:'control',prism:'support',sun:'support'
+});
+const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
+function guardianRoster(s,g,targeting){
+ const role=Object.hasOwn(ROLE_LABELS,g.tdRoleFilter)?g.tdRoleFilter:'all';
+ const roster=Object.entries(TD.TOWERS).filter(([id])=>role==='all'||GUARDIAN_ROLES[id]===role);
+ return '<div class="td-guardian-filters" role="group" aria-label="Guardian roles">'+Object.entries(ROLE_LABELS).map(([id,label])=>
+  '<button class="td-mini" data-td-role-filter="'+id+'" aria-pressed="'+(role===id)+'">'+label+'</button>').join('')+'</div>'+
+  '<small class="td-guardian-filter-note" role="status">'+roster.length+' of '+Object.keys(TD.TOWERS).length+' guardians · Selection: '+E(TD.TOWERS[g.tdType].name)+'</small>'+
+  '<div class="td-towers">'+roster.map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>';
+}
 function guardianBrief(s,g){
  const kind=TD.TOWERS[g.tdType],stats=TD.stats({type:g.tdType,level:1,cell:-1},s);
  return '<section class="td-guardian-brief" aria-label="Selected guardian details"><div class="td-guardian-brief-head">'+
@@ -925,7 +938,7 @@ function html(g){
  const occupants=new Map(s.towers.map(t=>[t.cell,t]));
  return '<section class="td-game td-ascension" data-effects="'+(motionReduced()?'calm':'full')+'"><div class="td-game-head" style="--realm-accent:'+map.color+'"><div class="td-realm-heading">'+realmSeal(s.map)+'<div><small class="td-act">SHADOW SIEGE · '+TD.DIFFICULTIES[s.difficulty].name.toUpperCase()+'</small><h2>'+map.name+'</h2></div></div><div class="td-head-tools">'+soundButton()+action('campaign','Maps')+'</div></div>'+exitBattlePanel(g)+checkpointWarning(s,!g.tdExitBattle)+battleSettings(g)+'<div class="td-hud"><div><small>WAVE</small><b id="td-wave">'+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</b></div><div><small>GOLD</small><b id="td-gold" class="gold">'+s.gold+'</b></div><div><small>SHRINE</small><b id="td-lives">'+s.lives+'/'+s.maxLives+'</b></div><div><small>KO</small><b id="td-kills">'+s.kills+'</b></div></div>'+battleStatus(s,!!g.tdExitBattle)+'<div class="td-field '+(targeting?'td-targeting':'')+'" style="--map-color:'+map.color+'"><canvas id="td-canvas" width="600" height="480" aria-label="Battlefield"></canvas><div class="td-grid">'+Array.from({length:TD.COLS*TD.ROWS},(_,i)=>battleCell(s,i,targeting,occupants.get(i),coverage)).join('')+'</div><div id="td-boss-bar" class="td-boss-bar" hidden><span class="td-boss-head"><b id="td-boss-name">VOID LORD</b><small id="td-boss-phase" role="status" aria-atomic="true"></small></span><div class="td-boss-track" id="td-boss-health" role="meter" aria-label="Void Lord health" aria-valuemin="0" aria-valuemax="100"><i id="td-boss-life"></i><span aria-hidden="true" class="td-boss-thresholds"></span></div><div class="td-boss-track td-boss-shield" id="td-boss-shield" role="meter" aria-label="Void Lord shield" aria-valuemin="0" aria-valuemax="100" hidden><i id="td-boss-shield-fill"></i></div><p id="td-eclipse-alert" class="td-eclipse-alert" role="status" hidden>Warding · Hit with a hero skill!</p></div><div class="td-pause-overlay" id="td-paused" '+(s.paused?'':'hidden')+'>PAUSED</div></div>'+(targeting?'<div class="td-field-hint">'+(g.tdMode==='move'?'Select hero destination':'Tap a highlighted tile. The number shows enemies in the best zones.')+' · '+action('cancelTarget','Cancel')+'</div>':'')+(s.phase==='build'&&buildTerrain?'<small class="td-terrain-note">'+buildTerrain.symbol+' '+buildTerrain.name+' · '+buildTerrain.label+' for the guardian on that tile</small>':'')+(pathTerrain?'<small class="td-terrain-note td-path-note">'+pathTerrain.symbol+' '+pathTerrain.name+' · '+pathTerrain.label+'</small>':'')+(map.burnStopsRegen?'<small class="td-terrain-note td-forest-note">♨ '+FOREST_FIRE_NOTE+'</small>':'')+(s.mode==='practice'?'<small class="td-terrain-note">Training Grounds · '+TD.PRACTICE_SCENARIOS[s.scenario].name+(s.fixedKit?' · Fixed kit':'')+(Number.isInteger(s.dailyDay)?' · Daily drill':'')+' · No permanent rewards</small>':'')+(limit!==null?'<p class="td-terrain-note" id="td-guardian-limit">'+s.towers.length+'/'+limit+' guardians deployed</p>':'')+(objective?'<p class="td-terrain-note" id="td-practice-goal">'+E(objective.label)+' <strong id="td-practice-detail">'+E(objective.detail)+'</strong></p>':'')+heroPanel(s,g)+planPanel(g,coverage)+'<div class="td-wave-controls">'+
  '<button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+action('pause',s.paused?'▶ Resume':'Ⅱ','',s.phase!=='wave')+action('speed',s.speed+'×')+'</div><p id="td-notice" class="td-notice">'+E(s.notice)+'</p>'+waveSummary(s)+waveInfo(s,g)+enemyMarkLegend()+relicPanel(s)+(s.relics.length?'<div class="td-relics">'+s.relics.map(k=>'<span style="--relic:'+TD.RELICS[k].color+'" title="'+TD.RELICS[k].desc+'">'+TD.RELICS[k].symbol+' '+TD.RELICS[k].name+'</span>').join('')+'</div>':'')+
- upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3><div class="td-towers">'+Object.entries(TD.TOWERS).map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>'+guardianBrief(s,g)+'</div></section>';
+ upgradePanel(s,selected)+'<div class="td-select"><h3>Deploy guardians</h3>'+guardianRoster(s,g,targeting)+guardianBrief(s,g)+'</div></section>';
 }
 function stop(){
  if(battleVisibilityHandler){
@@ -1716,6 +1729,7 @@ function handle(g,d){
   return true;
  }
  if(!g.td||g.finished)return false;const s=g.td;
+ if(Object.hasOwn(ROLE_LABELS,d.tdRoleFilter)){g.tdRoleFilter=d.tdRoleFilter;restoreSettingFocus('[data-td-role-filter="'+d.tdRoleFilter+'"]');return true;}
  if(d.tdType&&TD.TOWERS[d.tdType]){
   g.tdType=d.tdType;
   if(g.tdMode==='plan')return true;
