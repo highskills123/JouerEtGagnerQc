@@ -309,8 +309,8 @@ def main():
         print("Verified installed Rime Forge direct entry and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_EMBERGLASS")=="1":
         tap(r"^Home$", tries=4)
-        if any("Show 9 more boss trials" in labels(node) for node in dump()):
-            tap(r"^Show 9 more boss trials$", scroll="down")
+        if any(re.search(r"Show \d+ more boss trials", " ".join(labels(node))) for node in dump()):
+            tap(r"^Show \d+ more boss trials$", scroll="down")
         tap(r"^Play emberglass challenge$", scroll="down")
         find(r"^2050$", allow_offscreen=True)
         find(r"rime breaths interrupted", allow_offscreen=True)

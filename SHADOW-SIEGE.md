@@ -1986,3 +1986,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Paysage original, sceau, route et sanctuaire distincts, codex et prévision réelle des boss. Le royaume s'ouvre après Lunarglass; anciennes sauvegardes continuent à s'importer sans ajouter de progression.
 - Référence intégrale Story et Elite : 15/15 puis 12/12 vies, trois étoiles, combat réel avec construction, améliorations et capacités.
 - 305 tests automatisés et 216 parcours Chromium mobile.
+
+## V345 · Briar Crown Court
+
+- 13e défi de boss et 36e exercice, trois vagues avec Yuki fixe sur Briar Crown Garden. Verdant Hunter, Seal Monk et Frost Mage préplacés (2445 or restant). Objectif : vaincre la Queen et interrompre au moins une couronne en contrôlant le Herald lié.
+- Accessible dès une installation vierge depuis l'accueil, l'arcade et le menu. Trois défis récents visibles; les dix anciens, dont Prismforge, restent disponibles dans le groupe repliable.
+- Référence réelle : deux couronnes interrompues et 15/15 vies; record de kit fixe distinct, aucune modification de campagne ni de récompense.
+- 306 tests automatisés et 217 parcours Chromium mobile.

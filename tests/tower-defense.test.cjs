@@ -2377,3 +2377,16 @@ test('Briar Crown Garden full Story and Elite campaigns win with perfect shrines
   assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
  }
 });
+
+test('Briar Crown Court full fixed kit defeats Queen and interrupts both crown rituals with perfect shrine',()=>{
+ const s=TD.createBriarTrial();assert.equal(s.gold,2445);assert.equal(s.hero.type,'yuki');assert.equal(s.towers.length,3);
+ assert.deepEqual(s.towers.map(t=>[t.type,t.cell,t.target]),[['hunter',24,'support'],['exorcist',23,'support'],['frost',46,'first']]);
+ for(const type of ['hunter','exorcist','flame','frost','spirit','prism','sun','gate','tide','nova','beacon','harp','rift','phoenix'])assert.equal(TD.place(s,type,TD.placementSuggestions(s,type)[0].cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(t.type==='exorcist'||t.type==='hunter')TD.setTarget(s,t.cell,'support');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>TD.briarLinked(e,s))||s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&TD.briarLinked(e,s))TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.briarQueenDefeated,1);assert.equal(s.practiceStats.briarCrownStopped,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

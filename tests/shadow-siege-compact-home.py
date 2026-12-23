@@ -8,17 +8,17 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     feature=page.get_by_role('region',name='Shadow Siege');daily=page.get_by_role('region',name='Today')
     before=page.evaluate('()=>({...localStorage})')
-    toggle=feature.get_by_role('button',name='Show 9 more boss trials');archive=feature.locator('#ss-feature-archive')
-    expect(archive).to_be_hidden();expect(feature.get_by_role('button',name='Play prismforge challenge')).to_be_visible()
+    toggle=feature.get_by_role('button',name='Show 10 more boss trials');archive=feature.locator('#ss-feature-archive')
+    expect(archive).to_be_hidden();expect(feature.get_by_role('button',name='Play briar challenge')).to_be_visible()
     y=daily.evaluate('el=>el.getBoundingClientRect().top+scrollY');toggle.tap()
     visible=feature.get_by_role('button',name='Hide older boss trials')
     expect(visible).to_be_focused();expect(visible).to_have_attribute('aria-expanded','true')
-    expect(archive).to_be_visible();expect(archive.get_by_role('button')).to_have_count(9)
+    expect(archive).to_be_visible();expect(archive.get_by_role('button')).to_have_count(10)
     assert daily.evaluate('el=>el.getBoundingClientRect().top+scrollY')>y+100
     assert page.evaluate('()=>({...localStorage})')==before
     visible.tap();expect(archive).to_be_hidden();expect(toggle).to_be_focused()
     page.locator('.tabbar [data-nav="games"]').tap()
-    expect(archive).to_be_visible();expect(archive.get_by_role('button')).to_have_count(9)
+    expect(archive).to_be_visible();expect(archive.get_by_role('button')).to_have_count(10)
     expect(toggle).to_have_count(0)
     page.locator('.tabbar [data-nav="home"]').tap();expect(archive).to_be_hidden()
     assert page.evaluate('()=>({...localStorage})')==before
