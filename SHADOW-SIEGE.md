@@ -722,3 +722,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Un gardien peut cibler en priorité les Dusk Binders à portée, puis revenir à la cible la plus proche du sanctuaire. Le choix est proposé dans les royaumes concernés, la Survie et Moonlit Siege, et reste lisible si une ancienne formation utilise déjà ce mode.
 - La priorité est sauvegardée et restaurée avec le gardien, sans toucher aux autres préférences. Les autres priorités sont conservées et les boutons restent accessibles.
 - 147 tests automatisés et 49 parcours Chromium mobile réussis : reprise de formation et attaque réelle du Binder devant un ennemi plus avancé.
+
+## V137 · Navigateur des royaumes
+
+- La campagne affiche maintenant ses royaumes terminés pour la difficulté choisie, le nombre de royaumes déverrouillés et des filtres All, Ready, Cleared et Locked. Les compteurs changent lorsque la difficulté ou le filtre change; les cartes verrouillées restent inactives.
+- Les paysages et sceaux sont conservés, les filtres gardent le focus et la mise en page a été examinée à 320 px. Aucune partie n'est lancée et aucun progrès n'est modifié lors du filtrage.
+- 147 tests automatisés et 50 parcours Chromium mobile réussis, dont difficulté Elite, état vide, cartes verrouillées et compatibilité des sauvegardes.
