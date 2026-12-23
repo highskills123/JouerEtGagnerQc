@@ -253,8 +253,8 @@ function upgrade(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle i
 function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t||t.level!==3||t.spec||!['focus','spread'].includes(spec))return 'Ascension unavailable.';t.spec=spec;return '';}
 const SUPPORT_FOES=Object.freeze(['healer','warden','binder','courier','leech','nullscribe','glassmender','purifier','briar']);
 const supportEnemy=type=>SUPPORT_FOES.includes(type);
-const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss','shielded','nullscribe','chilled','burning','repairable','linked','twilight','support']);
-const targetAllowed=(type,mode)=>TARGET_MODES.includes(mode)&&(mode!=='chilled'||type==='glacier')&&(mode!=='burning'||type==='cinderblade')&&(mode!=='repairable'||type==='obsidian')&&(mode!=='linked'||['prism','rift'].includes(type))&&(mode!=='twilight'||type==='twilight');
+const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss','shielded','nullscribe','chilled','burning','repairable','linked','twilight','support','crown']);
+const targetAllowed=(type,mode)=>TARGET_MODES.includes(mode)&&(mode!=='chilled'||type==='glacier')&&(mode!=='burning'||type==='cinderblade')&&(mode!=='repairable'||type==='obsidian')&&(mode!=='linked'||['prism','rift'].includes(type))&&(mode!=='twilight'||type==='twilight')&&(mode!=='crown'||['hunter','exorcist'].includes(type));
 function validateFormationBlueprint(raw){
  if(!raw||raw.version!==1||!Number.isInteger(raw.map)||!MAPS[raw.map]||!Array.isArray(raw.units)||!raw.units.length||raw.units.length>COLS*ROWS)return null;
  const board=create(raw.map),seen=new Set(),units=[];
@@ -745,6 +745,7 @@ const phaseVeiled=e=>e.type==='stalker'&&e.hp>0&&e.phaseVeil>0;
 function select(s,origin,range,target='first',allowVeiled=false){const es=s.enemies.filter(e=>e.hp>0&&(allowVeiled||(!phaseVeiled(e)&&!lunarVeiled(e)))&&dist(origin,point(s,e))<=range);
  if(target==='linked'){const links=new Set(s.enemies.filter(b=>b.type==='glassharbinger'&&b.hp>0&&b.glassCharge>0).flatMap(b=>b.glassLinks||[]));const score=e=>e.shield>0&&links.has(e.id)?2:isBoss(e.type)?1:0;return es.sort((a,b)=>score(b)-score(a)||b.progress-a.progress);}
  if(target==='repairable'){const score=e=>!isBoss(e.type)&&e.maxShield>0?(repairBlocked(e)?1:2):0;return es.sort((a,b)=>score(b)-score(a)||b.progress-a.progress);}
+ if(target==='crown'){const score=e=>briarLinked(e,s)?2:supportEnemy(e.type)?1:0;return es.sort((a,b)=>score(b)-score(a)||b.progress-a.progress);}
  if(target==='support'){return es.sort((a,b)=>Number(supportEnemy(b.type))-Number(supportEnemy(a.type))||b.progress-a.progress);}
  if(target==='healer'||target==='warden'||target==='binder'||target==='boss'||target==='shielded'||target==='nullscribe'||target==='chilled'||target==='burning'||target==='twilight'){
   const matches=e=>target==='boss'?isBoss(e.type):target==='shielded'?(e.shield||0)>0:target==='chilled'?(e.slow>0||e.freeze>0):target==='burning'?e.burn>0:target==='twilight'?e.burn>0&&(e.slow>0||e.freeze>0):e.type===target;
@@ -766,6 +767,7 @@ function guardianTargetPreview(s,t,details=false){
  if(wardSource(s,e))conditions.push('Lantern ward');
  if(repairBlocked(e))conditions.push('Shield repair blocked');
  if(glassLinked(e,s))conditions.push('Harbinger link');
+ if(briarLinked(e,s))conditions.push('Briar crown link');
  if(mothVeiled(s,e))conditions.push('Astral veil');
  if(e.type==='empress'&&mirrorGuards(s,e).length)conditions.push('Reflection ward');
  if(t.type==='hunter'&&supportEnemy(e.type))conditions.push('Hunter bonus +80%');
@@ -1318,7 +1320,7 @@ function restore(v){
  s.wave=v.wave;s.gold=v.gold;s.lives=v.lives;s.nextId=Math.max(0,...ids)+1;
  s.towers=v.towers.map(t=>({
   id:t.id??s.nextId++,type:t.type,cell:t.cell,level:t.level,cooldown:0,spent:t.spent,
-  spec:t.spec??null,target:TARGET_MODES.includes(t.target)&&(t.target!=='chilled'||t.type==='glacier')&&(t.target!=='burning'||t.type==='cinderblade')&&(t.target!=='repairable'||t.type==='obsidian')&&(t.target!=='linked'||['prism','rift'].includes(t.type))&&(t.target!=='twilight'||t.type==='twilight')?t.target:'first',
+  spec:t.spec??null,target:targetAllowed(t.type,t.target)?t.target:'first',
   ...(Number.isFinite(t.aim?.x)&&Number.isFinite(t.aim?.y)?{aim:{x:t.aim.x,y:t.aim.y}}:{})
  }));
  const nonnegative=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(0,n):0;

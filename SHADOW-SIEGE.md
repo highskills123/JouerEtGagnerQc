@@ -1999,3 +1999,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Une petite minuterie affiche la durée restante réelle de toutes les incantations de boss à durée limitée, à côté de la phase, sans masquer les cases. Aucun changement de durée ni de difficulté.
 - La minuterie s'arrête avec la pause et disparaît lorsque l'attaque est interrompue ou terminée; les anciens avertissements et symboles restent visibles. Briar Queen et Solar Colossus vérifiés à 320 px.
 - 306 tests automatisés et 218 parcours Chromium mobile.
+
+## V347 · Priorité Crown link
+
+- Le Seal Monk et le Verdant Hunter peuvent cibler spécifiquement le Herald réellement lié à la couronne de Briar Queen, avant les autres soutiens et le premier ennemi. Le lien doit appartenir au boss en train d'incanter; un Herald ordinaire ne reçoit pas cette priorité spéciale.
+- Le tir, l'aperçu et le texte de cible indiquent le vrai lien; une fois la couronne interrompue, le repli cible les autres soutiens. La priorité est conservée dans la formation et les plans locaux, et refusée sur les autres gardiens.
+- 307 tests automatisés et 219 parcours Chromium mobile.

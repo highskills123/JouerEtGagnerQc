@@ -1010,6 +1010,7 @@ const TARGET_COPY={
  weak:['Weak','Least health and shield remaining.'],
  healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
  support:['Support foes','Prioritize ordinary enemies that heal, protect, cleanse, accelerate or disrupt; otherwise First.'],
+ crown:['Crown link','Prioritize the Briar Queen’s linked Herald during a crown, then other ordinary support foes, then First.'],
  twilight:['Dual status','Attack foes both burning and slowed or frozen first; otherwise First.'],
  linked:['Linked','Prioritize active Harbinger-linked shields in range, then bosses, then First.'],
  repairable:['Repairable','Prefer unmarked ordinary foes with shield capacity, even after their shield breaks; then marked foes, then First.'],
@@ -1027,7 +1028,7 @@ function targetPanel(t,s){
  const hasScribes=TD.nullScribesInMode(s.map,s.mode,s.scenario)||t.target==='nullscribe';
  const hasShields=['prism','rift'].includes(t.type)||t.target==='shielded';
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
- return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'||t.type==='obsidian'||t.type==='twilight'?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')&&(k!=='repairable'||t.type==='obsidian')&&(k!=='linked'||['prism','rift'].includes(t.type))&&(k!=='twilight'||t.type==='twilight')).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
+ return '<div class="td-target'+(hasWardens||hasBinders||hasShields||hasScribes||t.type==='glacier'||t.type==='cinderblade'||t.type==='obsidian'||t.type==='twilight'||['hunter','exorcist'].includes(t.type)?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)&&(k!=='shielded'||hasShields)&&(k!=='nullscribe'||hasScribes)&&(k!=='chilled'||t.type==='glacier')&&(k!=='burning'||t.type==='cinderblade')&&(k!=='repairable'||t.type==='obsidian')&&(k!=='linked'||['prism','rift'].includes(t.type))&&(k!=='twilight'||t.type==='twilight')&&(k!=='crown'||['hunter','exorcist'].includes(t.type))).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function nextUpgrade(s,t){
  if(t.level>=TD.maxLevel(t))return null;
@@ -1083,7 +1084,7 @@ function scoutRecommendations(report){
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
- if(has('briarqueen')){add('exorcist','Silence the linked Herald to interrupt the crown');add('hunter','Target supporting Heralds');add('prism','Break any crown shield');}
+ if(has('briarqueen')){add('exorcist','Use Crown link targeting to silence the linked Herald');add('hunter','Crown link targets the Herald first');add('prism','Break any crown shield');}
  if(has('briar')){add('exorcist','Silence the Herald before its defeat');add('prism','Break newly granted shields');}
  if(has('purifier')){add('exorcist','Silence the cleansing pulse');add('hunter','Bonus direct damage against support foes');}
  if(has('stalker')){add('beacon','Passively reveal Phase Stalkers');add('nova','Area hits can strike a veiled Stalker');add('phoenix','Burn and area damage bypass the target veil');}

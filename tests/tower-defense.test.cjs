@@ -2390,3 +2390,16 @@ test('Briar Crown Court full fixed kit defeats Queen and interrupts both crown r
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.briarQueenDefeated,1);assert.equal(s.practiceStats.briarCrownStopped,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Crown link targeting prioritizes the actual owner-linked Herald, then support and First, and persists with correct restrictions',()=>{
+ const build=TD.create(0);build.gold=999;TD.place(build,'exorcist',11);TD.place(build,'blade',12);
+ assert.equal(TD.setTarget(build,11,'crown'),true);assert.equal(TD.setTarget(build,12,'crown'),false);
+ const s=TD.restore(TD.checkpoint(build));const t=TD.towerAt(s,11);assert.equal(t.target,'crown');s.towers=[t];TD.startWave(s);s.spawnTimer=99;s.spawnQueue=['scout'];s.hero=null;
+ const foe=(id,type,progress)=>({id,type,progress,hp:900,maxHp:900,shield:0,maxShield:0,freeze:0,healCd:99});
+ const q={...foe(901,'briarqueen',1.2),briarCharge:3,briarLinkId:902,briarStage:1},link={...foe(902,'briar',.3),briarOwner:901},support=foe(903,'purifier',1.8),lead=foe(904,'scout',2);
+ s.enemies=[lead,support,q,link];
+ const preview=TD.guardianTargetPreview(s,t,true);assert.equal(preview.type,'briar');assert.ok(preview.conditions.includes('Briar crown link'));
+ TD.step(s,.025);assert.ok(link.hp<900);assert.equal(support.hp,900);assert.equal(q.briarBroken,true);
+ t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'purifier');TD.step(s,.025);assert.ok(support.hp<900);
+ s.enemies=[lead,q];t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');
+});
