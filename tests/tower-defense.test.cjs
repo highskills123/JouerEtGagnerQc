@@ -2173,3 +2173,15 @@ test('Moon Beacon placement suggestions prefer new reveal coverage instead of ov
  assert.ok(second.newReveal>0);assert.equal(second.newReveal,next.newRevealTiles.length);
  const before=s.gold;TD.deploymentPlan(s,'beacon',second.cell);assert.equal(s.gold,before);
 });
+
+test('Moonwatch fixed kit reveals all six distinct Stalkers and wins with intact shrine',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'moonwatch',fixedKit:true,difficulty:'normal'});
+ for(const [t,c] of [['beacon',11],['blade',12],['beacon',31],['frost',32],['blade',13],['spirit',24],['gate',9],['rift',8]])assert.equal(TD.place(s,t,c),'');
+ TD.moveHero(s,22);
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++)TD.step(s,.05);
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.stalkersRevealed,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

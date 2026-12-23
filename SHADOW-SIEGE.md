@@ -1806,3 +1806,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Moon Beacon affiche son véritable rayon passif (1,80 tuile), le nombre de nouvelles cases de route révélées et la couverture totale. Suggestions classées selon les zones supplémentaires plutôt que les doublons; cercle pointillé en planification et sur un Beacon sélectionné.
 - Vérifié à 320 px sans dépense avant confirmation; les anciennes suggestions de Star Weaver et Gate Sentinel restent distinctes.
 - 279 tests automatisés et 189 parcours Chromium mobile.
+
+## V316 · Moonwatch
+
+- 32e exercice : trois vagues, Yuki fixe et 1550 or. Révéler quatre Phase Stalkers distincts avec la véritable aura du Moon Beacon, puis gagner. Accessible immédiatement, sans récompenses permanentes.
+- Référence réelle six Stalkers révélés, 15/15 vies, record fixe séparé, sauvegarde de campagne inchangée. Filtres d'entraînement testés.
+- 280 tests automatisés et 190 parcours Chromium mobile.
