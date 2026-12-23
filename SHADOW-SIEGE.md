@@ -1446,3 +1446,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Vingt-cinquième entraînement, Yuki fixe et 2200 or. Trois vagues pour tester Cinder Duelist et Rime Shell dès la première installation, sans attendre la vague 47 de Survie. Objectif : six Rime Shells distincts touchés par un coup bonifié pendant leur brûlure.
 - Référence réelle avec Ember Witch, Phoenix Brazier et priorité Burning : 6/6 et sanctuaire intact 15/15. Le score reste indépendant de la campagne; aucune récompense permanente ou sauvegarde remplacée.
 - 233 tests automatisés et 145 parcours Chromium mobile.
+
+## V257 · Rime Forge en vedette
+
+- Accès direct depuis l'accueil et l'arcade au nouvel entraînement, accompagné de son meilleur score de sanctuaire réel. Le défi ouvre un kit fixe Yuki Story de 2200 or et conserve la bataille enregistrée; aucune récompense permanente.
+- Carte tactile pleine largeur, testé depuis les deux entrées sur écran 320 px, puis reprise de la formation de campagne intacte.
+- 233 tests automatisés et 146 parcours Chromium mobile.

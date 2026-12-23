@@ -2033,6 +2033,7 @@ function handle(g,d){
   g.tdType='prism';g.tdCell=32;g.tdMode='build';g.finished=false;g.awarded=false;g.score=0;g.tdRankReward=null;
   return true;
  }
+ if(d.tdAction==='rimeForge'&&(!g.td||g.finished)){g.tdPracticeScenario='rimeForge';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(['practice','dailyPractice'].includes(d.tdAction)&&(!g.td||g.finished)){
   if(d.tdAction==='dailyPractice'){
    const day=todayDrill();
@@ -2161,10 +2162,11 @@ function bossTrialOverview(){
   return {id,name:TD.PRACTICE_SCENARIOS[id].name,best:best?Math.floor(100*best.lives/best.maxLives):null};
  });
 }
+function rimeForgeOverview(){const best=trainingBest('rimeForge','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function dailyOverview(){
  const d=todayDrill(),choice=TD.PRACTICE_SCENARIOS[d.scenario],best=dailyBest(d.day);
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,dailyOverview,rimeForgeOverview};
 })(globalThis);

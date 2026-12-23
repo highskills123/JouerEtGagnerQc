@@ -1,0 +1,28 @@
+"""The featured Rime Forge shortcut is safe with an existing campaign checkpoint."""
+import os
+from playwright.sync_api import expect,sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'])
+    page=b.new_page(viewport={'width':320,'height':720},is_mobile=True,has_touch=True)
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(os.environ['SHADOW_SIEGE_URL'])
+    page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap()
+    page.locator('[data-td-cell="11"]').tap();page.locator('[data-td-action="campaign"]').tap()
+    saved=page.evaluate("localStorage.getItem('play-earn-td-save-v1')")
+    assert saved
+    page.locator('.tabbar [data-nav="home"]').tap()
+    for tab in ['home','games']:
+        page.locator('.tabbar [data-nav="'+tab+'"]').tap()
+        go=page.get_by_role('button',name='Play Rime Forge training')
+        expect(go).to_be_visible();go.scroll_into_view_if_needed();go.tap()
+        expect(page.locator('#td-gold')).to_have_text('2200')
+        expect(page.locator('#td-practice-detail')).to_have_text('0/6 burning Rime Shells hit')
+        assert page.evaluate('()=>game.td.scenario==="rimeForge"&&game.td.fixedKit&&game.td.hero.type==="yuki"&&game.td.difficulty==="normal"')
+        assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==saved
+        page.locator('[data-td-action="campaign"]').tap()
+        assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==saved
+    page.locator('[data-td-action="resume"]').tap()
+    assert page.evaluate('()=>game.td.towers[0].cell===11')
+    assert not errors,errors
+    b.close()
+    print('Home and Arcade direct Rime Forge entry, fixed kit and saved campaign preserved.')
