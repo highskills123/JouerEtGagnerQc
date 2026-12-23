@@ -515,7 +515,7 @@ function trainingResult(s,g){
   (best?'<p class="td-training-best">'+(g.tdNewTrainingBest?'New personal best: ':'Personal best: ')+trainingLabel(best)+'</p>':'');
 }
 const DRILL_CATEGORIES=Object.freeze({all:'All',basics:'Basics',tactics:'Tactics',bosses:'Bosses'});
-const DRILL_GROUPS=Object.freeze({mixed:'basics',rush:'basics',shields:'basics',lanterns:'basics',forest:'tactics',galeRun:'tactics',jadeBastion:'tactics',moonlitSiege:'tactics',mistHarbor:'tactics',cinderForge:'tactics',mirrors:'bosses',tempestTrial:'bosses',sovereignTrial:'bosses',mistTrial:'bosses',astralTrial:'bosses'});
+const DRILL_GROUPS=Object.freeze({mixed:'basics',rush:'basics',shields:'basics',lanterns:'basics',forest:'tactics',galeRun:'tactics',jadeBastion:'tactics',moonlitSiege:'tactics',mistHarbor:'tactics',cinderForge:'tactics',runeWatch:'tactics',mirrors:'bosses',tempestTrial:'bosses',sovereignTrial:'bosses',mistTrial:'bosses',astralTrial:'bosses'});
 function practicePanel(g){
  const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],fixed=!!g.tdPracticeFixed,best=trainingBest(id,g.tdDifficulty||'normal',fixed);
  const category=Object.hasOwn(DRILL_CATEGORIES,g.tdDrillCategory)?g.tdDrillCategory:'all',entries=Object.entries(TD.PRACTICE_SCENARIOS).filter(([key])=>category==='all'||DRILL_GROUPS[key]===category);

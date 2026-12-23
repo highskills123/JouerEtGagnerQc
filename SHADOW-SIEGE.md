@@ -954,3 +954,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Quatorzième gardien, rôle Support, 145 pièces d'or : accélère de 20 % la récupération de compétence du héros à deux cases ou moins. Les auras de Star Weaver ne se cumulent pas; elles se combinent multiplicativement avec Aurora Well et Rune Leech.
 - Trois poses originales, lien et cercle de soutien sur le champ, statut en direct du héros, achat explicite. La restauration conserve la tour et la position du héros, sans écrire de nouveau format de sauvegarde.
 - 172 tests automatisés et 81 parcours Chromium mobile.
+
+## V175 · Rune Watch
+
+- Seizième entraînement, à Aurora Observatory, Yuki fixe rang 1 et 1850 or. Vaincre six Rune Leeches et récupérer réellement sa compétence pendant au moins cinq secondes sous Star Weaver, sans subir de drain.
+- Le compteur mesure la durée durant laquelle le cooldown est actif et le soutien réellement disponible (pas le temps inactif). La stratégie de référence termine à 15/15. Le défi est filtrable dans Tactics.
+- 173 tests automatisés et 82 parcours Chromium mobile; progression, pièces arcade et sauvegarde de campagne restent séparées.

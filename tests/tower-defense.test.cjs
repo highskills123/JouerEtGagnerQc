@@ -1361,3 +1361,18 @@ test('Star Weaver boosts hero skill recovery in its aura, no stacking and no mov
  TD.startWave(s);s.spawnQueue=['scout'];s.spawnTimer=99;s.hero.skillCd=10;s.hero.moveCd=3;s.hero.cooldown=99;TD.step(s,.1);assert.equal(s.hero.skillCd,9.85);assert.equal(s.hero.moveCd,2.9);
  s.hero.cell=79;assert.equal(TD.heroRecovery(s),1);assert.equal(TD.heroWeaverSource(s),null);
 });
+
+test('Rune Watch fixed drill measures actual supported recovery and kills, not idle time',()=>{
+ const s=TD.create(12,{mode:'practice',scenario:'runeWatch',fixedKit:true});
+ assert.equal(s.hero.type,'yuki');assert.equal(s.gold,1850);TD.moveHero(s,23);
+ for(const [type,cell] of [['weaver',22],['tide',23],['frost',10],['spirit',3],['prism',35],['tide',15],['sun',25],['spirit',45],['moon',54],['frost',55],['thunder',74],['phoenix',77]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(!['sun','weaver'].includes(t.type)&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);const e=s.enemies.find(e=>e.type==='leech')||s.enemies[0];
+   if(e&&s.hero.skillCd<=0&&(s.enemies.length>=2||e.type==='boss')){const q=TD.point(s,e);TD.heroSkill(s,Math.floor(q.y)*10+Math.floor(q.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.leeches,6);assert.ok(s.practiceStats.weaverTime>=5);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
