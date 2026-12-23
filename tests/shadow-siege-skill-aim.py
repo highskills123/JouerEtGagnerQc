@@ -20,7 +20,7 @@ with sync_playwright() as p:
     page.locator('[data-td-action="wave"]').click()
     page.evaluate("""() => {
         const s=game.td;s.spawnTimer=90;s.hero.cooldown=90;
-        s.enemies=[.2,.7].map((progress,id)=>({id,type:'scout',progress,hp:1000,maxHp:1000,slow:0}));
+        s.enemies=[.2,.7].map((progress,id)=>({id,type:'scout',progress,hp:1000,maxHp:1000,slow:99,freeze:99}));
     }""")
     page.locator('#td-skill').click()
     for _ in range(20):
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     page.locator('[data-td-cell="79"]').click()
     expect(page.locator('#td-notice')).to_have_text('Target a group of enemies.')
     assert page.evaluate("() => game.td.hero.skillCd")==0
-    cell=page.evaluate("() => TowerDefense.heroSkillArea(game.td).indexOf(2)")
+    cell=page.evaluate("""()=>{const s=game.td,TD=TowerDefense,valid=[...TD.heroSkillArea(s)].map((n,i)=>({n,i})).filter(x=>x.n===2);return valid.sort((a,b)=>{const d=c=>Math.max(...s.enemies.map(e=>Math.hypot(TD.xy(c).x-TD.point(s,e).x,TD.xy(c).y-TD.point(s,e).y)));return d(a.i)-d(b.i)})[0].i}""")
     page.locator(f'[data-td-cell="{cell}"]').click()
     expect(page.locator('#td-notice')).to_contain_text('unleashed')
     assert page.evaluate("() => game.td.enemies.every(e=>e.hp<1000)&&game.td.hero.skillCd>0")

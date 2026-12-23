@@ -1875,3 +1875,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 34e exercice, trois vagues, Hana fixe et 1600 or. Grouper les gardiens près d'un virage et lancer Lotus Pulse là où la zone touche des ennemis et accélère quatre gardiens distincts.
 - Référence intégrale : quatre accélérations réelles et 15/15 vies, record fixe séparé; aucune modification de campagne ou récompense permanente.
 - 288 tests automatisés et 198 parcours Chromium mobile.
+
+## V327 · Visée de soutien Hana
+
+- Pendant Lotus Pulse, les cellules valides indiquent le nombre d'ennemis et un marqueur « + » pour les gardiens dont le temps de recharge restant serait réduit. Les meilleures zones combinent les deux valeurs.
+- Calcul en lecture seule avec rayon réel; aucune cellule sans ennemi n'est proposée. Annuler conserve le temps de recharge; seul un véritable lancer consomme la compétence. Les quatre anciens héros gardent leur visée habituelle.
+- 289 tests automatisés et 200 parcours Chromium mobile.

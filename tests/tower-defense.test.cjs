@@ -2259,3 +2259,11 @@ test('Lotus Relay fixed kit Hana advances four distinct real guardian cooldowns,
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.hanaAccelerated,4);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Hana support preview counts actual eligible cooling guardians only where enemies can be targeted',()=>{
+ const s=TD.create(0,{hero:'hana'});s.gold=1000;TD.place(s,'blade',11);TD.place(s,'frost',12);TD.place(s,'spirit',77);
+ assert.equal(TD.hanaSupportArea(s),null);TD.startWave(s);s.spawnQueue=[];s.towers[0].cooldown=2;s.towers[1].cooldown=1;s.towers[2].cooldown=2;
+ const e={id:1500,type:'scout',hp:500,maxHp:500,progress:1.5};s.enemies=[e];
+ const preview=TD.hanaSupportArea(s);assert.equal(preview[22],2);assert.equal(preview[77],0);
+ assert.equal(s.towers[0].cooldown,2);assert.equal(TD.heroSkill(s,22),'');assert.equal(s.towers[0].cooldown,1);assert.equal(s.towers[1].cooldown,.5);assert.equal(TD.hanaSupportArea(s),null);
+});
