@@ -1634,3 +1634,23 @@ test('Archive Court full fixed kit clears both seals with normal hero attacks an
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.archivists,1);assert.equal(s.practiceStats.archiveSealsBroken,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Celestial Archive all 26 waves clear on Story and Elite with normal hero attacks and paid formation',()=>{
+ const buyCoverage=(s,type)=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+ for(const difficulty of ['normal','hard']){
+  const s=TD.create(14,{difficulty,hero:'ren',talents:{power:1,wealth:1,sanctuary:1}});TD.moveHero(s,22);
+  for(const [type,cell] of [['quill',23],['frost',31],['spirit',13],['nova',43],['sun',33]])assert.equal(TD.place(s,type,cell),'');
+  for(let w=1;w<=s.totalWaves;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives-2&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){
+    for(const type of ['rift','thunder','flame','tide','harp'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buyCoverage(s,type),'');
+    if(w<=12)while(s.gold>=125&&s.towers.length<14)if(buyCoverage(s,s.towers.length%3===0?'frost':'spirit'))break;
+    for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}
+    while(s.gold>=125&&s.towers.length<25)if(buyCoverage(s,'spirit'))break;
+   }
+   TD.startWave(s);let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies.find(e=>e.type==='ink')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(s.enemies.length>=3||TD.isBoss(e.type))&&!(e.studyCharge>0))TD.heroSkill(s,cell);}}
+   assert.ok(n<40000);assert.ok(s.gold>=0);if(w<s.totalWaves)assert.equal(s.phase,'build');
+  }
+  assert.equal(s.phase,'won');assert.equal(s.wave,26);assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);assert.ok(s.kills>800);
+ }
+});

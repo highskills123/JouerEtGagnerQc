@@ -13,10 +13,12 @@ with sync_playwright() as p:
     expect(tile.locator('.td-hero-script-tile')).to_have_text('⚔130%')
     old=page.evaluate('game.td.hero.cell');tile.tap();assert page.evaluate('game.td.hero.cell')==22
     expect(page.locator('#td-hero-script')).to_contain_text('+30%')
+    expect(page.locator('#td-hero-power')).to_have_text('Basic 41.6 · Skill 120.0')
     page.locator('[data-td-action="wave"]').tap()
     result=page.evaluate("""()=>{const s=game.td,h=s.hero,e={id:70,type:'scout',progress:3,hp:500,maxHp:500};s.spawnQueue=[];s.enemies=[e];h.cooldown=0;const skill=TowerDefense.heroCombatStats(h,s).skillDamage;TowerDefense.step(s,.05);const first=e.hp;TowerDefense.moveHero(s,23);h.cooldown=0;TowerDefense.step(s,.05);return [first,e.hp,skill,TowerDefense.heroCombatStats(h,s).skillDamage]}""")
     assert abs(result[0]-458.4)<.001 and abs(result[1]-426.4)<.001 and result[2]==result[3],result
     expect(page.locator('#td-hero-script')).to_contain_text('Move onto')
+    expect(page.locator('#td-hero-power')).to_have_text('Basic 32.0 · Skill 120.0')
     assert not errors,errors
     b.close()
     print('Scriptorium movement preview, two real basic attacks and unchanged active skill verified.')

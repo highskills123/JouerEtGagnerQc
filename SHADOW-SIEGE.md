@@ -1230,3 +1230,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - APK test distinct com.joueretgagner.jouer_et_gagner.ssv220test : prochaine mission, 15e royaume Celestial Archive et sigils, Ink Shade, Runic Quill, The Archivist, Archive Court en vedette, transfert V210.
 - Le workflow vérifie 209 tests (141 Node, 47 historiques, 21 identité/paquet), signature, 25 ressources et 118 parcours Chromium sur les fichiers extraits. L'essai Android installé inclut Archive Court avec Ren et trois gardiens préplacés.
 - Instructions ci/android-v220-install.txt. Aucun changement serveur, portefeuille, récompenses ou Google Play.
+
+## V221 · Équilibrage des archives et puissance du héros
+
+- La fiche du héros montre les dégâts de base et de compétence réellement calculés : progression, équipement et sigil actif. Le déplacement sur une case Scriptorium fait varier uniquement les dégâts de base, avec affichage immédiatement actualisé.
+- Test de référence de Celestial Archive en Story et Elite : placement réel, dépenses, ascensions, améliorations, déplacements de Ren et reliques. Les deux difficultés sont franchies en 26 vagues, sanctuaire intact et trois étoiles. Aucun changement aux règles ni à l'or de départ.
+- 210 tests automatisés et 118 parcours Chromium mobile.
