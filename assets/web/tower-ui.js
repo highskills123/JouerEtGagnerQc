@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
@@ -736,6 +736,7 @@ const CODEX_TIPS={
  scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster.'],
  binder:['Disruptor','Increases nearby guardians’ attack intervals by 25% within 1.45 tiles. Burning or freezing shuts down its aura; multiple Binders do not stack.'],
  courier:['Support','On defeat, nearby non-boss allies sprint 25% faster for 2.4 seconds within 1.5 tiles. Slow or freeze Mist Courier before its defeat to prevent the pulse.'],
+ regent:['Boss','At 65% and 30% health, charges a two-second veil. Nearby non-boss escorts gain shields equal to 20% of max HP (no stacking). Slow or freeze the Regent to stop each veil.'],
  sovereign:['Boss','At 68% and 32% health, begins a 2.6-second healing ritual. Deal 8% of maximum HP during the ritual to prevent a 12% heal. Save hero skills and burst attacks.'],
  tempest:['Boss','Charges at 65% and 30% health, then dashes at triple speed. Slow or freeze to stop each rush.'],
  boss:['Boss','Save a hero skill to interrupt Eclipse Ward and keep Boss priority pressure.']
@@ -860,10 +861,11 @@ function waveInfo(s,g){
  const houndTip=has('hound')?'Ash Hounds sprint 50% faster at half health unless slowed or frozen. Counter with Frost Mage, Lotus Bell or Yuki. Gale Fan can push them back. ':'';
  const tempestTip=has('tempest')?'Tempest King charges at 65% and 30% health, then dashes. Slow or freeze him to cancel each rush. ':'';
  const sovereignTip=has('sovereign')?'Jade Sovereign charges a healing ritual at 68% and 32% health. Deal 8% of maximum HP in 2.6 seconds to interrupt. ':'';
+ const regentTip=has('regent')?'Mist Regent charges two escort-shielding veils. Slow or freeze it to interrupt. ':'';
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1254,15 +1256,15 @@ function enemyUnit(c,e,p,time,direction){
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
  const bossPhase=big&&[1,2].includes(e.phase)?e.phase:0;
- const spriteKey=e.type==='empress'?(e.mirrorAwakened?'empress-awakened':'empress'):e.type==='sovereign'?(e.jadeCharge>0?'sovereign-ritual':'sovereign'):e.type==='tempest'?(e.tempestCharge>0||e.tempestDash>0?'tempest-charged':'tempest'):big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
+ const spriteKey=e.type==='regent'?(e.mistCharge>0?'regent-veil':'regent'):e.type==='empress'?(e.mirrorAwakened?'empress-awakened':'empress'):e.type==='sovereign'?(e.jadeCharge>0?'sovereign-ritual':'sovereign'):e.type==='tempest'?(e.tempestCharge>0||e.tempestDash>0?'tempest-charged':'tempest'):big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
  const spriteRow=SPRITE_ROWS.indexOf(spriteKey);
  if(enemyAtlas&&spriteRow>=0){
-  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier'].includes(e.type);
+  const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent'].includes(e.type);
   const animation=flying?time*(big?6+bossPhase*2:11):e.progress*20;
   const frame=e.freeze>0||reduced?0:(Math.floor(animation)+e.id)%6;
   const size=52*scale;
   if(big){
-   const aura=e.type==='sovereign'?'#d7ed9d':e.type==='tempest'?'#a2f5d0':e.type==='empress'?'#aaf5ff':['#a25edb','#ff597d','#e0aaff'][bossPhase];
+   const aura=e.type==='regent'?'#b9e1ed':e.type==='sovereign'?'#d7ed9d':e.type==='tempest'?'#a2f5d0':e.type==='empress'?'#aaf5ff':['#a25edb','#ff597d','#e0aaff'][bossPhase];
    const radius=29+(reduced?0:Math.sin(time*5)*2);
    circ(c,0,0,radius,null,aura,2);
    if(bossPhase>0){
@@ -1463,15 +1465,15 @@ function bossHud(s,el,write){
  if(!bar)return boss;
  bar.hidden=!boss;
  if(!boss)return;
- const sovereign=boss.type==='sovereign',tempest=boss.type==='tempest',empress=boss.type==='empress',mirrors=empress?TD.mirrorGuards(s,boss).length:0;
+ const regent=boss.type==='regent',sovereign=boss.type==='sovereign',tempest=boss.type==='tempest',empress=boss.type==='empress',mirrors=empress?TD.mirrorGuards(s,boss).length:0;
  const name=TD.ENEMIES[boss.type].name;
  const alert=el('td-eclipse-alert');
- if(alert){alert.hidden=sovereign?!(boss.jadeCharge>0):tempest?!(boss.tempestCharge>0||boss.tempestDash>0):empress?!mirrors:!(boss.eclipseCharge>0);write('td-eclipse-alert',sovereign?'Healing ritual · Deal 8% max HP!':tempest?'Storm rush · Slow or freeze!':empress?'Reflection ward · Clear both mirrors!':'Warding · Hit with a hero skill!');}
- const phase=sovereign?(boss.jadeCharge>0?1:boss.jadeRecover>0?2:0):tempest?(boss.tempestDash>0?2:boss.tempestCharge>0?1:0):empress?(boss.mirrorAwakened?(mirrors?1:2):0):BOSS_CUES[boss.phase]?boss.phase:0;
+ if(alert){alert.hidden=regent?!(boss.mistCharge>0):sovereign?!(boss.jadeCharge>0):tempest?!(boss.tempestCharge>0||boss.tempestDash>0):empress?!mirrors:!(boss.eclipseCharge>0);write('td-eclipse-alert',regent?'Mist veil · Slow or freeze!':sovereign?'Healing ritual · Deal 8% max HP!':tempest?'Storm rush · Slow or freeze!':empress?'Reflection ward · Clear both mirrors!':'Warding · Hit with a hero skill!');}
+ const phase=regent?(boss.mistCharge>0?1:boss.mistRecover>0?2:0):sovereign?(boss.jadeCharge>0?1:boss.jadeRecover>0?2:0):tempest?(boss.tempestDash>0?2:boss.tempestCharge>0?1:0):empress?(boss.mirrorAwakened?(mirrors?1:2):0):BOSS_CUES[boss.phase]?boss.phase:0;
  if(bar.getAttribute('data-phase')!==String(phase))bar.setAttribute('data-phase',phase);
  if(bar.getAttribute('data-boss')!==boss.type)bar.setAttribute('data-boss',boss.type);
  write('td-boss-name',name.toUpperCase());
- write('td-boss-phase',sovereign?(phase===1?'Healing ritual':phase===2?(boss.jadeBroken?'Ritual broken':'Health restored'):'Jade guard'):tempest?(phase===2?'Dashing':phase===1?'Charging':boss.tempestRecover>0?'Grounded / recovering':'Storm guard'):empress?(phase===0?'Crowned':phase===1?mirrors+' reflection'+(mirrors===1?'':'s')+' · −45% damage':'Unmasked'):BOSS_CUES[phase]);
+ write('td-boss-phase',regent?(phase===1?'Veil charging':phase===2?(boss.mistBlocked?'Veil dispersed':'Escort shielded'):'Mist guard'):sovereign?(phase===1?'Healing ritual':phase===2?(boss.jadeBroken?'Ritual broken':'Health restored'):'Jade guard'):tempest?(phase===2?'Dashing':phase===1?'Charging':boss.tempestRecover>0?'Grounded / recovering':'Storm guard'):empress?(phase===0?'Crowned':phase===1?mirrors+' reflection'+(mirrors===1?'':'s')+' · −45% damage':'Unmasked'):BOSS_CUES[phase]);
  for(const [id,suffix] of [['td-boss-health','health'],['td-boss-shield','shield']]){
   const meter=el(id),label=name+' '+suffix;
   if(meter&&meter.getAttribute('aria-label')!==label)meter.setAttribute('aria-label',label);

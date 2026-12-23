@@ -44,11 +44,12 @@ const ENEMIES={
  scarab:{name:'Jade Scarab',hp:105,speed:.82,bounty:33,color:'#91e9af',symbol:'⬡',leak:2,shield:70},
  binder:{name:'Dusk Binder',hp:92,speed:.94,bounty:32,color:'#d0b0ff',symbol:'☍',leak:2},
  courier:{name:'Mist Courier',hp:80,speed:1.16,bounty:31,color:'#8cf1e7',symbol:'➶',leak:2},
+ regent:{name:'Mist Regent',hp:735,speed:.50,bounty:220,color:'#b9e1ed',symbol:'♖',leak:5,armor:.13},
  sovereign:{name:'Jade Sovereign',hp:690,speed:.50,bounty:215,color:'#d7ed9d',symbol:'♔',leak:5,armor:.14},
  tempest:{name:'Tempest King',hp:720,speed:.52,bounty:210,color:'#a2f5d0',symbol:'♜',leak:5,armor:.16},
  boss:{name:'Void Lord',hp:760,speed:.49,bounty:200,color:'#ff547c',symbol:'♛',leak:5,armor:.20}
 };
-const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign';
+const isBoss=type=>type==='boss'||type==='empress'||type==='tempest'||type==='sovereign'||type==='regent';
 const BUILD_TERRAIN={
  perch:{name:'Sakura Perch',symbol:'◇',label:'+0.35 range',color:'#ffc5e3',range:.35},
  lantern:{name:'Moon Lantern',symbol:'☾',label:'15% shorter attack cooldown',color:'#b9d6ff',interval:.85},
@@ -308,7 +309,7 @@ function createSovereignTrial(){
  s.notice='Sun Herald and Prism Scribe ready. Break the Jade Sovereign’s healing rituals!';
  return s;
 }
-function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':'boss');if(w===total)queue.push('boss');return queue;}
+function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice')return PRACTICE_SCENARIOS[practiceScenario(scenario)].waves[w-1]?.slice()||[];if(mode==='survival'){const q=[];for(let i=0;i<Math.min(70,8+w*2);i++)q.push(w>=12&&i%9===0?'titan':w>=8&&i%7===0?'phantom':w>=5&&i%6===0?'healer':w>=4&&i%5===0?'armor':i%3===0?'swift':'scout');if(w>=9&&w%3===0)q[4]='warden';if(w>=11&&w%3===2)q[9]='husk';if(w>=13&&w%3===1)q[7]='hound';if(w>=15&&w%4===3)q[11]='scarab';if(w>=19&&w%4===1)q[12]='binder';if(w>=22&&w%4===2)q[15]='courier';if(w%5===0)q.push('boss');else if(w>=16&&w%10===6)q.push('empress');else if(w>=17&&w%10===7)q.push('sovereign');else if(w>=18&&w%10===8)q.push('tempest');else if(w>=19&&w%10===9)q.push('regent');return q;}const queue=[],total=MAPS[map]?.waves||10;for(let i=0;i<5+w*2;i++){queue.push(w>=7&&i%11===7?'wraith':w>=6&&i%9===6?'healer':w>=5&&i%8===4?'shield':w>=3&&i%7===5?'armor':w>=2&&i%4===2?'swift':'scout');}if(wardensInMode(map,mode)&&(w===7||w===10))queue[8]='warden';if(map>=5&&(w===8||w===11))queue[10]='husk';if(map>=6&&(w===6||w===9))queue[3]='hound';if(map>=8&&(w===7||w===12))queue[11]='scarab';if(map>=9&&(w===8||w===13))queue[12]='binder';if(map>=10&&(w===7||w===14))queue[10]='courier';if(w===5||w===8||w===12)queue.push('armor','shield');if(w===Math.ceil(total/2)&&total>10)queue.push(map===8?'sovereign':map===9?'empress':map===10?'tempest':map===11?'regent':'boss');if(w===total)queue.push('boss');return queue;}
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
@@ -524,6 +525,29 @@ function step(s,dt){
     e.jadeStage=(e.jadeStage||0)+1;e.jadeCharge=2.6;e.jadeDamage=0;e.jadeBroken=false;
     s.notice='Jade healing ritual! Deal 8% of maximum health before it finishes.';
     effect(s,{to:point(s,e),kind:'heroSkill',color:'#d7ed9d',ttl:.7,radius:1.5});
+   }
+  }
+  if(e.type==='regent'&&e.hp>0){
+   e.mistRecover=Math.max(0,(e.mistRecover||0)-dt);
+   if(e.mistCharge>0){
+    if(e.slow>0||e.freeze>0){
+     e.mistCharge=0;e.mistRecover=1.2;e.mistBlocked=true;
+     s.notice='Mist veil dispersed! The escort stays unshielded.';
+     effect(s,{to:point(s,e),kind:'heroSkill',color:'#b9e1ed',ttl:.5,radius:2.25});
+    }else{
+     e.mistCharge=Math.max(0,e.mistCharge-dt);
+     if(!e.mistCharge){
+      const pos=point(s,e);for(const a of s.enemies)if(a!==e&&a.hp>0&&!isBoss(a.type)&&dist(pos,point(s,a))<=2.25){
+       const shield=Math.round(a.maxHp*.2);a.shield=Math.max(a.shield||0,shield);a.maxShield=Math.max(a.maxShield||0,a.shield);
+      }
+      e.mistRecover=1.2;e.mistBlocked=false;s.notice='Mist veil released! Nearby escorts gain a shield.';
+      effect(s,{to:pos,kind:'heroSkill',color:'#b9e1ed',ttl:.65,radius:2.25});
+     }
+    }
+   }else if(!e.mistRecover&&(e.mistStage||0)<2&&e.hp<=e.maxHp*((e.mistStage||0)===0?.65:.3)){
+    e.mistStage=(e.mistStage||0)+1;e.mistCharge=2;e.mistBlocked=false;
+    s.notice='Mist veil charging! Slow or freeze the Regent to interrupt.';
+    effect(s,{to:point(s,e),kind:'heroSkill',color:'#b9e1ed',ttl:.65,radius:2.25});
    }
   }
   if(e.type==='tempest'&&e.hp>0){

@@ -483,3 +483,6 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .ss-profile-stats strong,.ss-profile-heroes b,.ss-profile small{display:block}.ss-profile-stats strong{font-size:20px;color:#ffe2a4}.ss-profile-stats small,.ss-profile-heroes small{font-size:11px;line-height:1.3}
 .ss-profile-meter{height:7px;border-radius:9px;background:#4d3f5f;overflow:hidden}.ss-profile-meter i{display:block;height:100%;background:#cf9eff}
 .ss-profile .btn{min-height:44px}.ss-profile-save{color:#e3d4f1}
+
+.td-boss-bar[data-boss="regent"] .td-boss-thresholds{background:linear-gradient(90deg,transparent calc(30% - 1px),#b9e1ed 30%,transparent calc(30% + 1px),transparent calc(65% - 1px),#b9e1ed 65%,transparent calc(65% + 1px))}
+.td-boss-bar[data-boss="regent"] .td-boss-head small{color:#b9e1ed}

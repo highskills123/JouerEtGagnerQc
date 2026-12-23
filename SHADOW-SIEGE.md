@@ -765,3 +765,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Douzième entraînement à Neon Harbor avec Yuki fixe rang 1 et 1650 pièces d'or, trois vagues. Vaincre six Mist Couriers et empêcher quatre impulsions en les ralentissant ou les gelant avant leur défaite.
 - La stratégie de référence avec Tide Keepers, Frost Mages et Yuki termine à 15/15. Le succès de l'objectif mesure les vrais ralentissements/gels à la défaite, pas les Couriers isolés qui n'auraient touché personne.
 - 151 tests automatisés et 55 parcours Chromium mobile. Entraînement et campagnes restent séparés.
+
+## V144 · Mist Regent
+
+- Cinquième boss de Shadow Siege, à Eclipse Throne vague 10 et en Survie à partir de 19 sur les vagues se terminant par 9. À 65 % et 30 % de santé, prépare une brume durant deux secondes qui confère aux escortes ordinaires à 2,25 cases un bouclier d'au moins 20 % de leur santé maximale; ne cumule pas les boucliers et ne protège aucun boss.
+- Ralentir ou geler le Regent pendant la préparation interrompt le voile. Deux rangées de sprites originaux, barre du boss avec seuils, états et signal accessible, codex et reconnaissance.
+- 152 tests automatisés et 56 parcours Chromium mobile. Les 38 campagnes historiques restent réussies; aucune réinitialisation ni nouvelle règle de sauvegarde.

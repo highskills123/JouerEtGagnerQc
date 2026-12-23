@@ -1175,3 +1175,18 @@ test('Mist Harbor fixed training rewards prevention of courier pulses, not merel
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.couriers,6);assert.ok(s.practiceStats.quietCouriers>=4&&s.practiceStats.quietCouriers<=6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Mist Regent shields nearby ordinary escorts only, slow or freeze interrupts both telegraphed veils',()=>{
+ const s=TD.create(11);TD.startWave(s);s.spawnQueue=[];
+ const e=(type,id,progress,hp=500)=>({type,id,progress,hp,maxHp:500,slow:0,freeze:0,burn:0,shield:0,maxShield:0});
+ const boss={...e('regent',80,1,324),maxHp:500},ally=e('scout',81,1.1),far=e('scout',82,6),other=e('boss',83,1.2);
+ s.enemies=[boss,ally,far,other];
+ TD.step(s,.05);assert.equal(boss.mistCharge,2);boss.slow=1;TD.step(s,.05);assert.equal(boss.mistCharge,0);assert.equal(boss.mistBlocked,true);assert.equal(ally.shield,0);
+ boss.hp=145;for(let i=0;i<13;i++)TD.step(s,.1);assert.equal(boss.mistStage,2);assert.ok(boss.mistCharge>0);
+ // Preserve escort proximity and ensure the effect does not stack on existing shields.
+ ally.shield=120;ally.maxShield=120;
+ const nearby=e('scout',84,boss.progress+.1);s.enemies.push(nearby);
+ for(let i=0;i<22;i++){ally.progress=boss.progress+.1;nearby.progress=boss.progress+.2;other.progress=boss.progress+.1;TD.step(s,.1);}
+ assert.equal(boss.mistCharge,0);assert.equal(boss.mistBlocked,false);assert.equal(ally.shield,120);assert.equal(nearby.shield,100);assert.equal(other.shield,0);assert.equal(far.shield,0);
+ assert.ok(TD.isBoss('regent'));assert.ok(TD.waveQueue(10,11).includes('regent'));assert.ok(TD.waveQueue(19,0,'survival').includes('regent'));
+});
