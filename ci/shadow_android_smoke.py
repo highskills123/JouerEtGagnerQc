@@ -153,6 +153,13 @@ def main():
     find(r"^0/3$")
     find(r"^1065$")
     tap(r"^Maps$", scroll="up")
+    if os.environ.get("SHADOW_ANDROID_GUARDIAN_CODEX")=="1":
+        tap(r"^Open guardian codex$", scroll="down")
+        tap(r"^Control$", scroll="down")
+        find(r"^Rift Hammer$", scroll="down", allow_offscreen=True)
+        tap(r"^Close guardian codex$", scroll="up")
+        find(r"^Sora(?:$| Wind Dancer)", scroll="down", allow_offscreen=True)
+        print("Verified installed Guardian codex with Rift Hammer and fourth hero Sora.",flush=True)
     # If leaving the trial is confirmed, perform only that explicit in-app step.
     tap(r"^Campaign (?:Twelve|12|13) realms$", scroll="down")
     tap(r"Sakura Gate", scroll="down", tries=8)

@@ -1,0 +1,29 @@
+SHADOW SIEGE V190 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V190-Test et décompresse-le.
+2. Ouvre ShadowSiege-V190-Test.apk sur ton téléphone Android.
+3. Garde V180 et toutes tes anciennes versions : V190 s'installe à côté.
+
+POUR REPRENDRE UNE CAMPAGNE V180, V170, V160, V150, V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V190, ouvre Campaign backup dans V180
+(ou une version compatible), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V190, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V190 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement, les records arcade locaux
+et les pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V190
+Sora Wind Dancer, quatrième héros : Gale Break repousse les ennemis ordinaires.
+Anchor Sentinel résiste au recul tant que son bouclier reste actif.
+Rift Hammer brise les boucliers et repousse les survivants éligibles.
+Wind Gate et Anchor Break dans Training Grounds > Tactics.
+Guardian codex et ciblage Shields pour Prism Scribe et Rift Hammer.
+Records personnels arcade, indépendants des récompenses.
+
+Android-verification.txt : identité de l'application, 23 contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V180.
+Version de test, pas une publication Google Play.

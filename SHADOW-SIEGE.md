@@ -1044,3 +1044,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export synthétique de la source V180 exacte ba5cd7321e4d, treize royaumes, rangs modifiés et record Survie 47. La V189 restaure les anciens héros et données à l'identique, Sora reste disponible sans créer de fausse progression; un export d'ancienne campagne reste exactement compatible.
 - Import en installation vide, après rechargement, contrôle équipement et refus d'écraser une campagne ou bataille. Aucun changement au format v1.
 - 182 tests automatisés et 95 parcours Chromium mobile.
+
+## V190 · Jalon Android signé
+
+- APK test distinct com.joueretgagner.jouer_et_gagner.ssv190test : Sora, Wind Gate, Anchor Sentinel, Rift Hammer, codex des gardiens, défi Anchor Break, records arcade, priorité Shields, transfert V180.
+- Le workflow vérifie 183 tests (124 Node, 41 historiques, 18 identité/paquet), la signature, les 23 ressources et les 95 parcours Chromium sur les fichiers extraits. L'essai Android installé ouvre également le codex des gardiens et vérifie Sora et Rift Hammer.
+- Instructions V90–V180 dans ci/android-v190-install.txt. Aucun changement serveur, portefeuille, règles de récompenses ou Google Play.
