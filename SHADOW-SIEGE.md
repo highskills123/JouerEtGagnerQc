@@ -1380,3 +1380,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Répartition réelle Damage, Control, Support dans la revue de formation; portraits plus compacts. Bouton Inspect pour le gardien sélectionné, qui défile jusqu'à ses statistiques et place le focus sans achat ni action de combat. Même accès après sélection d'une case sur le terrain.
 - La vente retire le gardien et actualise les rôles. Test tactile des quantités, sélection sans dépense, accès direct, vente et reprise.
 - 224 tests automatisés et 138 parcours Chromium mobile.
+
+## V246 · Alignement de l'accueil mobile
+
+- Contrôle visuel de l'accueil Frostspire : la prochaine mission et le bilan des défis prennent désormais toute la largeur des actions au lieu de se retrouver sur deux colonnes étroites. Titres longs lisibles et bouton Play stable, au moins 44 px de haut.
+- Vérification aux tailles 320 et 390 px sans débordement; chemin de reprise et confirmations inchangés. Le bouton Deploy de planification occupe une ligne tactile complète et reste accessible au-dessus de la barre fixe; test de hit-testing réel après défilement.
+- 224 tests automatisés et 138 parcours Chromium mobile.

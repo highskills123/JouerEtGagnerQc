@@ -18,7 +18,11 @@ with sync_playwright() as p:
     expect(page.locator('.td-plan-details')).to_contain_text('2 already boosted')
     assert page.evaluate('()=>({...localStorage})')==before
     assert page.evaluate('game.td.towers.length')==4
-    page.locator('[data-td-action="deployPlan"]').tap()
+    deploy=page.locator('[data-td-action="deployPlan"]')
+    deploy.evaluate('el=>el.scrollIntoView({block:"center",behavior:"instant"})')
+    assert deploy.bounding_box()['height']>=44
+    assert deploy.evaluate('el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+    deploy.tap()
     assert page.evaluate('game.td.towers.length')==5
     assert page.evaluate('game.td.gold')==90
     assert not errors,errors
