@@ -1452,3 +1452,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accès direct depuis l'accueil et l'arcade au nouvel entraînement, accompagné de son meilleur score de sanctuaire réel. Le défi ouvre un kit fixe Yuki Story de 2200 or et conserve la bataille enregistrée; aucune récompense permanente.
 - Carte tactile pleine largeur, testé depuis les deux entrées sur écran 320 px, puis reprise de la formation de campagne intacte.
 - 233 tests automatisés et 146 parcours Chromium mobile.
+
+## V258 · Conditions de départ des entraînements
+
+- Avant lancement, le panneau affiche les véritables or, vies du sanctuaire, héros et rang, avec difficulté sélectionnée. Le calcul utilise exactement la même création de bataille que le bouton Start training, y compris le kit fixe et les talents du joueur.
+- Le choix du drill et du kit conserve le focus; vérification tactile des valeurs d'un Sora équipé puis du kit fixe Yuki en Elite, sans modification de campagne.
+- 233 tests automatisés et 147 parcours Chromium mobile.

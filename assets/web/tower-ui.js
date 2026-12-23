@@ -531,8 +531,13 @@ function trainingResult(s,g){
 }
 const DRILL_CATEGORIES=Object.freeze({all:'All',basics:'Basics',tactics:'Tactics',bosses:'Bosses'});
 const DRILL_GROUPS=Object.freeze({mixed:'basics',rush:'basics',shields:'basics',lanterns:'basics',forest:'tactics',galeRun:'tactics',jadeBastion:'tactics',moonlitSiege:'tactics',mistHarbor:'tactics',cinderForge:'tactics',runeWatch:'tactics',windGate:'tactics',hourglassRun:'tactics',silentArchive:'tactics',anchorBreak:'tactics',mirrors:'bosses',tempestTrial:'bosses',sovereignTrial:'bosses',mistTrial:'bosses',astralTrial:'bosses',clockworkTrial:'bosses',archiveTrial:'bosses',frostspireTrial:'bosses',chillFormation:'tactics',rimeForge:'tactics'});
+function createSelectedPractice(g){
+ const p=progress(),id=g.tdHero||'akira',scenario=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[scenario];
+ return TD.create(choice.map,{mode:'practice',scenario,fixedKit:!!g.tdPracticeFixed,difficulty:g.tdDifficulty||'normal',hero:id,talents:p.talents,rank:rankOf(profile(p,id)),gear:profile(p,id).gear,loot:lootBonus(p,id),skills:heroSkills(p,id)});
+}
 function practicePanel(g){
  const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],fixed=!!g.tdPracticeFixed,best=trainingBest(id,g.tdDifficulty||'normal',fixed);
+ const start=createSelectedPractice(g);
  const category=Object.hasOwn(DRILL_CATEGORIES,g.tdDrillCategory)?g.tdDrillCategory:'all',entries=Object.entries(TD.PRACTICE_SCENARIOS).filter(([key])=>category==='all'||DRILL_GROUPS[key]===category);
  const buttons=entries.map(([key,drill])=>
   '<button class="td-mini" data-td-action="practiceDrill" data-td-drill="'+key+'" aria-pressed="'+(key===id)+'">'+drill.name+'</button>').join('');
@@ -540,7 +545,7 @@ function practicePanel(g){
  '<div class="td-drill-filters" role="group" aria-label="Training categories">'+Object.entries(DRILL_CATEGORIES).map(([key,label])=>'<button class="td-mini" data-td-drill-category="'+key+'" aria-pressed="'+(key===category)+'">'+label+'</button>').join('')+'</div>'+
  '<p class="td-drill-selection" role="status">'+entries.length+' of '+Object.keys(TD.PRACTICE_SCENARIOS).length+' drills · Selected: '+E(choice.name)+'</p><div class="td-drill-grid">'+buttons+'</div>'+
   '<div aria-label="Training loadout"><button class="td-mini" data-td-action="practiceKit" data-td-kit="own" aria-pressed="'+!fixed+'">My loadout</button><button class="td-mini" data-td-action="practiceKit" data-td-kit="fixed" aria-pressed="'+fixed+'">Fixed kit</button></div>'+
-  '<p>'+TD.MAPS[choice.map].name+' · '+choice.gold+' base training gold · 3 waves</p><small>'+choice.tip+'</small>'+
+  '<section class="td-training-start" aria-label="Training starting conditions"><strong>'+TD.MAPS[choice.map].name+' · '+choice.gold+' base training gold · 3 waves</strong><div><span><b id="td-training-gold">'+start.gold+'</b> Gold</span><span><b id="td-training-shrine">'+start.maxLives+'</b> Shrine</span><span><b id="td-training-hero">'+TD.HEROES[start.hero.type].name+' · Rank '+start.hero.rank+'</b> Hero</span></div><small>Actual starting conditions · '+TD.DIFFICULTIES[start.difficulty].name+' · '+(fixed?'Fixed kit':'My loadout')+'</small></section><small>'+choice.tip+'</small>'+
   '<p><small>Bonus objective: '+TD.PRACTICE_GOALS[id]+'</small></p>'+
   (fixed?'<p><small>Fixed kit: '+TD.HEROES[choice.hero].name+' at rank 1, no campaign bonuses.</small></p>':'')+
   '<p class="td-training-best">'+(best?'Personal best: '+trainingLabel(best):'No clear recorded on this difficulty.')+'</p>'+
@@ -2005,8 +2010,8 @@ function handle(g,d){
  }
  if(d.tdAction==='battleTab'||d.tdAction==='talentTab'){if(!g.td)g.tdTalentTab=d.tdAction==='talentTab';return true;}
  if(!g.td&&d.tdDrillCategory&&Object.hasOwn(DRILL_CATEGORIES,d.tdDrillCategory)){g.tdDrillCategory=d.tdDrillCategory;restoreSettingFocus('[data-td-drill-category="'+d.tdDrillCategory+'"]');return true;}
- if(d.tdAction==='practiceDrill'&&!g.td&&Object.hasOwn(TD.PRACTICE_SCENARIOS,d.tdDrill)){g.tdPracticeScenario=d.tdDrill;return true;}
- if(d.tdAction==='practiceKit'&&!g.td){g.tdPracticeFixed=d.tdKit==='fixed';return true;}
+ if(d.tdAction==='practiceDrill'&&!g.td&&Object.hasOwn(TD.PRACTICE_SCENARIOS,d.tdDrill)){g.tdPracticeScenario=d.tdDrill;restoreSettingFocus('[data-td-drill="'+d.tdDrill+'"]');return true;}
+ if(d.tdAction==='practiceKit'&&!g.td){g.tdPracticeFixed=d.tdKit==='fixed';restoreSettingFocus('[data-td-kit="'+(g.tdPracticeFixed?'fixed':'own')+'"]');return true;}
  if(d.tdAction==='frostspireTrial'&&(!g.td||g.finished)){
   g.td=TD.createFrostspireTrial();g.tdType='rift';g.tdCell=51;g.tdMode='build';g.finished=false;g.awarded=false;g.score=0;g.tdRankReward=null;return true;
  }
@@ -2045,9 +2050,7 @@ function handle(g,d){
    g.td=TD.create(choice.map,{mode:'practice',scenario:day.scenario,difficulty:day.difficulty,fixedKit:true});
    g.td.dailyDay=day.day;
   }else{
-   const p=progress(),id=g.tdHero||'akira';
-   const scenario=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[scenario];
-   g.td=TD.create(choice.map,{mode:'practice',scenario,fixedKit:!!g.tdPracticeFixed,difficulty:g.tdDifficulty||'normal',hero:id,talents:p.talents,rank:rankOf(profile(p,id)),gear:profile(p,id).gear,loot:lootBonus(p,id),skills:heroSkills(p,id)});
+   g.td=createSelectedPractice(g);
   }
   g.tdType='blade';g.tdCell=null;g.tdMode='build';g.finished=false;g.awarded=false;g.score=0;g.tdRankReward=null;return true;
  }
