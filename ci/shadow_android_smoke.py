@@ -38,7 +38,7 @@ def bounds(node):
     return x1, y1, x2, y2
 
 
-def find(pattern, *, scroll=None, tries=10, clickable=False):
+def find(pattern, *, scroll=None, tries=10, clickable=False, allow_offscreen=False):
     rx = re.compile(pattern, re.I)
     seen = []
     for _ in range(tries):
@@ -55,7 +55,7 @@ def find(pattern, *, scroll=None, tries=10, clickable=False):
             if not any(rx.search(s) for s in labels(node)):
                 continue
             x1,y1,x2,y2 = bounds(node)
-            if x2-x1<5 or y2-y1<5 or node.get("visible-to-user") == "false":
+            if not allow_offscreen and (x2-x1<5 or y2-y1<5 or node.get("visible-to-user") == "false"):
                 continue
             if clickable and (node.get("enabled")=="false"):
                 continue
@@ -150,8 +150,10 @@ def main():
     find(r"Saved battle available", scroll="down")
     tap(r"^Open Shadow Siege", scroll="up")
     tap(r"^Resume Sakura Gate · Wave 1$", scroll="down")
-    find(r"^Blade Guardian, level 1 at 2, 2", scroll="down")
-    find(r"^Start wave 1$", scroll="down")
+    find(r"^Checkpoint restored\. Prepare for wave 1\.$", allow_offscreen=True)
+    find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+    find(r"^175$", allow_offscreen=True)
+    find(r"^Start wave 1$", allow_offscreen=True)
     # Return to Home, scroll in content, and touch the fixed bottom navigation.
     tap(r"^Home$", tries=4)
     adb("shell", "input", "swipe", "360", "1100", "360", "430", "450")

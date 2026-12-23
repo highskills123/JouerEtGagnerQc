@@ -988,3 +988,19 @@ test('Storm Throne fixed challenge wins and grounds the Tempest King without cam
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.tempestGrounded,2);assert.equal(TD.practiceObjective(s).complete,true);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Jade Scarab shield recharges only after uninterrupted time without damage',()=>{
+ const s=TD.create(8);TD.startWave(s);s.spawnQueue=[];
+ const e={id:75,type:'scarab',hp:105,maxHp:105,shield:0,maxShield:70,progress:1,shellDelay:2.5};s.enemies=[e];
+ for(let i=0;i<24;i++)TD.step(s,.1);
+ assert.equal(e.shield,0);assert.equal(TD.shellRecharging(e),false);
+ for(let i=0;i<12;i++)TD.step(s,.1);
+ assert.ok(e.shield>15&&e.shield<25);assert.ok(TD.shellRecharging(e));
+ e.burn=3.2;e.burnDps=1;const shield=e.shield;TD.step(s,.1);
+ assert.equal(e.shield,shield);assert.equal(TD.shellRecharging(e),false);assert.ok(e.shellDelay>2);
+ e.burn=0;s.paused=true;const delay=e.shellDelay;TD.step(s,.1);assert.equal(e.shellDelay,delay);s.paused=false;
+ for(let i=0;i<75;i++)TD.step(s,.1);
+ assert.equal(e.shield,70);assert.equal(TD.shellRecharging(e),false);
+ assert.ok(TD.waveQueue(7,8).includes('scarab'));assert.ok(!TD.waveQueue(7,7).includes('scarab'));
+ assert.ok(TD.waveQueue(15,0,'survival').includes('scarab'));
+});

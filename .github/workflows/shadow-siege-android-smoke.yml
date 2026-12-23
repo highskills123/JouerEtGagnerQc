@@ -11,24 +11,27 @@ permissions:
   actions: read
 jobs:
   installed:
+    env:
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv120test
+      SHADOW_ANDROID_STORM: "1"
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
-      - name: Retrieve the exact delivered V110 artifact
+      - name: Retrieve the exact delivered V120 artifact
         uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-V110-Test
-          run-id: '50969637379'
+          name: ShadowSiege-V120-Test
+          run-id: '51251101996'
           github-token: ${{ github.token }}
           path: delivered
       - name: Verify original APK digest and signature
         run: |
           set -euo pipefail
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-V110-Test.apk$' Android-verification.txt | sha256sum --check
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V120-Test.apk$' Android-verification.txt | sha256sum --check
           tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$tools" verify --print-certs ShadowSiege-V110-Test.apk
+          "$tools" verify --print-certs ShadowSiege-V120-Test.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -64,14 +67,14 @@ jobs:
       - name: Install and drive the actual Android application offline
         run: |
           set -euo pipefail
-          adb install delivered/ShadowSiege-V110-Test.apk
+          adb install delivered/ShadowSiege-V120-Test.apk
           mkdir -p android-smoke
           python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
       - name: Save emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V110-Android-smoke
+          name: ShadowSiege-V120-Android-smoke
           path: |
             android-smoke/
             ${{ runner.temp }}/shadow-emulator.log

@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null;
@@ -733,6 +733,7 @@ const CODEX_TIPS={
  empress:['Boss','Summons two Crown Reflections at 60% health. Remove both to break her protection.'],
  reflection:['Summoned','Protects the Empress from '+Math.round(TD.MIRROR_REDUCTION*100)+'% of normal damage. Clear it with area damage or First priority.'],
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
+ scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster.'],
  tempest:['Boss','Charges at 65% and 30% health, then dashes at triple speed. Slow or freeze to stop each rush.'],
  boss:['Boss','Save a hero skill to interrupt Eclipse Ward and keep Boss priority pressure.']
 };
@@ -834,7 +835,8 @@ function waveInfo(s,g){
  const tip=has('boss')?'Save a hero skill to interrupt the Void Lord’s Eclipse Ward. Use Boss priority to keep pressure on it.':has('healer')?'Set a guardian to Healers to stop shamans restoring the pack.':has('shield')||has('armor')||has('titan')?'Use armor penetration against armored targets; account for the separate shield shown below.':has('swift')?'Slow the fast Wisps near a bend to give your guardians more time to fire.':'Look for bends that let guardians cover the path twice.';
  const houndTip=has('hound')?'Ash Hounds sprint 50% faster at half health unless slowed or frozen. Counter with Frost Mage, Lotus Bell or Yuki. Gale Fan can push them back. ':'';
  const tempestTip=has('tempest')?'Tempest King charges at 65% and 30% health, then dashes. Slow or freeze him to cancel each rush. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
+ const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small></div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1186,6 +1188,7 @@ const ENEMY_MARKS=[
  ['ϟ','Storm mark','#ffe59b',e=>e.stormMark>0],
  ['⊘','Ward silenced','#94ffdf',e=>e.wardMuted>0],
  ['»','Ash Hound sprint','#ffad65',TD.houndSurging],
+ ['↻','Shield recharging','#91e9af',TD.shellRecharging],
  ['↶','Push resistant','#aef0ce',e=>e.pushGuard>0]
 ];
 function drawEnemyMarks(c,e,x,y,r){
@@ -1204,7 +1207,7 @@ function enemyMarkLegend(){
   '<span><b class="td-legend-shield" aria-hidden="true">━</b> Shield bar</span></div></details>';
 }
 function enemyUnit(c,e,p,time,direction){
- const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk'].includes(e.type)?20:15,scale=r/20;
+ const b=TD.ENEMIES[e.type],big=TD.isBoss(e.type),r=big?30:e.type==='titan'?26:e.type==='splinter'?11:['armor','shield','warden','husk','scarab'].includes(e.type)?20:15,scale=r/20;
  const reduced=motionReduced();
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
@@ -1239,6 +1242,7 @@ const stride=e.freeze>0||reduced?0:Math.sin(time*12+e.id);c.scale(scale*(1+strid
  else if(e.type==='reflection'){poly(c,[[-10,-22],[10,-22],[16,-6],[11,16],[0,22],[-11,16],[-16,-6]],'#597ca1','#c9ffff',2);poly(c,[[-7,-15],[6,-15],[9,-7],[-5,10]],'#d4ffff');}
  else if(big){const aura=e.phase===2?'#e0aaff':e.phase===1?'#ff597d':'#a25edb';circ(c,0,0,28+(reduced?0:Math.sin(time*5)*3),null,aura,2);poly(c,[[-25,17],[-23,-13],[-10,-24],[0,-17],[10,-24],[23,-13],[25,17],[0,26]],'#29142f',aura,2);for(const side of [-1,1]){poly(c,[[side*8,-10],[side*29,-25],[side*24,5],[side*12,16]],'#6d326d',aura,1);line(c,side*16,8,side*23,20,'#ffb6e4',3);}circ(c,0,10,6,aura,'#fff',1);}
  else if(e.type==='shield'){poly(c,[[-18,-18],[18,-18],[21,3],[0,24],[-21,3]],'#416c70',ink,2);poly(c,[[0,-15],[14,-8],[12,9],[0,18],[-12,9],[-14,-8]],'#9debd4','#d5fff1',2);line(c,0,-13,0,14,'#376e77',3);}
+ else if(e.type==='scarab'){ellipse(c,0,0,18,22,'#27564b','#91e9af',2);line(c,0,-20,0,20,'#beecc8',3);for(const side of [-1,1])for(let i=0;i<3;i++)line(c,side*13,-10+i*10,side*24,-15+i*15,'#91e9af',3);}
  else if(e.type==='husk'){poly(c,[[0,-25],[18,-15],[21,10],[0,23],[-21,10],[-18,-15]],'#744278','#fa9ee3',2);poly(c,[[0,-21],[-5,-5],[3,4],[-3,13],[0,22]],null,'#ffd0ee',2);}
  else if(e.type==='splinter'){poly(c,[[0,-23],[16,-3],[2,20],[-14,1]],'#b2629e','#ffe0f4',2);}
  else if(e.type==='warden'){poly(c,[[0,-25],[19,-7],[12,17],[-12,17],[-19,-7]],'#77503d','#ffc872',2);circ(c,0,11,7,'#ffdc91','#ffecca',2);}

@@ -645,3 +645,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - La sélection de gardien affiche ses vrais dégâts par coup, portée, intervalle d'attaque et disponibilité selon le budget, avec les bonus actuels, en précisant les effets de terrain et d'armure.
 - Le budget indiqué se met à jour pendant la vague sans reconstruire le menu ni acheter automatiquement. Les limites d'entraînement et le message d'or insuffisant sont préservés.
 - 135 tests et 37 parcours Chromium mobile, dont achat et mise à jour du budget réel à 320 px.
+
+## V124 · Jade Scarab
+
+- Nouveau monstre des royaumes 9–12 (vagues 7 et 12) et de certaines vagues de Survie à partir de 15 : 105 santé et 70 bouclier de base. Après 2,5 secondes sans dégâts, il récupère 25 % de son bouclier maximal chaque seconde. Les frappes rapides, la brûlure et Prism Scribe offrent des contre-stratégies; la pause fige le délai.
+- Sprite original à six poses, ressource contrôlée et examinée, codex, reconnaissance et symbole ↻ pendant la recharge en mode calme inclus. Aucun changement du format de sauvegarde.
+- 136 tests automatisés et 38 parcours Chromium mobile. Le contrôle natif V120 a installé le vrai APK hors ligne, ouvert les deux défis, démarré la campagne, suspendu et repris la vague via Android puis restauré la formation et 175 pièces d'or après fermeture forcée. L'assertion finale a rejeté une tuile hors écran dont le libellé figurait dans l'arbre d'accessibilité; le test corrigé distingue une assertion de contenu d'un vrai toucher, et sera rejoué sur l'APK exact V120.
