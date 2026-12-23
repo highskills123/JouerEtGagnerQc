@@ -1110,3 +1110,16 @@ test('Moon Lance doubles its third hit on the same foe and resets when the targe
  s.enemies=[];TD.step(s,.05);assert.equal(s.phase,'build');assert.equal(t.focusHits,undefined);
  const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(restored,11).type,'moon');assert.equal(TD.towerAt(restored,11).focusHits,undefined);
 });
+
+test('Moonlit Siege fixed training combines Binder counters and distinct charged Moon Lance hits',()=>{
+ const s=TD.create(9,{mode:'practice',scenario:'moonlitSiege',fixedKit:true});assert.equal(s.hero.type,'akira');assert.equal(s.gold,1650);
+ for(const [type,cell] of [['moon',32],['flame',31],['sun',22],['moon',24],['frost',12],['moon',35],['sun',34],['flame',25],['spirit',45],['thunder',47],['frost',57],['nova',55]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of [...s.towers].reverse())if(t.type!=='sun'&&t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);assert.ok(TD.startWave(s));
+  for(let i=0;i<50000&&s.phase==='wave';i++){
+   TD.step(s,.05);if(s.hero.skillCd<=0&&(s.enemies.length>=2||s.enemies.some(e=>e.type==='boss'))){const e=s.enemies.find(e=>e.type==='boss')||s.enemies.find(e=>e.type==='binder')||s.enemies[0],p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}
+  }
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.binders,6);assert.ok(s.practiceStats.moonStrikes>=3&&s.practiceStats.moonStrikes<=17);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

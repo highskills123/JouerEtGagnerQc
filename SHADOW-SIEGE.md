@@ -710,3 +710,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Onzième gardien, 155 pièces d'or. Tous les trois tirs consécutifs sur la même cible, le dernier inflige deux fois les dégâts habituels; changer de cible ou de vague remet le compteur à zéro. Les dégâts, priorités, boucliers et bonus existants restent appliqués.
 - Trois poses originales, compteur de tirs dans la fiche et indicateurs sur le champ de bataille. Les états transitoires du tir ne sont pas restaurés dans la formation sauvegardée.
 - 145 tests automatisés et 47 parcours Chromium mobile réussis : achat, tir doublé réel, compteur, changement de cible et anciennes sauvegardes.
+
+## V135 · Moonlit Siege
+
+- Onzième entraînement, accessible depuis Training Grounds, trois vagues à Crystal Abyss. Kit fixe Akira rang 1, 1650 pièces d'or. Vaincre les six Binders et réussir un tir chargé de Moon Lance sur au moins trois ennemis distincts.
+- Les tirs réellement infligés sont comptés une fois par ennemi; les victoires d'entraînement ne donnent pas de récompenses permanentes. La stratégie de référence gagne à 15/15.
+- 146 tests automatisés et 48 parcours Chromium mobile réussis; aucune modification de campagne ni pièces arcade.
