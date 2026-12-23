@@ -1912,3 +1912,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Les cartes de formation déployée affichent la priorité de cible et le rôle, en plus du niveau et de la case. Les vingt royaumes et vingt-cinq gardiens restent inchangés; le joueur peut repérer rapidement une priorité Boss, Linked ou Dual status sans ouvrir chaque unité.
 - Vérifié en sélection tactile, changement de priorité réel et reprise de la formation après rechargement. Rien n'est acheté ou déplacé en consultant la liste.
 - 292 tests automatisés et 204 parcours Chromium mobile.
+
+## V333 · Enregistrer un plan de formation
+
+- Depuis la revue en campagne, enregistrer un plan local par royaume : types de gardiens, cases et priorités; le prix de base est recalculé. Les niveaux et ascensions ne sont pas copiés. Le plan ne modifie ni la campagne ni la bataille, ni l'or.
+- Un remplacement de plan existant demande une confirmation explicite; annulation et données invalides sont gérées. Tests de cases uniques/valides, modes adaptés et conservation de la formation.
+- 293 tests automatisés et 205 parcours Chromium mobile.

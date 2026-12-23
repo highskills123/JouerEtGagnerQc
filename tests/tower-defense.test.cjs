@@ -2278,3 +2278,9 @@ test('Dawn Purifier cleanses only burning and slow of nearby ordinary allies, wi
  a.burn=3;a.slow=3;p.purifierCooldown=.01;p.freeze=1;TD.step(s,.05);assert.ok(a.burn>0&&a.slow>0);
  p.freeze=0;p.purifierCooldown=.01;s.enemies=[p,a];p.progress=1.7;a.progress=1.4;t.cooldown=0;TD.step(s,.05);assert.ok(TD.sealMuted(p));assert.ok(a.burn>0&&a.slow>0);
 });
+
+test('Formation blueprint validates types, map, cells and target modes without altering formation',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'blade',11);TD.place(s,'frost',12);TD.setTarget(s,11,'boss');TD.upgrade(s,11);
+ const old=TD.checkpoint(s),p=TD.formationBlueprint(s);assert.equal(p.cost,175);assert.deepEqual(p.units,[{type:'blade',cell:11,target:'boss'},{type:'frost',cell:12,target:'first'}]);assert.deepEqual(TD.checkpoint(s),old);
+ for(const invalid of [{...p,map:99},{...p,units:[...p.units,p.units[0]]},{...p,units:[{type:'blade',cell:20,target:'first'}]},{...p,units:[{type:'blade',cell:11,target:'twilight'}]}])assert.equal(TD.validateFormationBlueprint(invalid),null);
+});

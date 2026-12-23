@@ -717,3 +717,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-lotus-relay{background:linear-gradient(110deg,#284b46,#4b3e69);border-color:#b8ebc8}.ss-lotus-relay .ss-next-story-play{background:#527967;border-color:#b8ebc8;color:#ecfff0}.ss-moonwatch{background:linear-gradient(110deg,#3a4165,#3f3558);border-color:#cbd7ff}.ss-moonwatch .ss-next-story-play{background:#596589;border-color:#cbd7ff;color:#f5f7ff}
 
 .td-formation-unit .td-formation-priority{color:#ead4a7;font-weight:650;font-size:10px}.td-formation-unit{min-height:58px}
+
+.td-blueprint{display:grid;gap:5px;padding:8px;border:1px solid #594b76;border-radius:9px;background:#242139;margin-top:7px}.td-blueprint small{font-size:11px;color:#d8cdeb}.td-blueprint>div{display:flex;gap:5px;flex-wrap:wrap}.td-blueprint button{min-height:44px}

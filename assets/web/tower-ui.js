@@ -1279,6 +1279,27 @@ function guardianBrief(s,g){
   '<div class="td-guardian-stats"><div><b>'+stats.damage+'</b><small>Damage / hit</small></div><div><b>'+stats.range.toFixed(2)+'</b><small>Range · tiles</small></div><div><b>'+stats.interval.toFixed(2)+'s</b><small>Attack interval</small></div></div>'+
   '<p class="td-description">'+E(kind.desc)+'</p><button class="td-mini td-pin-button" data-td-toggle-pin="'+g.tdType+'" aria-pressed="'+pinnedGuardians.has(g.tdType)+'">'+(pinnedGuardians.has(g.tdType)?'★ Unpin guardian':'☆ Pin guardian')+'</button><small>Level 1 with current bonuses; tile effects, nearby Sun Heralds, enemy armor and upgrades may change results.</small></section>';
 }
+const blueprintKey='play-earn-td-formation-blueprints-v1';
+function readBlueprints(){
+ try{const raw=JSON.parse(localStorage.getItem(blueprintKey)||'{}'),valid={};if(!raw||Array.isArray(raw)||typeof raw!=='object')return valid;
+  for(let i=0;i<TD.MAPS.length;i++){const p=TD.validateFormationBlueprint(raw[i]);if(p&&p.map===i)valid[i]=p;}
+  return valid;
+ }catch{return {};}
+}
+function saveBlueprint(s){
+ const p=TD.formationBlueprint(s);if(!p)return false;
+ try{const all=readBlueprints();all[p.map]={version:p.version,map:p.map,units:p.units};localStorage.setItem(blueprintKey,JSON.stringify(all));return true;}catch{return false;}
+}
+function blueprintPanel(s,g){
+ if(s.mode!=='campaign'||s.phase!=='build')return '';
+ const saved=readBlueprints()[s.map],draft=TD.formationBlueprint(s);
+ if(!saved&&!draft)return '';
+ const same=saved&&draft&&JSON.stringify(saved.units)===JSON.stringify(draft.units);
+ return '<div class="td-blueprint" aria-label="Formation blueprint"><strong>Formation blueprint</strong><small>Local per realm · level 1 placements and target priorities only.</small>'+
+  (saved?'<small>Saved: '+saved.units.length+' guardians · '+saved.cost+' base gold</small>':'<small>No blueprint saved for this realm.</small>')+
+  (draft&&!same?(saved&&g.tdConfirmBlueprint?'<small>Replace the previous blueprint?</small><div><button class="td-mini" data-td-action="confirmBlueprint">Replace blueprint</button><button class="td-mini" data-td-action="cancelBlueprint">Keep saved blueprint</button></div>':'<button class="td-mini" data-td-action="saveBlueprint">'+(saved?'Update blueprint':'Save blueprint')+'</button>'):'')+
+  (g.tdBlueprintNotice?'<small role="status">'+E(g.tdBlueprintNotice)+'</small>':'')+'</div>';
+}
 function formationReview(s,g){
  const open=!!g.tdFormationOpen, towers=[...s.towers].sort((a,b)=>a.cell-b.cell);
  const total=towers.reduce((sum,t)=>sum+t.spent,0),limit=TD.guardianLimit(s),picked=g.tdMode==='build'?TD.towerAt(s,g.tdCell):null;
@@ -1286,7 +1307,7 @@ function formationReview(s,g){
  const rows=towers.map(t=>{const coord=(t.cell%TD.COLS+1)+', '+(Math.floor(t.cell/TD.COLS)+1),active=g.tdCell===t.cell&&g.tdMode==='build';
   return '<button class="td-formation-unit" data-td-formation-cell="'+t.cell+'" aria-pressed="'+active+'">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<span><b>'+E(TD.TOWERS[t.type].name)+'</b><small>Lv. '+t.level+' · '+coord+'</small><small class="td-formation-priority">'+E(TARGET_COPY[t.target]?.[0]||'First')+' · '+E(ROLE_LABELS[GUARDIAN_ROLES[t.type]])+'</small></span></button>';
  }).join('');
- return '<section class="td-formation-review" aria-label="Deployed formation"><div class="td-formation-head"><div><strong>Formation · '+towers.length+(limit===null?'':'/'+limit)+'</strong><small>'+total+' gold invested</small></div><button class="td-mini" data-td-action="formationReview" aria-expanded="'+open+'" aria-controls="td-formation-list">'+(open?'Hide formation':'Review formation')+'</button></div><div id="td-formation-list"'+(open?'':' hidden')+'>'+(open?(rows||'<p>No guardians deployed yet.</p>'):'')+'</div>'+(open&&towers.length?'<div class="td-formation-roles" aria-label="Formation role counts">'+roles+'</div>':'')+(picked?'<button class="td-mini td-inspect-guardian" data-td-action="inspectGuardian">Inspect '+E(TD.TOWERS[picked.type].name)+' · Lv. '+picked.level+'</button>':'')+'</section>';
+ return '<section class="td-formation-review" aria-label="Deployed formation"><div class="td-formation-head"><div><strong>Formation · '+towers.length+(limit===null?'':'/'+limit)+'</strong><small>'+total+' gold invested</small></div><button class="td-mini" data-td-action="formationReview" aria-expanded="'+open+'" aria-controls="td-formation-list">'+(open?'Hide formation':'Review formation')+'</button></div><div id="td-formation-list"'+(open?'':' hidden')+'>'+(open?(rows||'<p>No guardians deployed yet.</p>'):'')+'</div>'+(open&&towers.length?'<div class="td-formation-roles" aria-label="Formation role counts">'+roles+'</div>':'')+(open?blueprintPanel(s,g):'')+(picked?'<button class="td-mini td-inspect-guardian" data-td-action="inspectGuardian">Inspect '+E(TD.TOWERS[picked.type].name)+' · Lv. '+picked.level+'</button>':'')+'</section>';
 }
 function waveControls(s){
  return '<div class="td-wave-controls" role="group" aria-label="Wave controls"><button class="btn td-launch" data-td-action="wave" '+(s.phase==='wave'?'disabled':'')+'>'+(s.phase==='wave'?'Wave in progress':'Start wave '+(s.wave+1))+'</button>'+
@@ -2232,6 +2253,13 @@ function handle(g,d){
  }
  if(!g.td||g.finished)return false;const s=g.td;
  if(d.tdAction==='inspectGuardian'){if(g.tdMode==='build'&&TD.towerAt(s,g.tdCell))focusBattleControl('#td-selected-guardian');return true;}
+ if(d.tdAction==='saveBlueprint'&&s.mode==='campaign'&&s.phase==='build'){
+  if(readBlueprints()[s.map])g.tdConfirmBlueprint=true;
+  else g.tdBlueprintNotice=saveBlueprint(s)?'Blueprint saved.':'Blueprint could not be saved.';
+  return true;
+ }
+ if(d.tdAction==='confirmBlueprint'&&g.tdConfirmBlueprint&&s.mode==='campaign'&&s.phase==='build'){g.tdConfirmBlueprint=false;g.tdBlueprintNotice=saveBlueprint(s)?'Blueprint updated.':'Blueprint could not be saved.';return true;}
+ if(d.tdAction==='cancelBlueprint'){g.tdConfirmBlueprint=false;return true;}
  if(d.tdAction==='formationReview'){g.tdFormationOpen=!g.tdFormationOpen;restoreSettingFocus('[data-td-action="formationReview"]');return true;}
  if(d.tdFormationCell!==undefined){
   const n=Number(d.tdFormationCell);
