@@ -807,13 +807,15 @@ const TARGET_COPY={
  near:['Near','Closest to this guardian.'],
  weak:['Weak','Least health and shield remaining.'],
  healer:['Healers','Attack healers in range first, otherwise target the enemy closest to the shrine.'],
+ binder:['Binders','Attack Dusk Binders in range first, otherwise target the enemy closest to the shrine.'],
  warden:['Wardens','Attack Lantern Wardens in range first, otherwise target the enemy closest to the shrine.'],
  boss:['Boss','Attack the boss in range first, otherwise target the enemy closest to the shrine.'],
 };
 function targetPanel(t,s){
  const hasWardens=TD.wardensInMode(s.map,s.mode,s.scenario)||t.target==='warden';
+ const hasBinders=TD.bindersInMode(s.map,s.mode,s.scenario)||t.target==='binder';
  const selected=TD.TARGET_MODES.includes(t.target)?t.target:'first';
- return '<div class="td-target'+(hasWardens?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>k!=='warden'||hasWardens).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
+ return '<div class="td-target'+(hasWardens||hasBinders?' td-target-wide':'')+'" role="group" aria-label="Target priority"><small>Target</small>'+TD.TARGET_MODES.filter(k=>(k!=='warden'||hasWardens)&&(k!=='binder'||hasBinders)).map(k=>'<button class="td-mini '+(selected===k?'active':'')+'" aria-pressed="'+(selected===k)+'" data-td-target="'+k+'"'+(selected===k?' aria-describedby="td-target-explanation"':'')+'>'+TARGET_COPY[k][0]+'</button>').join('')+'<small class="td-target-help" id="td-target-explanation">'+TARGET_COPY[selected][1]+'</small></div>';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
  return '<div class="td-upgrade card"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small>'+a.damage+' DMG · '+a.range.toFixed(1)+' RNG · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small><small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(t.level===3&&!spec?

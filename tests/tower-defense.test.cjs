@@ -1123,3 +1123,11 @@ test('Moonlit Siege fixed training combines Binder counters and distinct charged
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.binders,6);assert.ok(s.practiceStats.moonStrikes>=3&&s.practiceStats.moonStrikes<=17);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Binder priority persists and targets disruptors before leading foes',()=>{
+ const s=TD.create(9);s.gold=500;assert.equal(TD.place(s,'blade',31),'');assert.ok(TD.setTarget(s,31,'binder'));
+ const a=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(a,31).target,'binder');
+ assert.ok(TD.bindersInMode(9,'campaign'));assert.ok(!TD.bindersInMode(8,'campaign'));assert.ok(TD.bindersInMode(9,'practice','moonlitSiege'));
+ TD.startWave(a);a.spawnQueue=[];a.enemies=[{id:70,type:'scout',hp:500,maxHp:500,progress:1.8},{id:71,type:'binder',hp:500,maxHp:500,progress:1}];
+ TD.step(a,.05);assert.equal(a.enemies[0].hp,500);assert.ok(a.enemies[1].hp<500);
+});

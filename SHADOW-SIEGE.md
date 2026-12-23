@@ -716,3 +716,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Onzième entraînement, accessible depuis Training Grounds, trois vagues à Crystal Abyss. Kit fixe Akira rang 1, 1650 pièces d'or. Vaincre les six Binders et réussir un tir chargé de Moon Lance sur au moins trois ennemis distincts.
 - Les tirs réellement infligés sont comptés une fois par ennemi; les victoires d'entraînement ne donnent pas de récompenses permanentes. La stratégie de référence gagne à 15/15.
 - 146 tests automatisés et 48 parcours Chromium mobile réussis; aucune modification de campagne ni pièces arcade.
+
+## V136 · Priorité aux Binders
+
+- Un gardien peut cibler en priorité les Dusk Binders à portée, puis revenir à la cible la plus proche du sanctuaire. Le choix est proposé dans les royaumes concernés, la Survie et Moonlit Siege, et reste lisible si une ancienne formation utilise déjà ce mode.
+- La priorité est sauvegardée et restaurée avec le gardien, sans toucher aux autres préférences. Les autres priorités sont conservées et les boutons restent accessibles.
+- 147 tests automatisés et 49 parcours Chromium mobile réussis : reprise de formation et attaque réelle du Binder devant un ennemi plus avancé.
