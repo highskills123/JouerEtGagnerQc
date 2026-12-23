@@ -2112,3 +2112,13 @@ test('Solar Court full fixed-kit combat stops both surges with real tower and he
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.solarSurgesStopped,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Twilight Archer gains bonus only on enemies with both real status conditions',()=>{
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;assert.equal(TD.place(s,'twilight',11),'');
+ assert.equal(TD.towerAt(TD.restore(TD.checkpoint(s)),11).type,'twilight');TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const t=TD.towerAt(s,11);
+ const e={id:951,type:'scout',progress:1.5,hp:1000,maxHp:1000};s.enemies=[e];
+ for(const [burn,slow,freeze,damage] of [[0,0,0,30],[2,0,0,30],[0,2,0,30],[2,2,0,54],[2,0,2,54]]){
+  e.progress=1.5;e.burn=burn;e.burnDps=0;e.slow=slow;e.freeze=freeze;t.cooldown=0;const hp=e.hp;
+  assert.equal(TD.guardianTargetPreview(s,t,true).conditions.includes('Twilight bonus +80%'),damage===54);TD.step(s,.05);assert.equal(hp-e.hp,damage);
+ }
+});

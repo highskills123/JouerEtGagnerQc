@@ -1738,3 +1738,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 11e défi de boss, 30e exercice, trois vagues sur Dawnwatch Keep. Yuki en kit fixe, Ember Witch, Frost Mage et Tide Keeper prêts, 2235 or. Objectif : vaincre Solar Colossus et interrompre une charge avec brûlure et froid simultanés.
 - Accès immédiat dans le jeu et sur les deux surfaces de l'application. Le record de la formation fixe et les anciens défis restent distincts.
 - Référence véritable 15/15, deux surges interrompus, retour en arcade et relance sans modifier la campagne. 271 tests automatisés et 180 parcours Chromium mobile.
+
+## V305 · Twilight Archer
+
+- 24e gardien original : 160 or, 30 dégâts, 2,45 portée et 1,15 seconde. Bonus de 80 % contre un ennemi simultanément brûlant et ralenti ou gelé, sans produire lui-même les états.
+- Trois poses originales, nouveau portrait, détails/codex, filtre Damage et aperçu de la cible en direct. Les vrais tirs infligent 30 dégâts si aucun état ou un seul, 54 si les deux.
+- 272 tests automatisés et 181 parcours Chromium mobile.
