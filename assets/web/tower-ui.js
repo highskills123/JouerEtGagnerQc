@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -768,6 +768,7 @@ const CODEX_TIPS={
  scarab:['Regenerator','Its shield recharges after 2.5 seconds without damage. Keep pressure with rapid guardians or Ember Witch; Prism Scribe breaks shields faster.'],
  binder:['Disruptor','Increases nearby guardians’ attack intervals by 25% within 1.45 tiles. Burning or freezing shuts down its aura; multiple Binders do not stack.'],
  courier:['Support','On defeat, nearby non-boss allies sprint 25% faster for 2.4 seconds within 1.5 tiles. Slow or freeze Mist Courier before its defeat to prevent the pulse.'],
+ monarch:['Boss','At 65% and 30% health, charges a crystal ward for 3.4 seconds with a shield equal to 12% of maximum HP. Break the shield to prevent two Lattice Sentinels from joining the wave. Use Prism Scribe or Rift Hammer.'],
  archivist:['Boss','At 65% and 30% health, charges a seal for 3.2 seconds. Two normal hero attacks during the charge interrupt it. If it succeeds, hero skill recovery stops for four seconds; normal attacks and movement still work.'],
  chronarch:['Boss','At 65% and 30% health, charges a time lock for 2.8 seconds. Hit with three different guardians to interrupt it; otherwise guardians within 2.4 tiles stop attacking for 2.2 seconds.'],
  matriarch:['Boss','At 65% and 30% health, charges a constellation for 2.6 seconds. Move the hero within 2.4 tiles to interrupt it; otherwise two Astral Moths appear behind the boss.'],
@@ -957,6 +958,7 @@ function scoutRecommendations(report){
  if(has('archivist')||has('ink'))add('quill','Strengthen the next normal hero attack');
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
+ if(has('monarch')){add('rift','Break the Monarch’s crystal shield');add('prism','Extra damage to the crystal shield');}
  if(has('anchor'))add('rift','Break the anchor shield and push');
  if(has('cog')){add('harp','Boost hits from alternating guardians');add('spirit','Add a different long-range attacker');}
  if(has('warden')||has('cinder')||has('shield')||has('scarab'))add('prism','Break shields or protective links');
@@ -997,6 +999,7 @@ function waveInfo(s,g){
  const regentTip=has('regent')?'Mist Regent charges two escort-shielding veils. Slow or freeze it to interrupt. ':'';
  const courierTip=has('courier')?'Mist Courier speeds up nearby allies on defeat. Slow or freeze it to prevent its pulse. ':'';
  const binderTip=has('binder')?'Dusk Binders increase nearby guardian attack intervals by 25%. Burn or freeze to disable their aura. ':'';
+ const monarchTip=has('monarch')?'Frostspire Monarch charges a crystal ward. Break its shield before 3.4 seconds to prevent two Lattice Sentinels. ':'';
  const archiveTip=has('archivist')?'The Archivist charges a seal. Two normal hero attacks interrupt it; otherwise skill recovery stops for four seconds. ':'';
  const chronoTip=has('chronarch')?'The Chronarch charges a time lock. Hit with three different guardians to interrupt it. ':'';
  const matriarchTip=has('matriarch')?'Astral Matriarch summons moths unless your hero approaches within 2.4 tiles during a constellation. ':'';
@@ -1010,7 +1013,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+archiveTip+chronoTip+matriarchTip+latticeTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+monarchTip+archiveTip+chronoTip+matriarchTip+latticeTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPanel(s){return s.relicChoices.length?'<div class="td-relic-panel"><h3>Choose a relic</h3><small>One permanent blessing for this battle.</small><div>'+s.relicChoices.map(k=>{const r=TD.RELICS[k];return '<button data-td-relic="'+k+'" style="--relic:'+r.color+'"><b>'+r.symbol+'</b><strong>'+r.name+'</strong><small>'+r.desc+'</small></button>';}).join('')+'</div></div>':'';}
@@ -1449,7 +1452,7 @@ function enemyUnit(c,e,p,time,direction,s){
  const x=p.x*60,y=p.y*60+(reduced?0:Math.sin(time*9+e.id)*1.6),ink='#160f28',col=e.freeze>0?'#91e9ff':e.flash>0?'#fff3da':b.color;
  c.save();c.translate(x,y);ellipse(c,0,14*scale,18*scale,6*scale,'#06091570');
  const bossPhase=big&&[1,2].includes(e.phase)?e.phase:0;
- const spriteKey=e.type==='archivist'?(e.studyCharge>0?'archivist-seal':'archivist'):e.type==='chronarch'?(e.timeCharge>0?'chronarch-charging':'chronarch'):e.type==='matriarch'?(e.astralCharge>0?'matriarch-constellation':'matriarch'):e.type==='regent'?(e.mistCharge>0?'regent-veil':'regent'):e.type==='empress'?(e.mirrorAwakened?'empress-awakened':'empress'):e.type==='sovereign'?(e.jadeCharge>0?'sovereign-ritual':'sovereign'):e.type==='tempest'?(e.tempestCharge>0||e.tempestDash>0?'tempest-charged':'tempest'):big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
+ const spriteKey=e.type==='monarch'?(e.crystalCharge>0?'monarch-ward':'monarch'):e.type==='archivist'?(e.studyCharge>0?'archivist-seal':'archivist'):e.type==='chronarch'?(e.timeCharge>0?'chronarch-charging':'chronarch'):e.type==='matriarch'?(e.astralCharge>0?'matriarch-constellation':'matriarch'):e.type==='regent'?(e.mistCharge>0?'regent-veil':'regent'):e.type==='empress'?(e.mirrorAwakened?'empress-awakened':'empress'):e.type==='sovereign'?(e.jadeCharge>0?'sovereign-ritual':'sovereign'):e.type==='tempest'?(e.tempestCharge>0||e.tempestDash>0?'tempest-charged':'tempest'):big?['boss','boss-enraged','boss-eclipse'][bossPhase]:e.type;
  const spriteRow=SPRITE_ROWS.indexOf(spriteKey);
  if(enemyAtlas&&spriteRow>=0){
   const flying=['phantom','swift','wraith','boss','splinter','empress','reflection','tempest','courier','regent','moth','matriarch','leech','hourglass','ink'].includes(e.type);
@@ -1457,7 +1460,7 @@ function enemyUnit(c,e,p,time,direction,s){
   const frame=e.freeze>0||reduced?0:(Math.floor(animation)+e.id)%6;
   const size=52*scale;
   if(big){
-   const aura=e.type==='archivist'?'#cfd4ff':e.type==='chronarch'?'#ffd191':e.type==='matriarch'?'#d9b7ff':e.type==='regent'?'#b9e1ed':e.type==='sovereign'?'#d7ed9d':e.type==='tempest'?'#a2f5d0':e.type==='empress'?'#aaf5ff':['#a25edb','#ff597d','#e0aaff'][bossPhase];
+   const aura=e.type==='monarch'?'#a9fff1':e.type==='archivist'?'#cfd4ff':e.type==='chronarch'?'#ffd191':e.type==='matriarch'?'#d9b7ff':e.type==='regent'?'#b9e1ed':e.type==='sovereign'?'#d7ed9d':e.type==='tempest'?'#a2f5d0':e.type==='empress'?'#aaf5ff':['#a25edb','#ff597d','#e0aaff'][bossPhase];
    const radius=29+(reduced?0:Math.sin(time*5)*2);
    circ(c,0,0,radius,null,aura,2);
    if(bossPhase>0){
@@ -1672,15 +1675,15 @@ function bossHud(s,el,write){
  if(!bar)return boss;
  bar.hidden=!boss;
  if(!boss)return;
- const archivist=boss.type==='archivist',chronarch=boss.type==='chronarch',matriarch=boss.type==='matriarch',regent=boss.type==='regent',sovereign=boss.type==='sovereign',tempest=boss.type==='tempest',empress=boss.type==='empress',mirrors=empress?TD.mirrorGuards(s,boss).length:0;
+ const monarch=boss.type==='monarch',archivist=boss.type==='archivist',chronarch=boss.type==='chronarch',matriarch=boss.type==='matriarch',regent=boss.type==='regent',sovereign=boss.type==='sovereign',tempest=boss.type==='tempest',empress=boss.type==='empress',mirrors=empress?TD.mirrorGuards(s,boss).length:0;
  const name=TD.ENEMIES[boss.type].name;
  const alert=el('td-eclipse-alert');
- if(alert){alert.hidden=archivist?!(boss.studyCharge>0):chronarch?!(boss.timeCharge>0):matriarch?!(boss.astralCharge>0):regent?!(boss.mistCharge>0):sovereign?!(boss.jadeCharge>0):tempest?!(boss.tempestCharge>0||boss.tempestDash>0):empress?!mirrors:!(boss.eclipseCharge>0);write('td-eclipse-alert',archivist?'Archive seal · '+(boss.studyHits||0)+'/2 normal hero hits!':chronarch?'Time lock · '+(boss.timeSources?.length||0)+'/3 different guardians!':matriarch?'Constellation · Move hero within 2.4 tiles!':regent?'Mist veil · Slow or freeze!':sovereign?'Healing ritual · Deal 8% max HP!':tempest?'Storm rush · Slow or freeze!':empress?'Reflection ward · Clear both mirrors!':'Warding · Hit with a hero skill!');}
- const phase=archivist?(boss.studyCharge>0?1:boss.studyRecover>0?2:0):chronarch?(boss.timeCharge>0?1:boss.timeRecover>0?2:0):matriarch?(boss.astralCharge>0?1:boss.astralRecover>0?2:0):regent?(boss.mistCharge>0?1:boss.mistRecover>0?2:0):sovereign?(boss.jadeCharge>0?1:boss.jadeRecover>0?2:0):tempest?(boss.tempestDash>0?2:boss.tempestCharge>0?1:0):empress?(boss.mirrorAwakened?(mirrors?1:2):0):BOSS_CUES[boss.phase]?boss.phase:0;
+ if(alert){alert.hidden=monarch?!(boss.crystalCharge>0):archivist?!(boss.studyCharge>0):chronarch?!(boss.timeCharge>0):matriarch?!(boss.astralCharge>0):regent?!(boss.mistCharge>0):sovereign?!(boss.jadeCharge>0):tempest?!(boss.tempestCharge>0||boss.tempestDash>0):empress?!mirrors:!(boss.eclipseCharge>0);write('td-eclipse-alert',monarch?'Crystal ward · Break shield! '+Math.ceil(boss.shield||0)+' HP':archivist?'Archive seal · '+(boss.studyHits||0)+'/2 normal hero hits!':chronarch?'Time lock · '+(boss.timeSources?.length||0)+'/3 different guardians!':matriarch?'Constellation · Move hero within 2.4 tiles!':regent?'Mist veil · Slow or freeze!':sovereign?'Healing ritual · Deal 8% max HP!':tempest?'Storm rush · Slow or freeze!':empress?'Reflection ward · Clear both mirrors!':'Warding · Hit with a hero skill!');}
+ const phase=monarch?(boss.crystalCharge>0?1:boss.crystalRecover>0?2:0):archivist?(boss.studyCharge>0?1:boss.studyRecover>0?2:0):chronarch?(boss.timeCharge>0?1:boss.timeRecover>0?2:0):matriarch?(boss.astralCharge>0?1:boss.astralRecover>0?2:0):regent?(boss.mistCharge>0?1:boss.mistRecover>0?2:0):sovereign?(boss.jadeCharge>0?1:boss.jadeRecover>0?2:0):tempest?(boss.tempestDash>0?2:boss.tempestCharge>0?1:0):empress?(boss.mirrorAwakened?(mirrors?1:2):0):BOSS_CUES[boss.phase]?boss.phase:0;
  if(bar.getAttribute('data-phase')!==String(phase))bar.setAttribute('data-phase',phase);
  if(bar.getAttribute('data-boss')!==boss.type)bar.setAttribute('data-boss',boss.type);
  write('td-boss-name',name.toUpperCase());
- write('td-boss-phase',archivist?(phase===1?'Archive seal charging':phase===2?(boss.studyBroken?'Seal broken':'Hero skill recovery sealed'):'Archive guard'):chronarch?(phase===1?'Time lock charging':phase===2?(boss.timeBroken?'Time lock broken':'Guardians time-locked'):'Clockwork guard'):matriarch?(phase===1?'Constellation charging':phase===2?(boss.astralBlocked?'Constellation broken':'Moths summoned'):'Astral guard'):regent?(phase===1?'Veil charging':phase===2?(boss.mistBlocked?'Veil dispersed':'Escort shielded'):'Mist guard'):sovereign?(phase===1?'Healing ritual':phase===2?(boss.jadeBroken?'Ritual broken':'Health restored'):'Jade guard'):tempest?(phase===2?'Dashing':phase===1?'Charging':boss.tempestRecover>0?'Grounded / recovering':'Storm guard'):empress?(phase===0?'Crowned':phase===1?mirrors+' reflection'+(mirrors===1?'':'s')+' · −45% damage':'Unmasked'):BOSS_CUES[phase]);
+ write('td-boss-phase',monarch?(phase===1?'Crystal ward charging':phase===2?(boss.crystalBroken?'Ward shattered':'Lattice escort summoned'):'Crystal guard'):archivist?(phase===1?'Archive seal charging':phase===2?(boss.studyBroken?'Seal broken':'Hero skill recovery sealed'):'Archive guard'):chronarch?(phase===1?'Time lock charging':phase===2?(boss.timeBroken?'Time lock broken':'Guardians time-locked'):'Clockwork guard'):matriarch?(phase===1?'Constellation charging':phase===2?(boss.astralBlocked?'Constellation broken':'Moths summoned'):'Astral guard'):regent?(phase===1?'Veil charging':phase===2?(boss.mistBlocked?'Veil dispersed':'Escort shielded'):'Mist guard'):sovereign?(phase===1?'Healing ritual':phase===2?(boss.jadeBroken?'Ritual broken':'Health restored'):'Jade guard'):tempest?(phase===2?'Dashing':phase===1?'Charging':boss.tempestRecover>0?'Grounded / recovering':'Storm guard'):empress?(phase===0?'Crowned':phase===1?mirrors+' reflection'+(mirrors===1?'':'s')+' · −45% damage':'Unmasked'):BOSS_CUES[phase]);
  for(const [id,suffix] of [['td-boss-health','health'],['td-boss-shield','shield']]){
   const meter=el(id),label=name+' '+suffix;
   if(meter&&meter.getAttribute('aria-label')!==label)meter.setAttribute('aria-label',label);

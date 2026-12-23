@@ -1320,3 +1320,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Seizième royaume, 28 vagues, 800 or initial, nouveau tracé, Thaw Vents et Resonance Docks. Lattice Sentinels, Astral Matriarch et Archivist font partie des rencontres, avant le boss final. Décor original de citadelle de glace, sceau, chemin de verre et portails distincts.
 - Déblocage à partir d'une campagne précédente complète, ancien badge Archive Defender conservé et nouveau Frostspire Defender. Extraction APK exige aussi la seizième illustration; anciens exports intacts.
 - 218 tests automatisés et 130 parcours Chromium mobile.
+
+## V236 · Frostspire Monarch
+
+- Neuvième boss, finale de Frostspire (vague 28), Survie à partir de 44. À 65% et 30% de vie, crée un bouclier de 12% de sa vie maximale, charge pendant 3,4 secondes. Briser le bouclier annule la charge; sinon deux Lattice Sentinels rejoignent la vague et le bouclier disparaît.
+- Douze poses originales (garde et charge), indication de vie du bouclier et conseils de reconnaissance. Test de vrais coups de Rift Hammer, interruption et invocation en cas d'échec.
+- 219 tests automatisés et 131 parcours Chromium mobile.

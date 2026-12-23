@@ -1721,3 +1721,13 @@ test('Frostspire Citadel sixteenth map route and terrain are unique and valid',(
  for(const cell of TD.MAPS[15].buildTerrain.cells)assert.ok(!s.pathSet.has(cell),cell);
  assert.ok(TD.waveQueue(7,15).includes('lattice'));assert.ok(TD.campaignBosses(15).some(x=>x.type==='archivist'));
 });
+
+test('Frostspire Monarch shield ward broken by real Rift Hammer hit; missed ward summons two Lattice escorts',()=>{
+ const s=TD.create(0);s.gold=1000;TD.place(s,'rift',11);TD.startWave(s);s.spawnQueue=[];
+ const e={id:70,type:'monarch',progress:1.5,hp:650,maxHp:1000,shield:0};s.enemies=[e];const t=TD.towerAt(s,11);t.cooldown=99;
+ TD.step(s,.05);assert.equal(e.crystalCharge,3.4);assert.equal(e.shield,120);e.shield=10;t.cooldown=0;TD.step(s,.05);TD.step(s,.05);
+ assert.equal(e.shield,0);assert.ok(e.crystalBroken);assert.equal(e.crystalCharge,0);assert.equal(s.enemies.length,1);
+ e.hp=300;e.crystalRecover=0;t.cooldown=99;TD.step(s,.05);assert.equal(e.shield,120);e.crystalCharge=.01;TD.step(s,.05);
+ assert.equal(e.shield,0);assert.equal(e.crystalBroken,false);assert.equal(s.enemies.filter(a=>a.type==='lattice').length,2);
+ assert.equal(TD.waveQueue(28,15).at(-1),'monarch');assert.equal(TD.waveQueue(44,0,'survival').at(-1),'monarch');
+});
