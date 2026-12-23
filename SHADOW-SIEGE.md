@@ -996,3 +996,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Quatrième héros sélectionnable dès le menu : Sora frappe rapidement à moyenne portée et lance Gale Break, 105 dégâts de base, ralentissement de 1,4 seconde et recul de 0,85 case sur ennemis ordinaires. Boss, Titans et ennemis temporairement résistants au recul ne sont pas repoussés. Le cooldown de base est 23 s.
 - Quatre poses animées originales dans l'atlas, portrait et fiche de profil, progression pleine, sauvegarde et équipement. Le format de campagne v1 conserve exactement les anciens exports sans Sora; ses champs optionnels s'y ajoutent lorsque le joueur possède une progression ou un équipement Sora.
 - 177 tests automatisés et 87 parcours Chromium mobile, dont compétence réelle et export de progression Sora. Les neuf anciens exports restent acceptés.
+
+## V182 · Wind Gate
+
+- Dix-septième entraînement, à Neon Harbor, Sora fixe rang 1, 1700 pièces d'or. Vaincre six Ash Hounds et repousser trois Hounds distincts avec Gale Break. Les Hounds arrivent par paires pour permettre une vraie attaque de zone; le recul de Gale Fan ne compte pas.
+- La stratégie de référence attend la paire de Hounds avant de lancer la compétence et termine à 15/15. L'objectif mesure le mouvement réel de chaque survivant, une seule fois.
+- 178 tests automatisés et 88 parcours Chromium mobile. Le défi apparaît dans les entraînements Tactics.
