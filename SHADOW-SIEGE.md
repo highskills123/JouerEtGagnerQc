@@ -1993,3 +1993,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accessible dès une installation vierge depuis l'accueil, l'arcade et le menu. Trois défis récents visibles; les dix anciens, dont Prismforge, restent disponibles dans le groupe repliable.
 - Référence réelle : deux couronnes interrompues et 15/15 vies; record de kit fixe distinct, aucune modification de campagne ni de récompense.
 - 306 tests automatisés et 217 parcours Chromium mobile.
+
+## V346 · Compte à rebours des boss
+
+- Une petite minuterie affiche la durée restante réelle de toutes les incantations de boss à durée limitée, à côté de la phase, sans masquer les cases. Aucun changement de durée ni de difficulté.
+- La minuterie s'arrête avec la pause et disparaît lorsque l'attaque est interrompue ou terminée; les anciens avertissements et symboles restent visibles. Briar Queen et Solar Colossus vérifiés à 320 px.
+- 306 tests automatisés et 218 parcours Chromium mobile.
