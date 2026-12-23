@@ -1,0 +1,31 @@
+SHADOW SIEGE V150 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V150-Test et décompresse-le.
+2. Ouvre ShadowSiege-V150-Test.apk sur ton téléphone Android.
+3. Garde la V140 et toutes tes anciennes versions : V150 s'installe à côté.
+
+POUR REPRENDRE UNE CAMPAGNE V140, V130, V120, V110, V100 OU V90
+
+Avant de lancer une bataille dans V150, ouvre Campaign backup dans V140
+(ou V130, V120, V110, V100, V90), copie le texte avec Copy campaign backup ou Select backup text.
+Dans V150, ouvre Shadow Siege, Campaign backup puis Check a backup.
+Colle le texte, utilise Verify backup, puis Prepare restore et Confirm campaign restore.
+
+La restauration exige une V150 sans campagne ni bataille sauvegardée.
+Les batailles en cours, les records d'entraînement et les pièces arcade ne
+sont pas copiés. V80 et antérieures n'ont pas de menu de transfert : garde-les.
+
+NOUVEAU CONTENU
+
+Depuis Accueil ou Arcade, appuie sur Mist Court : Tide Keeper et Frost Mage
+sont déjà placés. Ralentis ou gèle le Mist Regent durant son voile pour
+empêcher le bouclier de ses escortes. Les Mist Couriers accélèrent les
+ennemis autour d'eux à leur mort, sauf s'ils sont ralentis ou gelés.
+Tide Keeper dissipe aussi la hâte. Mist Harbor permet de tester ces effets.
+Les quatre défis affichent leurs meilleurs résultats en kit fixe.
+Training Grounds propose des filtres Basics, Tactics et Bosses.
+
+Android-verification.txt : identité de l'application, contenus et signature.
+Mobile-verification.txt : tests Chromium sur les fichiers extraits de l'APK,
+dont la restauration V90 à V140.
+Version de test, pas une publication Google Play.

@@ -118,6 +118,14 @@ def main():
     find(r"^Ready to play\?$", tries=20)
     tap(r"^Open Shadow Siege", scroll="down")
     find(r"^ECLIPSE$", scroll="up")
+    if os.environ.get("SHADOW_ANDROID_MIST")=="1":
+        tap(r"^Play mist challenge$", scroll="down")
+        find(r"^Eclipse Throne$", scroll="up")
+        find(r"^1570$", allow_offscreen=True)
+        find(r"^Tide Keeper, level 1 at 1, 5", allow_offscreen=True)
+        find(r"^Frost Mage, level 1 at 3, 6", allow_offscreen=True)
+        tap(r"^Maps$", scroll="up")
+        print("Verified installed Mist Court entry with Tide Keeper and Frost Mage.",flush=True)
     if os.environ.get("SHADOW_ANDROID_JADE")=="1":
         tap(r"^Play jade challenge$", scroll="down")
         find(r"^Jade Labyrinth$", scroll="up")
@@ -167,6 +175,14 @@ def main():
     adb("shell", "input", "swipe", "360", "1100", "360", "430", "450")
     tap(r"^Arcade$", tries=4)
     find(r"^6 of 6 games$", scroll="down")
+    if os.environ.get("SHADOW_ANDROID_MIST")=="1":
+        tap(r"^Profile$", tries=4)
+        find(r"^Shadow Siege progress$", scroll="down")
+        find(r"^Sakura Gate · Wave 1$", allow_offscreen=True)
+        tap(r"^Resume saved battle$", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed local progress profile and profile checkpoint shortcut.",flush=True)
     print("PASS: installed APK, offline launch, featured game, Mirror Court, real background pause/resume, restored campaign formation, fixed Arcade navigation", flush=True)
 
 

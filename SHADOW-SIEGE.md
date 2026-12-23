@@ -800,3 +800,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export d'une campagne synthétique directement depuis le commit V140 4eb3a862, avec trois royaumes réussis, équipement épique, héros avancés et record de Survie.
 - Test d'import propre, relecture après redémarrage et refus d'écrasement d'une bataille; les cinq versions précédentes restent testées.
 - 153 tests automatisés et 60 parcours Chromium mobile.
+
+## V150 · Jalon Android signé
+
+- APK test distinct `com.joueretgagner.jouer_et_gagner.ssv150test` : Mist Courier, Tide Keeper, Mist Harbor, Mist Regent, Mist Court, défis et leurs records en vedette, filtres d'entraînement et transfert V140.
+- Le workflow vérifie 154 tests (102 Node, 38 historiques, 14 identité/paquet), la signature, l'identité, les contenus exacts et 60 parcours Chromium sur les fichiers extraits. Le job Android installé vérifie aussi Mist Court et son équipement avant les trois anciens défis.
+- Les instructions de transfert V90–V140 sont dans `ci/android-v150-install.txt`. Aucune modification du serveur, du portefeuille ou du Play Store.
