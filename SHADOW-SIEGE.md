@@ -1838,3 +1838,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export exact V310 : 19 royaumes terminés, Dawnwatch Nightmare, Sora XP11400/gear 4, Survie175. Restauration/reexport identiques, Lunarglass déverrouillé mais non terminé; aucun écrasement de campagne existante.
 - Prévalidation tactile, contrôles CSP stricts, identité distincte et signature, 31 ressources, Chromium sur contenu extrait, essai Android 14 avec les nouveaux défis.
 - 285 tests automatisés et 194 parcours Chromium mobile.
+
+## V321 · Apprentissage jusqu'à la victoire
+
+- Le guide facultatif First defense ne s'arrête plus après la première vague : conseils adaptés à l'état du sanctuaire, sélection explicite de Spirit Archer, amélioration d'une tour et déplacement du héros avant la finale.
+- À la victoire de l'exercice, une carte explique comment passer à Sakura Gate sans lancer ni écraser une campagne automatiquement. L'assistance reste absente durant les vagues actives pour garder le terrain visible.
+- Véritable exercice de trois vagues terminé sur écran tactile; aucune dépense de sélection, sauvegarde ou récompense permanente modifiée.
+- 285 tests automatisés et 195 parcours Chromium mobile.

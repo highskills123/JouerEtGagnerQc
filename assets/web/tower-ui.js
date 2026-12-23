@@ -1054,7 +1054,7 @@ function replayAction(s){
  }
  return s.mode==='survival'?'data-td-action="survival"':'data-td-map="'+s.map+'"';
 }
-function result(g){const s=g.td,w=s.phase==='won',hero=s.hero,practice=s.mode==='practice';return '<section class="td-result card"><div class="td-trophy">'+(w?'✦':'◈')+'</div><h2>'+(w?'REALM DEFENDED':'SHRINE FALLEN')+'</h2><div class="td-result-stars">'+(w?'★'.repeat(TD.stars(s))+'☆'.repeat(3-TD.stars(s)):'☆☆☆')+'</div><p>'+TD.MAPS[s.map].name+' · '+TD.DIFFICULTIES[s.difficulty].name+' · Wave '+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</p><div class="td-results"><span><b>'+s.kills+'</b>Enemies defeated</span><span><b>'+s.lives+'/'+s.maxLives+'</b>Lives left</span><span><b>'+s.towers.length+'</b>Guardians</span><span><b>'+(hero?hero.level:'—')+'</b>Battle level</span></div>'+(practice?practiceRecap(s):waveSummary(s))+rankReward(g)+(practice?trainingResult(s,g):w?(g.awarded?'<h3 class="gold">+25 arcade coins claimed</h3>':root.tdCanClaim()?'<button class="btn wide" data-action="finish">Claim 25 arcade coins</button>':'<p>Daily arcade coin limit reached.</p>'):'<p>No arcade coins for a defeat. Try a different formation.</p>')+'<button class="btn secondary wide" '+replayAction(s)+'>Play again</button><button class="btn outline wide" data-td-action="campaign">Campaign</button><button class="btn outline wide" data-nav="games">Back to arcade</button></section>';}
+function result(g){const s=g.td,w=s.phase==='won',hero=s.hero,practice=s.mode==='practice';return '<section class="td-result card"><div class="td-trophy">'+(w?'✦':'◈')+'</div><h2>'+(w?'REALM DEFENDED':'SHRINE FALLEN')+'</h2><div class="td-result-stars">'+(w?'★'.repeat(TD.stars(s))+'☆'.repeat(3-TD.stars(s)):'☆☆☆')+'</div><p>'+TD.MAPS[s.map].name+' · '+TD.DIFFICULTIES[s.difficulty].name+' · Wave '+s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves)+'</p><div class="td-results"><span><b>'+s.kills+'</b>Enemies defeated</span><span><b>'+s.lives+'/'+s.maxLives+'</b>Lives left</span><span><b>'+s.towers.length+'</b>Guardians</span><span><b>'+(hero?hero.level:'—')+'</b>Battle level</span></div>'+(practice?practiceRecap(s):waveSummary(s))+rankReward(g)+(practice&&g.tdStarter&&s.scenario==='mixed'&&w?'<section class="td-starter-guide" aria-label="Beginner training complete"><strong>First defense complete</strong><p>Ready for the campaign? Choose Campaign below, then start Sakura Gate. Your practice did not change your campaign.</p></section>':'')+(practice?trainingResult(s,g):w?(g.awarded?'<h3 class="gold">+25 arcade coins claimed</h3>':root.tdCanClaim()?'<button class="btn wide" data-action="finish">Claim 25 arcade coins</button>':'<p>Daily arcade coin limit reached.</p>'):'<p>No arcade coins for a defeat. Try a different formation.</p>')+'<button class="btn secondary wide" '+replayAction(s)+'>Play again</button><button class="btn outline wide" data-td-action="campaign">Campaign</button><button class="btn outline wide" data-nav="games">Back to arcade</button></section>';}
 function practiceRecap(s){
  if(!s.practiceReports?.length)return '';
  const rows=s.practiceReports.map(r=>'<li><strong>Wave '+r.wave+' · '+(r.cleared?'Cleared':'Shrine fell')+'</strong>'+
@@ -1197,10 +1197,22 @@ function wavePercent(s,total){
  return Math.max(0,Math.min(remaining>0?99:100,Math.round((1-remaining/total)*100)));
 }
 function starterGuide(s,g){
- if(!g.tdStarter||s.scenario!=='mixed'||!s.fixedKit||s.phase!=='build'||s.wave!==0)return '';
- const hasBlade=s.towers.some(t=>t.type==='blade'),hasFrost=s.towers.some(t=>t.type==='frost');
- const tip=!hasBlade?'Blade Guardian is selected. Tap a free tile beside the road to deploy for 70 gold.':!hasFrost?'Nice! Choose Frost Mage and place it near your Blade Guardian to slow enemies.':'Ready? Start wave 1 and watch your guardians defend. You can pause anytime.';
- return '<section class="td-starter-guide" aria-label="Beginner training guide"><strong>First defense · '+(!hasBlade?'1 / 3':!hasFrost?'2 / 3':'3 / 3')+'</strong><p>'+tip+'</p><small>Practice only · No campaign changes</small></section>';
+ if(!g.tdStarter||s.scenario!=='mixed'||!s.fixedKit||s.phase!=='build')return '';
+ let title,tip,choice='';
+ if(s.wave===0){
+  const hasBlade=s.towers.some(t=>t.type==='blade'),hasFrost=s.towers.some(t=>t.type==='frost');
+  title='First defense · '+(!hasBlade?'1 / 3':!hasFrost?'2 / 3':'3 / 3');
+  tip=!hasBlade?'Blade Guardian is selected. Tap a free tile beside the road to deploy for 70 gold.':!hasFrost?'Nice! Choose Frost Mage and place it near your Blade Guardian to slow enemies.':'Ready? Start wave 1 and watch your guardians defend. You can pause anytime.';
+ }else if(s.wave===1){
+  title='Wave 1 cleared · Strengthen your defense';
+  tip=s.lives<s.maxLives?'Some enemies reached the shrine. Cover a second bend and slow the leading enemies. Tap an existing guardian to upgrade it.':'Your shrine is holding. Add a longer-range Spirit Archer or tap an existing guardian to upgrade it.';
+  if(s.gold>=TD.TOWERS.spirit.cost)choice='<button class="td-mini" data-td-quick="spirit">Select Spirit Archer · 125 gold</button>';
+ }else{
+  title='Final wave · Move your hero';
+  tip='Move Akira near a bend or the incoming enemies. When the wave starts, use Dragon Slash on a group. Keep your guardians protecting the last stretch.';
+  choice='<button class="td-mini" data-td-action="moveHero">Preview hero position</button>';
+ }
+ return '<section class="td-starter-guide" aria-label="Beginner training guide"><strong>'+title+'</strong><p>'+tip+'</p>'+choice+'<small>Practice only · No campaign changes</small></section>';
 }
 function battleStatus(s,exitPending){
  const live=s.phase==='wave',percent=live?wavePercent(s,TD.waveQueue(s.wave,s.map,s.mode,s.scenario).length):0;
