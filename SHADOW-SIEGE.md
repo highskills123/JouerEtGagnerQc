@@ -1700,3 +1700,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accès direct à l'exercice Last Stand sur l'accueil et l'arcade, avec record du kit fixe et aperçu du nouveau Gate Sentinel et Bastion Ram. Glassworks, Rime Forge et Prismforge Court restent accessibles.
 - Parcours tactile réel à 320 px, navigation et reprise de la campagne inchangée. Le raccourci est ajouté au précontrôle APK.
 - 266 tests automatisés et 174 parcours Chromium mobile.
+
+## V299 · Dawnwatch Keep
+
+- 19e royaume, 34 vagues, 970 or initial; nouvelle route de 27 tuiles unique, Wells de récupération héroïque et trois Gear Relays. Bastion Rams et Glass Menders font leur entrée dans la campagne; Jade Sovereign à la 17e vague, Rime Dragon à la 26e et Glass Harbinger à la 34e.
+- Panorama original de forteresse maritime dorée, sceau, matériau du chemin et sanctuaire distincts; le paysage devient la vedette sur l'accueil et l'arcade. Le sanctuaire Prismforge reçoit son dessin prévu, séparé du matériau de route.
+- Campagne complète de référence Story Yuki et Elite Ren : 34 vagues, trois étoiles et sanctuaire intact. Les anciens royaumes, records et règles de déverrouillage restent inchangés.
+- 268 tests automatisés et 175 parcours Chromium mobile.

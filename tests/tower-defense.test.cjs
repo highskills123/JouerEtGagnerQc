@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all eighteen maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,18);
+test('all nineteen maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,19);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -2052,4 +2052,36 @@ test('Last Stand three-wave fixed kit hits six distinct Rams with the gate bonus
   assert.equal(s.phase,w===3?'won':'build');
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.gateRams,6);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});
+
+test('Dawnwatch Keep has a distinct 34-wave route, real Bastion Rams and listed bosses',()=>{
+ const s=TD.create(18);assert.equal(s.totalWaves,34);assert.equal(s.gold,970);
+ for(const cell of TD.MAPS[18].pathTerrain.cells)assert.ok(s.pathSet.has(cell),cell);
+ for(const cell of TD.MAPS[18].buildTerrain.cells)assert.ok(!s.pathSet.has(cell),cell);
+ assert.ok(TD.waveQueue(6,18).includes('ram'));assert.ok(TD.waveQueue(34,18).includes('ram'));
+ assert.deepEqual(TD.campaignBosses(18),[{wave:17,type:'sovereign'},{wave:26,type:'rimedragon'},{wave:34,type:'glassharbinger'}]);
+ assert.equal(TD.place(s,'gate',28),'');assert.equal(TD.restore(TD.checkpoint(s)).map,18);
+});
+
+test('Dawnwatch completes all 34 waves Story Yuki and Elite Ren with intact shrine',()=>{
+ for(const [difficulty,hero] of [['normal','yuki'],['hard','ren']]){
+  const s=TD.create(18,{difficulty,hero,talents:{power:1,wealth:1,sanctuary:1}});TD.moveHero(s,35);
+  const buy=type=>{const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>TD.deploymentPlan(s,type,b).covered.length-TD.deploymentPlan(s,type,a).covered.length);return TD.place(s,type,cells[0]);};
+  for(const type of ['obsidian','prism','spirit','frost','rift','sun','gate']){
+   if(type==='gate'){const best=TD.placementSuggestions(s,type)[0];assert.equal(TD.place(s,type,best.cell),'');}
+   else assert.equal(buy(type),'');
+  }
+  for(let w=1;w<=s.totalWaves;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){
+    for(const type of ['obsidian','rift','thunder','flame','exorcist','harp','nova','tide'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');
+    if(w<=12)while(s.gold>=145&&s.towers.length<14)if(buy(s.towers.length%3===0?'frost':'spirit'))break;
+    for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}
+   }
+   for(const t of s.towers)if(t.type==='obsidian')TD.setTarget(s,t.cell,'repairable');else if(['prism','rift'].includes(t.type))TD.setTarget(s,t.cell,'linked');
+   assert.ok(TD.startWave(s));let n=0;while(s.phase==='wave'&&n++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies.find(e=>e.type==='glassmender')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(TD.isBoss(e.type)||s.enemies.length>=3))TD.heroSkill(s,cell);}}
+   assert.equal(s.phase,w===34?'won':'build');
+  }
+  assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
+ }
 });

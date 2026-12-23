@@ -97,7 +97,7 @@ function shadowSpotlight(){
  return '<section class="ss-spotlight" aria-labelledby="ss-feature-title">'+
   '<div class="ss-feature-copy"><div class="ss-feature-banner"><span class="ss-feature-label">Featured tower defense</span>'+
   '<h2 id="ss-feature-title">Shadow Siege</h2><p>Build your defense. Protect the last shrine across '+TowerDefense.MAPS.length+' realms.</p>'+
-  '<div class="ss-hero-line" aria-label="Playable heroes">'+Object.values(TowerDefense.HEROES).map((h,i)=>'<div class="ss-banner-hero"><span class="ss-hero-sprite" aria-hidden="true" style="--hero-row:'+(i/Math.max(1,Object.keys(TowerDefense.HEROES).length-1)*100)+'%;--hero-rows:'+(Object.keys(TowerDefense.HEROES).length*100)+'%;--hero-accent:'+h.color+'"></span><small>'+E(h.name)+'</small></div>').join('')+'<small class="ss-realm-caption">Prismforge Bastion</small></div></div>'+
+  '<div class="ss-hero-line" aria-label="Playable heroes">'+Object.values(TowerDefense.HEROES).map((h,i)=>'<div class="ss-banner-hero"><span class="ss-hero-sprite" aria-hidden="true" style="--hero-row:'+(i/Math.max(1,Object.keys(TowerDefense.HEROES).length-1)*100)+'%;--hero-rows:'+(Object.keys(TowerDefense.HEROES).length*100)+'%;--hero-accent:'+h.color+'"></span><small>'+E(h.name)+'</small></div>').join('')+'<small class="ss-realm-caption">Dawnwatch Keep</small></div></div>'+
   '<div class="ss-feature-body">'+
   (saved?'<small class="ss-feature-save">Saved battle available · '+E(saved.mode==='survival'?'Endless War':TowerDefense.MAPS[saved.map].name)+' · Wave '+(saved.wave+1)+'</small>':'')+
   '<div class="ss-feature-actions">'+
