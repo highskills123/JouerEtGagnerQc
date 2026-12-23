@@ -818,6 +818,7 @@ function astralTrialCard(){
   '<span class="td-tempest-seal" aria-hidden="true">♝</span><button class="btn wide" data-td-action="astralTrial">Play astral challenge</button></section>';
 }
 const MAP_FILTERS=Object.freeze({all:'All',ready:'Ready',cleared:'Cleared',locked:'Locked'});
+const BOSS_FILTERS=Object.freeze({all:'Any boss',...Object.fromEntries(Object.keys(TD.ENEMIES).filter(TD.isBoss).map(id=>[id,TD.ENEMIES[id].name]))});
 function bossCardSummary(map){
  const names=[...new Set(TD.campaignBosses(map).map(({type})=>TD.ENEMIES[type].name))];
  return names.length?'<small class="td-map-boss">♜ '+names.map(E).join(' · ')+'</small>':'';
@@ -826,10 +827,13 @@ function campaignCards(p,diff,g){
  const filter=Object.hasOwn(MAP_FILTERS,g.tdMapFilter)?g.tdMapFilter:'all';
  const rows=TD.MAPS.map((m,i)=>({m,i,r:p.records[i+':'+diff],lock:!unlocked(p,i)}));
  const included=({r,lock})=>filter==='all'||(filter==='ready'&&!lock&&!r)||(filter==='cleared'&&!!r)||(filter==='locked'&&lock);
- const visible=rows.filter(included);
+ const bossFilter=Object.hasOwn(BOSS_FILTERS,g.tdBossFilter)?g.tdBossFilter:'all';
+ const visible=rows.filter(row=>included(row)&&(bossFilter==='all'||TD.campaignBosses(row.i).some(x=>x.type===bossFilter)));
  return '<section class="td-map-browser" aria-label="Campaign realm list"><div class="td-map-progress"><strong>'+rows.filter(row=>!!row.r).length+'/'+rows.length+' cleared</strong><small>'+TD.DIFFICULTIES[diff].name+' · '+rows.filter(row=>!row.lock).length+' unlocked</small></div>'+
  '<div class="td-map-filters" role="group" aria-label="Filter campaign realms">'+Object.entries(MAP_FILTERS).map(([id,label])=>
  '<button class="td-mini" data-td-map-filter="'+id+'" aria-pressed="'+(filter===id)+'">'+label+'</button>').join('')+'</div>'+
+ '<button class="td-mini td-boss-filter-toggle" data-td-action="bossFilterToggle" aria-expanded="'+!!g.tdBossFilterOpen+'" aria-controls="td-boss-filter-panel">Boss filter · '+E(BOSS_FILTERS[bossFilter])+'</button>'+
+ '<div id="td-boss-filter-panel" class="td-boss-filter-panel" role="group" aria-label="Filter realms by boss"'+(g.tdBossFilterOpen?'':' hidden')+'>'+Object.entries(BOSS_FILTERS).map(([id,label])=>'<button class="td-mini" data-td-boss-filter="'+id+'" aria-pressed="'+(bossFilter===id)+'">'+E(label)+'</button>').join('')+'</div>'+
  '<small class="td-map-count" role="status">'+visible.length+' of '+rows.length+' realms</small>'+
  (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small>'+bossCardSummary(i)+'<small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
 }
@@ -1756,6 +1760,8 @@ function handle(g,d){
  if(d.tdAction==='codexFilter'&&!g.td&&g.tdCodexOpen&&CODEX_FILTERS.some(([id])=>id===d.tdCodex)){
   g.tdCodexFilter=d.tdCodex;restoreSettingFocus('[data-td-codex="'+d.tdCodex+'"]');return true;
  }
+ if(!g.td&&d.tdAction==='bossFilterToggle'){g.tdBossFilterOpen=!g.tdBossFilterOpen;restoreSettingFocus('[data-td-action="bossFilterToggle"]');return true;}
+ if(!g.td&&Object.hasOwn(BOSS_FILTERS,d.tdBossFilter)){g.tdBossFilter=d.tdBossFilter;g.tdBossFilterOpen=true;restoreSettingFocus('[data-td-boss-filter="'+d.tdBossFilter+'"]');return true;}
  if(!g.td&&Object.hasOwn(MAP_FILTERS,d.tdMapFilter)){g.tdMapFilter=d.tdMapFilter;restoreSettingFocus('[data-td-map-filter="'+d.tdMapFilter+'"]');return true;}
  if(d.tdAction==='terrainBrief'&&!g.td){g.tdBriefOpen=!g.tdBriefOpen;return true;}
  if(['briefPrev','briefNext'].includes(d.tdAction)&&!g.td&&g.tdBriefOpen){

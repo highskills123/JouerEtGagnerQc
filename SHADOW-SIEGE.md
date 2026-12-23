@@ -911,3 +911,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dans Today, le défi Shadow Siege du jour affiche son exercice, difficulté, kit fixe et meilleur score local. Un toucher ouvre directement l'entraînement, et Replay permet de recommencer. Les activités et récompenses arcade existantes ne changent pas.
 - Le raccourci contrôle la date locale au moment du toucher : une page laissée ouverte après minuit n'ouvre jamais l'exercice de la veille. Aucun point de contrôle ni pièce arcade n'est modifié.
 - 169 tests automatisés et 75 parcours Chromium mobile, y compris meilleur score et refus d'une date périmée.
+
+## V168 · Filtre des royaumes par boss
+
+- Filtre repliable permettant de trouver les royaumes où apparaissent chacun des six boss, combinable avec All/Ready/Cleared/Locked et la difficulté. Les résultats sont dérivés de la vraie file de vagues; aucune carte verrouillée n'est déverrouillée.
+- Contrôles tactiles, focus retrouvé et filtre courant visible même replié. Aucun lancement, achat ou changement de sauvegarde.
+- 169 tests automatisés et 76 parcours Chromium mobile.
