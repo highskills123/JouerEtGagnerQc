@@ -770,3 +770,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 
 /* Six playable heroes fit a single portrait row on the smallest phone width. */
 @media(max-width:380px){.ss-hero-line{gap:5px}.ss-hero-sprite{width:34px;height:34px}.ss-banner-hero small{font-size:9px}.ss-realm-caption{max-width:none;flex-basis:100%;text-align:right}}
+
+.ss-riptide-run{border-color:#95e0f1;background:linear-gradient(115deg,#16465b,#264364);gap:7px}.ss-riptide-run .ss-hero-sprite{width:42px;height:42px;flex:0 0 42px}.ss-riptide-run>div{flex:1;min-width:0}.ss-riptide-run .ss-next-story-play{background:#245a71;border-color:#9be6f6;color:#e2fbff}

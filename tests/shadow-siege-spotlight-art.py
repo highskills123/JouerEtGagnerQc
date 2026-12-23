@@ -1,4 +1,4 @@
-"""The featured game uses its actual realm art and three original hero portraits."""
+"""The featured game uses its actual realm art and six original hero portraits."""
 import os
 from playwright.sync_api import expect,sync_playwright
 with sync_playwright() as p:
@@ -14,7 +14,7 @@ with sync_playwright() as p:
     assert 'td-realm-18.svg' in banner.evaluate('el=>getComputedStyle(el).backgroundImage')
     art=page.request.get(os.environ['SHADOW_SIEGE_URL']+'art/ss-dawnwatch-keyart.webp')
     assert art.ok and art.body()[:4]==b'RIFF' and art.body()[8:12]==b'WEBP'
-    portraits=feature.locator('.ss-hero-sprite')
+    portraits=feature.locator('.ss-hero-line .ss-hero-sprite')
     expect(portraits).to_have_count(6)
     assert len(set(portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==6
     assert all('td-hero-atlas.svg' in x for x in portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundImage)'))
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     expect(feature.get_by_role('button',name='Open Shadow Siege')).to_be_in_viewport()
     before=page.evaluate('()=>({...localStorage})')
     page.locator('nav [data-nav="games"]').tap()
-    expect(feature.locator('.ss-hero-sprite')).to_have_count(6)
+    expect(feature.locator('.ss-hero-line .ss-hero-sprite')).to_have_count(6)
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert page.evaluate('()=>({...localStorage})')==before
     assert not errors and not missing,(errors,missing)

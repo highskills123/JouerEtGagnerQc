@@ -2219,3 +2219,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 40e exercice, kit fixe Mira, trois vagues mixtes et objectif de deux rafraîchissements de déplacement réels. Star Weaver accélère l’aptitude, mais un cast vide ou sous verrou Tidal Grasp ne compte jamais.
 - Défi terminé à 15/15 avec quatre gardiens, bonus 2/2 démontré ; profil et filtres comptent 40 exercices, dont 22 tactiques. Les records restent séparés de la campagne.
+
+
+## V385 · Mira en vedette
+
+- Carte illustrée Mira sur accueil et arcade, lancement direct de Riptide Run en kit fixe Story, vrai record local affiché. Les raccourcis Undertow et Lotus et les archives restent disponibles.
+- Contrôles tactiles à 320 et 390 px, aucun débordement horizontal, retour au combat de campagne conservé.
