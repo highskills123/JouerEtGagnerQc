@@ -1338,3 +1338,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Glacier Ronin possède désormais un ciblage Chilled propre à son rôle : attaque les ennemis ralentis ou gelés, puis revient à First si aucun n'est accessible. Le réglage est explicite, accessible et conservé dans le checkpoint, sans changer les autres gardiens.
 - Campagne complète Frostspire, 28 vagues : stratégie de référence Story avec Yuki et Elite avec Ren, achats/ascensions/reliques réels, trois étoiles et sanctuaire intact. La stratégie Yuki de référence n'a pas suffi en Elite; Ren et des archers longue portée offrent une voie viable.
 - 222 tests automatisés et 133 parcours Chromium mobile.
+
+## V239 · Transfert de la campagne V230
+
+- Export réel du code exact V230 avec 15 royaumes terminés, Archive Elite, Sora XP 4720/gear 4, amulette légendaire protégée et Survie 91. Réimportation sans modification, Frostspire disponible mais non marqué comme terminé.
+- Réexport identique après rechargement, refus d'écraser une bataille existante et solde arcade inchangé. Les anciennes installations ne sont pas remplacées.
+- 222 tests automatisés et 134 parcours Chromium mobile.
