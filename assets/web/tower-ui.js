@@ -16,7 +16,7 @@ root.jgNativeLifecycle=(away,returned=false)=>{
 };
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist','glacier','cinderblade','obsidian'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist','glacier','cinderblade','obsidian','gate'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -1054,7 +1054,7 @@ function scoutRecommendations(report){
  if(has('chronarch')){add('harp','Combine different guardian hits');add('spirit','Long-range boss pressure');add('frost','Keep the boss in range');}
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
- if(has('ram')){add('prism','Break Bastion Ram shields before the shrine');add('rift','Break the ram shield and push it away');}
+ if(has('ram')){add('prism','Break Bastion Ram shields before the shrine');add('rift','Break the ram shield and push it away');add('gate','75% extra damage in the final stretch');}
  if(has('glassharbinger')){add('prism','Linked priority targets the actual linked escorts');add('rift','Break and push shield-bearing escorts');}
  if(has('rimedragon')){add('flame','Ignite the Dragon to interrupt Rime Breath');add('phoenix','Burn frost-armored escorts');}
  if(has('monarch')){add('rift','Break the Monarch’s crystal shield');add('prism','Extra damage to the crystal shield');}
@@ -1146,13 +1146,13 @@ function planPanel(g,coverage){
  const active=g.tdMode==='plan',p=currentPlan(g),terrain=p&&TD.buildTerrainAt(s,p.cell);
  const limit=TD.guardianLimit(s),full=limit!==null&&s.towers.length>=limit;
  const suggestions=active?TD.placementSuggestions(s,g.tdType):[];
- const hints=suggestions.length?'<div class="td-plan-suggestions"><small>Suggested tiles · '+(g.tdType==='sun'?'Most newly boosted guardians first':g.tdType==='weaver'?'New hero support first':'Most new route coverage first')+'</small><div>'+
-  suggestions.map(({cell,newTiles,total,supported,newSupport,newHero,heroInRange})=>{
+ const hints=suggestions.length?'<div class="td-plan-suggestions"><small>Suggested tiles · '+(g.tdType==='sun'?'Most newly boosted guardians first':g.tdType==='weaver'?'New hero support first':g.tdType==='gate'?'Most final tiles first':'Most new route coverage first')+'</small><div>'+
+  suggestions.map(({cell,newTiles,total,supported,newSupport,newHero,heroInRange,gateTiles})=>{
    const coord=(cell%TD.COLS+1)+', '+(Math.floor(cell/TD.COLS)+1),spot=TD.buildTerrainAt(s,cell);
-   return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+(g.tdType==='sun'?newSupport+' new boosts · '+supported+' nearby':g.tdType==='weaver'?(newHero?'Hero boost · ':heroInRange?'Hero in range · ':'Hero outside · ')+total+' path tiles':newTiles+' new · '+total+' in range')+'</small>'+(spot?'<small>'+spot.symbol+' '+spot.name+'</small>':'')+'</button>';
+   return '<button class="td-mini '+(cell===p?.cell?'active':'')+'" data-td-action="suggestPlacement" data-td-suggest="'+cell+'" aria-pressed="'+(cell===p?.cell)+'"><b>'+coord+'</b><small>'+(g.tdType==='sun'?newSupport+' new boosts · '+supported+' nearby':g.tdType==='weaver'?(newHero?'Hero boost · ':heroInRange?'Hero in range · ':'Hero outside · ')+total+' path tiles':g.tdType==='gate'?gateTiles+' final · '+total+' in range':newTiles+' new · '+total+' in range')+'</small>'+(spot?'<small>'+spot.symbol+' '+spot.name+'</small>':'')+'</button>';
   }).join('')+'</div></div>':'';
 
- const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.damage+' DMG · '+p.covered.length+' path tiles in range · '+p.interval.toFixed(2)+'s per attack'+(p.splash?' · '+p.splash.toFixed(2)+' area radius':'')+(p.aura?' · '+p.aura.filter(t=>!t.already).length+' newly supported · '+p.aura.filter(t=>t.already).length+' already boosted':'')+(p.heroAura?' · '+(p.heroAura.inRange?(p.heroAura.already?'Hero already supported · no stacking':'Hero gains 20% faster skill recovery'):'Hero outside aura'):'')+(terrain?' · '+terrain.name+' '+terrain.label:'')+(terrain?.heroDamage?(TD.relayActive(s,p.cell)?' · Hero in range':' · Hero outside range'):'')+(full?' · Sell a guardian to free a slot':p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable||full?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
+ const panel=active?'<div class="td-plan-details"><small role="status">'+(p?TD.TOWERS[g.tdType].name+' · '+p.range.toFixed(2)+' range · '+p.damage+' DMG · '+p.covered.length+' path tiles in range · '+p.interval.toFixed(2)+'s per attack'+(p.gateTiles?' · '+p.gateTiles.length+' final tiles covered (75% bonus)':'')+(p.splash?' · '+p.splash.toFixed(2)+' area radius':'')+(p.aura?' · '+p.aura.filter(t=>!t.already).length+' newly supported · '+p.aura.filter(t=>t.already).length+' already boosted':'')+(p.heroAura?' · '+(p.heroAura.inRange?(p.heroAura.already?'Hero already supported · no stacking':'Hero gains 20% faster skill recovery'):'Hero outside aura'):'')+(terrain?' · '+terrain.name+' '+terrain.label:'')+(terrain?.heroDamage?(TD.relayActive(s,p.cell)?' · Hero in range':' · Hero outside range'):'')+(full?' · Sell a guardian to free a slot':p.affordable?'':' · Not enough gold'):'Tap an empty build tile to see its range without spending gold.')+'</small><button class="btn secondary" data-td-action="deployPlan" '+(!p?.affordable||full?'disabled':'')+'>'+(p?'Deploy · '+p.cost+' gold':'Deploy')+'</button></div>':'';
  return '<div class="td-plan"><button class="td-mini '+(active?'active':'')+'" data-td-action="plan" aria-pressed="'+active+'">Plan placement</button><button class="td-mini '+(coverage?'active':'')+'" data-td-action="coverage" aria-pressed="'+!!coverage+'">Route coverage</button>'+panel+hints+details+'</div>';
 }
 function battlePhase(s){
@@ -1202,7 +1202,7 @@ function guardianBudget(s,g){
  return full?'Guardian limit reached. Sell one to deploy.':missing?missing+' more gold needed':'Ready to deploy for '+kind.cost+' gold';
 }
 const GUARDIAN_ROLES=Object.freeze({
- blade:'damage',cinderblade:'damage',glacier:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
+ gate:'damage',blade:'damage',cinderblade:'damage',glacier:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
  frost:'control',bell:'control',gale:'control',prism:'support',sun:'support',tide:'support',weaver:'support',rift:'control',obsidian:'support',harp:'support',dial:'support',quill:'support',exorcist:'support'
 });
 const ROLE_LABELS={all:'All',damage:'Damage',control:'Control',support:'Support'};
@@ -1210,7 +1210,7 @@ const guardianPinsKey='play-earn-td-guardian-pins-v1';
 const pinnedGuardians=new Set();
 try{const raw=JSON.parse(localStorage.getItem(guardianPinsKey));if(Array.isArray(raw))for(const id of raw)if(typeof id==='string'&&Object.hasOwn(TD.TOWERS,id))pinnedGuardians.add(id);}catch{}
 function toggleGuardianPin(id){if(!Object.hasOwn(TD.TOWERS,id))return;if(pinnedGuardians.has(id))pinnedGuardians.delete(id);else pinnedGuardians.add(id);try{localStorage.setItem(guardianPinsKey,JSON.stringify([...pinnedGuardians]));}catch{}}
-const QUICK_NAMES={blade:'Blade',frost:'Frost',spirit:'Archer',nova:'Nova',thunder:'Thunder',flame:'Ember',prism:'Prism',bell:'Lotus',gale:'Gale',sun:'Sun',moon:'Moon',tide:'Tide',phoenix:'Phoenix',weaver:'Star',rift:'Rift',harp:'Harp',dial:'Tempo',quill:'Quill',exorcist:'Seal',glacier:'Glacier',cinderblade:'Cinder',obsidian:'Needle'};
+const QUICK_NAMES={blade:'Blade',frost:'Frost',spirit:'Archer',nova:'Nova',thunder:'Thunder',flame:'Ember',prism:'Prism',bell:'Lotus',gale:'Gale',sun:'Sun',moon:'Moon',tide:'Tide',phoenix:'Phoenix',weaver:'Star',rift:'Rift',harp:'Harp',dial:'Tempo',quill:'Quill',exorcist:'Seal',glacier:'Glacier',cinderblade:'Cinder',obsidian:'Needle',gate:'Gate'};
 function quickGuardianBar(s,g,targeting){
  const choices=[...new Set([g.tdType,...pinnedGuardians,'blade','frost','spirit'])].filter(id=>Object.hasOwn(TD.TOWERS,id)).slice(0,4);
  return '<section class="td-quick-guardians" aria-label="Quick guardian selection"><div><strong>Quick deploy</strong><small>Select, then tap a free tile</small></div><div class="td-quick-grid">'+choices.map(id=>{

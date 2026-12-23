@@ -2031,3 +2031,13 @@ test('Bastion Ram adds two shrine damage only while its shield remains, and spaw
   assert.equal(s.lives,before-leak);assert.equal(s.enemies.length,0);
  }
 });
+
+test('Gate Sentinel damage only increases on the last three path segments and suggestions prioritize the exit',()=>{
+ const s=TD.create(0,{hero:'akira'});s.gold=1000;const suggestions=TD.placementSuggestions(s,'gate');assert.ok(suggestions[0].gateTiles>=3);
+ const p=TD.deploymentPlan(s,'gate',suggestions[0].cell);assert.equal(p.gateTiles.length,suggestions[0].gateTiles);
+ assert.equal(TD.place(s,'gate',8),'');assert.equal(TD.towerAt(TD.restore(TD.checkpoint(s)),8).type,'gate');
+ TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const t=TD.towerAt(s,8);
+ const e={id:910,type:'scout',progress:12.8,hp:500,maxHp:500};s.enemies=[e];
+ assert.equal(TD.guardianTargetPreview(s,t,true).conditions.includes('Gate bonus +75%'),false);TD.step(s,.05);assert.equal(e.hp,476);
+ e.progress=14.2;t.cooldown=0;assert.ok(TD.guardianTargetPreview(s,t,true).conditions.includes('Gate bonus +75%'));TD.step(s,.05);assert.equal(e.hp,434);
+});

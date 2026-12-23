@@ -22,6 +22,7 @@ const TOWERS={
  harp:{name:'Harmony Harp',symbol:'♫',cost:150,damage:20,range:2.4,interval:1.5,color:'#edadd9',harmonicTime:3,harmonicBonus:1.3,desc:'Marks a surviving enemy for three seconds. The next direct hit by a different guardian deals 30% extra damage and consumes the mark. Marks never stack; hero hits do not consume them.'},
  rift:{name:'Rift Hammer',symbol:'◆',cost:165,damage:36,range:1.65,interval:1.8,color:'#efbc8e',shieldMultiplier:2.25,breakPush:1.15,pushGuard:3,desc:'Deals 125% extra shield damage. A hit that actually breaks a shield knocks a surviving ordinary foe back 1.15 tiles. Does not push unshielded enemies.'},
  cinderblade:{name:'Cinder Duelist',symbol:'⟐',cost:150,damage:30,range:1.9,interval:.95,color:'#ffb674',burnBonus:1.45,desc:'Deals 45% extra direct damage to enemies already burning. Does not ignite or consume the burn; pair with Ember Witch, Phoenix Brazier or Akira.'},
+ gate:{name:'Gate Sentinel',symbol:'♜',cost:150,damage:24,range:2.35,interval:1.05,color:'#f6d39b',gateBonus:1.75,desc:'Deals 75% extra damage in the final three path segments before the shrine. A last line of defense; use placement preview to cover the final stretch.'},
  obsidian:{name:'Obsidian Needle',symbol:'⟡',cost:145,damage:19,range:2.35,interval:1.15,color:'#e7a3d9',repairBlockTime:3,desc:'Marks ordinary shield-bearing foes for 3 seconds: Glass Mender repairs and Jade Scarab shield regeneration are blocked. Does not affect boss wards or normal health healing.'},
  weaver:{name:'Star Weaver',symbol:'✧',cost:145,damage:15,range:1.85,interval:1.4,color:'#e2bdff',heroAuraRadius:2.0,heroAuraRecovery:1.2,desc:'Attacks nearby enemies and accelerates hero skill recovery by 20% while the hero is within 2 tiles. Multiple Star Weavers do not stack.'}
 };
@@ -205,8 +206,9 @@ function deploymentPlan(s,type,cell){
  const kind=TOWERS[type],origin=xy(cell),{range,interval,splash,damage}=stats({type,level:1,cell},s);
  const covered=s.path.filter(([x,y])=>dist(origin,{x:x+.5,y:y+.5})<=range);
  const heroAura=type==='weaver'&&s.hero?{cell:s.hero.cell,inRange:dist(origin,xy(s.hero.cell))<=kind.heroAuraRadius,already:!!heroWeaverSource(s)}:null;
+ const gateTiles=type==='gate'?covered.filter(tile=>s.path.indexOf(tile)>=s.path.length-4):null;
  const aura=type==='sun'?s.towers.filter(t=>t.type!=='sun'&&dist(origin,xy(t.cell))<=kind.auraRadius).map(t=>({cell:t.cell,already:!!auraSource(s,t)})):null;
- return {cell,origin,range,interval,damage,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {}),...(heroAura?{heroAura}:{})};
+ return {cell,origin,range,interval,damage,covered,...(['nova','bell','tide','phoenix'].includes(type)?{splash}:{}),cost:kind.cost,affordable:s.gold>=kind.cost,...(aura?{aura}: {}),...(heroAura?{heroAura}:{}),...(gateTiles?{gateTiles}:{})};
 }
 function placementSuggestions(s,type){
  if(s.phase!=='build'||!Object.hasOwn(TOWERS,type))return [];
@@ -217,9 +219,9 @@ function placementSuggestions(s,type){
   if(!plan||(!plan.covered.length&&!plan.aura?.length&&!plan.heroAura?.inRange))continue;
   const newTiles=plan.covered.filter(([x,y])=>!coveredCells.has(y*COLS+x)).length;
   const furthest=s.path.indexOf(plan.covered[plan.covered.length-1]);
-  choices.push({cell,newTiles,total:plan.covered.length,furthest,...(plan.aura?{supported:plan.aura.length,newSupport:plan.aura.filter(t=>!t.already).length}:{}),...(plan.heroAura?{newHero:Number(plan.heroAura.inRange&&!plan.heroAura.already),heroInRange:plan.heroAura.inRange}: {})});
+  choices.push({cell,newTiles,total:plan.covered.length,furthest,...(plan.aura?{supported:plan.aura.length,newSupport:plan.aura.filter(t=>!t.already).length}:{}),...(plan.heroAura?{newHero:Number(plan.heroAura.inRange&&!plan.heroAura.already),heroInRange:plan.heroAura.inRange}: {}),...(plan.gateTiles?{gateTiles:plan.gateTiles.length}:{})});
  }
- return choices.sort((a,b)=>(type==='sun'?(b.newSupport-a.newSupport||b.supported-a.supported):type==='weaver'?((b.newHero||0)-(a.newHero||0)):0)||b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
+ return choices.sort((a,b)=>(type==='sun'?(b.newSupport-a.newSupport||b.supported-a.supported):type==='weaver'?((b.newHero||0)-(a.newHero||0)):type==='gate'?(b.gateTiles-a.gateTiles):0)||b.newTiles-a.newTiles||b.total-a.total||b.furthest-a.furthest||a.cell-b.cell).slice(0,3);
 }
 const guardianLimit=s=>s.mode==='practice'?PRACTICE_SCENARIOS[s.scenario]?.guardianLimit??null:null;
 function place(s,type,cell){
@@ -654,6 +656,7 @@ function guardianTargetPreview(s,t,details=false){
  if(glassLinked(e,s))conditions.push('Harbinger link');
  if(mothVeiled(s,e))conditions.push('Astral veil');
  if(e.type==='empress'&&mirrorGuards(s,e).length)conditions.push('Reflection ward');
+ if(t.type==='gate'&&e.progress>=s.path.length-4)conditions.push('Gate bonus +75%');
  if(t.type==='cinderblade'&&e.burn>0)conditions.push('Cinder bonus +45%');
  if(t.type==='glacier'&&(e.slow>0||e.freeze>0))conditions.push('Glacier bonus +50%');
  return {...v,hp:Math.ceil(e.hp),shield:Math.ceil(e.shield||0),conditions};
@@ -741,7 +744,8 @@ function aimAttack(s,t,dt){
  for(let i=0;i<hits.length;i++){
   const e=hits[i],shatter=e.frostSigil&&e.freeze>0;
   const chilled=spec.chilledBonus&&(e.slow>0||e.freeze>0),kindled=spec.burnBonus&&e.burn>0;
-  const damage=(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
+  const gateBonus=spec.gateBonus&&e.progress>=s.path.length-4?spec.gateBonus:1;
+  const damage=gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   if(spec.wardBreakTime&&e.type==='warden'){
    if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});

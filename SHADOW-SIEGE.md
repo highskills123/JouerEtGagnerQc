@@ -1676,3 +1676,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre de Survie à partir de la vague 70 : 205 PV, 95 bouclier, 0,68 vitesse et 50 or. Il inflige quatre dégâts au sanctuaire tant que son bouclier tient, deux une fois exposé. Une vraie raison de briser le bouclier même si l'ennemi approche de la sortie.
 - Six sprites originaux animés, marque tactique lisible, codex et conseils de reconnaissance. Les vagues de campagne précédentes restent identiques; tests des deux dégâts et de l'apparition réelle.
 - 262 tests automatisés et 171 parcours Chromium mobile.
+
+## V295 · Gate Sentinel
+
+- 23e gardien original : 150 or, 24 dégâts, 2,35 portée, 1,05 s. Bonus de 75 % sur les trois derniers segments de la route, idéal pour intercepter un Bastion Ram avant le sanctuaire.
+- Trois poses originales, aperçu de dégâts et suggestions de placement prioritaires pour la fin du chemin. Test réel : 24 dégâts avant la zone, 42 dans la zone; achat explicite et reprise intacte.
+- 263 tests automatisés et 172 parcours Chromium mobile.
