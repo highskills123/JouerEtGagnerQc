@@ -511,3 +511,6 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:950;font-style:italic;text-transf
 .td-boss-bar[data-boss="matriarch"] .td-boss-head small{color:#d9b7ff}
 
 .td-astral-trial{margin-block:8px;background:linear-gradient(135deg,#46305c,#24243c);border-color:#d9b7ff}.td-astral-trial h3,.td-astral-trial .td-tempest-seal{color:#efd5ff}
+
+.ss-feature-astral{grid-column:1/-1;background:linear-gradient(110deg,#503b75,#2c3e59);color:#f5deff;border-color:#d6b7ff}.ss-feature-astral:hover{background:#67518b}
+.ss-feature-mist,.ss-feature-jade{grid-column:auto}

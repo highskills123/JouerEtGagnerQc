@@ -899,3 +899,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Défi immédiatement disponible depuis le menu Shadow Siege, sans déverrouiller Aurora Observatory. Trois vagues, Yuki fixe rang 1, Tide Keeper et Spirit Archer déjà installés, 1600 pièces d'or disponibles.
 - Vaincre la Matriarch et briser au moins une constellation en rapprochant le héros. La stratégie de référence termine 15/15 et brise les deux constellations. Le résultat d'entraînement, le rejeu et la sauvegarde de campagne sont indépendants.
 - 169 tests automatisés et 74 parcours Chromium mobile.
+
+## V166 · Astral Court en vedette
+
+- Accueil et Arcade mettent Astral Court au premier plan dans une carte pleine largeur; les quatre défis précédents restent accessibles sur une grille compacte à deux colonnes. Les cinq meilleurs records affichent leur pourcentage en kit fixe Story, sans transformer la carte en longue liste.
+- L'entrée directe ne modifie pas la campagne; les raccourcis historiques et la reprise du point de contrôle restent fonctionnels.
+- 169 tests automatisés et 74 parcours Chromium mobile, y compris les cinq records et la navigation à 320 px.
