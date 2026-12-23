@@ -1026,3 +1026,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Dix-huitième entraînement, Sakura Gate, Sora rang 1 fixe et 1800 or. Vaincre six Anchor Sentinels et réussir trois reculs réels sur des Anchors différents en brisant leur bouclier avec Rift Hammer. Le test de référence déploie trois Rift Hammer à l'entrée et gagne à 15/15.
 - Les reculs sans rupture, les cibles déjà comptées et les cibles qui ne reculent pas ne comptent pas. Le record reste séparé de la campagne.
 - 181 tests automatisés et 92 parcours Chromium mobile.
+
+## V187 · Records personnels arcade
+
+- Chaque mini-jeu affiche son record local : meilleur score /5 ou nombre minimal de tentatives de paire au Memory. Un résultat complet est enregistré une seule fois; quitter un jeu inachevé ne change rien.
+- Les records restent sur cet appareil et ne donnent aucune pièce ou récompense. Les données historiques et Shadow Siege ne sont pas touchées. Teste les scores avant réclamation, une partie plus faible, le Memory réel et le redémarrage.
+- 181 tests automatisés et 93 parcours Chromium mobile.
