@@ -1302,3 +1302,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Sous la jauge de progression, nombre réel d'ennemis sur le terrain, en attente et pourcentage de vague, avec texte lisible et chiffres stables. Les invocations sont comptées individuellement dans le nombre présent; la jauge garde son calcul pondéré pour les divisions/reflets.
 - Texte et jauge restent figés lors de la pause, disparaissent en préparation. Test mobile du HUD, pause et sanctuaire critique intégré à la suite.
 - 215 tests automatisés et 127 parcours Chromium mobile.
+
+## V233 · Lattice Sentinel
+
+- Nouveau monstre de Celestial Archive (vagues 7, 12, 21), Survie 45+. Réduit de 25% les dégâts ordinaires reçus si un allié non-boss hors Lattice se trouve à 1,05 case. L'effet disparaît s'il est isolé ou gelé, et les compétences perforantes ignorent la garde.
+- Six poses originales de sentinelle à armure de jade, marque de formation et reconnaissance tactique. Vraie vague, attaque, isolation et gel vérifiés; campagne Archive Story/Elite rejouée.
+- 216 tests automatisés et 128 parcours Chromium mobile.

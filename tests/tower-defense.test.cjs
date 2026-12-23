@@ -1694,3 +1694,13 @@ test('Seal Monk silences Binder, Leech and Null Scribe without muting bosses',()
  e.sealMuted=0;t.cooldown=99;TD.step(s,.05);assert.equal(a.harpTime,0);
  e.type='boss';e.sealMuted=0;t.cooldown=0;TD.step(s,.05);assert.ok(!TD.sealMuted(e));
 });
+
+test('Lattice Sentinel formation reduces actual hits only near ordinary escorts and not while frozen',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'blade',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:70,type:'lattice',progress:1.5,hp:500,maxHp:500},a={id:71,type:'scout',progress:1.2,hp:500,maxHp:500};s.enemies=[e,a];const t=TD.towerAt(s,11);
+ assert.ok(TD.latticeGuarded(s,e));t.cooldown=0;TD.step(s,.05);assert.ok(Math.abs(e.hp-484.25)<.001,e.hp);
+ a.progress=7;t.cooldown=0;let old=e.hp;TD.step(s,.05);assert.ok(Math.abs(old-e.hp-21)<.001);assert.equal(TD.latticeGuarded(s,e),false);
+ a.progress=e.progress-.3;e.freeze=1;t.cooldown=0;old=e.hp;TD.step(s,.05);assert.ok(Math.abs(old-e.hp-21)<.001);assert.equal(TD.latticeGuarded(s,e),false);
+ e.freeze=0;a.type='boss';assert.equal(TD.latticeGuarded(s,e),false);
+ assert.ok(TD.waveQueue(7,14).includes('lattice'));assert.ok(TD.waveQueue(45,0,'survival').includes('lattice'));
+});
