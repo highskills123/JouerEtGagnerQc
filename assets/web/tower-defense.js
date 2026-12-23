@@ -37,7 +37,8 @@ const HEROES={
  yuki:{name:'Yuki',title:'Winter Oracle',symbol:'❄',color:'#7adfff',damage:22,range:2.4,interval:.85,skill:'Frozen Realm',skillDamage:80,cooldown:25,desc:'Freezes a targeted area. The next guardian hit on each frozen survivor deals 25% more damage.'},
  ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'},
  sora:{name:'Sora',title:'Wind Dancer',symbol:'≋',color:'#a9efbc',damage:29,range:2.2,interval:.68,skill:'Gale Break',skillDamage:105,cooldown:23,desc:'A gust damages a group, slows survivors for 1.4 seconds and pushes ordinary foes back 0.85 tiles. Bosses, Titans and push-resistant foes cannot be pushed.'},
- hana:{name:'Hana',title:'Lotus Conductor',symbol:'✿',color:'#b8ebc8',damage:27,range:2.6,interval:.82,skill:'Lotus Pulse',skillDamage:90,cooldown:24,desc:'Damages a group and halves the remaining attack cooldown of guardians within the targeted area. Does not remove time locks or cast on an empty area.'}
+ hana:{name:'Hana',title:'Lotus Conductor',symbol:'✿',color:'#b8ebc8',damage:27,range:2.6,interval:.82,skill:'Lotus Pulse',skillDamage:90,cooldown:24,desc:'Damages a group and halves the remaining attack cooldown of guardians within the targeted area. Does not remove time locks or cast on an empty area.'},
+ mira:{name:'Mira',title:'Tide Dancer',symbol:'≈',color:'#95e0f1',damage:28,range:2.4,interval:.72,skill:'Riptide Step',skillDamage:105,cooldown:22,desc:'Damages a targeted group, then refreshes the hero movement cooldown. An empty cast does not spend the skill. Tidal Grasp movement locks cannot be refreshed away.'}
 };
 const BIND_RADIUS=1.45,BIND_INTERVAL=1.25;
 const binding=e=>e.type==='binder'&&e.hp>0&&!(e.freeze>0)&&!(e.burn>0)&&!(e.sealMuted>0);
@@ -877,8 +878,9 @@ function heroSkill(s,cell){
   if(e.eclipseCharge>0){e.eclipseCharge=0;interrupted=true;}
  }
  let supported=0;if(h.type==='hana')for(const t of s.towers){if(t.cooldown>0&&dist(origin,xy(t.cell))<=heroSkillRadius(h)){t.cooldown*=.5;supported++;if(s.scenario==='lotusRelay'&&s.practiceStats&&!t.hanaCounted){t.hanaCounted=true;s.practiceStats.hanaAccelerated++;}}}
+ const stepped=h.type==='mira'&&h.moveCd>0&&!(h.graspLock>0);if(stepped)h.moveCd=0;
  h.skillCd=power.skillCooldown;effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
- if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
+ if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(stepped)s.notice+=' Movement refreshed.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
 }
 const EMBER_RADIUS=1.1,EMBER_DAMAGE=24;
 function releaseEmber(s,enemy,impact){
@@ -1011,6 +1013,7 @@ function stepHero(s,dt){
  const recovery=heroRecovery(s);
  if(s.scenario==='undertowRelay'&&s.practiceStats&&h.moveCd>0&&heroUndertowSource(s)&&heroAnchorSource(s))s.practiceStats.undertowProtectedTime+=Math.min(dt,h.moveCd);
  if(s.scenario==='runeWatch'&&s.practiceStats&&h.skillCd>0&&heroWeaverSource(s)&&!heroLeechSource(s))s.practiceStats.weaverTime+=Math.min(dt,h.skillCd/recovery);
+ if(h.graspLock>0)h.graspLock=Math.max(0,h.graspLock-dt);
  h.cooldown=Math.max(0,h.cooldown-dt);h.skillCd=Math.max(0,h.skillCd-dt*recovery);h.moveCd=Math.max(0,h.moveCd-dt*heroMovementRecovery(s));if(h.cooldown>0)return;
  const b=HEROES[h.type],o=xy(h.cell),candidate=select(s,o,b.range+.14*(h.level-1),'first',true)[0];if(!candidate)return;
  h.cooldown=b.interval;const p=point(s,candidate);h.aim=p;const marked=scribeMarked(candidate);const dealt=hurt(s,candidate,heroCombatStats(h,s).attackDamage*(marked?TOWERS.quill.heroBonus:1),.7);if(marked)candidate.scribeTime=0;registerHeroHit(s,candidate,dealt);hitFx(s,candidate,dealt,b.color);if(h.type==='yuki')candidate.slow=Math.max(candidate.slow||0,1.5);effect(s,{from:o,to:p,color:b.color,kind:'hero',ttl:.25});
@@ -1117,7 +1120,7 @@ function step(s,dt){
      s.notice='Tidal grasp evaded! The hero can move freely.';effect(s,{to:point(s,e),kind:'heroSkill',color:'#aaf6ff',ttl:.55,radius:2.6});
     }else{
      e.abyssCharge=Math.max(0,e.abyssCharge-dt);
-     if(!e.abyssCharge){e.abyssRecover=1.2;e.abyssBroken=false;if(s.hero)s.hero.moveCd=Math.max(s.hero.moveCd||0,3.5);s.notice='Tidal grasp landed! Hero movement locked for 3.5 seconds; attacks and skills still work.';effect(s,{to:s.hero?xy(s.hero.cell):point(s,e),kind:'wardMuted',color:'#7fe3e4',ttl:.7,radius:.85});}
+     if(!e.abyssCharge){e.abyssRecover=1.2;e.abyssBroken=false;if(s.hero){s.hero.moveCd=Math.max(s.hero.moveCd||0,3.5);s.hero.graspLock=Math.max(s.hero.graspLock||0,3.5);}s.notice='Tidal grasp landed! Hero movement locked for 3.5 seconds; attacks and skills still work.';effect(s,{to:s.hero?xy(s.hero.cell):point(s,e),kind:'wardMuted',color:'#7fe3e4',ttl:.7,radius:.85});}
     }
    }else if(!e.abyssRecover&&(e.abyssStage||0)<2&&e.hp<=e.maxHp*((e.abyssStage||0)===0?.65:.3)){
     e.abyssStage=(e.abyssStage||0)+1;e.abyssCharge=4;e.abyssEscape=0;e.abyssBroken=false;
@@ -1358,7 +1361,7 @@ function step(s,dt){
   for(const t of s.towers){delete t.timeLock;if(t.type==='moon'){delete t.focusId;delete t.focusHits;}}
   const bonus=40+s.wave*8;s.gold+=bonus;finishWaveReport(s,bonus);s.phase='build';s.effects=s.effects.filter(f=>f.kind==='defeat');s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
   if(s.wave%3===0&&s.relics.length<5){const keys=Object.keys(RELICS),idx=(s.wave/3-1+s.map)%keys.length;s.relicChoices=[keys[idx],keys[(idx+2)%keys.length],keys[(idx+4)%keys.length]];}
-  if(s.hero){s.hero.moveCd=0;delete s.hero.sealTime;}
+  if(s.hero){s.hero.moveCd=0;delete s.hero.sealTime;delete s.hero.graspLock;}
  }
 }
 function finishWaveReport(s,bonus){

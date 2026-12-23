@@ -2201,3 +2201,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Le test de budget historique attendait 11 gardiens de soutien malgré l’ajout de Tide Lantern. Vérification corrigée à 12, avec présence explicite de Moon Beacon et Tide Lantern ; aucun changement du jeu.
 - Récupération APK épinglée sur le commit V380 exact : seuls les fichiers de test corrigés sont autorisés, la compilation vérifie les ressources de jeu inchangées et atteste la source.
+
+## V382 · Mira, Tide Dancer
+
+- Sixième héroïne originale accessible dès le menu : 28 dégâts, portée 2,4, cadence 0,72 s ; Riptide Step (105 dégâts de zone, cooldown 22 s) rafraîchit le déplacement du héros uniquement lors d’un vrai toucher. Ne retire jamais un blocage Tidal Grasp.
+- Quatre poses manga originales, portraits dans l’accueil, l’arcade et le profil, sélection/sauvegarde et équipement individuel. Les anciennes copies ne reçoivent pas artificiellement Mira.
+- Tests du vrai cast, du miss gratuit, de la reprise de formation et de la protection du verrouillage de déplacement.

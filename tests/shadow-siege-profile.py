@@ -26,7 +26,7 @@ with sync_playwright() as p:
         expect(bar).to_have_attribute('aria-valuemax','22')
     expect(panel.locator('.ss-profile-stats')).to_contain_text('8Campaign stars')
     expect(panel.locator('.ss-profile-stats')).to_contain_text('19Best survival wave')
-    assert panel.locator('.ss-profile-heroes span').count()==5
+    assert panel.locator('.ss-profile-heroes span').count()==6
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert page.evaluate('()=>({...localStorage})')==before
     panel.get_by_role('button',name='Open Shadow Siege').tap()

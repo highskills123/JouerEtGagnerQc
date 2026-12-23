@@ -15,16 +15,16 @@ with sync_playwright() as p:
     art=page.request.get(os.environ['SHADOW_SIEGE_URL']+'art/ss-dawnwatch-keyart.webp')
     assert art.ok and art.body()[:4]==b'RIFF' and art.body()[8:12]==b'WEBP'
     portraits=feature.locator('.ss-hero-sprite')
-    expect(portraits).to_have_count(5)
-    assert len(set(portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==5
+    expect(portraits).to_have_count(6)
+    assert len(set(portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundPosition)')))==6
     assert all('td-hero-atlas.svg' in x for x in portraits.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundImage)'))
-    expect(feature.locator('.ss-hero-line')).to_contain_text('AkiraYukiRenSoraHana')
+    expect(feature.locator('.ss-hero-line')).to_contain_text('AkiraYukiRenSoraHanaMira')
     expect(feature.get_by_role('button',name='Open Shadow Siege')).to_be_in_viewport()
     before=page.evaluate('()=>({...localStorage})')
     page.locator('nav [data-nav="games"]').tap()
-    expect(feature.locator('.ss-hero-sprite')).to_have_count(5)
+    expect(feature.locator('.ss-hero-sprite')).to_have_count(6)
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert page.evaluate('()=>({...localStorage})')==before
     assert not errors and not missing,(errors,missing)
     b.close()
-    print('Actual Dawnwatch Keep landscape and five real hero sprites on both featured panels, no save writes.')
+    print('Actual Dawnwatch Keep landscape and six real hero sprites on both featured panels, no save writes.')

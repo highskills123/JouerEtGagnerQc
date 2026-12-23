@@ -2532,3 +2532,12 @@ test('Undertow Relay full fixed kit wins with actual protected recovery and unsp
  for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='undertow'&&e.hp>0&&TD.undertowActive(e));if(e&&s.hero.moveCd<=0){const p=TD.point(s,e);const cells=[21,22,11,12,20,10].filter(c=>TD.heroAnchorSource(s,c)&&Math.hypot(TD.xy(c).x-p.x,TD.xy(c).y-p.y)<=1.5);if(cells.length)TD.moveHero(s,cells[0]);}else if(s.hero.skillCd<=0&&s.enemies.length>=3&&!e){const p=TD.point(s,s.enemies[0]);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.undertowProtectedTime>=6);assert.ok(TD.practiceObjective(s).complete);
 });
+
+test('Mira Riptide Step hits a real group and restores movement, never on an empty cast or during Tidal Grasp',()=>{
+ const s=TD.create(0,{hero:'mira'});TD.startWave(s);s.spawnQueue=[];s.hero.cell=21;s.hero.moveCd=2.5;s.hero.cooldown=99;
+ const e={id:1,type:'scout',progress:1,hp:1000,maxHp:1000};s.enemies=[e];
+ assert.equal(TD.heroSkill(s,79),'Target a group of enemies.');assert.equal(s.hero.moveCd,2.5);assert.equal(s.hero.skillCd,0);
+ assert.equal(TD.heroSkill(s,21),'');assert.equal(e.hp,895);assert.equal(s.hero.moveCd,0);assert.equal(s.hero.skillCd,22);assert.equal(TD.moveHero(s,79),'');
+ s.hero.skillCd=0;s.hero.moveCd=3.5;s.hero.graspLock=3.5;assert.equal(TD.heroSkill(s,21),'');assert.equal(s.hero.moveCd,3.5);assert.ok(s.hero.graspLock>0);
+ assert.equal(TD.moveHero(s,21),'Hero movement cooling down.');
+});

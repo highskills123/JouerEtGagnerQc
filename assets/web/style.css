@@ -767,3 +767,6 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-profile-training .btn{min-height:44px}.td-direct-guide>.td-difficulty{margin:8px 0}.td-direct-guide .td-practice-panel{margin-top:6px}
 
 .td-drill-status{margin-top:6px}.td-drill-status .td-mini{min-height:44px;font-size:11px}.td-drill-empty{display:block;padding:9px;border-radius:9px;background:#25364a;color:#c6e4e1}
+
+/* Six playable heroes fit a single portrait row on the smallest phone width. */
+@media(max-width:380px){.ss-hero-line{gap:5px}.ss-hero-sprite{width:34px;height:34px}.ss-banner-hero small{font-size:9px}.ss-realm-caption{max-width:none;flex-basis:100%;text-align:right}}
