@@ -1621,3 +1621,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Accès direct au nouveau drill depuis l'accueil et l'arcade, score local réel et kit fixe Sora de 2250 or. Les deux cartes tactiques restent distinctes : Glassworks pour la réparation, Rime Forge pour la brûlure.
 - Deux chemins tactiles vérifiés à 320 px, sans écrire la campagne; reprise de la formation existante après entraînement intacte.
 - 252 tests automatisés et 164 parcours Chromium mobile.
+
+## V286 · Glass Harbinger
+
+- Onzième boss en Survie à partir de la vague 66. À 65% et 30% de vie, lie jusqu'à trois escortes ordinaires proches possédant un bouclier, pendant 3,2 s. Briser les boucliers liés interrompt le rituel; sinon la moitié des boucliers restants est réellement transférée au boss, dans la limite de 15% de sa vie maximale.
+- Deux formes de six frames originales, marque des escortes liées, alerte de boss accessible, conseils de Prism/Rift. Test du vrai bris de bouclier et d'un transfert de 50 sur 100 sans création de bouclier.
+- 253 tests automatisés et 165 parcours Chromium mobile.

@@ -1953,3 +1953,14 @@ test('Glassworks fixed drill wins and prevents ten real repairs on distinct shie
  }
  assert.equal(s.lives,15);assert.equal(s.practiceStats.glassRepairsBlocked,10);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
 });
+
+test('Glass Harbinger links ordinary shield-bearing escorts; real shield break interrupts and fallback transfers actual shield',()=>{
+ const s=TD.create(0,{hero:'akira'});TD.place(s,'rift',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;
+ const e={id:700,type:'glassharbinger',progress:1.2,hp:650,maxHp:1000,shield:0,maxShield:0};
+ const a={id:701,type:'shield',progress:1.5,hp:500,maxHp:500,shield:10,maxShield:100};
+ const b={id:702,type:'boss',progress:1.1,hp:500,maxHp:500,shield:100,maxShield:100};
+ s.enemies=[e,a,b];const t=TD.towerAt(s,11);t.cooldown=99;TD.step(s,.05);assert.equal(e.glassCharge,3.2);assert.deepEqual(e.glassLinks,[701]);assert.ok(TD.glassLinked(a,s));
+ t.cooldown=0;TD.step(s,.05);assert.equal(a.shield,0);assert.equal(e.glassBroken,true);assert.equal(e.shield,0);
+ e.hp=300;e.glassRecover=0;a.shield=100;a.progress=1.5;t.cooldown=99;TD.step(s,.05);e.glassCharge=.01;TD.step(s,.05);assert.equal(e.shield,50);assert.equal(a.shield,50);assert.equal(b.shield,100);assert.equal(e.glassBroken,false);
+ assert.ok(TD.waveQueue(66,0,'survival').includes('glassharbinger'));assert.ok(TD.waveQueue(46,0,'survival').includes('empress'));
+});
