@@ -10,8 +10,8 @@ with sync_playwright() as p:
     before=page.evaluate('()=>({...localStorage})')
     cards=page.locator('.td-towers button')
     roles=page.get_by_role('group',name='Guardian roles')
-    expect(cards).to_have_count(10)
-    for role,n in [('Damage',5),('Control',3),('Support',2)]:
+    expect(cards).to_have_count(11)
+    for role,n in [('Damage',6),('Control',3),('Support',2)]:
         button=roles.get_by_role('button',name=role)
         button.tap()
         expect(button).to_be_focused()
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     expect(page.locator('#td-gold')).to_have_text('115')
     expect(cards).to_have_count(2)
     roles.get_by_role('button',name='All').tap()
-    expect(cards).to_have_count(10)
+    expect(cards).to_have_count(11)
     expect(page.locator('.td-guardian-filter-note')).to_contain_text('Selection: Sun Herald')
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors

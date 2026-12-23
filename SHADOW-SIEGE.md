@@ -704,3 +704,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau monstre des royaumes 10–12 (vagues 8 et 13) et de certaines vagues de Survie à partir de 21. Il allonge de 25 % l'intervalle d'attaque des gardiens à 1,45 case ou moins, sans cumul. La brûlure ou le gel désactive son aura; le changement est pris en compte lors de l'attaque suivante.
 - Sprite original six poses, symbole et liens lisibles, intervalle de la tour sélectionnée mis à jour pendant la vague, reconnaissance et codex. Les héros ne subissent pas ce malus.
 - 144 tests automatisés et 46 parcours Chromium mobile réussis, dont cadence réelle, non-cumul et suppression du malus par le gel, sans toucher aux sauvegardes.
+
+## V134 · Moon Lance
+
+- Onzième gardien, 155 pièces d'or. Tous les trois tirs consécutifs sur la même cible, le dernier inflige deux fois les dégâts habituels; changer de cible ou de vague remet le compteur à zéro. Les dégâts, priorités, boucliers et bonus existants restent appliqués.
+- Trois poses originales, compteur de tirs dans la fiche et indicateurs sur le champ de bataille. Les états transitoires du tir ne sont pas restaurés dans la formation sauvegardée.
+- 145 tests automatisés et 47 parcours Chromium mobile réussis : achat, tir doublé réel, compteur, changement de cible et anciennes sauvegardes.

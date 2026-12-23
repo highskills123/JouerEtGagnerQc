@@ -1095,3 +1095,18 @@ test('Dusk Binder disrupts nearby guardian attack intervals without stacking, fi
  assert.equal(TD.binderSource(s,t),null);assert.equal(TD.stats(t,s).interval,TD.TOWERS.blade.interval);
  assert.ok(TD.waveQueue(8,9).includes('binder'));assert.ok(TD.waveQueue(21,0,'survival').includes('binder'));
 });
+
+test('Moon Lance doubles its third hit on the same foe and resets when the target changes',()=>{
+ const s=TD.create(0);s.gold=500;assert.equal(TD.place(s,'moon',11),'');const t=TD.towerAt(s,11);
+ TD.startWave(s);s.spawnQueue=[];
+ const a={id:50,type:'scout',hp:1000,maxHp:1000,progress:1},b={id:51,type:'scout',hp:1000,maxHp:1000,progress:1};
+ s.enemies=[a];
+ const shoot=()=>{t.cooldown=0;TD.step(s,.05);};
+ shoot();assert.equal(a.hp,972);assert.equal(t.focusHits,1);
+ shoot();assert.equal(a.hp,944);assert.equal(t.focusHits,2);
+ shoot();assert.equal(a.hp,888);assert.equal(t.focusHits,0);
+ shoot();assert.equal(t.focusHits,1);
+ s.enemies=[b];shoot();assert.equal(b.hp,972);assert.equal(t.focusHits,1);assert.equal(t.focusId,51);
+ s.enemies=[];TD.step(s,.05);assert.equal(s.phase,'build');assert.equal(t.focusHits,undefined);
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(restored,11).type,'moon');assert.equal(TD.towerAt(restored,11).focusHits,undefined);
+});

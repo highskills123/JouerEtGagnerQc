@@ -11,7 +11,8 @@ const TOWERS={
  prism:{name:'Prism Scribe',symbol:'◬',cost:100,damage:17,range:2.2,interval:1.2,color:'#94ffdf',shieldMultiplier:1.6,wardBreakTime:2.4,desc:'Deals 60% more damage to shields. Hits silence a Lantern Warden’s protective links for 2.4 seconds.'},
  bell:{name:'Lotus Bell',symbol:'♧',cost:135,damage:23,range:2.35,interval:1.6,color:'#dcbaff',echoDelay:.55,echoRadius:1.2,echoSlow:1.8,desc:'Rings a fixed area after a short delay, damaging and slowing enemies still inside. Best near bends and Frost Mages.'},
  gale:{name:'Gale Fan',symbol:'≋',cost:120,damage:18,range:2.15,interval:1.7,color:'#aef0ce',push:.75,pushGuard:3,desc:'Pushes a normal foe back 0.75 tiles. Each foe resists further pushes for 3 seconds. Bosses and Titans cannot be pushed.'},
- sun:{name:'Sun Herald',symbol:'☀',cost:130,damage:12,range:1.65,interval:1.4,color:'#ffe196',auraRadius:1.6,auraInterval:.85,desc:'Attacks nearby foes and shortens other guardians’ attack intervals by 15% within 1.6 tiles. Auras do not stack or affect Sun Heralds or heroes.'}
+ sun:{name:'Sun Herald',symbol:'☀',cost:130,damage:12,range:1.65,interval:1.4,color:'#ffe196',auraRadius:1.6,auraInterval:.85,desc:'Attacks nearby foes and shortens other guardians’ attack intervals by 15% within 1.6 tiles. Auras do not stack or affect Sun Heralds or heroes.'},
+ moon:{name:'Moon Lance',symbol:'☾',cost:155,damage:28,range:2.65,interval:.75,color:'#c6b5ff',desc:'Each third consecutive attack on the same enemy deals double damage. Switching targets or starting a new wave resets the sequence.'}
 };
 const HEROES={
  akira:{name:'Akira',title:'Blazing Sword',symbol:'⚔',color:'#ff9b6b',damage:32,range:1.8,interval:.53,skill:'Dragon Slash',skillDamage:120,cooldown:22,desc:'Burns an area and leaves embers for 4 seconds. A direct guardian hit can burst an ember into up to 3 nearby enemies.'},
@@ -289,7 +290,7 @@ function waveQueue(w,map=0,mode='campaign',scenario='mixed'){if(mode==='practice
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
- s.relicChoices=[];s.echoes=[];s.wave++;s.waveReport=null;s.waveStart={kills:s.kills,lives:s.lives,elapsed:s.elapsed,bounty:0};s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode,s.scenario);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — '+(ENEMIES[s.spawnQueue.findLast(isBoss)]?.name||'Boss')+' incoming!':'Wave '+s.wave+' incoming!';return true;
+ s.relicChoices=[];s.echoes=[];for(const t of s.towers)if(t.type==='moon'){delete t.focusId;delete t.focusHits;}s.wave++;s.waveReport=null;s.waveStart={kills:s.kills,lives:s.lives,elapsed:s.elapsed,bounty:0};s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode,s.scenario);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — '+(ENEMIES[s.spawnQueue.findLast(isBoss)]?.name||'Boss')+' incoming!':'Wave '+s.wave+' incoming!';return true;
 }
 function chooseRelic(s,key){if(s.phase!=='build'||!s.relicChoices.includes(key)||!RELICS[key])return false;s.relicAwarded.push(s.wave);s.relics.push(key);s.relicChoices=[];if(key==='ward')s.lives=Math.min(s.maxLives,s.lives+4);s.notice=RELICS[key].name+' acquired!';return true;}
 function startingVitals(s,type,wave){const b=ENEMIES[type],factor=MAPS[s.map].scale*DIFFICULTIES[s.difficulty].hp*(1+.125*(wave-1))*(s.mode==='survival'?Math.pow(1.045,Math.min(wave,200)):1);const hp=Math.round(b.hp*factor*modifier(wave,s.totalWaves).hp),shield=Math.round(((b.shield||0)+(MAPS[s.map].theme==='void'&&['armor','boss','shield'].includes(type)?22:0))*factor);return {hp,shield};}
@@ -399,6 +400,12 @@ function aimAttack(s,t,dt){
  t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)return;
  const spec=stats(t,s),origin=xy(t.cell),candidates=select(s,origin,spec.range,t.target);if(!candidates.length)return;
  const target=candidates[0],p=point(s,target);t.cooldown=spec.interval;t.aim=p;
+ let moonBonus=1;
+ if(t.type==='moon'){
+  if(t.focusId!==target.id){t.focusId=target.id;t.focusHits=0;}
+  t.focusHits=(t.focusHits||0)+1;
+  if(t.focusHits===3){moonBonus=2;t.focusHits=0;effect(s,{to:p,kind:'heroSkill',color:spec.color,ttl:.32,radius:.55});}
+ }
  if(spec.echoDelay){
   s.echoes.push({to:p,ttl:spec.echoDelay,radius:spec.splash,slow:spec.echoSlow,damage:spec.damage,
    pierce:spec.pierce,shieldMultiplier:spec.shieldMultiplier,color:spec.color});
@@ -413,7 +420,7 @@ function aimAttack(s,t,dt){
  }
  for(let i=0;i<hits.length;i++){
   const e=hits[i],shatter=e.frostSigil&&e.freeze>0;
-  const damage=spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
+  const damage=moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   if(spec.wardBreakTime&&e.type==='warden'){
    if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});
@@ -537,6 +544,7 @@ function step(s,dt){
  if(!s.enemies.length&&!s.spawnQueue.length){
   s.echoes=[];
   if(s.wave===s.totalWaves){finishWaveReport(s,0);s.phase='won';s.notice='The realm is safe!';return;}
+  for(const t of s.towers)if(t.type==='moon'){delete t.focusId;delete t.focusHits;}
   const bonus=40+s.wave*8;s.gold+=bonus;finishWaveReport(s,bonus);s.phase='build';s.effects=s.effects.filter(f=>f.kind==='defeat');s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
   if(s.wave%3===0&&s.relics.length<5){const keys=Object.keys(RELICS),idx=(s.wave/3-1+s.map)%keys.length;s.relicChoices=[keys[idx],keys[(idx+2)%keys.length],keys[(idx+4)%keys.length]];}
   if(s.hero)s.hero.moveCd=0;
