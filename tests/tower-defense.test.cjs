@@ -2225,3 +2225,15 @@ test('Lunarglass completes 36 waves Story Yuki and Elite Ren with intact shrine'
   assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
  }
 });
+
+test('Lunarglass Court real fixed-kit combat wins intact after interrupting both positional shrouds',()=>{
+ const s=TD.createLunarTrial();assert.equal(s.gold,2320);
+ for(const [t,c] of [['beacon',30],['beacon',42],['beacon',62],['flame',33],['spirit',43],['gate',37],['spirit',45],['nova',35]])assert.equal(TD.place(s,t,c),'');
+ for(let w=1;w<=3;w++){
+  if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);
+  for(const t of s.towers)if(['flame','frost','spirit'].includes(t.type))TD.setTarget(s,t.cell,'boss');
+  assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&e.lunarCharge>0)TD.heroSkill(s,cell);}}
+  assert.equal(s.phase,w===3?'won':'build');
+ }
+ assert.equal(s.lives,15);assert.equal(s.practiceStats.lunarShroudsStopped,2);assert.ok(TD.practiceObjective(s).complete);assert.equal(TD.checkpoint(s),null);
+});

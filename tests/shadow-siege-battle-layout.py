@@ -6,7 +6,7 @@ with sync_playwright() as p:
     for width,height in [(320,720),(390,844)]:
         page=b.new_page(viewport={'width':width,'height':height},is_mobile=True,has_touch=True)
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto(os.environ['SHADOW_SIEGE_URL']);page.get_by_role('button',name='Play emberglass challenge').tap()
+        page.goto(os.environ['SHADOW_SIEGE_URL']);page.get_by_role('button',name='Show 9 more boss trials').tap();page.get_by_role('button',name='Play emberglass challenge').tap()
         expect(page.locator('.td-battle-top h1')).to_have_text('Shadow Siege')
         assert page.locator('.td-battle-top').bounding_box()['height']<=58
         expect(page.locator('.td-game-head h2')).to_have_text('Emberglass Palace')

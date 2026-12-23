@@ -12,6 +12,7 @@ with sync_playwright() as p:
     for tab in ['home','games']:
         page.locator('.tabbar [data-nav="'+tab+'"]').tap()
         feature=page.get_by_role('region',name='Shadow Siege')
+        if tab=='home': feature.get_by_role('button',name='Show 9 more boss trials').tap()
         expect(feature.locator('#ss-record-emberglassTrial')).to_have_text('Best shrine · 80%')
         expect(feature.get_by_role('button',name='Play prismforge challenge')).to_be_visible()
         feature.get_by_role('button',name='Play emberglass challenge').tap()

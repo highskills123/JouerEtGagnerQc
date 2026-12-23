@@ -1,4 +1,4 @@
-"""Filter the 32 training drills without changing selection or persistent data."""
+"""Filter the 33 training drills without changing selection or persistent data."""
 import os
 from playwright.sync_api import expect,sync_playwright
 with sync_playwright() as p:
@@ -10,12 +10,12 @@ with sync_playwright() as p:
     region=page.get_by_role('region',name='Training Grounds')
     filters=region.get_by_role('group',name='Training categories')
     cards=region.locator('[data-td-drill]')
-    expect(cards).to_have_count(32)
+    expect(cards).to_have_count(33)
     before=page.evaluate('()=>({...localStorage})')
-    for label,n in [('Basics',4),('Tactics',17),('Bosses',11)]:
+    for label,n in [('Basics',4),('Tactics',17),('Bosses',12)]:
         btn=filters.get_by_role('button',name=label);btn.tap()
         expect(btn).to_be_focused();expect(btn).to_have_attribute('aria-pressed','true')
-        expect(cards).to_have_count(n);expect(region.locator('.td-drill-selection')).to_contain_text(f'{n} of 32 drills')
+        expect(cards).to_have_count(n);expect(region.locator('.td-drill-selection')).to_contain_text(f'{n} of 33 drills')
         assert page.evaluate('()=>({...localStorage})')==before
     region.locator('[data-td-drill="mistTrial"]').tap()
     expect(region.locator('.td-drill-selection')).to_contain_text('Selected: Mist Court')
@@ -31,4 +31,4 @@ with sync_playwright() as p:
     assert page.evaluate('()=>({...localStorage})')==before
     assert not errors,errors
     b.close()
-    print('Thirty-two training drills filter by category, selection persists and training stays save-safe.')
+    print('Thirty-three training drills filter by category, selection persists and training stays save-safe.')

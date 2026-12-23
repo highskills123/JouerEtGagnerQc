@@ -1825,3 +1825,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Nouveau paysage original d'observatoire nocturne, sceau, matériau de route et sanctuaire distincts. Le menu indique le dernier royaume; l'illustration manga Dawnwatch reste visible.
 - Défense de référence Story Yuki et Elite Ren sur 36 vagues, trois étoiles et sanctuaire intact. Déverrouillage depuis vrai export V300, reprise et filtres des nouveaux boss vérifiés.
 - 283 tests automatisés et 192 parcours Chromium mobile.
+
+## V319 · Lunarglass Court
+
+- 12e défi de boss, 33e exercice : trois vagues sur Lunarglass Observatory. Ren fixe, Moon Beacon, Frost Mage et Spirit Archer prêts, 2320 or restant. Objectif : vaincre Lunar Gatekeeper et interrompre au moins un voile grâce aux deux positions.
+- Nouveau défi en vedette sur l'accueil et l'arcade; Emberglass rejoint les neuf défis repliables sur l'accueil, tous accessibles sur l'arcade. Référence réelle 15/15, deux voiles interrompus, nouveau record distinct et campagne inchangée.
+- 284 tests automatisés et 193 parcours Chromium mobile.
