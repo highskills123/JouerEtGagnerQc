@@ -1625,3 +1625,10 @@ main road, and five industrial obstacles restrict positions.
 Regional health +20% is shown in Scout; earned gold and tactical
 skills survive 24 waves at 6/10. Explicit legacy single routes
 resume on their original geometry and health.
+
+V669: Exact V660 native UI export restores 71 synthetic campaign
+stars, Ember Ren/Solar guardians and Crystal Siege marked dual,
+278 gold, Spirit/Frost/Prism (boss priority)/Ember Witch on both
+positive and negative terrain pads, Ren at Gate B. Actual range
+multipliers, costumes, route and both live lanes survive without
+overwriting existing state.
