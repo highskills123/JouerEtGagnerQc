@@ -1,7 +1,10 @@
 extends Control
 const DATA = preload("res://scripts/battle.gd")
 const FIELD = preload("res://scripts/field.gd")
+const CAMPAIGN = preload("res://scripts/campaign.gd")
 var catalog:Dictionary
+var campaign:SiegeCampaign
+var realm_index:int=0
 var battle:SiegeBattle
 var field:Control
 var hud:Label
@@ -16,6 +19,7 @@ var title_label:Label
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	campaign=CAMPAIGN.new(catalog.maps.size())
 	show_menu()
 
 func clear_ui()->void:
@@ -48,8 +52,10 @@ func show_menu()->void:
 	root_box.add_child(text_label("SHADOW SIEGE",54))
 	root_box.add_child(text_label("ASCENSION",24))
 	root_box.add_child(text_label("Native Godot vertical slice",22))
-	root_box.add_child(text_label("Campaign · "+str(catalog.maps.size())+" realms",26))
-	btn(root_box,"PLAY • Sakura Gate",func(): start(0))
+	root_box.add_child(text_label("Campaign · %d/%d realms · %d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars()],26))
+	var next_realm:=campaign.unlocked-1
+	btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name),func(): start(next_realm))
+	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
 	btn(root_box,"BROWSE REALMS",show_realms)
 	root_box.add_child(text_label("Free to play · cosmetics only",22))
 func show_realms()->void:
@@ -63,13 +69,18 @@ func show_realms()->void:
 	for i in range(catalog.maps.size()):
 		var idx:=i
 		var m:Dictionary=catalog.maps[i]
-		btn(items, str(i+1)+". "+m.name+" · "+str(m.waves)+" waves",func():start(idx))
+		var available:=i<campaign.unlocked
+		var state:="★ "+str(campaign.stars(i))+"/3" if available else "LOCKED"
+		var b:=btn(items, str(i+1)+". "+m.name+" · "+str(m.waves)+" waves · "+state,func():start(idx))
+		b.disabled=not available
 func start(realm:int)->void:
+	if realm<0 or realm>=campaign.unlocked:return
+	realm_index=realm
 	battle=DATA.new(catalog,realm)
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	var head:=HBoxContainer.new();root_box.add_child(head)
-	btn(head,"← Menu",show_menu)
+	btn(head,"← Menu",confirm_leave)
 	head.add_child(text_label(battle.map.name,26))
 	hud=text_label("",24);root_box.add_child(hud)
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
@@ -90,9 +101,28 @@ func start(realm:int)->void:
 	btn(tools,"MOVE HERO",func():mode="move")
 	btn(tools,"HERO SKILL",func():mode="skill")
 	battle.changed.connect(update_hud)
-	battle.battle_finished.connect(func(won:bool):title_label.text="VICTORY" if won else "DEFEAT")
+	battle.battle_finished.connect(_battle_finished)
 	title_label=text_label("Select a guardian and tap a tile.",22);root_box.add_child(title_label)
 	update_hud()
+func confirm_leave()->void:
+	if not battle or battle.phase in ["won","lost"]:
+		show_menu()
+		return
+	var prior_pause:=paused
+	paused=true
+	var dialog:=ConfirmationDialog.new()
+	dialog.title="Leave this battle?"
+	dialog.dialog_text="Current battle progress will be lost. Completed campaign stars stay saved."
+	dialog.confirmed.connect(func():dialog.queue_free();show_menu())
+	dialog.canceled.connect(func():paused=prior_pause;dialog.queue_free())
+	add_child(dialog)
+	dialog.popup_centered()
+func _battle_finished(won:bool)->void:
+	if won:
+		var saved:=campaign.record_win(realm_index,battle.lives,battle.max_lives)
+		title_label.text="VICTORY • "+str(campaign.stars(realm_index))+"/3 stars" if saved else "VICTORY • Progress not saved"
+	else:
+		title_label.text="DEFEAT • Try again"
 func _tile(cell:Vector2i)->void:
 	if not battle:return
 	selected=cell

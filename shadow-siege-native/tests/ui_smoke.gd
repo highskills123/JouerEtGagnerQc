@@ -25,7 +25,21 @@ func run()->void:
 	scene.launch.pressed.emit()
 	assert(scene.battle.wave==1)
 	assert(scene.battle.phase=="wave")
-	scene.show_menu()
+	scene.confirm_leave()
+	await process_frame
+	assert(scene.paused and scene.battle!=null)
+	var dialog:ConfirmationDialog
+	for c in scene.get_children():
+		if c is ConfirmationDialog:dialog=c
+	assert(dialog!=null)
+	dialog.canceled.emit()
+	await process_frame
+	assert(not scene.paused and scene.battle!=null)
+	scene.confirm_leave()
+	await process_frame
+	for c in scene.get_children():
+		if c is ConfirmationDialog:dialog=c
+	dialog.confirmed.emit()
 	await process_frame
 	assert(scene.battle==null)
 	print("NATIVE_SIEGE_UI PASS catalog and actual scene, touch placement, start and menu return")

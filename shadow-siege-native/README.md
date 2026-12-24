@@ -19,3 +19,9 @@ Run: open project.godot in Godot or run the headless smoke:
 V439 native milestone: headless Godot 4.8 smoke completed Sakura Gate wave 1
 (7 defeated, shrine 15/15), and scene smoke checked all wave queue IDs, native
 screen-touch placement, start wave and return to the menu. Not an Android APK.
+
+V440: native offline campaign progression, sequential realm unlocking, best
+1–3-star wins, atomic save with one previous backup, no downgraded stars, and
+paused confirmation before leaving an unfinished battle. All four headless
+tests passed. Sakura Gate's complete ten-wave battle won 15/15 (three stars);
+realm two unlocked and the result reloaded from disk. No Android export yet.
