@@ -1466,3 +1466,9 @@ V644: Ashen Temple receives its own original painted 960×768
 volcanic monastery courtyard, quiet ash-stone terrain and ember-lit
 ruins. The realm preview and both actual battle routes use the same
 map art with unobstructed tactical overlays.
+
+V645: Jade Labyrinth becomes the ninth authored two-gate Siege
+realm. Its lower lane folds through the center and across the
+primary road; five obstructed pads demand different tower choices.
+The earned-gold reference survives 16 waves at 4/10 with boss
+targeting and hero skill timing; the original layout remains intact.
