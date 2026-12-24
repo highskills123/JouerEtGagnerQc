@@ -493,3 +493,12 @@ hero card and actual battle. Earned for six campaign stars as before,
 no stats or payment changes. Actual unlock/equip/persist and distinct
 pixel data tested. Built-in edit of original Akira asset, prompt:
 preserve pose and identity, replace crimson/bronze with moonlight armor.
+
+V514: Original painted Blade Guardian sprite (compact armored helmet,
+gold visor, sword and shield) replaces the starter tower's low-resolution
+picture consistently in codex, cosmetic preview, deployment tray and
+native battlefield. Transparent 384×384 lossless WebP with subtle
+attack lunge linked to actual shot effect; no range, placement, cost or
+damage changes. Other guardians retain their original atlas art.
+Built-in image generation prompt: compact chibi armored guardian,
+readable silhouette, no background/terrain/text.

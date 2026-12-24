@@ -3,6 +3,7 @@ signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
+const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
@@ -40,6 +41,14 @@ func center(cell:Vector2)->Vector2:
 func sprite(atlas:Texture2D,row:int,frame:int,pos:Vector2,extent:float,tint:Color=Color.WHITE) -> void:
 	if row<0:return
 	draw_texture_rect_region(atlas,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(frame*64,row*64,64,64),tint)
+func guardian_texture(kind:String)->Texture2D:
+	return PAINTED_BLADE if kind=="blade" else atlas_guardian
+func guardian_visual_offset(t:Dictionary)->Vector2:
+	for fx in battle.attack_fx:
+		if fx.kind=="shot" and fx.origin==Vector2(t.cell):
+			var direction:Vector2=(center(fx.target)-center(fx.origin)).normalized()
+			return direction*sin(PI*clampf(float(fx.time)/float(fx.duration),0.0,1.0))*4.0
+	return Vector2.ZERO
 func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="akira":return PAINTED_AKIRA_MOON if battle.hero_skin_id=="moon" else PAINTED_AKIRA
 	return atlas_hero
@@ -173,8 +182,14 @@ func _draw()->void:
 		var base:=center(Vector2(t.cell))
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
-		sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
-		sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,base,r*1.18)
+		if t.type=="blade":
+			var paint_pos:Vector2=base+guardian_visual_offset(t)
+			var extent:=r*1.08
+			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,paint_pos,r*1.25)
+		else:
+			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
+			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,base,r*1.18)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
 	var weaver:=battle.hero_weaver_source()

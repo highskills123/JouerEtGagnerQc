@@ -7,6 +7,7 @@ const SURVIVAL_RECORD = preload("res://scripts/survival_record.gd")
 const TRAINING = preload("res://scripts/training.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
 const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
+const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
@@ -177,6 +178,12 @@ func btn(parent:Control, label:String, action:Callable)->Button:
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
+func guardian_portrait(id:String)->Texture2D:
+	if id=="blade":return PAINTED_BLADE
+	var a:=AtlasTexture.new()
+	a.atlas=GUARDIAN_ART
+	a.region=Rect2(0,catalog.guardianRows.find(id)*64,64,64)
+	return a
 func hero_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="akira":return PAINTED_AKIRA_MOON if skin=="moon" else PAINTED_AKIRA
 	var a:=AtlasTexture.new()
@@ -297,9 +304,7 @@ func show_guardian_guide()->void:
 		var row:=HBoxContainer.new()
 		panel.add_child(row)
 		var picture:=TextureRect.new()
-		var atlas:=AtlasTexture.new();atlas.atlas=GUARDIAN_ART
-		atlas.region=Rect2(0,catalog.guardianRows.find(id)*64,64,64)
-		picture.texture=atlas
+		picture.texture=guardian_portrait(id)
 		picture.custom_minimum_size=Vector2(92,92)
 		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -433,7 +438,7 @@ func show_collection()->void:
 		var sprite_row:int=catalog.heroRows.find(preview_hero) if skin_slot=="hero" else catalog.guardianRows.find(preview_guardian)
 		atlas.region=Rect2(0,sprite_row*64,64,64)
 		var preview:=TextureRect.new()
-		preview.texture=hero_portrait(preview_hero,id) if skin_slot=="hero" else atlas
+		preview.texture=hero_portrait(preview_hero,id) if skin_slot=="hero" else guardian_portrait(preview_guardian)
 		preview.custom_minimum_size=Vector2(112,112)
 		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -626,10 +631,7 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 		b.add_theme_stylebox_override("pressed",make_style(Color("#56402d"),Color("#ffdc8f"),14))
 		var row:int=catalog.guardianRows.find(kind)
 		if row>=0:
-			var icon:=AtlasTexture.new()
-			icon.atlas=GUARDIAN_ART
-			icon.region=Rect2(0,row*64,64,64)
-			b.icon=icon
+			b.icon=guardian_portrait(kind)
 			b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 			b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
 			b.expand_icon=false
