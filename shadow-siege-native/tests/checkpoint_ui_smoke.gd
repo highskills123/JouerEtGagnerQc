@@ -25,7 +25,7 @@ func run()->void:
 	scene.home_play.pressed.emit();await process_frame
 	assert(scene.battle.phase=="build" and scene.battle.wave==1 and scene.battle.gold==gold and scene.battle.towers.size()==1)
 	var stable:=FileAccess.get_file_as_string(base)
-	scene.show_menu();scene.home_training_hall.pressed.emit();scene.training_hall_buttons[23].pressed.emit();await process_frame
+	scene.show_menu();scene.home_modes.pressed.emit();await process_frame;scene.home_training_hall.pressed.emit();scene.training_hall_buttons[23].pressed.emit();await process_frame
 	assert(scene.opal_trial and FileAccess.get_file_as_string(base)==stable)
 	scene.show_menu();scene.show_realms();scene.realm_buttons[0].pressed.emit();await process_frame
 	assert(is_instance_valid(scene.replace_dialog) and FileAccess.get_file_as_string(base)==stable)

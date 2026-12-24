@@ -7,6 +7,7 @@ func run()->void:
 	var before:String=scene.campaign.export_backup()
 	var path:="user://mist-trial-%d.json" % Time.get_ticks_usec()
 	scene.mist_journal=load("res://scripts/training.gd").new(path)
+	scene.home_modes.pressed.emit();await process_frame
 	assert(scene.home_training_hall.is_visible_in_tree() and scene.home_training_hall.size.y>=72 and scene.home_training[1].get_global_rect().end.y<=scene.get_viewport_rect().end.y)
 	scene.home_training_hall.pressed.emit();await process_frame
 	assert(scene.training_hall_buttons.size()==15)

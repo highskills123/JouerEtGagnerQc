@@ -4,7 +4,7 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene)
 	await process_frame
 	var before=scene.campaign.records.duplicate(true)
-	scene.home_guardians.pressed.emit();await process_frame
+	scene.home_armory.pressed.emit();await process_frame;scene.home_guardians.pressed.emit();await process_frame
 	scene.enemy_guide_button.pressed.emit();await process_frame
 	assert(scene.enemy_guide_cards.size()==scene.catalog.enemies.size())
 	assert(scene.enemy_guide_cards.size()==54)

@@ -7,7 +7,7 @@ func run()->void:
 	var before:String=scene.campaign.export_backup()
 	var path:="user://survival-test-%d.json" % Time.get_ticks_usec()
 	scene.survival_record=load("res://scripts/survival_record.gd").new(path)
-	scene.home_survival.pressed.emit();await process_frame
+	scene.home_modes.pressed.emit();await process_frame;scene.home_survival.pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.survival_mode and b.survival and b.map.waves==200 and b.gold==420)
 	assert(b.wave_queue(1).size()==10 and b.wave_queue(200).size()==71)

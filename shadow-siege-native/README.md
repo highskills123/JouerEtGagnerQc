@@ -1251,3 +1251,10 @@ Exact V610 acceptance retry: original signed APK build passed, but Android
 test Python passed integer arguments to subprocess before a swipe occurred.
 Retry pins the immutable original artifact 17791960123 and exact digest,
 then uses the same test with only adb argument conversion corrected.
+
+V613: Rebuilt the title screen after direct physical-player feedback.
+The original large anime key art dominates, Play/Continue is the single
+primary action, and only Adventure, Armory and a small Options control
+remain. All campaign realms, modes and trials move to Adventure; hero
+choice, skins and both codices move to Armory; save transfers move to
+Options. Safe resume remains a single tap and no feature is lost.

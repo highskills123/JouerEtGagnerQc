@@ -12,7 +12,7 @@ func run()->void:
 	assert(img.get_width()==960 and img.get_height()==768 and img.get_pixel(25,25)!=img.get_pixel(480,380))
 	assert(scene.field.route_geometry().size()==scene.catalog.maps[16].path.size() and scene.battle.map.waves==30)
 	scene.show_menu();await process_frame
-	scene.home_training[0].pressed.emit();await process_frame
+	scene.home_modes.pressed.emit();await process_frame;scene.home_training[0].pressed.emit();await process_frame
 	assert(scene.emberglass_trial and scene.field.backdrop_path.ends_with("emberglass-palace-painted.webp") and scene.battle.hero_id=="akira")
 	assert(scene.battle.begin_wave())
 	print("NATIVE_PAINTED_EMBERGLASS PASS actual campaign gallery, 30-wave route, featured living trial with Akira")

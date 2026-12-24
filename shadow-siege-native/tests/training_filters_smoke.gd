@@ -3,6 +3,7 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.show_menu();await process_frame
+	scene.home_modes.pressed.emit();await process_frame
 	assert("EMBERGLASS COURT" in scene.home_training[0].text)
 	scene.home_training[0].pressed.emit();await process_frame
 	assert(scene.emberglass_trial)

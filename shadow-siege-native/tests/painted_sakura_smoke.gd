@@ -15,7 +15,7 @@ func run()->void:
 	assert(route.size()==scene.catalog.maps[0].path.size())
 	assert(scene.battle.place(Vector2i(1,1),"blade"))
 	scene.show_menu();await process_frame
-	scene.home_survival.pressed.emit();await process_frame
+	scene.home_modes.pressed.emit();await process_frame;scene.home_survival.pressed.emit();await process_frame
 	assert(scene.field.backdrop_path.ends_with("sakura-gate-painted.webp") and scene.battle.survival)
 	scene.show_menu();await process_frame
 	scene.campaign.unlocked=2

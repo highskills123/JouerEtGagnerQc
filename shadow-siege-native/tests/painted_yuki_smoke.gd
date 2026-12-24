@@ -12,7 +12,7 @@ func run()->void:
 	scene.show_heroes();await process_frame;assert(scene.hero_buttons.yuki.icon==yuki)
 	scene.hero_buttons.yuki.pressed.emit();scene.show_collection();await process_frame
 	assert(scene.collection_previews.ember.texture==yuki and scene.collection_ornaments.size()==6)
-	scene.show_menu();await process_frame;scene.home_training_hall.pressed.emit();await process_frame;scene.training_hall_buttons[10].pressed.emit();await process_frame
+	scene.show_menu();await process_frame;scene.home_modes.pressed.emit();await process_frame;scene.home_training_hall.pressed.emit();await process_frame;scene.training_hall_buttons[10].pressed.emit();await process_frame
 	assert(scene.battle.hero_id=="yuki" and scene.field.hero_texture()==yuki)
 	assert(scene.battle.hero.skill=="Frozen Realm" and scene.battle.hero.damage==22)
 	print("NATIVE_PAINTED_YUKI PASS transparent detailed frost oracle in actual hero card, cosmetic preview and fixed Storm Trial; stats untouched")

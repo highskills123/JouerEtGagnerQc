@@ -139,6 +139,10 @@ var result_unlocks:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
 var home_play:Button
+var home_modes:Button
+var home_armory:Button
+var home_options:Button
+var home_backup:Button
 var home_browse:Button
 var home_guardians:Button
 var realm_buttons:Dictionary={}
@@ -303,16 +307,22 @@ func hero_portrait(id:String,skin:String="default")->Texture2D:
 func show_menu()->void:
 	battle=null
 	clear_ui()
-	root_box.add_child(text_label("SHADOW SIEGE",54))
-	root_box.add_child(text_label("ASCENSION",24))
+	home_training.clear()
+	home_browse=null;home_guardians=null;home_collection=null;home_survival=null;home_training_hall=null;home_backup=null
+	root_box.add_child(text_label("SHADOW SIEGE",60))
+	var edition:=text_label("✦   A S C E N S I O N   ✦",23)
+	edition.add_theme_color_override("font_color",Color("#e9c78d"))
+	root_box.add_child(edition)
 	portrait_art=TextureRect.new()
 	portrait_art.texture=HERO_ART
 	portrait_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	portrait_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	portrait_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	portrait_art.custom_minimum_size=Vector2(0,260)
+	portrait_art.custom_minimum_size=Vector2(0,480)
 	root_box.add_child(portrait_art)
-	root_box.add_child(text_label("Realms %d/%d unlocked · %d/%d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars(),catalog.maps.size()*3],24))
+	var progress:=text_label("✦  %d / %d realms     •     %d ★" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars()],24)
+	progress.add_theme_color_override("font_color",Color("#e9c78d"))
+	root_box.add_child(progress)
 	var next_realm:=campaign.unlocked-1
 	var saved_battle:=checkpoint.restore_checkpoint(catalog,campaign.unlocked)
 	var resume_available:=saved_battle!=null
@@ -321,31 +331,37 @@ func show_menu()->void:
 		if resume_available:resume_checkpoint()
 		else:request_campaign_start(next_realm))
 	home_play=play_button
-	play_button.custom_minimum_size=Vector2(0,94)
-	play_button.add_theme_font_size_override("font_size",24 if resume_available else 29)
+	play_button.custom_minimum_size=Vector2(0,110)
+	play_button.add_theme_font_size_override("font_size",26 if resume_available else 36)
 	play_button.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),18))
 	play_button.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),18))
 	report_touch_target.call_deferred("PLAY",play_button)
 	if resume_available:report_touch_target.call_deferred("RESUME_SAVED",play_button)
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
 	if not checkpoint.warning.is_empty():root_box.add_child(text_label(checkpoint.warning,18))
-	var row:=HBoxContainer.new()
-	row.add_theme_constant_override("separation",10)
-	root_box.add_child(row)
-	var hero_button:=btn(row,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
-	hero_button.icon=hero_portrait(chosen_hero,campaign.hero_skin)
-	hero_button.add_theme_constant_override("icon_max_width",46)
-	home_browse=btn(row,"REALMS",show_realms)
+	var secondary:=HBoxContainer.new()
+	secondary.add_theme_constant_override("separation",12)
+	root_box.add_child(secondary)
+	home_modes=btn(secondary,"ADVENTURE",show_mode_menu)
+	home_armory=btn(secondary,"ARMORY",show_armory_menu)
+	home_options=btn(secondary,"⚙",show_options_menu)
+	home_options.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	home_options.custom_minimum_size=Vector2(90,88)
+	for button in [home_modes,home_armory]:button.custom_minimum_size=Vector2(0,88)
+	report_touch_target.call_deferred("MODES",home_modes)
+	report_touch_target.call_deferred("ARMORY",home_armory)
+	report_touch_target.call_deferred("OPTIONS",home_options)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_ACCESS ",campaign.available_guardians(catalog).size()," ",catalog.towers.size())
+func show_mode_menu()->void:
+	clear_ui()
+	root_box.add_child(text_label("ADVENTURE",46))
+	btn(root_box,"← Home",show_menu)
+	home_browse=btn(root_box,"CAMPAIGN • %d/%d realms" % [campaign.unlocked,catalog.maps.size()],show_realms)
+	home_browse.custom_minimum_size=Vector2(0,92)
+	home_browse.icon=load(FIELD.PAINTED_REALMS.get(campaign.unlocked-1,"res://assets/td-realm-%d.svg" % (campaign.unlocked-1)))
+	home_browse.expand_icon=true
+	home_browse.add_theme_constant_override("icon_max_width",130)
 	report_touch_target.call_deferred("BROWSE",home_browse)
-	home_guardians=btn(row,"GUARDIANS",show_guardian_guide)
-	report_touch_target.call_deferred("GUARDIAN_GUIDE",home_guardians)
-	var second:=HBoxContainer.new()
-	second.add_theme_constant_override("separation",10)
-	root_box.add_child(second)
-	home_collection=btn(second,"SKIN COLLECTION",show_collection)
-	report_touch_target.call_deferred("COLLECTION",home_collection)
-	var backup_button:=btn(second,"CAMPAIGN BACKUP",show_backup)
-	report_touch_target.call_deferred("BACKUP",backup_button)
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	report_touch_target.call_deferred("SURVIVAL",home_survival)
@@ -370,6 +386,28 @@ func show_menu()->void:
 	for b in home_training:
 		b.custom_minimum_size=Vector2(0,76)
 		b.add_theme_font_size_override("font_size",20)
+	var preview:=TextureRect.new()
+	preview.texture=load(FIELD.PAINTED_REALMS.get(int(featured[0]),"res://assets/td-realm-16.svg"))
+	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	preview.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	preview.custom_minimum_size=Vector2(0,190)
+	root_box.add_child(preview)
+func show_armory_menu()->void:
+	clear_ui()
+	root_box.add_child(text_label("ARMORY",46))
+	btn(root_box,"← Home",show_menu)
+	var hero_card:=btn(root_box,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
+	hero_card.icon=hero_portrait(chosen_hero,campaign.hero_skin)
+	hero_card.expand_icon=true
+	hero_card.add_theme_constant_override("icon_max_width",86)
+	hero_card.custom_minimum_size=Vector2(0,112)
+	home_collection=btn(root_box,"SKIN COLLECTION",show_collection)
+	home_collection.custom_minimum_size=Vector2(0,92)
+	report_touch_target.call_deferred("COLLECTION",home_collection)
+	home_guardians=btn(root_box,"GUARDIAN CODEX",show_guardian_guide)
+	report_touch_target.call_deferred("GUARDIAN_GUIDE",home_guardians)
+	btn(root_box,"ENEMY CODEX",show_enemy_guide)
 	var goal:=campaign.next_skin_goal()
 	home_goal=text_label("ALL CAMPAIGN SKINS UNLOCKED" if goal.is_empty() else "NEXT SKIN • %s • %d %s to go" % [goal.name,goal.remaining,"star" if goal.remaining==1 else "stars"],20)
 	home_goal.add_theme_color_override("font_color",Color("#e9c78d"))
@@ -378,7 +416,25 @@ func show_menu()->void:
 	home_guardian_goal=text_label("ALL 33 GUARDIANS UNLOCKED" if next_guardian.is_empty() else "NEXT GUARDIANS • +%d • %d %s to go" % [next_guardian.ids.size(),next_guardian.remaining,"star" if next_guardian.remaining==1 else "stars"],20)
 	home_guardian_goal.add_theme_color_override("font_color",Color("#8ee5c4"))
 	root_box.add_child(home_guardian_goal)
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_ACCESS ",campaign.available_guardians(catalog).size()," ",catalog.towers.size())
+	var art:=TextureRect.new()
+	art.texture=hero_portrait(chosen_hero,campaign.hero_skin)
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	root_box.add_child(art)
+func show_options_menu()->void:
+	clear_ui()
+	root_box.add_child(text_label("OPTIONS",46))
+	btn(root_box,"← Home",show_menu)
+	home_backup=btn(root_box,"CAMPAIGN & PREPARATION BACKUP",show_backup)
+	report_touch_target.call_deferred("BACKUP",home_backup)
+	root_box.add_child(text_label("Keep your progress safe between installations.",23))
+	var art:=TextureRect.new()
+	art.texture=HERO_ART
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	root_box.add_child(art)
 
 const GUARDIAN_TACTICS={
 	"blade":"Fast close-range damage",
