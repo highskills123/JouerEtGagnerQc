@@ -1210,3 +1210,10 @@ V608: Original 384px transparent hand-painted Ember Witch joins the
 guardian roster, collection and actual Emberglass Court field. Real
 fire hits melt the Rime Shell guard; combat stats and star unlocks
 unchanged. Original artwork generated for this native game.
+
+V609: Separate synthetic campaign and preparation exports obtained through
+the exact V600 UI (immutable checkout 24e72f2acd9761ccfa10c0243a7c90b6a888de52).
+Restores 25 cleared realms/71 stars, Solar hero and Ember guardian,
+Akira's Emberglass Flame/Cinder/Frost formation with 460 gold, boss
+priority and moved hero. New painted terrain and Ember Witch are
+present on actual wave-start. Invalid/overwrite paths preserve data.
