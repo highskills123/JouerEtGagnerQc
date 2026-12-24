@@ -280,9 +280,12 @@ func wave_queue(number:int)->Array:
 	if number>=22 and number%4==2:result[16]="courier"
 	if number>=31 and number%5==1:result[18]="moth"
 	if number>=35 and number%5==2:result[21]="stalker"
+	if number>=41 and number%5==1:result[25]="leech"
+	if number>=47 and number%5==2:result[29]="nullscribe"
+	if number>=53 and number%5==3:result[33]="opal"
 	if number%5==0:
 		# Only bosses with implemented native tactics enter this rotation.
-		var rotation:=["empress","sovereign","regent","boss","tempest","matriarch"]
+		var rotation:=["empress","sovereign","regent","boss","tempest","matriarch","chronarch","archivist"]
 		result.append(rotation[int((number-20)/5)%rotation.size()] if number>=20 else "boss")
 	elif number>=18 and number%10==8:result.append("tempest")
 	return result

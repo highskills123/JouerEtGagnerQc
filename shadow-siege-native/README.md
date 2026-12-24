@@ -901,3 +901,10 @@ violet thunder ronin with silver lightning armor and glowing sword.
 Actual hero selection, collection preview and live Archive/Moonwatch
 trials use the same sprite; attack lunge is purely visual. Ren's
 existing skill, damage and targeting unchanged.
+
+V567: Native Survival expands to eight fully implemented tactical
+bosses: Chronarch at wave 50, Archivist at 55, alongside the prior
+six. Rune Leeches from 41, Null Scribes from 47 and Opal Mantas
+from 53 add mix-and-counter decisions. Checks all 200 queues and
+actual boss spawns on 20, 45, 50 and 55, no full 200-wave
+completion claim.

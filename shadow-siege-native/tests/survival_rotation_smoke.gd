@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize()->void:
 	var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	var b=load("res://scripts/battle.gd").new(catalog,0);b.configure_survival()
-	var rotation=["empress","sovereign","regent","boss","tempest","matriarch"]
+	var rotation=["empress","sovereign","regent","boss","tempest","matriarch","chronarch","archivist"]
 	for wave in range(1,201):
 		var q:Array=b.wave_queue(wave)
 		var count:=0
@@ -14,7 +14,8 @@ func _initialize()->void:
 			assert(q[-1]==rotation[int((wave-20)/5)%rotation.size()])
 	assert("courier" in b.wave_queue(22) and "glassmender" in b.wave_queue(58))
 	assert("moth" in b.wave_queue(31) and "stalker" in b.wave_queue(37))
-	assert(b.wave_queue(45)[-1]=="matriarch")
+	assert(b.wave_queue(45)[-1]=="matriarch" and b.wave_queue(50)[-1]=="chronarch" and b.wave_queue(55)[-1]=="archivist")
+	assert("leech" in b.wave_queue(41) and "nullscribe" in b.wave_queue(47) and "opal" in b.wave_queue(53))
 	b.wave=19
 	var intel:Array=b.next_wave_intel()
 	assert(intel.any(func(r):return r.type=="empress" and "reflect" in r.tip))
@@ -43,5 +44,14 @@ func _initialize()->void:
 	late.hero_cell=late.path[0];matriarch.hp=matriarch.max_hp*0.64
 	late.step(0.01);assert(matriarch.astral_charge>0)
 	late.step(0.01);assert(late.constellations_broken==1)
-	print("NATIVE_SURVIVAL_ROTATION PASS all 200 queues, six tactical bosses and actual wave 20 and 45 boss spawns")
+	for pair in [[50,"chronarch"],[55,"archivist"]]:
+		var trial=load("res://scripts/battle.gd").new(catalog,0);trial.configure_survival();trial.wave=int(pair[0])-1
+		assert(trial.next_wave_intel().any(func(r):return r.type==str(pair[1]) and "Boss" in r.tip))
+		assert(trial.begin_wave())
+		trial.hero_attack_cd=1000
+		for i in range(4000):
+			trial.step(0.05);trial.lives=trial.max_lives
+			if trial.enemies.any(func(e):return e.type==str(pair[1])):break
+		assert(trial.enemies.any(func(e):return e.type==str(pair[1])))
+	print("NATIVE_SURVIVAL_ROTATION PASS all 200 queues, eight tactical bosses and actual wave 20/45/50/55 spawns")
 	quit()
