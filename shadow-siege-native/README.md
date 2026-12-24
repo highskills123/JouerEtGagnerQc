@@ -1767,3 +1767,10 @@ with 38 waves, a winding southern gate, six root obstacles and
 +20% regional enemy health. Earned-gold victory uses deliberate
 late-wave reinforcement purchases, upgrades and tactical skills
 to survive at 6/10; no changes to old single-layout preparations.
+
+V689: Exact V680 native UI exports restore 69 synthetic stars,
+animated Ember Gold Akira/Frostspire guardians and Emberglass
+dual Siege formation, 663 gold, Spirit/Frost/boss-priority
+Prism/Nova and Gate B hero. Both genuine path-speed modifiers
+and both authentic live spawn lanes survive; corrupt replacement
+and existing progress are preserved.
