@@ -1492,3 +1492,10 @@ V648: original painted Jade Labyrinth terrain joins the campaign
 preview and the actual 16-wave two-gate battle. Mossy jade masonry,
 bamboo, ancient bronze fittings and restrained vivid inlays give
 the ninth Siege realm its own readable visual identity.
+
+V649: Exact V640 UI export and new restore test with 73 synthetic
+campaign stars, Solar Ascendant Akira, Ember guardians and Neon
+Harbor Siege preparation at 156 gold. Spirit Archer, Frost Mage,
+Prism Scribe (boss priority), Ember Witch and Akira moved to
+Gate B are restored without overwrite. Both authentic lanes spawn
+after restore; backup identities and cosmetics stay intact.
