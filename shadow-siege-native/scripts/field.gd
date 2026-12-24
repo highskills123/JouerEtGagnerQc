@@ -12,6 +12,7 @@ const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
+const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
@@ -41,6 +42,7 @@ var blade_reported:bool=false
 var frost_reported:bool=false
 var spirit_reported:bool=false
 var glacier_reported:bool=false
+var ember_witch_reported:bool=false
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var archivist_reported:bool=false
@@ -93,6 +95,7 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="frost":return PAINTED_FROST
 	if kind=="spirit":return PAINTED_SPIRIT
 	if kind=="glacier":return PAINTED_GLACIER
+	if kind=="flame":return PAINTED_EMBER_WITCH
 	return atlas_guardian
 func guardian_visual_offset(t:Dictionary)->Vector2:
 	for fx in battle.attack_fx:
@@ -293,7 +296,7 @@ func _draw()->void:
 		var base:=center(Vector2(t.cell))
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
-		if t.type in ["blade","frost","spirit","glacier"]:
+		if t.type in ["blade","frost","spirit","glacier","flame"]:
 			var paint_pos:Vector2=base+guardian_visual_offset(t)
 			var extent:=r*1.08
 			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
@@ -310,6 +313,9 @@ func _draw()->void:
 			if t.type=="glacier" and not glacier_reported and OS.is_debug_build() and OS.has_feature("android"):
 				glacier_reported=true
 				print("SS_NATIVE_PAINTED_GLACIER ",PAINTED_GLACIER.get_width()," ",PAINTED_GLACIER.get_height())
+			if t.type=="flame" and not ember_witch_reported and OS.is_debug_build() and OS.has_feature("android"):
+				ember_witch_reported=true
+				print("SS_NATIVE_PAINTED_EMBER_WITCH ",PAINTED_EMBER_WITCH.get_width()," ",PAINTED_EMBER_WITCH.get_height())
 			ornament_sprite(battle.guardian_skin_id,paint_pos,r*1.25)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)

@@ -1205,3 +1205,8 @@ V607: Rime Dragon joins Survival at wave 64 and each later wave
 ending in four, without replacing Monarch or earlier boss rotations.
 Ten mechanically distinct native Survival bosses, including actual
 wave-64 spawn and successful live fire interruption.
+
+V608: Original 384px transparent hand-painted Ember Witch joins the
+guardian roster, collection and actual Emberglass Court field. Real
+fire hits melt the Rime Shell guard; combat stats and star unlocks
+unchanged. Original artwork generated for this native game.
