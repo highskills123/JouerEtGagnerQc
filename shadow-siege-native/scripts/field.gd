@@ -488,6 +488,24 @@ func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->v
 	draw_arc(a,radius,angle-half,angle+half,32,Color(tint,alpha*0.80),maxf(2.0,unit*0.085),true)
 	draw_arc(a,radius,angle-half*0.8,angle+half*0.8,28,Color.WHITE*Color(1,1,1,alpha),maxf(1.5,unit*0.03),true)
 	draw_impact_sparks(z,unit*0.78,alpha,tint,7,8)
+const DRAGON_SPIRIT_VFX=preload("res://assets/dragon-spirit-vfx.webp")
+var painted_spell_reported:Dictionary={}
+func spell_art_texture(fx:Dictionary)->Texture2D:
+	if fx.get("kind","")=="skill" and fx.get("hero_spell","")=="akira":return DRAGON_SPIRIT_VFX
+	return null
+func draw_painted_spell(at:Vector2,fx:Dictionary,radius:float,alpha:float)->void:
+	var art:=spell_art_texture(fx)
+	if not art:return
+	var travel:=clampf(1.0-alpha,0.0,1.0)
+	var extent:=radius*(1.20+0.88*travel)
+	var opacity:=minf(1.0,alpha*1.25)
+	draw_set_transform(at,travel*1.1)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,opacity))
+	draw_set_transform(Vector2.ZERO)
+	var id:String=fx.hero_spell
+	if not painted_spell_reported.has(id) and OS.is_debug_build() and OS.has_feature("android"):
+		painted_spell_reported[id]=true
+		print("SS_NATIVE_PAINTED_SPELL ",id," ",art.get_width())
 func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
 	var style:String=fx.get("hero_spell","")
 	var tint:Color=fx.color
@@ -496,6 +514,7 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 	var wave:=radius*(0.28+0.72*travel)
 	# Ring at the exact affected radius and a moving energy front inside it.
 	draw_circle(at,radius,Color(tint,alpha*0.095))
+	draw_painted_spell(at,fx,radius,alpha)
 	draw_arc(at,radius,0,TAU,64,Color(tint,alpha*0.36),2.0,true)
 	draw_arc(at,wave,0,TAU,52,Color(tint,alpha*0.42),maxf(4.0,unit*0.19),true)
 	draw_arc(at,wave,0,TAU,52,Color(tint.lightened(0.60),alpha),maxf(2.0,unit*0.045),true)

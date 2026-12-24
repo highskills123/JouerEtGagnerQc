@@ -1943,3 +1943,10 @@ V715: Void Citadel gains a newly painted high-detail amethyst and
 obsidian fortress environment. Original 1402x1122 image, 1920x1536
 mobile texture, width-4K upscaled 3840x3072 art master. Authentic
 route layout, terrain and campaign remain intact.
+
+V716: genuine successful Akira Dragon Slash additionally renders
+a newly painted golden serpentine spirit-fire ribbon, rotating and
+expanding from the exact spell target with fade as the real combat
+event expires. Transparent center preserves enemies and terrain.
+768px runtime texture and 3840px upscaled art master. Balanced
+mode keeps the painted silhouette; no change to range/damage.
