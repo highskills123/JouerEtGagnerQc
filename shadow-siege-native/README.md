@@ -525,3 +525,9 @@ Actual spawned enemy, unchanged path coordinates and original atlas
 fallback for all other types tested. Built-in generation prompt:
 compact hooded supernatural chibi humanoid with glowing lavender eyes,
 no ground, scenery or text.
+
+V518: Native wave scout is now an illustrated monster roster instead
+of a text wall. Real queue counts, HP/shields, actual enemy portraits and
+implemented counter tips; boss cards use a gold accent. First-wave
+Shadow uses the new painted art. Actual first/Mirror Trial queues and
+non-spending scout dialog tested.

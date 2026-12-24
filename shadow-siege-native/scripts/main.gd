@@ -57,6 +57,9 @@ var battle_menu_button:Button
 var launch:Button
 var scout_button:Button
 var scout_dialog:AcceptDialog
+var scout_cards:Dictionary={}
+const ENEMY_ART=preload("res://assets/td-enemy-atlas.svg")
+const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 var mode:String="build"
 var selected:Vector2i=Vector2i(-1,-1)
 var paused:bool=false
@@ -724,6 +727,11 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 	if cell.x>=0:local=field.center(Vector2(cell))
 	var screen:Vector2=control.get_screen_transform()*local
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
+func enemy_portrait(id:String)->Texture2D:
+	if id=="scout":return PAINTED_SHADOW
+	var a:=AtlasTexture.new();a.atlas=ENEMY_ART
+	a.region=Rect2(0,catalog.enemyRows.find(id)*64,64,64)
+	return a
 func show_wave_intel()->void:
 	if not battle or battle.phase!="build" or paused:return
 	var intel:=battle.next_wave_intel()
@@ -731,18 +739,42 @@ func show_wave_intel()->void:
 	scout_dialog=AcceptDialog.new()
 	scout_dialog.title="Scout wave %d" % (battle.wave+1)
 	scout_dialog.ok_button_text="READY"
-	var text:=""
-	for row in intel:
-		text+="%d × %s — HP %d / shield %d\n%s\n\n" % [row.count,row.name,row.hp,row.shield,row.tip]
+	scout_cards.clear()
 	var scroll:=ScrollContainer.new()
 	scroll.custom_minimum_size=Vector2(580,460)
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	var label:=Label.new()
-	label.text=text
-	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size",24)
-	scroll.add_child(label)
+	var cards:=VBoxContainer.new()
+	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	cards.add_theme_constant_override("separation",10)
+	scroll.add_child(cards)
+	for row in intel:
+		var card:=PanelContainer.new()
+		card.custom_minimum_size=Vector2(0,124)
+		var boss:bool=row.type in battle.BOSS_TYPES
+		card.add_theme_stylebox_override("panel",make_style(Color("#36263b") if boss else Color("#211d32"),Color("#e8c27c") if boss else Color("#635178"),14))
+		cards.add_child(card)
+		var layout:=HBoxContainer.new();card.add_child(layout)
+		var portrait:=TextureRect.new()
+		portrait.texture=enemy_portrait(row.type)
+		portrait.custom_minimum_size=Vector2(84,84)
+		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		layout.add_child(portrait)
+		var details:=VBoxContainer.new()
+		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		layout.add_child(details)
+		var heading:=text_label("%d × %s" % [row.count,row.name],24)
+		heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(heading)
+		var stat:=text_label("HP %d • Shield %d" % [row.hp,row.shield],20)
+		stat.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		details.add_child(stat)
+		var tip:=text_label(row.tip,19)
+		tip.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(tip)
+		scout_cards[row.type]={"panel":card,"portrait":portrait,"heading":heading,"stats":stat,"tip":tip}
 	scout_dialog.add_child(scroll)
 	scout_dialog.confirmed.connect(scout_dialog.queue_free)
 	scout_dialog.canceled.connect(scout_dialog.queue_free)
