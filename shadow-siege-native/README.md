@@ -1523,3 +1523,10 @@ Five crystal obstacles create actual deployment constraints.
 The 16-wave reference uses earned gold, boss targeting and
 cluster skills to survive at 6/10; earlier explicit single-route
 preparations remain on their original geometry.
+
+V653: Crystal Abyss gains genuine tactical terrain. Two teal
+crystal focus pads grant +15% guardian range; two red unstable
+pads reduce it 20%. Actual target selection, selected range rings
+and HUD all use the modifier; effects reconstruct from the
+layout on restore and do not affect other modes or legacy layouts.
+With the new terrain multipliers, the same earned-gold reference survives at 7/10.

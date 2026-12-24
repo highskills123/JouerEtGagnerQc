@@ -396,6 +396,19 @@ func _draw()->void:
 					var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
 					draw_rect(pad,Color(0.08,0.09,0.14,0.16 if PAINTED_REALMS.has(realm_index) else 0.24))
 					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
+	# The crystal field modifies real range, not cosmetic stats.
+	for cell in battle.terrain_ranges:
+		var factor:float=battle.terrain_range_multiplier(cell)
+		var p:=center(Vector2(cell))
+		var tint:=Color("#9be8df") if factor>1.0 else Color("#eba0a0")
+		var pad:=Rect2(p-Vector2(dx,dy)*0.40,Vector2(dx,dy)*0.80)
+		draw_rect(pad,Color(tint,0.16))
+		draw_rect(pad,Color(tint,0.9),false,2.5,true)
+		var label:="+15%" if factor>1.0 else "-20%"
+		var fs:=maxi(10,roundi(minf(dx,dy)*0.19))
+		var font:=ThemeDB.fallback_font
+		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 	draw_alternate_route(dx,dy)
 	draw_route(dx,dy)
 	if interaction_mode!="build":

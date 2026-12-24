@@ -18,6 +18,7 @@ var siege_realm_scale:float=1.0
 var checkpoint_layout_marker:String=""
 var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
+var terrain_ranges:Dictionary={}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
@@ -147,6 +148,7 @@ func configure_siege_layout(realm:int)->void:
 		for x in range(6):alternate_path.append(Vector2(x,7))
 		for p in [Vector2(5,6),Vector2(5,5),Vector2(5,4),Vector2(6,4),Vector2(7,4),Vector2(7,3),Vector2(7,2),Vector2(8,2),Vector2(9,2),Vector2(9,3)]:alternate_path.append(p)
 		for p in [Vector2i(1,6),Vector2i(2,6),Vector2i(3,6),Vector2i(4,6),Vector2i(7,7)]:blocked_cells[p]=true
+		terrain_ranges={Vector2i(4,3):1.15,Vector2i(7,1):1.15,Vector2i(7,5):0.8,Vector2i(9,4):0.8}
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)
@@ -370,8 +372,10 @@ func guardian_interval(t:Dictionary)->float:
 	if not sun_source(t).is_empty():base*=0.85
 	if not binder_source(t).is_empty():base*=1.25
 	return base
+func terrain_range_multiplier(cell:Vector2i)->float:
+	return float(terrain_ranges.get(cell,1.0))
 func guardian_range(t:Dictionary)->float:
-	return (float(data.towers[t.type].range)+0.2*float(t.level-1))*(1.2 if t.weave>0 else 1.0)
+	return (float(data.towers[t.type].range)+0.2*float(t.level-1))*(1.2 if t.weave>0 else 1.0)*terrain_range_multiplier(Vector2i(t.cell))
 func upgrade_price(cell:Vector2i)->int:
 	var t:=tower_at(cell)
 	if t.is_empty() or int(t.level)>=5:return -1
