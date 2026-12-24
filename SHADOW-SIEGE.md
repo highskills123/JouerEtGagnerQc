@@ -2395,3 +2395,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 17e boss, 52e ennemi, douze poses originales. En Survie dès la vague 151, à 55 % de vie charge de cinq secondes : interrompre avec une compétence héroïque sur la marque Moon Etcher. En cas d’échec, deux Opal Mantas apparaissent.
 - Règle sans raccourci artificiel, HUD lisible avec marque active et véritable interruption. Codex et reconnaissance actualisés.
+
+
+## V414 · Opal Court
+
+- 46e exercice, 16e défi de boss, kit fixe Aiko et trois gardiens déjà placés. Accès direct depuis accueil/arcade. Garder la compétence d’Aiko prête et frapper le Sphinx marqué par Moon Etcher pendant Opal Riddle.
+- Trois vraies vagues gagnées à 15/15 et riddle interrompu, record isolé et campagne inchangée.

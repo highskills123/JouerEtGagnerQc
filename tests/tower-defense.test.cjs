@@ -2695,3 +2695,10 @@ test('Opal Sphinx genuinely needs marked skill during the one charge, failure su
  s.hero.skillCd=0;s.towers[0].cooldown=0;TD.step(s,.05);assert.ok(TD.etcherMarked(e));TD.heroSkill(s,21);assert.equal(e.sphinxCharge,0);assert.ok(e.sphinxBroken);assert.ok(!TD.etcherMarked(e));assert.equal(s.enemies.filter(x=>x.type==='opal').length,0);
  const f=TD.create(0);TD.startWave(f);f.spawnQueue=[];const boss={id:99,type:'sphinx',hp:900,maxHp:1830,progress:1,freeze:30,sphinxStage:1,sphinxCharge:.1};f.enemies=[boss];TD.step(f,.1);assert.equal(f.enemies.filter(x=>x.type==='opal').length,2);assert.equal(boss.sphinxBroken,false);
 });
+
+test('Opal Court true fixed Aiko victory and marked skill riddle interruption',()=>{
+ const s=TD.createSphinxTrial();assert.equal(s.hero.type,'aiko');assert.ok(s.quickTrial);
+ for(const [t,c] of [['etcher',13],['frost',34],['tide',35],['spirit',44],['etcher',45],['pearl',14]])assert.equal(TD.place(s,t,c),'');
+ for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='sphinx')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&e.type==='sphinx'&&e.sphinxCharge>0&&TD.etcherMarked(e))TD.heroSkill(s,cell);}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.sphinxRiddles,1);assert.equal(TD.practiceObjective(s).complete,true);
+});
