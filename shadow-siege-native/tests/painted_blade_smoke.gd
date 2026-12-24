@@ -13,7 +13,7 @@ func run()->void:
 	var row:HBoxContainer=scene.guardian_guide_cards.blade.get_child(0)
 	assert(row.get_child(0).texture==art)
 	scene.skin_slot="guardian";scene.show_collection();await process_frame
-	assert(scene.collection_previews.ember.texture==art and scene.collection_ornaments.size()==6)
+	assert(scene.collection_previews.default.texture==art and scene.collection_ornaments.size()==6)
 	scene.show_menu();await process_frame
 	scene.start(0);await process_frame
 	assert(scene.roster_buttons.blade.icon==art and scene.field.guardian_texture("blade")==art)

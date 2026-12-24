@@ -666,3 +666,10 @@ from the same live catalog and saved unique trial clear records,
 rather than stale hard-coded counts. No reward rules, purchase or
 campaign-save format changes. Confirm fresh/mid/max progress with
 actual native home and separate trial journal.
+
+V537: Blade Guardian Ember Gold is an actual different illustrated
+384×384 armor set (vermilion flame lamellar plates, gold lion helm
+and sun shield), not a simple tint. Earned at the existing three
+campaign-star tier; preview works before unlock, equipped costume
+persists and is visible in deployment and combat. Other guardians
+keep original tint/ornaments. No stat or price changes, no payments.

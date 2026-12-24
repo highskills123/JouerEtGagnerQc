@@ -6,6 +6,7 @@ const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
+const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
@@ -59,7 +60,7 @@ func enemy_texture(kind:String)->Texture2D:
 func enemy_visual_offset(e:Dictionary)->Vector2:
 	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type=="matriarch" else 2.2))
 func guardian_texture(kind:String)->Texture2D:
-	if kind=="blade":return PAINTED_BLADE
+	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
 	return atlas_guardian
 func guardian_visual_offset(t:Dictionary)->Vector2:
@@ -225,10 +226,11 @@ func _draw()->void:
 		if t.type in ["blade","frost"]:
 			var paint_pos:Vector2=base+guardian_visual_offset(t)
 			var extent:=r*1.08
-			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
 			if t.type=="blade" and not blade_reported and OS.is_debug_build() and OS.has_feature("android"):
 				blade_reported=true
 				print("SS_NATIVE_PAINTED_BLADE ",PAINTED_BLADE.get_width()," ",PAINTED_BLADE.get_height())
+				if battle.guardian_skin_id=="ember":print("SS_NATIVE_PAINTED_BLADE_EMBER ",PAINTED_BLADE_EMBER.get_width()," ",PAINTED_BLADE_EMBER.get_height())
 			if t.type=="frost" and not frost_reported and OS.is_debug_build() and OS.has_feature("android"):
 				frost_reported=true
 				print("SS_NATIVE_PAINTED_FROST ",PAINTED_FROST.get_width()," ",PAINTED_FROST.get_height())
