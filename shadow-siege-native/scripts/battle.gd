@@ -142,6 +142,15 @@ func configure_clockwork_trial()->void:
 	place(Vector2i(1,4),"harp")
 	place(Vector2i(1,6),"frost")
 	place(Vector2i(3,3),"rift")
+func configure_opal_trial()->void:
+	map=map.duplicate(true)
+	map.name="Opal Vanguard"
+	map.waves=1
+	map.scale=1.9
+	map.waveQueues=[["opal","opal","shield","opal","opal","armor","opal","opal","swift"]]
+	gold=2200
+	place(Vector2i(1,1),"etcher")
+	place(Vector2i(2,2),"opalspear")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

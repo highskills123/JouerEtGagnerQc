@@ -43,6 +43,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var opal_journal:SiegeTraining
+var opal_trial:bool=false
 var clockwork_journal:SiegeTraining
 var clockwork_trial:bool=false
 var astral_journal:SiegeTraining
@@ -132,6 +134,7 @@ func _ready()->void:
 	moonwatch_journal=TRAINING.new("user://moonwatch-training-v1.json")
 	astral_journal=TRAINING.new("user://astral-training-v1.json")
 	clockwork_journal=TRAINING.new("user://clockwork-training-v1.json")
+	opal_journal=TRAINING.new("user://opal-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -320,6 +323,7 @@ const GUARDIAN_TACTICS={
 }
 func training_catalog()->Array:
 	return [
+		[23,"OPAL VANGUARD","Aiko • Etch wards and land six marked hits",opal_journal],
 		[13,"CLOCKWORK TRIAL","Sora • Target BOSS to break both time locks",clockwork_journal],
 		[12,"ASTRAL TRIAL","Yuki • Break both constellations",astral_journal],
 		[19,"MOONWATCH","Ren • Reveal three Phase Stalkers",moonwatch_journal],
@@ -355,6 +359,7 @@ func show_training_hall()->void:
 		if realm==11:report_touch_target.call_deferred("MIST_TRIAL",card)
 		if realm==12:report_touch_target.call_deferred("ASTRAL_TRIAL",card)
 		if realm==13:report_touch_target.call_deferred("CLOCKWORK_TRIAL",card)
+		if realm==23:report_touch_target.call_deferred("OPAL_TRIAL",card)
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()
@@ -636,7 +641,7 @@ func cycle_difficulty()->void:
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
 func start(realm:int,practice:bool=false,survival:bool=false)->void:
-	if practice and realm not in [5,8,9,10,11,12,13,19]:return
+	if practice and realm not in [5,8,9,10,11,12,13,19,23]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	survival_mode=survival and not practice
@@ -649,9 +654,13 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	moonwatch_trial=practice and realm==19
 	astral_trial=practice and realm==12
 	clockwork_trial=practice and realm==13
+	opal_trial=practice and realm==23
 	training_saved=false
-	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero))))
-	if clockwork_trial:
+	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))
+	if opal_trial:
+		battle.configure_opal_trial()
+		if OS.is_debug_build():print("SS_NATIVE_OPAL_TRIAL_START ",battle.hero_id," ",battle.towers.size())
+	elif clockwork_trial:
 		battle.configure_clockwork_trial()
 		if OS.is_debug_build():print("SS_NATIVE_CLOCKWORK_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif astral_trial:
@@ -910,6 +919,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if opal_trial:
+		var success:=won and battle.opal_wards_removed>=4 and battle.opal_marked_hits>=6
+		if success and not training_saved:training_saved=opal_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Opal synergy mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Etch four wards and hit six marked foes" if won else "TRIAL FAILED • Try again")
+		return
 	if clockwork_trial:
 		var success:=won and battle.chronolocks_broken>=2
 		if success and not training_saved:training_saved=clockwork_journal.record_success(battle.lives,battle.max_lives)
@@ -1075,6 +1089,7 @@ func update_hud()->void:
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
 func training_hint()->String:
+	if opal_trial:return "Wards %d/4 • Marked foes %d/6" % [mini(4,battle.opal_wards_removed),mini(6,battle.opal_marked_hits)]
 	if clockwork_trial:return "Target BOSS • Break locks (%d/2)" % battle.chronolocks_broken
 	if astral_trial:return "Break both constellations (%d/2)" % battle.constellations_broken
 	if moonwatch_trial:return "Reveal Phase Stalkers (%d/3)" % mini(battle.stalkers_revealed,3)

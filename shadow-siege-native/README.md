@@ -719,3 +719,10 @@ the ward, applies its normal mark, and counts each distinct removed
 ward once. Ordinary hits are not reduced. Visible blue ward ring,
 actual scout counter, test for reduced/full/marked damage and
 persistent ward removal.
+
+V544: Opal Vanguard, ninth native Training Hall encounter in Opal
+Cathedral. Fixed Aiko, Moon Etcher/Opal Spear preplaced, 2200 gold.
+Objective: strip four distinct Opal Wards and land bonus hits on
+six distinct marked foes. Reference full fight wins 15/15 with
+six wards stripped and eight marked foes, separate persistent
+record and no campaign mutation or repeat record.
