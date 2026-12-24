@@ -2424,3 +2424,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V418 · Quatre succès Coral et Opal
 
 - Coral Defender et Opal Defender reflètent les victoires de campagne ; Reef Conqueror et Riddle Breaker reflètent uniquement les records du kit fixe Story des deux défis. 29 succès locaux, sans récompenses monétaires ni écritures de sauvegarde.
+
+
+## V419 · Entraînement Opal en vedette
+
+- Accès direct depuis accueil et Arcade à Opal Etching, kit fixe Aiko, Moon Etcher et vrai record de sanctuaire. Les raccourcis précédents restent disponibles et la campagne en cours reste intacte.

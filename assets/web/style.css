@@ -801,3 +801,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .td-sphinx-trial,.ss-feature-sphinx{background:linear-gradient(135deg,#54466e,#394461);border-color:#cbbbf8;color:#f6efff}
 
 .td-map-23 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-23.svg");background-size:cover;background-position:center}
+
+.ss-opal-etching{border-color:#c9b5ff;background:linear-gradient(115deg,#40346a,#404663)}.ss-opal-etching .ss-next-story-play{background:#594b8a;border-color:#e1d4ff;color:#faf4ff}
