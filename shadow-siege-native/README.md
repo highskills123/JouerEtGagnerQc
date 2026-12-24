@@ -82,3 +82,10 @@ Eclipse Ward below 22% HP, countered by a real hero skill or restores shield.
 Larger boss sprite, HP/shield HUD and charge ring/countdown, reserved HUD space.
 Thirteen Godot tests passed including successful and failed interruption.
 The other bosses still use their base stats until ported.
+
+V450 native milestone: separate signed debug-test Android package, full 13-test
+source verification, original campaign data export pack, and added installed
+Android cosmetic checks with a disposable V443 schema fixture. Real touch
+selects both earned skins and captures the native battle; the test validates
+saved cosmetics and no campaign mutation. No live ads or payments, no legacy
+app modifications. APK delivery awaits exact signed build and emulator success.

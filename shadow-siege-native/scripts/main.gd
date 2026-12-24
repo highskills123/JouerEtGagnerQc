@@ -106,8 +106,10 @@ func show_menu()->void:
 	report_touch_target.call_deferred("PLAY",play_button)
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
 	btn(root_box,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
-	btn(root_box,"BROWSE REALMS",show_realms)
-	btn(root_box,"SKIN COLLECTION",show_collection)
+	var browse:=btn(root_box,"BROWSE REALMS",show_realms)
+	report_touch_target.call_deferred("BROWSE",browse)
+	var collection:=btn(root_box,"SKIN COLLECTION",show_collection)
+	report_touch_target.call_deferred("COLLECTION",collection)
 	btn(root_box,"CAMPAIGN BACKUP",show_backup)
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 func show_heroes()->void:
@@ -169,11 +171,13 @@ func show_collection()->void:
 	collection_buttons.clear()
 	root_box.add_child(text_label("SKIN COLLECTION",40))
 	root_box.add_child(text_label("%d stars • Play to unlock • No stat changes" % campaign.total_stars(),22))
-	btn(root_box,"← Home",show_menu)
+	var home:=btn(root_box,"← Home",show_menu)
+	report_touch_target.call_deferred("COLLECTION_HOME",home)
 	var tabs:=HBoxContainer.new()
 	root_box.add_child(tabs)
 	btn(tabs,"HERO SKINS",func():skin_slot="hero";show_collection())
-	btn(tabs,"GUARDIAN SKINS",func():skin_slot="guardian";show_collection())
+	var guard_tab:=btn(tabs,"GUARDIAN SKINS",func():skin_slot="guardian";show_collection())
+	report_touch_target.call_deferred("GUARDIAN_TAB",guard_tab)
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -200,10 +204,13 @@ func show_collection()->void:
 		row.add_child(preview)
 		var status:="EQUIPPED" if equipped else ("EQUIP" if unlocked else "%d STARS TO UNLOCK" % int(spec.stars))
 		var card:=btn(row,"%s\n%s" % [spec.name,status],func():
-			if campaign.equip_skin(skin_slot,id):show_collection())
+			if campaign.equip_skin(skin_slot,id):
+				if OS.is_debug_build():print("SS_NATIVE_SKIN_EQUIPPED ",skin_slot," ",id)
+				show_collection())
 		card.custom_minimum_size=Vector2(0,112)
 		card.disabled=not unlocked or equipped
 		collection_buttons[id]=card
+		if id=="ember":report_touch_target.call_deferred("EMBER_"+skin_slot.to_upper(),card)
 func show_realms()->void:
 	clear_ui()
 	root_box.add_child(text_label("CAMPAIGN",40))
@@ -219,12 +226,14 @@ func show_realms()->void:
 		var state:="★ "+str(campaign.stars(i))+"/3" if available else "LOCKED"
 		var b:=btn(items, str(i+1)+". "+m.name+" · "+str(m.waves)+" waves · "+state,func():start(idx))
 		b.disabled=not available
+		if i==0:report_touch_target.call_deferred("REALM_ZERO",b)
 func start(realm:int)->void:
 	if realm<0 or realm>=campaign.unlocked:return
 	realm_index=realm
 	battle=DATA.new(catalog,realm,"normal",chosen_hero)
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
 	battle.guardian_tint=campaign.skin_color(campaign.guardian_skin)
+	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",campaign.hero_skin," ",campaign.guardian_skin)
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	var head:=HBoxContainer.new();root_box.add_child(head)

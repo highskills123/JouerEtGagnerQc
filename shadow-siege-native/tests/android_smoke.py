@@ -3,8 +3,9 @@ from pathlib import Path
 import subprocess
 import re
 import time
+import json
 
-PACKAGE = "com.shadow.siege.nativev443test"
+PACKAGE = "com.shadow.siege.nativev450test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -58,6 +59,44 @@ try:
     tap("PAUSE")
     wait_for("SS_NATIVE_RESUMED")
     shot("05-resumed")
-    (OUT / "verification.txt").write_text("PASS: offline menu, native touch placement, wave start, background pause and return. Android emulator, not physical phone.\n")
+    # This is an isolated disposable CI emulator. Seed only a new test package's
+    # private campaign with the actual V443 schema, never a user's device/data.
+    adb("shell", "am", "force-stop", PACKAGE)
+    fixture = json.dumps({"schema":1,"records":{"0":3}})
+    cmd = f"run-as {PACKAGE} sh -c 'test ! -e files/campaign-v1.json && mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd], input=fixture.encode(), check=True)
+    adb("logcat","-c")
+    adb("shell","monkey","-p",PACKAGE,"1")
+    wait_for(r"SS_NATIVE_TOUCH COLLECTION (\d+) (\d+)")
+    tap("COLLECTION")
+    wait_for(r"SS_NATIVE_TOUCH EMBER_HERO (\d+) (\d+)")
+    shot("06-collection-available")
+    tap("EMBER_HERO")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED hero ember")
+    time.sleep(0.5)
+    shot("07-hero-equipped")
+    tap("GUARDIAN_TAB")
+    wait_for(r"SS_NATIVE_TOUCH EMBER_GUARDIAN (\d+) (\d+)")
+    tap("EMBER_GUARDIAN")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED guardian ember")
+    time.sleep(0.5)
+    shot("08-guardian-equipped")
+    tap("COLLECTION_HOME")
+    time.sleep(0.5)
+    # After home returns, choose Sakura Gate rather than the newly unlocked
+    # Moon District; the original deployment tile is valid in Sakura.
+    wait_for(r"SS_NATIVE_TOUCH BROWSE (\d+) (\d+)")
+    tap("BROWSE")
+    wait_for(r"SS_NATIVE_TOUCH REALM_ZERO (\d+) (\d+)")
+    tap("REALM_ZERO")
+    wait_for("SS_NATIVE_BATTLE_SKINS ember ember")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    shot("09-real-battle-skins")
+    saved=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert saved["cosmetics"]=={"hero":"ember","guardian":"ember"}
+    assert saved["records"]=={"0":3}
+    (OUT / "verification.txt").write_text("PASS: offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip and actual battle skin screenshot. Android emulator, not physical phone.\n")
 finally:
     (OUT / "logcat.txt").write_text(logs())
