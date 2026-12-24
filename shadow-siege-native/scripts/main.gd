@@ -713,7 +713,10 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	sell_button.custom_minimum_size=Vector2(120,62)
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
-	move_button=btn(tools,"MOVE HERO",func():mode="build" if mode=="move" else "move";update_hud())
+	move_button=btn(tools,"MOVE HERO",func():
+		mode="build" if mode=="move" else "move"
+		update_hud()
+		if OS.is_debug_build() and mode=="move":print("SS_NATIVE_MOVE_TARGETS ",field.highlighted_cells().size()))
 	skill_button=btn(tools, str(battle.hero.skill),func():mode="build" if mode=="skill" else "skill";update_hud())
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
@@ -725,6 +728,8 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	report_touch_target.call_deferred("START",launch)
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
+	report_touch_target.call_deferred("MOVE",move_button)
+	report_touch_target.call_deferred("MOVE_DEST",field,Vector2i(battle.path[3]))
 func cycle_roster_filter()->void:
 	var modes:=["all","affordable","control"]
 	roster_filter=modes[(modes.find(roster_filter)+1)%modes.size()]
@@ -914,7 +919,9 @@ func _battle_finished(won:bool)->void:
 func _tile(cell:Vector2i)->void:
 	if not battle or paused or battle.phase not in ["build","wave"]:return
 	if mode=="move":
-		if battle.move_hero(cell):mode="build"
+		if battle.move_hero(cell):
+			mode="build"
+			if OS.is_debug_build():print("SS_NATIVE_HERO_MOVED ",cell.x," ",cell.y)
 	elif mode=="skill":
 		if battle.cast(cell):mode="build"
 	else:

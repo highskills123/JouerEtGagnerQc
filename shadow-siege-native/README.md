@@ -610,3 +610,14 @@ V529: Actual UI campaign export from exact signed V520 source
 Fresh native import restores upcoming realm 23 and equipped artwork,
 persists the exact campaign, refuses overwrite; training, survival and
 test-store records remain separate. No personal save was accessed.
+
+V530: Android native milestone for Phase Stalker/Moon Beacon,
+Moonwatch and Astral Trial (seven real training encounters), distance
+veil and Astral Matriarch's constellation, original painted Frost Mage,
+and direct road/skill targeting with cancel and pause protection.
+83 local source smoke tests and exact V520 campaign export fixture;
+CI verifies signed independent Godot package, actual installed
+Frost Sprite, native Astral Trial, touch movement highlight and
+Matriarch render, plus previous skin/shop/offline/input checks.
+No production ads or purchases. Emulator results separate from
+physical-phone testing; preserve earlier installation.

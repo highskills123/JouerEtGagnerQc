@@ -20,6 +20,7 @@ var selected_cell := Vector2i(-1,-1)
 var interaction_mode:String="build"
 var blade_reported:bool=false
 var frost_reported:bool=false
+var astral_reported:bool=false
 var shadow_reported:bool=false
 func _ready() -> void:
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
@@ -274,6 +275,9 @@ func _draw()->void:
 				print("SS_NATIVE_PAINTED_SHADOW ",PAINTED_SHADOW.get_width()," ",PAINTED_SHADOW.get_height())
 		else:sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,hit_tint)
 		if battle.phase_veiled(e):draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.phase_veil/1.4,28,Color("#c6adff"),4,true)
+		if e.type=="matriarch" and not astral_reported and OS.is_debug_build() and OS.has_feature("android"):
+			astral_reported=true
+			print("SS_NATIVE_ASTRAL_VISIBLE")
 		if battle.moth_veiled(e):
 			draw_arc(pos,enemy_size*0.68,-PI*0.85,PI*0.15,20,Color("#d7c3ff"),4,true)
 			draw_arc(pos,enemy_size*0.68,PI*0.22,PI*1.08,20,Color("#f5e2ff"),4,true)

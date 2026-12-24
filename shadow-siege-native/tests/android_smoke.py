@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev520test"
+PACKAGE = "com.shadow.siege.nativev530test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -157,6 +157,7 @@ try:
     tap("MIRROR_TRIAL")
     wait_for("SS_NATIVE_MIRROR_TRIAL_START akira 2")
     wait_for("SS_NATIVE_PAINTED_TERRAIN 9 960 768")
+    wait_for("SS_NATIVE_PAINTED_FROST 384 384")
     wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
     shot("12-mirror-trial")
     tap("START")
@@ -206,7 +207,26 @@ try:
     tap("START")
     wait_for("SS_NATIVE_WAVE 1")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start. Android emulator, not physical phone.\n")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("TRAINING_HALL")
+    tap("ASTRAL_TRIAL")
+    wait_for("SS_NATIVE_ASTRAL_TRIAL_START yuki 2")
+    wait_for(r"SS_NATIVE_TOUCH MOVE (\d+) (\d+)")
+    shot("20-astral-trial")
+    tap("MOVE")
+    wait_for("SS_NATIVE_MOVE_TARGETS 31")
+    shot("21-astral-move-highlights")
+    tap("MOVE_DEST")
+    wait_for("SS_NATIVE_HERO_MOVED 1 2")
+    shot("22-astral-hero-moved")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_ASTRAL_VISIBLE")
+    shot("23-astral-matriarch-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:
