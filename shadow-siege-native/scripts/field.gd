@@ -21,6 +21,7 @@ const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_EMBER=preload("res://assets/akira-ember.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
 const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
+const YUKI_CAST=[preload("res://assets/yuki-cast-0.webp"),preload("res://assets/yuki-cast-1.webp"),preload("res://assets/yuki-cast-2.webp"),preload("res://assets/yuki-cast-3.webp")]
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-painted.webp")
 const PAINTED_SORA=preload("res://assets/sora-painted.webp")
@@ -44,6 +45,7 @@ var blade_reported:bool=false
 var frost_reported:bool=false
 var spirit_reported:bool=false
 var sword_frames_reported:Dictionary={}
+var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
 var ember_witch_reported:bool=false
@@ -128,6 +130,7 @@ func hero_attack_texture()->Texture2D:
 	var frame:int=battle.swing_frame()
 	if battle.hero_id=="akira" and battle.hero_skin_id=="default" and frame>=0:
 		return AKIRA_SWING[frame]
+	if battle.hero_id=="yuki" and frame>=0:return YUKI_CAST[frame]
 	return hero_texture()
 func hero_swing_facing()->float:
 	if battle.hero_swing.is_empty():return 1.0
@@ -403,9 +406,12 @@ func _draw()->void:
 		if battle.hero_id=="akira" and battle.hero_skin_id=="default" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not sword_frames_reported.has(swing_frame):
 			sword_frames_reported[swing_frame]=true
 			print("SS_NATIVE_SWORD_DRAW_FRAME ",swing_frame)
-		if battle.swing_frame()>=0 and battle.hero_id=="akira":
+		if battle.hero_id=="yuki" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not ice_frames_reported.has(swing_frame):
+			ice_frames_reported[swing_frame]=true
+			print("SS_NATIVE_ICE_DRAW_FRAME ",swing_frame)
+		if battle.swing_frame()>=0 and battle.hero_id in ["akira","yuki"]:
 			draw_set_transform(hero_pos,0,Vector2(hero_swing_facing(),1))
-			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
+			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
 		else:draw_texture_rect(swing_texture,Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r*1.37)
@@ -526,6 +532,15 @@ func _draw()->void:
 		draw_colored_polygon(PackedVector2Array([tip+direction*5,tip-direction*10+side*5,tip-direction*10-side*5]),Color("#fff0d3"))
 		draw_line(tail,tail+direction*8+side*5,Color("#f8a8db"),3,true)
 		draw_line(tail,tail+direction*8-side*5,Color("#f8a8db"),3,true)
+	for shard in battle.ice_shards:
+		var tip:=center(shard.position)
+		var direction:Vector2=(center(shard.target)-center(shard.origin)).normalized()
+		if direction==Vector2.ZERO:direction=Vector2.RIGHT
+		var side:=direction.orthogonal()
+		var length:=r*0.40
+		draw_line(tip-direction*length*1.3,tip,Color(0.38,0.80,1,0.25),12,true)
+		draw_colored_polygon(PackedVector2Array([tip+direction*length*0.6,tip+side*length*0.22,tip-direction*length*0.6,tip-side*length*0.22]),Color("#a0e8ff"))
+		draw_colored_polygon(PackedVector2Array([tip+direction*length*0.6,tip,tip+side*length*0.22]),Color("#ffffff"))
 	for echo in battle.bell_echoes:
 		var origin:=center(echo.target)
 		var outline:=PackedVector2Array()

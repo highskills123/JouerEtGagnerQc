@@ -1329,3 +1329,9 @@ V622: Crimson Shrine has a separate authored northern Siege route,
 four blocked pads, and a shared shrine. The original three difficulty
 layouts stay unchanged. Full ten-wave reference with earned gold
 survives at 3/10 shrine; checkpoint restores the exact alternate route.
+
+V623: Yuki now uses four distinct original illustrated ice-casting
+poses (windup, channel, staff release and recovery). The moving ice
+crystal launches on release and deals the normal hero damage only on
+arrival, with an impact effect; costume tint, skill and normal hit
+interactions remain intact.

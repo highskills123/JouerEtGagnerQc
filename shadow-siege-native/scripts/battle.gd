@@ -24,6 +24,7 @@ var archer_draws:Dictionary={}
 const ARCHER_DRAW_TIME:float=0.48
 const ARCHER_RELEASE_TIME:float=0.24
 var hero_swing:Dictionary={}
+var ice_shards:Array[Dictionary]=[]
 const HERO_SWING_TIME:float=0.48
 const HERO_IMPACT_TIME:float=0.14
 var bell_echoes:Array[Dictionary]=[]
@@ -1134,24 +1135,48 @@ func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
 	add_fx(hero_cell,point(target),Color(str(hero.color)),kind,0.22,0.55)
 func start_hero_swing(target:Dictionary)->void:
 	hero_swing={"enemy_id":target.id,"origin":hero_cell,"target":point(target),"elapsed":0.0,"hit":false}
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SWORD_WINDUP ",target.id)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_ICE_WINDUP " if hero_id=="yuki" else "SS_NATIVE_SWORD_WINDUP ",target.id)
 func swing_frame()->int:
 	if hero_swing.is_empty():return -1
 	return mini(3,floori(float(hero_swing.elapsed)/(HERO_SWING_TIME/4.0)))
+func launch_ice_shard(target:Dictionary)->void:
+	var origin:=hero_cell
+	var destination:=point(target)
+	var duration:=clampf(origin.distance_to(destination)/8.0,0.16,0.34)
+	ice_shards.append({"origin":origin,"target":destination,"position":origin,"enemy_id":target.id,"duration":duration,"time":duration})
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ICE_LAUNCHED ",target.id)
+func update_ice_shards(dt:float)->void:
+	for i in range(ice_shards.size()-1,-1,-1):
+		var shard:=ice_shards[i]
+		var target:Dictionary={}
+		for e in enemies:
+			if e.id==shard.enemy_id and e.hp>0:
+				target=e;break
+		if not target.is_empty():shard.target=point(target)
+		shard.time=maxf(0.0,shard.time-dt)
+		shard.position=Vector2(shard.origin).lerp(Vector2(shard.target),1.0-float(shard.time)/float(shard.duration))
+		if shard.time<=0.000001:
+			if not target.is_empty():hero_normal_hit(target,"ice_impact")
+			else:add_fx(shard.target,shard.target,Color("#9de9ff"),"ice_impact",0.22,0.55)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ICE_IMPACT ",shard.enemy_id," ",not target.is_empty())
+			ice_shards.remove_at(i)
 func update_hero_swing(dt:float)->void:
 	if hero_swing.is_empty():return
 	if hero_cell!=hero_swing.origin:
 		hero_swing.clear()
 		return
 	hero_swing.elapsed+=dt
-	if not hero_swing.hit and hero_swing.elapsed>=HERO_IMPACT_TIME:
+	if not hero_swing.hit and hero_swing.elapsed>=(0.24 if hero_id=="yuki" else HERO_IMPACT_TIME):
 		hero_swing.hit=true
 		for e in enemies:
 			if e.id!=hero_swing.enemy_id or e.hp<=0:continue
 			hero_swing.target=point(e)
 			if point(e).distance_to(hero_cell)<=float(hero.range)+0.35:
-				hero_normal_hit(e,"sword_impact")
-				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SWORD_IMPACT ",e.id)
+				if hero_id=="yuki":launch_ice_shard(e)
+				else:
+					hero_normal_hit(e,"sword_impact")
+					if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SWORD_IMPACT ",e.id)
 			break
 	if hero_swing.elapsed>=HERO_SWING_TIME:hero_swing.clear()
 func update_bell_echoes(dt:float)->void:
@@ -1217,6 +1242,7 @@ func step(dt: float) -> void:
 				if not is_same(e,target) and float(e.hp)>0.0 and point(e).distance_to(point(target))<=radius:
 					tower_hit(t,e,damage)
 		t.cooldown=guardian_interval(t)
+	update_ice_shards(dt)
 	update_hero_swing(dt)
 	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
 	if hero_attack_cd<=0.0 and hero_swing.is_empty():
@@ -1225,7 +1251,7 @@ func step(dt: float) -> void:
 			if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or threat_progress(e)>threat_progress(target)):
 				target=e
 		if not target.is_empty():
-			if hero_id=="akira":start_hero_swing(target)
+			if hero_id in ["akira","yuki"]:start_hero_swing(target)
 			else:hero_normal_hit(target)
 			hero_attack_cd=float(hero.interval)
 	# Resolve all periodic damage and death pulses before any movement.
@@ -1288,11 +1314,11 @@ func step(dt: float) -> void:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
 	if lives<=0:
-		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear();ice_shards.clear()
 		phase="lost"
 		battle_finished.emit(false)
 	elif queue.is_empty() and enemies.is_empty():
-		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear();ice_shards.clear()
 		if wave>=int(map.waves):
 			phase="won"
 			battle_finished.emit(true)
