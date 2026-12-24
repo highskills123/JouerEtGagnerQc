@@ -1640,3 +1640,10 @@ Oni walk cycle. Exact V660 Crystal terrain transfer and a separate
 V660 preparation after two earned waves validate the previous
 saves; installed Android records real wave three with all Ren
 strike and Oni gait frames. Legacy game and transactions unchanged.
+
+V671: Celestial Archive becomes the fifteenth authored Siege
+realm with two winding gates, five blocked pads, alternating
+assaults from wave four and +5% regional health. The genuine
+26-wave earned-gold reference barely survives 2/10 using
+Nova/Tide crowd control, Star Weaver support, Prism and Seal
+Monk support targeting, and boss-priority Spirit Archers.
