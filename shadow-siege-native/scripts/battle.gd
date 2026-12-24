@@ -335,6 +335,39 @@ func wave_queue(number:int)->Array:
 	elif number>=59 and number%10==9:result.append("monarch")
 	elif number>=18 and number%10==8:result.append("tempest")
 	return result
+static func enemy_tip(id:String,spec:Dictionary)->String:
+	var tip:="Focus fire"
+	if id=="tempest":tip="Boss • slow or freeze his dash"
+	elif id=="regent":tip="Boss • slow or freeze to stop escort shields"
+	elif id=="matriarch":tip="Boss • move hero within 2.4 tiles to stop moth summons"
+	elif id=="chronarch":tip="Boss • hit with three distinct guardians during countdown"
+	elif id=="monarch":tip="Boss • break crystal shield before two Lattice Sentinels spawn"
+	elif id=="archivist":tip="Boss • land two normal hero attacks to break seal"
+	elif id=="empress":tip="Boss • defeat both reflections to break ward"
+	elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
+	elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
+	elif id=="healer":tip="Heals nearby foes • target Support"
+	elif id=="scarab":tip="Recharges shields • burn or Obsidian"
+	elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
+	elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+	elif id=="lattice":tip="Formation guard • 25% resistance near other foes; freeze or isolate"
+	elif id=="hourglass":tip="Warned 65% dash • slow, freeze or Netter to stop it"
+	elif id=="cog":tip="Adaptive armor • alternate guardians to avoid 35% repeat resistance"
+	elif id=="ink":tip="Ink veil • 40% guardian resistance until two normal hero hits"
+	elif id=="leech":tip="Drains hero skill recovery • move hero, freeze or Seal Monk"
+	elif id=="nullscribe":tip="Cleanses allied marks • freeze or silence with Seal Monk"
+	elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
+	elif id=="moth":tip="Astral veil • move hero within 2.4 tiles or burn"
+	elif id=="opal":tip="Opal Ward • Moon Etcher removes hero-skill resistance"
+	elif id=="husk":tip="Splits into two fast foes • burn before defeat"
+	elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
+	elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
+	elif id=="courier":tip="Death haste pulse • slow or freeze before defeat"
+	elif id in SUPPORT_TYPES:tip="Support classification • use Support targeting"
+	elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
+	elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
+	elif float(spec.get("armor",0))>0:tip="Armor • Spirit Archer"
+	return tip
 func next_wave_intel()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if phase!="build" or wave>=int(map.waves):return result
@@ -344,37 +377,7 @@ func next_wave_intel()->Array[Dictionary]:
 	var scale_value:=float(map.scale)*float(difficulty.hp)*(1.0+0.05*float(wave))
 	for id in counts:
 		var spec:Dictionary=data.enemies[id]
-		var tip:="Focus fire"
-		if id=="tempest":tip="Boss • slow or freeze his dash"
-		elif id=="regent":tip="Boss • slow or freeze to stop escort shields"
-		elif id=="matriarch":tip="Boss • move hero within 2.4 tiles to stop moth summons"
-		elif id=="chronarch":tip="Boss • hit with three distinct guardians during countdown"
-		elif id=="monarch":tip="Boss • break crystal shield before two Lattice Sentinels spawn"
-		elif id=="archivist":tip="Boss • land two normal hero attacks to break seal"
-		elif id=="empress":tip="Boss • defeat both reflections to break ward"
-		elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
-		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
-		elif id=="healer":tip="Heals nearby foes • target Support"
-		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
-		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
-		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
-		elif id=="lattice":tip="Formation guard • 25% resistance near other foes; freeze or isolate"
-		elif id=="hourglass":tip="Warned 65% dash • slow, freeze or Netter to stop it"
-		elif id=="cog":tip="Adaptive armor • alternate guardians to avoid 35% repeat resistance"
-		elif id=="ink":tip="Ink veil • 40% guardian resistance until two normal hero hits"
-		elif id=="leech":tip="Drains hero skill recovery • move hero, freeze or Seal Monk"
-		elif id=="nullscribe":tip="Cleanses allied marks • freeze or silence with Seal Monk"
-		elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
-		elif id=="moth":tip="Astral veil • move hero within 2.4 tiles or burn"
-		elif id=="opal":tip="Opal Ward • Moon Etcher removes hero-skill resistance"
-		elif id=="husk":tip="Splits into two fast foes • burn before defeat"
-		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
-		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
-		elif id=="courier":tip="Death haste pulse • slow or freeze before defeat"
-		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
-		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
-		elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
-		elif float(spec.get("armor",0))>0:tip="Armor • Spirit Archer"
+		var tip:=enemy_tip(id,spec)
 		result.append({"type":id,"name":spec.name,"count":counts[id],"hp":roundi(float(spec.hp)*scale_value),"shield":roundi(float(spec.get("shield",0))*scale_value),"tip":tip})
 	return result
 func begin_wave() -> bool:

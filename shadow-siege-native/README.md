@@ -1165,3 +1165,8 @@ campaign/preparation restore verified. Installed acceptance additionally
 opens featured Frostspire terrain with deployed Glacier, launches the
 wave and verifies actual painted Monarch; checks the 14-trial filter.
 No production payments/ads or legacy app changes.
+
+V601: Native enemy encyclopedia accessible from Guardian Codex.
+54 actual enemy types (not animation variants), base HP/shields/armor,
+shared battle-scout counters, painted portraits and combined search
+with Boss/Support filters. No campaign side effects.

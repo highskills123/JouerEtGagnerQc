@@ -130,6 +130,12 @@ var home_play:Button
 var home_browse:Button
 var home_guardians:Button
 var realm_buttons:Dictionary={}
+var enemy_guide_button:Button
+var enemy_search:LineEdit
+var enemy_count:Label
+var enemy_guide_cards:Dictionary={}
+var enemy_filter_buttons:Dictionary={}
+var enemy_filter:String="all"
 var guardian_search:LineEdit
 var guardian_count:Label
 var guardian_guide_cards:Dictionary={}
@@ -468,7 +474,11 @@ func show_guardian_guide()->void:
 	guardian_guide_cards.clear()
 	root_box.add_child(text_label("GUARDIAN CODEX",40))
 	root_box.add_child(text_label("%d/%d campaign guardians • All in training" % [campaign.available_guardians(catalog).size(),catalog.towers.size()],22))
-	var guide_home:=btn(root_box,"← Home",show_menu)
+	var guide_nav:=HBoxContainer.new()
+	root_box.add_child(guide_nav)
+	var guide_home:=btn(guide_nav,"← Home",show_menu)
+	enemy_guide_button=btn(guide_nav,"ENEMY CODEX →",show_enemy_guide)
+	report_touch_target.call_deferred("ENEMY_GUIDE",enemy_guide_button)
 	report_touch_target.call_deferred("GUIDE_HOME",guide_home)
 	guardian_search=LineEdit.new()
 	guardian_search.placeholder_text="Search guardian or tactic"
@@ -533,6 +543,92 @@ func filter_guardian_guide(query:String)->void:
 		if visible:count+=1
 	guardian_count.text="%d / %d guardians" % [count,guardian_guide_cards.size()]
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUIDE_COUNT ",count)
+func show_enemy_guide()->void:
+	clear_ui()
+	enemy_guide_cards.clear()
+	enemy_filter_buttons.clear()
+	root_box.add_child(text_label("ENEMY CODEX",40))
+	root_box.add_child(text_label("Base stats • actual battle stats scale by wave",21))
+	var nav:=HBoxContainer.new()
+	root_box.add_child(nav)
+	btn(nav,"← Home",show_menu)
+	btn(nav,"← Guardians",show_guardian_guide)
+	enemy_search=LineEdit.new()
+	enemy_search.placeholder_text="Search enemy or counter"
+	enemy_search.custom_minimum_size=Vector2(0,72)
+	enemy_search.add_theme_font_size_override("font_size",24)
+	root_box.add_child(enemy_search)
+	var filters:=HBoxContainer.new()
+	root_box.add_child(filters)
+	for key in ["all","boss","support"]:
+		var button:=btn(filters,key.to_upper(),func():
+			enemy_filter=key
+			filter_enemy_guide(enemy_search.text))
+		button.toggle_mode=true
+		button.custom_minimum_size=Vector2(0,52)
+		enemy_filter_buttons[key]=button
+	enemy_count=text_label("",22)
+	root_box.add_child(enemy_count)
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	root_box.add_child(scroll)
+	var cards:=VBoxContainer.new()
+	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	cards.add_theme_constant_override("separation",10)
+	scroll.add_child(cards)
+	for key in catalog.enemyRows:
+		var id:=str(key)
+		if not catalog.enemies.has(id):continue # Animation states are not separate enemies.
+		var spec:Dictionary=catalog.enemies[id]
+		var boss:bool=id in DATA.BOSS_TYPES
+		var panel:=PanelContainer.new()
+		panel.custom_minimum_size=Vector2(0,124)
+		panel.add_theme_stylebox_override("panel",make_style(Color("#36263b") if boss else Color("#211d32"),Color("#e8c27c") if boss else Color("#635178"),14))
+		cards.add_child(panel)
+		var row:=HBoxContainer.new()
+		panel.add_child(row)
+		var picture:=TextureRect.new()
+		picture.texture=enemy_portrait(id)
+		picture.custom_minimum_size=Vector2(92,92)
+		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(picture)
+		var details:=VBoxContainer.new()
+		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var title:=text_label(str(spec.name)+( " • BOSS" if boss else ""),24)
+		title.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(title)
+		var stats:=text_label("HP %d • Shield %d • Armor %d%%" % [spec.hp,spec.get("shield",0),roundi(float(spec.get("armor",0))*100)],19)
+		stats.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		stats.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(stats)
+		var tip:=text_label(DATA.enemy_tip(id,spec),19)
+		tip.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(tip)
+		enemy_guide_cards[id]={"panel":panel,"portrait":picture,"tip":tip,"stats":stats}
+	enemy_search.text_changed.connect(filter_enemy_guide)
+	enemy_search.text_submitted.connect(func(_query:String):
+		enemy_search.release_focus()
+		DisplayServer.virtual_keyboard_hide())
+	enemy_filter="all"
+	filter_enemy_guide("")
+func filter_enemy_guide(query:String)->void:
+	var term:=query.strip_edges().to_lower()
+	var count:=0
+	for key in enemy_filter_buttons:enemy_filter_buttons[key].set_pressed_no_signal(key==enemy_filter)
+	for id in enemy_guide_cards:
+		var card:Dictionary=enemy_guide_cards[id]
+		var spec:Dictionary=catalog.enemies[id]
+		var matches_kind:bool=enemy_filter=="all" or (enemy_filter=="boss" and id in DATA.BOSS_TYPES) or (enemy_filter=="support" and id in DATA.SUPPORT_TYPES)
+		var matches_term:bool=term.is_empty() or term in (str(spec.name)+" "+card.tip.text).to_lower()
+		card.panel.visible=matches_kind and matches_term
+		if card.panel.visible:count+=1
+	enemy_count.text="%d / %d enemies" % [count,enemy_guide_cards.size()]
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_GUIDE_COUNT ",enemy_filter," ",count)
 func show_heroes()->void:
 	clear_ui()
 	hero_buttons.clear()
