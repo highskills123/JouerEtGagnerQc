@@ -22,6 +22,7 @@ var blocked_cells:Dictionary={}
 var terrain_ranges:Dictionary={}
 var terrain_intervals:Dictionary={}
 var path_speed_cells:Dictionary={}
+var road_speed_reported:Dictionary={}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
@@ -574,7 +575,11 @@ func begin_wave() -> bool:
 	return true
 
 func path_speed_multiplier(e:Dictionary)->float:
-	return float(path_speed_cells.get(Vector2i(point(e).round()),1.0))
+	var factor:=float(path_speed_cells.get(Vector2i(point(e).round()),1.0))
+	if OS.is_debug_build() and OS.has_feature("android") and not is_equal_approx(factor,1.0) and not road_speed_reported.has(factor):
+		road_speed_reported[factor]=true
+		print("SS_NATIVE_ROAD_SPEED ",roundi(factor*100.0))
+	return factor
 func point(e: Dictionary) -> Vector2:
 	var p := float(e.progress)
 	var route:=enemy_route(e)

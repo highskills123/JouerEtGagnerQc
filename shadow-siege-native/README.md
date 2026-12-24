@@ -1703,3 +1703,14 @@ Bastion formation at 507 gold (Spirit, Frost, boss-priority
 Prism, Ember Witch, Akira at Gate B). Regional health, route,
 cosmetics and both actual live entrances remain intact after
 restore; existing progress and formations are never overwritten.
+
+V680: signed native milestone with seventeen authored Siege
+layouts, challenge terrain for actual tower cooldown and enemy
+movement, Sentinel walk and shield-break presentation, plus
+real costume-specific Ember Gold sword animation. Installed
+Android acceptance restores exact V670 earned-wave saves,
+records the new animated costume and armored Sentinel in
+genuine wave five, checks visual Frostspire warm-pad cooldown
+and Emberglass lava/cooling movement, and preserves prior
+tactile regression tests. Compact new evidence is separate
+from the full earlier regression archive.

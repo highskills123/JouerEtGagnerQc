@@ -77,6 +77,8 @@ var glacier_reported:bool=false
 var ember_witch_reported:bool=false
 var prism_reported:bool=false
 var crystal_terrain_reported:bool=false
+var frozen_terrain_reported:bool=false
+var road_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var ren_frames_reported:Dictionary={}
 var astral_reported:bool=false
@@ -441,6 +443,9 @@ func _draw()->void:
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+	if not battle.terrain_intervals.is_empty() and not frozen_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
+		frozen_terrain_reported=true
+		print("SS_NATIVE_FROST_TERRAIN_DRAW ",battle.terrain_intervals.size())
 	for cell in battle.terrain_intervals:
 		var factor:float=battle.terrain_interval_multiplier(cell)
 		var p:=center(Vector2(cell))
@@ -455,6 +460,9 @@ func _draw()->void:
 		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 	draw_alternate_route(dx,dy)
 	draw_route(dx,dy)
+	if not battle.path_speed_cells.is_empty() and not road_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
+		road_terrain_reported=true
+		print("SS_NATIVE_ROAD_TERRAIN_DRAW ",battle.path_speed_cells.size())
 	for cell in battle.path_speed_cells:
 		var factor:float=battle.path_speed_cells[cell]
 		var p:=center(Vector2(cell))

@@ -1,4 +1,4 @@
-name: Shadow Siege native Android V670
+name: Shadow Siege native Android V680
 on:
   push:
     branches: [shadow-siege]
@@ -60,18 +60,18 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/ss-native/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V670-Test.apk"
+          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V680-Test.apk"
       - name: Verify signed APK, identity, Godot libraries and packaged resources
         run: |
           set -euo pipefail
-          apk=ShadowSiege-Native-V670-Test.apk
+          apk=ShadowSiege-Native-V680-Test.apk
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee Native-apk-verification.txt
           "$tools/aapt" dump badging "$apk" | tee -a Native-apk-verification.txt
-          grep -F "package: name='com.shadow.siege.nativev670test' versionCode='670'" Native-apk-verification.txt
+          grep -F "package: name='com.shadow.siege.nativev680test' versionCode='680'" Native-apk-verification.txt
           python - <<'PY'
           import zipfile
-          with zipfile.ZipFile('ShadowSiege-Native-V670-Test.apk') as z:
+          with zipfile.ZipFile('ShadowSiege-Native-V680-Test.apk') as z:
               entries=z.namelist()
               for arch in ('arm64-v8a','x86_64'):
                   assert any(x.startswith('lib/'+arch+'/') and 'godot' in x and x.endswith('.so') for x in entries), arch
@@ -82,9 +82,9 @@ jobs:
           sha256sum "$apk" >> Native-apk-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-Native-V670-Test
+          name: ShadowSiege-Native-V680-Test
           path: |
-            ShadowSiege-Native-V670-Test.apk
+            ShadowSiege-Native-V680-Test.apk
             Native-source-verification.txt
             Native-apk-verification.txt
           if-no-files-found: error
@@ -96,12 +96,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V670-Test
+          name: ShadowSiege-Native-V680-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V670-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V680-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Install and touch the real native game on Android 14
@@ -128,18 +128,18 @@ jobs:
             adb shell dumpsys activity configurations > android-emulator-config-before.txt
             adb shell wm size
             adb shell wm density
-            adb install delivered/ShadowSiege-Native-V670-Test.apk
+            adb install delivered/ShadowSiege-Native-V680-Test.apk
             python -u shadow-siege-native/tests/android_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V670-Android-full-evidence
+          name: ShadowSiege-Native-V680-Android-full-evidence
           path: android-native-evidence/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V670-Android-evidence
+          name: ShadowSiege-Native-V680-Android-evidence
           path: |
             android-native-evidence/verification.txt
             android-native-evidence/logcat.txt
@@ -149,4 +149,5 @@ jobs:
             android-native-evidence/01c-roster-swiped.png
             android-native-evidence/3[5-9]*
             android-native-evidence/4[0-9]*
+            android-native-evidence/5[0-9]*
           if-no-files-found: warn
