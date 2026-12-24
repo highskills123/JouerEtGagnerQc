@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path shadow-siege-native --editor --import --quit
-          for t in smoke ui_smoke campaign_smoke story_smoke art_smoke lifecycle_smoke hero_smoke range_smoke skills_smoke support_skills_smoke cosmetic_smoke backup_smoke eclipse_smoke trial_smoke tower_tactics_smoke target_smoke effects_smoke scout_smoke atlas_pixels_smoke training_record_smoke sell_smoke shaman_smoke scarab_smoke tempest_smoke storm_trial_smoke; do
+          for t in smoke ui_smoke campaign_smoke story_smoke art_smoke lifecycle_smoke hero_smoke range_smoke skills_smoke support_skills_smoke cosmetic_smoke backup_smoke eclipse_smoke trial_smoke tower_tactics_smoke target_smoke effects_smoke scout_smoke atlas_pixels_smoke training_record_smoke sell_smoke shaman_smoke scarab_smoke tempest_smoke storm_trial_smoke home_smoke; do
             timeout 120 godot --headless --path shadow-siege-native --script "res://tests/$t.gd"
           done | tee Native-source-verification.txt
       - name: Configure Android export and debug-only signing

@@ -33,6 +33,10 @@ var roster:HBoxContainer
 var title_label:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
+var home_play:Button
+var home_browse:Button
+var home_collection:Button
+var home_training:Array[Button]=[]
 var pause_button:Button
 var upgrade_button:Button
 var priority_button:Button
@@ -131,17 +135,42 @@ func show_menu()->void:
 	root_box.add_child(text_label("Campaign · %d/%d realms · %d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars()],26))
 	var next_realm:=campaign.unlocked-1
 	var play_button:=btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name),func(): start(next_realm))
+	home_play=play_button
+	play_button.custom_minimum_size=Vector2(0,94)
+	play_button.add_theme_font_size_override("font_size",29)
+	play_button.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),18))
+	play_button.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),18))
 	report_touch_target.call_deferred("PLAY",play_button)
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
-	btn(root_box,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
-	var browse:=btn(root_box,"BROWSE REALMS",show_realms)
-	report_touch_target.call_deferred("BROWSE",browse)
-	var collection:=btn(root_box,"SKIN COLLECTION",show_collection)
-	report_touch_target.call_deferred("COLLECTION",collection)
-	btn(root_box,"CAMPAIGN BACKUP",show_backup)
-	btn(root_box,"STORM TRIAL • %d clears / %d perfect" % [storm_journal.clears,storm_journal.perfect],func():start(10,true))
-	btn(root_box,"ECLIPSE TRIAL • %d clears / %d perfect" % [training_journal.clears,training_journal.perfect],func():start(5,true))
+	var row:=HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	root_box.add_child(row)
+	var hero_button:=btn(row,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
+	var portrait:=AtlasTexture.new()
+	portrait.atlas=HERO_ATLAS
+	portrait.region=Rect2(0,catalog.heroRows.find(chosen_hero)*64,64,64)
+	hero_button.icon=portrait
+	hero_button.add_theme_constant_override("icon_max_width",46)
+	home_browse=btn(row,"REALMS",show_realms)
+	report_touch_target.call_deferred("BROWSE",home_browse)
+	var second:=HBoxContainer.new()
+	second.add_theme_constant_override("separation",10)
+	root_box.add_child(second)
+	home_collection=btn(second,"SKIN COLLECTION",show_collection)
+	report_touch_target.call_deferred("COLLECTION",home_collection)
+	btn(second,"CAMPAIGN BACKUP",show_backup)
+	root_box.add_child(text_label("TRAINING • FIXED HERO & KIT",20))
+	var trials:=HBoxContainer.new()
+	trials.add_theme_constant_override("separation",10)
+	root_box.add_child(trials)
+	home_training.clear()
+	home_training.append(btn(trials,"STORM TRIAL\n%d clears / %d perfect" % [storm_journal.clears,storm_journal.perfect],func():start(10,true)))
+	home_training.append(btn(trials,"ECLIPSE TRIAL\n%d clears / %d perfect" % [training_journal.clears,training_journal.perfect],func():start(5,true)))
+	for b in home_training:
+		b.custom_minimum_size=Vector2(0,84)
+		b.add_theme_font_size_override("font_size",20)
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
+
 func show_heroes()->void:
 	clear_ui()
 	hero_buttons.clear()

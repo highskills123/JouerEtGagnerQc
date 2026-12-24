@@ -179,3 +179,8 @@ V465: Storm Trial in Scarlet Skyline with fixed Yuki, Frost Mage and Tide
 Keeper, six foes including Tempest King, and objective to interrupt both
 charges. Separate mastery record and perfect-shrine count, direct home
 entry, no campaign/star or Eclipse changes. Full actual battle tested.
+
+V466: hero-art-first native home, wide highlighted gold Play action,
+compact hero/realm and collection/backup rows, plus separate Storm and
+Eclipse training cards with live mastery counts. Larger illustration
+space while preserving actions and actual button signal navigation.
