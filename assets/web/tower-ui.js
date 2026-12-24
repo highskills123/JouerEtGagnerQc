@@ -435,7 +435,8 @@ const REALM_SEALS=[
  'M3 19h18M4 19v-9h4v9m8 0v-9h4v9M8 10h8M12 2l2 4 4 1-4 2-2 4-2-4-4-2 4-1z' , // dawnwatch
  'M12 2a10 10 0 1 0 10 10A8 8 0 0 1 12 2zM16 3v6m-3-3h6M5 20h14', // lunarglass
  'M3 5l5 4 4-6 4 6 5-4-3 11H6L3 5zm3 14h12M9 19v3m6-3v3', // briarcrown
- 'M12 2v13M8 6h8M4 11v6q0 3 8 5 8-2 8-5v-6M2 13l2-3 2 3m12 0 2-3 2 3M8 17l4 2 4-2' // abyssal
+ 'M12 2v13M8 6h8M4 11v6q0 3 8 5 8-2 8-5v-6M2 13l2-3 2 3m12 0 2-3 2 3M8 17l4 2 4-2', // abyssal
+ 'M4 7l3 5 5-8 5 8 3-5-2 13H6zM9 15a3 3 0 1 0 6 0 3 3 0 1 0-6 0' // coral
 ];
 function realmSeal(i){
  const map=TD.MAPS[i],path=REALM_SEALS[i];if(!map||!path)return '';
@@ -1434,7 +1435,7 @@ function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillS
 const ROUTE_STYLES=[
  ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
  ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
- ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],['briarcrown','#d2ec9b'],['abyssal','#7fe3e4'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],['briarcrown','#d2ec9b'],['abyssal','#7fe3e4'],['abyssal','#ffb9d6'],
 ];
 function pathDraw(c,s){
  const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
@@ -1657,7 +1658,11 @@ function scenery(c,m){
 function realmDetails(c,s){
  const m=TD.MAPS[s.map];for(let i=0;i<80;i++){if(s.pathSet.has(i))continue;const x=i%10*60+30,y=Math.floor(i/10)*60+30,n=(i*17+s.map*13)%11;
  c.save();c.translate(x,y);c.globalAlpha=.8;
- if(s.map===21){
+ if(s.map===22){
+  if(n<4){for(const side of [-1,1]){line(c,side*18,14,side*18,-12,'#925c83',3);line(c,side*18,-5,side*25,-14,'#c985ab',2);line(c,side*18,1,side*10,-8,'#d59fb7',2);circ(c,side*18,-13,3,'#ffdce9','#805b89',1);}}
+  else if(n<7){ellipse(c,0,13,20,6,'#3c304f');circ(c,-15,9,4,'#ffe0eb','#8e6e9b',1.3);circ(c,15,9,4,'#efd1f5','#8e6e9b',1.3);}
+  else{poly(c,[[-23,12],[-15,6],[15,6],[23,12],[0,19]],'#715575','#362c49',1);line(c,-15,9,15,9,'#e7acc8',1.6);}
+ }else if(s.map===21){
   // Sunken docks and pearls, with clear buildable tile centers.
   if(n<4){for(const side of [-1,1]){poly(c,[[side*24,12],[side*20,-12],[side*12,-17],[side*9,12]],'#305469','#193248',1.4);line(c,side*18,-8,side*18,9,'#8dcfd0',1.5);}}
   else if(n<7){ellipse(c,0,8,22,8,'#254858');for(let j=0;j<4;j++)circ(c,-15+j*10,4+(j%2)*4,3.5,j%2?'#88bace':'#c6f4de','#426d7b',1);}

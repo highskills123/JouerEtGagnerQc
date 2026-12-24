@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page.evaluate("""()=>localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify({records:Object.fromEntries(Array.from({length:3},(_,i)=>[i+':normal',{stars:3,lives:15,maxLives:15}])),talents:{},spent:0}))""")
     page.locator('[data-game="tower"]').tap()
     card=page.get_by_role('region',name='Next campaign mission')
-    expect(card).to_contain_text('Frozen Peaks');expect(card).to_contain_text('3/22 cleared')
+    expect(card).to_contain_text('Frozen Peaks');expect(card).to_contain_text('3/23 cleared')
     before=page.evaluate('()=>({...localStorage})')
     picker=card.get_by_role('group',name='Campaign difficulty')
     hard=picker.get_by_role('button',name='Elite');hard.tap();expect(hard).to_be_focused();expect(hard).to_have_attribute('aria-pressed','true')

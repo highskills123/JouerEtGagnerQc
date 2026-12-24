@@ -14,7 +14,12 @@ with sync_playwright() as p:
     assert page.evaluate('()=>({...localStorage})')==before
     page.get_by_role('button',name='Back to campaign').tap();expect(page.locator('#ss-hub-title')).to_be_focused()
     expect(page.locator('[data-td-hero-comparison]')).to_have_count(6)
-    page.locator('nav [data-nav="profile"]').tap();page.get_by_role('button',name='Resume saved battle').tap()
+    nav=page.locator('nav [data-nav="profile"]')
+    expect(nav).to_be_in_viewport()
+    box=nav.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+    page.wait_for_function("([x,y])=>document.elementFromPoint(x,y)?.closest('button')?.dataset.nav==='profile'",arg=[x,y])
+    page.touchscreen.tap(x,y);expect(nav).to_have_attribute('aria-current','page')
+    page.get_by_role('button',name='Resume saved battle').tap()
     assert page.evaluate('()=>game.td.towers[0].cell===11&&game.td.mode==="campaign"')
     assert not errors,errors
     b.close()

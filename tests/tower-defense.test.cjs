@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all twenty-two maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,22);
+test('all twenty-three maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,23);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -2603,4 +2603,26 @@ test('Pearl Court real fixed-kit victory and two Pearl Chorus interruptions',()=
  for(const [t,c] of [['pearl',13],['spirit',14],['frost',34],['tide',35],['pearl',44],['spirit',45]])assert.equal(TD.place(s,t,c),'');
  for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='reefking')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(s.enemies.length>=3||e.type==='reefking'))TD.heroSkill(s,cell);}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.reefChoruses,2);assert.equal(TD.practiceObjective(s).complete,true);
+});
+
+test('Coral Sanctum full Story and Elite campaigns win with true Pearl tactics and 3 stars',()=>{
+ for(const difficulty of ['normal','hard']){
+  const s=TD.create(22,{hero:'mira',difficulty});
+  const buy=type=>{const best=TD.placementSuggestions(s,type)[0];return best?TD.place(s,type,best.cell):'no tile'};
+  for(const type of ['pearl','spirit','frost','exorcist','prism','sun','gate','tide','hunter'])assert.equal(buy(type),'');
+  for(let w=1;w<=42;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){for(const type of ['hunter','obsidian','rift','thunder','phoenix','harp','nova','tide','beacon','pearl'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');const cap=w<=12?17:w<=20?24:37;while(s.gold>=165&&s.towers.length<cap)if(buy(['frost','hunter','spirit','gate','flame','pearl'][s.towers.length%6]))break;for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell);}}
+   for(const t of s.towers){if(t.type==='exorcist'||t.type==='hunter')TD.setTarget(s,t.cell,'support');else if(t.type==='obsidian')TD.setTarget(s,t.cell,'repairable');else if(['prism','rift'].includes(t.type))TD.setTarget(s,t.cell,'linked');}
+   assert.ok(TD.startWave(s));let i=0;while(s.phase==='wave'&&i++<40000){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0){if(e.type==='leviathan'&&e.abyssCharge>0){const away=Array.from({length:80},(_,i)=>i).sort((a,b)=>Math.hypot(TD.xy(b).x-p.x,TD.xy(b).y-p.y)-Math.hypot(TD.xy(a).x-p.x,TD.xy(a).y-p.y))[0];TD.moveHero(s,away);}else TD.moveHero(s,cell);}if(s.hero.skillCd<=0&&(TD.isBoss(e.type)||s.enemies.length>=3))TD.heroSkill(s,cell);}}
+   assert.equal(s.phase,w===42?'won':'build','wave '+w+' '+difficulty);
+  }
+  assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
+ }
+});
+test('Coral Sanctum has 28 contiguous tiles and legal terrain, Reef King final boss',()=>{
+ const s=TD.create(22);assert.equal(s.path.length,28);assert.equal(s.pathSet.size,28);
+ for(const cell of TD.MAPS[22].buildTerrain.cells)assert.ok(!s.pathSet.has(cell));
+ for(const cell of TD.MAPS[22].pathTerrain.cells)assert.ok(s.pathSet.has(cell));
+ assert.deepEqual(TD.campaignBosses(22),[{wave:21,type:'solar'},{wave:32,type:'leviathan'},{wave:42,type:'reefking'}]);assert.ok(TD.waveQueue(28,22).includes('siren'));
 });
