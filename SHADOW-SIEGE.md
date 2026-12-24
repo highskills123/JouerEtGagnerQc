@@ -2523,3 +2523,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V437 · Revalidation exacte V430
 
 - V430 a compilé et signé avec 35 ressources, mais Chromium hébergé a bloqué le scénario de profil sur le défilement automatique du bouton fixe. Recompilation de la source V430 épinglée sans changement des assets ni du jeu : seul le scénario de test est remplacé par le véritable point de contact vérifié par elementFromPoint et tap tactile. Tous les tests du paquet seront relancés ; pas de livraison avant validation.
+
+## V438 · Présentation combat-first
+
+- Le champ de bataille, les touches et le HUD ont la priorité : suppression de l'en-tête d'application redondant pendant le combat, HUD réuni, terrain presque bord à bord et barre de navigation plus compacte. Les fonctions et les sauvegardes restent identiques.
+- La largeur du document et de la barre fixe est contenue dans le viewport pour empêcher les débordements lors des retours depuis le profil. Vérification tactile réelle à 320 et 390 px.

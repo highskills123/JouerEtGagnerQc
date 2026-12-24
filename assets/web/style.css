@@ -817,3 +817,37 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .td-map-24 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-24.svg");background-size:cover;background-position:center}
 
 .td-guardian-role{color:#efd1f0!important;font-weight:700;letter-spacing:.015em}
+
+/* V438 — combat-first presentation. Keep browser content wider than the
+   device from expanding its layout viewport during long route transitions. */
+html,body{max-width:100%;overflow-x:clip}
+#app{width:100%;min-width:0}
+#app-view{width:100%;max-width:100%;min-width:0}
+.tabbar{position:fixed;inset-inline:0;bottom:0;width:min(100vw,940px);max-width:100%;margin-inline:auto;z-index:1000;transform:none;align-self:auto;overflow:hidden}
+body[data-battle=active]{background:radial-gradient(ellipse at 50% 0,#302142 0,#171326 40%,#100c19 100%)}
+body[data-battle=active] #app{padding:6px 6px 0}
+body[data-battle=active] #app-view{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+body[data-battle=active] .top{display:none}
+body[data-battle=active] .td-battle-top{padding:0 4px;min-height:44px}
+body[data-battle=active] .td-battle-top h1{font-size:15px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase;color:#fff1d1;text-shadow:0 1px 5px #4d1d61}
+body[data-battle=active] .td-game{gap:6px}
+body[data-battle=active] .td-game-head{padding:5px 7px;gap:5px;background:linear-gradient(115deg,#3a2b4c,#1c192b);border:1px solid #6d537c;border-inline-start:3px solid var(--realm-accent);border-radius:9px}
+body[data-battle=active] .td-realm-heading h2{font-size:clamp(15px,4.3vw,20px);line-height:1.12}
+body[data-battle=active] .td-realm-heading .td-act{font-size:9px;letter-spacing:.06em}
+body[data-battle=active] .td-head-tools{flex-shrink:0;flex-wrap:nowrap;gap:4px}
+body[data-battle=active] .td-head-tools .td-mini{min-height:44px;padding:5px 7px;font-size:11px}
+body[data-battle=active] .td-battle-settings{border:0;padding:0 3px}
+body[data-battle=active] .td-battle-settings>[data-td-action=battleSettings]{min-height:44px;font-size:11px;padding:4px 10px;background:#2b213b}
+body[data-battle=active] .td-hud{gap:0;border:1px solid #69517c;border-radius:10px;overflow:hidden;background:linear-gradient(#322447,#1d182a)}
+body[data-battle=active] .td-hud>div{border:0;border-radius:0;background:none;padding:6px 2px;box-shadow:none}
+body[data-battle=active] .td-hud>div+div{border-inline-start:1px solid #5d476e}
+body[data-battle=active] .td-hud small{color:#c3b5da;font-size:9px;letter-spacing:.06em}
+body[data-battle=active] .td-hud b{margin-top:1px;font-size:clamp(15px,4.3vw,19px)}
+body[data-battle=active] .td-wave-controls{gap:5px}
+body[data-battle=active] .td-wave-controls .td-launch{min-height:44px;background:linear-gradient(180deg,#fc648c,#db315e);border:1px solid #ffc3bd;font-size:14px;font-weight:850;text-shadow:0 1px 2px #8f2443}
+body[data-battle=active] .td-field{border-radius:9px;box-shadow:0 0 0 2px #21162f,0 8px 18px #08061180}
+body[data-battle=active] .td-quick-guardians{padding:5px;border-radius:9px;background:#251b36}
+body[data-battle=active] .tabbar{padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:#171021!important;border-top:1px solid #6d486f!important}
+body[data-battle=active] .tabbar button{gap:1px;min-height:44px;padding:3px 0;font-size:9px}
+body[data-battle=active] .tabbar b{font-size:19px}
+@media(max-width:350px){body[data-battle=active] .td-head-tools .td-mini{padding:4px 5px;font-size:10px}body[data-battle=active] .td-realm-heading{gap:3px}}
