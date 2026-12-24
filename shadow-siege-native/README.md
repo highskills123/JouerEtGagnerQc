@@ -778,3 +778,11 @@ formation, confirmed replacement, new skin/terrain and native
 defeat/retry with distinct screenshot. Active waves restart from
 last saved preparation; no mid-wave reconstruction. No production
 ads or real purchases.
+
+V551: A won battle no longer discards the preparation checkpoint
+before the campaign save succeeds. If writing campaign stars
+fails, last preparation remains available on Home and the result
+explains it. A real full first-realm win against a deliberately
+unwritable synthetic save path verifies no invented stars and
+successful replay of the last wave. Defeat and saved victories
+still remove the separate checkpoint.

@@ -1008,7 +1008,6 @@ func _battle_finished(won:bool)->void:
 		if success and not training_saved:training_saved=training_journal.record_success(battle.lives,battle.max_lives)
 		title_label.text=("TRIAL COMPLETE • Ward interrupted" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Ward not interrupted" if won else "TRIAL FAILED • Try again")
 		return
-	if not checkpoint.discard():checkpoint.warning="Unable to remove completed battle checkpoint."
 	var previous_stars:=campaign.stars(realm_index)
 	var saved:=false
 	if won:
@@ -1016,6 +1015,8 @@ func _battle_finished(won:bool)->void:
 		title_label.text="VICTORY • "+str(campaign.stars(realm_index))+"/3 stars" if saved else "VICTORY • Progress not saved"
 	else:
 		title_label.text="DEFEAT • Try again"
+	if not won or saved:
+		if not checkpoint.discard():checkpoint.warning="Unable to remove completed battle checkpoint."
 	show_campaign_result(won,saved,previous_stars)
 func show_campaign_result(won:bool,saved:bool,previous_stars:int)->void:
 	if is_instance_valid(result_overlay):return
@@ -1047,7 +1048,7 @@ func show_campaign_result(won:bool,saved:bool,previous_stars:int)->void:
 	result_summary=text_label("Waves %d/%d • Shrine %d/%d\nEnemies defeated: %d" % [battle.wave,battle.map.waves,battle.lives,battle.max_lives,battle.kills],23)
 	content.add_child(result_summary)
 	var record_text:="No progress lost. Try another formation."
-	if won:record_text=("+%d campaign stars • Best %d/3" % [campaign.stars(current_realm)-previous_stars,campaign.stars(current_realm)]) if saved else "Progress could not be saved."
+	if won:record_text=("+%d campaign stars • Best %d/3" % [campaign.stars(current_realm)-previous_stars,campaign.stars(current_realm)]) if saved else "Progress not saved. Last preparation retained."
 	content.add_child(text_label(record_text,22))
 	if won and saved and current_realm+1<campaign.unlocked:
 		result_next=btn(content,"NEXT • "+str(catalog.maps[current_realm+1].name),func():start(current_realm+1))
