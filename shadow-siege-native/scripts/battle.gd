@@ -174,6 +174,14 @@ func configure_archive_trial()->void:
 	gold=2300
 	place(Vector2i(2,0),"quill")
 	place(Vector2i(1,2),"spirit")
+func configure_solar_preview()->void:
+	map=map.duplicate(true)
+	map.name="Solar Costume Preview"
+	map.waves=1
+	map.scale=1.0
+	map.waveQueues=[["scout","swift","armor","scout","scout"]]
+	gold=300
+	place(Vector2i(1,1),"blade")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

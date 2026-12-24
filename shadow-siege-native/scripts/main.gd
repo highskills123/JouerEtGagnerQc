@@ -17,6 +17,7 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
+const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-painted.webp")
 var catalog:Dictionary
@@ -39,6 +40,8 @@ var demo_start:Button
 var demo_complete:Button
 var demo_cancel:Button
 var demo_buy:Button
+var demo_try:Button
+var sandbox_preview:bool=false
 var demo_status:Label
 var demo_ticket:int=0
 var campaign:SiegeCampaign
@@ -241,7 +244,9 @@ func guardian_portrait(id:String,skin:String="default")->Texture2D:
 	a.region=Rect2(0,catalog.guardianRows.find(id)*64,64,64)
 	return a
 func hero_portrait(id:String,skin:String="default")->Texture2D:
-	if id=="akira":return PAINTED_AKIRA_MOON if skin=="moon" else PAINTED_AKIRA
+	if id=="akira":
+		if skin=="solar":return PAINTED_AKIRA_SOLAR
+		return PAINTED_AKIRA_MOON if skin=="moon" else PAINTED_AKIRA
 	if id=="yuki":return PAINTED_YUKI
 	if id=="ren":return PAINTED_REN
 	var a:=AtlasTexture.new()
@@ -603,7 +608,7 @@ func show_collection()->void:
 		preview.custom_minimum_size=Vector2(112,112)
 		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		preview.self_modulate=Color.WHITE if (skin_slot=="hero" and preview_hero=="akira" and id=="moon") or (skin_slot=="guardian" and preview_guardian=="blade" and id=="ember") else campaign.skin_color(id)
+		preview.self_modulate=Color.WHITE if (skin_slot=="hero" and preview_hero=="akira" and id in ["moon","solar"]) or (skin_slot=="guardian" and preview_guardian=="blade" and id=="ember") else campaign.skin_color(id)
 		row.add_child(preview)
 		collection_previews[id]=preview
 		if id in ORNAMENT_IDS:
@@ -639,11 +644,11 @@ func show_test_store()->void:
 		show_collection())
 	report_touch_target.call_deferred("DEMO_BACK",demo_back)
 	var preview:=TextureRect.new()
-	preview.texture=hero_portrait(chosen_hero)
+	preview.texture=hero_portrait("akira","solar")
 	preview.custom_minimum_size=Vector2(0,170)
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview.self_modulate=campaign.skin_color("solar")
+	preview.self_modulate=Color.WHITE
 	root_box.add_child(preview)
 	var overlay:=TextureRect.new()
 	var layer:=AtlasTexture.new()
@@ -661,6 +666,7 @@ func show_test_store()->void:
 	demo_cancel=btn(root_box,"CANCEL / SIMULATE FAILURE",func():
 		test_store.finish_demo_ad(demo_ticket,false);demo_ticket=0;refresh_demo_shop())
 	demo_buy=btn(root_box,"TEST UNLOCK • 40 TOKENS",func():test_store.purchase_preview();refresh_demo_shop())
+	demo_try=btn(root_box,"TRY COSTUME IN SANDBOX",func():start(0,true,false,null,true))
 	root_box.add_child(text_label("Test unlock never changes your campaign or real skins.",20))
 	refresh_demo_shop()
 func refresh_demo_shop()->void:
@@ -669,12 +675,14 @@ func refresh_demo_shop()->void:
 	demo_complete.disabled=demo_ticket<=0
 	demo_cancel.disabled=demo_ticket<=0
 	demo_buy.disabled=test_store.owned or test_store.token_balance<40
+	demo_try.disabled=not test_store.owned
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_TEST_STORE_STATE ",test_store.token_balance," ",demo_ticket," ",test_store.owned," ",test_store.serial)
 		if not demo_start.disabled:report_touch_target.call_deferred("DEMO_START",demo_start)
 		if not demo_complete.disabled:report_touch_target.call_deferred("DEMO_COMPLETE",demo_complete)
 		if not demo_cancel.disabled:report_touch_target.call_deferred("DEMO_CANCEL",demo_cancel)
 		if not demo_buy.disabled:report_touch_target.call_deferred("DEMO_BUY",demo_buy)
+		if not demo_try.disabled:report_touch_target.call_deferred("DEMO_TRY",demo_try)
 func cycle_skin_preview(direction:int)->void:
 	var choices:Array=catalog.heroRows if skin_slot=="hero" else catalog.guardianRows
 	var current:String=preview_hero if skin_slot=="hero" else preview_guardian
@@ -740,9 +748,11 @@ func request_campaign_start(realm:int)->void:
 func save_battle_checkpoint()->void:
 	if not battle or training or survival_mode or battle.phase!="build":return
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
-func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null)->void:
-	if practice and realm not in [5,8,9,10,11,12,13,14,19,23,25]:return
+func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
+	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
+	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,19,23,25]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
+	sandbox_preview=sandbox
 	archive_trial=practice and realm==25
 	if archive_trial:realm=14
 	realm_index=realm
@@ -760,8 +770,11 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	rune_trial=practice and realm==14 and not archive_trial
 	training_saved=false
 	battle_checkpoint_saved=false
-	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if archive_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero))))))
-	if archive_trial:
+	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview else ("ren" if archive_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
+	if sandbox_preview:
+		battle.configure_solar_preview()
+		if OS.is_debug_build():print("SS_NATIVE_TEST_PREVIEW_START")
+	elif archive_trial:
 		battle.configure_archive_trial()
 		if OS.is_debug_build():print("SS_NATIVE_ARCHIVE_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif rune_trial:
@@ -796,11 +809,11 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		if restored:
 			for t in restored.towers:battle.guardian_access[t.type]=true
 			battle.guardian_access[restored.selected_type]=true
-	battle.hero_skin_id=campaign.hero_skin
-	battle.guardian_skin_id=campaign.guardian_skin
-	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
-	battle.guardian_tint=campaign.skin_color(campaign.guardian_skin)
-	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",campaign.hero_skin," ",campaign.guardian_skin)
+	battle.hero_skin_id="solar" if sandbox_preview else campaign.hero_skin
+	battle.guardian_skin_id="default" if sandbox_preview else campaign.guardian_skin
+	battle.hero_tint=campaign.skin_color(battle.hero_skin_id)
+	battle.guardian_tint=campaign.skin_color(battle.guardian_skin_id)
+	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",battle.hero_skin_id," ",battle.guardian_skin_id)
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	root_box.add_theme_constant_override("separation",7)
@@ -1041,6 +1054,9 @@ func confirm_leave()->void:
 func _survival_completed(number:int)->void:
 	if survival_mode:survival_record.record_wave(number)
 func _battle_finished(won:bool)->void:
+	if sandbox_preview:
+		title_label.text="SANDBOX PREVIEW COMPLETE • No campaign rewards"
+		return
 	if survival_mode:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
@@ -1266,6 +1282,7 @@ func update_hud()->void:
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
 func training_hint()->String:
+	if sandbox_preview:return "SANDBOX • Costume preview only"
 	if archive_trial:return "Normal hero hits • Seals %d/2" % battle.archive_seals_broken
 	if rune_trial:return "Leeches %d/6 • Supported %.1f/5s" % [mini(6,battle.leeches_defeated),minf(5.0,battle.weaver_recovery_time)]
 	if opal_trial:return "Wards %d/4 • Marked foes %d/6" % [mini(4,battle.opal_wards_removed),mini(6,battle.opal_marked_hits)]

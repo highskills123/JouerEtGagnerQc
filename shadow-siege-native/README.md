@@ -908,3 +908,11 @@ six. Rune Leeches from 41, Null Scribes from 47 and Opal Mantas
 from 53 add mix-and-counter decisions. Checks all 200 queues and
 actual boss spawns on 20, 45, 50 and 55, no full 200-wave
 completion claim.
+
+V568: Original Solar Ascendant Akira costume, ivory/golden
+sun armor (384×384 transparent) as a truly distinct outfit.
+Normal campaign earns it at the existing 36-star tier. Debug
+cosmetic shop's 40-test-token preview now opens a real one-wave
+no-reward sandbox battle wearing Solar, without changing campaign,
+checkpoints, saved equipment or real ownership. Cancel/failure
+still earns zero demo tokens. No genuine ad or purchase integration.
