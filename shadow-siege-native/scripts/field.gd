@@ -490,12 +490,14 @@ func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->v
 	draw_impact_sparks(z,unit*0.78,alpha,tint,7,8)
 const DRAGON_SPIRIT_VFX=preload("res://assets/dragon-spirit-vfx.webp")
 const FROST_MANDALA_VFX=preload("res://assets/frost-mandala-vfx.webp")
+const STORM_SIGIL_VFX=preload("res://assets/storm-sigil-vfx.webp")
 var painted_spell_reported:Dictionary={}
 func spell_art_texture(fx:Dictionary)->Texture2D:
 	if fx.get("kind","")!="skill":return null
 	match fx.get("hero_spell",""):
 		"akira":return DRAGON_SPIRIT_VFX
 		"yuki":return FROST_MANDALA_VFX
+		"ren":return STORM_SIGIL_VFX
 	return null
 func draw_painted_spell(at:Vector2,fx:Dictionary,radius:float,alpha:float)->void:
 	var art:=spell_art_texture(fx)
@@ -503,7 +505,7 @@ func draw_painted_spell(at:Vector2,fx:Dictionary,radius:float,alpha:float)->void
 	var travel:=clampf(1.0-alpha,0.0,1.0)
 	var extent:=radius*(1.20+0.88*travel)
 	var opacity:=minf(1.0,alpha*1.25)
-	draw_set_transform(at,travel*(-0.65 if fx.hero_spell=="yuki" else 1.1))
+	draw_set_transform(at,travel*(-0.65 if fx.hero_spell=="yuki" else 1.7 if fx.hero_spell=="ren" else 1.1))
 	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,opacity))
 	draw_set_transform(Vector2.ZERO)
 	var id:String=fx.hero_spell

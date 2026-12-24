@@ -15,7 +15,7 @@ func run()->void:
 	if img.is_compressed():img.decompress()
 	assert(img.detect_alpha()!=Image.ALPHA_NONE and img.get_pixel(384,384).a<0.10)
 	assert(f.spell_art_texture({"kind":"skill"})==null)
-	assert(f.spell_art_texture({"kind":"skill","hero_spell":"ren"})==null)
+	assert(f.spell_art_texture({"kind":"skill","hero_spell":"hana"})==null)
 	b.tick_fx(1.0)
 	assert(b.attack_fx.is_empty())
 	print("NATIVE_PAINTED_DRAGON_SPELL PASS actual cast damage, transparent dragon texture, event expiry")

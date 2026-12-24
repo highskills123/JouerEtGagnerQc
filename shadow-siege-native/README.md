@@ -1956,3 +1956,8 @@ crystalline snowflake mandala, expanding and rotating counterclockwise
 from the actual successful skill target. Transparent center preserves
 combat visibility, 768px game texture and 3840px upscaled master. Real
 freeze and shatter damage mechanics, skill cooldown and radius unchanged.
+
+V718: Ren Stormfall now renders an original gold-violet electric
+spiral texture, rapid rotating expansion at its real cast target,
+transparent central opening, 768px mobile art and 3840px upscaled
+master. Shield-piercing damage and real storm mark remain intact.
