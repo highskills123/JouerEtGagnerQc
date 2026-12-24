@@ -314,6 +314,7 @@ const GUARDIAN_TACTICS={
 	"warder":"Protects nearby guardians from Dusk Binder",
 	"netter":"Extra damage and slow against sprinting Ash Hounds",
 	"twilight":"Bonus damage when targets are burning and chilled",
+	"etcher":"Marks foes for 3.5 seconds; next active hero skill deals 25% more",
 	"rift":"Pushes normal foes and breaks shields"
 }
 func training_catalog()->Array:

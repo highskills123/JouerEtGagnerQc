@@ -698,3 +698,10 @@ Android installed verification includes actual Aurora trial, painted
 boss, Ember armor, movement highlights, real unprotected campaign
 defeat and retry without changing campaign stars, prior skin/shop
 and native lifecycle checks. No production ads or purchases.
+
+V541: Moon Etcher now has a real nonstacking 3.5-second Moon mark
+on surviving foes. The next active hero skill hit does +25%
+damage and consumes the mark; ordinary hero attacks leave it
+intact. Repeat hits refresh, timer expires naturally, visible pale
+violet countdown and real codex tip. Opal Ward removal/Opal Spear
+pairing remain subsequent features, not claimed in this version.

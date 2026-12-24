@@ -300,7 +300,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[]})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -425,6 +425,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 		return
 	if t.type=="harp" and source>=0:e.harp_time=float(spec.harmonicTime);e.harp_source=source
 	if t.type=="quill":e.quill_time=2.8
+	if t.type=="etcher":e.etcher_time=maxf(e.etcher_time,float(spec.skillMarkTime))
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
 	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
@@ -478,7 +479,11 @@ func cast(cell: Vector2i) -> bool:
 	var affected := 0
 	for e in enemies:
 		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=2.1:
-			hit(e,float(hero.skillDamage),1.0,hero_id=="ren")
+			var marked:bool=e.etcher_time>0
+			hit(e,float(hero.skillDamage)*(float(data.towers.etcher.skillBonus) if marked else 1.0),1.0,hero_id=="ren")
+			if marked:
+				e.etcher_time=0.0
+				add_fx(point(e),point(e),Color("#e6c3ff"),"skill",0.35,0.6)
 			if e.type=="husk" and e.hp<=0 and hero_id=="akira":e.charred=true
 			affected += 1
 			if e.eclipse_charge>0:
@@ -801,6 +806,7 @@ func step(dt: float) -> void:
 		e.ward_muted=maxf(0.0,e.ward_muted-dt)
 		e.harp_time=maxf(0.0,e.harp_time-dt)
 		e.quill_time=maxf(0.0,e.quill_time-dt)
+		e.etcher_time=maxf(0.0,e.etcher_time-dt)
 		if e.type!="regent":update_boss(e,dt)
 		update_shaman(e,dt)
 		update_glass_mender(e,dt)

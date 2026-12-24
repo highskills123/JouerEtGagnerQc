@@ -287,6 +287,7 @@ func _draw()->void:
 		if battle.moth_veiled(e):
 			draw_arc(pos,enemy_size*0.68,-PI*0.85,PI*0.15,20,Color("#d7c3ff"),4,true)
 			draw_arc(pos,enemy_size*0.68,PI*0.22,PI*1.08,20,Color("#f5e2ff"),4,true)
+		if e.etcher_time>0:draw_arc(pos,enemy_size*0.75,-PI/2,-PI/2+TAU*e.etcher_time/3.5,30,Color("#e6c3ff"),4,true)
 		if e.quill_time>0:draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.quill_time/2.8,25,Color("#b4e3ff"),3,true)
 		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
