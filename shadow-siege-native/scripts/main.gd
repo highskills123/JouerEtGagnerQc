@@ -340,7 +340,7 @@ const GUARDIAN_TACTICS={
 	"harp":"Mark: next different guardian hit deals +30%",
 	"weaver":"Hero skill recovers 20% faster within 2 tiles",
 	"quill":"Mark: next normal hero attack deals +40%",
-	"exorcist":"Silences Dusk Binder, Rune Leech and Glass Mender",
+	"exorcist":"Silences Dusk Binder, Rune Leech, Null Scribe and Glass Mender",
 	"obsidian":"Temporarily blocks shield recharge",
 	"warder":"Protects nearby guardians from Dusk Binder",
 	"netter":"Extra damage and slow against sprinting Ash Hounds",

@@ -296,6 +296,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
 		elif id=="leech":tip="Drains hero skill recovery • move hero, freeze or Seal Monk"
+		elif id=="nullscribe":tip="Cleanses allied marks • freeze or silence with Seal Monk"
 		elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
 		elif id=="moth":tip="Astral veil • move hero within 2.4 tiles or burn"
 		elif id=="opal":tip="Opal Ward • Moon Etcher removes hero-skill resistance"
@@ -332,7 +333,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -472,7 +473,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 			add_fx(point(e),point(e),Color("#b7d7f7"),"skill",0.45,0.7)
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
-	if t.type=="exorcist" and e.type in ["binder","glassmender","leech"]:e.silence=maxf(e.silence,2.5)
+	if t.type=="exorcist" and e.type in ["binder","glassmender","leech","nullscribe"]:e.silence=maxf(e.silence,2.5)
 	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
 	if t.type=="frost":e.slow=maxf(e.slow,2.0)
 	if t.type=="tide":
@@ -766,6 +767,23 @@ func update_shaman(e:Dictionary,dt:float)->void:
 		other.hp=minf(other.max_hp,other.hp+roundf(other.max_hp*0.08))
 		restored=restored or other.hp>before
 	if restored:add_fx(origin,origin,Color("#abf4a4"),"heal",0.4,1.45)
+func update_null_scribe(e:Dictionary,dt:float)->void:
+	if e.type!="nullscribe" or e.hp<=0:return
+	e.null_pulse=maxf(0.0,e.null_pulse-dt)
+	if e.freeze>0 or e.silence>0:return
+	e.null_cd-=dt
+	if e.null_cd>0:return
+	e.null_cd=2.2
+	var origin:=point(e)
+	var removed:=false
+	for ally in enemies:
+		if is_same(ally,e) or ally.hp<=0 or ally.type in BOSS_TYPES or point(ally).distance_to(origin)>1.6:continue
+		if ally.storm_mark>0 or ally.harp_time>0 or ally.quill_time>0 or ally.etcher_time>0:
+			ally.storm_mark=0.0;ally.harp_time=0.0;ally.quill_time=0.0;ally.etcher_time=0.0
+			removed=true
+	if removed:
+		e.null_pulse=0.5
+		add_fx(origin,origin,Color("#b7c7f7"),"skill",0.45,1.6)
 func update_bell_echoes(dt:float)->void:
 	for i in range(bell_echoes.size()-1,-1,-1):
 		var echo:=bell_echoes[i]
@@ -843,6 +861,7 @@ func step(dt: float) -> void:
 	for e in enemies:
 		if e.type=="regent":update_mist(e,dt)
 		update_phase_stalker(e,dt)
+		update_null_scribe(e,dt)
 	reveal_phase_stalkers()
 	for i in range(enemies.size()-1,-1,-1):
 		var e:=enemies[i]

@@ -869,3 +869,10 @@ Actual objectives defeat six Rune Leeches and recover active skill
 for five seconds while Weaver-supported and not drained. Reference
 full encounter 15/15, six defeated and 10.3s supported recovery;
 independent record, no campaign or wallet reward.
+
+V563: Null Scribe now sends an actual 2.2-second cleansing pulse
+to nearby nonboss allies within 1.6 tiles, removing Ren/Harmony/
+Runic Quill/Moon Etcher damage marks but not burn, chill or shields.
+Freeze or Seal Monk silence pauses pulse timing. Real visible
+pulse and scout/codex counter; tested near/far, boss immunity,
+actual mark removal and silence/freeze interruption.
