@@ -1733,3 +1733,16 @@ not ordinary unshielded HP; selected HUD and Scout communicate
 the effect. Legacy single layouts and other modes are unchanged;
 real terrain is reconstructed on restore.
 Relocating the Nova area guardians out of the interference pads yields an earned-gold 32-wave win at 3/10.
+
+V684: Dawnwatch Keep becomes the nineteenth authored Siege
+realm. Its northern gate is markedly shorter than the main path,
+six barriers remove convenient deployment pads, and enemy
+regional health rises 18%. The legitimate 34-wave replay with
+earned gold, support/area towers and correctly timed skills
+wins at 4/10. Prior single saves retain their original layout.
+
+V680 exact Android recheck: the prior run rendered Clockwork Trial
+with correct terrain 13, but the acceptance check mistakenly expected
+Emberglass terrain 16. Correct only that assertion; preserve the
+original immutable signed V680 artifact and verify its ZIP and APK
+SHA-256 before rerunning the entire Android acceptance.
