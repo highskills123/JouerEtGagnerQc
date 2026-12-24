@@ -829,3 +829,9 @@ courtyard, torii, fox statues and warm dusk. Fifth painted battle
 environment and completes dedicated artwork for the first three
 campaign realms. Real gallery, campaign and road/destination
 unchanged; original generated art.
+
+V558: The native route uses varied beveled stone blocks cut from the
+actual path, fine seams and deterministic chips, with softer colors
+integrated into painted terrain. No new path cells, changed
+placement or modified enemy speeds; original route remains
+continuous with direction arrows. All 25 route meshes verified.

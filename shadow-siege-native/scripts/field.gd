@@ -105,11 +105,24 @@ func route_stone_seams(width:float)->Array[PackedVector2Array]:
 			var p:Vector2=points[i].lerp(points[i+1],fraction)
 			seams.append(PackedVector2Array([p-side*width*0.42,p+side*width*0.42]))
 	return seams
+func route_stone_blocks(width:float)->Array[PackedVector2Array]:
+	var blocks:Array[PackedVector2Array]=[]
+	var points:=route_geometry()
+	for i in range(points.size()-1):
+		var forward:Vector2=(points[i+1]-points[i]).normalized()
+		var side:=Vector2(-forward.y,forward.x)
+		for j in range(3):
+			var a:Vector2=points[i].lerp(points[i+1],[0.06,0.30,0.74][j])
+			var z:Vector2=points[i].lerp(points[i+1],[0.26,0.70,0.94][j])
+			var edge:=width*0.37
+			blocks.append(PackedVector2Array([a-side*edge,z-side*edge,z+side*edge,a+side*edge]))
+	return blocks
 func draw_route(dx:float,dy:float)->void:
 	var points:=route_geometry()
 	if points.size()<2:return
 	var width:=minf(dx,dy)*0.72
 	var road:=Color(str(battle.map.road))
+	if PAINTED_REALMS.has(realm_index):road=road.lerp(Color(str(battle.map.ground)),0.20)
 	var accent:=Color(str(battle.map.color))
 	# Continuous rounded road, not a chain of flat opaque rectangles.
 	for i in range(points.size()-1):
@@ -121,6 +134,19 @@ func draw_route(dx:float,dy:float)->void:
 	for i in range(points.size()-1):
 		draw_line(points[i],points[i+1],road.lightened(0.08),width*0.78,true)
 	for pos in points:draw_circle(pos,width*0.39,road.lightened(0.08))
+	var blocks:=route_stone_blocks(width)
+	for i in range(blocks.size()):
+		var block:PackedVector2Array=blocks[i]
+		var variation:=float((i*37+realm_index*11)%7)/6.0
+		var tone:=road.darkened(0.08+variation*0.13).lightened(0.08)
+		draw_colored_polygon(block,tone)
+		# Subtle beveled long edges and deterministic stone chips.
+		draw_line(block[0],block[1],road.lightened(0.19),1.2,true)
+		draw_line(block[2],block[3],road.darkened(0.35),1.5,true)
+		if i%3==1:
+			var middle:=block[0].lerp(block[2],0.54)
+			var bit:=middle.lerp(block[1],0.26)
+			draw_line(middle,bit,road.darkened(0.25),1.3,true)
 	for seam in route_stone_seams(width):
 		draw_line(seam[0],seam[1],road.darkened(0.36),2.0,true)
 		var along:Vector2=(seam[1]-seam[0]).normalized()
