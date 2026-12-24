@@ -62,6 +62,15 @@ func configure_eclipse_trial()->void:
 	gold=1400
 	place(Vector2i(2,2),"spirit")
 	place(Vector2i(4,3),"frost")
+func configure_tempest_trial()->void:
+	map=map.duplicate(true)
+	map.name="Storm Trial"
+	map.waves=1
+	map.scale=1.5
+	map.waveQueues=[["scout","hound","armor","tempest","swift","shield"]]
+	gold=1650
+	place(Vector2i(1,3),"frost")
+	place(Vector2i(3,4),"tide")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

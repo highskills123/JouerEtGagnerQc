@@ -15,6 +15,8 @@ var campaign:SiegeCampaign
 var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
+var storm_journal:SiegeTraining
+var storm_trial:bool=false
 var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
@@ -46,6 +48,7 @@ func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	training_journal=TRAINING.new()
+	storm_journal=TRAINING.new("user://storm-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -136,6 +139,7 @@ func show_menu()->void:
 	var collection:=btn(root_box,"SKIN COLLECTION",show_collection)
 	report_touch_target.call_deferred("COLLECTION",collection)
 	btn(root_box,"CAMPAIGN BACKUP",show_backup)
+	btn(root_box,"STORM TRIAL • %d clears / %d perfect" % [storm_journal.clears,storm_journal.perfect],func():start(10,true))
 	btn(root_box,"ECLIPSE TRIAL • %d clears / %d perfect" % [training_journal.clears,training_journal.perfect],func():start(5,true))
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 func show_heroes()->void:
@@ -254,13 +258,15 @@ func show_realms()->void:
 		b.disabled=not available
 		if i==0:report_touch_target.call_deferred("REALM_ZERO",b)
 func start(realm:int,practice:bool=false)->void:
-	if practice and realm!=5:return
+	if practice and realm not in [5,10]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	training=practice
+	storm_trial=practice and realm==10
 	training_saved=false
 	battle=DATA.new(catalog,realm,"normal","yuki" if training else chosen_hero)
-	if training:battle.configure_eclipse_trial()
+	if storm_trial:battle.configure_tempest_trial()
+	elif training:battle.configure_eclipse_trial()
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
 	battle.guardian_tint=campaign.skin_color(campaign.guardian_skin)
 	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",campaign.hero_skin," ",campaign.guardian_skin)
@@ -406,6 +412,11 @@ func confirm_leave()->void:
 	add_child(dialog)
 	dialog.popup_centered()
 func _battle_finished(won:bool)->void:
+	if storm_trial:
+		var success:=won and battle.tempest_grounded>=2
+		if success and not training_saved:training_saved=storm_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Both charges stopped" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Stop both charges" if won else "TRIAL FAILED • Try again")
+		return
 	if training:
 		var success:=won and battle.wards_interrupted>0
 		if success and not training_saved:training_saved=training_journal.record_success(battle.lives,battle.max_lives)
@@ -430,7 +441,7 @@ func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	hud.text="WAVE %d/%d  •  GOLD %d  •  SHRINE %d/%d  •  KO %d" % [battle.wave,battle.map.waves,battle.gold,battle.lives,battle.max_lives,battle.kills]
 	var status:=battle.boss_status()
-	boss_label.text=status if not status.is_empty() else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE")
+	boss_label.text=status if not status.is_empty() else ("Stop both Tempest charges (%d/2)" % battle.tempest_grounded if storm_trial else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"))
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"

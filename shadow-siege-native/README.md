@@ -174,3 +174,8 @@ V464: Tempest King now has two actual charge phases at 65% and 30% HP,
 phase, tracked separately; native HUD/ring signal warning and dash, and
 scouting names the counter. Regression verifies both interruption and
 uncountered movement with actual battle steps.
+
+V465: Storm Trial in Scarlet Skyline with fixed Yuki, Frost Mage and Tide
+Keeper, six foes including Tempest King, and objective to interrupt both
+charges. Separate mastery record and perfect-shrine count, direct home
+entry, no campaign/star or Eclipse changes. Full actual battle tested.
