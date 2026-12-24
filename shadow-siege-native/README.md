@@ -621,3 +621,11 @@ Frost Sprite, native Astral Trial, touch movement highlight and
 Matriarch render, plus previous skin/shop/offline/input checks.
 No production ads or purchases. Emulator results separate from
 physical-phone testing; preserve earlier installation.
+
+V531: Native Survival now rotates six fully implemented tactical
+bosses, adding the Astral Matriarch at wave 45 after the previous five.
+Astral Moths (from wave 31) and Phase Stalkers (from wave 37) enter
+the procedural mixed waves. All 200 real queues stay capped with
+one boss at most; actual wave-45 boss spawn and interruption, wave-20
+Mirror spawn, and real scout counters tested. Not a claimed full
+200-wave playthrough.
