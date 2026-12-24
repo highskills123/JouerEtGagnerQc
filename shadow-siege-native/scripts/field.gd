@@ -37,20 +37,50 @@ func selected_range()->float:
 	if not battle or selected_cell.x<0 or selected_cell.x>=10 or selected_cell.y<0 or selected_cell.y>=8:return 0.0
 	var t:=battle.tower_at(selected_cell)
 	return battle.guardian_range(t) if not t.is_empty() else 0.0
+func route_geometry()->PackedVector2Array:
+	var points:=PackedVector2Array()
+	if battle:
+		for cell in battle.path:points.append(center(cell))
+	return points
+func draw_route(dx:float,dy:float)->void:
+	var points:=route_geometry()
+	if points.size()<2:return
+	var width:=minf(dx,dy)*0.78
+	var road:=Color(str(battle.map.road))
+	var accent:=Color(str(battle.map.color))
+	# Continuous rounded road, not a chain of flat opaque rectangles.
+	for i in range(points.size()-1):
+		draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
+	for pos in points:draw_circle(pos,(width+8)/2,road.darkened(0.64))
+	for i in range(points.size()-1):
+		draw_line(points[i],points[i+1],road.darkened(0.08),width,true)
+	for pos in points:draw_circle(pos,width/2,road.darkened(0.08))
+	for i in range(points.size()-1):
+		draw_line(points[i],points[i+1],road.lightened(0.15),width*0.36,true)
+	for pos in points:draw_circle(pos,width*0.18,road.lightened(0.15))
+	for i in range(1,points.size()-1,2):
+		var forward:Vector2=(points[i+1]-points[i]).normalized()
+		var side:=Vector2(-forward.y,forward.x)
+		var p:Vector2=(points[i]+points[i+1])*0.5
+		var arrow:=PackedVector2Array([p-forward*7+side*7,p+forward*5,p-forward*7-side*7])
+		draw_polyline(arrow,accent.darkened(0.48),2.5,true)
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
 	var dy:=size.y/8
 	draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false,Color(0.78,0.73,0.86,1))
+	# Subtle deployment pads only on free ground; the artwork remains visible.
+	draw_rect(Rect2(Vector2.ZERO,size),Color(str(battle.map.ground),0.22))
 	for y in range(8):
 		for x in range(10):
 			var cell:=Vector2i(x,y)
-			var color:=Color(str(battle.map.road),0.87) if battle.path_cells.has(cell) else Color(str(battle.map.ground),0.38)
-			var rect:=Rect2(Vector2(x*dx,y*dy),Vector2(dx,dy))
-			draw_rect(rect.grow(-1),color)
-			draw_rect(rect,Color(0.21,0.18,0.29,0.6),false,1)
-	for i in range(battle.path.size()-1):
-		draw_line(center(battle.path[i]),center(battle.path[i+1]),Color(str(battle.map.color),0.7),3,true)
+			if not battle.path_cells.has(cell):
+				var p:=center(Vector2(cell))
+				if battle.phase=="build" or selected_cell==cell:
+					var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
+					draw_rect(pad,Color(0.08,0.09,0.14,0.24))
+					draw_rect(pad,Color(0.78,0.77,0.85,0.18),false,1.5)
+	draw_route(dx,dy)
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])
 	draw_circle(inlet,minf(dx,dy)*0.36,Color("#512b50"))
@@ -69,7 +99,10 @@ func _draw()->void:
 	for t in battle.towers:
 		var row:int=battle.data.guardianRows.find(t.type)
 		var frame:=1 if float(t.cooldown)>0.0 and float(t.cooldown)<0.20 else 0
-		sprite(atlas_guardian,row,frame,center(Vector2(t.cell)),r,battle.guardian_tint)
+		var base:=center(Vector2(t.cell))
+		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
+		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
+		sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
 	sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,center(battle.hero_cell),r,battle.hero_tint)

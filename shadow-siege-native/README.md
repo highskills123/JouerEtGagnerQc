@@ -162,3 +162,9 @@ V462: Jade Scarab restores 25% maximum shield per second after a 2.5s
 no-hit delay, disabled by burning or Obsidian Needle three-second marking.
 Native field indicates shields, repair suppression and active recharge;
 scout provides the real counter. Boss wards are not affected by Obsidian.
+
+V463: native terrain draws continuous layered rounded roads with directional
+chevrons instead of opaque tile chains, quieter pads for deployment that
+recede in combat, and color-ringed guardian bases. All 25 route geometries
+are tested against actual battle path and touch-cell centers; next signed
+Android milestone must verify the visual result with installed screenshots.

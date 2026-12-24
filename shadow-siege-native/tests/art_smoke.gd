@@ -19,6 +19,12 @@ func run()->void:
 		await process_frame
 		assert(field.backdrop!=null and field.backdrop.get_width()>0)
 		assert(not paths.has(field.backdrop_path))
+		field.size=Vector2(690,610)
+		var route:PackedVector2Array=field.route_geometry()
+		assert(route.size()==field.battle.path.size())
+		for j in range(route.size()):
+			assert(route[j]==field.center(field.battle.path[j]))
+			assert(Rect2(Vector2.ZERO,field.size).has_point(route[j]))
 		paths[field.backdrop_path]=true
 		field.queue_free()
 	scene.start(0)
