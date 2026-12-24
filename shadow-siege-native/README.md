@@ -1902,3 +1902,8 @@ placements, selection, phase and resizing still queue immediate
 redraws. Frozen frames no longer ask the renderer to recreate the
 same units and effects every idle tick. FPS logging only samples
 changing battle frames.
+
+V709: Frozen Peaks high-detail alpine sanctuary, original 1402x1122
+source, native runtime 1920x1536 texture and 3840x3072 upscaled
+reference master. Campaign gallery, road geometry and deployed
+guardian legality remain the same.
