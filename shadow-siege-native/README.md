@@ -658,3 +658,11 @@ portrait in Scout and actual boss in field, route-synced floating
 motion pauses when frozen and leaves collision/health/spawn data
 unchanged. The existing threat countdown, health and radius overlays
 remain readable. Original generated art, no external material.
+
+V536: Home progression now reflects real unlocked realms, total
+available stars, the next earnable cosmetic by actual star deficit,
+and all-cosmetics-unlocked state. Training Hall tally derives
+from the same live catalog and saved unique trial clear records,
+rather than stale hard-coded counts. No reward rules, purchase or
+campaign-save format changes. Confirm fresh/mid/max progress with
+actual native home and separate trial journal.

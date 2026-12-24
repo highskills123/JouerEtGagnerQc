@@ -94,6 +94,7 @@ var guardian_guide_cards:Dictionary={}
 var home_collection:Button
 var home_training:Array[Button]=[]
 var home_training_hall:Button
+var home_goal:Label
 var training_hall_buttons:Dictionary={}
 var home_survival:Button
 var survival_mode:bool=false
@@ -224,7 +225,7 @@ func show_menu()->void:
 	portrait_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	portrait_art.custom_minimum_size=Vector2(0,260)
 	root_box.add_child(portrait_art)
-	root_box.add_child(text_label("Campaign · %d/%d realms · %d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars()],26))
+	root_box.add_child(text_label("Realms %d/%d unlocked · %d/%d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars(),catalog.maps.size()*3],24))
 	var next_realm:=campaign.unlocked-1
 	var play_button:=btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name)+(" · "+str(catalog.difficulties[chosen_difficulty].name) if chosen_difficulty!="normal" else ""),func(): start(next_realm))
 	home_play=play_button
@@ -253,7 +254,11 @@ func show_menu()->void:
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	report_touch_target.call_deferred("SURVIVAL",home_survival)
-	home_training_hall=btn(root_box,"TRAINING HALL • 6 TRIALS",show_training_hall)
+	var trials_data:=training_catalog()
+	var cleared:=0
+	for trial in trials_data:
+		if trial[3].clears>0:cleared+=1
+	home_training_hall=btn(root_box,"TRAINING HALL • %d TRIALS • %d CLEARED" % [trials_data.size(),cleared],show_training_hall)
 	home_training_hall.custom_minimum_size=Vector2(0,72)
 	home_training_hall.add_theme_font_size_override("font_size",20)
 	report_touch_target.call_deferred("TRAINING_HALL",home_training_hall)
@@ -272,7 +277,10 @@ func show_menu()->void:
 	for b in home_training:
 		b.custom_minimum_size=Vector2(0,76)
 		b.add_theme_font_size_override("font_size",20)
-	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
+	var goal:=campaign.next_skin_goal()
+	home_goal=text_label("ALL CAMPAIGN SKINS UNLOCKED" if goal.is_empty() else "NEXT SKIN • %s • %d %s to go" % [goal.name,goal.remaining,"star" if goal.remaining==1 else "stars"],20)
+	home_goal.add_theme_color_override("font_color",Color("#e9c78d"))
+	root_box.add_child(home_goal)
 
 const GUARDIAN_TACTICS={
 	"blade":"Fast close-range damage",
@@ -299,13 +307,8 @@ const GUARDIAN_TACTICS={
 	"twilight":"Bonus damage when targets are burning and chilled",
 	"rift":"Pushes normal foes and breaks shields"
 }
-func show_training_hall()->void:
-	clear_ui()
-	training_hall_buttons.clear()
-	root_box.add_child(text_label("TRAINING HALL",40))
-	root_box.add_child(text_label("Fixed heroes, tactical goals, independent records",20))
-	btn(root_box,"← Home",show_menu)
-	var trial_data=[
+func training_catalog()->Array:
+	return [
 		[13,"CLOCKWORK TRIAL","Sora • Target BOSS to break both time locks",clockwork_journal],
 		[12,"ASTRAL TRIAL","Yuki • Break both constellations",astral_journal],
 		[19,"MOONWATCH","Ren • Reveal three Phase Stalkers",moonwatch_journal],
@@ -315,6 +318,13 @@ func show_training_hall()->void:
 		[10,"STORM TRIAL","Yuki • Stop both charges",storm_journal],
 		[5,"ECLIPSE TRIAL","Yuki • Interrupt the Eclipse Ward",training_journal]
 	]
+func show_training_hall()->void:
+	clear_ui()
+	training_hall_buttons.clear()
+	root_box.add_child(text_label("TRAINING HALL",40))
+	root_box.add_child(text_label("Fixed heroes, tactical goals, independent records",20))
+	btn(root_box,"← Home",show_menu)
+	var trial_data:=training_catalog()
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)

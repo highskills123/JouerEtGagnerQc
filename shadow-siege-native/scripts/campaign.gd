@@ -75,6 +75,15 @@ func total_stars()->int:
 		total+=int(value)
 	return total
 
+func next_skin_goal()->Dictionary:
+	var stars:=total_stars()
+	var goal:Dictionary={}
+	for id in SKINS:
+		var spec:Dictionary=SKINS[id]
+		var target:int=spec.stars
+		if target>stars and (goal.is_empty() or target<int(goal.target)):
+			goal={"id":id,"name":spec.name,"target":target,"remaining":target-stars}
+	return goal
 func skin_available(skin:String)->bool:
 	return SKINS.has(skin) and total_stars()>=int(SKINS[skin].stars)
 func skin_color(skin:String)->Color:
