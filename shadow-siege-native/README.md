@@ -991,3 +991,11 @@ campaign and the fixed Rune Watch/Archive Trial arena. Verified actual
 campaign gallery, 26-wave route, Ren fixed kit and first wave.
 Built-in image generation: moonlit magical archive, perimeter detail,
 uninterrupted central combat surface, no route or UI.
+
+V578: Original painted Archivist boss: floating indigo-and-gold
+armored librarian, orbiting tomes and a luminous moon seal. Genuine
+448px transparent sprite shared by the scout/codex and actual boss
+battle, with progress-driven hovering animation and original tactical
+cast indicators unchanged. Tested real Archive Trial spawn and
+freeze stopping visual and logical movement. Built-in image generation,
+original fantasy boss, transparent background.

@@ -91,6 +91,7 @@ var scout_cards:Dictionary={}
 const ENEMY_ART=preload("res://assets/td-enemy-atlas.svg")
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
+const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 var mode:String="build"
 var selected:Vector2i=Vector2i(-1,-1)
 var paused:bool=false
@@ -1007,6 +1008,7 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 func enemy_portrait(id:String)->Texture2D:
 	if id=="scout":return PAINTED_SHADOW
 	if id=="matriarch":return PAINTED_MATRIARCH
+	if id=="archivist":return PAINTED_ARCHIVIST
 	var a:=AtlasTexture.new();a.atlas=ENEMY_ART
 	a.region=Rect2(0,catalog.enemyRows.find(id)*64,64,64)
 	return a
