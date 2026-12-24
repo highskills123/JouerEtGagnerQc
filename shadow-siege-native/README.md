@@ -1618,3 +1618,10 @@ poses, direction-aware route movement, frozen gait lock and
 matching native Scout/Codex portrait. Its 38% armor, bounty,
 health and actual movement mechanics remain exactly the same.
 The real defeat dissolve also uses its new body art.
+
+V668: Clockwork Bastion becomes the fourteenth authored Siege
+realm. Its northern mechanism corridor is shorter than the
+main road, and five industrial obstacles restrict positions.
+Regional health +20% is shown in Scout; earned gold and tactical
+skills survive 24 waves at 6/10. Explicit legacy single routes
+resume on their original geometry and health.

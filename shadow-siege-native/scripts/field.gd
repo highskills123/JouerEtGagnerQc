@@ -376,7 +376,7 @@ func blocked_texture()->Texture2D:
 		3,9,12,15:return OBSTACLE_ICE
 		4,20:return OBSTACLE_STUMP
 		5,11,16:return OBSTACLE_OBELISK
-		6,10:return OBSTACLE_CARGO
+		6,10,13:return OBSTACLE_CARGO
 	return OBSTACLE_ROCK
 func draw_blocked_pad(cell:Vector2i,dx:float,dy:float)->void:
 	var p:=center(Vector2(cell))
