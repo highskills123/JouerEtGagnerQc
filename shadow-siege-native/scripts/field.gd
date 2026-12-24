@@ -281,6 +281,7 @@ func _draw()->void:
 	if not leech.is_empty():
 		draw_line(center(battle.point(leech)),center(battle.hero_cell),Color("#b4a7ef"),4,true)
 		draw_arc(center(battle.hero_cell),r*0.62,0,TAU,28,Color("#b4a7ef"),3,true)
+	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
 	var hero_pos:=center(battle.hero_cell)
 	if battle.hero_id in ["akira","yuki"]:
 		var unit_size:=r*1.30
@@ -332,6 +333,7 @@ func _draw()->void:
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
 		if not battle.mirror_guards(e).is_empty():draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
+		if e.study_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.study_charge/3.2,36,Color("#cfd4ff"),5,true)
 		if e.chrono_charge>0:draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.chrono_charge/2.8,36,Color("#ffd191"),5,true)
 		if e.astral_charge>0:
 			draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.astral_charge/2.6,36,Color("#f1d8ff"),5,true)

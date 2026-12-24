@@ -1263,6 +1263,7 @@ func battle_hint()->String:
 	if not training and not survival_mode and not battle_checkpoint_saved and not checkpoint.warning.is_empty():return checkpoint.warning
 	if mode=="move":return "Choose a glowing road tile to move your hero"
 	if mode=="skill":return "Tap a highlighted skill area, or cancel"
+	if battle.hero_seal_time>0:return "Archive seal • Skill recovery halted %.1fs" % battle.hero_seal_time
 	if not battle.hero_leech_source().is_empty():return "Rune Leech • Skill recovery %d%% • Move or freeze" % roundi(battle.hero_skill_recovery()*100.0)
 	if guided_opening:
 		if battle.wave<=1 and battle.towers.is_empty():return "1 • Choose a guardian and tap a free pad"

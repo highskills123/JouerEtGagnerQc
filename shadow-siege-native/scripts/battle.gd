@@ -36,6 +36,8 @@ var hero_cell: Vector2
 var hero_cd: float = 0.0
 var hero_attack_cd: float = 0.0
 var skill_cd: float = 0.0
+var hero_seal_time:float=0.0
+var archive_seals_broken:int=0
 var hero_id: String = "akira"
 var boss_notice:String=""
 var wards_interrupted:int=0
@@ -206,6 +208,7 @@ func hero_leech_source()->Dictionary:
 		if e.type=="leech" and e.hp>0 and e.freeze<=0 and e.silence<=0 and point(e).distance_to(hero_cell)<=1.6:return e
 	return {}
 func hero_skill_recovery()->float:
+	if hero_seal_time>0:return 0.0
 	var boost:=1.0 if hero_weaver_source().is_empty() else float(data.towers.weaver.heroAuraRecovery)
 	return boost*(1.0 if hero_leech_source().is_empty() else 0.60)
 func guardian_interval(t:Dictionary)->float:
@@ -288,6 +291,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="regent":tip="Boss • slow or freeze to stop escort shields"
 		elif id=="matriarch":tip="Boss • move hero within 2.4 tiles to stop moth summons"
 		elif id=="chronarch":tip="Boss • hit with three distinct guardians during countdown"
+		elif id=="archivist":tip="Boss • land two normal hero attacks to break seal"
 		elif id=="empress":tip="Boss • defeat both reflections to break ward"
 		elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
 		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
@@ -314,6 +318,7 @@ func begin_wave() -> bool:
 	if phase != "build" or wave >= int(map.waves):
 		return false
 	wave += 1
+	hero_seal_time=0.0
 	bell_echoes.clear()
 	for t in towers:
 		t.moon_target=-1;t.moon_hits=0;t.time_lock=0.0
@@ -333,7 +338,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -569,6 +574,7 @@ func boss_status()->String:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
 			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.study_charge>0:info+=" • ARCHIVE SEAL %.1fs • %d/2 hero hits" % [e.study_charge,e.study_hits]
 			elif e.chrono_charge>0:info+=" • TIME LOCK %.1fs • %d/3 guardians" % [e.chrono_charge,e.chrono_sources.size()]
 			elif e.astral_charge>0:info+=" • CONSTELLATION %.1fs — MOVE HERO!" % e.astral_charge
 			elif e.mist_charge>0:info+=" • VEIL %.1fs — SLOW!" % e.mist_charge
@@ -679,8 +685,31 @@ func update_chronarch(e:Dictionary,dt:float)->void:
 		e.boss_phase+=1;e.chrono_charge=2.8;e.chrono_sources=[]
 		boss_notice="Hit with three different guardians!"
 		add_fx(point(e),point(e),Color("#ffd191"),"skill",0.7,2.4)
+func update_archivist(e:Dictionary,dt:float)->void:
+	if e.hp<=0:return
+	e.study_recover=maxf(0.0,e.study_recover-dt)
+	if e.study_charge>0:
+		if e.study_hits>=2:
+			e.study_charge=0.0;e.study_recover=1.2
+			archive_seals_broken+=1
+			boss_notice="Archive seal broken!"
+			add_fx(point(e),point(e),Color("#f3edff"),"skill",0.5,1.7)
+		else:
+			e.study_charge=maxf(0.0,e.study_charge-dt)
+			if e.study_charge<=0:
+				hero_seal_time=maxf(hero_seal_time,4.0)
+				e.study_recover=1.2
+				boss_notice="Hero skill recovery sealed for 4s!"
+				add_fx(point(e),point(e),Color("#cfd4ff"),"skill",0.65,1.7)
+	elif e.study_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
+		e.boss_phase+=1;e.study_charge=3.2;e.study_hits=0
+		boss_notice="Move hero close for two normal hits!"
+		add_fx(point(e),point(e),Color("#cfd4ff"),"skill",0.65,1.7)
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="archivist":
+		update_archivist(e,dt)
+		return
 	if e.type=="chronarch":
 		update_chronarch(e,dt)
 		return
@@ -801,9 +830,12 @@ func step(dt: float) -> void:
 		return
 	elapsed += dt
 	hero_cd=maxf(0.0,hero_cd-dt)
+	var sealed:=minf(dt,hero_seal_time)
+	hero_seal_time=maxf(0.0,hero_seal_time-dt)
+	var free_time:=dt-sealed
 	var recovery:=hero_skill_recovery()
-	if skill_cd>0 and not hero_weaver_source().is_empty() and hero_leech_source().is_empty():weaver_recovery_time+=minf(dt,skill_cd/recovery)
-	skill_cd=maxf(0.0,skill_cd-dt*recovery)
+	if skill_cd>0 and recovery>0 and not hero_weaver_source().is_empty() and hero_leech_source().is_empty():weaver_recovery_time+=minf(free_time,skill_cd/recovery)
+	skill_cd=maxf(0.0,skill_cd-free_time*recovery)
 	spawn_timer -= dt
 	while not queue.is_empty() and spawn_timer <= 0.0:
 		spawn(str(queue.pop_front()))
@@ -848,7 +880,9 @@ func step(dt: float) -> void:
 			var normal_damage:=float(hero.damage)
 			if target.quill_time>0:
 				normal_damage*=1.4;target.quill_time=0.0
+			var before:float=target.hp+target.shield
 			hit(target,normal_damage)
+			if target.type=="archivist" and target.study_charge>0 and target.hp+target.shield<before:target.study_hits+=1
 			add_fx(hero_cell,point(target),Color(str(hero.color)),"hero",0.22)
 			hero_attack_cd=float(hero.interval)
 	# Resolve all periodic damage and death pulses before any movement.

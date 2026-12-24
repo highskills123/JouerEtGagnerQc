@@ -876,3 +876,10 @@ Runic Quill/Moon Etcher damage marks but not burn, chill or shields.
 Freeze or Seal Monk silence pauses pulse timing. Real visible
 pulse and scout/codex counter; tested near/far, boss immunity,
 actual mark removal and silence/freeze interruption.
+
+V564: The Archivist now charges two 3.2-second archive seals at
+65/30% HP. Two real normal hero attacks during a charge interrupt;
+guardian strikes or active skills do not count. Failure halts only
+hero skill recovery for four seconds, normal attacks/movement
+remain available. Actual countdown, hero seal ring and scouting.
+Test real two hits, failed seal, timed recovery and no third phase.
