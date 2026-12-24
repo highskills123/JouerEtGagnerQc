@@ -446,3 +446,10 @@ cooldown recovers 20% faster within 2 tiles of at least one Weaver,
 nonstacking and independent of normal attack/movement cooldowns.
 Visible lavender link to hero, codex and skill-button explanation;
 actual recovery, move in/out and selling tested.
+
+V508: Lotus Bell now rings a fixed target zone, with a visible native
+1.2-tile warning ring and 0.55s countdown, then damages and slows
+surviving enemies still inside for 1.8s. Misses enemies that leave;
+the already-rung echo retains its source id and damage when sold.
+No lingering echoes between waves. Actual delayed damage, multiple
+targets, escape and sell tested; codex explains the counterplay.

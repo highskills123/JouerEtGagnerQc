@@ -244,6 +244,7 @@ const GUARDIAN_TACTICS={
 	"flame":"Burns foes; prevents Mirror Husk splitting",
 	"prism":"Shield damage; silences Lantern Wardens",
 	"gale":"Pushes normal foes back; bosses resist",
+	"bell":"Rings a fixed area after 0.55s; damages and slows",
 	"sun":"Nearby guardians attack with 15% shorter intervals",
 	"moon":"Every third consecutive hit doubles damage",
 	"tide":"Area slow; removes Mist Courier haste",

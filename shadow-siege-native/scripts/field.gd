@@ -202,6 +202,16 @@ func _draw()->void:
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76,4)),Color("#271e35"))
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76*clampf(float(e.hp)/float(e.max_hp),0,1),4)),Color("#79ebb0"))
+	for echo in battle.bell_echoes:
+		var origin:=center(echo.target)
+		var outline:=PackedVector2Array()
+		for i in range(49):
+			var a:=TAU*float(i)/48.0
+			outline.append(origin+echo.radius*Vector2(cos(a)*dx,sin(a)*dy))
+		draw_colored_polygon(outline,Color(0.86,0.73,1.0,0.12))
+		draw_polyline(outline,Color("#dcbaff"),3,true)
+		var countdown:=clampf(float(echo.time)/float(echo.duration),0.0,1.0)
+		draw_arc(origin,r*0.28,-PI/2,-PI/2+TAU*countdown,24,Color("#ffe3f9"),4,true)
 	for fx in battle.attack_fx:
 		var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0)
 		var ink:Color=fx.color

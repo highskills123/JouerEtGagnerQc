@@ -15,6 +15,7 @@ var path_cells: Dictionary = {}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
+var bell_echoes:Array[Dictionary]=[]
 var queue: Array = []
 var wave: int = 0
 var gold: int = 0
@@ -234,6 +235,7 @@ func begin_wave() -> bool:
 	if phase != "build" or wave >= int(map.waves):
 		return false
 	wave += 1
+	bell_echoes.clear()
 	for t in towers:
 		t.moon_target=-1;t.moon_hits=0
 	queue = wave_queue(wave)
@@ -591,6 +593,17 @@ func update_shaman(e:Dictionary,dt:float)->void:
 		other.hp=minf(other.max_hp,other.hp+roundf(other.max_hp*0.08))
 		restored=restored or other.hp>before
 	if restored:add_fx(origin,origin,Color("#abf4a4"),"heal",0.4,1.45)
+func update_bell_echoes(dt:float)->void:
+	for i in range(bell_echoes.size()-1,-1,-1):
+		var echo:=bell_echoes[i]
+		echo.time-=dt
+		if echo.time>0.000001:continue
+		for enemy in enemies:
+			if enemy.hp<=0 or point(enemy).distance_to(echo.target)>echo.radius:continue
+			tower_hit({"type":"bell","id":echo.source},enemy,echo.damage)
+			if enemy.hp>0:enemy.slow=maxf(enemy.slow,echo.slow)
+		add_fx(echo.target,echo.target,Color(str(data.towers.bell.color)),"bell_echo",0.44,echo.radius)
+		bell_echoes.remove_at(i)
 func step(dt: float) -> void:
 	tick_fx(dt)
 	if phase != "wave":
@@ -602,6 +615,7 @@ func step(dt: float) -> void:
 	while not queue.is_empty() and spawn_timer <= 0.0:
 		spawn(str(queue.pop_front()))
 		spawn_timer += maxf(0.30,0.84-float(wave)*0.038)
+	update_bell_echoes(dt)
 	for t in towers:
 		t.weave=maxf(0.0,float(t.weave)-dt)
 		t.cooldown = maxf(0.0,float(t.cooldown)-dt)
@@ -613,6 +627,11 @@ func step(dt: float) -> void:
 			continue
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
 		var impact:=point(target)
+		if t.type=="bell":
+			bell_echoes.append({"target":impact,"time":float(spec.echoDelay),"duration":float(spec.echoDelay),"radius":float(spec.echoRadius),"slow":float(spec.echoSlow),"damage":damage,"source":t.id})
+			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"shot",0.25)
+			t.cooldown=guardian_interval(t)
+			continue
 		tower_hit(t,target,damage)
 		add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"area" if t.type in ["nova","tide","phoenix"] else "shot",0.24,1.0 if t.type in ["nova","tide","phoenix"] else 0.0)
 		if t.type=="thunder":chain_lightning(t,target,damage)
@@ -684,9 +703,11 @@ func step(dt: float) -> void:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
 	if lives<=0:
+		bell_echoes.clear()
 		phase="lost"
 		battle_finished.emit(false)
 	elif queue.is_empty() and enemies.is_empty():
+		bell_echoes.clear()
 		if wave>=int(map.waves):
 			phase="won"
 			battle_finished.emit(true)
