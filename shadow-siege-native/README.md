@@ -303,3 +303,9 @@ and duplicate callback prevention. No SDK, network, ad impression,
 actual purchase, persistent balance or campaign/equipment mutation;
 real skins remain earnable through gameplay. Tests exercise the actual
 sandbox UI and reject duplicate/cancelled credits.
+
+V487: Jade Sovereign has two actual healing rituals (68% and 32% HP).
+2.6-second warning, 55% movement speed, break with 8% max health damage
+or the boss restores 12%. Oathbreaker gets its charge bonus, HUD shows
+progress/countdown and field shows ritual ring. Both counter and missed
+ritual tested, with real movement and damage.

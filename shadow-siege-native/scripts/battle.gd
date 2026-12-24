@@ -37,6 +37,7 @@ var hero_id: String = "akira"
 var boss_notice:String=""
 var wards_interrupted:int=0
 var tempest_grounded:int=0
+var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
 var hero_tint:Color=Color.WHITE
@@ -177,6 +178,7 @@ func next_wave_intel()->Array[Dictionary]:
 		var spec:Dictionary=data.enemies[id]
 		var tip:="Focus fire"
 		if id=="tempest":tip="Boss • slow or freeze his dash"
+		elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
 		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
 		elif id=="healer":tip="Heals nearby foes • target Support"
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
@@ -212,7 +214,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -226,7 +228,9 @@ func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=f
 	if not bypass_shield and not lantern_source(e).is_empty():dealt*=0.70
 	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed
-	e.hp -= maxf(0.0,dealt-absorbed/shield_multiplier)
+	var health_damage:=maxf(0.0,dealt-absorbed/shield_multiplier)
+	if e.type=="sovereign" and e.jade_charge>0:e.jade_damage+=minf(maxf(0.0,e.hp),health_damage)
+	e.hp -= health_damage
 	e.flash=0.13
 	if e.type=="scarab" and dealt>0:e.shell_delay=2.5
 
@@ -287,7 +291,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
-	if e.eclipse_charge>0 or e.tempest_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var shield_before:float=e.shield
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
@@ -383,7 +387,8 @@ func boss_status()->String:
 	for e in enemies:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
-			if e.tempest_charge>0:info+=" • CHARGE %.1fs — SLOW!" % e.tempest_charge
+			if e.jade_charge>0:info+=" • RITUAL %.1fs — %d%% / 8%%" % [e.jade_charge,floori(100.0*e.jade_damage/e.max_hp)]
+			elif e.tempest_charge>0:info+=" • CHARGE %.1fs — SLOW!" % e.tempest_charge
 			elif e.tempest_dash>0:info+=" • DASH — SLOW!"
 			elif e.eclipse_charge>0:info+=" • WARD %.1fs — SKILL!" % e.eclipse_charge
 			elif not boss_notice.is_empty():info+=" • "+boss_notice
@@ -406,8 +411,28 @@ func update_tempest(e:Dictionary,dt:float)->void:
 	elif e.tempest_recovery<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
 		e.boss_phase+=1;e.tempest_charge=1.2
 		boss_notice="Slow or freeze Tempest"
+func update_jade(e:Dictionary,dt:float)->void:
+	e.jade_recover=maxf(0.0,e.jade_recover-dt)
+	if e.jade_charge>0:
+		if e.jade_damage>=e.max_hp*0.08:
+			e.jade_charge=0.0;e.jade_recover=1.2
+			jade_rituals_broken+=1
+			boss_notice="Jade ritual broken!"
+			add_fx(point(e),point(e),Color("#fff1bc"),"skill",0.5,1.4)
+		else:
+			e.jade_charge=maxf(0.0,e.jade_charge-dt)
+			if e.jade_charge<=0:
+				e.hp=minf(e.max_hp,e.hp+e.max_hp*0.12);e.jade_recover=1.2
+				boss_notice="Jade ritual restored health"
+				add_fx(point(e),point(e),Color("#d7ed9d"),"heal",0.5,1.5)
+	elif e.jade_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.68 if e.boss_phase==0 else 0.32):
+		e.boss_phase+=1;e.jade_charge=2.6;e.jade_damage=0.0
+		boss_notice="Deal 8% max HP to interrupt"
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="sovereign":
+		update_jade(e,dt)
+		return
 	if e.type=="tempest":
 		update_tempest(e,dt)
 		return
@@ -525,7 +550,7 @@ func step(dt: float) -> void:
 		e.ember=maxf(0.0,float(e.ember)-dt)
 		e.push_guard=maxf(0.0,float(e.push_guard)-dt)
 		e.slow=maxf(0.0,float(e.slow)-dt)
-		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)
+		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 else 1.0)
 		if e.progress>=path.size()-1:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
