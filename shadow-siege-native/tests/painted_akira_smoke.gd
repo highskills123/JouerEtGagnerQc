@@ -9,7 +9,7 @@ func run()->void:
 	if image.is_compressed():image.decompress()
 	assert(art.get_width()==384 and art.get_height()==384 and image.detect_alpha()!=Image.ALPHA_NONE)
 	assert(image.get_pixel(0,0).a==0.0 and image.get_used_rect().size.x>250)
-	assert(scene.hero_portrait("yuki") is AtlasTexture)
+	assert(scene.hero_portrait("ren") is AtlasTexture)
 	scene.show_heroes();await process_frame
 	assert(scene.hero_buttons.akira.icon==art)
 	scene.show_collection();await process_frame
@@ -24,7 +24,7 @@ func run()->void:
 	b.attack_fx[-1].time=0.11
 	assert(scene.field.hero_visual_offset().x>5 and b.hero_cell==world)
 	scene.show_menu();await process_frame
-	scene.chosen_hero="yuki";scene.start(0);await process_frame
+	scene.chosen_hero="ren";scene.start(0);await process_frame
 	assert(scene.field.hero_texture()!=art)
-	print("NATIVE_PAINTED_AKIRA PASS actual alpha art in hero card, skin preview and native field; visual lunge only, Yuki atlas unchanged")
+	print("NATIVE_PAINTED_AKIRA PASS actual alpha art in hero card, skin preview and native field; visual lunge only, Ren atlas unchanged")
 	quit()

@@ -509,3 +509,11 @@ Trial on Eclipse Throne uses Yuki, preplaced Frost Mage/Tide Keeper and
 2100 starting gold. Objective win and disperse both Regent shields;
 actual reference fight clears 15/15 with both veils stopped, separate
 persistent mastery and unchanged campaign.
+
+V516: Original painted Yuki Winter Oracle sprite (silver hair, layered
+navy/white robes, crystal staff), transparent 384×384 WebP, consistently
+used in hero selection, cosmetic preview and battle including fixed
+Storm/Mist/Eclipse trials. Cosmetic visual motion only; Frozen Realm and
+all hero stats unchanged. Other unpainted heroes retain atlas art.
+Built-in generation prompt: adult chibi ice mage, full-body,
+clear silhouette, no scenery or text.

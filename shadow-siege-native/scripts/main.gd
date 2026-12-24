@@ -13,6 +13,7 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
+const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -191,6 +192,7 @@ func guardian_portrait(id:String)->Texture2D:
 	return a
 func hero_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="akira":return PAINTED_AKIRA_MOON if skin=="moon" else PAINTED_AKIRA
+	if id=="yuki":return PAINTED_YUKI
 	var a:=AtlasTexture.new()
 	a.atlas=HERO_ATLAS
 	a.region=Rect2(0,catalog.heroRows.find(id)*64,64,64)

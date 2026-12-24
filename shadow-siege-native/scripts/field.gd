@@ -7,6 +7,7 @@ const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
+const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
@@ -51,6 +52,7 @@ func guardian_visual_offset(t:Dictionary)->Vector2:
 	return Vector2.ZERO
 func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="akira":return PAINTED_AKIRA_MOON if battle.hero_skin_id=="moon" else PAINTED_AKIRA
+	if battle and battle.hero_id=="yuki":return PAINTED_YUKI
 	return atlas_hero
 func hero_visual_offset()->Vector2:
 	if not battle:return Vector2.ZERO
@@ -197,13 +199,13 @@ func _draw()->void:
 		draw_line(center(Vector2(weaver.cell)),center(battle.hero_cell),Color("#e2bdff"),3,true)
 		draw_arc(center(battle.hero_cell),r*0.56,0,TAU,28,Color("#e2bdff"),3,true)
 	var hero_pos:=center(battle.hero_cell)
-	if battle.hero_id=="akira":
+	if battle.hero_id in ["akira","yuki"]:
 		var unit_size:=r*1.30
 		hero_pos+=hero_visual_offset()
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))
 		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
 		draw_set_transform(Vector2.ZERO)
-		draw_texture_rect(hero_texture(),Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_skin_id=="moon" else battle.hero_tint)
+		draw_texture_rect(hero_texture(),Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id=="moon" else battle.hero_tint)
 		sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,hero_pos,r*1.37)
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
