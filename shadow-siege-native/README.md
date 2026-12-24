@@ -1345,3 +1345,10 @@ V625: Frozen Peaks is the fourth authored Siege field. The northeast
 entrance joins the winding primary route beyond the ice shelf; four
 pads are blocked. The full twelve-wave reference clears with earned
 gold and 5/10 shrine, and alternate entry checkpoint restores exactly.
+
+V626: The standard Blade Guardian now visibly winds up, swings, follows
+through and recovers with four original illustrated poses. Its melee
+hit occurs at the swing impact instead of a beam; timing follows the
+actual guardian interval. Selling or time-locking a guardian cancels
+an unreleased strike. The distinct Ember costume keeps its own art and
+the hit arc until matching painted frames are available.

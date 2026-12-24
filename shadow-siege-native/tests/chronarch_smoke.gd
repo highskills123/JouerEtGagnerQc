@@ -26,7 +26,7 @@ func _initialize()->void:
 	b.step(0.1)
 	assert(is_equal_approx(b.towers[0].time_lock,2.1) and b.towers[0].cooldown==0 and e.hp==health)
 	b.step(2.1);assert(b.towers[0].time_lock<=0.00001)
-	b.step(0.01);b.step(0.01)
+	b.step(0.01);b.step(0.15)
 	assert(e.boss_phase==2 and e.chrono_charge==0)
 	assert(b.towers[0].cooldown>0 and e.hp<health)
 	var support=load("res://scripts/battle.gd").new(catalog,0);support.gold=1500

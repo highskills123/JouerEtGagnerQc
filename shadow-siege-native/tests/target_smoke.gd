@@ -25,6 +25,8 @@ func run()->void:
 	var old_health:float=boss.hp
 	b.hero_attack_cd=100
 	b.step(0.01)
+	assert(boss.hp==old_health and b.blade_frame(t.id)==0)
+	b.step(0.14)
 	assert(boss.hp<old_health)
 	assert(b.set_priority(t.cell,"support") and is_same(b.target_for(t),healer))
 	assert(b.set_priority(t.cell,"shielded") and is_same(b.target_for(t),titan))

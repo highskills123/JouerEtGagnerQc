@@ -7,9 +7,11 @@ func _initialize()->void:
 	b.enemies[0].progress=1.0
 	b.hero_attack_cd=100.0
 	b.step(0.01)
+	assert(b.blade_frame(b.towers[0].id)==0 and b.attack_fx.is_empty())
+	b.step(0.14)
 	assert(b.attack_fx.size()==1)
 	var shot:Dictionary=b.attack_fx[0]
-	assert(shot.kind=="shot" and shot.origin==Vector2(1,1) and shot.target==Vector2(1,2))
+	assert(shot.kind=="sword_impact" and shot.origin==Vector2(1,1) and shot.target.distance_to(Vector2(1,2))<0.25)
 	assert(b.cast(Vector2i(1,2)))
 	assert(b.attack_fx.size()==2 and b.attack_fx[-1].kind=="skill")
 	b.phase="build"

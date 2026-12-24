@@ -24,6 +24,7 @@ var archer_draws:Dictionary={}
 const ARCHER_DRAW_TIME:float=0.48
 const ARCHER_RELEASE_TIME:float=0.24
 var hero_swing:Dictionary={}
+var blade_strikes:Dictionary={}
 var ice_shards:Array[Dictionary]=[]
 const HERO_SWING_TIME:float=0.48
 const HERO_IMPACT_TIME:float=0.14
@@ -1080,6 +1081,32 @@ func update_null_scribe(e:Dictionary,dt:float)->void:
 	if removed:
 		e.null_pulse=0.5
 		add_fx(origin,origin,Color("#b7c7f7"),"skill",0.45,1.6)
+func start_blade_strike(t:Dictionary,e:Dictionary,damage:float)->void:
+	var duration:=minf(0.38,guardian_interval(t))
+	blade_strikes[t.id]={"source":t.duplicate(true),"enemy_id":e.id,"target":point(e),"elapsed":0.0,"duration":duration,"damage":damage,"hit":false}
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BLADE_WINDUP ",t.id)
+func blade_frame(id:int)->int:
+	if not blade_strikes.has(id):return -1
+	var strike:Dictionary=blade_strikes[id]
+	return mini(3,floori(4.0*float(strike.elapsed)/float(strike.duration)))
+func update_blade_strikes(dt:float)->void:
+	for id in blade_strikes.keys():
+		var strike:Dictionary=blade_strikes[id]
+		var live_tower:=tower_at(Vector2i(strike.source.cell))
+		if live_tower.is_empty() or live_tower.id!=id or live_tower.time_lock>0:
+			blade_strikes.erase(id);continue
+		strike.elapsed+=dt
+		if not strike.hit and strike.elapsed>=float(strike.duration)*0.35:
+			strike.hit=true
+			for e in enemies:
+				if e.id!=strike.enemy_id or e.hp<=0:continue
+				strike.target=point(e)
+				if point(e).distance_to(Vector2(live_tower.cell))<=guardian_range(live_tower)+0.20:
+					tower_hit(strike.source,e,strike.damage)
+					add_fx(Vector2(live_tower.cell),point(e),Color("#ffbd72"),"sword_impact",0.20,0.45)
+					if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BLADE_IMPACT ",id," ",e.id)
+				break
+		if strike.elapsed>=strike.duration:blade_strikes.erase(id)
 func start_archer_draw(t:Dictionary,e:Dictionary,damage:float)->void:
 	archer_draws[t.id]={"source":t.duplicate(true),"enemy_id":e.id,"target":point(e),"elapsed":0.0,"damage":damage,"released":false}
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARCHER_DRAW ",t.id)
@@ -1212,6 +1239,7 @@ func step(dt: float) -> void:
 	update_bell_echoes(dt)
 	update_arrows(dt)
 	update_archer_draws(dt)
+	update_blade_strikes(dt)
 	reveal_phase_stalkers()
 	for t in towers:
 		t.weave=maxf(0.0,float(t.weave)-dt)
@@ -1227,6 +1255,10 @@ func step(dt: float) -> void:
 			continue
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
 		var impact:=point(target)
+		if t.type=="blade":
+			start_blade_strike(t,target,damage)
+			t.cooldown=guardian_interval(t)
+			continue
 		if t.type=="spirit":
 			start_archer_draw(t,target,damage)
 			t.cooldown=guardian_interval(t)
@@ -1317,11 +1349,11 @@ func step(dt: float) -> void:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
 	if lives<=0:
-		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear();ice_shards.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear();ice_shards.clear();blade_strikes.clear()
 		phase="lost"
 		battle_finished.emit(false)
 	elif queue.is_empty() and enemies.is_empty():
-		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear();ice_shards.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear();ice_shards.clear();blade_strikes.clear()
 		if wave>=int(map.waves):
 			phase="won"
 			battle_finished.emit(true)

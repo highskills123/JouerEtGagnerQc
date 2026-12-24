@@ -8,6 +8,7 @@ const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
+const BLADE_SWING=[preload("res://assets/blade-swing-0.webp"),preload("res://assets/blade-swing-1.webp"),preload("res://assets/blade-swing-2.webp"),preload("res://assets/blade-swing-3.webp")]
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
@@ -45,6 +46,7 @@ var blade_reported:bool=false
 var frost_reported:bool=false
 var spirit_reported:bool=false
 var sword_frames_reported:Dictionary={}
+var blade_frames_reported:Dictionary={}
 var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
@@ -107,10 +109,15 @@ func guardian_texture(kind:String)->Texture2D:
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	var frame:int=battle.archer_frame(t.id)
 	if t.type=="spirit" and frame>=0:return SPIRIT_DRAW[frame]
+	var strike_frame:int=battle.blade_frame(t.id)
+	if t.type=="blade" and strike_frame>=0 and battle.guardian_skin_id!="ember":return BLADE_SWING[strike_frame]
 	return guardian_texture(t.type)
 func archer_facing(t:Dictionary)->float:
 	if not battle.archer_draws.has(t.id):return 1.0
 	return -1.0 if float(battle.archer_draws[t.id].target.x)<float(t.cell.x) else 1.0
+func blade_facing(t:Dictionary)->float:
+	if not battle.blade_strikes.has(t.id):return 1.0
+	return -1.0 if float(battle.blade_strikes[t.id].target.x)<float(t.cell.x) else 1.0
 func guardian_visual_offset(t:Dictionary)->Vector2:
 	for fx in battle.attack_fx:
 		if fx.kind=="shot" and fx.origin==Vector2(t.cell):
@@ -374,7 +381,15 @@ func _draw()->void:
 			if t.type=="spirit" and arch_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not archer_frames_reported.has(arch_frame):
 				archer_frames_reported[arch_frame]=true
 				print("SS_NATIVE_ARCHER_DRAW_FRAME ",arch_frame)
-			if t.type=="spirit" and battle.archer_frame(t.id)>=0:
+			var blade_frame:int=battle.blade_frame(t.id)
+			if t.type=="blade" and blade_frame>=0 and battle.guardian_skin_id!="ember":
+				if OS.is_debug_build() and OS.has_feature("android") and not blade_frames_reported.has(blade_frame):
+					blade_frames_reported[blade_frame]=true
+					print("SS_NATIVE_BLADE_DRAW_FRAME ",blade_frame)
+				draw_set_transform(paint_pos,0,Vector2(blade_facing(t),1))
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_set_transform(Vector2.ZERO)
+			elif t.type=="spirit" and battle.archer_frame(t.id)>=0:
 				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
