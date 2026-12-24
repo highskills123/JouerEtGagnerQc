@@ -2518,3 +2518,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V436 · Rôles tactiques des gardiens
 
 - Le rôle dégâts/contrôle/support apparaît sur le gardien sélectionné et la tour déployée. L’aperçu de cible Prism Oracle en charge indique si ce rôle est encore nécessaire, a déjà frappé ou si la tour est verrouillée. Basé sur le vrai état de la bataille.
+
+
+## V437 · Revalidation exacte V430
+
+- V430 a compilé et signé avec 35 ressources, mais Chromium hébergé a bloqué le scénario de profil sur le défilement automatique du bouton fixe. Recompilation de la source V430 épinglée sans changement des assets ni du jeu : seul le scénario de test est remplacé par le véritable point de contact vérifié par elementFromPoint et tap tactile. Tous les tests du paquet seront relancés ; pas de livraison avant validation.

@@ -3,6 +3,18 @@ import unittest
 from pathlib import Path
 
 class NativeRecheckTests(unittest.TestCase):
+    def test_v430_exact_rebuild_changes_only_profile_touch_test(self):
+        root=Path(__file__).resolve().parents[1]
+        yml=(root/'.github/workflows/shadow-siege-v430-exact-rebuild.yml').read_text()
+        for expected in ('4e80da493e999277f7c190a5a715d09cc87afa90','git diff --quiet -- assets/web','tests/shadow-siege-profile-next.py','tests/recheck/shadow-siege-v430-profile-next.py','git diff --name-only','Source-verification.txt',"SHADOW_MILESTONE: '430'",'Play mobile checks from the packaged APK assets'):
+            self.assertIn(expected,yml)
+        self.assertNotIn('contents: write',yml)
+        corrected=(root/'tests/recheck/shadow-siege-v430-profile-next.py').read_text()
+        self.assertIn('document.elementFromPoint',corrected)
+        self.assertIn('page.touchscreen.tap',corrected)
+        self.assertNotIn('force=True',corrected)
+        self.assertIn('0/24 CLEARED',corrected)
+
     def test_v410_pinned_signed_artifact_and_beacon(self):
         root=Path(__file__).resolve().parents[1]
         yml=(root/'.github/workflows/shadow-siege-v410-native-recheck.yml').read_text()
