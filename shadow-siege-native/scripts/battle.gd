@@ -318,6 +318,7 @@ func wave_queue(number:int)->Array:
 	if number>=15 and number%4==3:result[11]="scarab"
 	if number>=19 and number%4==1:result[12]="binder"
 	if number>=58 and number%4==2:result[28]="glassmender"
+	if number>=50 and number%5==0:result[30]="rime"
 	if number>=22 and number%4==2:result[16]="courier"
 	if number>=31 and number%5==1:result[18]="moth"
 	if number>=35 and number%5==2:result[21]="stalker"
@@ -350,6 +351,7 @@ static func enemy_tip(id:String,spec:Dictionary)->String:
 	elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 	elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 	elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+	elif id=="rime":tip="Rime shell • 35% resistance while chilled; burn to melt"
 	elif id=="lattice":tip="Formation guard • 25% resistance near other foes; freeze or isolate"
 	elif id=="hourglass":tip="Warned 65% dash • slow, freeze or Netter to stop it"
 	elif id=="cog":tip="Adaptive armor • alternate guardians to avoid 35% repeat resistance"
@@ -427,12 +429,15 @@ func lattice_source(e:Dictionary)->Dictionary:
 	for ally in enemies:
 		if not is_same(ally,e) and ally.hp>0 and ally.type!="lattice" and ally.type not in BOSS_TYPES and point(e).distance_to(point(ally))<=1.05:return ally
 	return {}
+func rime_guarded(e:Dictionary)->bool:
+	return e.type=="rime" and e.hp>0 and (e.slow>0 or e.freeze>0) and e.burn<=0
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0,periodic_burn:bool=false) -> void:
 	var spec: Dictionary = data.enemies[e.type]
 	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
 	if not bypass_shield and not lantern_source(e).is_empty():dealt*=0.70
 	if not bypass_shield and not mirror_guards(e).is_empty():dealt*=0.55
 	if not bypass_shield and not lattice_source(e).is_empty():dealt*=0.75
+	if not bypass_shield and rime_guarded(e):dealt*=0.65
 	if not bypass_shield and not periodic_burn and moth_veiled(e):dealt*=0.70
 	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed

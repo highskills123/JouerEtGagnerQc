@@ -1170,3 +1170,9 @@ V601: Native enemy encyclopedia accessible from Guardian Codex.
 54 actual enemy types (not animation variants), base HP/shields/armor,
 shared battle-scout counters, painted portraits and combined search
 with Boss/Support filters. No campaign side effects.
+
+V602: Rime Shell now gains a visible six-segment ice guard and
+35% damage resistance while slowed or frozen; real Ember Witch or
+Phoenix fire melts it, and it reforms if still chilled when burn ends.
+Rime enters Survival wave 50 and every fifth wave thereafter. The
+shared native scout/codex displays this exact counter.

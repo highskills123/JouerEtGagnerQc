@@ -372,6 +372,10 @@ func _draw()->void:
 		if not lattice.is_empty():
 			draw_line(pos,center(battle.point(lattice)),Color("#98e4c7"),2,true)
 			draw_arc(pos,enemy_size*0.68,0,TAU,26,Color("#98e4c7"),4,true)
+		if battle.rime_guarded(e):
+			for i in range(6):
+				var a:=TAU*float(i)/6.0
+				draw_arc(pos,enemy_size*0.74,a,a+0.53,5,Color("#b7f0ff"),4,true)
 		if battle.cog_guarded(e):
 			for i in range(6):
 				var angle:=TAU*float(i)/6.0
