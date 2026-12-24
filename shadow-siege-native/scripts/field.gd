@@ -69,6 +69,7 @@ var archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
 var ember_witch_reported:bool=false
 var prism_reported:bool=false
+var crystal_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var astral_reported:bool=false
 var shadow_reported:bool=false
@@ -403,6 +404,9 @@ func _draw()->void:
 					draw_rect(pad,Color(0.08,0.09,0.14,0.16 if PAINTED_REALMS.has(realm_index) else 0.24))
 					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
 	# The crystal field modifies real range, not cosmetic stats.
+	if not battle.terrain_ranges.is_empty() and not crystal_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
+		crystal_terrain_reported=true
+		print("SS_NATIVE_CRYSTAL_TERRAIN_DRAW ",battle.terrain_ranges.size())
 	for cell in battle.terrain_ranges:
 		var factor:float=battle.terrain_range_multiplier(cell)
 		var p:=center(Vector2(cell))

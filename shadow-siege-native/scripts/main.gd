@@ -115,6 +115,7 @@ const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
 var mode:String="build"
 var selected:Vector2i=Vector2i(-1,-1)
+var terrain_hud_marker:String=""
 var paused:bool=false
 var speed:float=1.0
 var root_box:VBoxContainer
@@ -230,6 +231,7 @@ func load_adventure_preferences()->void:
 	var mode_id=raw.get("difficulty","")
 	if hero is String and catalog.heroes.has(hero):chosen_hero=hero
 	if mode_id is String and catalog.difficulties.has(mode_id):chosen_difficulty=mode_id
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ADVENTURE_PREFS ",chosen_hero," ",chosen_difficulty)
 func save_adventure_preferences()->void:
 	var f:=FileAccess.open(ADVENTURE_PREFS+".tmp",FileAccess.WRITE)
 	if not f:return
@@ -1330,6 +1332,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
+	if battle.terrain_ranges.has(Vector2i(4,3)):report_touch_target.call_deferred("CRYSTAL_FOCUS",field,Vector2i(4,3))
 	report_touch_target.call_deferred("MOVE",move_button)
 	report_touch_target.call_deferred("SKILL",skill_button)
 	report_touch_target.call_deferred("MOVE_DEST",field,Vector2i(battle.path[3]))
@@ -1761,7 +1764,13 @@ func update_hud()->void:
 	else:
 		tower_info.text="%s   Lv.%d   •   %.2f range" % [catalog.towers[t.type].name,t.level,battle.guardian_range(t)]
 		var terrain_factor:=battle.terrain_range_multiplier(t.cell)
-		if not is_equal_approx(terrain_factor,1.0):tower_info.text+=" • CRYSTAL %+d%%" % roundi((terrain_factor-1.0)*100.0)
+		if not is_equal_approx(terrain_factor,1.0):
+			tower_info.text+=" • CRYSTAL %+d%%" % roundi((terrain_factor-1.0)*100.0)
+			if OS.is_debug_build() and OS.has_feature("android"):
+				var signal_key:=str(t.cell)+" "+str(roundi((terrain_factor-1.0)*100.0))
+				if terrain_hud_marker!=signal_key:
+					terrain_hud_marker=signal_key
+					print("SS_NATIVE_TERRAIN_HUD ",signal_key)
 		if t.time_lock>0:tower_info.text+=" • LOCKED %.1fs" % t.time_lock
 		if not battle.sun_source(t).is_empty():tower_info.text+=" • SUN"
 		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)

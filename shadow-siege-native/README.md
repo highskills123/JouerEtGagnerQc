@@ -1565,3 +1565,13 @@ restart. A separate V650 Crystal preparation with two towers
 previously legal on the old single route restores at 568 gold
 without relocation; original geometry and no terrain modifiers
 are retained despite the new authored two-lane layout.
+
+V660: Signed native milestone with eleven authored Siege layouts,
+Crystal tactical range terrain, actual animated Prism beam,
+Scarlet Skyline art, persistent campaign preference and strict
+legacy preparation preservation. Android acceptance checks
+actual cold-restart Siege selection, Scarlet dual-gate combat,
+the exact previous Prism preparation and real attack frames,
+plus a genuine Crystal focus-pad touch placement and range HUD.
+Compact milestone evidence is uploaded separately from full
+historical regression evidence to keep it practical to inspect.
