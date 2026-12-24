@@ -1819,3 +1819,11 @@ previous pixel count), 3840x3072 width-4K artist master upscaled from
 the new source, explicitly not native generated 4K. The master lives
 under art_masters (ignored by the game importer). Identical route,
 placement and campaign geometry.
+
+V697: Akira default red/black samurai armor completely redrawn in
+a more mature, detailed premium anime style, with consistent ready,
+wind-up, slash and recovery poses. Native 1312x1199 transparent original
+sheet separated into four 768x768 alpha textures with shared scale and
+feet baseline; 3840x3840 hero and 4096-wide sheet upscaled reference
+masters (not independently generated 4K detail). Same real target-timed
+normal sword attack and damage, skins and statistics unchanged.

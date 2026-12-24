@@ -7,8 +7,8 @@ func run()->void:
 	var art:Texture2D=scene.hero_portrait("akira")
 	var image:Image=art.get_image()
 	if image.is_compressed():image.decompress()
-	assert(art.get_width()==384 and art.get_height()==384 and image.detect_alpha()!=Image.ALPHA_NONE)
-	assert(image.get_pixel(0,0).a==0.0 and image.get_used_rect().size.x>250)
+	assert(art.get_width()==768 and art.get_height()==768 and image.detect_alpha()!=Image.ALPHA_NONE)
+	assert(image.get_pixel(0,0).a==0.0 and image.get_used_rect().size.x>400)
 	assert(scene.hero_portrait("hana") is AtlasTexture)
 	scene.show_heroes();await process_frame
 	assert(scene.hero_buttons.akira.icon==art)
