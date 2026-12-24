@@ -4,6 +4,8 @@ var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
+var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
+const ORNAMENT_IDS=["ember","moon","lotus","royal"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String
@@ -109,9 +111,11 @@ func _draw()->void:
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
 		sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
+		sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,base,r*1.18)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
 	sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,center(battle.hero_cell),r,battle.hero_tint)
+	sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,center(battle.hero_cell),r*1.18)
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)

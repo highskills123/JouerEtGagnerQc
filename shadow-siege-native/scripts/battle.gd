@@ -36,6 +36,8 @@ var hero_id: String = "akira"
 var boss_notice:String=""
 var wards_interrupted:int=0
 var tempest_grounded:int=0
+var hero_skin_id:String="default"
+var guardian_skin_id:String="default"
 var hero_tint:Color=Color.WHITE
 var guardian_tint:Color=Color.WHITE
 

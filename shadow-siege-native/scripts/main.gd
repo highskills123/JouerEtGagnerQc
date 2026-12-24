@@ -5,11 +5,14 @@ const CAMPAIGN = preload("res://scripts/campaign.gd")
 const TRAINING = preload("res://scripts/training.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
 const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
+const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
+const ORNAMENT_IDS=["ember","moon","lotus","royal"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var hero_buttons:Dictionary={}
 var collection_buttons:Dictionary={}
+var collection_ornaments:Dictionary={}
 var skin_slot:String="hero"
 var campaign:SiegeCampaign
 var realm_index:int=0
@@ -233,6 +236,7 @@ func restore_backup()->void:
 func show_collection()->void:
 	clear_ui()
 	collection_buttons.clear()
+	collection_ornaments.clear()
 	root_box.add_child(text_label("SKIN COLLECTION",40))
 	root_box.add_child(text_label("%d stars • Play to unlock • No stat changes" % campaign.total_stars(),22))
 	var home:=btn(root_box,"← Home",show_menu)
@@ -266,6 +270,18 @@ func show_collection()->void:
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		preview.self_modulate=campaign.skin_color(id)
 		row.add_child(preview)
+		if id in ORNAMENT_IDS:
+			var overlay_atlas:=AtlasTexture.new()
+			overlay_atlas.atlas=SKIN_ORNAMENT
+			overlay_atlas.region=Rect2(0,ORNAMENT_IDS.find(id)*64,64,64)
+			var overlay:=TextureRect.new()
+			overlay.texture=overlay_atlas
+			overlay.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			overlay.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			preview.add_child(overlay)
+			collection_ornaments[id]=overlay
 		var status:="EQUIPPED" if equipped else ("EQUIP" if unlocked else "%d STARS TO UNLOCK" % int(spec.stars))
 		var card:=btn(row,"%s\n%s" % [spec.name,status],func():
 			if campaign.equip_skin(skin_slot,id):
@@ -301,6 +317,8 @@ func start(realm:int,practice:bool=false)->void:
 	battle=DATA.new(catalog,realm,"normal","yuki" if training else chosen_hero)
 	if storm_trial:battle.configure_tempest_trial()
 	elif training:battle.configure_eclipse_trial()
+	battle.hero_skin_id=campaign.hero_skin
+	battle.guardian_skin_id=campaign.guardian_skin
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
 	battle.guardian_tint=campaign.skin_color(campaign.guardian_skin)
 	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",campaign.hero_skin," ",campaign.guardian_skin)

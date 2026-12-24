@@ -228,3 +228,10 @@ attempt showed black surface on Android Home return despite successful
 menu/placement/wave and background pause. Exact V470 rerun pending;
 this change improves lifecycle handling/evidence but does not claim an
 engine surface fix without a successful installed run.
+
+V474: four original transparent ornament designs (Ember flames, Moon
+crescent, Lotus petals, Royal crown/crystals) are composited over the
+actual chosen hero and guardian sprites in collection preview and combat.
+Original remains undecorated; skins still alter no stats. Exact imported
+pixel checks verify four distinct nonempty ornaments, equipment persists.
+Installed screenshot validation pending the next Android milestone.
