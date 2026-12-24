@@ -10,7 +10,7 @@ func run()->void:
 	var r:=64.0
 	var extent:float=f.combat_art_extent(pos,r)
 	var hero_extent:float=f.combat_art_extent(pos,r,true)
-	assert(is_equal_approx(extent,r*1.28) and is_equal_approx(hero_extent,r*1.48))
+	assert(is_equal_approx(extent,r*1.40) and is_equal_approx(hero_extent,r*1.85))
 	assert(is_equal_approx(f.combat_art_extent(Vector2(0,2),r),r*1.08))
 	assert(is_equal_approx(f.combat_art_extent(Vector2(9,1),r,true),r*1.30))
 	var anchor:=Vector2(280,220)

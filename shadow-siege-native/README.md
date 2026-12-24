@@ -1889,3 +1889,9 @@ crystal shrine replace generic vector symbols. 768px alpha game
 textures and 3840px upscaled reference masters. One physical shrine
 rendered on dual lanes; authentic health arc, red low-health state,
 pulsing entry accent and A/B lane badges remain visible.
+
+V707: make the actual interior hero silhouette 25% larger than
+the preceding battle art presentation and illustrated guardians 9%
+larger, both grounded at the same feet/world anchor, edge-safe
+original extents retained. Gold hero footing makes the player
+character easy to identify. Same tile, target and placement cost.

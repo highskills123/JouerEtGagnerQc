@@ -126,7 +126,7 @@ func center(cell:Vector2)->Vector2:
 # original foot anchor and keeping edge sprites from clipping.
 func combat_art_extent(cell:Vector2,r:float,hero:bool=false)->float:
 	var base:=r*(1.30 if hero else 1.08)
-	var desired:=r*(1.48 if hero else 1.28)
+	var desired:=r*(1.85 if hero else 1.40)
 	if cell.x<0.5 or cell.x>8.5 or cell.y<0.5 or cell.y>6.5:return base
 	return desired
 func grounded_art_center(pos:Vector2,old_extent:float,new_extent:float)->Vector2:
@@ -741,6 +741,9 @@ func _draw()->void:
 		hero_pos+=hero_visual_offset()
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))
 		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
+		# A grounded, restrained gold halo identifies the player hero without
+		# covering the sword, enemy lane or deployment selection.
+		draw_arc(Vector2.ZERO,r*0.49,0,TAU,28,Color("#f4d890",0.72),3,true)
 		draw_set_transform(Vector2.ZERO)
 		var draw_pos:=grounded_art_center(hero_pos,r*1.30,unit_size)
 		var swing_texture:=hero_attack_texture()
