@@ -2419,3 +2419,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 24e royaume, 44 vagues, 30 cases de route, lanternes et sigils de héros. Décor et sceau propres au royaume ; Lunar Gatekeeper vague 22, Reef King 34 et Opal Sphinx 44.
 - Campagnes Story et Elite intégrales simulées avec formation réelle : 44 vagues, sanctuaire intact et trois étoiles. 244 tests Node, 74 historiques, contrôles statiques et 280 parcours mobiles locaux (un scénario Hana tactile instable en parallèle, repassé isolément sans changement).
+
+
+## V418 · Quatre succès Coral et Opal
+
+- Coral Defender et Opal Defender reflètent les victoires de campagne ; Reef Conqueror et Riddle Breaker reflètent uniquement les records du kit fixe Story des deux défis. 29 succès locaux, sans récompenses monétaires ni écritures de sauvegarde.

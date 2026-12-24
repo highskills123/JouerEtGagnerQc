@@ -14,7 +14,7 @@ with sync_playwright() as p:
     page.locator('nav [data-nav="profile"]').tap()
     page.get_by_role('region',name='Arcade & cosmetics').get_by_role('button',name='View').tap()
     region=page.get_by_role('region',name='Shadow Siege achievements')
-    expect(region.locator('.ss-achievement-head')).to_contain_text('0/25 earned')
+    expect(region.locator('.ss-achievement-head')).to_contain_text('0/29 earned')
     expect(page.get_by_role('region',name='Arcade achievements').locator('.achievement')).to_have_count(5)
     page.evaluate("""seed=>{localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(seed));localStorage.setItem('play-earn-td-fixed-training-records-v1',JSON.stringify({'astralTrial:normal':{lives:15,maxLives:15}}));}""",seed)
     page.reload();page.locator('nav [data-nav="profile"]').tap()
@@ -92,7 +92,24 @@ with sync_playwright() as p:
     expect(region.locator('.achievement').filter(has_text='Abyssal Defender')).to_contain_text('✓ Earned')
     assert page.evaluate('()=>({...localStorage})')==latest
 
+    for badge in ('Coral Defender','Opal Defender','Reef Conqueror','Riddle Breaker'):
+        expect(region.locator('.achievement').filter(has_text=badge)).to_contain_text('Locked')
+    # Campaign and fixed Story practice badges are independent; other training modes do not qualify.
+    page.evaluate("""()=>{const c=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2'));c.records['22:hard']={lives:12,maxLives:12,stars:3};localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(c));const t=JSON.parse(localStorage.getItem('play-earn-td-fixed-training-records-v1'));t['sphinxTrial:normal']={lives:15,maxLives:15};t['reefTrial:hard']={lives:12,maxLives:12};localStorage.setItem('play-earn-td-fixed-training-records-v1',JSON.stringify(t))}""")
+    page.locator('nav [data-nav="profile"]').tap()
+    page.get_by_role('button',name='View Shadow Siege achievements').tap()
+    for badge in ('Coral Defender','Riddle Breaker'):
+        expect(region.locator('.achievement').filter(has_text=badge)).to_contain_text('✓ Earned')
+    for badge in ('Opal Defender','Reef Conqueror'):
+        expect(region.locator('.achievement').filter(has_text=badge)).to_contain_text('Locked')
+    page.evaluate("""()=>{const c=JSON.parse(localStorage.getItem('play-earn-td-campaign-v2'));c.records['23:normal']={lives:15,maxLives:15,stars:3};localStorage.setItem('play-earn-td-campaign-v2',JSON.stringify(c));const t=JSON.parse(localStorage.getItem('play-earn-td-fixed-training-records-v1'));t['reefTrial:normal']={lives:15,maxLives:15};localStorage.setItem('play-earn-td-fixed-training-records-v1',JSON.stringify(t))}""")
+    page.locator('nav [data-nav="profile"]').tap()
+    exact=page.evaluate('()=>({...localStorage})')
+    page.get_by_role('button',name='View Shadow Siege achievements').tap()
+    for badge in ('Coral Defender','Opal Defender','Reef Conqueror','Riddle Breaker'):
+        expect(region.locator('.achievement').filter(has_text=badge)).to_contain_text('✓ Earned')
+    assert page.evaluate('()=>({...localStorage})')==exact
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert not errors,errors
     b.close()
-    print('Twenty-five real local Shadow Siege achievements, old arcade badges preserved and no save writes.')
+    print('Twenty-nine real local Shadow Siege achievements, old arcade badges preserved and no save writes.')
