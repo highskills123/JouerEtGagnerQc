@@ -2626,3 +2626,9 @@ test('Coral Sanctum has 28 contiguous tiles and legal terrain, Reef King final b
  for(const cell of TD.MAPS[22].pathTerrain.cells)assert.ok(s.pathSet.has(cell));
  assert.deepEqual(TD.campaignBosses(22),[{wave:21,type:'solar'},{wave:32,type:'leviathan'},{wave:42,type:'reefking'}]);assert.ok(TD.waveQueue(28,22).includes('siren'));
 });
+
+test('Reef chorus tiles indicate actual in-range protected direct attackers and unique recorded hits',()=>{
+ const s=TD.create(0);s.gold=1000;for(const [type,c]of [['pearl',11],['spirit',12],['frost',1],['bell',2],['spirit',79]])assert.equal(TD.place(s,type,c),'');
+ TD.startWave(s);s.spawnQueue=[];const e={id:100,type:'reefking',hp:1000,maxHp:1720,progress:1,reefCharge:4,reefSources:[]};s.enemies=[e];const before=JSON.stringify(s),tiles=TD.reefChorusTiles(s);assert.equal(tiles[12],1);assert.equal(tiles[1],1);assert.equal(tiles[2],0);assert.equal(tiles[11],0);assert.equal(tiles[79],0);assert.equal(JSON.stringify(s),before);
+ e.reefSources=[s.towers[1].id];assert.equal(TD.reefChorusTiles(s)[12],2);s.towers[2].timeLock=2;assert.equal(TD.reefChorusTiles(s)[1],0);e.reefCharge=0;assert.equal(TD.reefChorusTiles(s),null);
+});

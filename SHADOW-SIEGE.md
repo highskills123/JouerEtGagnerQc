@@ -2288,3 +2288,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - 23e royaume, 42 vagues, route de 28 cases, plateformes brise-boucliers et puits de récupération. Décor original, sceau et éclats de corail sur le terrain. Solar Colossus 21, Leviathan 32, Reef King 42.
 - Campagne Story et Elite entièrement gagnées à 15/15 et 12/12 avec formation réelle, Mira et Pearl Sentinel. Verrouillage de progression, ancien export, reprise et illustration du nouveau royaume vérifiés.
 - Correction du hit testing de la navigation après retour du comparateur : suppression de la transformation forcée de la barre fixe et test tactile avec vérification réelle du point de contact. Profil : maximum actualisé à 23 royaumes.
+
+
+## V396 · Indicateurs Pearl Chorus
+
+- Pendant la charge, les attaquants directs protégés et réellement à portée portent ◉, ceux dont le toucher a été compté portent ✓. Le HUD indique le nombre d'attaquants encore disponibles; les gardiens verrouillés ou à écho différé n'apparaissent pas.
+- Calcul non-mutant, indication accessible et suppression immédiate à l'interruption. Test tactile du compteur 0/2, 1/2 et de l'état nettoyé.

@@ -848,6 +848,16 @@ function guardianTargetPreview(s,t,details=false){
  if(t.type==='glacier'&&(e.slow>0||e.freeze>0))conditions.push('Glacier bonus +50%');
  return {...v,hp:Math.ceil(e.hp),shield:Math.ceil(e.shield||0),conditions};
 }
+function reefChorusTiles(s){
+ const boss=s?.enemies?.find(e=>e.type==='reefking'&&e.hp>0&&e.reefCharge>0);
+ if(!boss)return null;
+ const p=point(s,boss),tiles=new Uint8Array(COLS*ROWS);
+ for(const t of s.towers){
+  if(boss.reefSources?.includes(t.id)){tiles[t.cell]=2;continue;}
+  if(!(t.timeLock>0)&&!TOWERS[t.type].echoDelay&&pearlSource(s,t)&&dist(xy(t.cell),p)<=stats(t,s).range)tiles[t.cell]=1;
+ }
+ return tiles;
+}
 function abyssSafeTiles(s){
  if(!s?.hero||s.phase!=='wave')return null;
  const active=s.enemies.filter(e=>e.type==='leviathan'&&e.hp>0&&e.abyssCharge>0);
@@ -1464,5 +1474,5 @@ function restore(v){
  }
  s.notice='Checkpoint restored. Prepare for wave '+(s.wave+1)+'.';return s;
 }
-const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,createPrismforgeTrial,createSolarTrial,createLunarTrial,createBriarTrial,createAbyssTrial,createReefTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,warderSource,binderSource,binding,sirenActive,sirenSource,pearlSource,SIREN_RADIUS,SIREN_RANGE_FACTOR,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,supportEnemy,formationBlueprint,validateFormationBlueprint,applyFormationBlueprint,briarLinked,phaseVeiled,lunarVeiled,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,repairBlocked,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,glassLinks,glassLinked,sealMuted,glassPulsing,nullPulsing,purifierPulsing,inkVeiled,hourglassCharging,hourglassSurging,thornSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,abyssSafeTiles,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,undertowActive,heroUndertowSource,heroAnchorSource,heroMovementRecovery,heroRankProgress,heroSkillArea,hanaSupportArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
+const api={COLS,ROWS,CELL,WAVES,TOWERS,HEROES,ENEMIES,MAPS,PRACTICE_SCENARIOS,PRACTICE_GOALS,practiceObjective,createMirrorTrial,createTempestTrial,createSovereignTrial,createMistTrial,createAstralTrial,createClockworkTrial,createArchiveTrial,createFrostspireTrial,createEmberglassTrial,createPrismforgeTrial,createSolarTrial,createLunarTrial,createBriarTrial,createAbyssTrial,createReefTrial,BUILD_TERRAIN,buildTerrainAt,relayActive,heroRelayCountAt,auraSource,warderSource,binderSource,binding,sirenActive,sirenSource,pearlSource,SIREN_RADIUS,SIREN_RANGE_FACTOR,BIND_RADIUS,BIND_INTERVAL,PATH_TERRAIN,pathTerrainAt,DIFFICULTIES,RELICS,TALENTS,create,stats,point,xy,routeCoverage,deploymentPlan,placementSuggestions,guardianLimit,place,upgrade,sell,towerAt,upgradeCost,maxLevel,specialize,TARGET_MODES,setTarget,guardianTargetPreview,supportEnemy,formationBlueprint,validateFormationBlueprint,applyFormationBlueprint,briarLinked,phaseVeiled,lunarVeiled,startWave,step,pathFor,waveQueue,campaignBosses,wavePreview,waveIntel,waveRemaining,wardensInMode,bindersInMode,nullScribesInMode,wardSource,WARD_REDUCTION,houndSurging,HOUND_SURGE,shellRecharging,repairBlocked,mothVeiled,latticeGuarded,rimeGuarded,dragonFrosted,glassLinks,glassLinked,sealMuted,glassPulsing,nullPulsing,purifierPulsing,inkVeiled,hourglassCharging,hourglassSurging,thornSurging,CHRONO_RADIUS,CHRONO_LOCK_TIME,scribeMarked,harpMarked,cogGuarded,anchored,isBoss,mirrorGuards,MIRROR_REDUCTION,relicPreview,chooseRelic,moveHero,abyssSafeTiles,reefChorusTiles,heroSkill,heroCombatStats,heroAttackFactorAt,heroLeechSource,heroWeaverSource,heroRecovery,heroRecoveryAt,leechActive,undertowActive,heroUndertowSource,heroAnchorSource,heroMovementRecovery,heroRankProgress,heroSkillArea,hanaSupportArea,stars,modifier,checkpoint,checkpointJSON,restore};if(typeof module!=='undefined')module.exports=api;else root.TowerDefense=api;
 })(globalThis);

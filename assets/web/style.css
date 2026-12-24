@@ -780,3 +780,6 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-feature-reef{background:linear-gradient(130deg,#75405f,#424867);border-color:#ffb9d6;color:#fff3fa}
 
 .td-map-22 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-22.svg");background-size:cover;background-position:center}
+
+.td-reef-chorus-hint{display:block;color:#ffe2ef;font-size:10px}.td-reef-chorus-hint[hidden]{display:none}
+.td-grid .td-cell[data-reef-chorus]{box-shadow:inset 0 0 0 2px #ffcbe1}.td-grid .td-cell[data-reef-chorus]::after{content:'◉';position:absolute;right:1px;top:0;background:#392338;color:#ffdeec;border-radius:6px;padding:0 2px;font-size:10px;font-weight:bold}.td-grid .td-cell[data-reef-chorus="hit"]{box-shadow:inset 0 0 0 2px #a8efd0}.td-grid .td-cell[data-reef-chorus="hit"]::after{content:'✓';background:#1a3f38;color:#c4f5db}
