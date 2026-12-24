@@ -2319,3 +2319,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export synthétique réellement produit par V390 : 22 royaumes terminés, Mira XP 6200 équipement 3 compétences 3/2/2, survie 325. Coral Sanctum déverrouillé sans être marqué terminé; sauvegarde préservée.
 - APK séparé signé, chemins source critiques, suite mobile intégrale sur les fichiers extraits et contrôle Android additionnel des nouveaux accès. Résultats à confirmer dans Actions.
 - Le parcours Reef King place réellement les gardiens avant d'ouvrir la reconnaissance étendue, puis vérifie l'annonce et les deux touches distinctes, sans clic forcé.
+
+
+## V401 · Arcade personnalisée
+
+- Filtres réels joués/non joués et tri par nombre de parties avec compteurs réels sur cartes, combinables avec les catégories. L’état est conservé au retour du mini-jeu sans modifier les records ni les pièces. Shadow Siege reste en vedette.

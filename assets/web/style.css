@@ -785,3 +785,7 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .td-grid .td-cell[data-reef-chorus]{box-shadow:inset 0 0 0 2px #ffcbe1}.td-grid .td-cell[data-reef-chorus]::after{content:'◉';position:absolute;right:1px;top:0;background:#392338;color:#ffdeec;border-radius:6px;padding:0 2px;font-size:10px;font-weight:bold}.td-grid .td-cell[data-reef-chorus="hit"]{box-shadow:inset 0 0 0 2px #a8efd0}.td-grid .td-cell[data-reef-chorus="hit"]::after{content:'✓';background:#1a3f38;color:#c4f5db}
 
 .ss-oath-watch{background:linear-gradient(120deg,#58405b,#6f523f);border-color:#ffd9a6}.ss-oath-watch .ss-next-story-play{background:#785941;border-color:#ffdfb7;color:#fff7e7}
+
+.arcade-record-controls{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}.arcade-record-controls .btn{flex:1;min-height:44px;font-size:11px;padding:6px}.arcade-record-controls [aria-pressed=true]{border-color:#c9a8f4;background:#4d3862;color:#fff}.arcade-empty{border:1px solid #645072;border-radius:10px;padding:12px;color:#e2d3f2;font-size:12px}
+
+.arcade-play-count{display:block;color:#b9adce;font-size:10px!important;line-height:1.2;margin-bottom:3px}
