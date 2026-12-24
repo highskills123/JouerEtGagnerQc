@@ -1975,3 +1975,7 @@ Frostspire guardians, 3 towers, 291 gold, Neon Harbor Siege with
 true Gate B positioning and live dual lanes. Android acceptance
 requires each actual tactile spell cast, real HD terrain/cache and
 prior save, video and FPS samples; no production payments or ads.
+
+V721: original remastered Ashen Temple, detailed basalt temple architecture
+and charcoal volcanic courtyard. New 1920x1536 game texture and 3840x3072
+upscaled reference master, unchanged deployment and authentic dual road.
