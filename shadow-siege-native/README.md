@@ -126,3 +126,12 @@ V456: scout upcoming waves from native planning HUD. Actual queue counts,
 scaled HP/shields and tactical counter tips, including boss warning; read-only
 dialog is disabled during a wave and does not spend gold or start combat.
 Eighteen Godot tests passed.
+
+V457: actual V453 Android render revealed a serious SVG importer defect:
+nested viewport coordinates were ignored (only 1/7 hero and 1/33 guardian
+rows visible, plus 16 missing enemy rows). Normalize only the original
+native copies to translated groups without altering the actual art. Godot
+pixel-import checks now verify all 577 frames nonempty and 115 distinct
+first-frame row portraits. Guardian tray uses larger top-aligned icons.
+Nineteen source tests passed; V453 touch and skins succeeded but this visual
+defect means a corrected APK is required before delivering the next milestone.

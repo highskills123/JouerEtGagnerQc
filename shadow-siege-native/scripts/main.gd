@@ -262,20 +262,23 @@ func start(realm:int,practice:bool=false)->void:
 	scout_button=btn(controls,"SCOUT",show_wave_intel)
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
-	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,100);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
+	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,140);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
 	roster=HBoxContainer.new();scroll.add_child(roster)
 	for key in catalog.towers.keys():
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
 		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;update_hud())
-		b.custom_minimum_size=Vector2(210,84)
+		b.custom_minimum_size=Vector2(205,124)
 		var row:int=catalog.guardianRows.find(kind)
 		if row>=0:
 			var icon:=AtlasTexture.new()
 			icon.atlas=GUARDIAN_ART
 			icon.region=Rect2(0,row*64,64,64)
 			b.icon=icon
-			b.expand_icon=true
+			b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+			b.expand_icon=false
+			b.add_theme_font_size_override("font_size",20)
 			b.add_theme_constant_override("icon_max_width",56)
 	var tactical:=HBoxContainer.new();root_box.add_child(tactical)
 	tower_info=text_label("",20);tower_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
