@@ -19,6 +19,6 @@ func run()->void:
 	for t in scene.field.YUKI_CAST:
 		var img:Image=t.get_image()
 		if img.is_compressed():img.decompress()
-		assert(t.get_width()==384 and t.get_height()==384 and img.detect_alpha()!=Image.ALPHA_NONE)
+		assert(t.get_width()==768 and t.get_height()==768 and img.detect_alpha()!=Image.ALPHA_NONE)
 	print("NATIVE_YUKI_CAST PASS four painted cast poses, real moving crystal and damage on arrival")
 	quit()

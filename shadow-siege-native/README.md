@@ -1915,3 +1915,9 @@ UI backup restores 72 stars, 136 gold, three guardians, Frostspire
 cosmetics, Akira at Gate B in Frozen Peaks Siege. Installed test
 requires one-shot terrain cache and actual dual lane spawn, cinematic
 cast and FPS/static-memory sample before claiming Android results.
+
+V711: Yuki's snow mage identity redrawn in mature, detailed robes and
+sapphire staff. New 1217x1293 transparent original animation sheet,
+four separately isolated and baseline-aligned 768px game frames,
+3840px character and 4096px upscaled sheet masters outside APK.
+Actual moving ice crystal and damage-on-arrival timing unchanged.
