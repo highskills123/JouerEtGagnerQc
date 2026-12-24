@@ -240,3 +240,8 @@ V475: skin collection now previews each of the seven heroes and all 33
 guardians via touch arrows, showing the actual atlas row plus selected
 ornament, independent of the chosen battle hero and equipment. Wrap-around
 selection and unchanged campaign/equipment verified.
+
+V476: Lantern Warden now protects nearby ordinary allies with 30% damage
+reduction within 1.6 tiles, never other wardens or bosses, nonstacking.
+Prism Scribe silences the link for 2.4 seconds, freezing disables it,
+Ren bypasses it. Amber field links and scouting show the real counter.

@@ -117,6 +117,9 @@ func _draw()->void:
 	sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,center(battle.hero_cell),r,battle.hero_tint)
 	sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,center(battle.hero_cell),r*1.18)
 	for e in battle.enemies:
+		var source:=battle.lantern_source(e)
+		if not source.is_empty():draw_line(center(battle.point(source)),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
+	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
