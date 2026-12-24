@@ -10,6 +10,8 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 var catalog:Dictionary
 var chosen_hero:String="akira"
+var chosen_difficulty:String="normal"
+var difficulty_button:Button
 var hero_buttons:Dictionary={}
 var collection_buttons:Dictionary={}
 var collection_ornaments:Dictionary={}
@@ -148,7 +150,7 @@ func show_menu()->void:
 	root_box.add_child(portrait_art)
 	root_box.add_child(text_label("Campaign · %d/%d realms · %d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars()],26))
 	var next_realm:=campaign.unlocked-1
-	var play_button:=btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name),func(): start(next_realm))
+	var play_button:=btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name)+(" · "+str(catalog.difficulties[chosen_difficulty].name) if chosen_difficulty!="normal" else ""),func(): start(next_realm))
 	home_play=play_button
 	play_button.custom_minimum_size=Vector2(0,94)
 	play_button.add_theme_font_size_override("font_size",29)
@@ -323,6 +325,8 @@ func show_realms()->void:
 	clear_ui()
 	root_box.add_child(text_label("CAMPAIGN",40))
 	btn(root_box,"← Home",show_menu)
+	difficulty_button=btn(root_box,"DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name),cycle_difficulty)
+	root_box.add_child(text_label("Story • Elite • Nightmare | Same campaign stars",20))
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -335,6 +339,10 @@ func show_realms()->void:
 		var b:=btn(items, str(i+1)+". "+m.name+" · "+str(m.waves)+" waves · "+state,func():start(idx))
 		b.disabled=not available
 		if i==0:report_touch_target.call_deferred("REALM_ZERO",b)
+func cycle_difficulty()->void:
+	var modes:=["normal","hard","nightmare"]
+	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
+	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
 func start(realm:int,practice:bool=false)->void:
 	if practice and realm not in [5,10]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
@@ -342,7 +350,7 @@ func start(realm:int,practice:bool=false)->void:
 	training=practice
 	storm_trial=practice and realm==10
 	training_saved=false
-	battle=DATA.new(catalog,realm,"normal","yuki" if training else chosen_hero)
+	battle=DATA.new(catalog,realm,"normal" if training else chosen_difficulty,"yuki" if training else chosen_hero)
 	if storm_trial:battle.configure_tempest_trial()
 	elif training:battle.configure_eclipse_trial()
 	battle.hero_skin_id=campaign.hero_skin
@@ -354,7 +362,7 @@ func start(realm:int,practice:bool=false)->void:
 	clear_ui()
 	var head:=HBoxContainer.new();root_box.add_child(head)
 	btn(head,"← Menu",confirm_leave)
-	head.add_child(text_label(battle.map.name,26))
+	head.add_child(text_label(battle.map.name+" • "+str(battle.difficulty.name),22))
 	hud=text_label("",24);root_box.add_child(hud)
 	boss_label=text_label("",20)
 	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

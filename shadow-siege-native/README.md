@@ -245,3 +245,9 @@ V476: Lantern Warden now protects nearby ordinary allies with 30% damage
 reduction within 1.6 tiles, never other wardens or bosses, nonstacking.
 Prism Scribe silences the link for 2.4 seconds, freezing disables it,
 Ren bypasses it. Amber field links and scouting show the real counter.
+
+V477: realm browser offers Story, Elite and Nightmare selectable for
+actual campaign battles, using original HP, speed, gold and shrine lives.
+Home and battle header indicate selection; fixed training remains Story.
+Campaign stars are shared across difficulty choices (no separate rankings
+claimed), and choosing difficulty alone never modifies saves.
