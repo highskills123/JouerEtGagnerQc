@@ -25,6 +25,7 @@ const PRISM_CAST=[PAINTED_PRISM,preload("res://assets/prism-cast-1.webp"),preloa
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const AKIRA_SWING=[preload("res://assets/akira-swing-0.webp"),preload("res://assets/akira-swing-1.webp"),preload("res://assets/akira-swing-2.webp"),preload("res://assets/akira-swing-3.webp")]
+const AKIRA_EMBER_SWING=[preload("res://assets/akira-ember-swing-0.webp"),preload("res://assets/akira-ember-swing-1.webp"),preload("res://assets/akira-ember-swing-2.webp"),preload("res://assets/akira-ember-swing-3.webp")]
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_EMBER=preload("res://assets/akira-ember.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
@@ -59,6 +60,7 @@ var blade_reported:bool=false
 var frost_reported:bool=false
 var spirit_reported:bool=false
 var sword_frames_reported:Dictionary={}
+var ember_sword_frames_reported:Dictionary={}
 var frost_frames_reported:Dictionary={}
 var ember_frames_reported:Dictionary={}
 var shadow_frames_reported:Dictionary={}
@@ -199,8 +201,9 @@ func hero_texture()->Texture2D:
 func hero_attack_texture()->Texture2D:
 	if battle.hero_id=="ren":return REN_STRIKE[battle.ren_pose()]
 	var frame:int=battle.swing_frame()
-	if battle.hero_id=="akira" and battle.hero_skin_id=="default" and frame>=0:
-		return AKIRA_SWING[frame]
+	if battle.hero_id=="akira" and frame>=0:
+		if battle.hero_skin_id=="default":return AKIRA_SWING[frame]
+		if battle.hero_skin_id=="ember":return AKIRA_EMBER_SWING[frame]
 	if battle.hero_id=="yuki" and frame>=0:return YUKI_CAST[frame]
 	return hero_texture()
 func hero_swing_facing()->float:
@@ -571,6 +574,9 @@ func _draw()->void:
 		var draw_pos:=grounded_art_center(hero_pos,r*1.30,unit_size)
 		var swing_texture:=hero_attack_texture()
 		var swing_frame:int=battle.swing_frame()
+		if battle.hero_id=="akira" and battle.hero_skin_id=="ember" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not ember_sword_frames_reported.has(swing_frame):
+			ember_sword_frames_reported[swing_frame]=true
+			print("SS_NATIVE_EMBER_SWORD_DRAW_FRAME ",swing_frame)
 		if battle.hero_id=="akira" and battle.hero_skin_id=="default" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not sword_frames_reported.has(swing_frame):
 			sword_frames_reported[swing_frame]=true
 			print("SS_NATIVE_SWORD_DRAW_FRAME ",swing_frame)

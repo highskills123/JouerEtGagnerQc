@@ -1674,3 +1674,10 @@ shatter burst and six animated shards at the actual enemy position.
 Partial shield damage and shield-bypassing hits never trigger it;
 a genuinely recharged shield can break again. No damage, reward or
 cooldown changes, only the bounded combat presentation.
+
+V676: Ember Gold Akira now has four original costume-specific
+directional sword attack frames. The special armor and phoenix
+ornament remain visible through the entire real sword hit
+cycle, rather than reverting to the idle image. The original
+Ember portrait returns in idle; gameplay effects and stats are
+identical to the default costume, with no real purchase activity.
