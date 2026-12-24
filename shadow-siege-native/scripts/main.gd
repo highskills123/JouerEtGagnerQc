@@ -1436,6 +1436,7 @@ func show_wave_intel()->void:
 	cards.add_theme_constant_override("separation",10)
 	scroll.add_child(cards)
 	if not battle.terrain_intervals.is_empty():cards.add_child(text_label("Warm pads: -10% attack interval. Frozen pads: +25% interval.",20))
+	if not battle.path_speed_cells.is_empty():cards.add_child(text_label("Lava road: enemies +25% speed. Cooling road: enemies -15% speed.",20))
 	for row in intel:
 		var card:=PanelContainer.new()
 		card.custom_minimum_size=Vector2(0,124)

@@ -455,6 +455,19 @@ func _draw()->void:
 		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 	draw_alternate_route(dx,dy)
 	draw_route(dx,dy)
+	for cell in battle.path_speed_cells:
+		var factor:float=battle.path_speed_cells[cell]
+		var p:=center(Vector2(cell))
+		var tint:=Color("#ffad72") if factor>1.0 else Color("#94dcff")
+		var pad:=Rect2(p-Vector2(dx,dy)*.42,Vector2(dx,dy)*.84)
+		draw_rect(pad,Color(tint,.22))
+		draw_rect(pad,Color(tint,.8),false,2.5,true)
+		var label:="+25% SPD" if factor>1.0 else "-15% SPD"
+		var fs:=maxi(9,roundi(minf(dx,dy)*.16))
+		var font:=ThemeDB.fallback_font
+		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+		draw_string(font,p+Vector2(-width*.5,dy*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+
 	if interaction_mode!="build":
 		var counts:Dictionary=battle.skill_target_counts() if interaction_mode=="skill" else {}
 		var best:int=0

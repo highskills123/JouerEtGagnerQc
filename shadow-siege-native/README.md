@@ -1688,3 +1688,11 @@ force early coverage and careful concentration near the shrine.
 The real earned-gold 30-wave reference wins at 3/10 and
 defeats Rime Dragon through actual skill and support targeting.
 No global difficulty or saved single-route changes.
+
+V678: Emberglass Siege roads now have two orange lava tiles
+that increase actual enemy movement 25%, and two blue cooling
+tiles that reduce movement 15%. Both are visibly labeled on
+the roads and explained in Scout. Freeze still stops movement;
+ordinary modes, preserved older single routes and all other
+maps remain unchanged.
+The earned-gold reference with the new road terrain defeats Rime Dragon at 5/10.

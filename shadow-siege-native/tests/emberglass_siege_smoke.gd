@@ -48,6 +48,6 @@ func run()->void:
 			b.step(0.05)
 			if b.phase!="wave":break
 		if b.phase!="build":break
-	assert(b.phase=="won" and b.wave==30 and b.lives==3 and b.rime_dragons_defeated>=1)
-	print("NATIVE_EMBERGLASS_SIEGE PASS thirty-wave earned-gold 3/10 win using real boss targeting and hero skill")
+	assert(b.phase=="won" and b.wave==30 and b.lives==5 and b.rime_dragons_defeated>=1)
+	print("NATIVE_EMBERGLASS_SIEGE PASS thirty-wave earned-gold 5/10 win using real boss targeting and hero skill")
 	quit()

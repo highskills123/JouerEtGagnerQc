@@ -21,6 +21,7 @@ var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
 var terrain_ranges:Dictionary={}
 var terrain_intervals:Dictionary={}
+var path_speed_cells:Dictionary={}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
@@ -188,6 +189,7 @@ func configure_siege_layout(realm:int)->void:
 		for x in range(7):alternate_path.append(Vector2(x,0))
 		for p in [Vector2(6,1),Vector2(6,2),Vector2(6,3),Vector2(7,3),Vector2(8,3),Vector2(9,3),Vector2(9,2)]:alternate_path.append(p)
 		for p in [Vector2i(0,1),Vector2i(1,1),Vector2i(2,1),Vector2i(3,1),Vector2i(8,0),Vector2i(9,5)]:blocked_cells[p]=true
+		path_speed_cells={Vector2i(2,0):1.25,Vector2i(3,0):1.25,Vector2i(6,3):0.85,Vector2i(7,3):0.85}
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)
@@ -571,6 +573,8 @@ func begin_wave() -> bool:
 	changed.emit()
 	return true
 
+func path_speed_multiplier(e:Dictionary)->float:
+	return float(path_speed_cells.get(Vector2i(point(e).round()),1.0))
 func point(e: Dictionary) -> Vector2:
 	var p := float(e.progress)
 	var route:=enemy_route(e)
@@ -1500,7 +1504,7 @@ func step(dt: float) -> void:
 			enemies.remove_at(i)
 			continue
 		update_hourglass(e,dt)
-		var speed := 0.0 if e.freeze>0 else float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)*(1.5 if hound_surging(e) else 1.0)*(1.65 if hourglass_surging(e) else 1.0)
+		var speed := 0.0 if e.freeze>0 else float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)*(1.5 if hound_surging(e) else 1.0)*(1.65 if hourglass_surging(e) else 1.0)*path_speed_multiplier(e)
 		e.freeze=maxf(0.0,float(e.freeze)-dt)
 		if e.freeze<=0:e.frost_sigil=false
 		e.storm_mark=maxf(0.0,float(e.storm_mark)-dt)
