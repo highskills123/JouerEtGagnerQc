@@ -1547,3 +1547,7 @@ Siege map. A winding lower rooftop route crosses the main road,
 and five cargo barriers restrict placements. The 18-wave earned
 gold reference survives at 4/10 using deliberate cluster skills
 and boss targeting; earlier single-lane saves retain their geometry.
+
+V657: Original Scarlet Skyline art brings a crimson twilight
+city rooftop into the realm gallery and the real 18-wave
+dual-gate map, with quiet slate paving and genuine cargo obstacles.
