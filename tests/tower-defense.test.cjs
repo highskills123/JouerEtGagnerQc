@@ -2771,3 +2771,12 @@ test('Opal Spear and Moon Etcher planning uses exact overlapping tile centers, r
  const best=TD.placementSuggestions(s,'opalspear')[0];assert.equal(best.markOverlap,Math.max(...Array.from({length:80},(_,c)=>TD.deploymentPlan(s,'opalspear',c)?.markOverlapTiles.length||0)));
  assert.equal(JSON.stringify(s),before);TD.place(s,'opalspear',12);assert.ok(TD.deploymentPlan(s,'etcher',13).markOverlapTiles.length>0);
 });
+
+test('Prism Oracle Threefold Rite requires all three actual guardian roles, grants nonstacking shield on failure',()=>{
+ assert.equal(Object.keys(TD.TOWER_ROLES).length,Object.keys(TD.TOWERS).length);assert.ok(TD.waveQueue(163,0,'survival').includes('prismoracle'));assert.ok(!TD.waveQueue(143,0,'survival').includes('prismoracle'));
+ const s=TD.create(0,{hero:null});s.gold=1000;for(const [type,cell]of [['spirit',11],['blade',12],['frost',13],['etcher',1]])assert.equal(TD.place(s,type,cell),'');
+ TD.startWave(s);s.spawnQueue=[];const e={id:80,type:'prismoracle',hp:1250,maxHp:1980,shield:0,maxShield:0,progress:1.5,freeze:30};s.enemies=[e];for(const t of s.towers)t.cooldown=99;TD.step(s,.05);assert.ok(e.oracleCharge>0);
+ s.towers[0].cooldown=0;s.towers[1].cooldown=0;TD.step(s,.05);assert.deepEqual(e.oracleRoles,['damage']);assert.ok(e.oracleCharge>0);
+ s.towers[2].cooldown=0;s.towers[3].cooldown=0;TD.step(s,.05);assert.equal(e.oracleCharge,0);assert.equal(e.oracleBroken,true);assert.equal(e.oracleRoles.length,3);
+ e.hp=500;e.oracleRecover=0;for(const t of s.towers)t.cooldown=99;TD.step(s,.05);assert.ok(e.oracleCharge>0&&e.oracleStage===2);e.oracleCharge=.01;TD.step(s,.05);assert.equal(e.shield,280);assert.equal(e.oracleBroken,false);
+});

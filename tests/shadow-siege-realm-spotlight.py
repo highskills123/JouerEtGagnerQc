@@ -11,7 +11,7 @@ with sync_playwright() as p:
             if screen=='games':page.locator('nav [data-nav="games"]').tap()
             feature=page.get_by_role('region',name='Shadow Siege')
             card=feature.get_by_role('group',name='Latest realm preview')
-            expect(card).to_contain_text('Opal Cathedral');expect(card).to_contain_text('44 waves · 24 realms');expect(card).to_contain_text('33 guardians · 17 bosses')
+            expect(card).to_contain_text('Opal Cathedral');expect(card).to_contain_text('44 waves · 24 realms');expect(card).to_contain_text('33 guardians · 18 bosses')
             assert card.locator('img').evaluate("e=>e.complete&&e.naturalWidth>0&&e.src.endsWith('td-realm-23.svg')")
             expect(feature.get_by_role('button',name='Open Shadow Siege')).to_be_visible()
             expect(feature.get_by_role('button',name='Play abyssal challenge')).to_be_visible()
