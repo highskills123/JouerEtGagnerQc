@@ -561,3 +561,10 @@ tiles, even while its own attack cooldown is active. Reveals are counted
 once per foe, multiple Beacons do not stack, and a pale reveal beam
 indicates the actual source. Codex and enemy scout include the real
 counter. Actual inside/outside, cooling tower and nonrepeat regression.
+
+V523: Moonwatch, sixth native training encounter, in Lunarglass
+Observatory. Fixed Ren and preplaced Moon Beacon/Spirit Archer,
+1650 starting gold, four Phase Stalkers and tactical goal reveal
+at least three. Training Hall scrolls independently as its
+illustrated roster grows. Actual reference perfect fight and
+separate persistent record; no campaign rewards or mutation.

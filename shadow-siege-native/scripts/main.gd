@@ -41,6 +41,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var moonwatch_journal:SiegeTraining
+var moonwatch_trial:bool=false
 var mist_journal:SiegeTraining
 var mist_trial:bool=false
 var mirror_journal:SiegeTraining
@@ -113,6 +115,7 @@ func _ready()->void:
 	jade_journal=TRAINING.new("user://jade-training-v1.json")
 	mirror_journal=TRAINING.new("user://mirror-training-v1.json")
 	mist_journal=TRAINING.new("user://mist-training-v1.json")
+	moonwatch_journal=TRAINING.new("user://moonwatch-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -241,7 +244,7 @@ func show_menu()->void:
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	report_touch_target.call_deferred("SURVIVAL",home_survival)
-	home_training_hall=btn(root_box,"TRAINING HALL • 5 TRIALS",show_training_hall)
+	home_training_hall=btn(root_box,"TRAINING HALL • 6 TRIALS",show_training_hall)
 	home_training_hall.custom_minimum_size=Vector2(0,72)
 	home_training_hall.add_theme_font_size_override("font_size",20)
 	report_touch_target.call_deferred("TRAINING_HALL",home_training_hall)
@@ -294,16 +297,23 @@ func show_training_hall()->void:
 	root_box.add_child(text_label("Fixed heroes, tactical goals, independent records",20))
 	btn(root_box,"← Home",show_menu)
 	var trial_data=[
+		[19,"MOONWATCH","Ren • Reveal three Phase Stalkers",moonwatch_journal],
 		[11,"MIST TRIAL","Yuki • Disperse both veils",mist_journal],
 		[9,"MIRROR TRIAL","Akira • Defeat both Reflections",mirror_journal],
 		[8,"JADE TRIAL","Ren • Interrupt both rituals",jade_journal],
 		[10,"STORM TRIAL","Yuki • Stop both charges",storm_journal],
 		[5,"ECLIPSE TRIAL","Yuki • Interrupt the Eclipse Ward",training_journal]
 	]
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	root_box.add_child(scroll)
+	var trial_cards:=VBoxContainer.new()
+	trial_cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(trial_cards)
 	for trial in trial_data:
 		var realm:int=trial[0]
 		var journal:SiegeTraining=trial[3]
-		var card:=btn(root_box,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
+		var card:=btn(trial_cards,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
 		card.custom_minimum_size=Vector2(0,148)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		card.icon=load(FIELD.PAINTED_REALMS.get(realm,"res://assets/td-realm-%d.svg" % realm))
@@ -592,7 +602,7 @@ func cycle_difficulty()->void:
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
 func start(realm:int,practice:bool=false,survival:bool=false)->void:
-	if practice and realm not in [5,8,9,10,11]:return
+	if practice and realm not in [5,8,9,10,11,19]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	survival_mode=survival and not practice
@@ -602,9 +612,11 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	jade_trial=practice and realm==8
 	mirror_trial=practice and realm==9
 	mist_trial=practice and realm==11
+	moonwatch_trial=practice and realm==19
 	training_saved=false
-	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if jade_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))
-	if mist_trial:
+	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))
+	if moonwatch_trial:battle.configure_moonwatch_trial()
+	elif mist_trial:
 		battle.configure_mist_trial()
 		if OS.is_debug_build():print("SS_NATIVE_MIST_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif mirror_trial:
@@ -848,6 +860,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if moonwatch_trial:
+		var success:=won and battle.stalkers_revealed>=3
+		if success and not training_saved:training_saved=moonwatch_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Stalkers revealed" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Reveal three stalkers" if won else "TRIAL FAILED • Try again")
+		return
 	if mist_trial:
 		var success:=won and battle.mist_veils_broken>=2
 		if success and not training_saved:training_saved=mist_journal.record_success(battle.lives,battle.max_lives)
@@ -945,6 +962,7 @@ func update_hud()->void:
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
 func training_hint()->String:
+	if moonwatch_trial:return "Reveal Phase Stalkers (%d/3)" % mini(battle.stalkers_revealed,3)
 	if mist_trial:return "Disperse both Mist veils (%d/2)" % battle.mist_veils_broken
 	if mirror_trial:return "Defeat both Reflections (%d/2)" % battle.reflections_defeated
 	if jade_trial:return "Break both Jade rituals (%d/2)" % battle.jade_rituals_broken
