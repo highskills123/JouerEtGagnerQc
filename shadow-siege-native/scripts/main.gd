@@ -299,6 +299,25 @@ func guardian_card_frame(kind:String,state:String)->StyleBoxFlat:
 	frame.shadow_size=5
 	frame.shadow_offset=Vector2(0,3)
 	return frame
+const BATTLE_FRAME_ORNATE=preload("res://assets/battle-frame-ornate.webp")
+func ornate_battle_frame(tint:Color=Color.WHITE)->StyleBoxTexture:
+	var style:=StyleBoxTexture.new()
+	style.texture=BATTLE_FRAME_ORNATE
+	style.texture_margin_left=28
+	style.texture_margin_right=28
+	style.texture_margin_top=18
+	style.texture_margin_bottom=18
+	style.content_margin_left=9
+	style.content_margin_right=9
+	style.content_margin_top=3
+	style.content_margin_bottom=3
+	style.modulate_color=tint
+	return style
+func style_battle_control(button:Button)->void:
+	button.add_theme_stylebox_override("normal",ornate_battle_frame())
+	button.add_theme_stylebox_override("hover",ornate_battle_frame(Color(1.13,1.08,1.0)))
+	button.add_theme_stylebox_override("pressed",ornate_battle_frame(Color(1.28,1.16,0.87)))
+	button.add_theme_stylebox_override("disabled",ornate_battle_frame(Color(0.56,0.58,0.65)))
 func make_game_theme()->Theme:
 	var t:=Theme.new()
 	t.set_color("font_color","Button",Color("#fff0d2"))
@@ -1222,6 +1241,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	root_box.add_theme_constant_override("separation",7)
 	var head:=HBoxContainer.new();root_box.add_child(head)
 	battle_menu_button=btn(head,"‹ MENU",confirm_leave)
+	style_battle_control(battle_menu_button)
 	battle_menu_button.custom_minimum_size=Vector2(115,54)
 	battle_menu_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var battle_title:=text_label(battle.map.name+" • "+str(battle.difficulty.name),24)
@@ -1252,6 +1272,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	pause_button=btn(controls,"PAUSE",toggle_pause)
 	speed_button=btn(controls,"1× SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
 	scout_button=btn(controls,"SCOUT",show_wave_intel)
+	for control in [pause_button,speed_button,scout_button]:style_battle_control(control)
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
 	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
@@ -1308,8 +1329,10 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	tower_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	tactical.add_child(tower_info)
 	priority_button=btn(tactical,"TARGET",cycle_priority)
+	style_battle_control(priority_button)
 	priority_button.custom_minimum_size=Vector2(170,62)
 	sell_button=btn(tactical,"SELL",confirm_sale)
+	style_battle_control(sell_button)
 	sell_button.custom_minimum_size=Vector2(120,62)
 	var tools:=HBoxContainer.new();tools.custom_minimum_size=Vector2(0,72);root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
@@ -1338,6 +1361,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 					best=n;best_cell=c;nearest=d
 			print("SS_NATIVE_SKILL_TARGETS ",best)
 			if best>0:report_touch_target.call_deferred("SKILL_BEST",field,best_cell))
+	for control in [move_button,skill_button,upgrade_button]:style_battle_control(control)
 	move_button.custom_minimum_size=Vector2(210,72)
 	skill_button.custom_minimum_size=Vector2(210,72)
 	skill_button.icon=hero_portrait(battle.hero_id,battle.hero_skin_id)
@@ -1748,7 +1772,7 @@ func add_hud_stat(key:String,color:Color)->void:
 	var panel:=PanelContainer.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size=Vector2(90,60)
-	panel.add_theme_stylebox_override("panel",make_style(Color("#1b182c"),color.darkened(0.45),12))
+	panel.add_theme_stylebox_override("panel",ornate_battle_frame(Color.WHITE.lerp(color,0.17)))
 	hud.add_child(panel)
 	var box:=VBoxContainer.new()
 	box.add_theme_constant_override("separation",0)

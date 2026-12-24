@@ -1921,3 +1921,9 @@ sapphire staff. New 1217x1293 transparent original animation sheet,
 four separately isolated and baseline-aligned 768px game frames,
 3840px character and 4096px upscaled sheet masters outside APK.
 Actual moving ice crystal and damage-on-arrival timing unchanged.
+
+V712: original illustrated gold-filigree dark metal battle frame,
+480x160 optimized nine-slice texture. Native HUD stats and contextual
+combat controls use ornate frame with untouched labels, health/cooldown
+meters and touch areas. Start Wave retains its distinct gold emphasis.
+No menu functions removed.
