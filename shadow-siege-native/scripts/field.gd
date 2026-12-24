@@ -66,6 +66,39 @@ func draw_route(dx:float,dy:float)->void:
 		var p:Vector2=(points[i]+points[i+1])*0.5
 		var arrow:=PackedVector2Array([p-forward*7+side*7,p+forward*5,p-forward*7-side*7])
 		draw_polyline(arrow,accent.darkened(0.48),2.5,true)
+func shrine_health_ratio()->float:
+	if not battle or battle.max_lives<=0:return 0.0
+	return clampf(float(battle.lives)/float(battle.max_lives),0.0,1.0)
+func shrine_glow()->Color:
+	return Color("#9de9e8") if shrine_health_ratio()>0.35 else Color("#ff846e")
+func draw_landmarks(inlet:Vector2,shrine:Vector2,unit:float)->void:
+	# Original vector gates and crystal sanctuary, sitting on the road's
+	# endpoint cells rather than obscuring adjacent deployment pads.
+	var accent:=Color(str(battle.map.color))
+	var portal:=accent.lightened(0.3)
+	var dark:=Color("#211b35")
+	var r:=unit*0.44
+	draw_circle(inlet+Vector2(0,r*0.22),r,Color(0.04,0.03,0.09,0.85))
+	draw_circle(inlet,r*0.83,accent.darkened(0.72))
+	draw_arc(inlet,r*0.77,PI,TAU,30,portal,4,true)
+	for side in [-1.0,1.0]:
+		var foot:=inlet+Vector2(side*r*0.68,r*0.60)
+		draw_line(foot,foot+Vector2(0,-r*1.12),dark,9,true)
+		draw_line(foot,foot+Vector2(0,-r*1.12),portal.darkened(0.2),4,true)
+		draw_circle(foot,r*0.14,portal)
+	draw_arc(inlet,r*0.47,-PI/2,-PI/2+TAU*0.78,28,portal,2,true)
+	var glow:=shrine_glow()
+	draw_circle(shrine+Vector2(0,r*0.24),r,Color(0.02,0.10,0.17,0.85))
+	draw_circle(shrine,r*0.86,Color("#173f52"))
+	draw_arc(shrine,r*0.87,-PI/2,-PI/2+TAU*shrine_health_ratio(),36,glow,4,true)
+	var crystal:=PackedVector2Array([shrine+Vector2(0,-r*0.70),shrine+Vector2(r*0.40,-r*0.08),shrine+Vector2(0,r*0.50),shrine+Vector2(-r*0.40,-r*0.08)])
+	draw_colored_polygon(crystal,glow.darkened(0.33))
+	draw_colored_polygon(PackedVector2Array([crystal[0],crystal[1],crystal[2],shrine]),glow)
+	draw_polyline(PackedVector2Array([crystal[0],crystal[1],crystal[2],crystal[3],crystal[0]]),glow.lightened(0.32),2,true)
+	for side in [-1.0,1.0]:
+		var pedestal:=shrine+Vector2(side*r*0.61,r*0.35)
+		draw_rect(Rect2(pedestal-Vector2(r*0.12,r*0.24),Vector2(r*0.24,r*0.45)),dark)
+		draw_circle(pedestal-Vector2(0,r*0.24),r*0.13,glow)
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -85,10 +118,7 @@ func _draw()->void:
 	draw_route(dx,dy)
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])
-	draw_circle(inlet,minf(dx,dy)*0.36,Color("#512b50"))
-	draw_arc(inlet,minf(dx,dy)*0.32,0,TAU,32,Color("#e88bc5"),4,true)
-	draw_circle(shrine,minf(dx,dy)*0.36,Color("#173f52"))
-	draw_arc(shrine,minf(dx,dy)*0.32,0,TAU,32,Color("#9de9e8"),4,true)
+	draw_landmarks(inlet,shrine,minf(dx,dy))
 	var radius:=selected_range()
 	if radius>0.0:
 		var points:=PackedVector2Array()

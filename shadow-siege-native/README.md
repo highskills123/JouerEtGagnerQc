@@ -362,3 +362,9 @@ the Empress plus both owned reflections, without a reflection escaping.
 Four trial cards arranged in two balanced rows; separate persistent trial
 mastery. Reference actual fight 15/15, both reflections defeated and
 campaign backup unchanged; duplicate completion does not count twice.
+
+V496: Original illustrated native vector landmarks replace the two plain
+endpoint rings: realm-colored arched portal and crystal sanctuary with
+pedestals, faceted jewel, health arc, and coral warning at critical shrine
+health. Landmarks stay inside endpoints; all 25 routes and actual health
+threshold tested.
