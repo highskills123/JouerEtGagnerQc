@@ -1551,3 +1551,9 @@ and boss targeting; earlier single-lane saves retain their geometry.
 V657: Original Scarlet Skyline art brings a crimson twilight
 city rooftop into the realm gallery and the real 18-wave
 dual-gate map, with quiet slate paving and genuine cargo obstacles.
+
+V658: The player's explicitly chosen campaign difficulty and hero
+persist locally across app restarts. Siege and the selected hero
+appear on the existing dominant Play action, without adding first
+page clutter. Independent preferences do not modify campaign stars,
+cosmetic backups, training or saved battle preparation.

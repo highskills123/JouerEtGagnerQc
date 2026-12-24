@@ -29,6 +29,7 @@ const PAINTED_SORA=preload("res://assets/sora-painted.webp")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
+const ADVENTURE_PREFS="user://adventure-preferences-v1.json"
 var difficulty_button:Button
 var adventure_difficulty_buttons:Dictionary={}
 var adventure_difficulty_detail:Label
@@ -194,6 +195,7 @@ var battle_backup_button:Button
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	load_adventure_preferences()
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	checkpoint=CHECKPOINT.new()
 	training_journal=TRAINING.new()
@@ -217,6 +219,23 @@ func _ready()->void:
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
+
+func load_adventure_preferences()->void:
+	if not FileAccess.file_exists(ADVENTURE_PREFS):return
+	var f:=FileAccess.open(ADVENTURE_PREFS,FileAccess.READ)
+	if not f or f.get_length()>4096:return
+	var raw=JSON.parse_string(f.get_as_text())
+	if not raw is Dictionary or raw.get("schema",0)!=1:return
+	var hero=raw.get("hero","")
+	var mode_id=raw.get("difficulty","")
+	if hero is String and catalog.heroes.has(hero):chosen_hero=hero
+	if mode_id is String and catalog.difficulties.has(mode_id):chosen_difficulty=mode_id
+func save_adventure_preferences()->void:
+	var f:=FileAccess.open(ADVENTURE_PREFS+".tmp",FileAccess.WRITE)
+	if not f:return
+	f.store_string(JSON.stringify({"schema":1,"hero":chosen_hero,"difficulty":chosen_difficulty}))
+	f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(ADVENTURE_PREFS+".tmp"),ProjectSettings.globalize_path(ADVENTURE_PREFS))
 
 func report_atlas_pixels()->void:
 	var count:=0
@@ -428,7 +447,9 @@ func show_mode_menu()->void:
 	root_box.add_child(preview)
 func select_adventure_difficulty(key:String)->void:
 	if not catalog.difficulties.has(key):return
-	chosen_difficulty=key
+	if chosen_difficulty!=key:
+		chosen_difficulty=key
+		save_adventure_preferences()
 	for id in adventure_difficulty_buttons:
 		adventure_difficulty_buttons[id].set_pressed_no_signal(id==key)
 	var spec:Dictionary=catalog.difficulties[key]
@@ -774,7 +795,9 @@ func show_heroes()->void:
 		if hero_id=="yuki":report_touch_target.call_deferred("HERO_YUKI",card)
 func select_hero(hero_id:String)->void:
 	if not catalog.heroes.has(hero_id) or battle:return
-	chosen_hero=hero_id
+	if chosen_hero!=hero_id:
+		chosen_hero=hero_id
+		save_adventure_preferences()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_CHOSEN ",hero_id)
 	for id in hero_buttons:
 		if is_instance_valid(hero_buttons[id]):hero_buttons[id].set_pressed_no_signal(id==chosen_hero)
@@ -1046,6 +1069,7 @@ func show_realms()->void:
 func cycle_difficulty()->void:
 	var modes:=["normal","hard","nightmare","siege"]
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
+	save_adventure_preferences()
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
 func resume_checkpoint()->void:
 	var restored:=checkpoint.restore_checkpoint(catalog,campaign.unlocked)
@@ -1053,6 +1077,7 @@ func resume_checkpoint()->void:
 		show_menu()
 		return
 	chosen_difficulty=checkpoint.last_difficulty;chosen_hero=restored.hero_id
+	save_adventure_preferences()
 	start(checkpoint.last_realm,false,false,restored)
 func request_campaign_start(realm:int)->void:
 	if not checkpoint.exists():start(realm);return
