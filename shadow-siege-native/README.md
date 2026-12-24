@@ -469,3 +469,12 @@ Survival and Mirror Trial touch assertions. New assertions require the
 two 960×768 textures loaded in the real app and actual native codex
 entry/search and screenshots. APK delivery requires exact Android
 run and visual evidence. V500 campaign transfer verified.
+
+V511: Original generated high-resolution transparent Akira character
+art, chibi anime samurai in crimson/navy armor, preserved alpha in a
+384×384 lossless WebP. Used consistently in hero menu, hero selection,
+skin previews/sandbox shop and real native field. Native visual idle
+motion and short attack lunge are cosmetic only; actual hero coordinates,
+hit rules and legacy atlas for other heroes are unchanged. Prompt:
+full-body adult chibi samurai, readable game silhouette, transparent
+background, no terrain or text; built-in image generation.

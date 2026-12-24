@@ -10,6 +10,7 @@ const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
 const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
+const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -174,6 +175,12 @@ func btn(parent:Control, label:String, action:Callable)->Button:
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
+func hero_portrait(id:String)->Texture2D:
+	if id=="akira":return PAINTED_AKIRA
+	var a:=AtlasTexture.new()
+	a.atlas=HERO_ATLAS
+	a.region=Rect2(0,catalog.heroRows.find(id)*64,64,64)
+	return a
 func show_menu()->void:
 	battle=null
 	clear_ui()
@@ -200,10 +207,7 @@ func show_menu()->void:
 	row.add_theme_constant_override("separation",10)
 	root_box.add_child(row)
 	var hero_button:=btn(row,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
-	var portrait:=AtlasTexture.new()
-	portrait.atlas=HERO_ATLAS
-	portrait.region=Rect2(0,catalog.heroRows.find(chosen_hero)*64,64,64)
-	hero_button.icon=portrait
+	hero_button.icon=hero_portrait(chosen_hero)
 	hero_button.add_theme_constant_override("icon_max_width",46)
 	home_browse=btn(row,"REALMS",show_realms)
 	report_touch_target.call_deferred("BROWSE",home_browse)
@@ -345,10 +349,7 @@ func show_heroes()->void:
 		var card:=btn(cards,"%s • %s\nAttack %d   Range %.2f   Skill %d\n%s • %.0fs cooldown" % [h.name,h.title,h.damage,h.range,h.skillDamage,h.skill,h.cooldown],func():select_hero(hero_id))
 		card.custom_minimum_size=Vector2(0,140)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		var picture:=AtlasTexture.new()
-		picture.atlas=HERO_ATLAS
-		picture.region=Rect2(0,catalog.heroRows.find(hero_id)*64,64,64)
-		card.icon=picture
+		card.icon=hero_portrait(hero_id)
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",100)
 		card.toggle_mode=true
@@ -430,7 +431,7 @@ func show_collection()->void:
 		var sprite_row:int=catalog.heroRows.find(preview_hero) if skin_slot=="hero" else catalog.guardianRows.find(preview_guardian)
 		atlas.region=Rect2(0,sprite_row*64,64,64)
 		var preview:=TextureRect.new()
-		preview.texture=atlas
+		preview.texture=hero_portrait(preview_hero) if skin_slot=="hero" else atlas
 		preview.custom_minimum_size=Vector2(112,112)
 		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -469,9 +470,7 @@ func show_test_store()->void:
 		show_collection())
 	report_touch_target.call_deferred("DEMO_BACK",demo_back)
 	var preview:=TextureRect.new()
-	var art:=AtlasTexture.new()
-	art.atlas=HERO_ATLAS;art.region=Rect2(0,catalog.heroRows.find(chosen_hero)*64,64,64)
-	preview.texture=art
+	preview.texture=hero_portrait(chosen_hero)
 	preview.custom_minimum_size=Vector2(0,170)
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
