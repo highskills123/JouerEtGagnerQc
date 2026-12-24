@@ -568,3 +568,9 @@ Observatory. Fixed Ren and preplaced Moon Beacon/Spirit Archer,
 at least three. Training Hall scrolls independently as its
 illustrated roster grows. Actual reference perfect fight and
 separate persistent record; no campaign rewards or mutation.
+
+V524: Astral Moth now receives 30% less direct damage while the
+hero is more than 2.4 tiles away. Moving the hero immediately removes
+or restores its visible violet veil; periodic burn and existing piercing
+hero ability bypass it. Scout forecasts explain the movement counter.
+Actual near/far hits, burn tick and normal-enemy comparison tested.

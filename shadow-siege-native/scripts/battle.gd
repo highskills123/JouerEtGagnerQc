@@ -241,6 +241,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
 		elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
+		elif id=="moth":tip="Astral veil • move hero within 2.4 tiles or burn"
 		elif id=="husk":tip="Splits into two fast foes • burn before defeat"
 		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
 		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
@@ -288,11 +289,14 @@ func mirror_guards(e:Dictionary)->Array[Dictionary]:
 	for other in enemies:
 		if other.type=="reflection" and other.hp>0 and other.mirror_owner==e.id:result.append(other)
 	return result
-func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
+func moth_veiled(e:Dictionary)->bool:
+	return e.type=="moth" and e.hp>0 and point(e).distance_to(hero_cell)>2.4
+func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0,periodic_burn:bool=false) -> void:
 	var spec: Dictionary = data.enemies[e.type]
 	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
 	if not bypass_shield and not lantern_source(e).is_empty():dealt*=0.70
 	if not bypass_shield and not mirror_guards(e).is_empty():dealt*=0.55
+	if not bypass_shield and not periodic_burn and moth_veiled(e):dealt*=0.70
 	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed
 	var health_damage:=maxf(0.0,dealt-absorbed/shield_multiplier)
@@ -700,7 +704,7 @@ func step(dt: float) -> void:
 	# Resolve all periodic damage and death pulses before any movement.
 	for e in enemies:
 		if e.hp>0 and e.burn>0.0:
-			hit(e,float(e.burn_dps)*dt)
+			hit(e,float(e.burn_dps)*dt,0.0,false,1.0,true)
 			e.burn=maxf(0.0,float(e.burn)-dt)
 	for e in enemies:courier_defeat_pulse(e)
 	# Resolve the Regent shield pulse before any escort moves.
