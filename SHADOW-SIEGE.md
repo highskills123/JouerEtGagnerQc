@@ -2294,3 +2294,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Pendant la charge, les attaquants directs protégés et réellement à portée portent ◉, ceux dont le toucher a été compté portent ✓. Le HUD indique le nombre d'attaquants encore disponibles; les gardiens verrouillés ou à écho différé n'apparaissent pas.
 - Calcul non-mutant, indication accessible et suppression immédiate à l'interruption. Test tactile du compteur 0/2, 1/2 et de l'état nettoyé.
+
+
+## V397 · Oathbreaker Knight
+
+- 31e gardien, dégâts directs 31, 170 or, portée 2,4, cadence 1,15 s. Priorité Boss initiale et +60 % de dégâts uniquement pendant une vraie charge de boss, sans interruption automatique. Trois poses originales et indication du bonus sur le ciblage réel.

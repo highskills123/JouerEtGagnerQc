@@ -8,7 +8,7 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap();page.locator('[data-td-action="survival"]').tap()
     page.evaluate('()=>{game.td.gold=650;render()}')
     card=page.locator('[data-td-type="pearl"]');expect(card).to_contain_text('Pearl Sentinel');expect(card.locator('.td-unit-atlas')).to_have_count(1)
-    assert page.evaluate("""async()=>{const i=new Image();i.src='art/td-guardian-atlas.svg';await i.decode();return i.naturalHeight===1920&&i.naturalWidth===192}""")
+    assert page.evaluate("""async()=>{const i=new Image();i.src='art/td-guardian-atlas.svg';await i.decode();return i.naturalHeight===1984&&i.naturalWidth===192}""")
     page.locator('[data-td-type="spirit"]').tap();page.locator('[data-td-cell="11"]').tap()
     card.tap();page.locator('[data-td-cell="12"]').tap();expect(page.locator('#td-gold')).to_have_text('375')
     page.locator('[data-td-action="wave"]').tap()

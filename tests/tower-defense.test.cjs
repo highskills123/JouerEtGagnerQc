@@ -2632,3 +2632,9 @@ test('Reef chorus tiles indicate actual in-range protected direct attackers and 
  TD.startWave(s);s.spawnQueue=[];const e={id:100,type:'reefking',hp:1000,maxHp:1720,progress:1,reefCharge:4,reefSources:[]};s.enemies=[e];const before=JSON.stringify(s),tiles=TD.reefChorusTiles(s);assert.equal(tiles[12],1);assert.equal(tiles[1],1);assert.equal(tiles[2],0);assert.equal(tiles[11],0);assert.equal(tiles[79],0);assert.equal(JSON.stringify(s),before);
  e.reefSources=[s.towers[1].id];assert.equal(TD.reefChorusTiles(s)[12],2);s.towers[2].timeLock=2;assert.equal(TD.reefChorusTiles(s)[1],0);e.reefCharge=0;assert.equal(TD.reefChorusTiles(s),null);
 });
+
+test('Oathbreaker targets bosses and grants extra actual direct damage only during active charge',()=>{
+ const simulate=charge=>{const s=TD.create(0);s.gold=600;TD.place(s,'oath',11);assert.equal(s.towers[0].target,'boss');TD.startWave(s);s.spawnQueue=[];s.enemies=[{id:1,type:'reefking',hp:1000,maxHp:1600,progress:1,freeze:30,reefCharge:charge,reefSources:[]},{id:2,type:'scout',hp:1000,maxHp:1000,progress:2,freeze:30}];assert.equal(TD.guardianTargetPreview(s,s.towers[0]).type,'reefking');TD.step(s,.05);assert.equal(s.enemies[1].hp,1000);return 1000-s.enemies[0].hp;};
+ const regular=simulate(0),charged=simulate(4);assert.ok(regular>0);assert.ok(Math.abs(charged/regular-1.6)<1e-6);
+ assert.ok(!TD.bossCharging({type:'reefking',hp:100,reefCharge:0,reefRecover:2}));assert.ok(!TD.bossCharging({type:'scout',hp:100,reefCharge:3}));
+});

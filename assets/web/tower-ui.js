@@ -16,7 +16,7 @@ root.jgNativeLifecycle=(away,returned=false)=>{
 };
 const terrainCache=new Map(),TERRAIN_CACHE_LIMIT=3,requestedRealmArt=new Set();
 const artRoot=()=>root.location?.pathname?.endsWith('PREVIEW_US.html')?'assets/web/art/':'art/';
-const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist','glacier','cinderblade','obsidian','gate','twilight','beacon','hunter','warder','netter','tidelantern','pearl'];
+const GUARDIAN_ROWS=['blade','frost','spirit','nova','thunder','flame','prism','bell','gale','sun','moon','tide','phoenix','weaver','rift','harp','dial','quill','exorcist','glacier','cinderblade','obsidian','gate','twilight','beacon','hunter','warder','netter','tidelantern','pearl','oath'];
 const HERO_LIST=Object.keys(TD.HEROES),DIFFS=Object.keys(TD.DIFFICULTIES);
 const soundKey='play-earn-td-sound-v1',Audio=root.AudioContext||root.webkitAudioContext;
 const volumeKey='play-earn-td-volume-v1',VOLUMES={soft:.25,normal:.65,high:1};
@@ -1145,7 +1145,7 @@ function scoutRecommendations(report,includeFallback=true){
  if(has('rime')){add('flame','Burning melts the Rime Shell cold armor');add('cinderblade','Extra damage to burning foes');}
  if(has('lattice')){add('gale','Separate the protected formation with knockback');add('glacier','Extra damage after the target is frozen or slowed');}
  if(has('binder'))add('warder','Protect nearby guardians from Binding');
- if(has('reefking')){add('pearl','Protect two attacking guardians for the Pearl Chorus interruption');add('spirit','Long-range direct attacks during the charge');add('prism','Break shields if the chorus completes');}
+ if(has('reefking')){add('pearl','Protect two attacking guardians for the Pearl Chorus interruption');add('spirit','Long-range direct attacks during the charge');add('prism','Break shields if the chorus completes');add('oath','Extra boss damage during Pearl Chorus');}
  if(has('leviathan')){add('spirit','Long-range pressure while the hero retreats');add('frost','Slow the boss and cover the retreat');add('weaver','Support skill recovery away from the boss');}
  if(has('briarqueen')){add('exorcist','Use Crown link targeting to silence the linked Herald');add('hunter','Crown link targets the Herald first');add('prism','Break any crown shield');}
  if(has('siren')){add('pearl','Protect other guardians from the range penalty');add('exorcist','Silence the range disruption aura');add('spirit','Long-range pressure from outside the song');add('hunter','Bonus damage against support foes');}
@@ -1330,7 +1330,7 @@ function guardianBudget(s,g){
  const limit=TD.guardianLimit(s),missing=Math.max(0,kind.cost-s.gold),full=limit!==null&&s.towers.length>=limit;
  return full?'Guardian limit reached. Sell one to deploy.':missing?missing+' more gold needed':'Ready to deploy for '+kind.cost+' gold';
 }
-const GUARDIAN_ROLES=Object.freeze({
+const GUARDIAN_ROLES=Object.freeze({oath:'damage',
  hunter:'damage',twilight:'damage',gate:'damage',blade:'damage',cinderblade:'damage',glacier:'damage',spirit:'damage',nova:'damage',thunder:'damage',flame:'damage',moon:'damage',phoenix:'damage',
  netter:'control',frost:'control',bell:'control',gale:'control',warder:'support',tidelantern:'support',pearl:'support',beacon:'support',prism:'support',sun:'support',tide:'support',weaver:'support',rift:'control',obsidian:'support',harp:'support',dial:'support',quill:'support',exorcist:'support'
 });
@@ -1339,7 +1339,7 @@ const guardianPinsKey='play-earn-td-guardian-pins-v1';
 const pinnedGuardians=new Set();
 try{const raw=JSON.parse(localStorage.getItem(guardianPinsKey));if(Array.isArray(raw))for(const id of raw)if(typeof id==='string'&&Object.hasOwn(TD.TOWERS,id))pinnedGuardians.add(id);}catch{}
 function toggleGuardianPin(id){if(!Object.hasOwn(TD.TOWERS,id))return;if(pinnedGuardians.has(id))pinnedGuardians.delete(id);else pinnedGuardians.add(id);try{localStorage.setItem(guardianPinsKey,JSON.stringify([...pinnedGuardians]));}catch{}}
-const QUICK_NAMES={blade:'Blade',frost:'Frost',spirit:'Archer',nova:'Nova',thunder:'Thunder',flame:'Ember',prism:'Prism',bell:'Lotus',gale:'Gale',sun:'Sun',moon:'Moon',tide:'Tide',phoenix:'Phoenix',weaver:'Star',rift:'Rift',harp:'Harp',dial:'Tempo',quill:'Quill',exorcist:'Seal',glacier:'Glacier',cinderblade:'Cinder',obsidian:'Needle',gate:'Gate',twilight:'Twilight',beacon:'Beacon',hunter:'Hunter',warder:'Warder',netter:'Netter',tidelantern:'Tide',pearl:'Pearl'};
+const QUICK_NAMES={blade:'Blade',frost:'Frost',spirit:'Archer',nova:'Nova',thunder:'Thunder',flame:'Ember',prism:'Prism',bell:'Lotus',gale:'Gale',sun:'Sun',moon:'Moon',tide:'Tide',phoenix:'Phoenix',weaver:'Star',rift:'Rift',harp:'Harp',dial:'Tempo',quill:'Quill',exorcist:'Seal',glacier:'Glacier',cinderblade:'Cinder',obsidian:'Needle',gate:'Gate',twilight:'Twilight',beacon:'Beacon',hunter:'Hunter',warder:'Warder',netter:'Netter',tidelantern:'Tide',pearl:'Pearl',oath:'Oath'};
 function quickGuardianBar(s,g,targeting){
  const choices=[...new Set([g.tdType,...pinnedGuardians,'blade','frost','spirit'])].filter(id=>Object.hasOwn(TD.TOWERS,id)).slice(0,4);
  return '<section class="td-quick-guardians" aria-label="Quick guardian selection"><div><div class="td-quick-head"><strong>Quick deploy</strong><small>Select, then tap a free tile</small></div><button class="td-mini td-roster-jump" data-td-jump="roster" aria-controls="td-roster-jump">All guardians ›</button></div><div class="td-quick-grid">'+choices.map(id=>{
