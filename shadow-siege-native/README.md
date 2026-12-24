@@ -1833,3 +1833,11 @@ mapped continuously across the native primary and alternate route
 polygons and rounded corners. Distinct warm/cool lane tints, subtle
 trim and directional signs; no flat opaque block tiles. Geometry,
 collision, gate badges and placement legality preserved.
+
+V699: cinematic effects are synchronized with real combat events: 
+layered crescent sword ribbon and spark burst, distinct fiery Akira,
+crystalline Yuki and lightning Ren hero skill patterns, plus arrow,
+fire and frost projectile impacts. Genuine successful casts carry
+hero-specific metadata, no effects are created on empty casts.
+Detailed rendering limited to sixteen events per frame with existing
+fallback for crowded battles; no gameplay/stat changes.

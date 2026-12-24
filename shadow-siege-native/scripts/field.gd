@@ -411,6 +411,77 @@ func draw_blocked_pad(cell:Vector2i,dx:float,dy:float)->void:
 	draw_circle(badge,radius,Color("#d89c9c"))
 	draw_line(badge-Vector2.ONE*radius*0.48,badge+Vector2.ONE*radius*0.48,Color("#39222d"),2,true)
 	draw_line(badge+Vector2(-1,1)*radius*0.48,badge+Vector2(1,-1)*radius*0.48,Color("#39222d"),2,true)
+# Bounded cinematic particles are sampled from actual synchronized impact
+# events. Deterministic trajectories avoid per-frame RNG and state growth.
+const CINEMATIC_FX_BUDGET:int=16
+var cinematic_reported:Dictionary={}
+func fx_particle_samples(count:int,seed:int=0)->Array[Vector2]:
+	var samples:Array[Vector2]=[]
+	for i in range(clampi(count,0,12)):
+		var angle:=TAU*float(i)/maxi(count,1)+float(seed%31)*0.071
+		var length:=0.60+float((i*37+seed*13)%17)/17.0*0.65
+		samples.append(Vector2.from_angle(angle)*length)
+	return samples
+func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,count:int=10)->void:
+	var travel:=1.0-alpha
+	for sample in fx_particle_samples(count,seed):
+		var direction:=sample.normalized()
+		var point:=at+sample*extent*(0.15+travel*0.91)
+		var tail:=point-direction*extent*(0.12+alpha*0.18)
+		draw_line(tail,point,Color(tint,alpha*0.35),extent*0.075,true)
+		draw_line(tail,point,Color(tint.lightened(0.54),alpha),maxf(1.3,extent*0.024),true)
+		draw_circle(point,maxf(1.0,extent*0.034*alpha),Color.WHITE*Color(1,1,1,alpha))
+	draw_arc(at,extent*(0.18+travel*0.52),0,TAU,32,Color(tint,alpha*0.60),maxf(1.5,extent*0.045),true)
+func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->void:
+	var angle:=(z-a).angle()
+	var radius:=maxf(unit*0.65,a.distance_to(z)*0.77)
+	var half:=1.18
+	var width:=unit*0.34*(0.4+alpha*0.6)
+	for i in range(18):
+		var t0:=float(i)/18.0
+		var t1:=float(i+1)/18.0
+		var v0:=Vector2.from_angle(angle-half+2.0*half*t0)
+		var v1:=Vector2.from_angle(angle-half+2.0*half*t1)
+		var w0:=width*pow(sin(PI*t0),0.75)
+		var w1:=width*pow(sin(PI*t1),0.75)
+		var poly:=PackedVector2Array([a+v0*(radius+w0),a+v1*(radius+w1),a+v1*(radius-w1*0.45),a+v0*(radius-w0*0.45)])
+		draw_polygon(poly,PackedColorArray([Color(tint,0.08*alpha),Color(tint,0.08*alpha),Color(tint.lightened(0.58),0.95*alpha),Color(tint.lightened(0.58),0.95*alpha)]))
+	draw_arc(a,radius,angle-half,angle+half,32,Color(tint,alpha*0.80),maxf(2.0,unit*0.085),true)
+	draw_arc(a,radius,angle-half*0.8,angle+half*0.8,28,Color.WHITE*Color(1,1,1,alpha),maxf(1.5,unit*0.03),true)
+	draw_impact_sparks(z,unit*0.78,alpha,tint,7,8)
+func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
+	var style:String=fx.get("hero_spell","")
+	var tint:Color=fx.color
+	var travel:=1.0-alpha
+	var radius:=float(fx.radius)*minf(dx,dy)
+	var wave:=radius*(0.28+0.72*travel)
+	# Ring at the exact affected radius and a moving energy front inside it.
+	draw_circle(at,radius,Color(tint,alpha*0.095))
+	draw_arc(at,radius,0,TAU,64,Color(tint,alpha*0.36),2.0,true)
+	draw_arc(at,wave,0,TAU,52,Color(tint,alpha*0.42),maxf(4.0,unit*0.19),true)
+	draw_arc(at,wave,0,TAU,52,Color(tint.lightened(0.60),alpha),maxf(2.0,unit*0.045),true)
+	for i in range(10):
+		var theta:=TAU*float(i)/10.0+travel*1.1
+		var v:=Vector2.from_angle(theta)
+		var side:=v.orthogonal()
+		var p:=at+v*wave
+		match style:
+			"akira":
+				draw_arc(at,wave*(0.86+0.07*float(i%3)),theta-0.35,theta+0.23,9,Color("#ff7a3c",alpha*0.55),unit*0.14,true)
+				draw_colored_polygon(PackedVector2Array([p+v*unit*0.15,p+side*unit*0.09,p-v*unit*0.20,p-side*unit*0.09]),Color("#ffe7a2",alpha))
+			"yuki":
+				draw_colored_polygon(PackedVector2Array([p+v*unit*0.30,p+side*unit*0.11,p-v*unit*0.12,p-side*unit*0.11]),Color("#b9f1ff",alpha*0.95))
+				draw_line(p-v*unit*0.12,p+v*unit*0.30,Color.WHITE*Color(1,1,1,alpha),2,true)
+			"ren":
+				var bolt:=PackedVector2Array([at+v*wave*0.35,p-v*unit*0.32+side*unit*0.13,p-v*unit*0.18-side*unit*0.12,p])
+				draw_polyline(bolt,Color("#ffd56b",alpha*0.45),unit*0.13,true)
+				draw_polyline(bolt,Color("#fff4c4",alpha),2,true)
+			_:
+				draw_arc(p,unit*0.16,theta-1.3,theta+1.3,12,Color(tint.lightened(0.55),alpha),3,true)
+	draw_impact_sparks(at,radius*0.70,alpha,tint,11,10)
+	if not cinematic_reported.has(style) and OS.is_debug_build() and OS.has_feature("android"):
+		cinematic_reported[style]=true
+		print("SS_NATIVE_CINEMATIC_SPELL ",style)
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -799,6 +870,7 @@ func _draw()->void:
 		draw_polyline(outline,Color("#dcbaff"),3,true)
 		var countdown:=clampf(float(echo.time)/float(echo.duration),0.0,1.0)
 		draw_arc(origin,r*0.28,-PI/2,-PI/2+TAU*countdown,24,Color("#ffe3f9"),4,true)
+	var cinematic_used:=0
 	for fx in battle.attack_fx:
 		var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0)
 		var ink:Color=fx.color
@@ -807,7 +879,23 @@ func _draw()->void:
 		halo.a=alpha*0.22
 		var a:=center(fx.origin)
 		var z:=center(fx.target)
-		if fx.kind=="shield_break":
+		var premium:=fx.has("hero_spell") or cinematic_used<CINEMATIC_FX_BUDGET-1
+		if premium and fx.has("hero_spell"):
+			cinematic_used+=1
+			draw_hero_spell(z,fx,alpha,dx,dy,r)
+		elif premium and fx.kind=="sword_impact":
+			cinematic_used+=1
+			draw_sword_ribbon(a,z,r,alpha,Color("#ff9354"))
+			if not cinematic_reported.has("sword") and OS.is_debug_build() and OS.has_feature("android"):
+				cinematic_reported["sword"]=true
+				print("SS_NATIVE_CINEMATIC_IMPACT sword")
+		elif premium and fx.kind in ["arrow_impact","ember_impact","frost_impact","ice_impact"]:
+			cinematic_used+=1
+			draw_impact_sparks(z,r*0.72,alpha,ink,roundi(z.x+z.y),8)
+			if not cinematic_reported.has(fx.kind) and OS.is_debug_build() and OS.has_feature("android"):
+				cinematic_reported[fx.kind]=true
+				print("SS_NATIVE_CINEMATIC_IMPACT ",fx.kind)
+		elif fx.kind=="shield_break":
 			var progress:=1.0-alpha
 			var inner:=r*(0.42+progress*0.62)
 			for i in range(6):

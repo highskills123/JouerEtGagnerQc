@@ -948,6 +948,7 @@ func cast(cell: Vector2i) -> bool:
 				if hero_id=="hana":t.cooldown*=0.5
 				else:t.weave=4.0
 	add_fx(Vector2(cell),Vector2(cell),Color(str(hero.color)),"skill",0.65,SKILL_RADIUS)
+	attack_fx[-1]["hero_spell"]=hero_id
 	skill_cd=float(hero.cooldown)
 	return true
 
