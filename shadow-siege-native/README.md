@@ -478,3 +478,9 @@ motion and short attack lunge are cosmetic only; actual hero coordinates,
 hit rules and legacy atlas for other heroes are unchanged. Prompt:
 full-body adult chibi samurai, readable game silhouette, transparent
 background, no terrain or text; built-in image generation.
+
+V512: Campaign realm selection becomes an illustrated gallery using
+all 25 actual map textures, including the new painted Sakura and Crystal
+backdrops. Each large card shows realm number, name, biome subtitle,
+wave count and stars or lock status; next available realm accented in
+gold. Native portrait/gallery, locks and actual campaign entry tested.

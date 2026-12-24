@@ -71,6 +71,7 @@ var portrait_art:TextureRect
 var home_play:Button
 var home_browse:Button
 var home_guardians:Button
+var realm_buttons:Dictionary={}
 var guardian_search:LineEdit
 var guardian_count:Label
 var guardian_guide_cards:Dictionary={}
@@ -515,6 +516,7 @@ func cycle_skin_preview(direction:int)->void:
 	show_collection()
 func show_realms()->void:
 	clear_ui()
+	realm_buttons.clear()
 	root_box.add_child(text_label("CAMPAIGN",40))
 	btn(root_box,"← Home",show_menu)
 	difficulty_button=btn(root_box,"DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name),cycle_difficulty)
@@ -528,8 +530,17 @@ func show_realms()->void:
 		var m:Dictionary=catalog.maps[i]
 		var available:=i<campaign.unlocked
 		var state:="★ "+str(campaign.stars(i))+"/3" if available else "LOCKED"
-		var b:=btn(items, str(i+1)+". "+m.name+" · "+str(m.waves)+" waves · "+state,func():start(idx))
+		var b:=btn(items, "%02d • %s\n%s • %d waves • %s" % [i+1,m.name,m.subtitle,int(m.waves),state],func():start(idx))
+		b.custom_minimum_size=Vector2(0,108)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.icon=load(FIELD.PAINTED_REALMS.get(i,"res://assets/td-realm-%d.svg" % i))
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",126)
+		b.add_theme_font_size_override("font_size",20)
+		if available and i==campaign.unlocked-1:
+			b.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),14))
 		b.disabled=not available
+		realm_buttons[i]=b
 		if i==0:report_touch_target.call_deferred("REALM_ZERO",b)
 func cycle_difficulty()->void:
 	var modes:=["normal","hard","nightmare"]
