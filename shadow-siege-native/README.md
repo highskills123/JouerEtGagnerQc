@@ -1383,3 +1383,9 @@ a second silent gameplay recording.
 The two hero actions now retain their exact touch coordinates during
 tower selection: a quiet BUILD label takes the context slot when no
 tower is selected. The field and controls do not jump.
+
+V631: Real post-armor HP and shield loss now appear as small rising
+damage values above enemies (gold HP, blue shield). Hits arriving close
+together coalesce and periodic burn ticks are not spammed; overkill is
+clamped to the true loss, readouts expire and remain bounded at 48.
+Only presentation changes, with no extra damage or save state.

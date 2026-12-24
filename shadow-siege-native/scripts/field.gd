@@ -606,5 +606,24 @@ func _draw()->void:
 			var ring:=float(fx.radius)*minf(dx,dy)*(0.35+0.65*(1-alpha))
 			draw_circle(z,ring,halo)
 			draw_arc(z,ring,0,TAU,36,ink,4,true)
+	# Actual post-armor health loss and shield absorption, with a small,
+	# bounded, rising readout instead of decorative fake numbers.
+	for popup in battle.damage_popups:
+		var alpha:=clampf(float(popup.time)/battle.DAMAGE_POPUP_TIME,0.0,1.0)
+		var label:=""
+		if popup.hp>=0.5:label="−%d" % roundi(popup.hp)
+		if popup.shield>=0.5:
+			if not label.is_empty():label+="  "
+			label+="◇%d" % roundi(popup.shield)
+		var font:=get_theme_default_font()
+		var font_size:=18
+		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+		var position:Vector2=center(popup.position)+Vector2(-width/2.0,-r*0.57-(1.0-alpha)*r*0.55)
+		position.x=clampf(position.x,4.0,maxf(4.0,size.x-width-4.0))
+		position.y=maxf(float(font_size),position.y)
+		var tint:=Color("#fbe3af") if popup.hp>=0.5 else Color("#9ee9ff")
+		tint.a=minf(1.0,alpha*2.3)
+		draw_string_outline(font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,3,Color(0.07,0.05,0.10,tint.a))
+		draw_string(font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 	if selected_cell.x>=0:
 		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) or battle.blocked_cells.has(selected_cell) else Color("#ffdda4"),false,3)

@@ -19,6 +19,9 @@ var blocked_cells:Dictionary={}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
+var damage_popups:Array[Dictionary]=[]
+const DAMAGE_POPUP_TIME:float=0.64
+const DAMAGE_POPUP_CAP:int=48
 var arrows:Array[Dictionary]=[]
 var archer_draws:Dictionary={}
 const ARCHER_DRAW_TIME:float=0.48
@@ -520,6 +523,16 @@ func dragon_frosted(e:Dictionary)->bool:
 	return e.hp>0 and e.type not in BOSS_TYPES and e.dragon_frost>0 and e.burn<=0
 func rime_guarded(e:Dictionary)->bool:
 	return e.type=="rime" and e.hp>0 and (e.slow>0 or e.freeze>0) and e.burn<=0
+func add_damage_popup(e:Dictionary,hp_loss:float,shield_loss:float)->void:
+	if hp_loss+shield_loss<0.5:return
+	# Coalesce closely spaced hits on one foe, but do not restart the
+	# rise animation on every strike. This caps busy-wave visual noise.
+	for popup in damage_popups:
+		if popup.id==e.id and popup.time>DAMAGE_POPUP_TIME-0.16:
+			popup.hp+=hp_loss;popup.shield+=shield_loss
+			return
+	if damage_popups.size()>=DAMAGE_POPUP_CAP:damage_popups.pop_front()
+	damage_popups.append({"id":e.id,"position":point(e),"hp":hp_loss,"shield":shield_loss,"time":DAMAGE_POPUP_TIME})
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0,periodic_burn:bool=false) -> void:
 	var spec: Dictionary = data.enemies[e.type]
 	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
@@ -532,6 +545,8 @@ func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=f
 	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed
 	var health_damage:=maxf(0.0,dealt-absorbed/shield_multiplier)
+	var actual_hp:=minf(maxf(0.0,float(e.hp)),health_damage)
+	if not periodic_burn:add_damage_popup(e,actual_hp,absorbed)
 	if e.type=="sovereign" and e.jade_charge>0:e.jade_damage+=minf(maxf(0.0,e.hp),health_damage)
 	e.hp -= health_damage
 	if e.type=="husk" and e.hp<=0 and e.burn>0:e.charred=true
@@ -696,6 +711,9 @@ func add_fx(origin:Vector2,target:Vector2,color:Color,kind:String,duration:float
 	if attack_fx.size()>=96:attack_fx.pop_front()
 	attack_fx.append({"origin":origin,"target":target,"color":color,"kind":kind,"time":duration,"duration":duration,"radius":radius})
 func tick_fx(dt:float)->void:
+	for i in range(damage_popups.size()-1,-1,-1):
+		damage_popups[i].time-=dt
+		if damage_popups[i].time<=0.0:damage_popups.remove_at(i)
 	for i in range(attack_fx.size()-1,-1,-1):
 		attack_fx[i].time-=dt
 		if attack_fx[i].time<=0:attack_fx.remove_at(i)
