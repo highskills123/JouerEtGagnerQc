@@ -1149,3 +1149,10 @@ with the existing movement and hit visuals. Tested the actual fixed
 Frostspire kit and 50% bonus on a chilled Lattice foe. Unlock costs
 and stats remain unchanged. Built-in image generation, original
 transparent game sprite.
+
+V599: Exact V590 source UI exports restored separately in the current
+native release: synthetic all 25 cleared realms, 69 stars, Solar hero
+and Ember guardian cosmetics, Yuki at Frostspire, Prism/Rift/Glacier
+formation with 390 gold, boss priority and moved hero. Refuses
+overwrite and validates the new painted Glacier/terrain on a real
+wave-start; original backups remain intact.
