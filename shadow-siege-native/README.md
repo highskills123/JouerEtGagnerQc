@@ -314,3 +314,10 @@ V488: fixed Ren Jade Trial, preplaced Prism Scribe/Sun Herald, six enemies
 including Sovereign and Scarabs, goal to break both rituals. Independent
 perfect-shrine mastery journal and direct home training card. Actual
 reference battle clears 15/15 and both rituals, no campaign change.
+
+V489: exact synthetic export produced by delivered V480 source
+563104038ef3a7734019a8104765611b65724500. Fourteen cleared realms,
+35 stars, Lotus hero and Royal guardian restore to next realm 15,
+both ornaments; Frostspire is correctly unlocked and Solar remains
+locked. Native backup interface refuses overwriting. Survival and trial
+journals are separate; no personal data used.
