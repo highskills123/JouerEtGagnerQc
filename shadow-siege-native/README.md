@@ -1394,3 +1394,8 @@ V632: Shadow scouts visibly walk through four original painted gait
 frames, slightly larger on phones. Animation follows actual path
 distance, so slowed and frozen enemies slow or stop the walk naturally.
 Horizontal facing follows either lane, and codex art remains unchanged.
+
+V633: Defeated enemies now leave a short anchored shrinking silhouette
+and dissolving colored motes. Only actual kills trigger the effect;
+escaped enemies do not. The effect expires while in preparation and is
+bounded; it never changes targeting, rewards or save state.

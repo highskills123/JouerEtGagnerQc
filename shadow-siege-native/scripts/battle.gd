@@ -20,6 +20,9 @@ var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
 var damage_popups:Array[Dictionary]=[]
+var defeat_fx:Array[Dictionary]=[]
+const DEFEAT_FX_CAP:int=40
+const DEFEAT_FX_TIME:float=0.52
 const DAMAGE_POPUP_TIME:float=0.64
 const DAMAGE_POPUP_CAP:int=48
 var arrows:Array[Dictionary]=[]
@@ -710,7 +713,14 @@ func move_hero(cell: Vector2i) -> bool:
 func add_fx(origin:Vector2,target:Vector2,color:Color,kind:String,duration:float,radius:float=0.0)->void:
 	if attack_fx.size()>=96:attack_fx.pop_front()
 	attack_fx.append({"origin":origin,"target":target,"color":color,"kind":kind,"time":duration,"duration":duration,"radius":radius})
+func add_defeat_fx(e:Dictionary)->void:
+	if defeat_fx.size()>=DEFEAT_FX_CAP:defeat_fx.pop_front()
+	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":DEFEAT_FX_TIME,"boss":e.type in BOSS_TYPES})
+	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
+	for i in range(defeat_fx.size()-1,-1,-1):
+		defeat_fx[i].time-=dt
+		if defeat_fx[i].time<=0: defeat_fx.remove_at(i)
 	for i in range(damage_popups.size()-1,-1,-1):
 		damage_popups[i].time-=dt
 		if damage_popups[i].time<=0.0:damage_popups.remove_at(i)
@@ -1352,6 +1362,7 @@ func step(dt: float) -> void:
 			if e.type=="rimedragon":rime_dragons_defeated+=1
 			if e.type=="leech":leeches_defeated+=1
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_defeated+=1
+			add_defeat_fx(e)
 			gold+=int(spec.bounty)
 			kills+=1
 			enemies.remove_at(i)

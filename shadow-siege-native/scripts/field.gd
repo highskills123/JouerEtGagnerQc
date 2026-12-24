@@ -631,6 +631,29 @@ func _draw()->void:
 			var ring:=float(fx.radius)*minf(dx,dy)*(0.35+0.65*(1-alpha))
 			draw_circle(z,ring,halo)
 			draw_arc(z,ring,0,TAU,36,ink,4,true)
+	# A defeated unit leaves a short shrinking, dissolving silhouette and
+	# color-matched motes at its real last position. This is never a live foe.
+	for ghost in battle.defeat_fx:
+		var alpha:=clampf(float(ghost.time)/battle.DEFEAT_FX_TIME,0.0,1.0)
+		var base:=center(ghost.position)
+		var rise:=1.0-alpha
+		var extent:=r*(1.4 if ghost.boss else 1.03)*(0.55+0.45*alpha)
+		var pos:=base+Vector2(0,-r*rise*0.45)
+		var ink:=Color(str(battle.data.enemies[ghost.type].color))
+		var fade:=Color.WHITE.lerp(ink,0.40)
+		fade.a=alpha*0.78
+		if ghost.type=="scout":
+			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
+			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
+			draw_set_transform(Vector2.ZERO)
+		elif ghost.type in ["matriarch","archivist","monarch","rimedragon"]:
+			draw_texture_rect(enemy_texture(ghost.type),Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
+		else:sprite(atlas_enemy,battle.data.enemyRows.find(ghost.type),0,pos,extent,fade)
+		ink.a=alpha*0.85
+		for i in range(6):
+			var angle:=TAU*float(i)/6.0+float(int(ghost.id)%5)*0.31
+			var mote:=base+Vector2(cos(angle),sin(angle))*r*(0.16+rise*0.50)+Vector2(0,-r*rise*0.33)
+			draw_circle(mote,maxf(1.0,r*0.052*alpha),ink)
 	# Actual post-armor health loss and shield absorption, with a small,
 	# bounded, rising readout instead of decorative fake numbers.
 	for popup in battle.damage_popups:
