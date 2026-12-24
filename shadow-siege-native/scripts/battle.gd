@@ -97,6 +97,23 @@ func upgrade(cell: Vector2i) -> bool:
 	changed.emit()
 	return true
 
+func next_wave_intel()->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	if phase!="build" or wave>=int(map.waves):return result
+	var counts:Dictionary={}
+	for id in map.waveQueues[wave]:
+		counts[id]=int(counts.get(id,0))+1
+	var scale_value:=float(map.scale)*float(difficulty.hp)*(1.0+0.05*float(wave))
+	for id in counts:
+		var spec:Dictionary=data.enemies[id]
+		var tip:="Focus fire"
+		if id in BOSS_TYPES:tip="Boss • reserve your hero skill"
+		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
+		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
+		elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
+		elif float(spec.get("armor",0))>0:tip="Armor • Spirit Archer"
+		result.append({"type":id,"name":spec.name,"count":counts[id],"hp":roundi(float(spec.hp)*scale_value),"shield":roundi(float(spec.get("shield",0))*scale_value),"tip":tip})
+	return result
 func begin_wave() -> bool:
 	if phase != "build" or wave >= int(map.waves):
 		return false

@@ -121,3 +121,8 @@ V455: native momentary attack streaks, impact glow and hero skill rings emitted
 only by real simulated attacks, using the original tower/hero colors. Effects
 expire in planning/victory, stay paused with combat, and are capped at 96
 records. Seventeen Godot tests passed, including real shot origins and expiry.
+
+V456: scout upcoming waves from native planning HUD. Actual queue counts,
+scaled HP/shields and tactical counter tips, including boss warning; read-only
+dialog is disabled during a wave and does not spend gold or start combat.
+Eighteen Godot tests passed.

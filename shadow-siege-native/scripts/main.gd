@@ -17,6 +17,8 @@ var battle:SiegeBattle
 var field:Control
 var hud:Label
 var launch:Button
+var scout_button:Button
+var scout_dialog:AcceptDialog
 var mode:String="build"
 var selected:Vector2i=Vector2i(-1,-1)
 var paused:bool=false
@@ -257,6 +259,7 @@ func start(realm:int,practice:bool=false)->void:
 		update_hud())
 	pause_button=btn(controls,"PAUSE",toggle_pause)
 	btn(controls,"SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
+	scout_button=btn(controls,"SCOUT",show_wave_intel)
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
 	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,100);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
@@ -303,6 +306,30 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 	if cell.x>=0:local=field.center(Vector2(cell))
 	var screen:Vector2=control.get_screen_transform()*local
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
+func show_wave_intel()->void:
+	if not battle or battle.phase!="build" or paused:return
+	var intel:=battle.next_wave_intel()
+	if intel.is_empty():return
+	scout_dialog=AcceptDialog.new()
+	scout_dialog.title="Scout wave %d" % (battle.wave+1)
+	scout_dialog.ok_button_text="READY"
+	var text:=""
+	for row in intel:
+		text+="%d × %s — HP %d / shield %d\n%s\n\n" % [row.count,row.name,row.hp,row.shield,row.tip]
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(580,460)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var label:=Label.new()
+	label.text=text
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("font_size",24)
+	scroll.add_child(label)
+	scout_dialog.add_child(scroll)
+	scout_dialog.confirmed.connect(scout_dialog.queue_free)
+	scout_dialog.canceled.connect(scout_dialog.queue_free)
+	add_child(scout_dialog)
+	scout_dialog.popup_centered()
 func cycle_priority()->void:
 	if not battle:return
 	var t:=battle.tower_at(selected)
@@ -371,6 +398,7 @@ func update_hud()->void:
 	skill_button.text="%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill)
 	pause_button.text="RESUME" if paused else "PAUSE"
 	launch.disabled=battle.phase!="build" or paused
+	scout_button.disabled=launch.disabled
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text="Selected: "+str(catalog.towers[battle.selected_type].name)+"  •  "+str(speed)+"×"
