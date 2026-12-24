@@ -21,6 +21,7 @@ func run()->void:
 	titan.progress=1.2;scout.progress=2.9;boss.progress=1.5;healer.progress=2.4
 	assert(is_same(b.target_for(t),scout))
 	assert(b.set_priority(t.cell,"boss") and is_same(b.target_for(t),boss))
+	healer.heal_cd=2.3 # isolate targeting from the independently tested healing pulse
 	var old_health:float=boss.hp
 	b.hero_attack_cd=100
 	b.step(0.01)

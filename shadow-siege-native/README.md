@@ -152,3 +152,8 @@ confirmation pauses combat, cancel preserves guardian and gold, confirmed
 sale cannot duplicate refunds. 21 Godot tests passed. Separate debug-signed
 native Android milestone CI includes all 21 plus actual offline touch,
 equipped skins and atlas pixel verification. No production ads/payments.
+
+V461: Shaman now heals surviving nearby allies by 8% maximum HP every
+2.3 seconds (radius 1.45), never itself or defeated enemies. A green
+real combat pulse appears only on actual healing; wave scouting names the
+Support counter. Dedicated native test and full campaign regression.

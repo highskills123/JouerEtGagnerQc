@@ -118,6 +118,7 @@ func next_wave_intel()->Array[Dictionary]:
 		var spec:Dictionary=data.enemies[id]
 		var tip:="Focus fire"
 		if id in BOSS_TYPES:tip="Boss • reserve your hero skill"
+		elif id=="healer":tip="Heals nearby foes • target Support"
 		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
 		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
 		elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
@@ -144,7 +145,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0})
+	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0})
 
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
 	var spec: Dictionary = data.enemies[e.type]
@@ -296,6 +297,19 @@ func update_boss(e:Dictionary,dt:float)->void:
 		e.eclipse_charge=3.0
 		e.shield+=roundf(e.max_hp*0.08)
 		boss_notice="Interrupt with hero skill"
+func update_shaman(e:Dictionary,dt:float)->void:
+	if e.type!="healer" or e.hp<=0:return
+	e.heal_cd-=dt
+	if e.heal_cd>0:return
+	e.heal_cd=2.3
+	var origin:=point(e)
+	var restored:=false
+	for other in enemies:
+		if is_same(other,e) or other.hp<=0 or point(other).distance_to(origin)>=1.45:continue
+		var before:float=other.hp
+		other.hp=minf(other.max_hp,other.hp+roundf(other.max_hp*0.08))
+		restored=restored or other.hp>before
+	if restored:add_fx(origin,origin,Color("#abf4a4"),"heal",0.4,1.45)
 func step(dt: float) -> void:
 	tick_fx(dt)
 	if phase != "wave":
@@ -344,6 +358,7 @@ func step(dt: float) -> void:
 			hit(e,float(e.burn_dps)*dt)
 			e.burn=maxf(0.0,float(e.burn)-dt)
 		update_boss(e,dt)
+		update_shaman(e,dt)
 		if e.hp<=0.0:
 			gold+=int(spec.bounty)
 			kills+=1
