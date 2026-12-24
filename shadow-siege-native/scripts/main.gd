@@ -750,11 +750,13 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
 	if survival_mode:battle.wave_complete.connect(_survival_completed)
+	if OS.is_debug_build() and OS.has_feature("android"):battle.wave_complete.connect(func(number:int):print("SS_NATIVE_WAVE_COMPLETE ",number))
 	title_label=text_label("Select a guardian and tap a tile.",20)
 	title_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	root_box.add_child(title_label)
 	update_hud()
 	report_touch_target.call_deferred("START",launch)
+	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
 	report_touch_target.call_deferred("MOVE",move_button)
@@ -990,8 +992,12 @@ func show_campaign_result(won:bool,saved:bool,previous_stars:int)->void:
 		result_next=btn(content,"NEXT • "+str(catalog.maps[current_realm+1].name),func():start(current_realm+1))
 		result_next.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),14))
 	else:result_next=null
-	result_retry=btn(content,"PLAY AGAIN",func():start(current_realm))
+	result_retry=btn(content,"PLAY AGAIN",func():
+		if OS.is_debug_build():print("SS_NATIVE_CAMPAIGN_RETRY ",current_realm)
+		start(current_realm))
 	result_home=btn(content,"RETURN HOME",show_menu)
+	if OS.is_debug_build():print("SS_NATIVE_CAMPAIGN_RESULT ","won" if won else "lost"," ",earned)
+	report_touch_target.call_deferred("RESULT_RETRY",result_retry)
 func _tile(cell:Vector2i)->void:
 	if not battle or paused or battle.phase not in ["build","wave"]:return
 	if mode=="move":

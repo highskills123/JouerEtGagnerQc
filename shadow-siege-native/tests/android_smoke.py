@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev530test"
+PACKAGE = "com.shadow.siege.nativev540test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -190,6 +190,7 @@ try:
     wait_for("SS_NATIVE_BATTLE_SKINS moon ember")
     tap("PLACE")
     wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    wait_for("SS_NATIVE_PAINTED_BLADE_EMBER 384 384")
     shot("17-moonlight-field")
     tap("START")
     wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
@@ -213,6 +214,7 @@ try:
     tap("TRAINING_HALL")
     tap("ASTRAL_TRIAL")
     wait_for("SS_NATIVE_ASTRAL_TRIAL_START yuki 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 12 960 768")
     wait_for(r"SS_NATIVE_TOUCH MOVE (\d+) (\d+)")
     shot("20-astral-trial")
     tap("MOVE")
@@ -224,9 +226,35 @@ try:
     tap("START")
     wait_for("SS_NATIVE_WAVE 1")
     wait_for("SS_NATIVE_ASTRAL_VISIBLE")
+    wait_for("SS_NATIVE_PAINTED_MATRIARCH 448 448")
     shot("23-astral-matriarch-wave")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave. Android emulator, not physical phone.\n")
+    # Additional real gameplay: intentionally let the unlocked third
+    # realm defeat the unprotected shrine, then touch the retry button.
+    # No synthetic win/loss state or injected game command.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("PLAY")
+    wait_for(r"SS_NATIVE_TOUCH SPEED (\d+) (\d+)")
+    tap("SPEED")
+    time.sleep(0.6)
+    tap("SPEED")
+    lost=False
+    for number in range(1,8):
+        tap("START")
+        outcome=wait_for(r"SS_NATIVE_(CAMPAIGN_RESULT lost 0|WAVE_COMPLETE "+str(number)+r")(?:\r?\n|$)",timeout=90)
+        if "CAMPAIGN_RESULT" in outcome.group(0):
+            lost=True
+            break
+    assert lost, "Expected actual defeat after unprotected waves"
+    shot("24-campaign-defeat")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    tap("RESULT_RETRY")
+    wait_for("SS_NATIVE_CAMPAIGN_RETRY 2")
+    shot("25-campaign-real-retry")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and tactile retry preserving the campaign. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:

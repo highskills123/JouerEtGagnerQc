@@ -688,3 +688,13 @@ Fresh native restore leads to realm 25, displays both distinct
 painted costumes, refuses overwrite and persists exact data.
 Training, Survival and test-shop records remain independent.
 No personal data was accessed.
+
+V540: Signed native Android milestone with Chronarch and Clockwork
+Trial (eight independent encounters), Aurora painted terrain,
+original painted Astral Matriarch, real Blade Guardian Ember Gold
+armor, accurate cosmetic progress and campaign result/retry overlay.
+91 local Godot smoke tests and exact V530 backup migration.
+Android installed verification includes actual Aurora trial, painted
+boss, Ember armor, movement highlights, real unprotected campaign
+defeat and retry without changing campaign stars, prior skin/shop
+and native lifecycle checks. No production ads or purchases.
