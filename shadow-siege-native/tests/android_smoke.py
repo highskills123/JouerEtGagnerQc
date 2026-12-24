@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev710test"
+PACKAGE = "com.shadow.siege.nativev720test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -40,6 +40,35 @@ def tap(name):
     x, y = m.groups()
     print("TAP", name, x, y, flush=True)
     adb("shell", "input", "tap", x, y)
+
+def cast_live_skill():
+    # A real foe can move or be defeated between frame/log reads. Retry
+    # target selection only when there is no live candidate; never
+    # manufacture an effect or inject damage.
+    for attempt in range(3):
+        prior_targets=len(re.findall(r"SS_NATIVE_SKILL_TARGETS (\d+)",logs()))
+        prior_coordinates=len(re.findall(r"SS_NATIVE_TOUCH SKILL_BEST (\d+) (\d+)",logs()))
+        tap("SKILL")
+        deadline=time.monotonic()+6
+        targets=[]
+        while time.monotonic()<deadline:
+            targets=re.findall(r"SS_NATIVE_SKILL_TARGETS (\d+)",logs())
+            if len(targets)>prior_targets:break
+            time.sleep(0.2)
+        if len(targets)<=prior_targets:raise AssertionError("No real skill targeting evidence")
+        if int(targets[-1])>0:
+            deadline=time.monotonic()+6
+            while time.monotonic()<deadline:
+                coords=re.findall(r"SS_NATIVE_TOUCH SKILL_BEST (\d+) (\d+)",logs())
+                if len(coords)>prior_coordinates:
+                    x,y=coords[-1]
+                    adb("shell","input","tap",x,y)
+                    return
+                time.sleep(0.2)
+            raise AssertionError("No live best-target touch coordinate")
+        tap("SKILL")
+        time.sleep(0.4)
+    raise AssertionError("No valid live skill target after retries")
 
 def shot(name):
     time.sleep(0.6)
@@ -770,6 +799,7 @@ try:
         wait_for(r"SS_NATIVE_SKILL_TARGETS [1-9][0-9]*")
         tap("SKILL_BEST")
         wait_for("SS_NATIVE_CINEMATIC_SPELL akira",timeout=15)
+        wait_for("SS_NATIVE_PAINTED_SPELL akira 768",timeout=15)
         (OUT/"54-real-dragon-slash.png").write_bytes(adb("exec-out","screencap","-p"))
         wait_for(r"SS_NATIVE_RENDER_FPS [0-9.]+ MEMORY_STATIC [0-9]+",timeout=15)
     finally:
@@ -798,7 +828,54 @@ try:
     wait_for("SS_NATIVE_LANE_SPAWN 0 ")
     wait_for("SS_NATIVE_LANE_SPAWN 1 ")
     shot("57-frozen-hd-live")
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, genuine horizontal guardian swipe without unintended selection, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; redesigned Sakura (1920×1536) and Crystal (960×768) textures in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Emberglass Court, painted Emberglass terrain, real Ember Witch and actual Rime Dragon spawn, enemy codex filtered by Rime boss, 16 training record filters, painted Clockwork Bastion and Sora with real wave-start. Actual four sword poses and four bow poses rendered by installed APK, real arrow and sword hits, and silent screenrecord of actual battle. Simplified title screen with separate Adventure/Armory/Options, portrait framing of both heroes, actual Siege difficulty choice, dual routes, blocked-pad refusal and live enemies spawned on both entrances. New Crimson Siege variant verified with both live lanes. Actual four Yuki cast and four Blade Guardian strike frames, damage impacts and silent gameplay recording verified; contextual HUD. Actual four walking frames, genuine damage and defeat presentation, painted obstacles and A/B gate badges. Authentic painted Emberglass Palace Siege battle with six blocked pads and real +25%/-15% road speed terrain, persisted chosen Siege difficulty after actual process restart, and live foes on both lanes. Exact V640 dual-caster preparation restored with 5 gold; all four Frost Mage and Ember Witch frames rendered, actual ice and fire projectiles with genuine impacts, silent screenrecord of real gameplay. Actual previous Prism preparation restored, four genuine Prism pose frames and real directional beam. Crystal Siege terrain, four rendered modifier pads, real touch placement and +15% range HUD. Exact V660 earned wave-two preparation, actual wave three with four Ren attack frames, genuine normal hit and four armored Oni walk poses on the live route and silent gameplay capture. Exact previous earned fourth-wave Ember Gold costume preparation resumes into wave five; four costume-specific sword frames, four Sentinel walking frames and actual shield shatter. Frostspire rendered cooldown terrain and actual warm pad touch with -10% interval HUD. Actual Prismforge shield terrain with +20% touch placement HUD, plus original painted Briar Crown Garden with genuine live foes on both entrances. Redrawn 768px Akira default poses, HD Sakura, genuine textured roads, actual cinematic sword and arrow impact and a real Dragon Slash touch-cast; rendering FPS/memory instrumented. New 768px landmark props and larger draft cards/hero. Actual one-shot terrain cache verified on Android, including real wave transition. Exact V700 Frozen Peaks preparation restored and genuine HD dual-lane battle. Android emulator, not physical phone.\n")
+    # Actual selected mage and thunder hero, not a gallery preview:
+    # each spell must hit real foes by touch and render the painted art.
+    for chosen,hero_width,prefix in [("yuki",768,58),("ren",384,60)]:
+        adb("shell","am","force-stop",PACKAGE)
+        adb("shell","pm","clear",PACKAGE)
+        prefs=json.dumps({"schema":1,"hero":chosen,"difficulty":"normal","visual_quality":"cinematic"})
+        cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/adventure-preferences-v1.json'"
+        subprocess.run(["adb","shell",cmd],input=prefs.encode(),check=True)
+        adb("logcat","-c")
+        launch()
+        tap("PLAY")
+        wait_for(f"SS_NATIVE_PAINTED_HERO {chosen} default {hero_width} {hero_width}")
+        remote_video=f"/sdcard/shadow-siege-native-painted-{chosen}.mp4"
+        recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","4000000","--time-limit","15",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(0.5)
+            tap("START")
+            wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+            cast_live_skill()
+            wait_for(f"SS_NATIVE_PAINTED_SPELL {chosen} 768",timeout=15)
+            (OUT/f"{prefix}-actual-{chosen}-spell.png").write_bytes(adb("exec-out","screencap","-p"))
+        finally:
+            recorder.wait(timeout=30)
+            adb("pull",remote_video,str(OUT/f"{prefix+1}-actual-{chosen}-spell.mp4"))
+        assert (OUT/f"{prefix+1}-actual-{chosen}-spell.mp4").stat().st_size>10000
+        (OUT/f"{prefix}-actual-{chosen}-log.txt").write_text(logs(),encoding="utf-8")
+    # Actual prior V710 Neon Harbor preparation, now with redrawn Yuki and
+    # HD Neon Harbor terrain. No test data is ever on a physical phone.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture_dir=Path(__file__).parent/"fixtures"
+    for name,target in [("v710-campaign.json","campaign-v1.json"),("v710-prep.json","battle-checkpoint-v1.json")]:
+        cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/{target}'"
+        subprocess.run(["adb","shell",cmd],input=(fixture_dir/name).read_bytes(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("PLAY")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 6 0 3 291")
+    wait_for("SS_NATIVE_DUAL_ROUTE 19 15 4")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 6 1920 1536")
+    wait_for("SS_NATIVE_PAINTED_HERO yuki moon 768 768")
+    wait_for(r"SS_NATIVE_STATIC_LAYER_CACHED [1-9][0-9]* [1-9][0-9]* [1-9]")
+    shot("62-neon-hd-restored")
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 ")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 ")
+    shot("63-neon-hd-live")
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, genuine horizontal guardian swipe without unintended selection, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; redesigned Sakura (1920×1536) and Crystal (960×768) textures in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Emberglass Court, painted Emberglass terrain, real Ember Witch and actual Rime Dragon spawn, enemy codex filtered by Rime boss, 16 training record filters, painted Clockwork Bastion and Sora with real wave-start. Actual four sword poses and four bow poses rendered by installed APK, real arrow and sword hits, and silent screenrecord of actual battle. Simplified title screen with separate Adventure/Armory/Options, portrait framing of both heroes, actual Siege difficulty choice, dual routes, blocked-pad refusal and live enemies spawned on both entrances. New Crimson Siege variant verified with both live lanes. Actual four Yuki cast and four Blade Guardian strike frames, damage impacts and silent gameplay recording verified; contextual HUD. Actual four walking frames, genuine damage and defeat presentation, painted obstacles and A/B gate badges. Authentic painted Emberglass Palace Siege battle with six blocked pads and real +25%/-15% road speed terrain, persisted chosen Siege difficulty after actual process restart, and live foes on both lanes. Exact V640 dual-caster preparation restored with 5 gold; all four Frost Mage and Ember Witch frames rendered, actual ice and fire projectiles with genuine impacts, silent screenrecord of real gameplay. Actual previous Prism preparation restored, four genuine Prism pose frames and real directional beam. Crystal Siege terrain, four rendered modifier pads, real touch placement and +15% range HUD. Exact V660 earned wave-two preparation, actual wave three with four Ren attack frames, genuine normal hit and four armored Oni walk poses on the live route and silent gameplay capture. Exact previous earned fourth-wave Ember Gold costume preparation resumes into wave five; four costume-specific sword frames, four Sentinel walking frames and actual shield shatter. Frostspire rendered cooldown terrain and actual warm pad touch with -10% interval HUD. Actual Prismforge shield terrain with +20% touch placement HUD, plus original painted Briar Crown Garden with genuine live foes on both entrances. Redrawn 768px Akira default poses, HD Sakura, genuine textured roads, actual cinematic sword and arrow impact and a real Dragon Slash touch-cast; rendering FPS/memory instrumented. New 768px landmark props and larger draft cards/hero. Actual one-shot terrain cache verified on Android, including real wave transition. Exact V700 Frozen Peaks preparation restored and genuine HD dual-lane battle. Actual transparent painted Dragon Slash, Frozen Realm and Stormfall effects triggered by real touch casts; exact V710 Neon Harbor dual-lane preparation restored with 768px Yuki and 1920x1536 Neon. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:

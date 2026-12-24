@@ -1966,3 +1966,12 @@ V719: original HD Neon Harbor cyber-fantasy dock with teal, rose
 and wet slate reflections. 1920x1536 runtime texture and 3840x3072
 upscaled master sourced from newly generated detailed art. Genuine
 dual gates, cargo blockers, campaign card and wave start preserved.
+
+V720: premium art milestone with redrawn Yuki, ornate native HUD,
+three additional high-definition worlds, optional Balanced effects,
+and original painted Dragon Slash, Frozen Realm and Stormfall. Exact
+V710 UI campaign/preparation restored: 72 stars, Yuki Moonlight,
+Frostspire guardians, 3 towers, 291 gold, Neon Harbor Siege with
+true Gate B positioning and live dual lanes. Android acceptance
+requires each actual tactile spell cast, real HD terrain/cache and
+prior save, video and FPS samples; no production payments or ads.
