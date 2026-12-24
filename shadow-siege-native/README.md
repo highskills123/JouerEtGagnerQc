@@ -1200,3 +1200,8 @@ landscape, with molten-glass gothic perimeter and dark open battle
 floor. Reused by the 30-wave campaign realm, training gallery and
 new featured Emberglass Court on Home. Frostspire stays in Training
 Hall and its independent records remain untouched.
+
+V607: Rime Dragon joins Survival at wave 64 and each later wave
+ending in four, without replacing Monarch or earlier boss rotations.
+Ten mechanically distinct native Survival bosses, including actual
+wave-64 spawn and successful live fire interruption.

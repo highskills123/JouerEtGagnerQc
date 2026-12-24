@@ -346,6 +346,7 @@ func wave_queue(number:int)->Array:
 		var rotation:=["empress","sovereign","regent","boss","tempest","matriarch","chronarch","archivist"]
 		result.append(rotation[int((number-20)/5)%rotation.size()] if number>=20 else "boss")
 	elif number>=59 and number%10==9:result.append("monarch")
+	elif number>=64 and number%10==4:result.append("rimedragon")
 	elif number>=18 and number%10==8:result.append("tempest")
 	return result
 static func enemy_tip(id:String,spec:Dictionary)->String:
