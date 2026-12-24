@@ -89,3 +89,9 @@ Android cosmetic checks with a disposable V443 schema fixture. Real touch
 selects both earned skins and captures the native battle; the test validates
 saved cosmetics and no campaign mutation. No live ads or payments, no legacy
 app modifications. APK delivery awaits exact signed build and emulator success.
+
+V451: independent Eclipse Trial training opens directly from home, fixed Yuki,
+Void Citadel route, two pre-deployed guardians and a one-wave Void Lord
+challenge. Goal: survive and interrupt the ward. Training result never changes
+campaign stars or unlocks. Fourteen native tests passed, including an actual
+15/15 trial victory with one ward interrupted and unchanged campaign backup.

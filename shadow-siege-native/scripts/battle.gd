@@ -49,6 +49,15 @@ func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen:
 		path_cells[Vector2i(coord)] = true
 	hero_cell = path[mini(2, path.size()-1)]
 
+func configure_eclipse_trial()->void:
+	map=map.duplicate(true)
+	map.name="Eclipse Trial"
+	map.waves=1
+	map.scale=1.4
+	map.waveQueues=[["scout","scout","armor","boss","scout","shield"]]
+	gold=1400
+	place(Vector2i(2,2),"spirit")
+	place(Vector2i(4,3),"frost")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

@@ -12,6 +12,7 @@ var collection_buttons:Dictionary={}
 var skin_slot:String="hero"
 var campaign:SiegeCampaign
 var realm_index:int=0
+var training:bool=false
 var battle:SiegeBattle
 var field:Control
 var hud:Label
@@ -111,6 +112,7 @@ func show_menu()->void:
 	var collection:=btn(root_box,"SKIN COLLECTION",show_collection)
 	report_touch_target.call_deferred("COLLECTION",collection)
 	btn(root_box,"CAMPAIGN BACKUP",show_backup)
+	btn(root_box,"TRAINING • ECLIPSE TRIAL",func():start(5,true))
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 func show_heroes()->void:
 	clear_ui()
@@ -227,10 +229,13 @@ func show_realms()->void:
 		var b:=btn(items, str(i+1)+". "+m.name+" · "+str(m.waves)+" waves · "+state,func():start(idx))
 		b.disabled=not available
 		if i==0:report_touch_target.call_deferred("REALM_ZERO",b)
-func start(realm:int)->void:
-	if realm<0 or realm>=campaign.unlocked:return
+func start(realm:int,practice:bool=false)->void:
+	if practice and realm!=5:return
+	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
-	battle=DATA.new(catalog,realm,"normal",chosen_hero)
+	training=practice
+	battle=DATA.new(catalog,realm,"normal","yuki" if training else chosen_hero)
+	if training:battle.configure_eclipse_trial()
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
 	battle.guardian_tint=campaign.skin_color(campaign.guardian_skin)
 	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",campaign.hero_skin," ",campaign.guardian_skin)
@@ -309,6 +314,10 @@ func confirm_leave()->void:
 	add_child(dialog)
 	dialog.popup_centered()
 func _battle_finished(won:bool)->void:
+	if training:
+		var success:=won and battle.wards_interrupted>0
+		title_label.text="TRIAL COMPLETE • Ward interrupted" if success else ("TRIAL • Ward not interrupted" if won else "TRIAL FAILED • Try again")
+		return
 	if won:
 		var saved:=campaign.record_win(realm_index,battle.lives,battle.max_lives)
 		title_label.text="VICTORY • "+str(campaign.stars(realm_index))+"/3 stars" if saved else "VICTORY • Progress not saved"
@@ -328,7 +337,7 @@ func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	hud.text="WAVE %d/%d  •  GOLD %d  •  SHRINE %d/%d  •  KO %d" % [battle.wave,battle.map.waves,battle.gold,battle.lives,battle.max_lives,battle.kills]
 	var status:=battle.boss_status()
-	boss_label.text=status if not status.is_empty() else "DEFEND THE SHRINE"
+	boss_label.text=status if not status.is_empty() else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE")
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
