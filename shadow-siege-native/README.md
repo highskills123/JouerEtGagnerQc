@@ -799,3 +799,12 @@ and shrine health meters. Critical shrine meter turns red. The
 existing numeric values and 72px command buttons remain intact,
 with no gameplay or save changes. Tested actual responsive field
 height and live stat updates.
+
+V554: Real campaign guardian progression: 13 starters, six more
+at three stars, five at six, five at nine, final four at twelve.
+All 33 available in Training/Survival to experiment freely.
+Locked cards show exact earnable star thresholds and cannot spend
+gold; affordability excludes them. Existing restored formation
+grandfathers its guardians for that battle. No currency purchases,
+premium-only units or save-format changes. Verified locked placement,
+progress unlocks, actual training access and migrated checkpoint.

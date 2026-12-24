@@ -381,7 +381,7 @@ func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()
 	root_box.add_child(text_label("GUARDIAN CODEX",40))
-	root_box.add_child(text_label("Compare base stats before your next battle",22))
+	root_box.add_child(text_label("%d/%d campaign guardians • All in training" % [campaign.available_guardians(catalog).size(),catalog.towers.size()],22))
 	btn(root_box,"← Home",show_menu)
 	guardian_search=LineEdit.new()
 	guardian_search.placeholder_text="Search guardian or tactic"
@@ -723,6 +723,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	elif survival_mode:
 		battle.configure_survival()
 		if OS.is_debug_build():print("SS_NATIVE_SURVIVAL_START ",battle.map.waves)
+	if not training and not survival_mode:
+		battle.guardian_access=campaign.available_guardians(catalog)
+		# A formation made in an earlier APK remains playable even if its
+		# pre-progression guardians were used before their new star tier.
+		if restored:
+			for t in restored.towers:battle.guardian_access[t.type]=true
+			battle.guardian_access[restored.selected_type]=true
 	battle.hero_skin_id=campaign.hero_skin
 	battle.guardian_skin_id=campaign.guardian_skin
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
@@ -774,7 +781,12 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	for key in catalog.towers.keys():
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
-		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;save_battle_checkpoint();update_hud())
+		var unlocked_card:=battle.guardian_available(kind)
+		var card_status:=str(spec.cost)+" G" if unlocked_card else "%d ★ TO UNLOCK" % campaign.guardian_unlock_stars(kind)
+		var b:=btn(roster,spec.name+"\n"+card_status,func():
+			if not battle.guardian_available(kind):return
+			battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;save_battle_checkpoint();update_hud())
+		b.disabled=not unlocked_card
 		roster_buttons[kind]=b
 		b.custom_minimum_size=Vector2(200,106)
 		b.toggle_mode=true
@@ -833,7 +845,7 @@ func update_roster_filter()->void:
 	var visible_count:=0
 	for kind in roster_buttons:
 		var b:Button=roster_buttons[kind]
-		var affordable:=battle.gold>=int(catalog.towers[kind].cost)
+		var affordable:=battle.guardian_available(kind) and battle.gold>=int(catalog.towers[kind].cost)
 		b.visible=roster_filter=="all" or (roster_filter=="affordable" and affordable) or (roster_filter=="control" and kind in CONTROL_GUARDIANS)
 		b.modulate=Color.WHITE if affordable else Color(0.67,0.67,0.75,1)
 		if b.visible:visible_count+=1

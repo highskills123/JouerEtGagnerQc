@@ -11,7 +11,7 @@ func run()->void:
 	scene.roster_filter_button.pressed.emit()
 	assert(scene.roster_filter=="affordable")
 	for kind in scene.roster_buttons:
-		assert(scene.roster_buttons[kind].visible==(int(scene.catalog.towers[kind].cost)<=before))
+		assert(scene.roster_buttons[kind].visible==(int(scene.catalog.towers[kind].cost)<=before and b.guardian_available(kind)))
 	assert(b.gold==before and b.towers.is_empty())
 	b.gold=75;scene.update_hud()
 	assert(scene.roster_buttons.blade.visible and not scene.roster_buttons.frost.visible)

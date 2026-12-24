@@ -29,6 +29,7 @@ var phase: String = "build"
 var spawn_timer: float = 0.0
 var elapsed: float = 0.0
 var selected_type: String = "blade"
+var guardian_access:Dictionary={}
 var difficulty: Dictionary
 var hero: Dictionary
 var hero_cell: Vector2
@@ -157,8 +158,10 @@ func tower_at(cell: Vector2i) -> Dictionary:
 			return tower
 	return {}
 
+func guardian_available(kind:String)->bool:
+	return data.towers.has(kind) and (guardian_access.is_empty() or guardian_access.has(kind))
 func place(cell: Vector2i, kind: String) -> bool:
-	if phase not in ["build", "wave"] or not data.towers.has(kind) or cell.x < 0 or cell.x >= 10 or cell.y < 0 or cell.y >= 8 or path_cells.has(cell) or not tower_at(cell).is_empty():
+	if phase not in ["build", "wave"] or not guardian_available(kind) or cell.x < 0 or cell.x >= 10 or cell.y < 0 or cell.y >= 8 or path_cells.has(cell) or not tower_at(cell).is_empty():
 		return false
 	var item: Dictionary = data.towers[kind]
 	if gold < int(item.cost):

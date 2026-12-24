@@ -1,6 +1,24 @@
 class_name SiegeCampaign
 extends RefCounted
 const SCHEMA:int=1
+# Earned entirely by normal campaign stars; no premium-only units.
+const GUARDIAN_TIERS={
+	"blade":0,"frost":0,"spirit":0,"nova":0,"thunder":0,"flame":0,
+	"prism":0,"bell":0,"gale":0,"sun":0,"moon":0,"tide":0,"phoenix":0,
+	"glacier":3,"exorcist":3,"quill":3,"dial":3,"harp":3,"rift":3,
+	"cinderblade":6,"beacon":6,"twilight":6,"gate":6,"obsidian":6,
+	"etcher":9,"opalspear":9,"oath":9,"pearl":9,"tidelantern":9,
+	"netter":12,"warder":12,"hunter":12,"weaver":12
+}
+func guardian_unlock_stars(id:String)->int:
+	return int(GUARDIAN_TIERS.get(id,0))
+func guardian_available(id:String)->bool:
+	return total_stars()>=guardian_unlock_stars(id)
+func available_guardians(catalog:Dictionary)->Dictionary:
+	var access:Dictionary={}
+	for id in catalog.towers:
+		if guardian_available(id):access[id]=true
+	return access
 const SKINS={
 	"default":{"name":"Original","stars":0,"color":"#ffffff"},
 	"ember":{"name":"Ember Gold","stars":3,"color":"#ffd090"},
