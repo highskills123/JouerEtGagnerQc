@@ -24,6 +24,8 @@ var title_label:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
 var pause_button:Button
+var upgrade_button:Button
+var tower_info:Label
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
@@ -170,7 +172,7 @@ func start(realm:int)->void:
 	for key in catalog.towers.keys():
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
-		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";update_hud())
+		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;update_hud())
 		b.custom_minimum_size=Vector2(210,84)
 		var row:int=catalog.guardianRows.find(kind)
 		if row>=0:
@@ -180,8 +182,9 @@ func start(realm:int)->void:
 			b.icon=icon
 			b.expand_icon=true
 			b.add_theme_constant_override("icon_max_width",56)
+	tower_info=text_label("",22);root_box.add_child(tower_info)
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
-	btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
+	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	btn(tools,"MOVE HERO",func():mode="move")
 	btn(tools, str(battle.hero.skill),func():mode="skill")
 	battle.changed.connect(update_hud)
@@ -238,6 +241,15 @@ func _tile(cell:Vector2i)->void:
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	hud.text="WAVE %d/%d  •  GOLD %d  •  SHRINE %d/%d  •  KO %d" % [battle.wave,battle.map.waves,battle.gold,battle.lives,battle.max_lives,battle.kills]
+	var price:=battle.upgrade_price(selected)
+	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
+	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
+	var t:=battle.tower_at(selected)
+	if t.is_empty():
+		var spec:Dictionary=catalog.towers[battle.selected_type]
+		tower_info.text="%s   •   %.2f range   •   %d G" % [spec.name,spec.range,spec.cost]
+	else:
+		tower_info.text="%s   Lv.%d   •   %.2f range" % [catalog.towers[t.type].name,t.level,battle.guardian_range(t)]
 	pause_button.text="RESUME" if paused else "PAUSE"
 	launch.disabled=battle.phase!="build" or paused
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()

@@ -61,11 +61,17 @@ func place(cell: Vector2i, kind: String) -> bool:
 	changed.emit()
 	return true
 
+func guardian_range(t:Dictionary)->float:
+	return float(data.towers[t.type].range)+0.2*float(t.level-1)
+func upgrade_price(cell:Vector2i)->int:
+	var t:=tower_at(cell)
+	if t.is_empty() or int(t.level)>=5:return -1
+	return roundi(float(data.towers[t.type].cost)*(0.8+0.35*float(t.level)))
 func upgrade(cell: Vector2i) -> bool:
 	var t := tower_at(cell)
 	if t.is_empty() or int(t.level) >= 5 or phase not in ["build","wave"]:
 		return false
-	var cost := roundi(float(data.towers[t.type].cost)*(0.8+0.35*float(t.level)))
+	var cost:=upgrade_price(cell)
 	if gold < cost:
 		return false
 	gold -= cost
@@ -140,7 +146,7 @@ func step(dt: float) -> void:
 			continue
 		var spec: Dictionary = data.towers[t.type]
 		var origin := Vector2(t.cell)
-		var range_value := float(spec.range)+0.2*float(t.level-1)
+		var range_value:=guardian_range(t)
 		var target: Dictionary = {}
 		for e in enemies:
 			if float(e.hp)>0.0 and point(e).distance_to(origin)<=range_value and (target.is_empty() or float(e.progress)>float(target.progress)):

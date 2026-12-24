@@ -33,6 +33,10 @@ func center(cell:Vector2)->Vector2:
 func sprite(atlas:Texture2D,row:int,frame:int,pos:Vector2,extent:float,tint:Color=Color.WHITE) -> void:
 	if row<0:return
 	draw_texture_rect_region(atlas,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(frame*64,row*64,64,64),tint)
+func selected_range()->float:
+	if not battle or selected_cell.x<0 or selected_cell.x>=10 or selected_cell.y<0 or selected_cell.y>=8:return 0.0
+	var t:=battle.tower_at(selected_cell)
+	return battle.guardian_range(t) if not t.is_empty() else 0.0
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -53,6 +57,14 @@ func _draw()->void:
 	draw_arc(inlet,minf(dx,dy)*0.32,0,TAU,32,Color("#e88bc5"),4,true)
 	draw_circle(shrine,minf(dx,dy)*0.36,Color("#173f52"))
 	draw_arc(shrine,minf(dx,dy)*0.32,0,TAU,32,Color("#9de9e8"),4,true)
+	var radius:=selected_range()
+	if radius>0.0:
+		var points:=PackedVector2Array()
+		for i in range(65):
+			var a:=TAU*float(i)/64.0
+			points.append(center(Vector2(selected_cell))+Vector2(cos(a)*dx,sin(a)*dy)*radius)
+		draw_colored_polygon(points,Color(1.0,0.77,0.44,0.12))
+		draw_polyline(points,Color(1.0,0.83,0.61,0.88),3,true)
 	var r:=minf(dx,dy)*0.9
 	for t in battle.towers:
 		var row:int=battle.data.guardianRows.find(t.type)
@@ -67,4 +79,4 @@ func _draw()->void:
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76,4)),Color("#271e35"))
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76*clampf(float(e.hp)/float(e.max_hp),0,1),4)),Color("#79ebb0"))
 	if selected_cell.x>=0:
-		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ffdda4"),false,3)
+		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) else Color("#ffdda4"),false,3)

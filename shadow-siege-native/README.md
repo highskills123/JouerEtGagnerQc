@@ -47,3 +47,8 @@ Android V442 CI downloaded and verified the engine/template and passed source
 tests, but export refused missing ETC2/ASTC support. V443 enables that project
 setting and retries with a separate V443 package. No APK is claimed until
 signature and installed offline smoke succeed.
+
+V444: selected guardians display their true attack range on the native field
+and live level, range and upgrade price. Upgrades use the same cost and range
+functions as combat and display, with disabled unavailable actions and no
+double spend on re-selection. Eight Godot headless tests passed.
