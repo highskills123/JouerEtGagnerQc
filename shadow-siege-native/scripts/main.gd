@@ -60,6 +60,8 @@ var roster:HBoxContainer
 var roster_buttons:Dictionary={}
 var roster_filter:String="all"
 var roster_filter_key:String=""
+var active_roster_kind:String=""
+var speed_button:Button
 var roster_filter_button:Button
 const CONTROL_GUARDIANS=["frost","gale","tide","rift","dial","obsidian","flame","phoenix"]
 var title_label:Label
@@ -465,6 +467,7 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",campaign.hero_skin," ",campaign.guardian_skin)
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
+	root_box.add_theme_constant_override("separation",7)
 	var head:=HBoxContainer.new();root_box.add_child(head)
 	battle_menu_button=btn(head,"‹ MENU",confirm_leave)
 	battle_menu_button.custom_minimum_size=Vector2(115,54)
@@ -485,30 +488,34 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	boss_label=text_label("",20)
 	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	boss_label.add_theme_color_override("font_color",Color("#e6baff"))
-	boss_label.custom_minimum_size=Vector2(0,52)
+	boss_label.custom_minimum_size=Vector2(0,44)
 	root_box.add_child(boss_label)
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
 	launch=btn(controls,"START WAVE",func():
 		if battle.begin_wave() and OS.is_debug_build():print("SS_NATIVE_WAVE ",battle.wave)
 		update_hud())
+	launch.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),14))
+	launch.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),14))
 	pause_button=btn(controls,"PAUSE",toggle_pause)
-	btn(controls,"SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
+	speed_button=btn(controls,"1× SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
 	scout_button=btn(controls,"SCOUT",show_wave_intel)
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
 	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
-	roster_filter="all";roster_filter_key="";roster_buttons.clear()
+	roster_filter="all";roster_filter_key="";active_roster_kind="";roster_buttons.clear()
 	filter_row.add_child(text_label("DEPLOY GUARDIANS",20))
 	roster_filter_button=btn(filter_row,"SHOW: ALL",cycle_roster_filter)
 	roster_filter_button.custom_minimum_size=Vector2(0,48)
-	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,140);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
+	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,120);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
 	roster=HBoxContainer.new();scroll.add_child(roster)
 	for key in catalog.towers.keys():
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
 		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;update_hud())
 		roster_buttons[kind]=b
-		b.custom_minimum_size=Vector2(205,124)
+		b.custom_minimum_size=Vector2(200,106)
+		b.toggle_mode=true
+		b.add_theme_stylebox_override("pressed",make_style(Color("#56402d"),Color("#ffdc8f"),14))
 		var row:int=catalog.guardianRows.find(kind)
 		if row>=0:
 			var icon:=AtlasTexture.new()
@@ -519,7 +526,7 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 			b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
 			b.expand_icon=false
 			b.add_theme_font_size_override("font_size",20)
-			b.add_theme_constant_override("icon_max_width",56)
+			b.add_theme_constant_override("icon_max_width",48)
 	var tactical:=HBoxContainer.new();root_box.add_child(tactical)
 	tower_info=text_label("",20);tower_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	tower_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -712,6 +719,11 @@ func add_hud_stat(key:String,color:Color)->void:
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	update_roster_filter()
+	if active_roster_kind!=battle.selected_type:
+		if roster_buttons.has(active_roster_kind):roster_buttons[active_roster_kind].set_pressed_no_signal(false)
+		active_roster_kind=battle.selected_type
+	if roster_buttons.has(active_roster_kind):roster_buttons[active_roster_kind].set_pressed_no_signal(true)
+	speed_button.text="%d× SPEED" % int(speed)
 	hud_values.WAVE.text="%d/%d" % [battle.wave,battle.map.waves]
 	hud_values.GOLD.text=str(battle.gold)
 	hud_values.SHRINE.text="%d/%d" % [battle.lives,battle.max_lives]

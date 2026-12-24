@@ -421,3 +421,9 @@ Mirror Trial, preserving the path and fixed kit. 960×768 WebP, tested
 actual import, scene and wave entry. Prompt: overhead dark-fantasy
 crystal ruin, unobstructed low-contrast center, no path, characters or UI;
 built-in image generation.
+
+V504: More space for the playable field by compacting battle-only
+spacing and deploy cards, preserving 72px primary touch targets. Gold
+launch button, selected guardian card stays visibly highlighted, and the
+speed button shows the active 1× / 2× / 3× setting. Native viewport,
+touch-ready controls, actual selection and placement regression.
