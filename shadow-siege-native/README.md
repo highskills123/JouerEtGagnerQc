@@ -1883,3 +1883,9 @@ Gold/lives/kills/phase/ready-state changes and user commands update
 immediately; unchanged wave HUD refreshes at most every 0.12 simulation
 seconds, avoiding repeated text/layout updates for every enemy movement.
 No slowdown or alteration of combat timing.
+
+V706: original illustrated violet rune gate and floating turquoise
+crystal shrine replace generic vector symbols. 768px alpha game
+textures and 3840px upscaled reference masters. One physical shrine
+rendered on dual lanes; authentic health arc, red low-health state,
+pulsing entry accent and A/B lane badges remain visible.

@@ -334,34 +334,36 @@ func shrine_health_ratio()->float:
 	return clampf(float(battle.lives)/float(battle.max_lives),0.0,1.0)
 func shrine_glow()->Color:
 	return Color("#9de9e8") if shrine_health_ratio()>0.35 else Color("#ff846e")
-func draw_landmarks(inlet:Vector2,shrine:Vector2,unit:float)->void:
-	# Original vector gates and crystal sanctuary, sitting on the road's
-	# endpoint cells rather than obscuring adjacent deployment pads.
+# Original alpha-painted scene props with true shrine state kept on
+# independent health ring. Both gate badges remain above their entrances.
+const PORTAL_LANDMARK_HD=preload("res://assets/portal-landmark-hd.webp")
+const SHRINE_LANDMARK_HD=preload("res://assets/shrine-landmark-hd.webp")
+var landmark_hd_reported:bool=false
+func landmark_rect(center_point:Vector2,unit:float)->Rect2:
+	var extent:=unit*1.02
+	return Rect2(center_point-Vector2.ONE*extent*0.5,Vector2.ONE*extent)
+func draw_portal_landmark(inlet:Vector2,unit:float)->void:
 	var accent:=Color(str(battle.map.color))
-	var portal:=accent.lightened(0.3)
-	var dark:=Color("#211b35")
-	var r:=unit*0.44
-	draw_circle(inlet+Vector2(0,r*0.22),r,Color(0.04,0.03,0.09,0.85))
-	draw_circle(inlet,r*0.83,accent.darkened(0.72))
-	draw_arc(inlet,r*0.77,PI,TAU,30,portal,4,true)
-	for side in [-1.0,1.0]:
-		var foot:=inlet+Vector2(side*r*0.68,r*0.60)
-		draw_line(foot,foot+Vector2(0,-r*1.12),dark,9,true)
-		draw_line(foot,foot+Vector2(0,-r*1.12),portal.darkened(0.2),4,true)
-		draw_circle(foot,r*0.14,portal)
-	draw_arc(inlet,r*0.47,-PI/2,-PI/2+TAU*0.78,28,portal,2,true)
+	var r:=unit*0.43
+	draw_set_transform(inlet+Vector2(0,r*0.34),0,Vector2(1.0,0.38))
+	draw_circle(Vector2.ZERO,r,Color(0.02,0.02,0.05,0.54))
+	draw_set_transform(Vector2.ZERO)
+	draw_texture_rect(PORTAL_LANDMARK_HD,landmark_rect(inlet,unit),false)
+	var phase:=battle.elapsed*1.1
+	draw_arc(inlet,r*0.88,phase,phase+PI*0.72,20,Color(accent.lightened(0.6),0.52),2,true)
+func draw_shrine_landmark(shrine:Vector2,unit:float)->void:
 	var glow:=shrine_glow()
-	draw_circle(shrine+Vector2(0,r*0.24),r,Color(0.02,0.10,0.17,0.85))
-	draw_circle(shrine,r*0.86,Color("#173f52"))
-	draw_arc(shrine,r*0.87,-PI/2,-PI/2+TAU*shrine_health_ratio(),36,glow,4,true)
-	var crystal:=PackedVector2Array([shrine+Vector2(0,-r*0.70),shrine+Vector2(r*0.40,-r*0.08),shrine+Vector2(0,r*0.50),shrine+Vector2(-r*0.40,-r*0.08)])
-	draw_colored_polygon(crystal,glow.darkened(0.33))
-	draw_colored_polygon(PackedVector2Array([crystal[0],crystal[1],crystal[2],shrine]),glow)
-	draw_polyline(PackedVector2Array([crystal[0],crystal[1],crystal[2],crystal[3],crystal[0]]),glow.lightened(0.32),2,true)
-	for side in [-1.0,1.0]:
-		var pedestal:=shrine+Vector2(side*r*0.61,r*0.35)
-		draw_rect(Rect2(pedestal-Vector2(r*0.12,r*0.24),Vector2(r*0.24,r*0.45)),dark)
-		draw_circle(pedestal-Vector2(0,r*0.24),r*0.13,glow)
+	var r:=unit*0.46
+	draw_set_transform(shrine+Vector2(0,r*0.34),0,Vector2(1.0,0.38))
+	draw_circle(Vector2.ZERO,r,Color(0.01,0.04,0.08,0.54))
+	draw_set_transform(Vector2.ZERO)
+	var tint:=Color.WHITE if shrine_health_ratio()>0.35 else Color("#ffc1c1")
+	draw_texture_rect(SHRINE_LANDMARK_HD,landmark_rect(shrine,unit),false,tint)
+	draw_arc(shrine,r,0,TAU,36,Color("#192833"),4,true)
+	draw_arc(shrine,r,-PI*0.5,-PI*0.5+TAU*shrine_health_ratio(),36,glow,3,true)
+	if not landmark_hd_reported and OS.is_debug_build() and OS.has_feature("android"):
+		landmark_hd_reported=true
+		print("SS_NATIVE_LANDMARK_HD ",PORTAL_LANDMARK_HD.get_width()," ",SHRINE_LANDMARK_HD.get_width())
 func gate_badges()->Array[Dictionary]:
 	var badges:Array[Dictionary]=[]
 	if not battle or battle.alternate_path.is_empty():return badges
@@ -637,10 +639,11 @@ func _draw()->void:
 			draw_rect(rect,Color(glow,0.95 if strong else 0.86),false,4.0 if strong else 3.0)
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])
-	draw_landmarks(inlet,shrine,minf(dx,dy))
+	draw_portal_landmark(inlet,minf(dx,dy))
 	if not battle.alternate_path.is_empty():
-		draw_landmarks(center(battle.alternate_path[0]),shrine,minf(dx,dy))
-		draw_gate_badges(minf(dx,dy))
+		draw_portal_landmark(center(battle.alternate_path[0]),minf(dx,dy))
+	draw_shrine_landmark(shrine,minf(dx,dy))
+	if not battle.alternate_path.is_empty():draw_gate_badges(minf(dx,dy))
 	var radius:=selected_range()
 	if radius>0.0:
 		var points:=PackedVector2Array()
