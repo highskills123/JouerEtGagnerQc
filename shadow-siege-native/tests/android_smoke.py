@@ -56,7 +56,10 @@ try:
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     wait_for("SS_NATIVE_BACKGROUND_PAUSED")
     adb("shell", "monkey", "-p", PACKAGE, "1")
-    time.sleep(3)
+    # Require a real Godot foreground notification before attempting the tap.
+    # Never treat an Android Home transition or black screenshot as success.
+    wait_for("SS_NATIVE_FOREGROUND paused", timeout=30)
+    time.sleep(2)
     shot("04-explicit-resume")
     assert adb("shell", "pidof", PACKAGE).strip()
     assert "SS_NATIVE_RESUMED" not in logs()

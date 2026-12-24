@@ -12,8 +12,10 @@ func run()->void:
 	scene.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	assert(scene.paused)
 	assert(scene.pause_button.text=="RESUME")
+	var time_before:float=scene.battle.elapsed
 	scene.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
-	assert(scene.paused)
+	await process_frame
+	assert(scene.paused and scene.battle.elapsed==time_before and scene.pause_button.text=="RESUME")
 	scene.pause_button.pressed.emit()
 	assert(not scene.paused and scene.pause_button.text=="PAUSE")
 	print("NATIVE_LIFECYCLE PASS explicit resume after background")

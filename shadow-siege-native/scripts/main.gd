@@ -457,6 +457,13 @@ func _notification(what:int)->void:
 		paused=true
 		update_hud()
 		if OS.is_debug_build():print("SS_NATIVE_BACKGROUND_PAUSED")
+	elif what==NOTIFICATION_APPLICATION_RESUMED and battle:
+		# Foreground is not permission to advance combat. Refresh the existing
+		# HUD/field after the Android surface returns, preserving manual pause.
+		update_hud()
+		if is_instance_valid(field):field.queue_redraw()
+		if OS.is_debug_build():print("SS_NATIVE_FOREGROUND ", "paused" if paused else "build")
+		if is_instance_valid(pause_button):report_touch_target.call_deferred("PAUSE",pause_button)
 func confirm_leave()->void:
 	if not battle or battle.phase in ["won","lost"]:
 		show_menu()

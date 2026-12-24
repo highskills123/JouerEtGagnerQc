@@ -219,3 +219,12 @@ V472: Dusk Binder raises nearby guardian shot intervals by 25% within
 source; adjacent Briar Warder protects others within 1.8 tiles. Purple
 links and selected BOUND/WARD status show actual condition. Real shot
 and sell/disable counters tested. No time-lock mechanisms claimed yet.
+
+V473: native foreground notification refreshes the same paused HUD and
+field without advancing combat; test asserts elapsed battle time remains
+unchanged through actual scene notification. Future Android smoke requires
+the engine foreground event before explicit resume. V470 first installed
+attempt showed black surface on Android Home return despite successful
+menu/placement/wave and background pause. Exact V470 rerun pending;
+this change improves lifecycle handling/evidence but does not claim an
+engine surface fix without a successful installed run.
