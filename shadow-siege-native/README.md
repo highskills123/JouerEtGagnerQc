@@ -1299,3 +1299,12 @@ use Siege stat difficulty with their original routes.
 Both real 10-wave Siege campaigns are beatable using only earned gold
 and base guardians. Reference Sakura cleared 10/10; shorter-route Moon
 survived with only 2/10, a materially harder tactical challenge.
+
+V619: Exact V615 UI-exported synthetic progress (73 stars, 25 cleared,
+Moon hero/Solar guardians) and separate Moon District Nightmare
+preparation: Akira, Spirit/Frost, 33 gold, boss priority and moved
+hero. New Siege difficulty cannot change this restored old layout.
+Actual resume and wave start verified; invalid backups preserve data.
+V615 signed build succeeded but installed harness waited for Collection
+and Realms before their newly required parent screens; exact original
+artifact retry changes only those two wait labels, preserving digest.

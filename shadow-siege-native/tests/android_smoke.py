@@ -128,7 +128,7 @@ try:
     subprocess.run(["adb","shell",cmd], input=fixture.encode(), check=True)
     adb("logcat","-c")
     launch()
-    wait_for(r"SS_NATIVE_TOUCH COLLECTION (\d+) (\d+)")
+    wait_for(r"SS_NATIVE_TOUCH ARMORY (\d+) (\d+)")
     wait_for("SS_NATIVE_GUARDIAN_ACCESS 24 33")
     shot("06-earned-guardian-unlocks")
     tap("ARMORY")
@@ -193,7 +193,7 @@ try:
     time.sleep(0.5)
     # After home returns, choose Sakura Gate rather than the newly unlocked
     # Moon District; the original deployment tile is valid in Sakura.
-    wait_for(r"SS_NATIVE_TOUCH BROWSE (\d+) (\d+)")
+    wait_for(r"SS_NATIVE_TOUCH MODES (\d+) (\d+)")
     tap("MODES")
     tap("BROWSE")
     wait_for(r"SS_NATIVE_TOUCH REALM_ZERO (\d+) (\d+)")
