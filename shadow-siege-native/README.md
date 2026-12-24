@@ -835,3 +835,13 @@ actual path, fine seams and deterministic chips, with softer colors
 integrated into painted terrain. No new path cells, changed
 placement or modified enemy speeds; original route remains
 continuous with direction arrows. All 25 route meshes verified.
+
+V559: Separate native Battle Preparation Backup copy/paste screen
+for future app-version transfers, independent of campaign stars.
+Restore campaign first, then the prep into an empty checkpoint;
+malformed, locked realm or existing checkpoint is rejected without
+overwrite. Exact V550 source synthetic campaign (25 cleared/63 stars)
+and preparation file (Crimson, Aiko, Etcher/Spear, 0 gold, edited
+targeting and hero position) restored via real UI, followed by
+actual wave start. V550's prior UI exports only campaign; from
+this version keep both backups if transferring a saved formation.

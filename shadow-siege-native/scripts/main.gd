@@ -130,6 +130,9 @@ var tower_info:Label
 var boss_label:Label
 var backup_text:TextEdit
 var backup_notice:Label
+var battle_backup_text:TextEdit
+var battle_backup_notice:Label
+var battle_backup_button:Button
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
@@ -497,9 +500,38 @@ func show_backup()->void:
 		backup_notice.text="Backup copied. Keep it somewhere safe.")
 	btn(root_box,"PASTE BACKUP",func():backup_text.text=DisplayServer.clipboard_get())
 	btn(root_box,"RESTORE PASTED BACKUP",restore_backup)
+	battle_backup_button=btn(root_box,"BATTLE PREPARATION BACKUP",show_battle_backup)
 func restore_backup()->void:
 	var message:=campaign.import_backup(backup_text.text)
 	backup_notice.text=message if not message.is_empty() else "Campaign restored and saved."
+func show_battle_backup()->void:
+	clear_ui()
+	root_box.add_child(text_label("BATTLE PREPARATION",40))
+	btn(root_box,"← Campaign backup",show_backup)
+	var explanation:=text_label("Separate from campaign stars. Restarts the saved wave from preparation. Restore campaign first, then this backup.",22)
+	explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	root_box.add_child(explanation)
+	battle_backup_text=TextEdit.new()
+	battle_backup_text.text=checkpoint.export_checkpoint(catalog,campaign.unlocked)
+	battle_backup_text.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	battle_backup_text.custom_minimum_size=Vector2(0,220)
+	battle_backup_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	root_box.add_child(battle_backup_text)
+	battle_backup_notice=text_label("No saved battle preparation." if battle_backup_text.text.is_empty() else "Saved formation ready to copy.",20)
+	battle_backup_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	root_box.add_child(battle_backup_notice)
+	var copy_button:=btn(root_box,"COPY PREPARATION",func():
+		var value:=checkpoint.export_checkpoint(catalog,campaign.unlocked)
+		if value.is_empty():battle_backup_notice.text="No valid saved preparation."
+		else:
+			DisplayServer.clipboard_set(value)
+			battle_backup_notice.text="Preparation copied. Keep with campaign backup.")
+	copy_button.disabled=battle_backup_text.text.is_empty()
+	btn(root_box,"PASTE PREPARATION",func():battle_backup_text.text=DisplayServer.clipboard_get())
+	btn(root_box,"RESTORE PREPARATION",restore_battle_backup)
+func restore_battle_backup()->void:
+	var message:=checkpoint.import_checkpoint(battle_backup_text.text,catalog,campaign.unlocked)
+	battle_backup_notice.text=message if not message.is_empty() else "Battle preparation restored and saved."
 func show_collection()->void:
 	clear_ui()
 	collection_buttons.clear()

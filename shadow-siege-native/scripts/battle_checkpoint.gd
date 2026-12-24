@@ -105,3 +105,16 @@ func discard()->bool:
 			return false
 	warning="";last_realm=-1;last_difficulty=""
 	return true
+func export_checkpoint(catalog:Dictionary,unlocked:int)->String:
+	var b:=restore_checkpoint(catalog,unlocked)
+	if not b:return ""
+	return JSON.stringify(capture(b,last_realm,last_difficulty))
+func import_checkpoint(value:String,catalog:Dictionary,unlocked:int)->String:
+	if exists():return "Existing battle preparation preserved. Restore only when none is saved."
+	if value.length()>65536:return "Battle backup is too large."
+	var parser:=JSON.new()
+	if parser.parse(value.strip_edges())!=OK:return "Invalid battle preparation backup."
+	var b:=decode(parser.data,catalog,unlocked)
+	if not b:return "Invalid or locked battle preparation. Restore campaign first."
+	if not save(b,int(parser.data.realm),str(parser.data.difficulty)):return "Battle preparation could not be saved."
+	return ""
