@@ -22,6 +22,7 @@ var lives: int = 15
 var max_lives: int = 15
 var kills: int = 0
 var next_enemy_id:int=1
+var next_tower_id:int=1
 var survival:bool=false
 var phase: String = "build"
 var spawn_timer: float = 0.0
@@ -98,7 +99,8 @@ func place(cell: Vector2i, kind: String) -> bool:
 	if gold < int(item.cost):
 		return false
 	gold -= int(item.cost)
-	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
+	towers.append({"id":next_tower_id,"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
+	next_tower_id+=1
 	changed.emit()
 	return true
 
@@ -224,7 +226,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -287,6 +289,9 @@ func target_for(t:Dictionary)->Dictionary:
 	return target
 func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var spec:Dictionary=data.towers[t.type]
+	var source:int=t.get("id",-1)
+	if source>=0 and e.harp_time>0 and source!=e.harp_source:
+		damage*=float(data.towers.harp.harmonicBonus);e.harp_time=0.0
 	var sprinting:=hound_surging(e)
 	if t.type=="netter" and sprinting:damage*=1.5
 	if t.type=="moon":
@@ -307,6 +312,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.type=="courier" and t.type in ["frost","tide"]:e.slow=maxf(e.slow,2.0 if t.type=="frost" else float(spec.tideSlow))
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
+	if t.type=="harp" and source>=0:e.harp_time=float(spec.harmonicTime);e.harp_source=source
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
 	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
@@ -558,6 +564,7 @@ func step(dt: float) -> void:
 		e.flash=maxf(0.0,float(e.flash)-dt)
 		e.silence=maxf(0.0,e.silence-dt)
 		e.ward_muted=maxf(0.0,e.ward_muted-dt)
+		e.harp_time=maxf(0.0,e.harp_time-dt)
 		update_boss(e,dt)
 		update_shaman(e,dt)
 		update_glass_mender(e,dt)

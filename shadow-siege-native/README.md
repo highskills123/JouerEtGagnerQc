@@ -329,3 +329,9 @@ damage and death pulses resolve before movement. Separate V490 signed
 Android milestone includes native HUD, six ornament textures, isolated
 optional reward/shop simulation and actual Survival entry/deployment/wave
 checks, in addition to the campaign and lifecycle tests.
+
+V491: Harmony Harp marks a surviving enemy for 3s, and the next direct
+shot from a different guardian consumes the mark for +30% damage. Same
+source refreshes without bonus; hero and periodic hits do not consume.
+Unique deployment ID distinguishes sold/replaced guardians, pink mark
+ring shows expiry. Actual damage and timeout tested.

@@ -124,6 +124,7 @@ func _draw()->void:
 		var row:int=battle.data.enemyRows.find(e.type)
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,Color(1,0.6,0.6) if e.flash>0 else Color.WHITE)
+		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
 		if e.jade_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.jade_charge/2.6,36,Color("#d7ed9d"),5,true)
