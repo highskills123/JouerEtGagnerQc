@@ -1091,3 +1091,11 @@ Exact V580 campaign/preparation compatibility and all isolated
 source tests required. Installed Android accepts actual Ember art,
 featured Inkbreaker touch, record filter and painted Sora/Clockwork
 battle. Cosmetic test sandbox remains offline and non-monetary.
+
+V591: Hourglass Sprite regains the original native tactical dash:
+after a four-second cycle, an 0.8-second warning precedes a 1.1-second
+65% movement boost. Slow or freeze prevents or interrupts it, and
+Netter does extra damage to a surging Sprite and slows it. The field
+shows warning/dash rings and the scout explains the counter. First
+stop per distinct enemy is recorded. Survival includes Hourglass
+Sprites from wave 34 every fourth wave. Real movement verified.

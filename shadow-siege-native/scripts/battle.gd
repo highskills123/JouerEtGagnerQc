@@ -54,6 +54,7 @@ var opal_marked_hits:int=0
 var opal_wards_removed:int=0
 var leeches_defeated:int=0
 var ink_veils_broken:int=0
+var hourglass_stopped:int=0
 var weaver_recovery_time:float=0.0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
@@ -300,6 +301,7 @@ func wave_queue(number:int)->Array:
 	if number>=31 and number%5==1:result[18]="moth"
 	if number>=35 and number%5==2:result[21]="stalker"
 	if number>=32 and number%4==0:result[22]="cog"
+	if number>=34 and number%4==2:result[24]="hourglass"
 	if number>=36 and number%4==0:result[23]="ink"
 	if number>=41 and number%5==1:result[25]="leech"
 	if number>=47 and number%5==2:result[29]="nullscribe"
@@ -332,6 +334,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="hourglass":tip="Warned 65% dash • slow, freeze or Netter to stop it"
 		elif id=="cog":tip="Adaptive armor • alternate guardians to avoid 35% repeat resistance"
 		elif id=="ink":tip="Ink veil • 40% guardian resistance until two normal hero hits"
 		elif id=="leech":tip="Drains hero skill recovery • move hero, freeze or Seal Monk"
@@ -373,7 +376,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -484,7 +487,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var source:int=t.get("id",-1)
 	if source>=0 and e.harp_time>0 and source!=e.harp_source:
 		damage*=float(data.towers.harp.harmonicBonus);e.harp_time=0.0
-	var sprinting:=hound_surging(e)
+	var sprinting:=hound_surging(e) or hourglass_surging(e)
 	if t.type=="netter" and sprinting:damage*=1.5
 	if t.type=="moon":
 		if t.get("moon_target",-1)!=e.id:
@@ -828,6 +831,27 @@ func update_shell(e:Dictionary,dt:float)->void:
 		e.shield=minf(e.max_shield,e.shield+e.max_shield*0.25*dt)
 func hound_surging(e:Dictionary)->bool:
 	return e.type=="hound" and e.hp>0 and e.hp<=e.max_hp*0.5 and e.slow<=0 and e.freeze<=0
+func hourglass_charging(e:Dictionary)->bool:
+	return e.type=="hourglass" and e.hp>0 and e.hour_dash<=0 and e.hour_cycle>=3.2 and e.slow<=0 and e.freeze<=0
+func hourglass_surging(e:Dictionary)->bool:
+	return e.type=="hourglass" and e.hp>0 and e.hour_dash>0 and e.slow<=0 and e.freeze<=0
+func stop_hourglass(e:Dictionary)->void:
+	e.hour_dash=0.0
+	if not e.hour_counted:
+		e.hour_counted=true
+		hourglass_stopped+=1
+	add_fx(point(e),point(e),Color("#9bd7ef"),"skill",0.35,0.55)
+func update_hourglass(e:Dictionary,dt:float)->void:
+	if e.type!="hourglass" or e.hp<=0:return
+	if e.hour_dash>0:
+		if e.slow>0 or e.freeze>0:stop_hourglass(e)
+		else:e.hour_dash=maxf(0.0,e.hour_dash-dt)
+	else:
+		e.hour_cycle+=dt
+		if e.hour_cycle>=4.0-0.000001:
+			e.hour_cycle=0.0
+			if e.slow>0 or e.freeze>0:stop_hourglass(e)
+			else:e.hour_dash=1.1
 func courier_defeat_pulse(e:Dictionary)->void:
 	if e.type!="courier" or e.hp>0 or e.slow>0 or e.freeze>0:return
 	var origin:=point(e)
@@ -996,7 +1020,8 @@ func step(dt: float) -> void:
 			kills+=1
 			enemies.remove_at(i)
 			continue
-		var speed := 0.0 if e.freeze>0 else float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)*(1.5 if hound_surging(e) else 1.0)
+		update_hourglass(e,dt)
+		var speed := 0.0 if e.freeze>0 else float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)*(1.5 if hound_surging(e) else 1.0)*(1.65 if hourglass_surging(e) else 1.0)
 		e.freeze=maxf(0.0,float(e.freeze)-dt)
 		if e.freeze<=0:e.frost_sigil=false
 		e.storm_mark=maxf(0.0,float(e.storm_mark)-dt)

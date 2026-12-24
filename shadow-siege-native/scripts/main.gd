@@ -372,7 +372,7 @@ const GUARDIAN_TACTICS={
 	"exorcist":"Silences Dusk Binder, Rune Leech, Null Scribe and Glass Mender",
 	"obsidian":"Temporarily blocks shield recharge",
 	"warder":"Protects nearby guardians from Dusk Binder",
-	"netter":"Extra damage and slow against sprinting Ash Hounds",
+	"netter":"Extra damage and slow against sprinting Ash Hounds and Hourglass Sprites",
 	"twilight":"Bonus damage when targets are burning and chilled",
 	"etcher":"Marks foes for 3.5 seconds; next hero skill +25%, strips Opal Ward",
 	"opalspear":"50% extra direct damage against Moon Etcher marks; mark is preserved",
