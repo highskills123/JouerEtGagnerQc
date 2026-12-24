@@ -365,7 +365,8 @@ func show_menu()->void:
 func show_mode_menu()->void:
 	clear_ui()
 	root_box.add_child(text_label("ADVENTURE",46))
-	btn(root_box,"← Home",show_menu)
+	var mode_home:=btn(root_box,"← Home",show_menu)
+	report_touch_target.call_deferred("MODES_HOME",mode_home)
 	home_browse=btn(root_box,"CAMPAIGN • %d/%d realms" % [campaign.unlocked,catalog.maps.size()],show_realms)
 	home_browse.custom_minimum_size=Vector2(0,92)
 	home_browse.icon=load(FIELD.PAINTED_REALMS.get(campaign.unlocked-1,"res://assets/td-realm-%d.svg" % (campaign.unlocked-1)))

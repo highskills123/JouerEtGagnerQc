@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev630test"
+PACKAGE = "com.shadow.siege.nativev640test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -416,6 +416,8 @@ try:
     tap("REALM_TWO")
     tap("REPLACE_CONFIRM")
     wait_for("SS_NATIVE_DUAL_ROUTE 23 12 4")
+    wait_for("SS_NATIVE_OBSTACLE_DRAW")
+    time.sleep(1.2)
     shot("25a-crimson-siege")
     tap("START")
     wait_for("SS_NATIVE_LANE_SPAWN 0 ")
@@ -472,6 +474,10 @@ try:
     tap("START")
     wait_for("SS_NATIVE_LANE_SPAWN 0 scout")
     wait_for("SS_NATIVE_LANE_SPAWN 1 scout")
+    wait_for("SS_NATIVE_GATE_BADGES A B")
+    wait_for("SS_NATIVE_OBSTACLE_DRAW")
+    for frame in range(4):
+        wait_for(r"SS_NATIVE_SHADOW_WALK_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
     shot("31-siege-two-live-lanes")
     # New real Yuki and Blade Guardian animations: actual selection and
     # placement with default costumed sprites on a fresh test installation.
@@ -500,6 +506,8 @@ try:
         wait_for("SS_NATIVE_ICE_LAUNCHED",timeout=30)
         wait_for(r"SS_NATIVE_ICE_IMPACT \d+ true",timeout=30)
         wait_for("SS_NATIVE_BLADE_IMPACT",timeout=30)
+        wait_for("SS_NATIVE_DAMAGE_DRAW",timeout=30)
+        wait_for("SS_NATIVE_DEFEAT_DRAW",timeout=30)
         for frame in range(4):
             wait_for(r"SS_NATIVE_ICE_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
             wait_for(r"SS_NATIVE_BLADE_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
@@ -508,7 +516,29 @@ try:
         recorder.wait(timeout=30)
         adb("pull",remote_video,str(OUT/"34-yuki-blade-attacks.mp4"))
     assert (OUT/"34-yuki-blade-attacks.mp4").stat().st_size>10000
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, genuine horizontal guardian swipe without unintended selection, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Emberglass Court, painted Emberglass terrain, real Ember Witch and actual Rime Dragon spawn, enemy codex filtered by Rime boss, 16 training record filters, painted Clockwork Bastion and Sora with real wave-start. Actual four sword poses and four bow poses rendered by installed APK, real arrow and sword hits, and silent screenrecord of actual battle. Simplified title screen with separate Adventure/Armory/Options, portrait framing of both heroes, actual Siege difficulty choice, dual routes, blocked-pad refusal and live enemies spawned on both entrances. New Crimson Siege variant verified with both live lanes. Actual four Yuki cast and four Blade Guardian strike frames, damage impacts and silent gameplay recording verified; contextual HUD. Android emulator, not physical phone.\n")
+    # Most recent painted seventh Siege map with authentic new campaign
+    # geometry. Seed only a disposable emulator's previous campaign clears.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture=json.dumps({"schema":1,"records":{str(i):3 for i in range(6)}})
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=fixture.encode(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    tap("MODES_HOME")
+    tap("PLAY")
+    wait_for("SS_NATIVE_DUAL_ROUTE 19 15 4")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 6 960 768")
+    wait_for("SS_NATIVE_GATE_BADGES A B")
+    wait_for("SS_NATIVE_OBSTACLE_DRAW")
+    time.sleep(1)
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 ")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 ")
+    shot("35-neon-siege-live")
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, genuine horizontal guardian swipe without unintended selection, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Emberglass Court, painted Emberglass terrain, real Ember Witch and actual Rime Dragon spawn, enemy codex filtered by Rime boss, 16 training record filters, painted Clockwork Bastion and Sora with real wave-start. Actual four sword poses and four bow poses rendered by installed APK, real arrow and sword hits, and silent screenrecord of actual battle. Simplified title screen with separate Adventure/Armory/Options, portrait framing of both heroes, actual Siege difficulty choice, dual routes, blocked-pad refusal and live enemies spawned on both entrances. New Crimson Siege variant verified with both live lanes. Actual four Yuki cast and four Blade Guardian strike frames, damage impacts and silent gameplay recording verified; contextual HUD. Actual four walking frames, genuine damage and defeat presentation, painted obstacles and A/B gate badges. Authentic new Neon Harbor painted Siege battle with live foes on both lanes. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:

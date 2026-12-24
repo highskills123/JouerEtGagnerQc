@@ -1430,3 +1430,12 @@ Yuki / Ember guardian) and Moon District Siege preparation at 48 gold:
 Spirit, Frost and Prism, boss priority, Yuki at southeastern Gate B
 (9,7). Restores original 7-tile second route and 4 blocked cells,
 rejects locked/invalid overwrite, then spawns actual foes on both gates.
+
+V640: Native signed milestone featuring actual damage readouts,
+painted four-frame Shadow walk and defeat dissolve, original Void
+Citadel, Spirit Forest, Neon Harbor landscapes, painted terrain
+obstacles and seven authored Siege maps. V630 Moon Siege save transfer
+verified. Installed acceptance checks real walking frames, actual
+damage/defeat effects, visible A/B gates and obstacle graphics and
+live authentic Neon Harbor two-lane battle. No monetary transactions,
+paid ads or changes to the old application.

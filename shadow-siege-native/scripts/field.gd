@@ -52,6 +52,10 @@ var frost_reported:bool=false
 var spirit_reported:bool=false
 var sword_frames_reported:Dictionary={}
 var shadow_frames_reported:Dictionary={}
+var obstacle_reported:bool=false
+var gate_labels_reported:bool=false
+var damage_reported:bool=false
+var defeat_reported:bool=false
 var blade_frames_reported:Dictionary={}
 var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
@@ -313,6 +317,9 @@ func gate_badges()->Array[Dictionary]:
 	badges.append({"label":"B","cell":battle.alternate_path[0],"color":Color("#9edcff")})
 	return badges
 func draw_gate_badges(unit:float)->void:
+	if not gate_labels_reported and not gate_badges().is_empty() and OS.is_debug_build() and OS.has_feature("android"):
+		gate_labels_reported=true
+		print("SS_NATIVE_GATE_BADGES A B")
 	for badge in gate_badges():
 		var position:=center(badge.cell)+Vector2(unit*0.24,unit*0.28)
 		var radius:=unit*0.20
@@ -346,6 +353,9 @@ func draw_blocked_pad(cell:Vector2i,dx:float,dy:float)->void:
 	draw_circle(Vector2.ZERO,unit*0.32,Color(0.03,0.02,0.08,0.6))
 	draw_set_transform(Vector2.ZERO)
 	draw_texture_rect(blocked_texture(),Rect2(p-Vector2.ONE*unit*0.46,Vector2.ONE*unit*0.92),false)
+	if not obstacle_reported and OS.is_debug_build() and OS.has_feature("android"):
+		obstacle_reported=true
+		print("SS_NATIVE_OBSTACLE_DRAW ",blocked_texture().resource_path)
 	var badge:=p+Vector2(dx*0.28,dy*0.28)
 	var radius:=unit*0.105
 	draw_circle(badge,radius+1.5,Color("#241d30"))
@@ -654,6 +664,9 @@ func _draw()->void:
 	# A defeated unit leaves a short shrinking, dissolving silhouette and
 	# color-matched motes at its real last position. This is never a live foe.
 	for ghost in battle.defeat_fx:
+		if not defeat_reported and OS.is_debug_build() and OS.has_feature("android"):
+			defeat_reported=true
+			print("SS_NATIVE_DEFEAT_DRAW ",ghost.type)
 		var alpha:=clampf(float(ghost.time)/battle.DEFEAT_FX_TIME,0.0,1.0)
 		var base:=center(ghost.position)
 		var rise:=1.0-alpha
@@ -677,6 +690,9 @@ func _draw()->void:
 	# Actual post-armor health loss and shield absorption, with a small,
 	# bounded, rising readout instead of decorative fake numbers.
 	for popup in battle.damage_popups:
+		if not damage_reported and OS.is_debug_build() and OS.has_feature("android"):
+			damage_reported=true
+			print("SS_NATIVE_DAMAGE_DRAW ",popup.hp," ",popup.shield)
 		var alpha:=clampf(float(popup.time)/battle.DAMAGE_POPUP_TIME,0.0,1.0)
 		var label:=""
 		if popup.hp>=0.5:label="−%d" % roundi(popup.hp)
