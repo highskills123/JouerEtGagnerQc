@@ -2,6 +2,7 @@ extends Control
 signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
+const SHADOW_WALK=[preload("res://assets/shadow-walk-0.webp"),preload("res://assets/shadow-walk-1.webp"),preload("res://assets/shadow-walk-2.webp"),preload("res://assets/shadow-walk-3.webp")]
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
@@ -46,6 +47,7 @@ var blade_reported:bool=false
 var frost_reported:bool=false
 var spirit_reported:bool=false
 var sword_frames_reported:Dictionary={}
+var shadow_frames_reported:Dictionary={}
 var blade_frames_reported:Dictionary={}
 var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
@@ -97,6 +99,21 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="monarch":return PAINTED_MONARCH
 	if kind=="rimedragon":return PAINTED_RIME_DRAGON
 	return PAINTED_SHADOW if kind=="scout" else atlas_enemy
+func enemy_walk_frame(e:Dictionary)->int:
+	return posmod(floori(float(e.progress)*8.0),4)
+func enemy_walk_texture(e:Dictionary)->Texture2D:
+	return SHADOW_WALK[enemy_walk_frame(e)] if e.type=="scout" else enemy_texture(e.type)
+func enemy_walk_facing(e:Dictionary)->float:
+	var route:Array[Vector2]=battle.enemy_route(e)
+	var index:=clampi(floori(float(e.progress)),0,route.size()-2)
+	# Preserve the most recent horizontal facing on vertical segments.
+	for i in range(index,-1,-1):
+		var delta:float=route[i+1].x-route[i].x
+		if not is_zero_approx(delta):return signf(delta)
+	for i in range(index+1,route.size()-1):
+		var delta:float=route[i+1].x-route[i].x
+		if not is_zero_approx(delta):return signf(delta)
+	return 1.0
 func enemy_visual_offset(e:Dictionary)->Vector2:
 	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
@@ -466,8 +483,16 @@ func _draw()->void:
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
 			draw_set_transform(Vector2.ZERO)
-			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon"] else 0.98)
-			draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
+			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon"] else 1.10)
+			if e.type=="scout":
+				var gait_frame:=enemy_walk_frame(e)
+				if OS.is_debug_build() and OS.has_feature("android") and not shadow_frames_reported.has(gait_frame):
+					shadow_frames_reported[gait_frame]=true
+					print("SS_NATIVE_SHADOW_WALK_FRAME ",gait_frame)
+				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
+				draw_texture_rect(enemy_walk_texture(e),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
+				draw_set_transform(Vector2.ZERO)
+			else:draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 			if e.type=="scout" and not shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
 				shadow_reported=true
 				print("SS_NATIVE_PAINTED_SHADOW ",PAINTED_SHADOW.get_width()," ",PAINTED_SHADOW.get_height())

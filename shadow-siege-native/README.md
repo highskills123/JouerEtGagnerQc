@@ -1389,3 +1389,8 @@ damage values above enemies (gold HP, blue shield). Hits arriving close
 together coalesce and periodic burn ticks are not spammed; overkill is
 clamped to the true loss, readouts expire and remain bounded at 48.
 Only presentation changes, with no extra damage or save state.
+
+V632: Shadow scouts visibly walk through four original painted gait
+frames, slightly larger on phones. Animation follows actual path
+distance, so slowed and frozen enemies slow or stop the walk naturally.
+Horizontal facing follows either lane, and codex art remains unchanged.
