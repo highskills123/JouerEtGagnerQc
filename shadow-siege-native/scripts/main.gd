@@ -170,6 +170,7 @@ var training_filter:String="all"
 var training_scroll:ScrollContainer
 var training_empty:Label
 var home_survival:Button
+var home_crossroads:Button
 var survival_mode:bool=false
 var guided_opening:bool=false
 var move_button:Button
@@ -313,7 +314,7 @@ func show_menu()->void:
 	battle=null
 	clear_ui()
 	home_training.clear()
-	home_browse=null;home_guardians=null;home_collection=null;home_survival=null;home_training_hall=null;home_backup=null
+	home_browse=null;home_guardians=null;home_collection=null;home_survival=null;home_training_hall=null;home_backup=null;home_crossroads=null
 	root_box.add_child(text_label("SHADOW SIEGE",60))
 	var edition:=text_label("✦   A S C E N S I O N   ✦",23)
 	edition.add_theme_color_override("font_color",Color("#e9c78d"))
@@ -406,12 +407,20 @@ func show_mode_menu()->void:
 	for b in home_training:
 		b.custom_minimum_size=Vector2(0,76)
 		b.add_theme_font_size_override("font_size",20)
+	home_crossroads=btn(root_box,"CROSSROADS • TWO ENTRANCES\n3 waves · 10 shrine · %d perfect" % crossroads_journal.perfect,func():start(28,true))
+	home_crossroads.custom_minimum_size=Vector2(0,92)
+	home_crossroads.add_theme_font_size_override("font_size",22)
+	home_crossroads.add_theme_stylebox_override("normal",make_style(Color("#382e55"),Color("#a5b6ed"),14))
+	home_crossroads.icon=load(FIELD.PAINTED_REALMS[0])
+	home_crossroads.expand_icon=true
+	home_crossroads.add_theme_constant_override("icon_max_width",112)
+	report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
 	var preview:=TextureRect.new()
 	preview.texture=load(FIELD.PAINTED_REALMS.get(int(featured[0]),"res://assets/td-realm-16.svg"))
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	preview.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	preview.custom_minimum_size=Vector2(0,190)
+	preview.custom_minimum_size=Vector2(0,120)
 	root_box.add_child(preview)
 func select_adventure_difficulty(key:String)->void:
 	if not catalog.difficulties.has(key):return

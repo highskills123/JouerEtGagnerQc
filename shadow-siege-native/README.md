@@ -1319,3 +1319,8 @@ preparation migration validated. Installed acceptance covers real
 swipe, eight actual drawn combat poses/impacts with screen recording,
 distinct Siege difficulty, actual blocked pad refusal and two live lanes.
 No production ads/payments or legacy app changes.
+
+V621: Adventure features a direct, touch-sized Crossroads card
+(two entrances, three waves, ten shrine lives, personal perfect count).
+No additional title-screen controls; the drill remains accessible in
+Training Hall and never changes campaign progress.
