@@ -273,6 +273,32 @@ func make_style(fill:Color,border:Color,radius:int=14)->StyleBoxFlat:
 	style.content_margin_left=12
 	style.content_margin_right=12
 	return style
+func guardian_role_color(kind:String)->Color:
+	match str(catalog.roles.get(kind,"damage")):
+		"control":return Color("#80d9ef")
+		"support":return Color("#9de9b5")
+		_:return Color("#f0a466")
+func guardian_card_frame(kind:String,state:String)->StyleBoxFlat:
+	var accent:=guardian_role_color(kind)
+	var fill:=Color("#181b29").lerp(accent,0.10)
+	var border:=accent.darkened(0.48)
+	if state=="pressed":
+		fill=Color("#342b25").lerp(accent,0.15)
+		border=Color("#ffe09a")
+	elif state=="hover":border=accent.lightened(0.18)
+	elif state=="disabled":
+		fill=Color("#12141e");border=Color("#414450")
+	var frame:=make_style(fill,border,9)
+	frame.border_width_top=4
+	frame.border_width_bottom=2
+	frame.content_margin_left=8
+	frame.content_margin_right=8
+	frame.content_margin_top=6
+	frame.content_margin_bottom=6
+	frame.shadow_color=Color(0,0,0,0.42)
+	frame.shadow_size=5
+	frame.shadow_offset=Vector2(0,3)
+	return frame
 func make_game_theme()->Theme:
 	var t:=Theme.new()
 	t.set_color("font_color","Button",Color("#fff0d2"))
@@ -1255,23 +1281,28 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
 		var unlocked_card:=battle.guardian_available(kind)
-		var card_status:=str(spec.cost)+" G" if unlocked_card else "%d ★ TO UNLOCK" % campaign.guardian_unlock_stars(kind)
-		var b:=btn(roster,spec.name+"\n"+card_status,func():
+		var card_status:="%d G" % int(spec.cost) if unlocked_card else "%d ★ TO UNLOCK" % campaign.guardian_unlock_stars(kind)
+		var role:String=str(catalog.roles.get(kind,"damage")).to_upper()
+		var b:=btn(roster,spec.name+"\n"+role+"\n"+card_status,func():
 			if not battle.guardian_available(kind):return
 			battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;save_battle_checkpoint();update_hud())
 		b.disabled=not unlocked_card
 		roster_buttons[kind]=b
-		b.custom_minimum_size=Vector2(200,106)
+		b.custom_minimum_size=Vector2(236,106)
 		b.toggle_mode=true
-		b.add_theme_stylebox_override("pressed",make_style(Color("#56402d"),Color("#ffdc8f"),14))
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		for state in ["normal","pressed","hover","disabled"]:
+			b.add_theme_stylebox_override(state,guardian_card_frame(kind,state))
 		var row:int=catalog.guardianRows.find(kind)
 		if row>=0:
 			b.icon=guardian_portrait(kind,battle.guardian_skin_id)
-			b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-			b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+			b.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
+			b.vertical_icon_alignment=VERTICAL_ALIGNMENT_CENTER
 			b.expand_icon=false
-			b.add_theme_font_size_override("font_size",20)
-			b.add_theme_constant_override("icon_max_width",48)
+			b.add_theme_font_size_override("font_size",18)
+			b.add_theme_constant_override("icon_max_width",86)
+			b.add_theme_constant_override("h_separation",8)
 	var tactical:=HBoxContainer.new();tactical.custom_minimum_size=Vector2(0,62);root_box.add_child(tactical)
 	tower_info=text_label("",20);tower_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	tower_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

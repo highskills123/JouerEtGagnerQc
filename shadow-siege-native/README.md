@@ -1858,3 +1858,9 @@ V701: second high-definition redesign, Moon District. New original
 1402x1122 celestial-city artwork, rendered 1920x1536 on mobile with
 3840x3072 upscaled master kept separately. Moon District gallery,
 campaign and tactical topology preserved; previous save unchanged.
+
+V702: game-oriented illustrated guardian draft cards: much larger
+86px portrait instead of 48px, left aligned with damage/control/support
+role label, integer gold price, role-specific frame and gold selection.
+Locked and unaffordable states remain legible; actual horizontal touch
+swipe and roster filtering are unchanged. Battlefield retains its space.
