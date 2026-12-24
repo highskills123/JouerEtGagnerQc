@@ -2,6 +2,7 @@ extends Control
 const DATA = preload("res://scripts/battle.gd")
 const FIELD = preload("res://scripts/field.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
+const TRAINING = preload("res://scripts/training.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
 const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
@@ -13,6 +14,8 @@ var skin_slot:String="hero"
 var campaign:SiegeCampaign
 var realm_index:int=0
 var training:bool=false
+var training_journal:SiegeTraining
+var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
 var hud:Label
@@ -40,6 +43,7 @@ var backup_notice:Label
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	campaign=CAMPAIGN.new(catalog.maps.size())
+	training_journal=TRAINING.new()
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -130,7 +134,7 @@ func show_menu()->void:
 	var collection:=btn(root_box,"SKIN COLLECTION",show_collection)
 	report_touch_target.call_deferred("COLLECTION",collection)
 	btn(root_box,"CAMPAIGN BACKUP",show_backup)
-	btn(root_box,"TRAINING • ECLIPSE TRIAL",func():start(5,true))
+	btn(root_box,"ECLIPSE TRIAL • %d clears / %d perfect" % [training_journal.clears,training_journal.perfect],func():start(5,true))
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 func show_heroes()->void:
 	clear_ui()
@@ -252,6 +256,7 @@ func start(realm:int,practice:bool=false)->void:
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	training=practice
+	training_saved=false
 	battle=DATA.new(catalog,realm,"normal","yuki" if training else chosen_hero)
 	if training:battle.configure_eclipse_trial()
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
@@ -379,7 +384,8 @@ func confirm_leave()->void:
 func _battle_finished(won:bool)->void:
 	if training:
 		var success:=won and battle.wards_interrupted>0
-		title_label.text="TRIAL COMPLETE • Ward interrupted" if success else ("TRIAL • Ward not interrupted" if won else "TRIAL FAILED • Try again")
+		if success and not training_saved:training_saved=training_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Ward interrupted" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Ward not interrupted" if won else "TRIAL FAILED • Try again")
 		return
 	if won:
 		var saved:=campaign.record_win(realm_index,battle.lives,battle.max_lives)

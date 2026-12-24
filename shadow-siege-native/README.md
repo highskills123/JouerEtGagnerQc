@@ -141,3 +141,8 @@ Installed smoke now also reads the native packaged texture pixels at launch
 and requires all 577 visible frames and 115 visible rows before testing
 real touch, cosmetic equips and screenshots. Nineteen Godot source tests
 passed. Exact signed Android build and installed visual verification pending.
+
+V459: native Eclipse Trial journal persists clear and perfect-shrine counts
+separately from campaign stars, visible on home. No duplicate result if a
+finished battle callback repeats; unreadable records are preserved. Twenty
+Godot headless tests passed, including actual trial victory and reload.
