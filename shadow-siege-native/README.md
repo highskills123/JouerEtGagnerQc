@@ -1774,3 +1774,10 @@ dual Siege formation, 663 gold, Spirit/Frost/boss-priority
 Prism/Nova and Gate B hero. Both genuine path-speed modifiers
 and both authentic live spawn lanes survive; corrupt replacement
 and existing progress are preserved.
+
+V690: signed native milestone completes 21 authored Siege realms
+and adds original painted Briar Crown Garden as the final new
+battlefield of this batch, with 38 waves, six real root constraints
+and a winding southern gate. The Android suite retains all prior
+acceptance, corrects V680's Clockwork terrain check, then verifies
+actual Prismforge shield-pad effects and Briar dual-gate combat.

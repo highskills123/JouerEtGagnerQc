@@ -119,6 +119,7 @@ var mode:String="build"
 var selected:Vector2i=Vector2i(-1,-1)
 var terrain_hud_marker:String=""
 var interval_hud_marker:String=""
+var shield_hud_marker:String=""
 var paused:bool=false
 var speed:float=1.0
 var root_box:VBoxContainer
@@ -1337,6 +1338,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
 	if battle.terrain_ranges.has(Vector2i(4,3)):report_touch_target.call_deferred("CRYSTAL_FOCUS",field,Vector2i(4,3))
 	if battle.terrain_intervals.has(Vector2i(7,2)):report_touch_target.call_deferred("FROST_WARM",field,Vector2i(7,2))
+	if battle.terrain_shield.has(Vector2i(6,3)):report_touch_target.call_deferred("PRISM_FOCUS",field,Vector2i(6,3))
 	report_touch_target.call_deferred("MOVE",move_button)
 	report_touch_target.call_deferred("SKILL",skill_button)
 	report_touch_target.call_deferred("MOVE_DEST",field,Vector2i(battle.path[3]))
@@ -1791,7 +1793,13 @@ func update_hud()->void:
 					interval_hud_marker=marker
 					print("SS_NATIVE_INTERVAL_HUD ",marker)
 		var shield_factor:=battle.terrain_shield_multiplier(t.cell)
-		if not is_equal_approx(shield_factor,1.0):tower_info.text+=" • SHIELD %+d%%" % roundi((shield_factor-1.0)*100)
+		if not is_equal_approx(shield_factor,1.0):
+			tower_info.text+=" • SHIELD %+d%%" % roundi((shield_factor-1.0)*100)
+			if OS.is_debug_build() and OS.has_feature("android"):
+				var marker:=str(t.cell)+" "+str(roundi((shield_factor-1.0)*100))
+				if shield_hud_marker!=marker:
+					shield_hud_marker=marker
+					print("SS_NATIVE_SHIELD_TERRAIN_HUD ",marker)
 		if t.time_lock>0:tower_info.text+=" • LOCKED %.1fs" % t.time_lock
 		if not battle.sun_source(t).is_empty():tower_info.text+=" • SUN"
 		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)

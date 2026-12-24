@@ -46,7 +46,7 @@ const OBSTACLE_ROCK=preload("res://assets/obstacle-rock.webp")
 const OBSTACLE_ICE=preload("res://assets/obstacle-ice.webp")
 const OBSTACLE_STUMP=preload("res://assets/obstacle-stump.webp")
 const OBSTACLE_OBELISK=preload("res://assets/obstacle-obelisk.webp")
-const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",3:"res://assets/frozen-peaks-painted.webp",4:"res://assets/spirit-forest-painted.webp",5:"res://assets/void-citadel-painted.webp",6:"res://assets/neon-harbor-painted.webp",7:"res://assets/ashen-temple-painted.webp",8:"res://assets/jade-labyrinth-painted.webp",9:"res://assets/crystal-abyss-painted.webp",10:"res://assets/scarlet-skyline-painted.webp",11:"res://assets/eclipse-throne-painted.webp",12:"res://assets/aurora-observatory-painted.webp",13:"res://assets/clockwork-bastion-painted.webp",14:"res://assets/celestial-archive-painted.webp",15:"res://assets/frostspire-citadel-painted.webp",16:"res://assets/emberglass-palace-painted.webp",17:"res://assets/prismforge-bastion-painted.webp",18:"res://assets/dawnwatch-keep-painted.webp",19:"res://assets/lunarglass-observatory-painted.webp"}
+const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",3:"res://assets/frozen-peaks-painted.webp",4:"res://assets/spirit-forest-painted.webp",5:"res://assets/void-citadel-painted.webp",6:"res://assets/neon-harbor-painted.webp",7:"res://assets/ashen-temple-painted.webp",8:"res://assets/jade-labyrinth-painted.webp",9:"res://assets/crystal-abyss-painted.webp",10:"res://assets/scarlet-skyline-painted.webp",11:"res://assets/eclipse-throne-painted.webp",12:"res://assets/aurora-observatory-painted.webp",13:"res://assets/clockwork-bastion-painted.webp",14:"res://assets/celestial-archive-painted.webp",15:"res://assets/frostspire-citadel-painted.webp",16:"res://assets/emberglass-palace-painted.webp",17:"res://assets/prismforge-bastion-painted.webp",18:"res://assets/dawnwatch-keep-painted.webp",19:"res://assets/lunarglass-observatory-painted.webp",20:"res://assets/briar-crown-garden-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
 var interaction_mode:String="build"
 var cached_route_size:=Vector2(-1,-1)
@@ -79,6 +79,7 @@ var prism_reported:bool=false
 var crystal_terrain_reported:bool=false
 var frozen_terrain_reported:bool=false
 var road_terrain_reported:bool=false
+var shield_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var ren_frames_reported:Dictionary={}
 var astral_reported:bool=false
@@ -458,6 +459,9 @@ func _draw()->void:
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+	if not battle.terrain_shield.is_empty() and not shield_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
+		shield_terrain_reported=true
+		print("SS_NATIVE_SHIELD_TERRAIN_DRAW ",battle.terrain_shield.size())
 	for cell in battle.terrain_shield:
 		var factor:float=battle.terrain_shield_multiplier(cell)
 		var p:=center(Vector2(cell))
