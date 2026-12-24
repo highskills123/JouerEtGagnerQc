@@ -234,6 +234,7 @@ func _draw()->void:
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
 			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,base,r*1.18)
+		if t.time_lock>0:draw_arc(base,r*0.60,-PI/2,-PI/2+TAU*t.time_lock/2.2,28,Color("#ffd191"),5,true)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
 	var weaver:=battle.hero_weaver_source()
@@ -286,6 +287,7 @@ func _draw()->void:
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
 		if not battle.mirror_guards(e).is_empty():draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
+		if e.chrono_charge>0:draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.chrono_charge/2.8,36,Color("#ffd191"),5,true)
 		if e.astral_charge>0:
 			draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.astral_charge/2.6,36,Color("#f1d8ff"),5,true)
 			var astral_ring:=PackedVector2Array()

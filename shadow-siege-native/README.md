@@ -629,3 +629,11 @@ the procedural mixed waves. All 200 real queues stay capped with
 one boss at most; actual wave-45 boss spawn and interruption, wave-20
 Mirror spawn, and real scout counters tested. Not a claimed full
 200-wave playthrough.
+
+V532: Chronarch's actual 65/30% phases charge a 2.8-second time
+lock. Three distinct guardian damage sources interrupt; repeated
+hits from one guardian or unrelated hero damage do not count.
+Failed interruptions freeze nearby guardian cooldown/attacks and
+auras for 2.2 seconds; distant guardians unaffected. Visible gold
+countdown, locked-tower ring and selected HUD, exact scouting tip.
+Reference tests cover real hits, failed lock, pause and recovery.

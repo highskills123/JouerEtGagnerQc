@@ -973,6 +973,7 @@ func update_hud()->void:
 		tower_info.text="%s   •   %.2f range   •   %d G" % [spec.name,spec.range,spec.cost]
 	else:
 		tower_info.text="%s   Lv.%d   •   %.2f range" % [catalog.towers[t.type].name,t.level,battle.guardian_range(t)]
+		if t.time_lock>0:tower_info.text+=" • LOCKED %.1fs" % t.time_lock
 		if not battle.sun_source(t).is_empty():tower_info.text+=" • SUN"
 		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)
 		if not battle.binder_source(t).is_empty():tower_info.text+=" • BOUND"

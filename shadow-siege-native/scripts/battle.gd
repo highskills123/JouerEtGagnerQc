@@ -45,6 +45,7 @@ var reflections_escaped:int=0
 var mist_veils_broken:int=0
 var stalkers_revealed:int=0
 var constellations_broken:int=0
+var chronolocks_broken:int=0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
@@ -142,7 +143,7 @@ func place(cell: Vector2i, kind: String) -> bool:
 	if gold < int(item.cost):
 		return false
 	gold -= int(item.cost)
-	towers.append({"id":next_tower_id,"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
+	towers.append({"id":next_tower_id,"type":kind,"cell":cell,"level":1,"cooldown":0.0,"time_lock":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
 	next_tower_id+=1
 	changed.emit()
 	return true
@@ -150,11 +151,11 @@ func place(cell: Vector2i, kind: String) -> bool:
 func sun_source(t:Dictionary)->Dictionary:
 	if t.type=="sun":return {}
 	for other in towers:
-		if other.type=="sun" and Vector2(t.cell).distance_to(Vector2(other.cell))<=1.6:return other
+		if other.type=="sun" and other.time_lock<=0 and Vector2(t.cell).distance_to(Vector2(other.cell))<=1.6:return other
 	return {}
 func warder_source(t:Dictionary)->Dictionary:
 	for other in towers:
-		if not is_same(other,t) and other.type=="warder" and Vector2(t.cell).distance_to(Vector2(other.cell))<=1.8:return other
+		if not is_same(other,t) and other.type=="warder" and other.time_lock<=0 and Vector2(t.cell).distance_to(Vector2(other.cell))<=1.8:return other
 	return {}
 func binder_source(t:Dictionary)->Dictionary:
 	if not warder_source(t).is_empty():return {}
@@ -163,7 +164,7 @@ func binder_source(t:Dictionary)->Dictionary:
 	return {}
 func hero_weaver_source()->Dictionary:
 	for t in towers:
-		if t.type=="weaver" and Vector2(t.cell).distance_to(hero_cell)<=float(data.towers.weaver.heroAuraRadius):return t
+		if t.type=="weaver" and t.time_lock<=0 and Vector2(t.cell).distance_to(hero_cell)<=float(data.towers.weaver.heroAuraRadius):return t
 	return {}
 func hero_skill_recovery()->float:
 	return 1.0 if hero_weaver_source().is_empty() else float(data.towers.weaver.heroAuraRecovery)
@@ -246,6 +247,7 @@ func next_wave_intel()->Array[Dictionary]:
 		if id=="tempest":tip="Boss • slow or freeze his dash"
 		elif id=="regent":tip="Boss • slow or freeze to stop escort shields"
 		elif id=="matriarch":tip="Boss • move hero within 2.4 tiles to stop moth summons"
+		elif id=="chronarch":tip="Boss • hit with three distinct guardians during countdown"
 		elif id=="empress":tip="Boss • defeat both reflections to break ward"
 		elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
 		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
@@ -271,7 +273,7 @@ func begin_wave() -> bool:
 	wave += 1
 	bell_echoes.clear()
 	for t in towers:
-		t.moon_target=-1;t.moon_hits=0
+		t.moon_target=-1;t.moon_hits=0;t.time_lock=0.0
 	queue = wave_queue(wave)
 	spawn_timer = 0.1
 	phase = "wave"
@@ -288,7 +290,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[]})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -355,7 +357,7 @@ func update_phase_stalker(e:Dictionary,dt:float)->void:
 func beacon_source(e:Dictionary)->Dictionary:
 	if not phase_veiled(e):return {}
 	for t in towers:
-		if t.type=="beacon" and Vector2(t.cell).distance_to(point(e))<=float(data.towers.beacon.revealRadius):return t
+		if t.type=="beacon" and t.time_lock<=0 and Vector2(t.cell).distance_to(point(e))<=float(data.towers.beacon.revealRadius):return t
 	return {}
 func reveal_phase_stalkers()->void:
 	for e in enemies:
@@ -401,11 +403,13 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
-	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var shield_before:float=e.shield
+	var hp_before:float=e.hp
 	if e.type=="courier" and t.type in ["frost","tide"]:e.slow=maxf(e.slow,2.0 if t.type=="frost" else float(spec.tideSlow))
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
+	if e.type=="chronarch" and e.chrono_charge>0 and source>=0 and (e.hp<hp_before or e.shield<shield_before) and source not in e.chrono_sources:e.chrono_sources.append(source)
 	if e.hp<=0:
 		if e.type=="husk" and t.type in ["flame","phoenix"]:e.charred=true
 		return
@@ -505,6 +509,7 @@ func boss_status()->String:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
 			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.chrono_charge>0:info+=" • TIME LOCK %.1fs • %d/3 guardians" % [e.chrono_charge,e.chrono_sources.size()]
 			elif e.astral_charge>0:info+=" • CONSTELLATION %.1fs — MOVE HERO!" % e.astral_charge
 			elif e.mist_charge>0:info+=" • VEIL %.1fs — SLOW!" % e.mist_charge
 			elif e.jade_charge>0:info+=" • RITUAL %.1fs — %d%% / 8%%" % [e.jade_charge,floori(100.0*e.jade_damage/e.max_hp)]
@@ -593,8 +598,32 @@ func update_astral(e:Dictionary,dt:float)->void:
 		e.boss_phase+=1;e.astral_charge=2.6
 		boss_notice="Move hero within 2.4 tiles!"
 		add_fx(point(e),point(e),Color("#d9b7ff"),"skill",0.65,2.4)
+func update_chronarch(e:Dictionary,dt:float)->void:
+	if e.hp<=0:return
+	e.chrono_recover=maxf(0.0,e.chrono_recover-dt)
+	if e.chrono_charge>0:
+		if e.chrono_sources.size()>=3:
+			e.chrono_charge=0.0;e.chrono_recover=1.2
+			chronolocks_broken+=1
+			boss_notice="Time lock interrupted!"
+			add_fx(point(e),point(e),Color("#fff5cd"),"skill",0.5,2.4)
+		else:
+			e.chrono_charge=maxf(0.0,e.chrono_charge-dt)
+			if e.chrono_charge<=0:
+				for t in towers:
+					if Vector2(t.cell).distance_to(point(e))<=2.4:t.time_lock=maxf(t.time_lock,2.2)
+				e.chrono_recover=1.2
+				boss_notice="Nearby guardians locked for 2.2s!"
+				add_fx(point(e),point(e),Color("#ffd191"),"skill",0.7,2.4)
+	elif e.chrono_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
+		e.boss_phase+=1;e.chrono_charge=2.8;e.chrono_sources=[]
+		boss_notice="Hit with three different guardians!"
+		add_fx(point(e),point(e),Color("#ffd191"),"skill",0.7,2.4)
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="chronarch":
+		update_chronarch(e,dt)
+		return
 	if e.type=="matriarch":
 		update_astral(e,dt)
 		return
@@ -704,6 +733,9 @@ func step(dt: float) -> void:
 	reveal_phase_stalkers()
 	for t in towers:
 		t.weave=maxf(0.0,float(t.weave)-dt)
+		if t.time_lock>0:
+			t.time_lock=maxf(0.0,t.time_lock-dt)
+			continue
 		t.cooldown = maxf(0.0,float(t.cooldown)-dt)
 		if t.cooldown>0.0:
 			continue
