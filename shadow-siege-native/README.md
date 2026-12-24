@@ -1541,3 +1541,9 @@ attack cycle. It prepares during the last 0.22s of cooldown,
 emits a directional teal beam at the existing immediate
 shield-breaking hit, then recovers. Four original poses appear
 without changing attack rate, damage, shield multiplier or targeting.
+
+V656: Scarlet Skyline becomes the eleventh authored dual-gate
+Siege map. A winding lower rooftop route crosses the main road,
+and five cargo barriers restrict placements. The 18-wave earned
+gold reference survives at 4/10 using deliberate cluster skills
+and boss targeting; earlier single-lane saves retain their geometry.
