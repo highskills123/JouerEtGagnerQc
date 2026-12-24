@@ -62,7 +62,7 @@ func decode(raw,catalog:Dictionary,unlocked:int)->SiegeBattle:
 	var selected=raw.get("selected","")
 	if not selected is String or not catalog.towers.has(selected):return null
 	var rows=raw.get("towers",null)
-	if not rows is Array or rows.size()>80:return null
+	if not rows is Array or rows.size()>b.guardian_capacity:return null
 	var used_ids:Dictionary={}
 	var used_cells:Dictionary={}
 	for t in rows:

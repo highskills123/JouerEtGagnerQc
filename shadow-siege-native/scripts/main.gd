@@ -1441,6 +1441,7 @@ func show_wave_intel()->void:
 	scroll.add_child(cards)
 	if not battle.terrain_intervals.is_empty():cards.add_child(text_label("Warm pads: -10% attack interval. Frozen pads: +25% interval.",20))
 	if not battle.path_speed_cells.is_empty():cards.add_child(text_label("Lava road: enemies +25% speed. Cooling road: enemies -15% speed.",20))
+	if battle.guardian_capacity<80:cards.add_child(text_label("Harbor formation: maximum %d guardians. Sell to redeploy." % battle.guardian_capacity,20))
 	if not battle.terrain_shield.is_empty():cards.add_child(text_label("Prism pads: +20% shield damage. Interference pads: -20% shield damage.",20))
 	for row in intel:
 		var card:=PanelContainer.new()
@@ -1774,6 +1775,10 @@ func update_hud()->void:
 	if t.is_empty():
 		var spec:Dictionary=catalog.towers[battle.selected_type]
 		tower_info.text="%s  •  %d G  •  %.2f range\nTap a free pad to deploy" % [spec.name,spec.cost,spec.range]
+		if battle.guardian_capacity<80:
+			var cap_text:="Formation %d/%d" % [battle.towers.size(),battle.guardian_capacity]
+			if battle.towers.size()>=battle.guardian_capacity:cap_text+=" • Sell one to deploy"
+			tower_info.text="%s  •  %d G  •  %.2f range\n%s" % [spec.name,spec.cost,spec.range,cap_text]
 	else:
 		tower_info.text="%s   Lv.%d   •   %.2f range" % [catalog.towers[t.type].name,t.level,battle.guardian_range(t)]
 		var terrain_factor:=battle.terrain_range_multiplier(t.cell)

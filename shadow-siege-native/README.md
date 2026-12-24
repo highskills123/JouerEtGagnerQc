@@ -1788,3 +1788,10 @@ six cargo barriers limit deployment, rotating gate assaults
 begin from wave four and health increases 15% regionally.
 A genuine 40-wave earned victory finishes at 8/10 with support
 targeting, late reinforcements and regular hero skills.
+
+V692: Abyssal Harbor Siege uses a strategic maximum of eighteen
+deployed guardians. The deployment panel and Scout communicate
+the current formation limit, an over-cap placement spends
+nothing, and selling a tower makes a slot available. Checkpoint
+validation enforces the same rule. Earlier single-layout and
+all other modes retain their previous capacity.
