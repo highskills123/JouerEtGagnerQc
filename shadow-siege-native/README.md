@@ -750,3 +750,11 @@ invented mid-combat state. Starting another campaign battle requires
 explicit replace confirmation; cancel keeps it. Training/Survival
 leave the separate checkpoint intact, victory/defeat clears it.
 Actual cold-scene resume and replacement cancellation tested.
+
+V548: Home's saved-battle card now shows exact upcoming wave,
+shrine health, formation size and gold before starting. The saved
+checkpoint includes the selected guardian, and any save failure
+warning is drawn after the save attempt rather than a stale update.
+Clear explicit replacement and Android touch targets for future
+cold-process resume verification. Actual saved-card contents and
+resume tested; no game economy change.

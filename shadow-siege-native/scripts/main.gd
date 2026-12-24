@@ -248,16 +248,17 @@ func show_menu()->void:
 	var next_realm:=campaign.unlocked-1
 	var saved_battle:=checkpoint.restore_checkpoint(catalog,campaign.unlocked)
 	var resume_available:=saved_battle!=null
-	var play_text:="RESUME • %s • W%d" % [saved_battle.map.name,saved_battle.wave+1] if resume_available else "PLAY • "+str(catalog.maps[next_realm].name)+(" · "+str(catalog.difficulties[chosen_difficulty].name) if chosen_difficulty!="normal" else "")
+	var play_text:="RESUME • %s • W%d\nShrine %d/%d • %d %s • %d G" % [saved_battle.map.name,saved_battle.wave+1,saved_battle.lives,saved_battle.max_lives,saved_battle.towers.size(),"guardian" if saved_battle.towers.size()==1 else "guardians",saved_battle.gold] if resume_available else "PLAY • "+str(catalog.maps[next_realm].name)+(" · "+str(catalog.difficulties[chosen_difficulty].name) if chosen_difficulty!="normal" else "")
 	var play_button:=btn(root_box,play_text,func():
 		if resume_available:resume_checkpoint()
 		else:request_campaign_start(next_realm))
 	home_play=play_button
 	play_button.custom_minimum_size=Vector2(0,94)
-	play_button.add_theme_font_size_override("font_size",29)
+	play_button.add_theme_font_size_override("font_size",24 if resume_available else 29)
 	play_button.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),18))
 	play_button.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),18))
 	report_touch_target.call_deferred("PLAY",play_button)
+	if resume_available:report_touch_target.call_deferred("RESUME_SAVED",play_button)
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
 	if not checkpoint.warning.is_empty():root_box.add_child(text_label(checkpoint.warning,18))
 	var row:=HBoxContainer.new()
@@ -649,6 +650,7 @@ func show_realms()->void:
 		b.disabled=not available
 		realm_buttons[i]=b
 		if i==0:report_touch_target.call_deferred("REALM_ZERO",b)
+		if i==2:report_touch_target.call_deferred("REALM_TWO",b)
 func cycle_difficulty()->void:
 	var modes:=["normal","hard","nightmare"]
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
@@ -673,6 +675,7 @@ func request_campaign_start(realm:int)->void:
 	replace_dialog.canceled.connect(func():replace_dialog.queue_free();replace_dialog=null)
 	add_child(replace_dialog)
 	replace_dialog.popup_centered()
+	report_touch_target.call_deferred("REPLACE_CONFIRM",replace_dialog.get_ok_button())
 func save_battle_checkpoint()->void:
 	if not battle or training or survival_mode or battle.phase!="build":return
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
@@ -767,7 +770,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	for key in catalog.towers.keys():
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
-		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;update_hud())
+		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;save_battle_checkpoint();update_hud())
 		roster_buttons[kind]=b
 		b.custom_minimum_size=Vector2(200,106)
 		b.toggle_mode=true
@@ -795,8 +798,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		update_hud()
 		if OS.is_debug_build() and mode=="move":print("SS_NATIVE_MOVE_TARGETS ",field.highlighted_cells().size()))
 	skill_button=btn(tools, str(battle.hero.skill),func():mode="build" if mode=="skill" else "skill";update_hud())
-	battle.changed.connect(update_hud)
 	if not training and not survival_mode:battle.changed.connect(save_battle_checkpoint)
+	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
 	if survival_mode:battle.wave_complete.connect(_survival_completed)
 	if OS.is_debug_build() and OS.has_feature("android"):battle.wave_complete.connect(func(number:int):print("SS_NATIVE_WAVE_COMPLETE ",number))
@@ -805,7 +808,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	root_box.add_child(title_label)
 	update_hud()
 	save_battle_checkpoint()
-	if restored and OS.is_debug_build():print("SS_NATIVE_CHECKPOINT_RESUMED ",realm_index," ",battle.wave," ",battle.towers.size())
+	if restored and OS.is_debug_build():print("SS_NATIVE_CHECKPOINT_RESUMED ",realm_index," ",battle.wave," ",battle.towers.size()," ",battle.gold)
 	report_touch_target.call_deferred("START",launch)
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)

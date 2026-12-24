@@ -21,7 +21,7 @@ func run()->void:
 	root.remove_child(scene);scene.queue_free()
 	scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.checkpoint=cp_script.new(base);scene.show_menu();await process_frame
-	assert("RESUME" in scene.home_play.text and "W2" in scene.home_play.text)
+	assert("RESUME" in scene.home_play.text and "W2" in scene.home_play.text and "1 guardian" in scene.home_play.text and str(gold)+" G" in scene.home_play.text)
 	scene.home_play.pressed.emit();await process_frame
 	assert(scene.battle.phase=="build" and scene.battle.wave==1 and scene.battle.gold==gold and scene.battle.towers.size()==1)
 	var stable:=FileAccess.get_file_as_string(base)
