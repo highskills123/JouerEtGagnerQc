@@ -1530,3 +1530,8 @@ pads reduce it 20%. Actual target selection, selected range rings
 and HUD all use the modifier; effects reconstruct from the
 layout on restore and do not affect other modes or legacy layouts.
 With the new terrain multipliers, the same earned-gold reference survives at 7/10.
+
+V654: Prism Scribe now has original painted ivory-and-teal art
+with a distinct floating prism and spellbook, visible in guardian
+cards, collection/codex and actual field combat. Its existing
+shield-breaking mechanics and cosmetic rules remain unchanged.

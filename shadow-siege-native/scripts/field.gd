@@ -18,6 +18,7 @@ const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 const SPIRIT_DRAW=[preload("res://assets/spirit-draw-0.webp"),preload("res://assets/spirit-draw-1.webp"),preload("res://assets/spirit-draw-2.webp"),preload("res://assets/spirit-draw-3.webp")]
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
+const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const AKIRA_SWING=[preload("res://assets/akira-swing-0.webp"),preload("res://assets/akira-swing-1.webp"),preload("res://assets/akira-swing-2.webp"),preload("res://assets/akira-swing-3.webp")]
@@ -66,6 +67,7 @@ var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
 var ember_witch_reported:bool=false
+var prism_reported:bool=false
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var archivist_reported:bool=false
@@ -144,6 +146,7 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="spirit":return PAINTED_SPIRIT
 	if kind=="glacier":return PAINTED_GLACIER
 	if kind=="flame":return PAINTED_EMBER_WITCH
+	if kind=="prism":return PAINTED_PRISM
 	return atlas_guardian
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	var frame:int=battle.archer_frame(t.id)
@@ -450,7 +453,7 @@ func _draw()->void:
 		var base:=center(Vector2(t.cell))
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
-		if t.type in ["blade","frost","spirit","glacier","flame"]:
+		if t.type in ["blade","frost","spirit","glacier","flame","prism"]:
 			var extent:=combat_art_extent(Vector2(t.cell),r)
 			var paint_pos:Vector2=grounded_art_center(base+guardian_visual_offset(t),r*1.08,extent)
 			var guardian_art:=guardian_attack_texture(t)
@@ -493,6 +496,9 @@ func _draw()->void:
 			if t.type=="flame" and not ember_witch_reported and OS.is_debug_build() and OS.has_feature("android"):
 				ember_witch_reported=true
 				print("SS_NATIVE_PAINTED_EMBER_WITCH ",PAINTED_EMBER_WITCH.get_width()," ",PAINTED_EMBER_WITCH.get_height())
+			if t.type=="prism" and not prism_reported and OS.is_debug_build() and OS.has_feature("android"):
+				prism_reported=true
+				print("SS_NATIVE_PAINTED_PRISM ",PAINTED_PRISM.get_width()," ",PAINTED_PRISM.get_height())
 			ornament_sprite(battle.guardian_skin_id,paint_pos,extent*1.16)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
