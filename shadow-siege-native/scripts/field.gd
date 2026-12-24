@@ -448,6 +448,9 @@ func draw_blocked_pad(cell:Vector2i,dx:float,dy:float,canvas:CanvasItem)->void:
 # Bounded cinematic particles are sampled from actual synchronized impact
 # events. Deterministic trajectories avoid per-frame RNG and state growth.
 const CINEMATIC_FX_BUDGET:int=16
+var visual_quality:String="cinematic"
+func effect_budget()->int:
+	return 7 if visual_quality=="balanced" else CINEMATIC_FX_BUDGET
 var cinematic_reported:Dictionary={}
 func fx_particle_samples(count:int,seed:int=0)->Array[Vector2]:
 	var samples:Array[Vector2]=[]
@@ -458,7 +461,8 @@ func fx_particle_samples(count:int,seed:int=0)->Array[Vector2]:
 	return samples
 func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,count:int=10)->void:
 	var travel:=1.0-alpha
-	for sample in fx_particle_samples(count,seed):
+	var particle_count:=maxi(3,ceili(count*0.5)) if visual_quality=="balanced" else count
+	for sample in fx_particle_samples(particle_count,seed):
 		var direction:=sample.normalized()
 		var point:=at+sample*extent*(0.15+travel*0.91)
 		var tail:=point-direction*extent*(0.12+alpha*0.18)
@@ -471,9 +475,10 @@ func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->v
 	var radius:=maxf(unit*0.65,a.distance_to(z)*0.77)
 	var half:=1.18
 	var width:=unit*0.34*(0.4+alpha*0.6)
-	for i in range(18):
-		var t0:=float(i)/18.0
-		var t1:=float(i+1)/18.0
+	var segments:=9 if visual_quality=="balanced" else 18
+	for i in range(segments):
+		var t0:=float(i)/float(segments)
+		var t1:=float(i+1)/float(segments)
 		var v0:=Vector2.from_angle(angle-half+2.0*half*t0)
 		var v1:=Vector2.from_angle(angle-half+2.0*half*t1)
 		var w0:=width*pow(sin(PI*t0),0.75)
@@ -494,8 +499,9 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 	draw_arc(at,radius,0,TAU,64,Color(tint,alpha*0.36),2.0,true)
 	draw_arc(at,wave,0,TAU,52,Color(tint,alpha*0.42),maxf(4.0,unit*0.19),true)
 	draw_arc(at,wave,0,TAU,52,Color(tint.lightened(0.60),alpha),maxf(2.0,unit*0.045),true)
-	for i in range(10):
-		var theta:=TAU*float(i)/10.0+travel*1.1
+	var motifs:=5 if visual_quality=="balanced" else 10
+	for i in range(motifs):
+		var theta:=TAU*float(i)/float(motifs)+travel*1.1
 		var v:=Vector2.from_angle(theta)
 		var side:=v.orthogonal()
 		var p:=at+v*wave
@@ -971,7 +977,7 @@ func _draw()->void:
 		halo.a=alpha*0.22
 		var a:=center(fx.origin)
 		var z:=center(fx.target)
-		var premium:=fx.has("hero_spell") or cinematic_used<CINEMATIC_FX_BUDGET-1
+		var premium:=fx.has("hero_spell") or cinematic_used<effect_budget()-1
 		if premium and fx.has("hero_spell"):
 			cinematic_used+=1
 			draw_hero_spell(z,fx,alpha,dx,dy,r)

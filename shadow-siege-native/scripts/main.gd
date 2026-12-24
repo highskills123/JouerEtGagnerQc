@@ -29,6 +29,8 @@ const PAINTED_SORA=preload("res://assets/sora-painted.webp")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
+var visual_quality:String="cinematic"
+var effects_option:Button
 const ADVENTURE_PREFS="user://adventure-preferences-v1.json"
 var difficulty_button:Button
 var adventure_difficulty_buttons:Dictionary={}
@@ -233,13 +235,15 @@ func load_adventure_preferences()->void:
 	if not raw is Dictionary or raw.get("schema",0)!=1:return
 	var hero=raw.get("hero","")
 	var mode_id=raw.get("difficulty","")
+	var fx_mode=raw.get("visual_quality","cinematic")
+	if fx_mode is String and fx_mode in ["cinematic","balanced"]:visual_quality=fx_mode
 	if hero is String and catalog.heroes.has(hero):chosen_hero=hero
 	if mode_id is String and catalog.difficulties.has(mode_id):chosen_difficulty=mode_id
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ADVENTURE_PREFS ",chosen_hero," ",chosen_difficulty)
 func save_adventure_preferences()->void:
 	var f:=FileAccess.open(ADVENTURE_PREFS+".tmp",FileAccess.WRITE)
 	if not f:return
-	f.store_string(JSON.stringify({"schema":1,"hero":chosen_hero,"difficulty":chosen_difficulty}))
+	f.store_string(JSON.stringify({"schema":1,"hero":chosen_hero,"difficulty":chosen_difficulty,"visual_quality":visual_quality}))
 	f.close()
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(ADVENTURE_PREFS+".tmp"),ProjectSettings.globalize_path(ADVENTURE_PREFS))
 
@@ -505,7 +509,7 @@ func select_adventure_difficulty(key:String)->void:
 		adventure_difficulty_buttons[id].set_pressed_no_signal(id==key)
 	var spec:Dictionary=catalog.difficulties[key]
 	adventure_difficulty_detail.text="%s • %d%% enemy HP • %d%% speed • %d shrine" % [spec.name,roundi(float(spec.hp)*100),roundi(float(spec.speed)*100),spec.lives]
-	if key=="siege":adventure_difficulty_detail.text+="\nDual routes: first 22 realms"
+	if key=="siege":adventure_difficulty_detail.text+="\nDual routes: first 23 realms"
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ADVENTURE_DIFFICULTY ",key)
 func show_armory_menu()->void:
 	clear_ui()
@@ -544,6 +548,12 @@ func show_options_menu()->void:
 	home_backup=btn(root_box,"CAMPAIGN & PREPARATION BACKUP",show_backup)
 	report_touch_target.call_deferred("BACKUP",home_backup)
 	root_box.add_child(text_label("Keep your progress safe between installations.",23))
+	effects_option=btn(root_box,"VISUAL EFFECTS • "+visual_quality.to_upper(),func():
+		visual_quality="balanced" if visual_quality=="cinematic" else "cinematic"
+		save_adventure_preferences()
+		show_options_menu())
+	effects_option.custom_minimum_size=Vector2(0,82)
+	root_box.add_child(text_label("Balanced reduces extra particles only. HD art and combat remain identical.",20))
 	var art:=TextureRect.new()
 	art.texture=HERO_ART
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -1094,7 +1104,7 @@ func show_realms()->void:
 	btn(root_box,"← Home",show_menu)
 	difficulty_button=btn(root_box,"DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name),cycle_difficulty)
 	root_box.add_child(text_label("Story • Elite • Nightmare • Siege",20))
-	if chosen_difficulty=="siege":root_box.add_child(text_label("Dual routes: first 22 realms",19))
+	if chosen_difficulty=="siege":root_box.add_child(text_label("Dual routes: first 23 realms",19))
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -1273,7 +1283,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	speed_button=btn(controls,"1× SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
 	scout_button=btn(controls,"SCOUT",show_wave_intel)
 	for control in [pause_button,speed_button,scout_button]:style_battle_control(control)
-	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.visual_quality=visual_quality;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
 	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
 	roster_filter="all";roster_filter_key="";active_roster_kind="";roster_buttons.clear()

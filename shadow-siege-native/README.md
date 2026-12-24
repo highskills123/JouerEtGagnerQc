@@ -1932,3 +1932,9 @@ V713: Spirit Forest original premium jade-moss and spirit-lantern
 environment, source 1402x1122, 1920x1536 game texture and
 3840x3072 upscaled reference master. Actual route, guardian pads and
 campaign unlocks are unchanged.
+
+V714: optional Options > Visual Effects preference: Cinematic default
+or Balanced reducing decorative particles, ribbon segments and
+concurrent deluxe effects. Both preserve HD terrain, hero frames,
+spell silhouettes and exact gameplay. Saved with adventure prefs;
+old/missing/malformed values safely default to Cinematic.
