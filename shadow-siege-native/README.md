@@ -1182,3 +1182,9 @@ HP. Burn interrupts the charge; failure grants nearby unburned non-boss
 escorts 4 seconds of 25% frost-armor resistance. Visible countdown and
 radius, tactical scout/codex guidance and actual guardian fire counter
 tested in both outcomes.
+
+V604: Original hand-painted transparent 448px crystalline Rime Dragon
+replaces the fallback atlas sprite in live Emberglass campaign, scout
+and enemy encyclopedia. Existing movement, hit/freeze visuals and
+breath warning remain functional. New image generated specifically
+for Shadow Siege; actual spawned boss and alpha texture tested.
