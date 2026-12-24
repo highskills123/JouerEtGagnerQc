@@ -222,6 +222,7 @@ func show_menu()->void:
 	root_box.add_child(trials_second)
 	home_training.append(btn(trials_second,"JADE TRIAL\n%d clears / %d perfect" % [jade_journal.clears,jade_journal.perfect],func():start(8,true)))
 	home_training.append(btn(trials_second,"MIRROR TRIAL\n%d clears / %d perfect" % [mirror_journal.clears,mirror_journal.perfect],func():start(9,true)))
+	report_touch_target.call_deferred("MIRROR_TRIAL",home_training[3])
 	for b in home_training:
 		b.custom_minimum_size=Vector2(0,76)
 		b.add_theme_font_size_override("font_size",20)
@@ -448,7 +449,9 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	mirror_trial=practice and realm==9
 	training_saved=false
 	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if jade_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))
-	if mirror_trial:battle.configure_mirror_trial()
+	if mirror_trial:
+		battle.configure_mirror_trial()
+		if OS.is_debug_build():print("SS_NATIVE_MIRROR_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif jade_trial:battle.configure_jade_trial()
 	elif storm_trial:battle.configure_tempest_trial()
 	elif training:battle.configure_eclipse_trial()

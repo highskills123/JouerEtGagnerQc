@@ -388,3 +388,13 @@ The new UI restores the exact fixture into a fresh test save, opens
 realm 17 with both equipped ornaments, refuses overwrite, and leaves
 independent training, Survival, and test shop state untouched.
 Earlier V480 transfer regression remains in the full suite.
+
+V500: Native milestone adds installed Mirror Trial touch entry/wave and
+capture alongside the full campaign, background/resume, skin, sandbox-shop
+and Survival coverage. V493 reached actual native placement but the isolated
+Android runner recreated the Godot activity during delayed SIM provisioning.
+Configure display and offline state first, wait for boot/configuration to
+settle before installing, then require a live launched process. This is
+a test-runner stabilization and not a claim of a physical-device fix.
+Includes V491–499 tactics and illustrated landmarks. V490/V493 withheld
+pending verified replacement APK and real Android screenshots.

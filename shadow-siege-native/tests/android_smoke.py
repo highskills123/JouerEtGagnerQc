@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev493test"
+PACKAGE = "com.shadow.siege.nativev500test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -20,6 +20,8 @@ def launch():
                  PACKAGE + "/com.godot.game.GodotAppLauncher").decode(errors="replace")
     print(result, flush=True)
     assert "Status: ok" in result, result
+    time.sleep(3)
+    assert adb("shell", "pidof", PACKAGE).strip(), "Godot process exited after launch"
 
 def logs():
     return adb("logcat", "-d", "-v", "brief").decode(errors="replace")
@@ -44,8 +46,6 @@ def shot(name):
     (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 try:
-    adb("shell", "svc", "wifi", "disable")
-    adb("shell", "svc", "data", "disable")
     adb("logcat", "-c")
     launch()
     wait_for("SS_NATIVE_ATLAS_PIXELS 577 115")
@@ -147,7 +147,18 @@ try:
     wait_for("SS_NATIVE_WAVE 1")
     shot("11-survival-wave")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave. Android emulator, not physical phone.\n")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MIRROR_TRIAL")
+    wait_for("SS_NATIVE_MIRROR_TRIAL_START akira 2")
+    wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
+    shot("12-mirror-trial")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("13-mirror-trial-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:
