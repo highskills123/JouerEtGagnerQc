@@ -7,7 +7,7 @@ const TRAINING = preload("res://scripts/training.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
 const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
 const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
-const ORNAMENT_IDS=["ember","moon","lotus","royal"]
+const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 var catalog:Dictionary
 var chosen_hero:String="akira"
@@ -97,7 +97,7 @@ func report_atlas_pixels()->void:
 	var ornaments:=SKIN_ORNAMENT.get_image()
 	if ornaments.is_compressed():ornaments.decompress()
 	var hashes:Dictionary={}
-	for i in range(4):
+	for i in range(ORNAMENT_IDS.size()):
 		var layer:=ornaments.get_region(Rect2i(0,i*64,64,64))
 		if layer.get_used_rect().has_area():hashes[hash(layer.get_data())]=true
 	print("SS_NATIVE_ORNAMENT_PIXELS ",hashes.size())

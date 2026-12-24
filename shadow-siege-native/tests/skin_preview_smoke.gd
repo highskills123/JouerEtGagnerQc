@@ -18,7 +18,7 @@ func run()->void:
 	var index:int=scene.catalog.guardianRows.find(scene.preview_guardian)
 	for id in scene.collection_previews:
 		assert(scene.collection_previews[id].texture.region.position.y==index*64)
-	assert(scene.collection_ornaments.size()==4 and scene.campaign.export_backup()==before)
+	assert(scene.collection_ornaments.size()==6 and scene.campaign.export_backup()==before)
 	scene.collection_preview_next.pressed.emit()
 	assert(scene.preview_guardian=="blade")
 	print("NATIVE_SKIN_PREVIEW PASS all hero and guardian rows, wrap navigation, real skin layers, no equipment/save mutation")

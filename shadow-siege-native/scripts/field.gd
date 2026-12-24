@@ -5,7 +5,7 @@ var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
-const ORNAMENT_IDS=["ember","moon","lotus","royal"]
+const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String

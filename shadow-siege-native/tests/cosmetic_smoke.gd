@@ -9,13 +9,13 @@ func run()->void:
 	scene.campaign=load("res://scripts/campaign.gd").new(scene.catalog.maps.size(),path)
 	scene.show_collection()
 	await process_frame
-	assert(scene.collection_buttons.size()==5)
-	assert(scene.collection_ornaments.size()==4 and not scene.collection_ornaments.has("default"))
+	assert(scene.collection_buttons.size()==7)
+	assert(scene.collection_ornaments.size()==6 and not scene.collection_ornaments.has("default"))
 	await process_frame
 	for layer in scene.collection_ornaments.values():assert(layer.size.x>=100 and layer.size.y>=100)
 	var img:Image=scene.SKIN_ORNAMENT.get_image()
 	var variants:Dictionary={}
-	for i in range(4):
+	for i in range(6):
 		var layer:=img.get_region(Rect2i(0,i*64,64,64))
 		assert(layer.get_used_rect().has_area())
 		var signature:=hash(layer.get_data())

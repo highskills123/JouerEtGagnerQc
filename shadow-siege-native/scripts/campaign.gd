@@ -6,7 +6,9 @@ const SKINS={
 	"ember":{"name":"Ember Gold","stars":3,"color":"#ffd090"},
 	"moon":{"name":"Moonlight","stars":6,"color":"#a5c8ff"},
 	"lotus":{"name":"Lotus Jade","stars":9,"color":"#a9f3c6"},
-	"royal":{"name":"Royal Eclipse","stars":15,"color":"#d9b0ff"}
+	"royal":{"name":"Royal Eclipse","stars":15,"color":"#d9b0ff"},
+	"frostspire":{"name":"Frostspire Crystal","stars":24,"color":"#b5f3ff"},
+	"solar":{"name":"Solar Ascendant","stars":36,"color":"#ffe29b"}
 }
 var hero_skin:String="default"
 var guardian_skin:String="default"

@@ -284,3 +284,9 @@ V483: first Sakura battle provides action-aware opening hints for
 deploying a guardian, starting a wave, casting a hero skill and upgrading
 a tower, without blocking input or altering progression. Move, skill
 and pause instructions show immediately in every mode.
+
+V484: two additional original cosmetics, Frostspire Crystal (24 stars)
+and Solar Ascendant (36 stars), with distinct ice-crystal and sun/star
+ornaments over the actual sprites. Seven collection looks including
+Original; all earnable offline, no stats or payments. Unlock thresholds,
+reload, transfer and six unique imported ornament pixels verified.
