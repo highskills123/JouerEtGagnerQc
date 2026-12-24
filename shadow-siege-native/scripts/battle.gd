@@ -94,9 +94,20 @@ func sun_source(t:Dictionary)->Dictionary:
 	for other in towers:
 		if other.type=="sun" and Vector2(t.cell).distance_to(Vector2(other.cell))<=1.6:return other
 	return {}
+func warder_source(t:Dictionary)->Dictionary:
+	for other in towers:
+		if not is_same(other,t) and other.type=="warder" and Vector2(t.cell).distance_to(Vector2(other.cell))<=1.8:return other
+	return {}
+func binder_source(t:Dictionary)->Dictionary:
+	if not warder_source(t).is_empty():return {}
+	for e in enemies:
+		if e.type=="binder" and e.hp>0 and e.freeze<=0 and e.burn<=0 and e.silence<=0 and Vector2(t.cell).distance_to(point(e))<=1.45:return e
+	return {}
 func guardian_interval(t:Dictionary)->float:
 	var base:=float(data.towers[t.type].interval)*pow(0.90,float(t.level-1))
-	return base if sun_source(t).is_empty() else base*0.85
+	if not sun_source(t).is_empty():base*=0.85
+	if not binder_source(t).is_empty():base*=1.25
+	return base
 func guardian_range(t:Dictionary)->float:
 	return (float(data.towers[t.type].range)+0.2*float(t.level-1))*(1.2 if t.weave>0 else 1.0)
 func upgrade_price(cell:Vector2i)->int:
@@ -140,6 +151,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
 		elif id=="healer":tip="Heals nearby foes • target Support"
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
+		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
 		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
 		elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
@@ -168,7 +180,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0})
 	next_enemy_id+=1
 
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
@@ -240,6 +252,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var shield_before:float=e.shield
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
+	if t.type=="exorcist" and e.type=="binder":e.silence=maxf(e.silence,2.5)
 	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
 	if t.type=="frost":e.slow=maxf(e.slow,2.0)
 	if t.type=="tide":e.slow=maxf(e.slow,float(spec.tideSlow))
@@ -435,6 +448,7 @@ func step(dt: float) -> void:
 		var e:=enemies[i]
 		var spec: Dictionary = data.enemies[e.type]
 		e.flash=maxf(0.0,float(e.flash)-dt)
+		e.silence=maxf(0.0,e.silence-dt)
 		if e.burn>0.0:
 			hit(e,float(e.burn_dps)*dt)
 			e.burn=maxf(0.0,float(e.burn)-dt)

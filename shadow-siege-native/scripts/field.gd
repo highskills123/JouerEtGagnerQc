@@ -97,6 +97,8 @@ func _draw()->void:
 		draw_polyline(points,Color(1.0,0.83,0.61,0.88),3,true)
 	var r:=minf(dx,dy)*0.9
 	for t in battle.towers:
+		var bind:=battle.binder_source(t)
+		if not bind.is_empty():draw_line(center(battle.point(bind)),center(Vector2(t.cell)),Color("#d0b0ff"),3,true)
 		var source:=battle.sun_source(t)
 		if not source.is_empty():
 			draw_line(center(Vector2(source.cell)),center(Vector2(t.cell)),Color(1.0,0.78,0.35,0.47),3,true)

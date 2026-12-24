@@ -213,3 +213,9 @@ updates affordability using actual current gold and dims unaffordable
 choices without spending anything. Actual filtered Frost Mage deployment
 verified. The Android milestone workflow remains pinned to V470; next
 milestone adds new tests and unique identity.
+
+V472: Dusk Binder raises nearby guardian shot intervals by 25% within
+1.45 tiles, nonstacking. Burn, freeze and Seal Monk silence suppress the
+source; adjacent Briar Warder protects others within 1.8 tiles. Purple
+links and selected BOUND/WARD status show actual condition. Real shot
+and sell/disable counters tested. No time-lock mechanisms claimed yet.
