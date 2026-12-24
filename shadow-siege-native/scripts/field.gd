@@ -15,7 +15,7 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String
-const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",9:"res://assets/crystal-abyss-painted.webp"}
+const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",9:"res://assets/crystal-abyss-painted.webp",12:"res://assets/aurora-observatory-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
 var interaction_mode:String="build"
 var blade_reported:bool=false

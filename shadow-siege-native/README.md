@@ -644,3 +644,10 @@ and Rift Hammer, 2300 gold. Target BOSS with multiple distinct
 guardians to interrupt both time locks. Reference real wave ends
 15/15 with two interrupted locks; independent persistent training
 record and no campaign mutation or duplicate record.
+
+V534: Original painted Aurora Observatory landscape (960×768 WebP),
+frosted stone plaza with observatory domes, telescopes and an aurora.
+Actual field in Astral Trial and realm 13 campaign, plus gallery
+and training card share this texture. Route, valid deployment, stats
+and movement unchanged. Third painted environment after Sakura and
+Crystal. Original generated artwork; no third-party assets.
