@@ -1067,3 +1067,10 @@ Fourth painted hero, used in hero selection, cosmetic portraits,
 live battle and hero skill command, with visual lunge and character
 stats unchanged. Real Clockwork Trial and wave entry verified.
 Built-in image generation, original wind-themed anime hero sprite.
+
+V588: Clockwork Bastion receives original painted mechanical
+fortress artwork, brass gears, amber clock face and dark stone.
+Eighth painted realm in the campaign gallery and actual Clockwork
+Trial, keeping the original 24-wave route and Sora fixed kit.
+Built-in image generation; quiet central combat surface with
+architectural perimeter, no path or UI. Real terrain and wave tested.
