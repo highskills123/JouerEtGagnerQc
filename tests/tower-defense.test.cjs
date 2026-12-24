@@ -2780,3 +2780,10 @@ test('Prism Oracle Threefold Rite requires all three actual guardian roles, gran
  s.towers[2].cooldown=0;s.towers[3].cooldown=0;TD.step(s,.05);assert.equal(e.oracleCharge,0);assert.equal(e.oracleBroken,true);assert.equal(e.oracleRoles.length,3);
  e.hp=500;e.oracleRecover=0;for(const t of s.towers)t.cooldown=99;TD.step(s,.05);assert.ok(e.oracleCharge>0&&e.oracleStage===2);e.oracleCharge=.01;TD.step(s,.05);assert.equal(e.shield,280);assert.equal(e.oracleBroken,false);
 });
+
+test('Oracle Court reference wins three waves with two actual distinct-role rites broken',()=>{
+ const s=TD.createOracleTrial();assert.equal(s.hero.type,'ren');assert.equal(s.towers.length,3);
+ for(const [type,cell]of [['frost',13],['etcher',34],['spirit',35],['oath',14],['exorcist',44],['tide',45],['opalspear',24],['frost',2],['weaver',25]]){assert.equal(TD.place(s,type,cell),'');TD.setTarget(s,cell,'boss')}
+ for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='prismoracle')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&s.enemies.length>=3&&e.type!=='prismoracle')TD.heroSkill(s,cell);}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.oracleRites,2,JSON.stringify(s.practiceStats));assert.ok(TD.practiceObjective(s).complete);
+});

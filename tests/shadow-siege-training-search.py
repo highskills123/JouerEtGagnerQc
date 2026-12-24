@@ -9,7 +9,7 @@ with sync_playwright() as p:
  region=page.get_by_role('region',name='Training Grounds');query=region.get_by_role('searchbox',name='Search training');cards=region.locator('[data-td-drill]:visible')
  before=page.evaluate('()=>({...localStorage})')
  query.fill('opal vanguard');expect(cards).to_have_count(1);expect(cards.first).to_have_attribute('data-td-drill','opalVanguard')
- expect(query).to_be_focused();expect(region.locator('.td-drill-selection')).to_contain_text('1 of 47 drills')
+ expect(query).to_be_focused();expect(region.locator('.td-drill-selection')).to_contain_text('1 of 48 drills')
  cards.first.tap();expect(region.locator('.td-drill-selection')).to_contain_text('Selected: Opal Vanguard')
  region.get_by_role('button',name='Tactics').tap();expect(query).to_have_value('opal vanguard');expect(cards).to_have_count(1)
  region.get_by_role('button',name='Perfect shrine').tap();expect(cards).to_have_count(0);expect(region.locator('.td-drill-empty')).to_be_visible()

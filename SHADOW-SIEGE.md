@@ -2503,3 +2503,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V433 · Prism Oracle
 
 - 18e boss, 54e ennemi, douze poses originales, Survie dès 163. À 65 % puis 30 % de vie, Threefold Rite charge 3,6 s : dégâts réels provenant d’un gardien de chacun des trois rôles requis ; même rôle ne compte qu’une fois, compétences héroïques exclues. Échec : bouclier 280 non cumulatif. HUD, compteur et conseils de reconnaissance.
+
+
+## V434 · Oracle Court
+
+- 48e exercice, 17e défi de boss, Ren fixe et trois tours de rôles distincts déjà placées en priorité Boss. Trois vagues, objectif deux rites vraiment interrompus, record indépendant, raccourcis Accueil et Arcade.
