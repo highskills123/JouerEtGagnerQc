@@ -713,8 +713,8 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	sell_button.custom_minimum_size=Vector2(120,62)
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
-	move_button=btn(tools,"MOVE HERO",func():mode="move";update_hud())
-	skill_button=btn(tools, str(battle.hero.skill),func():mode="skill";update_hud())
+	move_button=btn(tools,"MOVE HERO",func():mode="build" if mode=="move" else "move";update_hud())
+	skill_button=btn(tools, str(battle.hero.skill),func():mode="build" if mode=="skill" else "skill";update_hud())
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
 	if survival_mode:battle.wave_complete.connect(_survival_completed)
@@ -912,12 +912,14 @@ func _battle_finished(won:bool)->void:
 	else:
 		title_label.text="DEFEAT • Try again"
 func _tile(cell:Vector2i)->void:
-	if not battle:return
-	selected=cell
-	field.selected_cell=cell
-	if mode=="move":battle.move_hero(cell);mode="build"
-	elif mode=="skill":battle.cast(cell);mode="build"
+	if not battle or paused or battle.phase not in ["build","wave"]:return
+	if mode=="move":
+		if battle.move_hero(cell):mode="build"
+	elif mode=="skill":
+		if battle.cast(cell):mode="build"
 	else:
+		selected=cell
+		field.selected_cell=cell
 		var placed:=battle.place(cell,battle.selected_type)
 		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
 	update_hud()
@@ -969,8 +971,11 @@ func update_hud()->void:
 		if not battle.binder_source(t).is_empty():tower_info.text+=" • BOUND"
 		elif not battle.warder_source(t).is_empty():tower_info.text+=" • WARD"
 	skill_button.tooltip_text="Star Weaver • Skill recovery +20%" if not battle.hero_weaver_source().is_empty() else ""
-	skill_button.disabled=battle.phase!="wave" or battle.skill_cd>0 or paused
-	skill_button.text="%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill)
+	field.interaction_mode="build" if paused else mode
+	move_button.disabled=paused or battle.phase not in ["build","wave"] or (battle.hero_cd>0 and mode!="move")
+	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
+	skill_button.disabled=battle.phase!="wave" or (battle.skill_cd>0 and mode!="skill") or paused
+	skill_button.text="CANCEL SKILL" if mode=="skill" else ("%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill))
 	pause_button.text="RESUME" if paused else "PAUSE"
 	launch.disabled=battle.phase!="build" or paused
 	scout_button.disabled=launch.disabled
@@ -987,8 +992,8 @@ func training_hint()->String:
 	return "Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"
 func battle_hint()->String:
 	if paused:return "Battle paused • Tap RESUME to continue"
-	if mode=="move":return "Choose a road tile to move your hero"
-	if mode=="skill":return "Tap enemies in the skill area"
+	if mode=="move":return "Choose a glowing road tile to move your hero"
+	if mode=="skill":return "Tap a highlighted skill area, or cancel"
 	if guided_opening:
 		if battle.wave<=1 and battle.towers.is_empty():return "1 • Choose a guardian and tap a free pad"
 		if battle.wave==0:return "2 • Build more or tap START WAVE"

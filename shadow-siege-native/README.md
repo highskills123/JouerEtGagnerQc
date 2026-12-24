@@ -595,3 +595,11 @@ Same original art in live field, deployment tray, guardian guide
 and skin previews; existing guardian tint/ornaments remain visible.
 Attack pose movement is visual only; unchanged damage/slow/range.
 Generated original illustration, no imported third-party artwork.
+
+V528: Hero movement and skill are explicit, cancelable targeting
+modes. Valid road destinations glow teal and cells with real enemies
+in the selected area glow violet. Invalid taps retain targeting
+without spending gold or cooldown; pressing the active command
+cancels. Paused field ignores taps, no accidental deployment.
+Reference touch-control tests confirm highlights, valid action and
+cancel without changing core battle or field dimensions.

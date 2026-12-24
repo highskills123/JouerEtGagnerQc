@@ -17,6 +17,7 @@ var backdrop:Texture2D
 var backdrop_path:String
 const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",9:"res://assets/crystal-abyss-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
+var interaction_mode:String="build"
 var blade_reported:bool=false
 var frost_reported:bool=false
 var shadow_reported:bool=false
@@ -157,6 +158,20 @@ func draw_landmarks(inlet:Vector2,shrine:Vector2,unit:float)->void:
 		var pedestal:=shrine+Vector2(side*r*0.61,r*0.35)
 		draw_rect(Rect2(pedestal-Vector2(r*0.12,r*0.24),Vector2(r*0.24,r*0.45)),dark)
 		draw_circle(pedestal-Vector2(0,r*0.24),r*0.13,glow)
+func highlighted_cells()->Array[Vector2i]:
+	var targets:Array[Vector2i]=[]
+	if not battle or battle.phase not in ["build","wave"]:return targets
+	if interaction_mode=="move" and battle.hero_cd<=0:
+		for cell in battle.path:targets.append(Vector2i(cell))
+	elif interaction_mode=="skill" and battle.phase=="wave" and battle.skill_cd<=0:
+		for y in range(8):
+			for x in range(10):
+				var cell:=Vector2i(x,y)
+				for e in battle.enemies:
+					if e.hp>0 and battle.point(e).distance_to(Vector2(cell))<=2.1:
+						targets.append(cell)
+						break
+	return targets
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -174,6 +189,12 @@ func _draw()->void:
 					draw_rect(pad,Color(0.08,0.09,0.14,0.16 if PAINTED_REALMS.has(realm_index) else 0.24))
 					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
 	draw_route(dx,dy)
+	if interaction_mode!="build":
+		var glow:=Color("#79eacb") if interaction_mode=="move" else Color("#e8bdff")
+		for cell in highlighted_cells():
+			var rect:=Rect2(center(Vector2(cell))-Vector2(dx,dy)*0.4,Vector2(dx,dy)*0.8)
+			draw_rect(rect,Color(glow,0.18))
+			draw_rect(rect,Color(glow,0.86),false,3.0)
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])
 	draw_landmarks(inlet,shrine,minf(dx,dy))
