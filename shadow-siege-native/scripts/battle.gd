@@ -21,6 +21,7 @@ var gold: int = 0
 var lives: int = 15
 var max_lives: int = 15
 var kills: int = 0
+var next_enemy_id:int=1
 var phase: String = "build"
 var spawn_timer: float = 0.0
 var elapsed: float = 0.0
@@ -84,7 +85,7 @@ func place(cell: Vector2i, kind: String) -> bool:
 	if gold < int(item.cost):
 		return false
 	gold -= int(item.cost)
-	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
+	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
 	changed.emit()
 	return true
 
@@ -149,6 +150,8 @@ func begin_wave() -> bool:
 	if phase != "build" or wave >= int(map.waves):
 		return false
 	wave += 1
+	for t in towers:
+		t.moon_target=-1;t.moon_hits=0
 	queue = map.waveQueues[wave-1].duplicate()
 	spawn_timer = 0.1
 	phase = "wave"
@@ -165,7 +168,8 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0})
+	next_enemy_id+=1
 
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
 	var spec: Dictionary = data.enemies[e.type]
@@ -219,6 +223,14 @@ func target_for(t:Dictionary)->Dictionary:
 	return target
 func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var spec:Dictionary=data.towers[t.type]
+	if t.type=="moon":
+		if t.get("moon_target",-1)!=e.id:
+			t.moon_target=e.id;t.moon_hits=0
+		t.moon_hits=int(t.get("moon_hits",0))+1
+		if t.moon_hits>=3:
+			t.moon_hits=0
+			damage*=2.0
+			add_fx(Vector2(t.cell),point(e),Color("#d5c4ff"),"moon",0.4,0.7)
 	if e.slow>0 or e.freeze>0:damage*=float(spec.get("chilledBonus",1))
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))

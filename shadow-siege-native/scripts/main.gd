@@ -485,6 +485,7 @@ func update_hud()->void:
 	else:
 		tower_info.text="%s   Lv.%d   •   %.2f range" % [catalog.towers[t.type].name,t.level,battle.guardian_range(t)]
 		if not battle.sun_source(t).is_empty():tower_info.text+=" • SUN"
+		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)
 	skill_button.disabled=battle.phase!="wave" or battle.skill_cd>0 or paused
 	skill_button.text="%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill)
 	pause_button.text="RESUME" if paused else "PAUSE"

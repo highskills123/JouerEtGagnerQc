@@ -189,3 +189,8 @@ V467: Sun Herald accelerates nearby other guardians by 15% (1.6 tiles),
 nonstacking and excluding Sun Heralds and hero. Native field shows active
 golden links and selected guardian SUN status, selling the last source
 removes the bonus for future attacks. Tested actual shot cooldown.
+
+V468: Moon Lance doubles every third consecutive hit on the same foe.
+Stable enemy identity resets the chain on target change or wave start;
+selected guardian shows progress and third strike emits a real moon pulse.
+Actual shot sequence and reset conditions tested.
