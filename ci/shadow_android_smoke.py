@@ -400,6 +400,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Opal Etching and unchanged campaign formation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_OPAL_VANGUARD")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play Opal Vanguard training$", scroll="down")
+        find(r"^2200$", allow_offscreen=True)
+        find(r"0/6 distinct marked foes hit", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Opal Vanguard and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_SPHINX_TRIAL")=="1":
         tap(r"^Home$", tries=4)
         tap(r"^Play opal challenge$", scroll="down")

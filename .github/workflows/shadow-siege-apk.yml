@@ -1,8 +1,8 @@
-name: Shadow Siege V420 test APK
+name: Shadow Siege V430 test APK
 on:
   push:
     branches: [shadow-siege]
-    paths: ['.github/workflows/shadow-siege-apk.yml'] # V420: signed side-by-side APK plus installed Android checks
+    paths: ['.github/workflows/shadow-siege-apk.yml'] # V430: signed side-by-side APK plus installed Android checks
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      SHADOW_MILESTONE: '420'
+      SHADOW_MILESTONE: '430'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,6 +48,15 @@ jobs:
           fi
           python ci/prepare_shadow_milestone.py "$SHADOW_MILESTONE"
       - run: flutter pub get
+      - name: Cache public Gradle dependencies only
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            !~/.gradle/caches/modules-2/modules-2.lock
+            !~/.gradle/caches/modules-2/gc.properties
+          key: shadow-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.yaml','pubspec.lock','android/settings.gradle*','android/build.gradle*','android/gradle/wrapper/gradle-wrapper.properties') }}
       - name: Build side-by-side test APK
         run: bash ci/build_shadow_apk.sh
       - name: Verify Android identity, assets, and signature
@@ -69,13 +78,13 @@ jobs:
           SHADOW_WEB_ROOT="$site/assets/flutter_assets/assets/web" bash ci/shadow_mobile_smoke.sh | tee Mobile-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V420-Test
+          name: ShadowSiege-V430-Test
           path: |
-            ShadowSiege-V420-Test.apk
+            ShadowSiege-V430-Test.apk
             Android-verification.txt
             Mobile-verification.txt
             Mobile-preflight.txt
-            ci/android-v420-install.txt
+            ci/android-v430-install.txt
           if-no-files-found: error
           compression-level: 0
   installed:
@@ -83,7 +92,7 @@ jobs:
     needs: apk
     continue-on-error: true
     env:
-      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv420test
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv430test
       SHADOW_ANDROID_STORM: "1"
       SHADOW_ANDROID_JADE: "1"
       SHADOW_ANDROID_MIST: "1"
@@ -110,6 +119,7 @@ jobs:
       SHADOW_ANDROID_REEF_TRIAL: "1"
       SHADOW_ANDROID_BEACON_NETWORK: "1"
       SHADOW_ANDROID_OPAL_ETCHING: "1"
+      SHADOW_ANDROID_OPAL_VANGUARD: "1"
       SHADOW_ANDROID_SPHINX_TRIAL: "1"
       SHADOW_ANDROID_CLOCKWORK: "1"
       SHADOW_ANDROID_SCOUT: "1"
@@ -118,18 +128,18 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Retrieve the exact signed V420 artifact
+      - name: Retrieve the exact signed V430 artifact
         uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-V420-Test
+          name: ShadowSiege-V430-Test
           path: delivered
       - name: Verify original APK digest and signature
         run: |
           set -euo pipefail
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-V420-Test.apk$' Android-verification.txt | sha256sum --check
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V430-Test.apk$' Android-verification.txt | sha256sum --check
           tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$tools" verify --print-certs ShadowSiege-V420-Test.apk
+          "$tools" verify --print-certs ShadowSiege-V430-Test.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -165,14 +175,14 @@ jobs:
       - name: Install and drive the actual Android application offline
         run: |
           set -euo pipefail
-          adb install delivered/ShadowSiege-V420-Test.apk
+          adb install delivered/ShadowSiege-V430-Test.apk
           mkdir -p android-smoke
           python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
       - name: Save emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V420-Android-smoke
+          name: ShadowSiege-V430-Android-smoke
           path: |
             android-smoke/
             ${{ runner.temp }}/shadow-emulator.log

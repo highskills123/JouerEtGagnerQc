@@ -1,0 +1,20 @@
+SHADOW SIEGE V430 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V430-Test et décompresse-le.
+2. Ouvre ShadowSiege-V430-Test.apk sur Android.
+3. Garde V410/V420 et toutes les anciennes versions : V430 s'installe à côté.
+
+TRANSFERT DE CAMPAGNE
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version.
+Dans V430, le profil propose Campaign backup / transfer. Colle dans
+Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+V430 doit être vierge de campagne et de bataille sauvegardée. Les batailles en
+cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V430
+24 royaumes, 33 gardiens, 17 boss, 53 ennemis, sept héros, 47 exercices, 29 badges.
+Lantern Devourer et Opal Spear, priorité Etched, Opal Vanguard et placement combiné.
+Recherche et reconnaissance des difficultés de royaume, prochaine mission depuis le profil.
+Mobile-preflight.txt : chemins critiques. Android-verification.txt : identité,
+35 ressources et signature. Mobile-verification.txt : contrôles sur APK extrait
+et migration V90 à V420. Test Android isolé additionnel, pas publication Play.

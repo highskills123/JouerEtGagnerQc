@@ -280,6 +280,21 @@ class MilestoneTests(unittest.TestCase):
         self.assertEqual(package,BASE_ID+".ssv420test")
         self.assertEqual(label,"Shadow Siege V420 Test")
 
+    def test_v430_does_not_replace_v420_or_prior_installations(self):
+        old={BASE_ID, *(milestone_identity(v)[0] for v in ("17",*(str(n) for n in range(30,430,10))))}
+        package,label=milestone_identity("430")
+        self.assertNotIn(package,old)
+        self.assertEqual(package,BASE_ID+".ssv430test")
+        self.assertEqual(label,"Shadow Siege V430 Test")
+
+    def test_public_gradle_cache_excludes_app_build_identity(self):
+        yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-apk.yml').read_text()
+        cache=yml.split('Cache public Gradle dependencies only',1)[1].split('Build side-by-side test APK',1)[0]
+        for expected in ('actions/cache@v4','~/.gradle/caches/modules-2','~/.gradle/wrapper/dists','pubspec.lock','android/gradle/wrapper/gradle-wrapper.properties'):
+            self.assertIn(expected,cache)
+        self.assertNotIn('android/app/build',cache)
+        self.assertNotIn('local.properties',cache)
+
     def test_separate_package_kotlin_and_groovy(self):
         for extension in (".kts", ""):
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as direct:
