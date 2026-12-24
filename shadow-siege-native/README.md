@@ -1156,3 +1156,12 @@ and Ember guardian cosmetics, Yuki at Frostspire, Prism/Rift/Glacier
 formation with 390 gold, boss priority and moved hero. Refuses
 overwrite and validates the new painted Glacier/terrain on a real
 wave-start; original backups remain intact.
+
+V600: Signed native Android milestone features Frostspire Court,
+original painted Frostspire landscape, Monarch and Glacier sprites,
+nine tactical Survival bosses, Hourglass Run and actual Lattice and
+Hourglass counter mechanics. Fourteen independent trials. Exact V590
+campaign/preparation restore verified. Installed acceptance additionally
+opens featured Frostspire terrain with deployed Glacier, launches the
+wave and verifies actual painted Monarch; checks the 14-trial filter.
+No production payments/ads or legacy app changes.
