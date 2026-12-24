@@ -680,3 +680,11 @@ defeated enemies and direct next realm/replay/home controls.
 Defeat preserves all prior progress; result never claims new stars
 when a save fails. A lower replay score does not reduce existing
 stars. Real complete first realm and defeated retry UI tested.
+
+V539: Actual UI campaign export from exact signed V530 source
+(97d73d7b959af3789678b8f274a3298abe03609c), synthetic fixture with
+24 realms cleared / 60 stars, Moonlight hero and Ember Gold guardian.
+Fresh native restore leads to realm 25, displays both distinct
+painted costumes, refuses overwrite and persists exact data.
+Training, Survival and test-shop records remain independent.
+No personal data was accessed.
