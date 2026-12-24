@@ -16,6 +16,7 @@ var path_cells: Dictionary = {}
 var alternate_path:Array[Vector2]=[]
 var siege_realm_scale:float=1.0
 var checkpoint_layout_marker:String=""
+var alternating_pressure:bool=false
 var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
 var terrain_ranges:Dictionary={}
@@ -155,6 +156,7 @@ func configure_siege_layout(realm:int)->void:
 		for p in [Vector2i(0,6),Vector2i(1,6),Vector2i(3,5),Vector2i(6,7),Vector2i(9,5)]:blocked_cells[p]=true
 	elif realm==11:
 		siege_realm_scale=1.05
+		alternating_pressure=true
 		for x in range(5):alternate_path.append(Vector2(x,7))
 		for p in [Vector2(4,6),Vector2(4,5),Vector2(5,5),Vector2(6,5),Vector2(6,4),Vector2(6,3),Vector2(7,3),Vector2(8,3),Vector2(8,2),Vector2(9,2)]:alternate_path.append(p)
 		for p in [Vector2i(0,6),Vector2i(2,6),Vector2i(3,5),Vector2i(5,7),Vector2i(9,4)]:blocked_cells[p]=true
@@ -489,6 +491,14 @@ static func enemy_tip(id:String,spec:Dictionary)->String:
 	elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
 	elif float(spec.get("armor",0))>0:tip="Armor • Spirit Archer"
 	return tip
+# New Eclipse Siege waves 4+ rotate the main assault between gates.
+# Use exactly the same route planner for scouting and actual spawn.
+func planned_lane(index:int,number:int)->int:
+	if alternate_path.is_empty():return 0
+	if alternating_pressure and number>=4:
+		var main_gate:=number%2
+		return main_gate if index%3<2 else 1-main_gate
+	return index%2
 func next_wave_intel()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if phase!="build" or wave>=int(map.waves):return result
@@ -499,7 +509,7 @@ func next_wave_intel()->Array[Dictionary]:
 		counts[id]=int(counts.get(id,0))+1
 		if not alternate_path.is_empty():
 			if not lane_counts.has(id):lane_counts[id]=[0,0]
-			lane_counts[id][next_index%2]+=1
+			lane_counts[id][planned_lane(next_index,wave+1)]+=1
 		next_index+=1
 	var scale_value:=float(map.scale)*float(difficulty.hp)*siege_realm_scale*(1.0+0.05*float(wave))
 	for id in counts:
@@ -531,7 +541,7 @@ func point(e: Dictionary) -> Vector2:
 
 func spawn(kind: String,lane:int=-1) -> void:
 	if lane<0:
-		lane=wave_spawn_index%2 if not alternate_path.is_empty() else 0
+		lane=planned_lane(wave_spawn_index,wave)
 		wave_spawn_index+=1
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))

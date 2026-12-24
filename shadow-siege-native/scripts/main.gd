@@ -1420,6 +1420,7 @@ func show_wave_intel()->void:
 	if intel.is_empty():return
 	scout_dialog=AcceptDialog.new()
 	scout_dialog.title="Scout wave %d" % (battle.wave+1)
+	if battle.alternating_pressure and battle.wave+1>=4:scout_dialog.title+=" • Assault Gate "+("B" if (battle.wave+1)%2==1 else "A")
 	scout_dialog.ok_button_text="READY"
 	scout_cards.clear()
 	var scroll:=ScrollContainer.new()

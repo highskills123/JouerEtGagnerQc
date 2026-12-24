@@ -1581,3 +1581,10 @@ waves, a winding lower gate, five obsidian obstacles and 5%
 extra local Siege health. Earned-gold victory finishes at 6/10
 with cluster skills and boss targeting. Existing prior explicitly
 single-route preparations continue without geometry or stat changes.
+
+V662: Eclipse Throne waves 4+ rotate concentrated assaults,
+sending two enemies through the emphasized gate for every one
+through the other. The emphasized gate switches each wave;
+the Scout title and per-enemy counts expose the exact lane
+assignment from the very same planner used by real spawning.
+First three waves and all other layouts retain their prior routing.
