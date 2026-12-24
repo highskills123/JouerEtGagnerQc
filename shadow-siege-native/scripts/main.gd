@@ -48,6 +48,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var rune_journal:SiegeTraining
+var rune_trial:bool=false
 var opal_journal:SiegeTraining
 var opal_trial:bool=false
 var clockwork_journal:SiegeTraining
@@ -149,6 +151,7 @@ func _ready()->void:
 	astral_journal=TRAINING.new("user://astral-training-v1.json")
 	clockwork_journal=TRAINING.new("user://clockwork-training-v1.json")
 	opal_journal=TRAINING.new("user://opal-training-v1.json")
+	rune_journal=TRAINING.new("user://rune-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -348,6 +351,7 @@ const GUARDIAN_TACTICS={
 }
 func training_catalog()->Array:
 	return [
+		[14,"RUNE WATCH","Yuki • Defeat Leeches and recover skill",rune_journal],
 		[23,"OPAL VANGUARD","Aiko • Etch wards and land six marked hits",opal_journal],
 		[13,"CLOCKWORK TRIAL","Sora • Target BOSS to break both time locks",clockwork_journal],
 		[12,"ASTRAL TRIAL","Yuki • Break both constellations",astral_journal],
@@ -385,6 +389,7 @@ func show_training_hall()->void:
 		if realm==12:report_touch_target.call_deferred("ASTRAL_TRIAL",card)
 		if realm==13:report_touch_target.call_deferred("CLOCKWORK_TRIAL",card)
 		if realm==23:report_touch_target.call_deferred("OPAL_TRIAL",card)
+		if realm==14:report_touch_target.call_deferred("RUNE_TRIAL",card)
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()
@@ -728,7 +733,7 @@ func save_battle_checkpoint()->void:
 	if not battle or training or survival_mode or battle.phase!="build":return
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null)->void:
-	if practice and realm not in [5,8,9,10,11,12,13,19,23]:return
+	if practice and realm not in [5,8,9,10,11,12,13,14,19,23]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	survival_mode=survival and not practice
@@ -742,10 +747,14 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	astral_trial=practice and realm==12
 	clockwork_trial=practice and realm==13
 	opal_trial=practice and realm==23
+	rune_trial=practice and realm==14
 	training_saved=false
 	battle_checkpoint_saved=false
 	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))
-	if opal_trial:
+	if rune_trial:
+		battle.configure_rune_trial()
+		if OS.is_debug_build():print("SS_NATIVE_RUNE_TRIAL_START ",battle.hero_id," ",battle.towers.size())
+	elif opal_trial:
 		battle.configure_opal_trial()
 		if OS.is_debug_build():print("SS_NATIVE_OPAL_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif clockwork_trial:
@@ -1023,6 +1032,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if rune_trial:
+		var success:=won and battle.leeches_defeated>=6 and battle.weaver_recovery_time>=5.0
+		if success and not training_saved:training_saved=rune_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Rune Watch mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Defeat all Leeches and recover 5s" if won else "TRIAL FAILED • Try again")
+		return
 	if opal_trial:
 		var success:=won and battle.opal_wards_removed>=4 and battle.opal_marked_hits>=6
 		if success and not training_saved:training_saved=opal_journal.record_success(battle.lives,battle.max_lives)
@@ -1234,6 +1248,7 @@ func update_hud()->void:
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
 func training_hint()->String:
+	if rune_trial:return "Leeches %d/6 • Supported %.1f/5s" % [mini(6,battle.leeches_defeated),minf(5.0,battle.weaver_recovery_time)]
 	if opal_trial:return "Wards %d/4 • Marked foes %d/6" % [mini(4,battle.opal_wards_removed),mini(6,battle.opal_marked_hits)]
 	if clockwork_trial:return "Target BOSS • Break locks (%d/2)" % battle.chronolocks_broken
 	if astral_trial:return "Break both constellations (%d/2)" % battle.constellations_broken

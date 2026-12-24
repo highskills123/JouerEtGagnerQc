@@ -862,3 +862,10 @@ to 72% when both apply; freezing, Seal Monk silence or movement
 out of radius restores normal recovery. Hero movement/attack
 timing unchanged. Visible drain beam and battle hint, live
 cooldown/scout/counter test.
+
+V562: Rune Watch, tenth native Training Hall encounter, fixed
+Yuki/Star Weaver/Spirit Archer in Celestial Archive, 2000 gold.
+Actual objectives defeat six Rune Leeches and recover active skill
+for five seconds while Weaver-supported and not drained. Reference
+full encounter 15/15, six defeated and 10.3s supported recovery;
+independent record, no campaign or wallet reward.

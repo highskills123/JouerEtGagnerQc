@@ -49,6 +49,8 @@ var constellations_broken:int=0
 var chronolocks_broken:int=0
 var opal_marked_hits:int=0
 var opal_wards_removed:int=0
+var leeches_defeated:int=0
+var weaver_recovery_time:float=0.0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
@@ -152,6 +154,15 @@ func configure_opal_trial()->void:
 	gold=2200
 	place(Vector2i(1,1),"etcher")
 	place(Vector2i(2,2),"opalspear")
+func configure_rune_trial()->void:
+	map=map.duplicate(true)
+	map.name="Rune Watch"
+	map.waves=1
+	map.scale=1.8
+	map.waveQueues=[["leech","scout","leech","armor","leech","swift","leech","shield","leech","titan","leech"]]
+	gold=2000
+	place(Vector2i(2,0),"weaver")
+	place(Vector2i(1,2),"spirit")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:
@@ -772,7 +783,9 @@ func step(dt: float) -> void:
 		return
 	elapsed += dt
 	hero_cd=maxf(0.0,hero_cd-dt)
-	skill_cd=maxf(0.0,skill_cd-dt*hero_skill_recovery())
+	var recovery:=hero_skill_recovery()
+	if skill_cd>0 and not hero_weaver_source().is_empty() and hero_leech_source().is_empty():weaver_recovery_time+=minf(dt,skill_cd/recovery)
+	skill_cd=maxf(0.0,skill_cd-dt*recovery)
 	spawn_timer -= dt
 	while not queue.is_empty() and spawn_timer <= 0.0:
 		spawn(str(queue.pop_front()))
@@ -853,6 +866,7 @@ func step(dt: float) -> void:
 					add_fx(point(e),point(e),Color("#ffc7f0"),"skill",0.45,0.75)
 				else:add_fx(point(e),point(e),Color("#ff9e69"),"skill",0.45,0.65)
 			if e.type=="empress":mirror_defeated+=1
+			if e.type=="leech":leeches_defeated+=1
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_defeated+=1
 			gold+=int(spec.bounty)
 			kills+=1
