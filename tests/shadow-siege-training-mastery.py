@@ -7,14 +7,14 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('nav [data-nav="profile"]').tap()
     panel=page.get_by_role('region',name='Training mastery')
-    expect(panel).to_contain_text('0/42 drills cleared');expect(panel).to_contain_text('0 perfect')
-    for name,total in [('Basics',4),('Tactics',23),('Bosses',15)]:
+    expect(panel).to_contain_text('0/43 drills cleared');expect(panel).to_contain_text('0 perfect')
+    for name,total in [('Basics',4),('Tactics',24),('Bosses',15)]:
         bar=panel.get_by_role('progressbar',name='Training '+name+' cleared')
         expect(bar).to_have_attribute('aria-valuemax',str(total));expect(bar).to_have_attribute('aria-valuenow','0')
     page.evaluate("""()=>{localStorage.setItem('play-earn-td-fixed-training-records-v1',JSON.stringify({'mixed:normal':{lives:15,maxLives:15},'undertowRelay:normal':{lives:15,maxLives:15},'abyssTrial:normal':{lives:12,maxLives:15},'rush:hard':{lives:12,maxLives:12}}));localStorage.setItem('play-earn-td-training-records-v1',JSON.stringify({'shields:normal':{lives:15,maxLives:15}}))}""")
     page.reload();page.locator('nav [data-nav="profile"]').tap()
     before=page.evaluate('()=>({...localStorage})')
-    expect(panel).to_contain_text('3/42 drills cleared');expect(panel).to_contain_text('2 perfect')
+    expect(panel).to_contain_text('3/43 drills cleared');expect(panel).to_contain_text('2 perfect')
     for name in ['Basics','Tactics','Bosses']:
         expect(panel.get_by_role('progressbar',name='Training '+name+' cleared')).to_have_attribute('aria-valuenow','1')
     assert page.evaluate('()=>({...localStorage})')==before

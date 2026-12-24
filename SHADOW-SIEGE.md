@@ -2299,3 +2299,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V397 · Oathbreaker Knight
 
 - 31e gardien, dégâts directs 31, 170 or, portée 2,4, cadence 1,15 s. Priorité Boss initiale et +60 % de dégâts uniquement pendant une vraie charge de boss, sans interruption automatique. Trois poses originales et indication du bonus sur le ciblage réel.
+
+
+## V398 · Oath Watch
+
+- 43e exercice (24 tactiques), Ren fixe, trois vagues contre Solar Colossus, Abyssal Leviathan et Reef King. Objectif : quatre vrais coups d'Oathbreaker Knight pendant une charge active.
+- Formation testée gagnante à 15/15 et quatorze touches bonifiées, compteur réel, aucune récompense permanente ni changement de sauvegarde.

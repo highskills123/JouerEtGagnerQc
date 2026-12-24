@@ -2638,3 +2638,10 @@ test('Oathbreaker targets bosses and grants extra actual direct damage only duri
  const regular=simulate(0),charged=simulate(4);assert.ok(regular>0);assert.ok(Math.abs(charged/regular-1.6)<1e-6);
  assert.ok(!TD.bossCharging({type:'reefking',hp:100,reefCharge:0,reefRecover:2}));assert.ok(!TD.bossCharging({type:'scout',hp:100,reefCharge:3}));
 });
+
+test('Oath Watch wins three actual waves with genuine charged-boss bonus strikes',()=>{
+ const s=TD.create(0,{mode:'practice',fixedKit:true,scenario:'oathWatch'});assert.equal(s.hero.type,'ren');TD.moveHero(s,21);
+ for(const [t,c] of [['pearl',11],['oath',12],['oath',1],['frost',34],['tide',35],['flame',42],['spirit',45],['pearl',44],['prism',13]])assert.equal(TD.place(s,t,c),'');
+ for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0){if(e.type==='leviathan'&&e.abyssCharge>0)TD.moveHero(s,79);else TD.moveHero(s,cell);}if(s.hero.skillCd<=0&&(s.enemies.length>=3||TD.isBoss(e.type)))TD.heroSkill(s,cell);}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.oathChargeHits>=4);assert.equal(TD.practiceObjective(s).complete,true);
+});
