@@ -999,3 +999,10 @@ battle, with progress-driven hovering animation and original tactical
 cast indicators unchanged. Tested real Archive Trial spawn and
 freeze stopping visual and logical movement. Built-in image generation,
 original fantasy boss, transparent background.
+
+V579: Exact V570 source campaign and preparation UI exports tested
+as separate synthetic fixtures: 25 cleared realms, 65 stars, Solar
+hero/Ember guardian selection, Ren preparing Celestial Archive with
+three guardians (Quill, Spirit and Etcher), 335 gold, boss priority
+and moved hero. Restored without overwrite, verified updated archive
+terrain and real first-wave start while both backups stayed intact.
