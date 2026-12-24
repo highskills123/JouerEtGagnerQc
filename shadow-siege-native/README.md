@@ -273,3 +273,9 @@ progressively populated waves and boss waves, available directly from
 home using the selected hero and fixed Story settings. Real wave scouting
 and combat, independent from campaign stars. First actual wave clears
 15/15; future versions add independent survival records.
+
+V482: survival best completed wave saved locally in an independent
+monotonic record after each cleared wave, including final 200. Home
+shows the actual record; defeat does not count an unfinished wave.
+Reload, cap, no downgrade, corrupt-file preservation and actual
+first-wave persistence tested. Campaign saves unchanged.

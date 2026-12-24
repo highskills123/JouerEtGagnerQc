@@ -2,6 +2,7 @@ extends Control
 const DATA = preload("res://scripts/battle.gd")
 const FIELD = preload("res://scripts/field.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
+const SURVIVAL_RECORD = preload("res://scripts/survival_record.gd")
 const TRAINING = preload("res://scripts/training.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
 const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
@@ -55,6 +56,7 @@ var home_collection:Button
 var home_training:Array[Button]=[]
 var home_survival:Button
 var survival_mode:bool=false
+var survival_record:RefCounted
 var pause_button:Button
 var upgrade_button:Button
 var priority_button:Button
@@ -70,6 +72,7 @@ func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	training_journal=TRAINING.new()
+	survival_record=SURVIVAL_RECORD.new()
 	storm_journal=TRAINING.new("user://storm-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
@@ -184,7 +187,7 @@ func show_menu()->void:
 	home_collection=btn(second,"SKIN COLLECTION",show_collection)
 	report_touch_target.call_deferred("COLLECTION",home_collection)
 	btn(second,"CAMPAIGN BACKUP",show_backup)
-	home_survival=btn(root_box,"SURVIVAL • 200 WAVES",func():start(0,false,true))
+	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	root_box.add_child(text_label("TRAINING • FIXED HERO & KIT",20))
 	var trials:=HBoxContainer.new()
@@ -429,6 +432,7 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	skill_button=btn(tools, str(battle.hero.skill),func():mode="skill";update_hud())
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
+	if survival_mode:battle.wave_complete.connect(_survival_completed)
 	title_label=text_label("Select a guardian and tap a tile.",22);root_box.add_child(title_label)
 	update_hud()
 	report_touch_target.call_deferred("START",launch)
@@ -544,9 +548,12 @@ func confirm_leave()->void:
 	dialog.canceled.connect(func():paused=prior_pause;update_hud();dialog.queue_free())
 	add_child(dialog)
 	dialog.popup_centered()
+func _survival_completed(number:int)->void:
+	if survival_mode:survival_record.record_wave(number)
 func _battle_finished(won:bool)->void:
 	if survival_mode:
-		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d" % battle.wave
+		if won:survival_record.record_wave(200)
+		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
 	if storm_trial:
 		var success:=won and battle.tempest_grounded>=2

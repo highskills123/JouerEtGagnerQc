@@ -1,0 +1,16 @@
+extends SceneTree
+func _initialize()->void:
+	var script=load("res://scripts/survival_record.gd")
+	var path:="user://survival-record-%d.json" % Time.get_ticks_usec()
+	var record=script.new(path)
+	assert(record.best==0 and not record.record_wave(0) and not record.record_wave(201))
+	assert(record.record_wave(16) and record.record_wave(2))
+	assert(script.new(path).best==16)
+	assert(record.record_wave(200) and script.new(path).best==200)
+	var f:=FileAccess.open(path,FileAccess.WRITE);f.store_string("invalid");f.close()
+	var corrupt=script.new(path)
+	assert(not corrupt.warning.is_empty() and not corrupt.record_wave(15))
+	assert(FileAccess.get_file_as_string(path)=="invalid")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	print("NATIVE_SURVIVAL_RECORD PASS monotonic best completed wave, cap, reload and corrupt preserve")
+	quit()

@@ -5,6 +5,8 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene)
 	await process_frame
 	var before:String=scene.campaign.export_backup()
+	var path:="user://survival-test-%d.json" % Time.get_ticks_usec()
+	scene.survival_record=load("res://scripts/survival_record.gd").new(path)
 	scene.home_survival.pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.survival_mode and b.survival and b.map.waves==200 and b.gold==420)
@@ -19,9 +21,12 @@ func run()->void:
 		b.step(0.05)
 		if b.phase!="wave":break
 	assert(b.phase=="build" and b.wave==1 and b.lives==15)
+	assert(scene.survival_record.best==1)
 	assert(b.begin_wave() and b.queue.size()==12)
 	b.lives=0;b.step(0.01)
 	assert(b.phase=="lost" and "SURVIVAL" in scene.title_label.text)
-	assert(scene.campaign.export_backup()==before)
+	assert(scene.campaign.export_backup()==before and scene.survival_record.best==1)
+	assert(load("res://scripts/survival_record.gd").new(path).best==1)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("NATIVE_SURVIVAL PASS procedural waves, actual wave 1 clear, wave 2, boss schedule, no campaign mutation")
 	quit()
