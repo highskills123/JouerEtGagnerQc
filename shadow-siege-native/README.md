@@ -1800,3 +1800,9 @@ V693: original painted Abyssal Harbor terrain, wet dockstone and luminous
 coral framing the actual forty-wave dual-route battle. The same asset
 appears in the unlocked realm card and the live combat field; no map
 geometry or difficulty has been changed.
+
+V694: Coral Sanctum is the twenty-third authored Siege map: 42 waves,
+new southern entrance, six blocked pads, alternating lane pressure,
+regional +18% HP, and actual currents (+20% enemy speed) and sheltered
+reef (-10%). Field labels show the actual terrain percentage. A full
+earned-gold strategy clears with 5/10 shrine health, no injected funds.

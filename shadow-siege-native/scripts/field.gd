@@ -387,7 +387,7 @@ func highlighted_cells()->Array[Vector2i]:
 	return targets
 func blocked_texture()->Texture2D:
 	match realm_index:
-		3,9,12,15,17,19:return OBSTACLE_ICE
+		3,9,12,15,17,19,22:return OBSTACLE_ICE
 		4,20:return OBSTACLE_STUMP
 		5,11,14,16:return OBSTACLE_OBELISK
 		6,10,13,21:return OBSTACLE_CARGO
@@ -486,7 +486,7 @@ func _draw()->void:
 		var pad:=Rect2(p-Vector2(dx,dy)*.42,Vector2(dx,dy)*.84)
 		draw_rect(pad,Color(tint,.22))
 		draw_rect(pad,Color(tint,.8),false,2.5,true)
-		var label:="+25% SPD" if factor>1.0 else "-15% SPD"
+		var label:="%+d%% SPD" % roundi((factor-1.0)*100.0)
 		var fs:=maxi(9,roundi(minf(dx,dy)*.16))
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x

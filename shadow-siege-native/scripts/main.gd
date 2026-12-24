@@ -1440,7 +1440,9 @@ func show_wave_intel()->void:
 	cards.add_theme_constant_override("separation",10)
 	scroll.add_child(cards)
 	if not battle.terrain_intervals.is_empty():cards.add_child(text_label("Warm pads: -10% attack interval. Frozen pads: +25% interval.",20))
-	if not battle.path_speed_cells.is_empty():cards.add_child(text_label("Lava road: enemies +25% speed. Cooling road: enemies -15% speed.",20))
+	if not battle.path_speed_cells.is_empty():
+		var road_text:="Coral current: enemies +20% speed. Sheltered reef: enemies -10% speed." if battle.map.name=="Coral Sanctum" else "Lava road: enemies +25% speed. Cooling road: enemies -15% speed."
+		cards.add_child(text_label(road_text,20))
 	if battle.guardian_capacity<80:cards.add_child(text_label("Harbor formation: maximum %d guardians. Sell to redeploy." % battle.guardian_capacity,20))
 	if not battle.terrain_shield.is_empty():cards.add_child(text_label("Prism pads: +20% shield damage. Interference pads: -20% shield damage.",20))
 	for row in intel:
