@@ -1746,3 +1746,7 @@ with correct terrain 13, but the acceptance check mistakenly expected
 Emberglass terrain 16. Correct only that assertion; preserve the
 original immutable signed V680 artifact and verify its ZIP and APK
 SHA-256 before rerunning the entire Android acceptance.
+
+V685: A warm sunrise sandstone fortress is the original painted
+Dawnwatch Keep battlefield and campaign preview. The new scene
+preserves a clear central play area for the real 34-wave siege.
