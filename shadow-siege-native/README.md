@@ -1632,3 +1632,11 @@ stars, Ember Ren/Solar guardians and Crystal Siege marked dual,
 positive and negative terrain pads, Ren at Gate B. Actual range
 multipliers, costumes, route and both live lanes survive without
 overwriting existing state.
+
+V670: signed native milestone with fourteen authored Siege realms,
+twenty-four-wave Clockwork Bastion, Eclipse rotating pressure,
+precise gate forecasts, Ren's genuine katana attack and original
+Oni walk cycle. Exact V660 Crystal terrain transfer and a separate
+V660 preparation after two earned waves validate the previous
+saves; installed Android records real wave three with all Ren
+strike and Oni gait frames. Legacy game and transactions unchanged.
