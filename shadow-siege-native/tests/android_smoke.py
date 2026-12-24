@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev460test"
+PACKAGE = "com.shadow.siege.nativev470test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 

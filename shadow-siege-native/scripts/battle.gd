@@ -252,6 +252,23 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if push>0 and can_push(e):
 		e.progress=maxf(0.0,e.progress-push)
 		e.push_guard=float(spec.get("pushGuard",3))
+func chain_lightning(t:Dictionary,first:Dictionary,damage:float)->void:
+	var hit_ids:Array[int]=[int(first.id)]
+	var origin:=point(first)
+	for jump in range(1,3):
+		var nearest:Dictionary={}
+		var dist:=1.70001
+		for e in enemies:
+			if e.hp<=0 or int(e.id) in hit_ids:continue
+			var gap:=origin.distance_to(point(e))
+			if gap<dist:
+				dist=gap;nearest=e
+		if nearest.is_empty():break
+		var target_pos:=point(nearest)
+		add_fx(origin,target_pos,Color(str(data.towers.thunder.color)),"shot",0.28)
+		tower_hit(t,nearest,damage*pow(0.76,float(jump)))
+		hit_ids.append(int(nearest.id))
+		origin=target_pos
 func move_hero(cell: Vector2i) -> bool:
 	if not path_cells.has(cell) or hero_cd > 0.0:
 		return false
@@ -397,6 +414,7 @@ func step(dt: float) -> void:
 		var impact:=point(target)
 		tower_hit(t,target,damage)
 		add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"area" if t.type in ["nova","tide","phoenix"] else "shot",0.24,1.0 if t.type in ["nova","tide","phoenix"] else 0.0)
+		if t.type=="thunder":chain_lightning(t,target,damage)
 		if t.type in ["nova","tide","phoenix"]:
 			var radius:float=float(spec.get("tideRadius",spec.get("fireRadius",1.05)))
 			for e in enemies:

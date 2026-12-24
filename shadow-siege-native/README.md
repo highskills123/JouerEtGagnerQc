@@ -201,3 +201,9 @@ at 4a8a681d3857df616042cedbb3b231c7693972fc. Eight completed realms,
 actual native backup screen; menu opens realm 9 with correctly equipped
 skins and refuses overwriting a restored campaign. Test fixture only,
 not personal data. Storm/Eclipse records remain separate from campaign.
+
+V470: Thunder Monk now chains a real shot to two distinct nearby enemies
+within 1.7 tiles per jump, each jump deals 76% of the previous hit and
+shows a visible lightning trail. Android milestone updated to the unique
+V470 test package. 30 native tests include actual Storm victory, terrain
+geometry and V460 campaign transfer; installed screenshot proof pending.
