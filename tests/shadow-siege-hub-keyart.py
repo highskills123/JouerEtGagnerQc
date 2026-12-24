@@ -10,7 +10,7 @@ with sync_playwright() as p:
         page.locator('[data-game="tower"]').tap()
         banner=page.locator('.td-ascension-hero')
         expect(banner.locator('#ss-hub-title')).to_have_text('ECLIPSE')
-        expect(banner).to_contain_text('Latest realm · Opal Cathedral')
+        expect(banner).to_contain_text('Latest realm · Threefold Citadel')
         assert 'ss-dawnwatch-keyart.webp' in banner.locator('.td-campaign-art').evaluate('el=>getComputedStyle(el).backgroundImage')
         assert 'td-realm-18.svg' in banner.locator('.td-campaign-art').evaluate('el=>getComputedStyle(el).backgroundImage')
         assert page.evaluate('document.documentElement.scrollWidth===innerWidth')

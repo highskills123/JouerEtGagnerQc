@@ -10,11 +10,11 @@ with sync_playwright() as p:
  page.goto(os.environ['SHADOW_SIEGE_URL']);page.evaluate('c=>localStorage.setItem("play-earn-td-campaign-v2",JSON.stringify(c))',seed);page.reload()
  page.locator('[data-game="tower"]').tap();before=page.evaluate('()=>({...localStorage})')
  region=page.get_by_role('region',name='Campaign realm list');q=region.get_by_role('searchbox',name='Search realms');cards=region.locator('[data-td-map]:visible')
- expect(cards).to_have_count(24);q.fill('REEF KING');expect(cards).to_have_count(2);expect(cards.first).to_have_attribute('data-td-map','22');expect(q).to_be_focused()
+ expect(cards).to_have_count(25);q.fill('REEF KING');expect(cards).to_have_count(2);expect(cards.first).to_have_attribute('data-td-map','22');expect(q).to_be_focused()
  q.fill('abyssal leviathan');expect(cards).to_have_count(2)
  region.get_by_role('group',name='Filter campaign realms').get_by_role('button',name='Ready').tap();expect(cards).to_have_count(1);expect(q).to_have_value('abyssal leviathan')
  region.get_by_role('group',name='Filter campaign realms').get_by_role('button',name='All',exact=True).tap();q.fill('no match');expect(cards).to_have_count(0);expect(region.locator('#td-realm-search-empty')).to_be_visible()
- region.get_by_role('button',name='Clear',exact=True).tap();expect(q).to_be_focused();expect(cards).to_have_count(24)
+ region.get_by_role('button',name='Clear',exact=True).tap();expect(q).to_be_focused();expect(cards).to_have_count(25)
  assert page.evaluate('()=>({...localStorage})')==before
  assert page.evaluate('document.documentElement.scrollWidth===innerWidth');assert not errors,errors
  b.close()

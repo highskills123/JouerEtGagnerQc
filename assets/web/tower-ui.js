@@ -437,7 +437,8 @@ const REALM_SEALS=[
  'M3 5l5 4 4-6 4 6 5-4-3 11H6L3 5zm3 14h12M9 19v3m6-3v3', // briarcrown
  'M12 2v13M8 6h8M4 11v6q0 3 8 5 8-2 8-5v-6M2 13l2-3 2 3m12 0 2-3 2 3M8 17l4 2 4-2', // abyssal
  'M4 7l3 5 5-8 5 8 3-5-2 13H6zM9 15a3 3 0 1 0 6 0 3 3 0 1 0-6 0', // coral
- 'M4 21V12l4-6 4-4 4 4 4 6v9zM9 21v-6l3-4 3 4v6M12 5v3' // opal
+ 'M4 21V12l4-6 4-4 4 4 4 6v9zM9 21v-6l3-4 3 4v6M12 5v3', // opal
+ 'M3 18l3-8 6-7 6 7 3 8-9 4zM6 18l6-6 6 6M12 3v9' // threefold
 ];
 function realmSeal(i){
  const map=TD.MAPS[i],path=REALM_SEALS[i];if(!map||!path)return '';
@@ -1489,7 +1490,7 @@ function label(c,text,x,y,color,size){c.font='bold '+size+'px system-ui';c.fillS
 const ROUTE_STYLES=[
  ['stone','#ffcfbb'],['rails','#b4d0ff'],['wood','#ffc993'],['ice','#d6fcff'],
  ['roots','#b3f3bd'],['runes','#dcbaff'],['wood','#73f0ef'],['basalt','#ffbe7a'],
- ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],['briarcrown','#d2ec9b'],['abyssal','#7fe3e4'],['abyssal','#ffb9d6'],['prismforge','#d6c2fa'],
+ ['stone','#92ffbc'],['ice','#a2adff'],['rails','#ff9ecb'],['runes','#ffd18d'],['ice','#9af8e4'],['brass','#f9ce91'],['script','#dbdaff'],['frostglass','#9ce8e0'],['emberglass','#ffc38e'],['prismforge','#d7b6ff'],['dawnwatch','#ffd49b'],['lunarglass','#cbd7ff'],['briarcrown','#d2ec9b'],['abyssal','#7fe3e4'],['abyssal','#ffb9d6'],['prismforge','#d6c2fa'],['prismforge','#efc2f3'],
 ];
 function pathDraw(c,s){
  const m=TD.MAPS[s.map],p=s.path,[material,light]=ROUTE_STYLES[s.map]||ROUTE_STYLES[0];
@@ -1712,7 +1713,11 @@ function scenery(c,m){
 function realmDetails(c,s){
  const m=TD.MAPS[s.map];for(let i=0;i<80;i++){if(s.pathSet.has(i))continue;const x=i%10*60+30,y=Math.floor(i/10)*60+30,n=(i*17+s.map*13)%11;
  c.save();c.translate(x,y);c.globalAlpha=.8;
- if(s.map===23){
+ if(s.map===24){
+  if(n<4){for(const side of [-1,1]){poly(c,[[side*25,15],[side*19,-21],[side*12,-10],[side*14,15]],'#85658b','#453451',1.5);line(c,side*18,-10,side*18,12,'#efc2f3',1.3);}}
+  else if(n<7){poly(c,[[-22,14],[-12,-5],[0,-17],[12,-5],[22,14],[0,20]],'#726487','#4c385a',1.6);for(const [dx,dy,col] of [[-7,7,'#e7a7c6'],[7,7,'#a5e1e3'],[0,-4,'#f2d8aa']])circ(c,dx,dy,3,col,'#453451',1);}
+  else for(const side of [-1,1])circ(c,side*20,13,3,'#f6c4e5','#9b7a9d',1);
+ }else if(s.map===23){
   if(n<4){for(const side of [-1,1]){poly(c,[[side*24,12],[side*20,-16],[side*14,-20],[side*10,12]],'#66648c','#302b4c',1.5);line(c,side*18,-12,side*18,9,'#d6c2fa',1.4);}}
   else if(n<7){poly(c,[[-23,12],[-14,2],[14,2],[23,12],[0,20]],'#6c6489','#3d385b',1);circ(c,0,10,4,'#e6d1ff','#8e7eb0',1.3);}
   else{for(const side of [-1,1])circ(c,side*20,12,3,'#d8c5fc','#9c8ebf',1);}

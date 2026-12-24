@@ -2508,3 +2508,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V434 · Oracle Court
 
 - 48e exercice, 17e défi de boss, Ren fixe et trois tours de rôles distincts déjà placées en priorité Boss. Trois vagues, objectif deux rites vraiment interrompus, record indépendant, raccourcis Accueil et Arcade.
+
+
+## V435 · Threefold Citadel
+
+- 25e royaume, 46 vagues, 33 cases de route, relais de gardiens et puits de récupération héroïque. Sceau et illustration originale de citadelle prismatique ; Solar Colossus 23, Opal Sphinx 36, Prism Oracle 46. Story et Elite intégrales gagnées avec sanctuaire intact et trois étoiles. 254 tests Node, 77 historiques, 59 contrôles Python et 295 parcours mobiles (assertion V350 sur Survie 245 corrigée puis repassée, sans changement de jeu). Le scénario du profil utilise les coordonnées tactiles vérifiées plutôt que le défilement automatique du bouton fixe.

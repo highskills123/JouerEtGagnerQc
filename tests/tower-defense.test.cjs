@@ -5,8 +5,8 @@ function buy(s,type){
  const cells=Array.from({length:80},(_,i)=>i).filter(i=>!s.pathSet.has(i)&&!TD.towerAt(s,i)).sort((a,b)=>coverage(s,b,TD.TOWERS[type].range)-coverage(s,a,TD.TOWERS[type].range));
  return TD.place(s,type,cells[0]);
 }
-test('all twenty-four maps have contiguous paths and valid build cells',()=>{
- assert.equal(TD.MAPS.length,24);
+test('all twenty-five maps have contiguous paths and valid build cells',()=>{
+ assert.equal(TD.MAPS.length,25);
  for(let m=0;m<TD.MAPS.length;m++){const s=TD.create(m);assert.equal(s.path[0][0],0);assert.equal(s.path.at(-1)[0],9);assert.equal(s.pathSet.size,s.path.length);for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];assert.equal(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),1);assert.ok(b[0]>=0&&b[0]<10&&b[1]>=0&&b[1]<8);}}assert.throws(()=>TD.create(99));
 });
 test('placement, upgrade, sell and gold never go negative',()=>{
@@ -2786,4 +2786,26 @@ test('Oracle Court reference wins three waves with two actual distinct-role rite
  for(const [type,cell]of [['frost',13],['etcher',34],['spirit',35],['oath',14],['exorcist',44],['tide',45],['opalspear',24],['frost',2],['weaver',25]]){assert.equal(TD.place(s,type,cell),'');TD.setTarget(s,cell,'boss')}
  for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>e.type==='prismoracle')||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&s.enemies.length>=3&&e.type!=='prismoracle')TD.heroSkill(s,cell);}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.oracleRites,2,JSON.stringify(s.practiceStats));assert.ok(TD.practiceObjective(s).complete);
+});
+
+test('Threefold Citadel new real route, terrain and boss forecast',()=>{
+ const s=TD.create(24);assert.equal(s.path.length,33);assert.equal(s.pathSet.size,33);
+ for(const cell of TD.MAPS[24].buildTerrain.cells)assert.ok(!s.pathSet.has(cell));
+ for(const cell of TD.MAPS[24].pathTerrain.cells)assert.ok(s.pathSet.has(cell));
+ assert.deepEqual(TD.campaignBosses(24),[{wave:23,type:'solar'},{wave:36,type:'sphinx'},{wave:46,type:'prismoracle'}]);
+ assert.ok(TD.waveQueue(34,24).includes('devourer'));assert.ok(TD.waveQueue(34,24).includes('nullscribe'));
+});
+test('Threefold Citadel full Story and Elite campaign win with intact shrine',()=>{
+ for(const difficulty of ['normal','hard']){
+  const s=TD.create(24,{hero:'aiko',difficulty}),buy=type=>{const best=TD.placementSuggestions(s,type)[0];return best?TD.place(s,type,best.cell):'no tile'};
+  for(const type of ['frost','spirit','spirit','etcher','opalspear','pearl','exorcist','flame','gate','sun','hunter','tide','oath','weaver'])if(s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');
+  for(let w=1;w<=46;w++){
+   if(s.relicChoices.length)TD.chooseRelic(s,s.lives<s.maxLives&&s.relicChoices.includes('ward')?'ward':s.relicChoices.includes('fury')?'fury':s.relicChoices[0]);
+   if(w>1){for(const type of ['hunter','obsidian','rift','thunder','phoenix','harp','nova','tide','beacon','pearl','oath','etcher','opalspear'])if(!s.towers.some(t=>t.type===type)&&s.gold>=TD.TOWERS[type].cost)assert.equal(buy(type),'');const cap=w<=12?18:w<=22?25:37;while(s.gold>=165&&s.towers.length<cap)if(buy(['frost','hunter','spirit','gate','flame','pearl','etcher','opalspear'][s.towers.length%8]))break;for(const t of s.towers)if(t.level<5&&s.gold>=TD.upgradeCost(t)){if(t.level===3&&!t.spec)TD.specialize(s,t.cell,['nova','thunder'].includes(t.type)?'spread':'focus');TD.upgrade(s,t.cell)}}
+   for(const t of s.towers)if(t.type==='exorcist'||t.type==='hunter')TD.setTarget(s,t.cell,'support');else if(t.type==='obsidian')TD.setTarget(s,t.cell,'repairable');else if(t.type==='etcher'||t.type==='frost')TD.setTarget(s,t.cell,'boss');
+   assert.ok(TD.startWave(s));for(let i=0;i<40000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0)TD.moveHero(s,cell);if(s.hero.skillCd<=0&&(e.type==='sphinx'?(e.sphinxCharge>0&&TD.etcherMarked(e)):(TD.isBoss(e.type)||s.enemies.length>=3)))TD.heroSkill(s,cell);}}
+   assert.equal(s.phase,w===46?'won':'build','wave '+w+' '+difficulty);
+  }
+  assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
+ }
 });
