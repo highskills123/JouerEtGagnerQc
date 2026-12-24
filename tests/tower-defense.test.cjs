@@ -2645,3 +2645,10 @@ test('Oath Watch wins three actual waves with genuine charged-boss bonus strikes
  for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);const e=s.enemies.find(e=>TD.isBoss(e.type))||s.enemies[0];if(e){const p=TD.point(s,e),cell=Math.floor(p.y)*10+Math.floor(p.x);if(s.hero.moveCd<=0){if(e.type==='leviathan'&&e.abyssCharge>0)TD.moveHero(s,79);else TD.moveHero(s,cell);}if(s.hero.skillCd<=0&&(s.enemies.length>=3||TD.isBoss(e.type)))TD.heroSkill(s,cell);}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.oathChargeHits>=4);assert.equal(TD.practiceObjective(s).complete,true);
 });
+
+test('Aiko Beacon Weave boosts real range temporarily, not stacks, no empty cast or time lock bypass',()=>{
+ const s=TD.create(0,{hero:'aiko'});s.gold=900;TD.place(s,'spirit',11);TD.place(s,'pearl',12);TD.place(s,'spirit',79);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;s.enemies=[{id:1,type:'scout',hp:10000,maxHp:10000,progress:1,freeze:50}];const [a,b,far]=s.towers;const base=TD.stats(a,s);b.timeLock=3;
+ assert.match(TD.heroSkill(s,79),/Target/);assert.equal(s.hero.skillCd,0);assert.ok(!a.aikoRange);
+ assert.equal(TD.heroSkill(s,21),'');assert.equal(a.aikoRange,4);assert.equal(b.aikoRange,4);assert.equal(b.timeLock,3);assert.ok(!far.aikoRange);assert.equal(TD.stats(a,s).range,base.range*1.2);assert.equal(TD.stats(a,s).damage,base.damage);assert.equal(TD.stats(a,s).interval,base.interval);
+ s.hero.skillCd=0;TD.heroSkill(s,21);assert.equal(a.aikoRange,4);for(let i=0;i<41;i++)TD.step(s,.1);assert.ok(a.aikoRange<=1e-8);assert.equal(TD.stats(a,s).range,base.range);
+});

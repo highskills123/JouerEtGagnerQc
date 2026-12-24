@@ -8,7 +8,7 @@ with sync_playwright() as p:
     page.add_init_script("""window.soraDrawn=false;const ctx=CanvasRenderingContext2D.prototype,d=ctx.drawImage;
     ctx.drawImage=function(img,...args){if(img.src?.endsWith('/td-hero-atlas.svg')&&args[1]===192)window.soraDrawn=true;return d.call(this,img,...args)};""")
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap()
-    expect(page.locator('.td-hero-card')).to_have_count(6)
+    expect(page.locator('.td-hero-card')).to_have_count(7)
     page.locator('[data-td-hero="sora"]').tap()
     expect(page.locator('.td-hero-desc')).to_contain_text('Gale Break')
     page.locator('[data-td-map="0"]').tap()

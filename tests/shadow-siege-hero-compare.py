@@ -11,7 +11,7 @@ with sync_playwright() as p:
     page.locator('[data-game="tower"]').tap();before=page.evaluate('()=>({...localStorage})')
     panel=page.get_by_role('region',name='Hero comparison');toggle=panel.get_by_role('button',name='Compare all heroes');toggle.tap()
     expect(toggle).to_have_count(0);expect(panel.get_by_role('button',name='Hide hero comparison')).to_be_focused()
-    cards=panel.locator('[data-td-hero-comparison]');expect(cards).to_have_count(6);expect(cards.locator('.td-unit-atlas')).to_have_count(6)
+    cards=panel.locator('[data-td-hero-comparison]');expect(cards).to_have_count(7);expect(cards.locator('.td-unit-atlas')).to_have_count(7)
     hana=cards.filter(has_text='Hana');equipped=hana.inner_text()
     mode=panel.get_by_role('button',name='Base kit');mode.tap();expect(mode).to_be_focused();expect(mode).to_have_attribute('aria-pressed','true')
     assert equipped!=hana.inner_text()
@@ -26,4 +26,4 @@ with sync_playwright() as p:
     panel.get_by_role('button',name='Hide hero comparison').tap();expect(cards).to_have_count(0)
     assert not errors,errors
     b.close()
-    print('Six hero comparison, exact base stats, real bonuses and retained mode without save writes.')
+    print('Seven hero comparison, exact base stats, real bonuses and retained mode without save writes.')

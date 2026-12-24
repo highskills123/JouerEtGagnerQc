@@ -2324,3 +2324,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V401 · Arcade personnalisée
 
 - Filtres réels joués/non joués et tri par nombre de parties avec compteurs réels sur cartes, combinables avec les catégories. L’état est conservé au retour du mini-jeu sans modifier les records ni les pièces. Shadow Siege reste en vedette.
+
+
+## V402 · Aiko, Lantern Architect
+
+- Septième héroïne originale, dégâts 25, portée 2,35, cadence 0,78 s. Beacon Weave (82 dégâts, 24 s) donne +20 % de portée d'attaque pendant quatre secondes aux gardiens de la zone si le cast touche un ennemi. Non cumulable, n'affecte pas les auras, ne retire pas les verrous ; aucune dépense en cas de cast vide.
+- Quatre poses originales, comparateur/profil/accueil actualisés, indicateur du gardien sélectionné, sauvegarde ancienne sans héros artificiellement ajouté.

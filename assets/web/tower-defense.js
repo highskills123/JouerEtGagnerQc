@@ -40,7 +40,8 @@ const HEROES={
  ren:{name:'Ren',title:'Storm Archer',symbol:'ϟ',color:'#ffe27a',damage:39,range:2.9,interval:.9,skill:'Stormfall',skillDamage:155,cooldown:24,desc:'Pierces shields and armor. Marks survivors for 4 seconds: guardians deal 15% more damage to them.'},
  sora:{name:'Sora',title:'Wind Dancer',symbol:'≋',color:'#a9efbc',damage:29,range:2.2,interval:.68,skill:'Gale Break',skillDamage:105,cooldown:23,desc:'A gust damages a group, slows survivors for 1.4 seconds and pushes ordinary foes back 0.85 tiles. Bosses, Titans and push-resistant foes cannot be pushed.'},
  hana:{name:'Hana',title:'Lotus Conductor',symbol:'✿',color:'#b8ebc8',damage:27,range:2.6,interval:.82,skill:'Lotus Pulse',skillDamage:90,cooldown:24,desc:'Damages a group and halves the remaining attack cooldown of guardians within the targeted area. Does not remove time locks or cast on an empty area.'},
- mira:{name:'Mira',title:'Tide Dancer',symbol:'≈',color:'#95e0f1',damage:28,range:2.4,interval:.72,skill:'Riptide Step',skillDamage:105,cooldown:22,desc:'Damages a targeted group, then refreshes the hero movement cooldown. An empty cast does not spend the skill. Tidal Grasp movement locks cannot be refreshed away.'}
+ mira:{name:'Mira',title:'Tide Dancer',symbol:'≈',color:'#95e0f1',damage:28,range:2.4,interval:.72,skill:'Riptide Step',skillDamage:105,cooldown:22,desc:'Damages a targeted group, then refreshes the hero movement cooldown. An empty cast does not spend the skill. Tidal Grasp movement locks cannot be refreshed away.'},
+ aiko:{name:'Aiko',title:'Lantern Architect',symbol:'✧',color:'#efbec6',damage:25,range:2.35,interval:.78,skill:'Beacon Weave',skillDamage:82,cooldown:24,desc:'Damages enemies in a target area, then grants guardians inside that area 20% extra attack range for 4 seconds. Auras and time locks are unchanged; an empty cast costs nothing.'}
 };
 const BIND_RADIUS=1.45,BIND_INTERVAL=1.25;
 const binding=e=>e.type==='binder'&&e.hp>0&&!(e.freeze>0)&&!(e.burn>0)&&!(e.sealMuted>0);
@@ -230,7 +231,7 @@ function heroRelayCountAt(s,heroCell){if(!s?.hero||!validCell(heroCell))return 0
 function relayActive(s,cell){const terrain=buildTerrainAt(s,cell);return !!(terrain?.heroDamage&&s?.hero&&dist(xy(cell),xy(s.hero.cell))<=terrain.heroRadius);}
 function stats(t,s=null){
  const b=TOWERS[t.type],l=t.level||1,focus=t.spec==='focus',spread=t.spec==='spread',terrain=buildTerrainAt(s,t.cell);
- return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))*(relayActive(s,t.cell)?terrain.heroDamage:1)),range:(b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0))*(sirenSource(s,t)?SIREN_RANGE_FACTOR:1),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:(b.fireRadius?(spread?1.35:b.fireRadius):b.tideRadius?(spread?1.35:b.tideRadius):b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9)+(['nova','bell','tide','phoenix'].includes(t.type)?(terrain?.splash||0):0),pierce:focus?.8:t.type==='spirit'?.65:0};
+ return {...b,damage:Math.round(b.damage*(1+.63*(l-1))*(focus?1.32:1)*(1+.15*countRelic(s,'fury')+.06*(s?.talent.power||0))*(relayActive(s,t.cell)?terrain.heroDamage:1)),range:(b.range+.20*(l-1)+(spread?.4:0)+.35*countRelic(s,'reach')+(terrain?.range||0))*(sirenSource(s,t)?SIREN_RANGE_FACTOR:1)*(t.aikoRange>0?1.2:1),interval:b.interval*Math.pow(.90,l-1)*(focus?.95:spread?.88:1)*Math.pow(.88,countRelic(s,'haste'))*(terrain?.interval||1)*(auraSource(s,t)?TOWERS.sun.auraInterval:1)*(binderSource(s,t)?BIND_INTERVAL:1),shieldMultiplier:(b.shieldMultiplier||1)*(terrain?.shieldMultiplier||1),splash:(b.fireRadius?(spread?1.35:b.fireRadius):b.tideRadius?(spread?1.35:b.tideRadius):b.echoRadius?(spread?1.5:b.echoRadius):spread?1.32:.9)+(['nova','bell','tide','phoenix'].includes(t.type)?(terrain?.splash||0):0),pierce:focus?.8:t.type==='spirit'?.65:0};
 }
 const towerAt=(s,cell)=>s.towers.find(t=>t.cell===cell);
 const upgradeCost=t=>Math.round(TOWERS[t.type].cost*[0,.8,1.3,1.8,2.3][t.level]);
@@ -745,7 +746,7 @@ function campaignBosses(map){
 function wavePreview(s){const count={};for(const type of waveQueue(Math.min(s.totalWaves,s.wave+1),s.map,s.mode,s.scenario))count[type]=(count[type]||0)+1;return count;}
 function startWave(s){
  if(s.phase!=='build'||s.wave>=s.totalWaves)return false;
- s.relicChoices=[];s.echoes=[];if(s.hero)delete s.hero.sealTime;for(const t of s.towers){delete t.timeLock;if(t.type==='moon'){delete t.focusId;delete t.focusHits;}}s.wave++;s.waveReport=null;s.waveStart={kills:s.kills,lives:s.lives,elapsed:s.elapsed,bounty:0};s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode,s.scenario);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — '+(ENEMIES[s.spawnQueue.findLast(isBoss)]?.name||'Boss')+' incoming!':'Wave '+s.wave+' incoming!';return true;
+ s.relicChoices=[];s.echoes=[];if(s.hero)delete s.hero.sealTime;for(const t of s.towers){delete t.timeLock;delete t.aikoRange;if(t.type==='moon'){delete t.focusId;delete t.focusHits;}}s.wave++;s.waveReport=null;s.waveStart={kills:s.kills,lives:s.lives,elapsed:s.elapsed,bounty:0};s.phase='wave';s.spawnQueue=waveQueue(s.wave,s.map,s.mode,s.scenario);s.spawnTimer=.48;s.notice=s.wave===s.totalWaves?'FINAL WAVE — '+(ENEMIES[s.spawnQueue.findLast(isBoss)]?.name||'Boss')+' incoming!':'Wave '+s.wave+' incoming!';return true;
 }
 function relicPreview(s,key,cell){
  if(!s||s.phase!=='build'||!s.relicChoices.includes(key)||!Object.hasOwn(RELICS,key))return null;
@@ -926,9 +927,10 @@ function heroSkill(s,cell){
   if(e.eclipseCharge>0){e.eclipseCharge=0;interrupted=true;}
  }
  let supported=0;if(h.type==='hana')for(const t of s.towers){if(t.cooldown>0&&dist(origin,xy(t.cell))<=heroSkillRadius(h)){t.cooldown*=.5;supported++;if(s.scenario==='lotusRelay'&&s.practiceStats&&!t.hanaCounted){t.hanaCounted=true;s.practiceStats.hanaAccelerated++;}}}
+ let woven=0;if(h.type==='aiko')for(const t of s.towers){if(dist(origin,xy(t.cell))<=heroSkillRadius(h)){t.aikoRange=Math.max(t.aikoRange||0,4);woven++;}}
  const stepped=h.type==='mira'&&h.moveCd>0&&!(h.graspLock>0);if(stepped){h.moveCd=0;if(s.scenario==='riptideRun'&&s.practiceStats)s.practiceStats.miraRefreshes++;}
  h.skillCd=power.skillCooldown;effect(s,{to:origin,kind:'heroSkill',actor:h.type,color:spec.color,ttl:.7,radius:heroSkillRadius(h)});s.notice=spec.skill+' unleashed!';
- if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(stepped)s.notice+=' Movement refreshed.';else if(h.type==='mira'&&h.graspLock>0)s.notice+=' Tidal Grasp still locks movement.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
+ if(h.type==='ren'){const marked=targets.filter(e=>e.hp>0).length;if(marked)s.notice+=' '+marked+' marked for guardian attacks.';}if(h.type==='aiko'&&woven)s.notice+=' '+woven+' guardian ranges woven.';if(h.type==='hana'&&supported)s.notice+=' '+supported+' guardian attacks accelerated.';if(stepped)s.notice+=' Movement refreshed.';else if(h.type==='mira'&&h.graspLock>0)s.notice+=' Tidal Grasp still locks movement.';if(interrupted)s.notice+=' Eclipse Ward interrupted!';return '';
 }
 const EMBER_RADIUS=1.1,EMBER_DAMAGE=24;
 function releaseEmber(s,enemy,impact){
@@ -1081,7 +1083,7 @@ function step(s,dt){
   }
  }
  if(s.scenario==='coralChoir'&&s.practiceStats&&s.towers.some(t=>pearlSource(s,t)&&s.enemies.some(e=>sirenActive(e)&&dist(xy(t.cell),point(s,e))<=SIREN_RADIUS)))s.practiceStats.pearlProtectedTime+=dt;
- for(const t of s.towers)aimAttack(s,t,dt);stepHero(s,dt);
+ for(const t of s.towers){if(t.aikoRange>0)t.aikoRange=Math.max(0,t.aikoRange-dt);aimAttack(s,t,dt);}stepHero(s,dt);
  const reflections=[];
  for(const e of s.enemies){
   if(e.hp<=0)continue;if(e.stormMark>0)e.stormMark=Math.max(0,e.stormMark-dt);if(e.dragonEmber>0)e.dragonEmber=Math.max(0,e.dragonEmber-dt);e.flash=Math.max(0,(e.flash||0)-dt);
@@ -1418,7 +1420,7 @@ function step(s,dt){
  if(!s.enemies.length&&!s.spawnQueue.length){
   s.echoes=[];
   if(s.wave===s.totalWaves){finishWaveReport(s,0);s.phase='won';s.notice='The realm is safe!';return;}
-  for(const t of s.towers){delete t.timeLock;if(t.type==='moon'){delete t.focusId;delete t.focusHits;}}
+  for(const t of s.towers){delete t.timeLock;delete t.aikoRange;if(t.type==='moon'){delete t.focusId;delete t.focusHits;}}
   const bonus=40+s.wave*8;s.gold+=bonus;finishWaveReport(s,bonus);s.phase='build';s.effects=s.effects.filter(f=>f.kind==='defeat');s.notice='Wave cleared! +'+bonus+' gold. Prepare your next defense.';
   if(s.wave%3===0&&s.relics.length<5){const keys=Object.keys(RELICS),idx=(s.wave/3-1+s.map)%keys.length;s.relicChoices=[keys[idx],keys[(idx+2)%keys.length],keys[(idx+4)%keys.length]];}
   if(s.hero){s.hero.moveCd=0;delete s.hero.sealTime;delete s.hero.graspLock;}
