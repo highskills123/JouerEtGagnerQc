@@ -603,3 +603,10 @@ without spending gold or cooldown; pressing the active command
 cancels. Paused field ignores taps, no accidental deployment.
 Reference touch-control tests confirm highlights, valid action and
 cancel without changing core battle or field dimensions.
+
+V529: Actual UI campaign export from exact signed V520 source
+(7ac15e14dc737e66763e1907f3e08ca92399d014); synthetic save with
+22 cleared realms / 55 stars, Moonlight hero and Frostspire guardian.
+Fresh native import restores upcoming realm 23 and equipped artwork,
+persists the exact campaign, refuses overwrite; training, survival and
+test-store records remain separate. No personal save was accessed.
