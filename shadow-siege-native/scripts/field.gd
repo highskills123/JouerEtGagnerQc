@@ -23,6 +23,13 @@ var backdrop_path:String
 const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",9:"res://assets/crystal-abyss-painted.webp",12:"res://assets/aurora-observatory-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
 var interaction_mode:String="build"
+var cached_route_size:=Vector2(-1,-1)
+var cached_route_width:float=-1
+var cached_route_battle:SiegeBattle
+var cached_route_points:PackedVector2Array
+var cached_route_seams:Array[PackedVector2Array]=[]
+var cached_route_blocks:Array[PackedVector2Array]=[]
+var route_cache_builds:int=0
 var blade_reported:bool=false
 var frost_reported:bool=false
 var spirit_reported:bool=false
@@ -122,10 +129,18 @@ func route_stone_blocks(width:float)->Array[PackedVector2Array]:
 			var edge:=width*0.37
 			blocks.append(PackedVector2Array([a-side*edge,z-side*edge,z+side*edge,a+side*edge]))
 	return blocks
+func prepare_route_cache(width:float)->void:
+	if cached_route_size==size and is_equal_approx(cached_route_width,width) and is_same(cached_route_battle,battle):return
+	cached_route_size=size;cached_route_width=width;cached_route_battle=battle
+	cached_route_points=route_geometry()
+	cached_route_seams=route_stone_seams(width)
+	cached_route_blocks=route_stone_blocks(width)
+	route_cache_builds+=1
 func draw_route(dx:float,dy:float)->void:
-	var points:=route_geometry()
-	if points.size()<2:return
 	var width:=minf(dx,dy)*0.72
+	prepare_route_cache(width)
+	var points:=cached_route_points
+	if points.size()<2:return
 	var road:=Color(str(battle.map.road))
 	if PAINTED_REALMS.has(realm_index):road=road.lerp(Color(str(battle.map.ground)),0.20)
 	var accent:=Color(str(battle.map.color))
@@ -139,7 +154,7 @@ func draw_route(dx:float,dy:float)->void:
 	for i in range(points.size()-1):
 		draw_line(points[i],points[i+1],road.lightened(0.08),width*0.78,true)
 	for pos in points:draw_circle(pos,width*0.39,road.lightened(0.08))
-	var blocks:=route_stone_blocks(width)
+	var blocks:=cached_route_blocks
 	for i in range(blocks.size()):
 		var block:PackedVector2Array=blocks[i]
 		var variation:=float((i*37+realm_index*11)%7)/6.0
@@ -152,7 +167,7 @@ func draw_route(dx:float,dy:float)->void:
 			var middle:=block[0].lerp(block[2],0.54)
 			var bit:=middle.lerp(block[1],0.26)
 			draw_line(middle,bit,road.darkened(0.25),1.3,true)
-	for seam in route_stone_seams(width):
+	for seam in cached_route_seams:
 		draw_line(seam[0],seam[1],road.darkened(0.36),2.0,true)
 		var along:Vector2=(seam[1]-seam[0]).normalized()
 		var offset:=Vector2(-along.y,along.x)*2.0

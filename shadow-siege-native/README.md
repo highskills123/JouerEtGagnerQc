@@ -962,3 +962,9 @@ edge. Progress tracks real cooldown, changes color during archive
 seal or Rune Leech drain, never intercepts touch. Existing 72px
 command area, explicit targeting/cancel and field dimensions stay
 intact; actual cast and cooldown progress verified.
+
+V574: Native route geometry caches the actual continuous path,
+seams and beveled blocks per battle and field dimensions, avoiding
+recalculating geometry for every redraw. Rebuilds only when field
+size, width or battle changes. Same visuals and game path; all
+deterministic geometry and cache invalidation tested.

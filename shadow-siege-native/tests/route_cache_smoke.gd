@@ -1,0 +1,18 @@
+extends SceneTree
+func _initialize()->void:
+	var d:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	var b_script=load("res://scripts/battle.gd")
+	var field=load("res://scripts/field.gd").new()
+	field.size=Vector2(690,600);field.battle=b_script.new(d,0)
+	field.prepare_route_cache(48.0)
+	assert(field.route_cache_builds==1 and field.cached_route_points.size()==d.maps[0].path.size())
+	var same:Array=field.cached_route_blocks.duplicate()
+	for i in range(50):field.prepare_route_cache(48.0)
+	assert(field.route_cache_builds==1 and field.cached_route_blocks==same)
+	field.size=Vector2(640,560);field.prepare_route_cache(46.0)
+	assert(field.route_cache_builds==2 and field.cached_route_blocks!=same)
+	field.battle=b_script.new(d,1);field.prepare_route_cache(46.0)
+	assert(field.route_cache_builds==3 and field.cached_route_points.size()==d.maps[1].path.size())
+	field.free()
+	print("NATIVE_ROUTE_CACHE PASS stable per-field geometry, resize and battle invalidation")
+	quit()
