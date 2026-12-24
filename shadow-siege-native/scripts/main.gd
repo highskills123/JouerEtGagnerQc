@@ -67,6 +67,7 @@ var scout_dialog:AcceptDialog
 var scout_cards:Dictionary={}
 const ENEMY_ART=preload("res://assets/td-enemy-atlas.svg")
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
+const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 var mode:String="build"
 var selected:Vector2i=Vector2i(-1,-1)
 var paused:bool=false
@@ -772,6 +773,7 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func enemy_portrait(id:String)->Texture2D:
 	if id=="scout":return PAINTED_SHADOW
+	if id=="matriarch":return PAINTED_MATRIARCH
 	var a:=AtlasTexture.new();a.atlas=ENEMY_ART
 	a.region=Rect2(0,catalog.enemyRows.find(id)*64,64,64)
 	return a

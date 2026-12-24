@@ -651,3 +651,10 @@ Actual field in Astral Trial and realm 13 campaign, plus gallery
 and training card share this texture. Route, valid deployment, stats
 and movement unchanged. Third painted environment after Sakura and
 Crystal. Original generated artwork; no third-party assets.
+
+V535: Original painted Astral Matriarch boss sprite (448×448 alpha,
+violet celestial moth queen with golden constellation wings). Same
+portrait in Scout and actual boss in field, route-synced floating
+motion pauses when frozen and leaves collision/health/spawn data
+unchanged. The existing threat countdown, health and radius overlays
+remain readable. Original generated art, no external material.
