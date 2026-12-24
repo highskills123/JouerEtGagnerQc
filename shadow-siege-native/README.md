@@ -1714,3 +1714,10 @@ genuine wave five, checks visual Frostspire warm-pad cooldown
 and Emberglass lava/cooling movement, and preserves prior
 tactile regression tests. Compact new evidence is separate
 from the full earlier regression archive.
+
+V681: Prismforge Bastion is the eighteenth authored Siege realm.
+Its second gate crosses the primary lane, six crystal barriers
+limit placement, alternating assaults start at wave four and
+regional health rises 10%. The genuine 32-wave earned-gold
+reference barely survives at 1/10 using support targeting,
+crowd control and hero timing; prior layouts remain intact.
