@@ -16,6 +16,7 @@ var path_cells: Dictionary = {}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
+var arrows:Array[Dictionary]=[]
 var bell_echoes:Array[Dictionary]=[]
 var queue: Array = []
 var wave: int = 0
@@ -1012,6 +1013,28 @@ func update_null_scribe(e:Dictionary,dt:float)->void:
 	if removed:
 		e.null_pulse=0.5
 		add_fx(origin,origin,Color("#b7c7f7"),"skill",0.45,1.6)
+func launch_arrow(t:Dictionary,e:Dictionary,damage:float)->void:
+	var origin:=Vector2(t.cell)
+	var target:=point(e)
+	var duration:=clampf(origin.distance_to(target)/7.0,0.18,0.42)
+	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"enemy_id":e.id,"source":t.duplicate(true),"damage":damage,"duration":duration,"time":duration})
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARROW_LAUNCHED ",t.id," ",e.id)
+func update_arrows(dt:float)->void:
+	for i in range(arrows.size()-1,-1,-1):
+		var arrow:=arrows[i]
+		var target:Dictionary={}
+		for e in enemies:
+			if e.id==arrow.enemy_id and e.hp>0:
+				target=e;break
+		if not target.is_empty():arrow.target=point(target)
+		arrow.time=maxf(0.0,arrow.time-dt)
+		arrow.previous=arrow.position
+		arrow.position=Vector2(arrow.origin).lerp(Vector2(arrow.target),1.0-float(arrow.time)/float(arrow.duration))
+		if arrow.time<=0.000001:
+			if not target.is_empty():tower_hit(arrow.source,target,arrow.damage)
+			add_fx(arrow.target,arrow.target,Color("#ffc6e1"),"arrow_impact",0.24,0.28)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARROW_IMPACT ",arrow.enemy_id," ",not target.is_empty())
+			arrows.remove_at(i)
 func update_bell_echoes(dt:float)->void:
 	for i in range(bell_echoes.size()-1,-1,-1):
 		var echo:=bell_echoes[i]
@@ -1040,6 +1063,7 @@ func step(dt: float) -> void:
 		spawn(str(queue.pop_front()))
 		spawn_timer += maxf(0.30,0.84-float(wave)*0.038)
 	update_bell_echoes(dt)
+	update_arrows(dt)
 	reveal_phase_stalkers()
 	for t in towers:
 		t.weave=maxf(0.0,float(t.weave)-dt)
@@ -1055,6 +1079,10 @@ func step(dt: float) -> void:
 			continue
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
 		var impact:=point(target)
+		if t.type=="spirit":
+			launch_arrow(t,target,damage)
+			t.cooldown=guardian_interval(t)
+			continue
 		if t.type=="bell":
 			bell_echoes.append({"target":impact,"time":float(spec.echoDelay),"duration":float(spec.echoDelay),"radius":float(spec.echoRadius),"slow":float(spec.echoSlow),"damage":damage,"source":t.id})
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"shot",0.25)
@@ -1149,11 +1177,11 @@ func step(dt: float) -> void:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
 	if lives<=0:
-		bell_echoes.clear()
+		bell_echoes.clear();arrows.clear()
 		phase="lost"
 		battle_finished.emit(false)
 	elif queue.is_empty() and enemies.is_empty():
-		bell_echoes.clear()
+		bell_echoes.clear();arrows.clear()
 		if wave>=int(map.waves):
 			phase="won"
 			battle_finished.emit(true)

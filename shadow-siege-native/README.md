@@ -1231,3 +1231,10 @@ V610 touch fix (physical user feedback): guardian roster captures finger gesture
 before card Buttons, scrolls horizontally, and does not select a card during a
 drag. Visible previous/next arrows provide an alternative. Tapping still
 selects a guardian. Added source touch event and actual Android swipe acceptance.
+
+V611: Spirit Archer fires a genuine travelling arrow in the native
+battle simulation. The visible arrowhead, shaft and fletching follow
+a target while it moves, and damage/armor penetration are resolved only
+on arrival, with impact effect. No instant laser-like line for this
+guardian. The new combat animation pipeline retains target IDs and
+isolated source snapshot and clears pending arrows at battle end.

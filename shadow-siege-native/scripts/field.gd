@@ -446,6 +446,18 @@ func _draw()->void:
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76,4)),Color("#271e35"))
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76*clampf(float(e.hp)/float(e.max_hp),0,1),4)),Color("#79ebb0"))
+	for arrow in battle.arrows:
+		# Arrowhead, shaft and fletching move together along the actual shot.
+		var tip:=center(arrow.position)
+		var direction:Vector2=(center(arrow.target)-center(arrow.origin)).normalized()
+		var side:=direction.orthogonal()
+		var length:=r*0.44
+		var tail:=tip-direction*length
+		draw_line(tail,tip,Color(1.0,0.65,0.85,0.20),8,true)
+		draw_line(tail,tip,Color("#fce6ca"),3,true)
+		draw_colored_polygon(PackedVector2Array([tip+direction*5,tip-direction*10+side*5,tip-direction*10-side*5]),Color("#fff0d3"))
+		draw_line(tail,tail+direction*8+side*5,Color("#f8a8db"),3,true)
+		draw_line(tail,tail+direction*8-side*5,Color("#f8a8db"),3,true)
 	for echo in battle.bell_echoes:
 		var origin:=center(echo.target)
 		var outline:=PackedVector2Array()
