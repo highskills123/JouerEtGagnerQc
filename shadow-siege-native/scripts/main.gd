@@ -641,7 +641,9 @@ func show_collection()->void:
 		card.custom_minimum_size=Vector2(0,112)
 		card.disabled=not unlocked or equipped
 		collection_buttons[id]=card
-		if id=="ember":report_touch_target.call_deferred("EMBER_"+skin_slot.to_upper(),card)
+		if id=="ember":
+			report_touch_target.call_deferred("EMBER_"+skin_slot.to_upper(),card)
+			report_touch_target.call_deferred("EMBER_PREVIEW_"+skin_slot.to_upper(),preview)
 		if id=="moon" and skin_slot=="hero":report_touch_target.call_deferred("MOON_HERO",card)
 func show_skin_detail(id:String)->void:
 	if not CAMPAIGN.SKINS.has(id):return
@@ -654,6 +656,8 @@ func show_skin_detail(id:String)->void:
 	root_box.add_child(text_label(str(spec.name).to_upper(),36))
 	root_box.add_child(text_label(character+" • Costume preview",24))
 	skin_detail_back=btn(root_box,"← Collection",show_collection)
+	report_touch_target.call_deferred("SKIN_DETAIL_BACK",skin_detail_back)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SKIN_DETAIL ",slot," ",id)
 	skin_detail_art=TextureRect.new()
 	skin_detail_art.texture=hero_portrait(selected_hero,id) if slot=="hero" else guardian_portrait(selected_guardian,id)
 	skin_detail_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -941,7 +945,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		mode="build" if mode=="move" else "move"
 		update_hud()
 		if OS.is_debug_build() and mode=="move":print("SS_NATIVE_MOVE_TARGETS ",field.highlighted_cells().size()))
-	skill_button=btn(tools, str(battle.hero.skill),func():mode="build" if mode=="skill" else "skill";update_hud())
+	skill_button=btn(tools, str(battle.hero.skill),func():
+		mode="build" if mode=="skill" else "skill"
+		update_hud()
+		if OS.is_debug_build() and OS.has_feature("android") and mode=="skill":
+			var best:int=0
+			for n in battle.skill_target_counts().values():best=maxi(best,int(n))
+			print("SS_NATIVE_SKILL_TARGETS ",best))
 	skill_button.icon=hero_portrait(battle.hero_id,battle.hero_skin_id)
 	skill_button.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
 	skill_button.expand_icon=true
@@ -973,6 +983,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
 	report_touch_target.call_deferred("MOVE",move_button)
+	report_touch_target.call_deferred("SKILL",skill_button)
 	report_touch_target.call_deferred("MOVE_DEST",field,Vector2i(battle.path[3]))
 func cycle_roster_filter()->void:
 	var modes:=["all","affordable","control"]

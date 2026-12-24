@@ -1006,3 +1006,12 @@ hero/Ember guardian selection, Ren preparing Celestial Archive with
 three guardians (Quill, Spirit and Etcher), 335 gold, boss priority
 and moved hero. Restored without overwrite, verified updated archive
 terrain and real first-wave start while both backups stayed intact.
+
+V580: Signed Android test milestone integrates the seven original
+painted realm scenes, painted Archivist, live skill heatmap and
+full costume inspection. Exact V570 campaign and preparation
+compatibility and all isolated source smoke tests required.
+Android acceptance additionally touches full costume inspection,
+verifies no campaign change, enters painted Celestial Archive,
+waits for the actual Archivist spawn and touches the skill
+targeting control. No production ads, transactions or legacy changes.
