@@ -20,7 +20,7 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String
-const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",3:"res://assets/frozen-peaks-painted.webp",9:"res://assets/crystal-abyss-painted.webp",12:"res://assets/aurora-observatory-painted.webp"}
+const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",3:"res://assets/frozen-peaks-painted.webp",9:"res://assets/crystal-abyss-painted.webp",12:"res://assets/aurora-observatory-painted.webp",14:"res://assets/celestial-archive-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
 var interaction_mode:String="build"
 var cached_route_size:=Vector2(-1,-1)

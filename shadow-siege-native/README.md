@@ -983,3 +983,11 @@ not consume cooldown. Counts follow actual moving foes and the same
 2.1-tile skill radius, excluding dead enemies and active cooldowns.
 Verified all 80 tile counts against real targets, actual cast and
 untouched out-of-range enemy.
+
+V577: Celestial Archive now uses original painted violet and silver
+library terrain, with a moonlit astral window, bookshelves and quiet
+usable stone floor. This seventh painted realm appears in both
+campaign and the fixed Rune Watch/Archive Trial arena. Verified actual
+campaign gallery, 26-wave route, Ren fixed kit and first wave.
+Built-in image generation: moonlit magical archive, perimeter detail,
+uninterrupted central combat surface, no route or UI.
