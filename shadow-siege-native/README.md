@@ -251,3 +251,8 @@ actual campaign battles, using original HP, speed, gold and shrine lives.
 Home and battle header indicate selection; fixed training remains Story.
 Campaign stars are shared across difficulty choices (no separate rankings
 claimed), and choosing difficulty alone never modifies saves.
+
+V478: Glass Mender repairs nearby ordinary shielded foes by 20% max
+shield every 2.4s within 1.6 tiles. Obsidian mark prevents repair, while
+freeze and Seal Monk silence suspend the source. Actual green pulse,
+scout counter and cap/exclusions verified through native battle steps.

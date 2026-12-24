@@ -155,6 +155,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
 		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
 		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
 		elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
@@ -183,7 +184,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -262,7 +263,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
-	if t.type=="exorcist" and e.type=="binder":e.silence=maxf(e.silence,2.5)
+	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
 	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
 	if t.type=="frost":e.slow=maxf(e.slow,2.0)
 	if t.type=="tide":e.slow=maxf(e.slow,float(spec.tideSlow))
@@ -400,6 +401,18 @@ func update_shell(e:Dictionary,dt:float)->void:
 	e.shell_delay=maxf(0.0,e.shell_delay-dt)
 	if e.shell_delay<=0 and e.burn<=0 and e.repair_block<=0:
 		e.shield=minf(e.max_shield,e.shield+e.max_shield*0.25*dt)
+func update_glass_mender(e:Dictionary,dt:float)->void:
+	if e.type!="glassmender" or e.hp<=0 or e.freeze>0 or e.silence>0:return
+	e.glass_cd-=dt
+	if e.glass_cd>0:return
+	e.glass_cd=2.4
+	var origin:=point(e)
+	var repaired:=false
+	for ally in enemies:
+		if is_same(ally,e) or ally.hp<=0 or ally.type in BOSS_TYPES or ally.max_shield<=0 or ally.shield>=ally.max_shield or ally.repair_block>0 or point(ally).distance_to(origin)>1.6:continue
+		ally.shield=minf(ally.max_shield,ally.shield+maxf(1.0,roundf(ally.max_shield*0.2)))
+		repaired=true
+	if repaired:add_fx(origin,origin,Color("#a9e4bc"),"heal",0.45,1.6)
 func update_shaman(e:Dictionary,dt:float)->void:
 	if e.type!="healer" or e.hp<=0:return
 	e.heal_cd-=dt
@@ -465,6 +478,7 @@ func step(dt: float) -> void:
 			e.burn=maxf(0.0,float(e.burn)-dt)
 		update_boss(e,dt)
 		update_shaman(e,dt)
+		update_glass_mender(e,dt)
 		update_shell(e,dt)
 		if e.hp<=0.0:
 			gold+=int(spec.bounty)
