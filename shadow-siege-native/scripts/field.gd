@@ -430,6 +430,18 @@ func _draw()->void:
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+	for cell in battle.terrain_intervals:
+		var factor:float=battle.terrain_interval_multiplier(cell)
+		var p:=center(Vector2(cell))
+		var tint:=Color("#f5be78") if factor<1.0 else Color("#87c6ff")
+		var pad:=Rect2(p-Vector2(dx,dy)*0.4,Vector2(dx,dy)*0.8)
+		draw_rect(pad,Color(tint,0.17))
+		draw_rect(pad,Color(tint,0.9),false,2.5,true)
+		var label:="-10% CD" if factor<1.0 else "+25% CD"
+		var fs:=maxi(10,roundi(minf(dx,dy)*0.16))
+		var font:=ThemeDB.fallback_font
+		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 	draw_alternate_route(dx,dy)
 	draw_route(dx,dy)
 	if interaction_mode!="build":

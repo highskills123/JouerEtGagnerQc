@@ -1654,3 +1654,11 @@ shrine, five ice barriers constrain deployment, and regional
 health rises 15%. The real earned-gold 28-wave reference
 defeats Frostspire Monarch at 8/10 shrine with deliberate
 hero and guardian tactics. Story and older single saves unchanged.
+
+V673: Frostspire Citadel includes two warm amber pads that
+reduce the actual guardian attack interval by 10%, and two
+frozen blue pads that increase it by 25%. The field labels,
+selected cooldown HUD and scouting explanation match the
+real combat interval; saved dual layouts reconstruct modifiers
+while prior single routes and other modes remain unchanged.
+The new terrain demands relocating Spirit and Prism away from frozen pads; the earned-gold reference narrowly wins at 1/10 with the Monarch defeated.

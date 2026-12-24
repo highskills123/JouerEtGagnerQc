@@ -20,6 +20,7 @@ var alternating_pressure:bool=false
 var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
 var terrain_ranges:Dictionary={}
+var terrain_intervals:Dictionary={}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
@@ -181,6 +182,7 @@ func configure_siege_layout(realm:int)->void:
 		for x in range(6):alternate_path.append(Vector2(x,0))
 		for p in [Vector2(5,1),Vector2(5,2),Vector2(5,3),Vector2(6,3),Vector2(7,3),Vector2(7,4),Vector2(8,4),Vector2(9,4)]:alternate_path.append(p)
 		for p in [Vector2i(0,1),Vector2i(1,1),Vector2i(3,1),Vector2i(4,1),Vector2i(9,2)]:blocked_cells[p]=true
+		terrain_intervals={Vector2i(7,2):0.90,Vector2i(5,4):0.90,Vector2i(7,5):1.25,Vector2i(9,3):1.25}
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)
@@ -403,7 +405,9 @@ func guardian_interval(t:Dictionary)->float:
 	var base:=float(data.towers[t.type].interval)*pow(0.90,float(t.level-1))
 	if not sun_source(t).is_empty():base*=0.85
 	if not binder_source(t).is_empty():base*=1.25
-	return base
+	return base*terrain_interval_multiplier(Vector2i(t.cell))
+func terrain_interval_multiplier(cell:Vector2i)->float:
+	return float(terrain_intervals.get(cell,1.0))
 func terrain_range_multiplier(cell:Vector2i)->float:
 	return float(terrain_ranges.get(cell,1.0))
 func guardian_range(t:Dictionary)->float:

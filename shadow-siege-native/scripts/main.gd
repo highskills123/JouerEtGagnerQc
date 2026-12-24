@@ -1433,6 +1433,7 @@ func show_wave_intel()->void:
 	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	cards.add_theme_constant_override("separation",10)
 	scroll.add_child(cards)
+	if not battle.terrain_intervals.is_empty():cards.add_child(text_label("Warm pads: -10% attack interval. Frozen pads: +25% interval.",20))
 	for row in intel:
 		var card:=PanelContainer.new()
 		card.custom_minimum_size=Vector2(0,124)
@@ -1775,6 +1776,9 @@ func update_hud()->void:
 				if terrain_hud_marker!=signal_key:
 					terrain_hud_marker=signal_key
 					print("SS_NATIVE_TERRAIN_HUD ",signal_key)
+		var interval_factor:=battle.terrain_interval_multiplier(t.cell)
+		if not is_equal_approx(interval_factor,1.0):
+			tower_info.text+=" • %.2fs CD (%+d%%)" % [battle.guardian_interval(t),roundi((interval_factor-1.0)*100)]
 		if t.time_lock>0:tower_info.text+=" • LOCKED %.1fs" % t.time_lock
 		if not battle.sun_source(t).is_empty():tower_info.text+=" • SUN"
 		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)
