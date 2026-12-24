@@ -1399,3 +1399,8 @@ V633: Defeated enemies now leave a short anchored shrinking silhouette
 and dissolving colored motes. Only actual kills trigger the effect;
 escaped enemies do not. The effect expires while in preparation and is
 bounded; it never changes targeting, rewards or save state.
+
+V634: Void Citadel is the sixth branching Siege campaign realm, with
+a new northern/eastern route and four locked pads. A real fifteen-wave
+earned-gold reference wins at 5/10 using deliberate boss priorities,
+hero relocation and timed skill casts. Exact dual-route save tested.

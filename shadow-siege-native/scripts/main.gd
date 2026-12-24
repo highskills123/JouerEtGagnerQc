@@ -430,7 +430,7 @@ func select_adventure_difficulty(key:String)->void:
 		adventure_difficulty_buttons[id].set_pressed_no_signal(id==key)
 	var spec:Dictionary=catalog.difficulties[key]
 	adventure_difficulty_detail.text="%s • %d%% enemy HP • %d%% speed • %d shrine" % [spec.name,roundi(float(spec.hp)*100),roundi(float(spec.speed)*100),spec.lives]
-	if key=="siege":adventure_difficulty_detail.text+="\nDual routes: first 5 realms"
+	if key=="siege":adventure_difficulty_detail.text+="\nDual routes: first 6 realms"
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ADVENTURE_DIFFICULTY ",key)
 func show_armory_menu()->void:
 	clear_ui()
@@ -1017,7 +1017,7 @@ func show_realms()->void:
 	btn(root_box,"← Home",show_menu)
 	difficulty_button=btn(root_box,"DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name),cycle_difficulty)
 	root_box.add_child(text_label("Story • Elite • Nightmare • Siege",20))
-	if chosen_difficulty=="siege":root_box.add_child(text_label("Dual routes: first 5 realms",19))
+	if chosen_difficulty=="siege":root_box.add_child(text_label("Dual routes: first 6 realms",19))
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
