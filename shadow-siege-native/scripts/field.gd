@@ -11,6 +11,7 @@ var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
+const SPIRIT_DRAW=[preload("res://assets/spirit-draw-0.webp"),preload("res://assets/spirit-draw-1.webp"),preload("res://assets/spirit-draw-2.webp"),preload("res://assets/spirit-draw-3.webp")]
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
@@ -98,6 +99,13 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="glacier":return PAINTED_GLACIER
 	if kind=="flame":return PAINTED_EMBER_WITCH
 	return atlas_guardian
+func guardian_attack_texture(t:Dictionary)->Texture2D:
+	var frame:int=battle.archer_frame(t.id)
+	if t.type=="spirit" and frame>=0:return SPIRIT_DRAW[frame]
+	return guardian_texture(t.type)
+func archer_facing(t:Dictionary)->float:
+	if not battle.archer_draws.has(t.id):return 1.0
+	return -1.0 if float(battle.archer_draws[t.id].target.x)<float(t.cell.x) else 1.0
 func guardian_visual_offset(t:Dictionary)->Vector2:
 	for fx in battle.attack_fx:
 		if fx.kind=="shot" and fx.origin==Vector2(t.cell):
@@ -308,7 +316,12 @@ func _draw()->void:
 		if t.type in ["blade","frost","spirit","glacier","flame"]:
 			var paint_pos:Vector2=base+guardian_visual_offset(t)
 			var extent:=r*1.08
-			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
+			var guardian_art:=guardian_attack_texture(t)
+			if t.type=="spirit" and battle.archer_frame(t.id)>=0:
+				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_set_transform(Vector2.ZERO)
+			else:draw_texture_rect(guardian_art,Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
 			if t.type=="blade" and not blade_reported and OS.is_debug_build() and OS.has_feature("android"):
 				blade_reported=true
 				print("SS_NATIVE_PAINTED_BLADE ",PAINTED_BLADE.get_width()," ",PAINTED_BLADE.get_height())

@@ -17,6 +17,9 @@ var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
 var arrows:Array[Dictionary]=[]
+var archer_draws:Dictionary={}
+const ARCHER_DRAW_TIME:float=0.48
+const ARCHER_RELEASE_TIME:float=0.24
 var hero_swing:Dictionary={}
 const HERO_SWING_TIME:float=0.48
 const HERO_IMPACT_TIME:float=0.14
@@ -1016,6 +1019,27 @@ func update_null_scribe(e:Dictionary,dt:float)->void:
 	if removed:
 		e.null_pulse=0.5
 		add_fx(origin,origin,Color("#b7c7f7"),"skill",0.45,1.6)
+func start_archer_draw(t:Dictionary,e:Dictionary,damage:float)->void:
+	archer_draws[t.id]={"source":t.duplicate(true),"enemy_id":e.id,"target":point(e),"elapsed":0.0,"damage":damage,"released":false}
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARCHER_DRAW ",t.id)
+func archer_frame(id:int)->int:
+	if not archer_draws.has(id):return -1
+	return mini(3,floori(float(archer_draws[id].elapsed)/(ARCHER_DRAW_TIME/4.0)))
+func update_archer_draws(dt:float)->void:
+	for id in archer_draws.keys():
+		var draw:Dictionary=archer_draws[id]
+		var live_tower:=tower_at(Vector2i(draw.source.cell))
+		if live_tower.is_empty() or live_tower.id!=id:
+			archer_draws.erase(id);continue
+		draw.elapsed+=dt
+		if not draw.released and draw.elapsed>=ARCHER_RELEASE_TIME:
+			draw.released=true
+			for e in enemies:
+				if e.id==draw.enemy_id and e.hp>0:
+					draw.target=point(e)
+					launch_arrow(draw.source,e,draw.damage)
+					break
+		if draw.elapsed>=ARCHER_DRAW_TIME:archer_draws.erase(id)
 func launch_arrow(t:Dictionary,e:Dictionary,damage:float)->void:
 	var origin:=Vector2(t.cell)
 	var target:=point(e)
@@ -1102,6 +1126,7 @@ func step(dt: float) -> void:
 		spawn_timer += maxf(0.30,0.84-float(wave)*0.038)
 	update_bell_echoes(dt)
 	update_arrows(dt)
+	update_archer_draws(dt)
 	reveal_phase_stalkers()
 	for t in towers:
 		t.weave=maxf(0.0,float(t.weave)-dt)
@@ -1118,7 +1143,7 @@ func step(dt: float) -> void:
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
 		var impact:=point(target)
 		if t.type=="spirit":
-			launch_arrow(t,target,damage)
+			start_archer_draw(t,target,damage)
 			t.cooldown=guardian_interval(t)
 			continue
 		if t.type=="bell":
@@ -1206,11 +1231,11 @@ func step(dt: float) -> void:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
 	if lives<=0:
-		bell_echoes.clear();arrows.clear();hero_swing.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear()
 		phase="lost"
 		battle_finished.emit(false)
 	elif queue.is_empty() and enemies.is_empty():
-		bell_echoes.clear();arrows.clear();hero_swing.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear()
 		if wave>=int(map.waves):
 			phase="won"
 			battle_finished.emit(true)

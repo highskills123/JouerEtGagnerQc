@@ -8,6 +8,10 @@ func run()->void:
 	assert(b.begin_wave());b.queue.clear();b.hero_attack_cd=100;b.spawn("scout")
 	var e:Dictionary=b.enemies[0];e.hp=1000;e.max_hp=1000
 	b.step(0.02)
+	assert(b.archer_frame(b.towers[0].id)==0 and b.arrows.is_empty() and e.hp==1000)
+	for i in range(30):
+		b.step(0.01)
+		if not b.arrows.is_empty():break
 	assert(b.arrows.size()==1 and e.hp==1000)
 	var projectile:Dictionary=b.arrows[0];var origin:Vector2=projectile.origin
 	b.step(0.06)

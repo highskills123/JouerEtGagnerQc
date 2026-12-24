@@ -1258,3 +1258,9 @@ primary action, and only Adventure, Armory and a small Options control
 remain. All campaign realms, modes and trials move to Adventure; hero
 choice, skins and both codices move to Armory; save transfers move to
 Options. Safe resume remains a single tap and no feature is lost.
+
+V614: Spirit Archer has four original bow animation frames (nock,
+draw, release, recover), facing the actual target. The arrow launches
+at the release frame and only applies damage upon arrival. Guardian
+skin tint remains visible over the poses; sold guardians cancel an
+unreleased shot. Source tests verify each frame and actual timing.
