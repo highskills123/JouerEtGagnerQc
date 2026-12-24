@@ -2652,3 +2652,9 @@ test('Aiko Beacon Weave boosts real range temporarily, not stacks, no empty cast
  assert.equal(TD.heroSkill(s,21),'');assert.equal(a.aikoRange,4);assert.equal(b.aikoRange,4);assert.equal(b.timeLock,3);assert.ok(!far.aikoRange);assert.equal(TD.stats(a,s).range,base.range*1.2);assert.equal(TD.stats(a,s).damage,base.damage);assert.equal(TD.stats(a,s).interval,base.interval);
  s.hero.skillCd=0;TD.heroSkill(s,21);assert.equal(a.aikoRange,4);for(let i=0;i<41;i++)TD.step(s,.1);assert.ok(a.aikoRange<=1e-8);assert.equal(TD.stats(a,s).range,base.range);
 });
+
+test('Aiko aim preview counts real enemies and affected guardians without mutation or phantom casts',()=>{
+ const s=TD.create(0,{hero:'aiko'});s.gold=900;TD.place(s,'spirit',11);TD.place(s,'pearl',12);TD.place(s,'spirit',79);TD.startWave(s);s.spawnQueue=[];s.enemies=[{id:1,type:'scout',hp:1000,maxHp:1000,progress:1}];const before=JSON.stringify(s);
+ const count=TD.aikoSupportArea(s);assert.equal(count[21],2);assert.equal(count[79],0);assert.equal(JSON.stringify(s),before);
+ assert.equal(TD.heroSkill(s,21),'');assert.equal(TD.aikoSupportArea(s),null);assert.equal(s.towers.filter(t=>t.aikoRange>0).length,2);
+});
