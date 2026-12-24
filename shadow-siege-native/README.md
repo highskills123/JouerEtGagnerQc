@@ -1907,3 +1907,11 @@ V709: Frozen Peaks high-detail alpine sanctuary, original 1402x1122
 source, native runtime 1920x1536 texture and 3840x3072 upscaled
 reference master. Campaign gallery, road geometry and deployed
 guardian legality remain the same.
+
+V710: quality-first milestone with new Moon/Crimson/Frozen HD artwork,
+large role-aware guardian cards, larger hero, original portal/shrine,
+static field compositing and throttled HUD and idle redraws. Exact V700
+UI backup restores 72 stars, 136 gold, three guardians, Frostspire
+cosmetics, Akira at Gate B in Frozen Peaks Siege. Installed test
+requires one-shot terrain cache and actual dual lane spawn, cinematic
+cast and FPS/static-memory sample before claiming Android results.
