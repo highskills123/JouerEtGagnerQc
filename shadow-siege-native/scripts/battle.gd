@@ -739,6 +739,21 @@ func move_hero(cell: Vector2i) -> bool:
 	hero_cd=1.0
 	return true
 
+func prism_pulse(t:Dictionary)->Dictionary:
+	for i in range(attack_fx.size()-1,-1,-1):
+		var fx:Dictionary=attack_fx[i]
+		if fx.kind=="prism_beam" and fx.origin==Vector2(t.cell):return fx
+	return {}
+func prism_pose(t:Dictionary)->int:
+	var pulse:=prism_pulse(t)
+	if not pulse.is_empty():return 2 if pulse.time>0.17 else 3
+	if phase=="wave" and t.cooldown>0.0 and t.cooldown<=0.22 and t.time_lock<=0 and not target_for(t).is_empty():return 1
+	return 0
+func prism_direction(t:Dictionary)->float:
+	var pulse:=prism_pulse(t)
+	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
+	var target:=target_for(t)
+	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
 func add_fx(origin:Vector2,target:Vector2,color:Color,kind:String,duration:float,radius:float=0.0)->void:
 	if attack_fx.size()>=96:attack_fx.pop_front()
 	attack_fx.append({"origin":origin,"target":target,"color":color,"kind":kind,"time":duration,"duration":duration,"radius":radius})
@@ -1332,7 +1347,10 @@ func step(dt: float) -> void:
 			t.cooldown=guardian_interval(t)
 			continue
 		tower_hit(t,target,damage)
-		add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"area" if t.type in ["nova","tide","phoenix"] else "shot",0.24,1.0 if t.type in ["nova","tide","phoenix"] else 0.0)
+		if t.type=="prism":
+			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"prism_beam",0.30,0.35)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRISM_BEAM ",t.id," ",target.id)
+		else:add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"area" if t.type in ["nova","tide","phoenix"] else "shot",0.24,1.0 if t.type in ["nova","tide","phoenix"] else 0.0)
 		if t.type=="thunder":chain_lightning(t,target,damage)
 		if t.type in ["nova","tide","phoenix"]:
 			var radius:float=float(spec.get("tideRadius",spec.get("fireRadius",1.05)))

@@ -1535,3 +1535,9 @@ V654: Prism Scribe now has original painted ivory-and-teal art
 with a distinct floating prism and spellbook, visible in guardian
 cards, collection/codex and actual field combat. Its existing
 shield-breaking mechanics and cosmetic rules remain unchanged.
+
+V655: Prism Scribe's illustrated pose now tracks the actual
+attack cycle. It prepares during the last 0.22s of cooldown,
+emits a directional teal beam at the existing immediate
+shield-breaking hit, then recovers. Four original poses appear
+without changing attack rate, damage, shield multiplier or targeting.

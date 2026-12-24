@@ -19,6 +19,7 @@ const SPIRIT_DRAW=[preload("res://assets/spirit-draw-0.webp"),preload("res://ass
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
+const PRISM_CAST=[PAINTED_PRISM,preload("res://assets/prism-cast-1.webp"),preload("res://assets/prism-cast-2.webp"),preload("res://assets/prism-cast-3.webp")]
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const AKIRA_SWING=[preload("res://assets/akira-swing-0.webp"),preload("res://assets/akira-swing-1.webp"),preload("res://assets/akira-swing-2.webp"),preload("res://assets/akira-swing-3.webp")]
@@ -68,6 +69,7 @@ var archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
 var ember_witch_reported:bool=false
 var prism_reported:bool=false
+var prism_frames_reported:Dictionary={}
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var archivist_reported:bool=false
@@ -149,6 +151,7 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="prism":return PAINTED_PRISM
 	return atlas_guardian
 func guardian_attack_texture(t:Dictionary)->Texture2D:
+	if t.type=="prism":return PRISM_CAST[battle.prism_pose(t)]
 	var frame:int=battle.archer_frame(t.id)
 	if t.type=="spirit" and frame>=0:return SPIRIT_DRAW[frame]
 	if t.type=="frost" and frame>=0:return FROST_CAST[frame]
@@ -479,6 +482,14 @@ func _draw()->void:
 				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
+			elif t.type=="prism":
+				var pose:int=battle.prism_pose(t)
+				if OS.is_debug_build() and OS.has_feature("android") and not prism_frames_reported.has(pose):
+					prism_frames_reported[pose]=true
+					print("SS_NATIVE_PRISM_DRAW_FRAME ",pose)
+				draw_set_transform(paint_pos,0,Vector2(battle.prism_direction(t) if pose>0 else 1.0,1))
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_set_transform(Vector2.ZERO)
 			else:draw_texture_rect(guardian_art,Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
 			if t.type=="blade" and not blade_reported and OS.is_debug_build() and OS.has_feature("android"):
 				blade_reported=true
@@ -711,6 +722,13 @@ func _draw()->void:
 			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.63,0.25,alpha*0.45),12,true)
 			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.92,0.69,alpha),4,true)
 			draw_circle(z,5+7*(1-alpha),ink)
+		elif fx.kind=="prism_beam":
+			var direction:Vector2=(z-a).normalized()
+			var start:=a+direction*r*0.40
+			draw_line(start,z,Color(0.25,0.88,0.78,alpha*0.33),r*0.32,true)
+			draw_line(start,z,Color("#8af6dc",alpha),maxf(4,r*0.11),true)
+			draw_line(start,z,Color(1,1,1,alpha),2.5,true)
+			draw_circle(z,r*(0.12+0.22*(1-alpha)),Color("#d5ffed",alpha*0.7))
 		elif fx.kind in ["shot","hero"]:
 			draw_line(a,z,halo,13,true)
 			draw_line(a,z,ink,4,true)
