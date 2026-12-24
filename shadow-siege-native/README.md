@@ -398,3 +398,11 @@ settle before installing, then require a live launched process. This is
 a test-runner stabilization and not a claim of a physical-device fix.
 Includes V491–499 tactics and illustrated landmarks. V490/V493 withheld
 pending verified replacement APK and real Android screenshots.
+
+V501: original generated painterly Sakura Gate terrain (moonlit moss,
+Japanese garden, cherry blossom edge, lanterns); new 960×768 WebP asset
+used in native first campaign realm and Sakura Survival. Road geometry,
+towers, touch coordinates and other realm assets are unchanged, and the
+deployment grid remains readable. Native actual scene/import test. Artwork
+prompt: overhead dark-fantasy Japanese garden, low-contrast unobstructed
+center, no UI, paths or units; built-in image generation.
