@@ -1575,3 +1575,9 @@ the exact previous Prism preparation and real attack frames,
 plus a genuine Crystal focus-pad touch placement and range HUD.
 Compact milestone evidence is uploaded separately from full
 historical regression evidence to keep it practical to inspect.
+
+V661: Eclipse Throne is the twelfth authored Siege realm: twenty
+waves, a winding lower gate, five obsidian obstacles and 5%
+extra local Siege health. Earned-gold victory finishes at 6/10
+with cluster skills and boss targeting. Existing prior explicitly
+single-route preparations continue without geometry or stat changes.
