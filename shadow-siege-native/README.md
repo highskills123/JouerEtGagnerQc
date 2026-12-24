@@ -1938,3 +1938,8 @@ or Balanced reducing decorative particles, ribbon segments and
 concurrent deluxe effects. Both preserve HD terrain, hero frames,
 spell silhouettes and exact gameplay. Saved with adventure prefs;
 old/missing/malformed values safely default to Cinematic.
+
+V715: Void Citadel gains a newly painted high-detail amethyst and
+obsidian fortress environment. Original 1402x1122 image, 1920x1536
+mobile texture, width-4K upscaled 3840x3072 art master. Authentic
+route layout, terrain and campaign remain intact.
