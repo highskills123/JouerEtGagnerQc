@@ -41,6 +41,7 @@ var tempest_grounded:int=0
 var mirror_defeated:int=0
 var reflections_defeated:int=0
 var reflections_escaped:int=0
+var mist_veils_broken:int=0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
@@ -201,6 +202,7 @@ func next_wave_intel()->Array[Dictionary]:
 		var spec:Dictionary=data.enemies[id]
 		var tip:="Focus fire"
 		if id=="tempest":tip="Boss • slow or freeze his dash"
+		elif id=="regent":tip="Boss • slow or freeze to stop escort shields"
 		elif id=="empress":tip="Boss • defeat both reflections to break ward"
 		elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
 		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
@@ -239,7 +241,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -427,6 +429,7 @@ func boss_status()->String:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
 			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.mist_charge>0:info+=" • VEIL %.1fs — SLOW!" % e.mist_charge
 			elif e.jade_charge>0:info+=" • RITUAL %.1fs — %d%% / 8%%" % [e.jade_charge,floori(100.0*e.jade_damage/e.max_hp)]
 			elif e.tempest_charge>0:info+=" • CHARGE %.1fs — SLOW!" % e.tempest_charge
 			elif e.tempest_dash>0:info+=" • DASH — SLOW!"
@@ -468,8 +471,34 @@ func update_jade(e:Dictionary,dt:float)->void:
 	elif e.jade_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.68 if e.boss_phase==0 else 0.32):
 		e.boss_phase+=1;e.jade_charge=2.6;e.jade_damage=0.0
 		boss_notice="Deal 8% max HP to interrupt"
+func update_mist(e:Dictionary,dt:float)->void:
+	if e.hp<=0:return
+	e.mist_recover=maxf(0.0,e.mist_recover-dt)
+	if e.mist_charge>0:
+		if e.slow>0 or e.freeze>0:
+			e.mist_charge=0.0;e.mist_recover=1.2
+			mist_veils_broken+=1
+			boss_notice="Mist veil dispersed!"
+			add_fx(point(e),point(e),Color("#b9e1ed"),"skill",0.5,2.25)
+		else:
+			e.mist_charge=maxf(0.0,e.mist_charge-dt)
+			if e.mist_charge<=0:
+				for ally in enemies:
+					if ally.hp<=0 or ally.type in BOSS_TYPES or point(ally).distance_to(point(e))>2.25:continue
+					ally.shield=maxf(ally.shield,roundf(ally.max_hp*0.20))
+					ally.max_shield=maxf(ally.max_shield,ally.shield)
+				e.mist_recover=1.2
+				boss_notice="Mist veil released! Escorts shielded"
+				add_fx(point(e),point(e),Color("#b9e1ed"),"heal",0.65,2.25)
+	elif e.mist_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
+		e.boss_phase+=1;e.mist_charge=2.0
+		boss_notice="Slow or freeze the Regent"
+		add_fx(point(e),point(e),Color("#b9e1ed"),"skill",0.65,2.25)
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="regent":
+		update_mist(e,dt)
+		return
 	if e.type=="empress":
 		if e.boss_phase==0 and e.hp<=e.max_hp*0.60:
 			e.boss_phase=1
@@ -597,6 +626,9 @@ func step(dt: float) -> void:
 			hit(e,float(e.burn_dps)*dt)
 			e.burn=maxf(0.0,float(e.burn)-dt)
 	for e in enemies:courier_defeat_pulse(e)
+	# Resolve the Regent shield pulse before any escort moves.
+	for e in enemies:
+		if e.type=="regent":update_mist(e,dt)
 	for i in range(enemies.size()-1,-1,-1):
 		var e:=enemies[i]
 		var spec: Dictionary = data.enemies[e.type]
@@ -605,7 +637,7 @@ func step(dt: float) -> void:
 		e.ward_muted=maxf(0.0,e.ward_muted-dt)
 		e.harp_time=maxf(0.0,e.harp_time-dt)
 		e.quill_time=maxf(0.0,e.quill_time-dt)
-		update_boss(e,dt)
+		if e.type!="regent":update_boss(e,dt)
 		update_shaman(e,dt)
 		update_glass_mender(e,dt)
 		update_shell(e,dt)

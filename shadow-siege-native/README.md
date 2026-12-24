@@ -368,3 +368,9 @@ endpoint rings: realm-colored arched portal and crystal sanctuary with
 pedestals, faceted jewel, health arc, and coral warning at critical shrine
 health. Landmarks stay inside endpoints; all 25 routes and actual health
 threshold tested.
+
+V497: Mist Regent now charges two 2-second veils at 65% / 30% HP.
+Slow or freeze interrupts; otherwise nearby non-boss escorts within
+2.25 tiles receive at least 20% max HP in shields without reducing or
+stacking existing shields. Native HUD countdown and affected-radius
+ring, pre-movement pulse and actual frost-hit regression.
