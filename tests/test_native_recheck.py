@@ -3,6 +3,19 @@ import unittest
 from pathlib import Path
 
 class NativeRecheckTests(unittest.TestCase):
+    def test_v400_pinned_signed_artifact_and_dynamic_realm_label(self):
+        root=Path(__file__).resolve().parents[1]
+        yml=(root/'.github/workflows/shadow-siege-v400-native-recheck.yml').read_text()
+        for expected in ('51471654968','4142395f0e27f07d2fe7705c952b3a6676ae25c2','17722128781','sha256:bc693b41f8122c6d32611b0fd3f1867592eb6c3dbf9cce18aac27482d4146050','ShadowSiege-V400-Test','ssv400test','SHADOW_ANDROID_REEF_TRIAL: "1"','SHADOW_ANDROID_OATH_WATCH: "1"','sha256sum --check','apksigner','actions: read'):
+            self.assertIn(expected,yml)
+        self.assertNotIn('contents: write',yml)
+        self.assertNotIn('Build side-by-side test APK',yml)
+        import re
+        screen=r"^Campaign (?:Twelve|[1-9][0-9]*) realms$"
+        self.assertIn(screen,(root/'ci/shadow_android_smoke.py').read_text())
+        for label in ('Campaign Twelve realms','Campaign 23 realms','Campaign 24 realms'):
+            self.assertIsNotNone(re.fullmatch(screen,label))
+
     def test_v340_pinned_signed_artifact_and_briar(self):
         yml=(Path(__file__).resolve().parents[1]/'.github/workflows/shadow-siege-v340-native-recheck.yml').read_text()
         for expected in ('51424764431','f046fd269e15b0f7dd0805ce0a993e5374384193','ShadowSiege-V340-Test','ssv340test','SHADOW_ANDROID_BRIAR_GROVE: "1"','sha256sum --check','apksigner','actions: read'):

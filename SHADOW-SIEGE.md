@@ -2401,3 +2401,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 46e exercice, 16e défi de boss, kit fixe Aiko et trois gardiens déjà placés. Accès direct depuis accueil/arcade. Garder la compétence d’Aiko prête et frapper le Sphinx marqué par Moon Etcher pendant Opal Riddle.
 - Trois vraies vagues gagnées à 15/15 et riddle interrompu, record isolé et campagne inchangée.
+
+
+## V415 · Revalidation native V400
+
+- L’émulateur V400 a lancé le vrai APK et passé les premiers défis, mais le scénario de test attendait encore un maximum de 22 royaumes. L’écran montrait effectivement « Campaign 23 realms ». Le pilote accepte désormais les nombres valides, sans supprimer le contrôle tactile.
+- Revalidation épinglée sur l’APK V400 déjà livré, SHA de source, ID d’artefact et digest exacts vérifiés puis signature ; aucun nouvel APK ni changement de jeu. Résultat Android à suivre.
