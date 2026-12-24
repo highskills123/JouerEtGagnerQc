@@ -1060,3 +1060,10 @@ cleared, Perfect) driven by actual independent mastery records.
 Empty categories show an explicit message; switching resets scroll
 without changing progression. All existing trials remain accessible,
 with the previous Archive placement preserved in the default view.
+
+V587: Sora Wind Dancer now has original painted transparent hero art,
+with silver hair, jade scarf and twin crescent fantasy blades.
+Fourth painted hero, used in hero selection, cosmetic portraits,
+live battle and hero skill command, with visual lunge and character
+stats unchanged. Real Clockwork Trial and wave entry verified.
+Built-in image generation, original wind-themed anime hero sprite.
