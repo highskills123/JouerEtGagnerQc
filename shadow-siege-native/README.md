@@ -732,3 +732,12 @@ spectral ranger, pink embroidered cloak and crescent blossom bow.
 Artwork shared by actual deployed unit, tray, codex and skin
 previews, with nonmechanical attack motion. Existing armor piercing,
 price and range remain unchanged.
+
+V546: Native campaign battle-checkpoint storage and validation base.
+Writes only between waves, never active combat, training, Survival
+or campaign progress. Keeps exact realm/difficulty/hero/position,
+tower formation, levels, paid costs and priority, gold/lives,
+completed wave and cooldowns. Atomic separate file with previous
+valid backup; strict schema/cell/cost/ID validation, corrupt file
+preserved and backup recovery tested. Actual wave clear, save,
+reload, start following wave. Home/resume wiring follows separately.

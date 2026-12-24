@@ -1,0 +1,38 @@
+extends SceneTree
+func _initialize()->void:
+	var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	var b=load("res://scripts/battle.gd").new(catalog,0)
+	var path:="user://battle-checkpoint-test-%d.json" % Time.get_ticks_usec()
+	var script=load("res://scripts/battle_checkpoint.gd")
+	var checkpoint=script.new(path)
+	assert(b.place(Vector2i(1,1),"blade") and b.place(Vector2i(2,1),"frost"))
+	assert(b.set_priority(Vector2i(1,1),"boss") and b.move_hero(Vector2i(1,2)))
+	assert(checkpoint.save(b,0,"normal"))
+	assert(b.begin_wave() and not checkpoint.save(b,0,"normal"))
+	for i in range(10000):
+		b.step(0.05)
+		if b.phase!="wave":break
+	assert(b.phase=="build" and b.wave==1 and b.lives>0)
+	assert(b.upgrade(Vector2i(1,1)))
+	assert(checkpoint.save(b,0,"normal"))
+	var restored=script.new(path).restore_checkpoint(catalog,1)
+	assert(restored and restored.wave==1 and restored.gold==b.gold and restored.lives==b.lives and restored.kills==b.kills)
+	assert(restored.towers[0].level==2 and restored.towers[0].priority=="boss" and restored.hero_cell==b.hero_cell)
+	assert(restored.begin_wave() and restored.queue==b.wave_queue(2))
+	assert(not script.new(path).restore_checkpoint(catalog,0))
+	var f:=FileAccess.open(path,FileAccess.WRITE);f.store_string("corrupt");f.close()
+	var recovered=script.new(path)
+	var older=recovered.restore_checkpoint(catalog,1)
+	assert(older and older.wave==0 and not recovered.warning.is_empty())
+	var bad:Dictionary=checkpoint.capture(b,0,"normal")
+	bad.towers[0].cell=[0,2]
+	assert(checkpoint.decode(bad,catalog,1)==null)
+	var trial=load("res://scripts/battle.gd").new(catalog,12);trial.configure_astral_trial()
+	assert(not checkpoint.save(trial,12,"normal"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path+".bak"))
+	assert(not checkpoint.restore_checkpoint(catalog,1) and not checkpoint.save(b,0,"normal"))
+	assert(FileAccess.get_file_as_string(path)=="corrupt")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(path+suffix):DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
+	print("NATIVE_BATTLE_CHECKPOINT PASS actual completed-wave formation, limits, no active/training save, corrupt backup recovery")
+	quit()
