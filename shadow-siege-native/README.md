@@ -1557,3 +1557,11 @@ persist locally across app restarts. Siege and the selected hero
 appear on the existing dominant Play action, without adding first
 page clutter. Independent preferences do not modify campaign stars,
 cosmetic backups, training or saved battle preparation.
+
+V659: Exact V650 UI export confirms 72 synthetic stars, Moon Yuki
+and Lotus guardians, Jade Siege formation (Spirit/Frost/Prism
+boss priority/Ember, 237 gold, Gate B hero) and real two-lane
+restart. A separate V650 Crystal preparation with two towers
+previously legal on the old single route restores at 568 gold
+without relocation; original geometry and no terrain modifiers
+are retained despite the new authored two-lane layout.
