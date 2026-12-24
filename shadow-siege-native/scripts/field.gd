@@ -79,6 +79,10 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,Color(1,0.6,0.6) if e.flash>0 else Color.WHITE)
 		if e.eclipse_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.eclipse_charge/3.0,36,Color("#e9befd"),5,true)
+		if e.shield>0:
+			draw_arc(pos,r*0.53,0,TAU,24,Color("#8bbaf0"),2,true)
+		if e.repair_block>0:draw_arc(pos,r*0.60,0,TAU,24,Color("#e7a3d9"),3,true)
+		if e.type=="scarab" and e.shell_delay<=0 and e.repair_block<=0 and e.burn<=0 and e.shield<e.max_shield:draw_arc(pos,r*0.65,0,TAU,24,Color("#91e9af"),3,true)
 		if e.freeze>0:draw_arc(pos,r*0.48,0,TAU,24,Color("#a4e9ff"),3,true)
 		if e.storm_mark>0:draw_arc(pos,r*0.56,0,TAU,24,Color("#ffdd72"),3,true)
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)

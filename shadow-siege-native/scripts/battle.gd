@@ -119,6 +119,7 @@ func next_wave_intel()->Array[Dictionary]:
 		var tip:="Focus fire"
 		if id in BOSS_TYPES:tip="Boss • reserve your hero skill"
 		elif id=="healer":tip="Heals nearby foes • target Support"
+		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
 		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
 		elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
@@ -145,7 +146,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0})
+	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0})
 
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
 	var spec: Dictionary = data.enemies[e.type]
@@ -154,6 +155,7 @@ func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=f
 	e.shield -= absorbed
 	e.hp -= maxf(0.0,dealt-absorbed/shield_multiplier)
 	e.flash=0.13
+	if e.type=="scarab" and dealt>0:e.shell_delay=2.5
 
 func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0,shield_multiplier:float=1.0)->void:
 	var multiplier:=1.15 if e.storm_mark>0.0 else 1.0
@@ -207,6 +209,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var shield_before:float=e.shield
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
+	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
 	if t.type=="frost":e.slow=maxf(e.slow,2.0)
 	if t.type=="tide":e.slow=maxf(e.slow,float(spec.tideSlow))
 	if t.type in ["flame","phoenix"]:
@@ -297,6 +300,12 @@ func update_boss(e:Dictionary,dt:float)->void:
 		e.eclipse_charge=3.0
 		e.shield+=roundf(e.max_hp*0.08)
 		boss_notice="Interrupt with hero skill"
+func update_shell(e:Dictionary,dt:float)->void:
+	e.repair_block=maxf(0.0,e.repair_block-dt)
+	if e.type!="scarab" or e.hp<=0:return
+	e.shell_delay=maxf(0.0,e.shell_delay-dt)
+	if e.shell_delay<=0 and e.burn<=0 and e.repair_block<=0:
+		e.shield=minf(e.max_shield,e.shield+e.max_shield*0.25*dt)
 func update_shaman(e:Dictionary,dt:float)->void:
 	if e.type!="healer" or e.hp<=0:return
 	e.heal_cd-=dt
@@ -359,6 +368,7 @@ func step(dt: float) -> void:
 			e.burn=maxf(0.0,float(e.burn)-dt)
 		update_boss(e,dt)
 		update_shaman(e,dt)
+		update_shell(e,dt)
 		if e.hp<=0.0:
 			gold+=int(spec.bounty)
 			kills+=1

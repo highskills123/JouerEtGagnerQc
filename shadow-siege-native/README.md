@@ -157,3 +157,8 @@ V461: Shaman now heals surviving nearby allies by 8% maximum HP every
 2.3 seconds (radius 1.45), never itself or defeated enemies. A green
 real combat pulse appears only on actual healing; wave scouting names the
 Support counter. Dedicated native test and full campaign regression.
+
+V462: Jade Scarab restores 25% maximum shield per second after a 2.5s
+no-hit delay, disabled by burning or Obsidian Needle three-second marking.
+Native field indicates shields, repair suppression and active recharge;
+scout provides the real counter. Boss wards are not affected by Obsidian.
