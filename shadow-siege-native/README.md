@@ -1358,3 +1358,8 @@ controls until an actual guardian is selected. During deployment,
 the selected guardian's cost/range and next action are prominent and
 hero movement/skill buttons expand. Reserved row heights prevent a
 jump in battlefield coordinates when selection changes.
+
+V628: Spirit Forest is the fifth authored Siege layout. The northern
+shortcut and long southern route need separate defenses, with four
+blocked tiles. Real twelve-wave earned-gold reference survives at
+4/10 shrine; earlier difficulty geometries and saved routes remain safe.
