@@ -1030,3 +1030,12 @@ guardian immediately restores full damage. This uses real unique
 guardian IDs, including area/chain impacts, and a segmented gold
 guard indicator. Scout recommends alternating guardians. Adds Cog to
 Survival every fourth wave from 32. Tested actual two placed towers.
+
+V583: Ember Gold Akira is now a true alternate original 768px
+transparent outfit, with molten obsidian armor, phoenix shoulders
+and incandescent katana. It appears as genuine artwork in the
+collection, full inspection, equipped hero command and live battle,
+rather than tinting the default portrait. The full inspection and
+battle no longer obscure this painted Ember outfit with enlarged
+pixelated ornaments. Free star unlock and combat stats unchanged.
+Built-in image generation, original transparent anime samurai skin.

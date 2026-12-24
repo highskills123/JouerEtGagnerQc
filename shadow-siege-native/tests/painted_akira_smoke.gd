@@ -13,7 +13,7 @@ func run()->void:
 	scene.show_heroes();await process_frame
 	assert(scene.hero_buttons.akira.icon==art)
 	scene.show_collection();await process_frame
-	assert(scene.collection_previews.ember.texture==art and scene.collection_ornaments.size()==6)
+	assert(scene.collection_previews.ember.texture==scene.hero_portrait("akira","ember") and scene.collection_previews.ember.texture!=art and scene.collection_ornaments.size()==6)
 	scene.show_menu();await process_frame
 	scene.start(0);await process_frame
 	var b=scene.battle

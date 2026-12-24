@@ -16,6 +16,7 @@ const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
+const PAINTED_AKIRA_EMBER=preload("res://assets/akira-ember.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
 const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
@@ -252,6 +253,7 @@ func guardian_portrait(id:String,skin:String="default")->Texture2D:
 func hero_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="akira":
 		if skin=="solar":return PAINTED_AKIRA_SOLAR
+		if skin=="ember":return PAINTED_AKIRA_EMBER
 		return PAINTED_AKIRA_MOON if skin=="moon" else PAINTED_AKIRA
 	if id=="yuki":return PAINTED_YUKI
 	if id=="ren":return PAINTED_REN
@@ -614,7 +616,7 @@ func show_collection()->void:
 		preview.custom_minimum_size=Vector2(112,112)
 		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		preview.self_modulate=Color.WHITE if (skin_slot=="hero" and preview_hero=="akira" and id in ["moon","solar"]) or (skin_slot=="guardian" and preview_guardian=="blade" and id=="ember") else campaign.skin_color(id)
+		preview.self_modulate=Color.WHITE if (skin_slot=="hero" and preview_hero=="akira" and id in ["ember","moon","solar"]) or (skin_slot=="guardian" and preview_guardian=="blade" and id=="ember") else campaign.skin_color(id)
 		row.add_child(preview)
 		collection_previews[id]=preview
 		preview.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -664,9 +666,9 @@ func show_skin_detail(id:String)->void:
 	skin_detail_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	skin_detail_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	skin_detail_art.custom_minimum_size=Vector2(0,380)
-	skin_detail_art.self_modulate=Color.WHITE if (slot=="hero" and selected_hero=="akira" and id in ["moon","solar"]) or (slot=="guardian" and selected_guardian=="blade" and id=="ember") else campaign.skin_color(id)
+	skin_detail_art.self_modulate=Color.WHITE if (slot=="hero" and selected_hero=="akira" and id in ["ember","moon","solar"]) or (slot=="guardian" and selected_guardian=="blade" and id=="ember") else campaign.skin_color(id)
 	root_box.add_child(skin_detail_art)
-	if id in ORNAMENT_IDS:
+	if id in ORNAMENT_IDS and not (slot=="hero" and selected_hero=="akira" and id=="ember"):
 		var ornament:=TextureRect.new()
 		var layer:=AtlasTexture.new()
 		layer.atlas=SKIN_ORNAMENT;layer.region=Rect2(0,ORNAMENT_IDS.find(id)*64,64,64)

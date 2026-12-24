@@ -12,6 +12,7 @@ const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
+const PAINTED_AKIRA_EMBER=preload("res://assets/akira-ember.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
 const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
@@ -87,6 +88,7 @@ func guardian_visual_offset(t:Dictionary)->Vector2:
 func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="akira":
 		if battle.hero_skin_id=="solar":return PAINTED_AKIRA_SOLAR
+		if battle.hero_skin_id=="ember":return PAINTED_AKIRA_EMBER
 		return PAINTED_AKIRA_MOON if battle.hero_skin_id=="moon" else PAINTED_AKIRA
 	if battle and battle.hero_id=="yuki":return PAINTED_YUKI
 	if battle and battle.hero_id=="ren":return PAINTED_REN
@@ -312,8 +314,8 @@ func _draw()->void:
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))
 		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
 		draw_set_transform(Vector2.ZERO)
-		draw_texture_rect(hero_texture(),Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["moon","solar"] else battle.hero_tint)
-		sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,hero_pos,r*1.37)
+		draw_texture_rect(hero_texture(),Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
+		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,hero_pos,r*1.37)
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
 		sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,hero_pos,r*1.18)
