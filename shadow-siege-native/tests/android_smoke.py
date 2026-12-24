@@ -4,7 +4,7 @@ import subprocess
 import re
 import time
 
-PACKAGE = "com.shadow.siege.nativev442test"
+PACKAGE = "com.shadow.siege.nativev443test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 

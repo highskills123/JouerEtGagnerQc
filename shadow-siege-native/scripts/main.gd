@@ -4,7 +4,10 @@ const FIELD = preload("res://scripts/field.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
 const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
+const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 var catalog:Dictionary
+var chosen_hero:String="akira"
+var hero_buttons:Dictionary={}
 var campaign:SiegeCampaign
 var realm_index:int=0
 var battle:SiegeBattle
@@ -94,8 +97,41 @@ func show_menu()->void:
 	var play_button:=btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name),func(): start(next_realm))
 	report_touch_target.call_deferred("PLAY",play_button)
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
+	btn(root_box,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
 	btn(root_box,"BROWSE REALMS",show_realms)
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
+func show_heroes()->void:
+	clear_ui()
+	hero_buttons.clear()
+	root_box.add_child(text_label("CHOOSE YOUR HERO",42))
+	root_box.add_child(text_label("Every hero is free to play",22))
+	btn(root_box,"← Home",show_menu)
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	root_box.add_child(scroll)
+	var cards:=VBoxContainer.new()
+	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(cards)
+	for id in catalog.heroRows:
+		var hero_id:=str(id)
+		var h:Dictionary=catalog.heroes[hero_id]
+		var card:=btn(cards,"%s • %s\nAttack %d   Range %.2f   Skill %d\n%s • %.0fs cooldown" % [h.name,h.title,h.damage,h.range,h.skillDamage,h.skill,h.cooldown],func():select_hero(hero_id))
+		card.custom_minimum_size=Vector2(0,140)
+		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		var picture:=AtlasTexture.new()
+		picture.atlas=HERO_ATLAS
+		picture.region=Rect2(0,catalog.heroRows.find(hero_id)*64,64,64)
+		card.icon=picture
+		card.expand_icon=true
+		card.add_theme_constant_override("icon_max_width",100)
+		card.toggle_mode=true
+		card.set_pressed_no_signal(hero_id==chosen_hero)
+		hero_buttons[hero_id]=card
+func select_hero(hero_id:String)->void:
+	if not catalog.heroes.has(hero_id) or battle:return
+	chosen_hero=hero_id
+	for id in hero_buttons:
+		if is_instance_valid(hero_buttons[id]):hero_buttons[id].set_pressed_no_signal(id==chosen_hero)
 func show_realms()->void:
 	clear_ui()
 	root_box.add_child(text_label("CAMPAIGN",40))
@@ -114,7 +150,7 @@ func show_realms()->void:
 func start(realm:int)->void:
 	if realm<0 or realm>=campaign.unlocked:return
 	realm_index=realm
-	battle=DATA.new(catalog,realm)
+	battle=DATA.new(catalog,realm,"normal",chosen_hero)
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	var head:=HBoxContainer.new();root_box.add_child(head)
@@ -147,7 +183,7 @@ func start(realm:int)->void:
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	btn(tools,"MOVE HERO",func():mode="move")
-	btn(tools,"HERO SKILL",func():mode="skill")
+	btn(tools, str(battle.hero.skill),func():mode="skill")
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
 	title_label=text_label("Select a guardian and tap a tile.",22);root_box.add_child(title_label)

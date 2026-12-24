@@ -39,3 +39,11 @@ Six local Godot headless tests passed; Android export pack includes the actual
 campaign JSON. CI must build, sign, install and pass real offline Android
 touch checks (including background pause) before delivering the APK.
 No production sign key, ads, purchases or store upload.
+
+V443: seven free native hero cards with their original atlas portraits and
+actual attack, range, skill damage and cooldown values. The chosen hero is used
+in battle; no hero substitution mid-battle. Seven Godot headless tests passed.
+Android V442 CI downloaded and verified the engine/template and passed source
+tests, but export refused missing ETC2/ASTC support. V443 enables that project
+setting and retries with a separate V443 package. No APK is claimed until
+signature and installed offline smoke succeed.
