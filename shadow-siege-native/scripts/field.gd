@@ -8,6 +8,7 @@ var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
+const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
@@ -22,6 +23,7 @@ var selected_cell := Vector2i(-1,-1)
 var interaction_mode:String="build"
 var blade_reported:bool=false
 var frost_reported:bool=false
+var spirit_reported:bool=false
 var astral_reported:bool=false
 var shadow_reported:bool=false
 func _ready() -> void:
@@ -62,6 +64,7 @@ func enemy_visual_offset(e:Dictionary)->Vector2:
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
+	if kind=="spirit":return PAINTED_SPIRIT
 	return atlas_guardian
 func guardian_visual_offset(t:Dictionary)->Vector2:
 	for fx in battle.attack_fx:
@@ -223,7 +226,7 @@ func _draw()->void:
 		var base:=center(Vector2(t.cell))
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
-		if t.type in ["blade","frost"]:
+		if t.type in ["blade","frost","spirit"]:
 			var paint_pos:Vector2=base+guardian_visual_offset(t)
 			var extent:=r*1.08
 			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
@@ -234,6 +237,9 @@ func _draw()->void:
 			if t.type=="frost" and not frost_reported and OS.is_debug_build() and OS.has_feature("android"):
 				frost_reported=true
 				print("SS_NATIVE_PAINTED_FROST ",PAINTED_FROST.get_width()," ",PAINTED_FROST.get_height())
+			if t.type=="spirit" and not spirit_reported and OS.is_debug_build() and OS.has_feature("android"):
+				spirit_reported=true
+				print("SS_NATIVE_PAINTED_SPIRIT ",PAINTED_SPIRIT.get_width()," ",PAINTED_SPIRIT.get_height())
 			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,paint_pos,r*1.25)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)

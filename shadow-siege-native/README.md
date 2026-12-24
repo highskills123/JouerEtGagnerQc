@@ -726,3 +726,9 @@ Objective: strip four distinct Opal Wards and land bonus hits on
 six distinct marked foes. Reference full fight wins 15/15 with
 six wards stripped and eight marked foes, separate persistent
 record and no campaign mutation or repeat record.
+
+V545: Original painted Spirit Archer (384×384 alpha): silver-haired
+spectral ranger, pink embroidered cloak and crescent blossom bow.
+Artwork shared by actual deployed unit, tray, codex and skin
+previews, with nonmechanical attack motion. Existing armor piercing,
+price and range remain unchanged.

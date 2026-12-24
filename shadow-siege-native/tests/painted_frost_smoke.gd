@@ -7,7 +7,7 @@ func run()->void:
 	var img:Image=art.get_image()
 	if img.is_compressed():img.decompress()
 	assert(art.get_width()==384 and art.get_height()==384 and img.detect_alpha()!=Image.ALPHA_NONE)
-	assert(scene.guardian_portrait("spirit") is AtlasTexture)
+	assert(scene.guardian_portrait("nova") is AtlasTexture)
 	scene.show_guardian_guide();await process_frame
 	var row:HBoxContainer=scene.guardian_guide_cards.frost.get_child(0)
 	assert(row.get_child(0).texture==art)

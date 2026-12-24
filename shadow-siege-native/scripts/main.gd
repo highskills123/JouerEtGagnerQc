@@ -10,6 +10,7 @@ const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
+const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
@@ -214,6 +215,7 @@ func btn(parent:Control, label:String, action:Callable)->Button:
 func guardian_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="blade":return PAINTED_BLADE_EMBER if skin=="ember" else PAINTED_BLADE
 	if id=="frost":return PAINTED_FROST
+	if id=="spirit":return PAINTED_SPIRIT
 	var a:=AtlasTexture.new()
 	a.atlas=GUARDIAN_ART
 	a.region=Rect2(0,catalog.guardianRows.find(id)*64,64,64)
