@@ -44,10 +44,21 @@ func route_geometry()->PackedVector2Array:
 	if battle:
 		for cell in battle.path:points.append(center(cell))
 	return points
+func route_stone_seams(width:float)->Array[PackedVector2Array]:
+	var seams:Array[PackedVector2Array]=[]
+	var points:=route_geometry()
+	for i in range(points.size()-1):
+		var forward:Vector2=(points[i+1]-points[i]).normalized()
+		var side:=Vector2(-forward.y,forward.x)
+		# Two cut-stone joints per tile segment, leaving rounded corners intact.
+		for fraction in [0.28,0.72]:
+			var p:Vector2=points[i].lerp(points[i+1],fraction)
+			seams.append(PackedVector2Array([p-side*width*0.42,p+side*width*0.42]))
+	return seams
 func draw_route(dx:float,dy:float)->void:
 	var points:=route_geometry()
 	if points.size()<2:return
-	var width:=minf(dx,dy)*0.78
+	var width:=minf(dx,dy)*0.72
 	var road:=Color(str(battle.map.road))
 	var accent:=Color(str(battle.map.color))
 	# Continuous rounded road, not a chain of flat opaque rectangles.
@@ -58,14 +69,19 @@ func draw_route(dx:float,dy:float)->void:
 		draw_line(points[i],points[i+1],road.darkened(0.08),width,true)
 	for pos in points:draw_circle(pos,width/2,road.darkened(0.08))
 	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road.lightened(0.15),width*0.36,true)
-	for pos in points:draw_circle(pos,width*0.18,road.lightened(0.15))
+		draw_line(points[i],points[i+1],road.lightened(0.08),width*0.78,true)
+	for pos in points:draw_circle(pos,width*0.39,road.lightened(0.08))
+	for seam in route_stone_seams(width):
+		draw_line(seam[0],seam[1],road.darkened(0.36),2.0,true)
+		var along:Vector2=(seam[1]-seam[0]).normalized()
+		var offset:=Vector2(-along.y,along.x)*2.0
+		draw_line(seam[0]+offset,seam[1]+offset,road.lightened(0.22),1.25,true)
 	for i in range(1,points.size()-1,2):
 		var forward:Vector2=(points[i+1]-points[i]).normalized()
 		var side:=Vector2(-forward.y,forward.x)
 		var p:Vector2=(points[i]+points[i+1])*0.5
 		var arrow:=PackedVector2Array([p-forward*7+side*7,p+forward*5,p-forward*7-side*7])
-		draw_polyline(arrow,accent.darkened(0.48),2.5,true)
+		draw_polyline(arrow,accent.darkened(0.58),2.5,true)
 func shrine_health_ratio()->float:
 	if not battle or battle.max_lives<=0:return 0.0
 	return clampf(float(battle.lives)/float(battle.max_lives),0.0,1.0)

@@ -406,3 +406,10 @@ towers, touch coordinates and other realm assets are unchanged, and the
 deployment grid remains readable. Native actual scene/import test. Artwork
 prompt: overhead dark-fantasy Japanese garden, low-contrast unobstructed
 center, no UI, paths or units; built-in image generation.
+
+V502: Native road rendering now uses layered cut-stone paving with
+rounded darker edges, pairs of perpendicular stone joints between cells,
+small highlights and contrasting direction marks. Slightly narrower
+visual road leaves more painted terrain visible; underlying route and
+placement coordinates untouched. Geometric regression across all 25
+maps verifies stone joints and endpoint alignment.
