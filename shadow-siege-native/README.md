@@ -1757,3 +1757,7 @@ opposite the main gate; six crystal constraints and rotating
 pressure force repositioned defenders. The earned-gold
 36-wave reference narrowly survives at 2/10 with support,
 area control, boss targeting and actual hero skill timing.
+
+V687: Original Lunarglass Observatory art adds a silver lunar
+courtyard, glass arches, astronomical instruments and cold moonlight
+to the campaign gallery and authentic 36-wave Siege battlefield.
