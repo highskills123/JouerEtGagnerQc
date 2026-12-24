@@ -1681,3 +1681,10 @@ ornament remain visible through the entire real sword hit
 cycle, rather than reverting to the idle image. The original
 Ember portrait returns in idle; gameplay effects and stats are
 identical to the default costume, with no real purchase activity.
+
+V677: Emberglass Palace is the seventeenth authored Siege realm.
+A short northern pressure route and six obsidian obstacles
+force early coverage and careful concentration near the shrine.
+The real earned-gold 30-wave reference wins at 3/10 and
+defeats Rime Dragon through actual skill and support targeting.
+No global difficulty or saved single-route changes.
