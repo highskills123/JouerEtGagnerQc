@@ -1439,3 +1439,8 @@ verified. Installed acceptance checks real walking frames, actual
 damage/defeat effects, visible A/B gates and obstacle graphics and
 live authentic Neon Harbor two-lane battle. No monetary transactions,
 paid ads or changes to the old application.
+
+V641: Neon Harbor's blocked deployment tiles use a matching original
+painted steel cargo and industrial barricade prop instead of forest
+rocks. Actual placement rules remain unchanged; all seven Siege themes
+are validated for transparent artwork and refused blocked placements.

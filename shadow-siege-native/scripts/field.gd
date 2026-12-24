@@ -33,6 +33,7 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String
+const OBSTACLE_CARGO=preload("res://assets/obstacle-cargo.webp")
 const OBSTACLE_ROCK=preload("res://assets/obstacle-rock.webp")
 const OBSTACLE_ICE=preload("res://assets/obstacle-ice.webp")
 const OBSTACLE_STUMP=preload("res://assets/obstacle-stump.webp")
@@ -342,6 +343,7 @@ func blocked_texture()->Texture2D:
 		3,15:return OBSTACLE_ICE
 		4,20:return OBSTACLE_STUMP
 		5,16:return OBSTACLE_OBELISK
+		6:return OBSTACLE_CARGO
 	return OBSTACLE_ROCK
 func draw_blocked_pad(cell:Vector2i,dx:float,dy:float)->void:
 	var p:=center(Vector2(cell))
