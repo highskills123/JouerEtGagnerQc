@@ -517,3 +517,11 @@ Storm/Mist/Eclipse trials. Cosmetic visual motion only; Frozen Realm and
 all hero stats unchanged. Other unpainted heroes retain atlas art.
 Built-in generation prompt: adult chibi ice mage, full-body,
 clear silhouette, no scenery or text.
+
+V517: First-wave Shadow enemy gains a fully painted original violet
+hooded creature sprite, transparent 320×320 WebP with a shadow and
+distance-synced walking bob; freezes naturally when progress stops.
+Actual spawned enemy, unchanged path coordinates and original atlas
+fallback for all other types tested. Built-in generation prompt:
+compact hooded supernatural chibi humanoid with glowing lavender eyes,
+no ground, scenery or text.

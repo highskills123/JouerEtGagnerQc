@@ -2,6 +2,7 @@ extends Control
 signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
+const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
@@ -42,6 +43,10 @@ func center(cell:Vector2)->Vector2:
 func sprite(atlas:Texture2D,row:int,frame:int,pos:Vector2,extent:float,tint:Color=Color.WHITE) -> void:
 	if row<0:return
 	draw_texture_rect_region(atlas,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(frame*64,row*64,64,64),tint)
+func enemy_texture(kind:String)->Texture2D:
+	return PAINTED_SHADOW if kind=="scout" else atlas_enemy
+func enemy_visual_offset(e:Dictionary)->Vector2:
+	return Vector2(0,sin(float(e.progress)*TAU*1.8)*2.2)
 func guardian_texture(kind:String)->Texture2D:
 	return PAINTED_BLADE if kind=="blade" else atlas_guardian
 func guardian_visual_offset(t:Dictionary)->Vector2:
@@ -219,7 +224,15 @@ func _draw()->void:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
-		sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,Color(1,0.6,0.6) if e.flash>0 else Color.WHITE)
+		var hit_tint:=Color(1,0.6,0.6) if e.flash>0 else Color.WHITE
+		if e.type=="scout":
+			var unit_pos:Vector2=pos+enemy_visual_offset(e)
+			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
+			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
+			draw_set_transform(Vector2.ZERO)
+			var extent:=enemy_size*0.98
+			draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
+		else:sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,hit_tint)
 		if e.quill_time>0:draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.quill_time/2.8,25,Color("#b4e3ff"),3,true)
 		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
