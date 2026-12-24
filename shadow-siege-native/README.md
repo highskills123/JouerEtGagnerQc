@@ -705,3 +705,10 @@ damage and consumes the mark; ordinary hero attacks leave it
 intact. Repeat hits refresh, timer expires naturally, visible pale
 violet countdown and real codex tip. Opal Ward removal/Opal Spear
 pairing remain subsequent features, not claimed in this version.
+
+V542: Opal Spear now deals +50% actual direct damage to etched
+foes without spending or refreshing their Moon marks. New ETCHED
+priority favors marked targets in range with normal fallback when
+none; Opal Spear defaults to it. Distinct marked foes counted once,
+visible opal hit effect/codex. Tests cover actual selection, damage,
+mark preservation, hero consumption and no duplicate counts.

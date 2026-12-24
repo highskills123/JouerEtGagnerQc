@@ -5,7 +5,7 @@ signal wave_started(number: int)
 signal wave_complete(number: int)
 signal battle_finished(won: bool)
 
-const PRIORITIES=["first","strong","near","weak","shielded","boss","support"]
+const PRIORITIES=["first","strong","near","weak","shielded","boss","support","etched"]
 const SUPPORT_TYPES=["healer","warden","binder","courier","leech","glassmender","nullscribe","purifier","briar","undertow","siren","devourer"]
 const BOSS_TYPES=["boss","empress","tempest","sovereign","regent","matriarch","chronarch","archivist","monarch","rimedragon","glassharbinger","solar","lunar","briarqueen","leviathan","reefking","sphinx","prismoracle"]
 var data: Dictionary
@@ -46,6 +46,7 @@ var mist_veils_broken:int=0
 var stalkers_revealed:int=0
 var constellations_broken:int=0
 var chronolocks_broken:int=0
+var opal_marked_hits:int=0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
@@ -153,7 +154,7 @@ func place(cell: Vector2i, kind: String) -> bool:
 	if gold < int(item.cost):
 		return false
 	gold -= int(item.cost)
-	towers.append({"id":next_tower_id,"type":kind,"cell":cell,"level":1,"cooldown":0.0,"time_lock":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
+	towers.append({"id":next_tower_id,"type":kind,"cell":cell,"level":1,"cooldown":0.0,"time_lock":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else ("etched" if kind=="opalspear" else "first"))})
 	next_tower_id+=1
 	changed.emit()
 	return true
@@ -300,7 +301,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -390,6 +391,7 @@ func target_for(t:Dictionary)->Dictionary:
 			"shielded":score=e.progress+(10000.0 if e.shield>0 else 0.0)
 			"boss":score=e.progress+(10000.0 if e.type in BOSS_TYPES else 0.0)
 			"support":score=e.progress+(10000.0 if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES else 0.0)
+			"etched":score=e.progress+(10000.0 if e.etcher_time>0 else 0.0)
 		if target.is_empty() or score>best or (is_equal_approx(score,best) and e.progress>target.progress):
 			target=e
 			best=score
@@ -415,10 +417,15 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
 	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
+	var opal_bonus:bool=t.type=="opalspear" and e.etcher_time>0
+	if opal_bonus:damage*=float(spec.etcherBonus)
 	var shield_before:float=e.shield
 	var hp_before:float=e.hp
 	if e.type=="courier" and t.type in ["frost","tide"]:e.slow=maxf(e.slow,2.0 if t.type=="frost" else float(spec.tideSlow))
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
+	if opal_bonus and (e.hp<hp_before or e.shield<shield_before):
+		if not e.opal_mark_hit:opal_marked_hits+=1;e.opal_mark_hit=true
+		add_fx(point(e),point(e),Color("#dccbff"),"skill",0.35,0.45)
 	if e.type=="chronarch" and e.chrono_charge>0 and source>=0 and (e.hp<hp_before or e.shield<shield_before) and source not in e.chrono_sources:e.chrono_sources.append(source)
 	if e.hp<=0:
 		if e.type=="husk" and t.type in ["flame","phoenix"]:e.charred=true
