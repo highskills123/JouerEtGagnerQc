@@ -531,3 +531,10 @@ of a text wall. Real queue counts, HP/shields, actual enemy portraits and
 implemented counter tips; boss cards use a gold accent. First-wave
 Shadow uses the new painted art. Actual first/Mirror Trial queues and
 non-spending scout dialog tested.
+
+V519: Actual V510 campaign exporter made a 20-realm / 50-star
+fixture with Moonlight hero and Solar guardian. New native restore opens
+realm 21 and uses the genuine painted Moonlight outfit with the original
+saved skin ID; refuses overwrite and leaves independent training,
+Survival and sandbox data unchanged. Exact prior-version fixture and
+actual entry tested.
