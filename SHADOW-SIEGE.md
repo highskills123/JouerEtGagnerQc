@@ -2488,3 +2488,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export réellement produit par l’interface V420 à partir d’une campagne synthétique de 24 royaumes incluant Opal Cathedral Story et Elite ; Aiko XP 13500, équipement 4, compétences 4/4/3, amulette protégée et Survie 400. Restauration sans écrasement.
 - APK V430 distinct ; contrôle natif Opal Vanguard. Cache Gradle limité aux dépendances publiques et distributions, jamais aux APK/identités, pour réduire les téléchargements après les refus temporaires HTTP 429.
 - Validation locale : 250 tests Node, 74 historiques, 59 contrôles Python et 290 parcours Chromium complets réussis sans échec ; export/restauration V420 et refus d’écrasement vérifiés.
+
+
+## V431 · Recherche des entraînements
+
+- Recherche instantanée parmi les 47 exercices par nom, héros et objectif, combinable aux catégories, kit et filtres de records. Sélection conservée même sans résultats, boutons accessibles et campagne intacte.

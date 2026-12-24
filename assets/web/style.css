@@ -807,3 +807,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-opal-vanguard{border-color:#dfd0ff;background:linear-gradient(115deg,#4a3867,#57506a)}.ss-opal-vanguard .ss-next-story-play{background:#674c89;border-color:#efddff;color:#faf4ff}
 
 .ss-profile-next{width:100%;box-sizing:border-box;border-color:#9ab9d9;background:linear-gradient(110deg,#26334c,#34465c)}
+
+.td-drill-grid [hidden],#td-drill-search-empty[hidden]{display:none!important}

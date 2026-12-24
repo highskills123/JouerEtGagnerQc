@@ -547,17 +547,32 @@ function createSelectedPractice(g){
  const p=progress(),id=g.tdHero||'akira',scenario=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[scenario];
  return TD.create(choice.map,{mode:'practice',scenario,fixedKit:!!g.tdPracticeFixed,difficulty:g.tdDifficulty||'normal',hero:id,talents:p.talents,rank:rankOf(profile(p,id)),gear:profile(p,id).gear,loot:lootBonus(p,id),skills:heroSkills(p,id)});
 }
+function drillMatches(id,query){
+ const drill=TD.PRACTICE_SCENARIOS[id];if(!drill)return false;
+ const hay=guardianSearchText(drill.name+' '+TD.HEROES[drill.hero].name+' '+drill.tip+' '+TD.PRACTICE_GOALS[id]);
+ return guardianSearchText(query).split(/\s+/).filter(Boolean).every(word=>hay.includes(word));
+}
+function filterDrillSearch(g,value){
+ if(!g||g.td)return;g.tdDrillQuery=String(value||'').slice(0,80);
+ const cards=root.document?.querySelectorAll?.('.td-drill-grid [data-td-drill]')||[];let count=0;
+ for(const card of cards){card.hidden=!drillMatches(card.dataset.tdDrill,g.tdDrillQuery);if(!card.hidden)count++;}
+ const selected=TD.PRACTICE_SCENARIOS[g.tdPracticeScenario||'mixed'];
+ const status=root.document?.getElementById('td-drill-search-count');if(status)status.textContent=count+' of '+Object.keys(TD.PRACTICE_SCENARIOS).length+' drills · Selected: '+selected.name;
+ const empty=root.document?.getElementById('td-drill-search-empty');if(empty)empty.hidden=count>0;
+}
 function practicePanel(g){
  const id=g.tdPracticeScenario||'mixed',choice=TD.PRACTICE_SCENARIOS[id],fixed=!!g.tdPracticeFixed,diff=g.tdDifficulty||'normal',records=trainingRecords(fixed),best=records[id+':'+diff];
  const start=createSelectedPractice(g);
  const category=Object.hasOwn(DRILL_CATEGORIES,g.tdDrillCategory)?g.tdDrillCategory:'all',status=Object.hasOwn(DRILL_STATUS,g.tdDrillStatus)?g.tdDrillStatus:'any';
  const entries=Object.entries(TD.PRACTICE_SCENARIOS).filter(([key])=>{if(category!=='all'&&DRILL_GROUPS[key]!==category)return false;const r=records[key+':'+diff];return status==='any'||(status==='uncleared'?!r:status==='cleared'?!!r:!!r&&r.lives===r.maxLives);});
+ const query=g.tdDrillQuery||'',matched=entries.filter(([key])=>drillMatches(key,query));
  const buttons=entries.map(([key,drill])=>
-  '<button class="td-mini" data-td-action="practiceDrill" data-td-drill="'+key+'" aria-pressed="'+(key===id)+'">'+drill.name+'</button>').join('');
+  '<button class="td-mini" data-td-action="practiceDrill" data-td-drill="'+key+'" aria-pressed="'+(key===id)+'"'+(drillMatches(key,query)?'':' hidden')+'>'+drill.name+'</button>').join('');
  return '<section class="td-practice-panel" aria-labelledby="td-jump-training"><h3 id="td-jump-training" tabindex="-1">Training Grounds</h3>'+
  '<div class="td-drill-filters" role="group" aria-label="Training categories">'+Object.entries(DRILL_CATEGORIES).map(([key,label])=>'<button class="td-mini" data-td-drill-category="'+key+'" aria-pressed="'+(key===category)+'">'+label+'</button>').join('')+'</div>'+
  '<div class="td-drill-filters td-drill-status" role="group" aria-label="Training record filter">'+Object.entries(DRILL_STATUS).map(([key,label])=>'<button class="td-mini" data-td-drill-status="'+key+'" aria-pressed="'+(key===status)+'">'+label+'</button>').join('')+'</div>'+
- '<p class="td-drill-selection" role="status">'+entries.length+' of '+Object.keys(TD.PRACTICE_SCENARIOS).length+' drills · Selected: '+E(choice.name)+'</p><div class="td-drill-grid">'+buttons+'</div>'+(!entries.length?'<small class="td-drill-empty">No drills match these records. Change the filter, kit or difficulty.</small>':'')+
+ '<div class="td-guardian-search"><label for="td-drill-query">Search training</label><div><input id="td-drill-query" data-td-drill-search type="search" maxlength="80" placeholder="Drill, hero or objective" value="'+E(query)+'"><button class="td-mini" data-td-action="clearDrillQuery">Clear</button></div></div>'+
+ '<p class="td-drill-selection" id="td-drill-search-count" role="status">'+matched.length+' of '+Object.keys(TD.PRACTICE_SCENARIOS).length+' drills · Selected: '+E(choice.name)+'</p><div class="td-drill-grid">'+buttons+'</div><small class="td-drill-empty" id="td-drill-search-empty"'+(matched.length?' hidden':'')+'>No drills match the filters or search. Change the kit, difficulty, filter or query.</small>'+
   '<div aria-label="Training loadout"><button class="td-mini" data-td-action="practiceKit" data-td-kit="own" aria-pressed="'+!fixed+'">My loadout</button><button class="td-mini" data-td-action="practiceKit" data-td-kit="fixed" aria-pressed="'+fixed+'">Fixed kit</button></div>'+
   '<section class="td-training-start" aria-label="Training starting conditions"><strong>'+TD.MAPS[choice.map].name+' · '+choice.gold+' base training gold · 3 waves</strong><div><span><b id="td-training-gold">'+start.gold+'</b> Gold</span><span><b id="td-training-shrine">'+start.maxLives+'</b> Shrine</span><span><b id="td-training-hero">'+TD.HEROES[start.hero.type].name+' · Rank '+start.hero.rank+'</b> Hero</span></div><small>Actual starting conditions · '+TD.DIFFICULTIES[start.difficulty].name+' · '+(fixed?'Fixed kit':'My loadout')+'</small></section><small>'+choice.tip+'</small>'+
   '<p><small>Bonus objective: '+TD.PRACTICE_GOALS[id]+'</small></p>'+
@@ -2460,6 +2475,7 @@ function handle(g,d){
   g.tdBriefMap=Math.min(TD.MAPS.length-1,Math.max(0,(g.tdBriefMap||0)+(d.tdAction==='briefNext'?1:-1)));return true;
  }
  if(d.tdAction==='battleTab'||d.tdAction==='talentTab'){if(!g.td)g.tdTalentTab=d.tdAction==='talentTab';return true;}
+ if(!g.td&&d.tdAction==='clearDrillQuery'){g.tdDrillQuery='';restoreSettingFocus('#td-drill-query');return true;}
  if(!g.td&&d.tdDrillStatus&&Object.hasOwn(DRILL_STATUS,d.tdDrillStatus)){g.tdDrillStatus=d.tdDrillStatus;restoreSettingFocus('[data-td-drill-status="'+d.tdDrillStatus+'"]');return true;}
  if(!g.td&&d.tdDrillCategory&&Object.hasOwn(DRILL_CATEGORIES,d.tdDrillCategory)){g.tdDrillCategory=d.tdDrillCategory;restoreSettingFocus('[data-td-drill-category="'+d.tdDrillCategory+'"]');return true;}
  if(d.tdAction==='practiceDrill'&&!g.td&&Object.hasOwn(TD.PRACTICE_SCENARIOS,d.tdDrill)){g.tdPracticeScenario=d.tdDrill;restoreSettingFocus('[data-td-drill="'+d.tdDrill+'"]');return true;}
@@ -2677,5 +2693,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,filterRealmSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview,opalEtchingOverview,opalVanguardOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,filterRealmSearch,filterDrillSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview,opalEtchingOverview,opalVanguardOverview};
 })(globalThis);
