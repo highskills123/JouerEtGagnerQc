@@ -2407,3 +2407,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - L’émulateur V400 a lancé le vrai APK et passé les premiers défis, mais le scénario de test attendait encore un maximum de 22 royaumes. L’écran montrait effectivement « Campaign 23 realms ». Le pilote accepte désormais les nombres valides, sans supprimer le contrôle tactile.
 - Revalidation épinglée sur l’APK V400 déjà livré, SHA de source, ID d’artefact et digest exacts vérifiés puis signature ; aucun nouvel APK ni changement de jeu. Résultat Android à suivre.
+
+
+## V416 · Lecture tactique Opal Riddle
+
+- Le HUD du Sphinx montre l’état réel de la marque et son délai, ainsi que le délai avant la disponibilité de la compétence du héros. Le joueur sait s’il peut déclencher son interruption avant la fin de la charge.
+- Vérification tactile de la marque, récupération de la compétence et cast réussi.

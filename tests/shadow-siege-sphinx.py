@@ -16,9 +16,11 @@ with sync_playwright() as p:
  page.wait_for_function('()=>window.sphinxDrawn')
  page.evaluate("""()=>{const s=game.td,e=s.enemies[0];e.hp=e.maxHp*.54;s.paused=false;TowerDefense.step(s,.05);s.paused=true;render()}""")
  page.wait_for_function('()=>window.sphinxChargeDrawn')
- expect(page.locator('#td-boss-phase')).to_contain_text('Opal riddle charging');expect(page.locator('#td-eclipse-alert')).to_contain_text('Apply Moon Etcher mark')
+ expect(page.locator('#td-boss-phase')).to_contain_text('Opal riddle charging');expect(page.locator('#td-eclipse-alert')).to_contain_text('Apply Moon Etcher mark');expect(page.locator('#td-eclipse-alert')).to_contain_text('Hero skill ready')
  page.evaluate("""()=>{const s=game.td;s.paused=false;s.towers[0].cooldown=0;TowerDefense.step(s,.05);s.paused=true;render()}""")
- expect(page.locator('#td-eclipse-alert')).to_contain_text('Marked! Cast hero skill')
+ expect(page.locator('#td-eclipse-alert')).to_contain_text('Marked! Cast hero skill');expect(page.locator('#td-eclipse-alert')).to_contain_text('Mark 3.5s')
+ page.evaluate('()=>game.td.hero.skillCd=2.5');expect(page.locator('#td-eclipse-alert')).to_contain_text('Skill ready in 2.5s')
+ page.evaluate('()=>game.td.hero.skillCd=0');expect(page.locator('#td-eclipse-alert')).to_contain_text('Hero skill ready')
  page.evaluate("""()=>{const s=game.td;s.paused=false;TowerDefense.heroSkill(s,21);s.paused=true;render()}""")
  expect(page.locator('#td-boss-phase')).to_contain_text('Riddle interrupted')
  assert not errors,errors
