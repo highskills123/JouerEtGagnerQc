@@ -1340,3 +1340,8 @@ V624: Every branching field labels its actual entry portals A and B
 with gold and blue badges. Scout cards and live campaign/trial HUD use
 the same labels and exact counts, regardless of route orientation.
 Single-lane maps retain their original presentation.
+
+V625: Frozen Peaks is the fourth authored Siege field. The northeast
+entrance joins the winding primary route beyond the ice shelf; four
+pads are blocked. The full twelve-wave reference clears with earned
+gold and 5/10 shrine, and alternate entry checkpoint restores exactly.
