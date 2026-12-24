@@ -855,3 +855,10 @@ CI verifies newly earned guardian access, actual locked codex,
 preparation backup, graphic HUD and painted Crimson in battle,
 cold restore and visually distinct retry. No paywalled units or
 real ads/payments. Preserve previous test APK.
+
+V561: Rune Leech's real nonstacking aura reduces hero skill
+recovery to 60% within 1.6 tiles. Star Weaver multiplies recovery
+to 72% when both apply; freezing, Seal Monk silence or movement
+out of radius restores normal recovery. Hero movement/attack
+timing unchanged. Visible drain beam and battle hint, live
+cooldown/scout/counter test.

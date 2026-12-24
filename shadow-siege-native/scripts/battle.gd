@@ -190,8 +190,13 @@ func hero_weaver_source()->Dictionary:
 	for t in towers:
 		if t.type=="weaver" and t.time_lock<=0 and Vector2(t.cell).distance_to(hero_cell)<=float(data.towers.weaver.heroAuraRadius):return t
 	return {}
+func hero_leech_source()->Dictionary:
+	for e in enemies:
+		if e.type=="leech" and e.hp>0 and e.freeze<=0 and e.silence<=0 and point(e).distance_to(hero_cell)<=1.6:return e
+	return {}
 func hero_skill_recovery()->float:
-	return 1.0 if hero_weaver_source().is_empty() else float(data.towers.weaver.heroAuraRecovery)
+	var boost:=1.0 if hero_weaver_source().is_empty() else float(data.towers.weaver.heroAuraRecovery)
+	return boost*(1.0 if hero_leech_source().is_empty() else 0.60)
 func guardian_interval(t:Dictionary)->float:
 	var base:=float(data.towers[t.type].interval)*pow(0.90,float(t.level-1))
 	if not sun_source(t).is_empty():base*=0.85
@@ -279,6 +284,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="leech":tip="Drains hero skill recovery • move hero, freeze or Seal Monk"
 		elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
 		elif id=="moth":tip="Astral veil • move hero within 2.4 tiles or burn"
 		elif id=="opal":tip="Opal Ward • Moon Etcher removes hero-skill resistance"
@@ -455,7 +461,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 			add_fx(point(e),point(e),Color("#b7d7f7"),"skill",0.45,0.7)
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
-	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
+	if t.type=="exorcist" and e.type in ["binder","glassmender","leech"]:e.silence=maxf(e.silence,2.5)
 	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
 	if t.type=="frost":e.slow=maxf(e.slow,2.0)
 	if t.type=="tide":

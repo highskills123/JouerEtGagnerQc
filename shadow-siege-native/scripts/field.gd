@@ -277,6 +277,10 @@ func _draw()->void:
 	if not weaver.is_empty():
 		draw_line(center(Vector2(weaver.cell)),center(battle.hero_cell),Color("#e2bdff"),3,true)
 		draw_arc(center(battle.hero_cell),r*0.56,0,TAU,28,Color("#e2bdff"),3,true)
+	var leech:=battle.hero_leech_source()
+	if not leech.is_empty():
+		draw_line(center(battle.point(leech)),center(battle.hero_cell),Color("#b4a7ef"),4,true)
+		draw_arc(center(battle.hero_cell),r*0.62,0,TAU,28,Color("#b4a7ef"),3,true)
 	var hero_pos:=center(battle.hero_cell)
 	if battle.hero_id in ["akira","yuki"]:
 		var unit_size:=r*1.30

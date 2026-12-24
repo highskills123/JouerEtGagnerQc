@@ -337,7 +337,7 @@ const GUARDIAN_TACTICS={
 	"harp":"Mark: next different guardian hit deals +30%",
 	"weaver":"Hero skill recovers 20% faster within 2 tiles",
 	"quill":"Mark: next normal hero attack deals +40%",
-	"exorcist":"Silences Dusk Binder and Glass Mender",
+	"exorcist":"Silences Dusk Binder, Rune Leech and Glass Mender",
 	"obsidian":"Temporarily blocks shield recharge",
 	"warder":"Protects nearby guardians from Dusk Binder",
 	"netter":"Extra damage and slow against sprinting Ash Hounds",
@@ -1221,7 +1221,7 @@ func update_hud()->void:
 		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)
 		if not battle.binder_source(t).is_empty():tower_info.text+=" • BOUND"
 		elif not battle.warder_source(t).is_empty():tower_info.text+=" • WARD"
-	skill_button.tooltip_text="Star Weaver • Skill recovery +20%" if not battle.hero_weaver_source().is_empty() else ""
+	skill_button.tooltip_text=("%d%% skill recovery • Rune Leech" % roundi(battle.hero_skill_recovery()*100.0)) if not battle.hero_leech_source().is_empty() else ("Star Weaver • Skill recovery +20%" if not battle.hero_weaver_source().is_empty() else "")
 	field.interaction_mode="build" if paused else mode
 	move_button.disabled=paused or battle.phase not in ["build","wave"] or (battle.hero_cd>0 and mode!="move")
 	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
@@ -1248,6 +1248,7 @@ func battle_hint()->String:
 	if not training and not survival_mode and not battle_checkpoint_saved and not checkpoint.warning.is_empty():return checkpoint.warning
 	if mode=="move":return "Choose a glowing road tile to move your hero"
 	if mode=="skill":return "Tap a highlighted skill area, or cancel"
+	if not battle.hero_leech_source().is_empty():return "Rune Leech • Skill recovery %d%% • Move or freeze" % roundi(battle.hero_skill_recovery()*100.0)
 	if guided_opening:
 		if battle.wave<=1 and battle.towers.is_empty():return "1 • Choose a guardian and tap a free pad"
 		if battle.wave==0:return "2 • Build more or tap START WAVE"
