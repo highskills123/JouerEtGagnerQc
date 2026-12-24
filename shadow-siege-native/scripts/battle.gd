@@ -1247,6 +1247,28 @@ func update_arrows(dt:float)->void:
 			add_fx(arrow.target,arrow.target,Color("#ffaf59") if flame else (Color("#9de9ff") if frost else Color("#ffc6e1")),"ember_impact" if flame else ("frost_impact" if frost else "arrow_impact"),0.24,0.28)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_EMBER_BOLT_IMPACT " if flame else ("SS_NATIVE_FROST_BOLT_IMPACT " if frost else "SS_NATIVE_ARROW_IMPACT "),arrow.enemy_id," ",not target.is_empty())
 			arrows.remove_at(i)
+func normal_hero_target()->Dictionary:
+	var target:Dictionary={}
+	for e in enemies:
+		if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or threat_progress(e)>threat_progress(target)):
+			target=e
+	return target
+func ren_strike_fx()->Dictionary:
+	for i in range(attack_fx.size()-1,-1,-1):
+		var fx:Dictionary=attack_fx[i]
+		if fx.kind=="ren_impact" and fx.origin==hero_cell:return fx
+	return {}
+func ren_pose()->int:
+	if hero_id!="ren":return 0
+	var fx:=ren_strike_fx()
+	if not fx.is_empty():return 2 if fx.time>0.15 else 3
+	if phase=="wave" and hero_attack_cd>0.0 and hero_attack_cd<=0.22 and not normal_hero_target().is_empty():return 1
+	return 0
+func ren_facing()->float:
+	var fx:=ren_strike_fx()
+	if not fx.is_empty():return -1.0 if fx.target.x<hero_cell.x else 1.0
+	var target:=normal_hero_target()
+	return -1.0 if not target.is_empty() and point(target).x<hero_cell.x else 1.0
 func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
 	var normal_damage:=float(hero.damage)
 	if target.quill_time>0:
@@ -1259,7 +1281,10 @@ func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
 		if target.ink_hits==2:
 			ink_veils_broken+=1
 			add_fx(point(target),point(target),Color("#e5d8ff"),"skill",0.45,0.7)
-	add_fx(hero_cell,point(target),Color(str(hero.color)),kind,0.22,0.55)
+	if hero_id=="ren" and kind=="hero":
+		add_fx(hero_cell,point(target),Color("#c29aff"),"ren_impact",0.28,0.55)
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_REN_IMPACT ",target.id)
+	else:add_fx(hero_cell,point(target),Color(str(hero.color)),kind,0.22,0.55)
 func start_hero_swing(target:Dictionary)->void:
 	hero_swing={"enemy_id":target.id,"origin":hero_cell,"target":point(target),"elapsed":0.0,"hit":false}
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -1381,10 +1406,7 @@ func step(dt: float) -> void:
 	update_hero_swing(dt)
 	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
 	if hero_attack_cd<=0.0 and hero_swing.is_empty():
-		var target:Dictionary={}
-		for e in enemies:
-			if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or threat_progress(e)>threat_progress(target)):
-				target=e
+		var target:=normal_hero_target()
 		if not target.is_empty():
 			if hero_id in ["akira","yuki"]:start_hero_swing(target)
 			else:hero_normal_hit(target)

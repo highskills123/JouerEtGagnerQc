@@ -30,6 +30,7 @@ const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
 const YUKI_CAST=[preload("res://assets/yuki-cast-0.webp"),preload("res://assets/yuki-cast-1.webp"),preload("res://assets/yuki-cast-2.webp"),preload("res://assets/yuki-cast-3.webp")]
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-painted.webp")
+const REN_STRIKE=[preload("res://assets/ren-strike-0.webp"),preload("res://assets/ren-strike-1.webp"),preload("res://assets/ren-strike-2.webp"),preload("res://assets/ren-strike-3.webp")]
 const PAINTED_SORA=preload("res://assets/sora-painted.webp")
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_TILE:int=256
@@ -71,6 +72,7 @@ var ember_witch_reported:bool=false
 var prism_reported:bool=false
 var crystal_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
+var ren_frames_reported:Dictionary={}
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var archivist_reported:bool=false
@@ -182,6 +184,7 @@ func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="sora":return PAINTED_SORA
 	return atlas_hero
 func hero_attack_texture()->Texture2D:
+	if battle.hero_id=="ren":return REN_STRIKE[battle.ren_pose()]
 	var frame:int=battle.swing_frame()
 	if battle.hero_id=="akira" and battle.hero_skin_id=="default" and frame>=0:
 		return AKIRA_SWING[frame]
@@ -546,7 +549,15 @@ func _draw()->void:
 		if battle.hero_id=="yuki" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not ice_frames_reported.has(swing_frame):
 			ice_frames_reported[swing_frame]=true
 			print("SS_NATIVE_ICE_DRAW_FRAME ",swing_frame)
-		if battle.swing_frame()>=0 and battle.hero_id in ["akira","yuki"]:
+		if battle.hero_id=="ren":
+			var pose:int=battle.ren_pose()
+			if OS.is_debug_build() and OS.has_feature("android") and not ren_frames_reported.has(pose):
+				ren_frames_reported[pose]=true
+				print("SS_NATIVE_REN_DRAW_FRAME ",pose)
+			draw_set_transform(draw_pos,0,Vector2(battle.ren_facing(),1))
+			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,battle.hero_tint)
+			draw_set_transform(Vector2.ZERO)
+		elif battle.swing_frame()>=0 and battle.hero_id in ["akira","yuki"]:
 			draw_set_transform(draw_pos,0,Vector2(hero_swing_facing(),1))
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
@@ -719,7 +730,14 @@ func _draw()->void:
 		halo.a=alpha*0.22
 		var a:=center(fx.origin)
 		var z:=center(fx.target)
-		if fx.kind=="sword_impact":
+		if fx.kind=="ren_impact":
+			var dir:Vector2=(z-a).normalized()
+			var angle:=dir.angle()
+			var arc_radius:=maxf(r*0.55,a.distance_to(z)*0.80)
+			draw_arc(a,arc_radius,angle-0.95,angle+0.95,26,Color(0.60,0.29,1.0,alpha*0.45),11,true)
+			draw_arc(a,arc_radius,angle-0.95,angle+0.95,26,Color(0.91,0.80,1.0,alpha),3.5,true)
+			draw_circle(z,5+7*(1-alpha),ink)
+		elif fx.kind=="sword_impact":
 			var dir:Vector2=(z-a).normalized()
 			var angle:=dir.angle()
 			var arc_radius:=maxf(r*0.55,a.distance_to(z)*0.72)

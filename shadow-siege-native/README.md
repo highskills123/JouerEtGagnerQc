@@ -1592,3 +1592,9 @@ First three waves and all other layouts retain their prior routing.
 V663: Original painted Eclipse Throne courtyard, black marble
 arches and a visible lunar eclipse give the campaign preview
 and actual 20-wave siege battlefield a distinct atmosphere.
+
+V664: Ren now uses four original directional violet-katana poses,
+preparing during the last 0.22 seconds of his normal attack
+cooldown, sweeping at the real damage event and recovering.
+His original attack timing, Archivist interruption and Ink Veil
+rules remain intact; the actual impact draws a distinct violet arc.
