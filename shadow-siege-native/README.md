@@ -1605,3 +1605,10 @@ from remaining queued arrivals. The more heavily targeted gate
 gets a visible gold ring. Forecast and live reserve are calculated
 from actual queue and the same route planner, including rotating
 Eclipse assaults, rather than approximate labels.
+
+V666: Aurora Observatory becomes the thirteenth authored Siege
+realm. An intricate lower entrance intersects the long primary
+route, five crystal barriers restrict tactical placement and
+the region has +40% enemy health (shown in Scout). The actual
+22-wave reference uses earned gold and skill timing to finish
+at 3/10; the old single-route mode remains unchanged.
