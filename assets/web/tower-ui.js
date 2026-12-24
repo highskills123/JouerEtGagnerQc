@@ -1109,7 +1109,7 @@ function targetConditionsText(s,t){
  return v?.type?[v.hp+' HP',...(v.shield?[v.shield+' shield']:[]),...v.conditions].join(' · '):'';
 }
 function upgradePanel(s,t){if(!t)return '';const a=TD.stats(t,s),max=TD.maxLevel(t),spec=t.spec,terrain=TD.buildTerrainAt(s,t.cell);
- return '<div class="td-upgrade card" id="td-selected-guardian" tabindex="-1"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small><span id="td-selected-damage">'+a.damage+' DMG</span> · <span id="td-selected-range">'+a.range.toFixed(1)+' RNG</span> · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small>'+(['nova','bell','tide','phoenix'].includes(t.type)?'<small class="td-terrain-note">Area radius · '+a.splash.toFixed(2)+' tiles</small>':'')+'<small id="td-aiko-status" class="td-terrain-note"'+(t.aikoRange>0?'':' hidden')+'>✧ Beacon Weave · range +20%</small><small id="td-pearl-status" class="td-terrain-note"'+(TD.pearlSource(s,t)?'':' hidden')+'>◉ Pearl Sentinel · range protection</small><small id="td-siren-status" class="td-terrain-note"'+(TD.sirenSource(s,t)?'':' hidden')+'>♫ Coral Siren · attack range −25%</small><small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small><small id="td-warder-status" class="td-terrain-note"'+(TD.warderSource(s,t)?'':' hidden')+'>✿ Briar Warder · Binding protection</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+'<small id="td-time-lock" class="td-terrain-note"'+(t.timeLock>0?'':' hidden')+'>⌛ Time-locked · attacks paused</small>'+(terrain?.heroDamage?'<small id="td-relay-status" class="td-terrain-note">'+(TD.relayActive(s,t.cell)?'Gear Relay · Hero in range':'Gear Relay · Hero outside range')+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='weaver'?'<small class="td-terrain-note">✧ Hero recovery aura · 2 tiles · Nonstacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(s.phase==='wave'?'<p class="td-live-target" id="td-live-target">'+targetPreviewText(s,t)+'</p><p class="td-live-conditions" id="td-live-conditions"'+(targetConditionsText(s,t)?'':' hidden')+'>'+targetConditionsText(s,t)+'</p>':'')+upgradePreview(s,t)+(t.level===3&&!spec?
+ return '<div class="td-upgrade card" id="td-selected-guardian" tabindex="-1"><div class="td-unit-detail">'+heroPortrait(t.type,TD.TOWERS[t.type])+'<div><h3>'+TD.TOWERS[t.type].name+' · Lv. '+t.level+'</h3><small><span id="td-selected-damage">'+a.damage+' DMG</span> · <span id="td-selected-range">'+a.range.toFixed(1)+' RNG</span> · <span id="td-selected-interval">'+a.interval.toFixed(2)+' SEC</span></small>'+(['nova','bell','tide','phoenix'].includes(t.type)?'<small class="td-terrain-note">Area radius · '+a.splash.toFixed(2)+' tiles</small>':'')+'<small id="td-aiko-status" class="td-terrain-note"'+(t.aikoRange>0?'':' hidden')+'>✧ Beacon Weave · range +20% · '+Math.max(0,t.aikoRange||0).toFixed(1)+'s</small><small id="td-pearl-status" class="td-terrain-note"'+(TD.pearlSource(s,t)?'':' hidden')+'>◉ Pearl Sentinel · range protection</small><small id="td-siren-status" class="td-terrain-note"'+(TD.sirenSource(s,t)?'':' hidden')+'>♫ Coral Siren · attack range −25%</small><small id="td-bind-status" class="td-terrain-note"'+(TD.binderSource(s,t)?'':' hidden')+'>☍ Dusk Binder · attack interval +25%</small><small id="td-warder-status" class="td-terrain-note"'+(TD.warderSource(s,t)?'':' hidden')+'>✿ Briar Warder · Binding protection</small>'+(terrain?'<small class="td-terrain-note">'+terrain.symbol+' '+terrain.name+' · '+terrain.label+'</small>':'')+'<small id="td-time-lock" class="td-terrain-note"'+(t.timeLock>0?'':' hidden')+'>⌛ Time-locked · attacks paused</small>'+(terrain?.heroDamage?'<small id="td-relay-status" class="td-terrain-note">'+(TD.relayActive(s,t.cell)?'Gear Relay · Hero in range':'Gear Relay · Hero outside range')+'</small>':'')+(TD.auraSource(s,t)?'<small class="td-terrain-note">☀ Sun Herald · 15% shorter attack interval</small>':'')+(t.type==='sun'?'<small class="td-terrain-note">☀ Nearby guardians supported: '+s.towers.filter(u=>u.type!=='sun'&&Math.hypot(TD.xy(u.cell).x-TD.xy(t.cell).x,TD.xy(u.cell).y-TD.xy(t.cell).y)<=TD.TOWERS.sun.auraRadius).length+' · No stacking</small>':'')+(t.type==='weaver'?'<small class="td-terrain-note">✧ Hero recovery aura · 2 tiles · Nonstacking</small>':'')+(t.type==='moon'?'<small id="td-moon-charge" class="td-terrain-note">Moon Lance · '+(t.focusHits||0)+'/3 consecutive hits</small>':'')+'</div></div>' +targetPanel(t,s)+(s.phase==='wave'?'<p class="td-live-target" id="td-live-target">'+targetPreviewText(s,t)+'</p><p class="td-live-conditions" id="td-live-conditions"'+(targetConditionsText(s,t)?'':' hidden')+'>'+targetConditionsText(s,t)+'</p>':'')+upgradePreview(s,t)+(t.level===3&&!spec?
  '<div class="td-ascend"><small>Compare paths to unlock levels 4 and 5.</small><div>'+ascensionPreview(s,t,'focus')+ascensionPreview(s,t,'spread')+'</div></div>':
  '<button class="btn secondary wide" data-td-action="upgrade" '+(t.level>=max?'disabled':'')+'>'+(t.level>=max?'Max level':'Upgrade · '+TD.upgradeCost(t)+' gold')+'</button>')+(ASCENSION_INFO[spec]?'<small class="td-branch-current td-branch-'+spec+'"><span aria-hidden="true">'+ASCENSION_INFO[spec].mark+'</span> '+ASCENSION_INFO[spec].name+' ascension</small>':'')+'<button class="btn outline wide" data-td-action="sell">Sell · '+Math.floor(t.spent*.6)+' gold</button></div>';
 }
@@ -2109,13 +2109,25 @@ function bossHud(s,el,write){
  if(shield){shield.hidden=!(boss.shield>0);if(!shield.hidden)meter('td-boss-shield','td-boss-shield-fill',boss.shield,boss.maxShield);}
  return boss;
 }
+function syncAikoBuffs(g){
+ const active=g.td.towers.filter(t=>t.aikoRange>0);
+ if(!active.length&&!g.tdAikoBuffsShown)return;g.tdAikoBuffsShown=active.length>0;
+ const cells=new Map(active.map(t=>[t.cell,t]));
+ for(const el of root.document?.querySelectorAll?.('.td-grid [data-td-cell]')||[]){
+  const t=cells.get(Number(el.dataset.tdCell)),state=t?'woven':'';
+  if((el.dataset.aikoBuff||'')===state)continue;
+  const old=el.getAttribute('aria-label').replace(/ · Beacon Weave range boost/g,'');
+  if(state){el.dataset.aikoBuff=state;el.setAttribute('aria-label',old+' · Beacon Weave range boost');}
+  else{delete el.dataset.aikoBuff;el.setAttribute('aria-label',old);}
+ }
+}
 function syncAikoAim(g){
  const s=g.td,counts=g.tdMode==='skill'&&s.hero?.type==='aiko'?TD.aikoSupportArea(s):null,foes=counts?TD.heroSkillArea(s):null;
  if(!counts&&!g.tdAikoAimShown)return;g.tdAikoAimShown=!!counts;
  for(const cell of root.document?.querySelectorAll?.('.td-grid [data-td-cell]')||[]){
   const i=Number(cell.dataset.tdCell),state=counts&&foes[i]>0?foes[i]+' foes · '+counts[i]+' guardians woven':'';
   if((cell.dataset.aikoAim||'')===state)continue;
-  const old=cell.getAttribute('aria-label').replace(/ · \d+ foes · \d+ guardians woven$/,'');
+  const old=cell.getAttribute('aria-label').replace(/ · \d+ foes · \d+ guardians woven/g,'');
   if(state){cell.dataset.aikoAim=state;cell.setAttribute('aria-label',old+' · '+state);}
   else{delete cell.dataset.aikoAim;cell.setAttribute('aria-label',old);}
  }
@@ -2128,7 +2140,7 @@ function syncReefChorus(g){
  const cells=root.document?.querySelectorAll?.('.td-grid [data-td-cell]')||[];
  for(const cell of cells){const state=tiles?(tiles[Number(cell.dataset.tdCell)]===2?'hit':tiles[Number(cell.dataset.tdCell)]===1?'ready':''):'';
   if((cell.dataset.reefChorus||'')===state)continue;
-  const old=cell.getAttribute('aria-label').replace(/ · (?:Pearl chorus hit|Protected attacker in range)$/,'');
+  const old=cell.getAttribute('aria-label').replace(/ · (?:Pearl chorus hit|Protected attacker in range)/g,'');
   if(state){cell.dataset.reefChorus=state;cell.setAttribute('aria-label',old+' · '+(state==='hit'?'Pearl chorus hit':'Protected attacker in range'));}
   else{delete cell.dataset.reefChorus;cell.setAttribute('aria-label',old);}
  }
@@ -2140,7 +2152,7 @@ function syncAbyssMove(g){
  for(const cell of cells){
   const state=tiles?(tiles[Number(cell.dataset.tdCell)]?'safe':'inside'):'';
   if((cell.dataset.tdGrasp||'')===state)continue;
-  const old=cell.getAttribute('aria-label').replace(/ · (?:Outside|Inside) Tidal Grasp now$/,'');
+  const old=cell.getAttribute('aria-label').replace(/ · (?:Outside|Inside) Tidal Grasp now/g,'');
   if(state){cell.dataset.tdGrasp=state;cell.setAttribute('aria-label',old+' · '+(state==='safe'?'Outside':'Inside')+' Tidal Grasp now');}
   else{delete cell.dataset.tdGrasp;cell.setAttribute('aria-label',old);}
  }
@@ -2168,7 +2180,7 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  write('td-wave',s.wave+'/'+(s.mode==='survival'?'∞':s.totalWaves));write('td-gold',s.gold);write('td-lives',s.lives+'/'+s.maxLives);write('td-kills',s.kills);write('td-notice',s.notice);write('td-guardian-budget',guardianBudget(s,g));
  const selectedTower=TD.towerAt(s,g.tdCell),bindStatus=el('td-bind-status');
  if(selectedTower?.type==='moon')write('td-moon-charge','Moon Lance · '+(selectedTower.focusHits||0)+'/3 consecutive hits');
- if(selectedTower&&bindStatus){bindStatus.hidden=!TD.binderSource(s,selectedTower);if(el('td-warder-status'))el('td-warder-status').hidden=!TD.warderSource(s,selectedTower);const stats=TD.stats(selectedTower,s);write('td-selected-interval',stats.interval.toFixed(2)+' SEC');write('td-selected-damage',stats.damage+' DMG');write('td-selected-range',stats.range.toFixed(1)+' RNG');if(el('td-siren-status'))el('td-siren-status').hidden=!TD.sirenSource(s,selectedTower);if(el('td-pearl-status'))el('td-pearl-status').hidden=!TD.pearlSource(s,selectedTower);if(el('td-aiko-status'))el('td-aiko-status').hidden=!(selectedTower.aikoRange>0);if(el('td-time-lock'))el('td-time-lock').hidden=!(selectedTower.timeLock>0);if(el('td-relay-status'))write('td-relay-status',TD.relayActive(s,selectedTower.cell)?'Gear Relay · Hero in range':'Gear Relay · Hero outside range');}
+ if(selectedTower&&bindStatus){bindStatus.hidden=!TD.binderSource(s,selectedTower);if(el('td-warder-status'))el('td-warder-status').hidden=!TD.warderSource(s,selectedTower);const stats=TD.stats(selectedTower,s);write('td-selected-interval',stats.interval.toFixed(2)+' SEC');write('td-selected-damage',stats.damage+' DMG');write('td-selected-range',stats.range.toFixed(1)+' RNG');if(el('td-siren-status'))el('td-siren-status').hidden=!TD.sirenSource(s,selectedTower);if(el('td-pearl-status'))el('td-pearl-status').hidden=!TD.pearlSource(s,selectedTower);if(el('td-aiko-status')){el('td-aiko-status').hidden=!(selectedTower.aikoRange>0);if(selectedTower.aikoRange>0)write('td-aiko-status','✧ Beacon Weave · range +20% · '+Math.max(.1,Math.ceil(selectedTower.aikoRange*10)/10).toFixed(1)+'s');}if(el('td-time-lock'))el('td-time-lock').hidden=!(selectedTower.timeLock>0);if(el('td-relay-status'))write('td-relay-status',TD.relayActive(s,selectedTower.cell)?'Gear Relay · Hero in range':'Gear Relay · Hero outside range');}
  if(selectedTower&&el('td-live-target')&&now-lastPaint>=1000/30){write('td-live-target',targetPreviewText(s,selectedTower));const label=el('td-live-conditions');if(label){const conditions=targetConditionsText(s,selectedTower);label.hidden=!conditions;write('td-live-conditions',conditions);}}
  if(selectedTower){const u=nextUpgrade(s,selectedTower);if(u){write('td-upgrade-damage',u.damage);write('td-upgrade-range',u.range);write('td-upgrade-interval',u.interval);write('td-upgrade-afford',s.gold>=u.cost?'Ready · '+u.cost+' gold':u.cost-s.gold+' more gold needed');}}
  if(s.practiceStats)write('td-practice-detail',TD.practiceObjective(s).detail);
@@ -2186,8 +2198,8 @@ function mount(g,rerender){stop();if(!g?.td||g.finished||typeof requestAnimation
  const finale=!battleHidden()&&!motionReduced()&&s.phase==='won'&&s.effects.some(f=>f.kind==='defeat'&&f.style==='eclipse');
  if(finale&&finaleStart===null)finaleStart=now;
  if(!(finale&&now-finaleStart<800)&&(settle(g)||phase!==s.phase)){if(phase==='wave')playCue(s.phase==='won'?'win':s.phase==='lost'?'lost':'clear');stop();rerender();return;}
- if(!battleHidden()&&now-lastPaint>=1000/30){if(g.tdMode==='move')syncAbyssMove(g);syncReefChorus(g);syncAikoAim(g);draw(g);lastPaint=now;}raf=requestAnimationFrame(loop);}
- if(g.tdMode==='move')syncAbyssMove(g);syncReefChorus(g);syncAikoAim(g);draw(g);raf=requestAnimationFrame(loop);
+ if(!battleHidden()&&now-lastPaint>=1000/30){if(g.tdMode==='move')syncAbyssMove(g);syncReefChorus(g);syncAikoAim(g);syncAikoBuffs(g);draw(g);lastPaint=now;}raf=requestAnimationFrame(loop);}
+ if(g.tdMode==='move')syncAbyssMove(g);syncReefChorus(g);syncAikoAim(g);syncAikoBuffs(g);draw(g);raf=requestAnimationFrame(loop);
 }
 function handle(g,d){
  if(!g||g.type!=='tower')return false;

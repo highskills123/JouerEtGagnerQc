@@ -2347,3 +2347,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Carte illustrée Aiko et accès direct à Beacon Network sur l’accueil et l’arcade, record vrai. Undertow Relay rejoint les huit tactiques précédentes repliables sans être retiré.
 - Contrôle des nouveaux accès et archives, reprises intactes à 320/390 px. Le test Android Undertow sait ouvrir le volet.
+
+
+## V406 · Buffs et sauvegarde Aiko
+
+- Les tours sous Beacon Weave sont marquées et la portée sélectionnée affiche son vrai délai restant. Marque retirée à l’expiration, lisible par lecteur d’écran.
+- Export et restauration réelle d’Aiko, Mira et Hana ensemble sans modifier les données des héros précédents. Tests du passage prêt/boosté/expiré et de la reprise après rechargement.

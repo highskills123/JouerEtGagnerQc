@@ -15,8 +15,8 @@ with sync_playwright() as p:
  page.evaluate("""()=>{const s=game.td;s.spawnQueue=[];s.enemies=[{id:1,type:'scout',hp:1000,maxHp:1000,progress:1,freeze:30}];s.hero.cooldown=99;s.paused=true;render()}""")
  page.locator('[data-td-cell="11"]').tap()
  assert page.evaluate("""()=>{const s=game.td;s.paused=false;const err=TowerDefense.heroSkill(s,21);s.paused=true;return !err&&s.towers[0].aikoRange===4}""")
- expect(page.locator('#td-aiko-status')).to_be_visible();expect(page.locator('#td-selected-range')).to_have_text('3.2 RNG')
- page.evaluate('()=>game.td.towers[0].aikoRange=0');expect(page.locator('#td-aiko-status')).to_be_hidden();expect(page.locator('#td-selected-range')).to_have_text('2.6 RNG')
+ expect(page.locator('#td-aiko-status')).to_contain_text('4.0s');expect(page.locator('[data-td-cell="11"]')).to_have_attribute('data-aiko-buff','woven');expect(page.locator('#td-selected-range')).to_have_text('3.2 RNG')
+ page.evaluate('()=>game.td.towers[0].aikoRange=0');expect(page.locator('#td-aiko-status')).to_be_hidden();expect(page.locator('[data-aiko-buff]')).to_have_count(0);expect(page.locator('#td-selected-range')).to_have_text('2.6 RNG')
  assert not errors,errors
  b.close()
  print('Aiko original portrait, saved selection, actual range boost and live expiration verified.')
