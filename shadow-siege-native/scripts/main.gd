@@ -83,6 +83,12 @@ var speed_button:Button
 var roster_filter_button:Button
 const CONTROL_GUARDIANS=["frost","gale","tide","rift","dial","obsidian","flame","phoenix"]
 var title_label:Label
+var result_overlay:ColorRect
+var result_next:Button
+var result_retry:Button
+var result_home:Button
+var result_stars:Label
+var result_summary:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
 var home_play:Button
@@ -173,6 +179,8 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
+	result_overlay=null
+	result_next=null
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -938,11 +946,52 @@ func _battle_finished(won:bool)->void:
 		if success and not training_saved:training_saved=training_journal.record_success(battle.lives,battle.max_lives)
 		title_label.text=("TRIAL COMPLETE • Ward interrupted" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Ward not interrupted" if won else "TRIAL FAILED • Try again")
 		return
+	var previous_stars:=campaign.stars(realm_index)
+	var saved:=false
 	if won:
-		var saved:=campaign.record_win(realm_index,battle.lives,battle.max_lives)
+		saved=campaign.record_win(realm_index,battle.lives,battle.max_lives)
 		title_label.text="VICTORY • "+str(campaign.stars(realm_index))+"/3 stars" if saved else "VICTORY • Progress not saved"
 	else:
 		title_label.text="DEFEAT • Try again"
+	show_campaign_result(won,saved,previous_stars)
+func show_campaign_result(won:bool,saved:bool,previous_stars:int)->void:
+	if is_instance_valid(result_overlay):return
+	var current_realm:=realm_index
+	var earned:=3 if battle.lives==battle.max_lives else (2 if battle.lives*2>=battle.max_lives else 1)
+	if not won:earned=0
+	result_overlay=ColorRect.new()
+	result_overlay.color=Color(0.025,0.02,0.05,0.82)
+	result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	result_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
+	add_child(result_overlay)
+	var center:=CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	result_overlay.add_child(center)
+	var panel:=PanelContainer.new()
+	panel.custom_minimum_size=Vector2(600,0)
+	panel.add_theme_stylebox_override("panel",make_style(Color("#20192f"),Color("#f2c78b") if won else Color("#b66e80"),26))
+	center.add_child(panel)
+	var content:=VBoxContainer.new()
+	content.add_theme_constant_override("separation",12)
+	panel.add_child(content)
+	var header:=text_label("VICTORY" if won else "SHRINE LOST",48)
+	header.add_theme_color_override("font_color",Color("#ffe0a1") if won else Color("#ffa6ab"))
+	content.add_child(header)
+	content.add_child(text_label(str(catalog.maps[current_realm].name),28))
+	result_stars=text_label("★".repeat(earned)+"☆".repeat(3-earned),54)
+	result_stars.add_theme_color_override("font_color",Color("#f6ce75"))
+	content.add_child(result_stars)
+	result_summary=text_label("Waves %d/%d • Shrine %d/%d\nEnemies defeated: %d" % [battle.wave,battle.map.waves,battle.lives,battle.max_lives,battle.kills],23)
+	content.add_child(result_summary)
+	var record_text:="No progress lost. Try another formation."
+	if won:record_text=("+%d campaign stars • Best %d/3" % [campaign.stars(current_realm)-previous_stars,campaign.stars(current_realm)]) if saved else "Progress could not be saved."
+	content.add_child(text_label(record_text,22))
+	if won and saved and current_realm+1<campaign.unlocked:
+		result_next=btn(content,"NEXT • "+str(catalog.maps[current_realm+1].name),func():start(current_realm+1))
+		result_next.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),14))
+	else:result_next=null
+	result_retry=btn(content,"PLAY AGAIN",func():start(current_realm))
+	result_home=btn(content,"RETURN HOME",show_menu)
 func _tile(cell:Vector2i)->void:
 	if not battle or paused or battle.phase not in ["build","wave"]:return
 	if mode=="move":

@@ -673,3 +673,10 @@ and sun shield), not a simple tint. Earned at the existing three
 campaign-star tier; preview works before unlock, equipped costume
 persists and is visible in deployment and combat. Other guardians
 keep original tint/ornaments. No stat or price changes, no payments.
+
+V538: Native campaign victory/defeat result overlay with earned
+stars, actual best/new campaign stars, completed waves, shrine health,
+defeated enemies and direct next realm/replay/home controls.
+Defeat preserves all prior progress; result never claims new stars
+when a save fails. A lower replay score does not reduce existing
+stars. Real complete first realm and defeated retry UI tested.
