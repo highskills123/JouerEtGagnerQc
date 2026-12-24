@@ -1647,3 +1647,10 @@ assaults from wave four and +5% regional health. The genuine
 26-wave earned-gold reference barely survives 2/10 using
 Nova/Tide crowd control, Star Weaver support, Prism and Seal
 Monk support targeting, and boss-priority Spirit Archers.
+
+V672: Frostspire Citadel is the sixteenth authored Siege realm.
+A northern gate winds through the main corridor toward the
+shrine, five ice barriers constrain deployment, and regional
+health rises 15%. The real earned-gold 28-wave reference
+defeats Frostspire Monarch at 8/10 shrine with deliberate
+hero and guardian tactics. Story and older single saves unchanged.
