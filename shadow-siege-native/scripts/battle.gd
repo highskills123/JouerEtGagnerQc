@@ -14,6 +14,7 @@ var map: Dictionary
 var path: Array[Vector2] = []
 var path_cells: Dictionary = {}
 var alternate_path:Array[Vector2]=[]
+var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
@@ -108,6 +109,11 @@ func configure_crossroads_trial()->void:
 	for x in range(5):blocked_cells[Vector2i(x,1)]=true
 func enemy_route(e:Dictionary)->Array[Vector2]:
 	return alternate_path if not alternate_path.is_empty() and int(e.get("lane",0))==1 else path
+func active_lane_counts()->Array[int]:
+	var counts:Array[int]=[0,0]
+	for e in enemies:
+		if e.hp>0:counts[int(e.get("lane",0))]+=1
+	return counts
 func threat_progress(e:Dictionary)->float:
 	return float(e.progress)+float(path.size()-enemy_route(e).size())
 func configure_eclipse_trial()->void:
@@ -417,18 +423,25 @@ func next_wave_intel()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if phase!="build" or wave>=int(map.waves):return result
 	var counts:Dictionary={}
+	var lane_counts:Dictionary={}
+	var next_index:=0
 	for id in wave_queue(wave+1):
 		counts[id]=int(counts.get(id,0))+1
+		if not alternate_path.is_empty():
+			if not lane_counts.has(id):lane_counts[id]=[0,0]
+			lane_counts[id][next_index%2]+=1
+		next_index+=1
 	var scale_value:=float(map.scale)*float(difficulty.hp)*(1.0+0.05*float(wave))
 	for id in counts:
 		var spec:Dictionary=data.enemies[id]
 		var tip:=enemy_tip(id,spec)
-		result.append({"type":id,"name":spec.name,"count":counts[id],"hp":roundi(float(spec.hp)*scale_value),"shield":roundi(float(spec.get("shield",0))*scale_value),"tip":tip})
+		result.append({"type":id,"name":spec.name,"count":counts[id],"hp":roundi(float(spec.hp)*scale_value),"shield":roundi(float(spec.get("shield",0))*scale_value),"tip":tip,"lanes":lane_counts.get(id,[])})
 	return result
 func begin_wave() -> bool:
 	if phase != "build" or wave >= int(map.waves):
 		return false
 	wave += 1
+	wave_spawn_index=0
 	hero_seal_time=0.0
 	bell_echoes.clear()
 	for t in towers:
@@ -447,7 +460,9 @@ func point(e: Dictionary) -> Vector2:
 	return route[i].lerp(route[i+1],clampf(p-float(i),0.0,1.0))
 
 func spawn(kind: String,lane:int=-1) -> void:
-	if lane<0:lane=(next_enemy_id-1)%2 if not alternate_path.is_empty() else 0
+	if lane<0:
+		lane=wave_spawn_index%2 if not alternate_path.is_empty() else 0
+		wave_spawn_index+=1
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)

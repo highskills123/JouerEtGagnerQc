@@ -1283,3 +1283,8 @@ inherit parent's lane. Campaign maps and existing saves are unchanged.
 Reference validation: a real lower-only formation loses on wave 2;
 a mixed two-lane formation with reinforcements wins all 3 waves at
 10/10 shrine. The record is independent from campaign.
+
+V617: Crossroads now previews exact enemy counts for each entrance in
+the illustrated scout cards, and displays live lower/upper threats during
+battle. Queue lane assignment resets each wave independently of boss
+summons or spawned children, so forecasts remain truthful.
