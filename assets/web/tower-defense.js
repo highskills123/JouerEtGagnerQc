@@ -287,14 +287,14 @@ function place(s,type,cell){
  const limit=guardianLimit(s);
  if(limit!==null&&s.towers.length>=limit)return 'Guardian limit reached. Sell one before deploying another.';
  if(s.gold<TOWERS[type].cost)return 'Not enough battle gold.';
- s.gold-=TOWERS[type].cost;s.towers.push({id:s.nextId++,type,cell,level:1,cooldown:0,spent:TOWERS[type].cost,spec:null,target:type==='hunter'?'support':type==='oath'?'boss':'first'});return '';
+ s.gold-=TOWERS[type].cost;s.towers.push({id:s.nextId++,type,cell,level:1,cooldown:0,spent:TOWERS[type].cost,spec:null,target:type==='hunter'?'support':type==='oath'?'boss':type==='opalspear'?'etched':'first'});return '';
 }
 function upgrade(s,cell){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t)return 'Select a tower.';if(t.level>=maxLevel(t))return t.spec?'Max level reached.':'Max level reached. Choose an ascension path.';const cost=upgradeCost(t);if(s.gold<cost)return 'Not enough battle gold.';s.gold-=cost;t.spent+=cost;t.level++;return '';}
 function specialize(s,cell,spec){if(!['build','wave'].includes(s.phase))return 'Battle is over.';const t=towerAt(s,cell);if(!t||t.level!==3||t.spec||!['focus','spread'].includes(spec))return 'Ascension unavailable.';t.spec=spec;return '';}
 const SUPPORT_FOES=Object.freeze(['healer','warden','binder','courier','leech','nullscribe','glassmender','purifier','briar','undertow','siren','devourer']);
 const supportEnemy=type=>SUPPORT_FOES.includes(type);
-const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss','shielded','nullscribe','chilled','burning','repairable','linked','twilight','support','crown']);
-const targetAllowed=(type,mode)=>TARGET_MODES.includes(mode)&&(mode!=='chilled'||type==='glacier')&&(mode!=='burning'||type==='cinderblade')&&(mode!=='repairable'||type==='obsidian')&&(mode!=='linked'||['prism','rift'].includes(type))&&(mode!=='twilight'||type==='twilight')&&(mode!=='crown'||['hunter','exorcist'].includes(type));
+const TARGET_MODES=Object.freeze(['first','strong','near','weak','healer','warden','binder','boss','shielded','nullscribe','chilled','burning','repairable','linked','twilight','support','crown','etched']);
+const targetAllowed=(type,mode)=>TARGET_MODES.includes(mode)&&(mode!=='chilled'||type==='glacier')&&(mode!=='burning'||type==='cinderblade')&&(mode!=='repairable'||type==='obsidian')&&(mode!=='linked'||['prism','rift'].includes(type))&&(mode!=='twilight'||type==='twilight')&&(mode!=='crown'||['hunter','exorcist'].includes(type))&&(mode!=='etched'||type==='opalspear');
 function validateFormationBlueprint(raw){
  if(!raw||raw.version!==1||!Number.isInteger(raw.map)||!MAPS[raw.map]||!Array.isArray(raw.units)||!raw.units.length||raw.units.length>COLS*ROWS)return null;
  const board=create(raw.map),seen=new Set(),units=[];
@@ -855,8 +855,8 @@ function select(s,origin,range,target='first',allowVeiled=false){const es=s.enem
  if(target==='repairable'){const score=e=>!isBoss(e.type)&&e.maxShield>0?(repairBlocked(e)?1:2):0;return es.sort((a,b)=>score(b)-score(a)||b.progress-a.progress);}
  if(target==='crown'){const score=e=>briarLinked(e,s)?2:supportEnemy(e.type)?1:0;return es.sort((a,b)=>score(b)-score(a)||b.progress-a.progress);}
  if(target==='support'){return es.sort((a,b)=>Number(supportEnemy(b.type))-Number(supportEnemy(a.type))||b.progress-a.progress);}
- if(target==='healer'||target==='warden'||target==='binder'||target==='boss'||target==='shielded'||target==='nullscribe'||target==='chilled'||target==='burning'||target==='twilight'){
-  const matches=e=>target==='boss'?isBoss(e.type):target==='shielded'?(e.shield||0)>0:target==='chilled'?(e.slow>0||e.freeze>0):target==='burning'?e.burn>0:target==='twilight'?e.burn>0&&(e.slow>0||e.freeze>0):e.type===target;
+ if(target==='healer'||target==='warden'||target==='binder'||target==='boss'||target==='shielded'||target==='nullscribe'||target==='chilled'||target==='burning'||target==='twilight'||target==='etched'){
+  const matches=e=>target==='boss'?isBoss(e.type):target==='shielded'?(e.shield||0)>0:target==='chilled'?(e.slow>0||e.freeze>0):target==='burning'?e.burn>0:target==='twilight'?e.burn>0&&(e.slow>0||e.freeze>0):target==='etched'?etcherMarked(e):e.type===target;
   return es.sort((a,b)=>(Number(matches(b))-Number(matches(a)))||b.progress-a.progress);
  }
  const sort=target==='strong'?(a,b)=>b.hp+(b.shield||0)-a.hp-(a.shield||0):target==='weak'?(a,b)=>a.hp+(a.shield||0)-b.hp-(b.shield||0):target==='near'?(a,b)=>dist(origin,point(s,a))-dist(origin,point(s,b)):(a,b)=>b.progress-a.progress;return es.sort(sort);}
@@ -881,6 +881,7 @@ function guardianTargetPreview(s,t,details=false){
  if(etcherMarked(e))conditions.push('Moon Etcher mark');
  if(opalWarded(e))conditions.push('Opal Ward');
  if(t.type==='oath'&&bossCharging(e))conditions.push('Oathbreaker bonus +60%');
+ if(t.type==='opalspear'&&etcherMarked(e))conditions.push('Opal Spear bonus +50%');
  if(t.type==='hunter'&&supportEnemy(e.type))conditions.push('Hunter bonus +80%');
  if(t.type==='netter'&&rushEnemy(e))conditions.push('Netter bonus +50%');
  if(t.type==='twilight'&&e.burn>0&&(e.slow>0||e.freeze>0))conditions.push('Twilight bonus +80%');

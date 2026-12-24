@@ -2456,3 +2456,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V424 · Opal Spear
 
 - 33e gardien, 165 or, dégâts directs 31, portée 2,45 et intervalle 1,05 s. Inflige +50 % aux ennemis marqués par Moon Etcher sans consommer/réinitialiser le délai ; la compétence héroïque peut toujours utiliser la marque. Trois poses vectorielles originales, rôle dégâts et sauvegarde de formation.
+
+
+## V425 · Priorité Etched
+
+- Opal Spear vise par défaut les ennemis réellement marqués par Moon Etcher, puis le plus proche du sanctuaire. Priorité exclusive à ce gardien, modifiable, persistée dans la formation et checkpoint ; aperçu du bonus +50 % en direct.

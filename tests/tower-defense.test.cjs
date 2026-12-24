@@ -2747,3 +2747,11 @@ test('Opal Spear deals 50 percent bonus only for active Moon Etcher marks, witho
  const e={id:77,type:'scout',hp:1000,maxHp:1000,progress:1,freeze:30,etcherTime:3};s.enemies=[e];TD.step(s,.05);assert.equal(1000-e.hp,46.5);assert.ok(e.etcherTime>0&&e.etcherTime<3);
  e.etcherTime=0;t.cooldown=0;const hp=e.hp;TD.step(s,.05);assert.equal(hp-e.hp,31);
 });
+
+test('Opal Spear Etched priority chooses active marks, falls back to First, persists and never applies to other guardians',()=>{
+ const s=TD.create(0,{hero:null});s.gold=500;TD.place(s,'opalspear',11);TD.place(s,'blade',12);const t=TD.towerAt(s,11);assert.equal(t.target,'etched');assert.equal(TD.setTarget(s,12,'etched'),false);
+ assert.equal(TD.towerAt(TD.restore(TD.checkpoint(s)),11).target,'etched');TD.startWave(s);s.spawnQueue=[];TD.towerAt(s,12).cooldown=99;
+ const a={id:77,type:'scout',progress:1.8,hp:500,maxHp:500,freeze:30},b={id:78,type:'shield',progress:1.5,hp:500,maxHp:500,freeze:30,etcherTime:3};s.enemies=[a,b];
+ assert.equal(TD.guardianTargetPreview(s,t).type,'shield');assert.ok(TD.guardianTargetPreview(s,t,true).conditions.includes('Opal Spear bonus +50%'));TD.step(s,.05);assert.equal(500-b.hp,46.5);assert.equal(a.hp,500);
+ b.etcherTime=0;t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');TD.step(s,.05);assert.equal(500-a.hp,31);
+});
