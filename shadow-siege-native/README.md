@@ -1461,3 +1461,8 @@ pads and 5% additional enemy health unique to this Siege realm.
 The reference campaign win uses legitimately earned resources and
 boss timing, finishing all 15 waves at 4/10. The original Story,
 Elite and Nightmare layouts and save compatibility remain unchanged.
+
+V644: Ashen Temple receives its own original painted 960×768
+volcanic monastery courtyard, quiet ash-stone terrain and ember-lit
+ruins. The realm preview and both actual battle routes use the same
+map art with unobstructed tactical overlays.
