@@ -427,3 +427,9 @@ spacing and deploy cards, preserving 72px primary touch targets. Gold
 launch button, selected guardian card stays visibly highlighted, and the
 speed button shows the active 1× / 2× / 3× setting. Native viewport,
 touch-ready controls, actual selection and placement regression.
+
+V505: Mirror Husk now splits into two fast zero-bounty Mirror
+Splinters on normal defeat, at the impact point and slightly behind.
+Burning at death, a lethal Flame/Phoenix hit, or Akira's fire skill
+prevents splitting (including final burn tick). Native scout counter tip
+and distinct split / fire effect; tested actual death processing.

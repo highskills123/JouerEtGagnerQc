@@ -214,6 +214,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="husk":tip="Splits into two fast foes • burn before defeat"
 		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
 		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
 		elif id=="courier":tip="Death haste pulse • slow or freeze before defeat"
@@ -245,7 +246,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -269,6 +270,7 @@ func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=f
 	var health_damage:=maxf(0.0,dealt-absorbed/shield_multiplier)
 	if e.type=="sovereign" and e.jade_charge>0:e.jade_damage+=minf(maxf(0.0,e.hp),health_damage)
 	e.hp -= health_damage
+	if e.type=="husk" and e.hp<=0 and e.burn>0:e.charred=true
 	e.flash=0.13
 	if e.type=="scarab" and dealt>0:e.shell_delay=2.5
 
@@ -337,7 +339,9 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var shield_before:float=e.shield
 	if e.type=="courier" and t.type in ["frost","tide"]:e.slow=maxf(e.slow,2.0 if t.type=="frost" else float(spec.tideSlow))
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
-	if e.hp<=0:return
+	if e.hp<=0:
+		if e.type=="husk" and t.type in ["flame","phoenix"]:e.charred=true
+		return
 	if t.type=="harp" and source>=0:e.harp_time=float(spec.harmonicTime);e.harp_source=source
 	if t.type=="quill":e.quill_time=2.8
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
@@ -394,6 +398,7 @@ func cast(cell: Vector2i) -> bool:
 	for e in enemies:
 		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=2.1:
 			hit(e,float(hero.skillDamage),1.0,hero_id=="ren")
+			if e.type=="husk" and e.hp<=0 and hero_id=="akira":e.charred=true
 			affected += 1
 			if e.eclipse_charge>0:
 				e.eclipse_charge=0.0
@@ -646,6 +651,13 @@ func step(dt: float) -> void:
 		update_glass_mender(e,dt)
 		update_shell(e,dt)
 		if e.hp<=0.0:
+			if e.type=="husk":
+				if not e.charred and e.burn<=0:
+					for offset in [0.0,0.32]:
+						spawn("splinter")
+						enemies.back().progress=maxf(0.0,e.progress-offset)
+					add_fx(point(e),point(e),Color("#ffc7f0"),"skill",0.45,0.75)
+				else:add_fx(point(e),point(e),Color("#ff9e69"),"skill",0.45,0.65)
 			if e.type=="empress":mirror_defeated+=1
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_defeated+=1
 			gold+=int(spec.bounty)
