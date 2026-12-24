@@ -948,3 +948,10 @@ unit and SDK earned callback, explicit consent, and remain
 optional/offline-safe. Technical references:
 https://developers.google.com/admob/android/rewarded
 https://docs.godotengine.org/en/stable/tutorials/platform/android/android_plugin.html
+
+V572: Full-view native costume inspection from tapping any
+thumbnail, including unearned skins. Large artwork and actual
+ornament, character name, exact remaining free stars, ownership,
+and no-stat-change reminder. Equip only if earned; locked preview
+never mutates campaign or selection. Real touch/mouse preview
+navigation and saved equip tested.

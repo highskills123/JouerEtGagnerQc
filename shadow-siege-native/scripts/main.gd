@@ -34,6 +34,10 @@ var collection_preview_next:Button
 var collection_preview_prev:Button
 var collection_preview_label:Label
 var collection_previews:Dictionary={}
+var skin_detail_art:TextureRect
+var skin_detail_status:Label
+var skin_detail_equip:Button
+var skin_detail_back:Button
 var test_store:RefCounted
 var test_store_button:Button
 var demo_start:Button
@@ -561,7 +565,7 @@ func show_collection()->void:
 	collection_ornaments.clear()
 	collection_previews.clear()
 	root_box.add_child(text_label("SKIN COLLECTION",40))
-	root_box.add_child(text_label("%d stars • Play to unlock • No stat changes" % campaign.total_stars(),22))
+	root_box.add_child(text_label("%d stars • Tap art to preview • No stat changes" % campaign.total_stars(),22))
 	var home:=btn(root_box,"← Home",show_menu)
 	report_touch_target.call_deferred("COLLECTION_HOME",home)
 	if OS.is_debug_build():
@@ -611,6 +615,10 @@ func show_collection()->void:
 		preview.self_modulate=Color.WHITE if (skin_slot=="hero" and preview_hero=="akira" and id in ["moon","solar"]) or (skin_slot=="guardian" and preview_guardian=="blade" and id=="ember") else campaign.skin_color(id)
 		row.add_child(preview)
 		collection_previews[id]=preview
+		preview.mouse_filter=Control.MOUSE_FILTER_STOP
+		preview.gui_input.connect(func(event:InputEvent):
+			if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
+				show_skin_detail(id))
 		if id in ORNAMENT_IDS:
 			var overlay_atlas:=AtlasTexture.new()
 			overlay_atlas.atlas=SKIN_ORNAMENT
@@ -633,6 +641,44 @@ func show_collection()->void:
 		collection_buttons[id]=card
 		if id=="ember":report_touch_target.call_deferred("EMBER_"+skin_slot.to_upper(),card)
 		if id=="moon" and skin_slot=="hero":report_touch_target.call_deferred("MOON_HERO",card)
+func show_skin_detail(id:String)->void:
+	if not CAMPAIGN.SKINS.has(id):return
+	var spec:Dictionary=CAMPAIGN.SKINS[id]
+	var slot:=skin_slot
+	var selected_hero:=preview_hero
+	var selected_guardian:=preview_guardian
+	var character:String=catalog.heroes[selected_hero].name if slot=="hero" else catalog.towers[selected_guardian].name
+	clear_ui()
+	root_box.add_child(text_label(str(spec.name).to_upper(),36))
+	root_box.add_child(text_label(character+" • Costume preview",24))
+	skin_detail_back=btn(root_box,"← Collection",show_collection)
+	skin_detail_art=TextureRect.new()
+	skin_detail_art.texture=hero_portrait(selected_hero,id) if slot=="hero" else guardian_portrait(selected_guardian,id)
+	skin_detail_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	skin_detail_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	skin_detail_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	skin_detail_art.custom_minimum_size=Vector2(0,380)
+	skin_detail_art.self_modulate=Color.WHITE if (slot=="hero" and selected_hero=="akira" and id in ["moon","solar"]) or (slot=="guardian" and selected_guardian=="blade" and id=="ember") else campaign.skin_color(id)
+	root_box.add_child(skin_detail_art)
+	if id in ORNAMENT_IDS:
+		var ornament:=TextureRect.new()
+		var layer:=AtlasTexture.new()
+		layer.atlas=SKIN_ORNAMENT;layer.region=Rect2(0,ORNAMENT_IDS.find(id)*64,64,64)
+		ornament.texture=layer
+		ornament.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		ornament.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ornament.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ornament.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		skin_detail_art.add_child(ornament)
+	var available:=campaign.skin_available(id)
+	var equipped:bool=(campaign.hero_skin if slot=="hero" else campaign.guardian_skin)==id
+	skin_detail_status=text_label("OWNED • EQUIPPED" if equipped else ("OWNED • READY TO EQUIP" if available else "EARN FREE • %d more %s" % [int(spec.stars)-campaign.total_stars(),"star" if int(spec.stars)-campaign.total_stars()==1 else "stars"]),24)
+	skin_detail_status.add_theme_color_override("font_color",Color("#8ee5c4") if available else Color("#f9c57d"))
+	root_box.add_child(skin_detail_status)
+	root_box.add_child(text_label("Cosmetic only • No damage or range changes",20))
+	skin_detail_equip=btn(root_box,"EQUIPPED" if equipped else ("EQUIP COSTUME" if available else "LOCKED • PLAY CAMPAIGN"),func():
+		if campaign.equip_skin(slot,id):show_skin_detail(id))
+	skin_detail_equip.disabled=equipped or not available
 func show_test_store()->void:
 	if not OS.is_debug_build():return
 	clear_ui()
