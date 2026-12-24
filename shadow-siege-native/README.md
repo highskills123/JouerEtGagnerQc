@@ -1126,3 +1126,10 @@ the Monarch and break at least one actual crystal ward, while
 protecting the shrine. Independent persistent clear/perfect record,
 featured Home entry and all Training Hall filters. No campaign
 reward or preparation changes.
+
+V596: Frostspire Citadel gets original painted glacial-palace art,
+with crystal columns, aurora and an icy combat floor. Ninth painted
+realm in both campaign gallery and actual Frostspire Court, preserving
+the original 28-wave route and playable fixed Yuki encounter.
+Built-in image generation, original tactical winter palace with
+quiet central battle surface and no route/UI. Tested real wave-start.
