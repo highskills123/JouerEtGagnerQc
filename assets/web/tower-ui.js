@@ -800,7 +800,7 @@ const CODEX_TIPS={
  stalker:['Phase veil','Survival from wave 80. Once below 55% health, cannot be selected by normal guardian attacks for 1.4 seconds. Basic hero attacks, hero skills, burns and splash attacks can still hit the Stalker. Moon Beacon passively ends the veil within 1.8 tiles.'],
  ram:['Shrine breaker','Survival from wave 70. Deals 4 shrine damage if any shield remains when it reaches the shrine, or 2 after its shield breaks. Use Prism Scribe or Rift Hammer.'],
  glassmender:['Shield repair','Every 2.4 seconds, repairs 20% of maximum shield for nearby ordinary allies within 1.6 tiles. Never creates shields or repairs bosses. Freeze or silence with Seal Monk. Obsidian Needle blocks repair on marked escorts for 3 seconds, including depleted shields.'],
- nullscribe:['Disruptor','Every 2.2 seconds, removes Ren, Harmony Harp and Runic Quill damage marks from nearby non-boss allies within 1.6 tiles. Freezing pauses its pulse. Slows, burns and other effects stay.'],
+ nullscribe:['Disruptor','Every 2.2 seconds, removes Ren, Harmony Harp, Runic Quill and Moon Etcher damage marks from nearby non-boss allies within 1.6 tiles. Freezing pauses its pulse. Slows, burns and other effects stay. An expended Opal Ward never returns.'],
  ink:['Veiled','Takes 40% less direct guardian damage under its ink veil. Two normal hero attacks permanently disperse it. Active hero skills and periodic burn are not reduced.'],
  hourglass:['Swift','Every four seconds it winds up for a 65% faster dash lasting 1.1 seconds. A slow or freeze cancels the dash, including during its wind-up.'],
  cog:['Adaptive','Consecutive direct hits from the same guardian deal 35% less damage. Alternate guardians; hero hits and periodic burns are not reduced.'],

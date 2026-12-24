@@ -2441,3 +2441,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V421 · Reconnaissance des difficultés
 
 - Le raccourci Scout route permet de comparer Story, Elite et Nightmare sur chaque royaume : or réel de départ, sanctuaire, multiplicateurs de santé/vitesse des ennemis. Focus des boutons conservé, aucune sauvegarde ni bataille modifiée.
+
+
+## V422 · Escouades Opal et Null Scribe
+
+- Trois vagues de la cathédrale mêlent Null Scribes et Opal Mantas. Le Scribe dissipe aussi les marques Moon Etcher de ses alliés ordinaires, sans rendre une protection Opal consommée. Les boss restent marqués, le gel et le silence bloquent la dissipation ; priorité Scribes proposée dans le royaume.
