@@ -1217,3 +1217,17 @@ Restores 25 cleared realms/71 stars, Solar hero and Ember guardian,
 Akira's Emberglass Flame/Cinder/Frost formation with 460 gold, boss
 priority and moved hero. New painted terrain and Ember Witch are
 present on actual wave-start. Invalid/overwrite paths preserve data.
+
+V610: Signed native Android milestone with enemy encyclopedia search,
+Rime Shell and Rime Dragon tactics, ten painted landscapes and ten
+tactical Survival bosses. Fifteen independent fixed-kit challenges,
+including new featured Emberglass Court; original Dragon and Ember Witch
+art. Exact V600 campaign/preparation export/restore validated. Installed
+acceptance checks actual filtered Rime boss codex, Emberglass landscape,
+predeployed painted Ember Witch and spawned painted Rime Dragon.
+No production ads, payments or legacy app changes.
+
+V610 touch fix (physical user feedback): guardian roster captures finger gestures
+before card Buttons, scrolls horizontally, and does not select a card during a
+drag. Visible previous/next arrows provide an alternative. Tapping still
+selects a guardian. Added source touch event and actual Android swipe acceptance.

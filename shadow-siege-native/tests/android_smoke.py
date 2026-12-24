@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev600test"
+PACKAGE = "com.shadow.siege.nativev610test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -69,6 +69,13 @@ try:
     wait_for("SS_NATIVE_PAINTED_HERO akira default 384 384")
     wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
     shot("01b-battle-before-placement")
+    roster=wait_for(r"SS_NATIVE_TOUCH ROSTER_CENTER (\d+) (\d+)")
+    rx,ry=map(int,roster.groups())
+    adb("shell","input","swipe",rx+180,ry,rx-180,ry,600)
+    wait_for(r"SS_NATIVE_ROSTER_SCROLL [1-9][0-9]* blade")
+    shot("01c-roster-swiped")
+    tap("ROSTER_PREVIOUS")
+
     tap("PLACE")
     wait_for(r"SS_NATIVE_PLACED 1 1")
     wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
@@ -234,6 +241,15 @@ try:
     wait_for(r"SS_NATIVE_GUIDE_COUNT 1(?:\n|$)")
     adb("shell","input","keyevent","KEYCODE_ENTER")
     shot("15-guardian-search")
+    tap("ENEMY_GUIDE")
+    wait_for("SS_NATIVE_ENEMY_GUIDE_COUNT all 54")
+    tap("ENEMY_SEARCH")
+    adb("shell","input","text","Rime")
+    wait_for(r"SS_NATIVE_ENEMY_GUIDE_COUNT all 2(?:\n|$)")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    tap("ENEMY_FILTER_BOSS")
+    wait_for(r"SS_NATIVE_ENEMY_GUIDE_COUNT boss 1(?:\n|$)")
+    shot("15b-enemy-codex-rime")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
     adb("shell","am","force-stop",PACKAGE)
     adb("logcat","-c")
@@ -309,30 +325,30 @@ try:
     shot("23c-skill-heatmap")
     tap("SKILL")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
-    # Actual new featured Frostspire trial, fixed Yuki and illustrated boss.
+    # Actual new featured Emberglass trial, fixed Akira and illustrated boss.
     adb("shell","am","force-stop",PACKAGE)
     adb("logcat","-c")
     launch()
     tap("FEATURED_TRIAL")
-    wait_for("SS_NATIVE_FROSTSPIRE_TRIAL_START yuki 3")
-    wait_for("SS_NATIVE_PAINTED_TERRAIN 15 960 768")
-    wait_for("SS_NATIVE_PAINTED_GLACIER 384 384")
-    shot("23d-frostspire-prep")
+    wait_for("SS_NATIVE_EMBERGLASS_TRIAL_START akira 3")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 16 960 768")
+    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 384 384")
+    shot("23d-emberglass-prep")
     tap("START")
     wait_for("SS_NATIVE_WAVE 1")
-    wait_for("SS_NATIVE_PAINTED_MONARCH 448 448")
-    shot("23g-frostspire-monarch")
+    wait_for("SS_NATIVE_PAINTED_RIME_DRAGON 448 448")
+    shot("23g-rime-dragon")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
     adb("shell","am","force-stop",PACKAGE)
     adb("logcat","-c")
     launch()
     tap("TRAINING_HALL")
-    wait_for("SS_NATIVE_TRAINING_FILTER all 14")
+    wait_for("SS_NATIVE_TRAINING_FILTER all 15")
     tap("TRAINING_FILTER_PERFECT")
     wait_for(r"SS_NATIVE_TRAINING_FILTER perfect [0-9]+")
     shot("23e-training-filter")
     tap("TRAINING_FILTER_ALL")
-    wait_for("SS_NATIVE_TRAINING_FILTER all 14")
+    wait_for("SS_NATIVE_TRAINING_FILTER all 15")
     time.sleep(0.5)
     tap("CLOCKWORK_TRIAL")
     wait_for("SS_NATIVE_CLOCKWORK_TRIAL_START sora 3")
@@ -373,7 +389,7 @@ try:
     shot("25-campaign-real-retry")
     assert (OUT/"24-campaign-defeat.png").read_bytes()!=(OUT/"25-campaign-real-retry.png").read_bytes(), "Retry screen did not visually change"
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Frostspire Court, painted Frostspire terrain, real Glacier Ronin and actual Monarch spawn, 14 training record filters, painted Clockwork Bastion and Sora with real wave-start. Android emulator, not physical phone.\n")
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, genuine horizontal guardian swipe without unintended selection, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Emberglass Court, painted Emberglass terrain, real Ember Witch and actual Rime Dragon spawn, enemy codex filtered by Rime boss, 15 training record filters, painted Clockwork Bastion and Sora with real wave-start. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:

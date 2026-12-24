@@ -112,6 +112,14 @@ var selected:Vector2i=Vector2i(-1,-1)
 var paused:bool=false
 var speed:float=1.0
 var root_box:VBoxContainer
+var roster_scroll:ScrollContainer
+var roster_previous:Button
+var roster_next:Button
+var roster_touch_index:int=-1
+var roster_touch_start:Vector2
+var roster_scroll_start:int=0
+var roster_dragged:bool=false
+var roster_touch_candidate:Button
 var roster:HBoxContainer
 var roster_buttons:Dictionary={}
 var roster_filter:String="all"
@@ -565,6 +573,7 @@ func show_enemy_guide()->void:
 	enemy_search.custom_minimum_size=Vector2(0,72)
 	enemy_search.add_theme_font_size_override("font_size",24)
 	root_box.add_child(enemy_search)
+	report_touch_target.call_deferred("ENEMY_SEARCH",enemy_search)
 	var filters:=HBoxContainer.new()
 	root_box.add_child(filters)
 	for key in ["all","boss","support"]:
@@ -574,6 +583,7 @@ func show_enemy_guide()->void:
 		button.toggle_mode=true
 		button.custom_minimum_size=Vector2(0,52)
 		enemy_filter_buttons[key]=button
+		report_touch_target.call_deferred("ENEMY_FILTER_"+str(key).to_upper(),button)
 	enemy_count=text_label("",22)
 	root_box.add_child(enemy_count)
 	var scroll:=ScrollContainer.new()
@@ -1083,8 +1093,24 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	filter_row.add_child(text_label("DEPLOY GUARDIANS",20))
 	roster_filter_button=btn(filter_row,"SHOW: ALL",cycle_roster_filter)
 	roster_filter_button.custom_minimum_size=Vector2(0,48)
-	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,120);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
-	roster=HBoxContainer.new();scroll.add_child(roster)
+	roster_previous=btn(filter_row,"‹",func():page_roster(-1))
+	roster_next=btn(filter_row,"›",func():page_roster(1))
+	for arrow in [roster_previous,roster_next]:
+		arrow.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+		arrow.custom_minimum_size=Vector2(56,48)
+		arrow.add_theme_font_size_override("font_size",32)
+	roster_scroll=ScrollContainer.new()
+	roster_scroll.custom_minimum_size=Vector2(0,120)
+	roster_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	roster_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	roster_scroll.scroll_deadzone=12
+	roster_scroll.follow_focus=false
+	root_box.add_child(roster_scroll)
+	roster=HBoxContainer.new();roster_scroll.add_child(roster)
+	roster_touch_index=-1;roster_touch_candidate=null
+	report_touch_target.call_deferred("ROSTER_NEXT",roster_next)
+	report_touch_target.call_deferred("ROSTER_PREVIOUS",roster_previous)
+	report_touch_target.call_deferred("ROSTER_CENTER",roster_scroll)
 	for key in catalog.towers.keys():
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
@@ -1160,6 +1186,44 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("MOVE",move_button)
 	report_touch_target.call_deferred("SKILL",skill_button)
 	report_touch_target.call_deferred("MOVE_DEST",field,Vector2i(battle.path[3]))
+func page_roster(direction:int)->void:
+	if not is_instance_valid(roster_scroll):return
+	roster_scroll.scroll_horizontal+=direction*maxi(200,int(roster_scroll.size.x)-80)
+	report_roster_position()
+func report_roster_position()->void:
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_ROSTER_SCROLL ",roster_scroll.scroll_horizontal," ",battle.selected_type)
+func _input(event:InputEvent)->void:
+	if not battle or not is_instance_valid(roster_scroll) or not roster_scroll.is_visible_in_tree():return
+	# Own finger gestures over the row, so a child Button cannot swallow
+	# a horizontal drag or select a tower accidentally on release.
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if roster_touch_index!=-1 or not roster_scroll.get_global_rect().has_point(event.position):return
+			roster_touch_index=event.index
+			roster_touch_start=event.position
+			roster_scroll_start=roster_scroll.scroll_horizontal
+			roster_dragged=false
+			roster_touch_candidate=null
+			for card in roster_buttons.values():
+				if card.visible and not card.disabled and card.get_global_rect().has_point(event.position):
+					roster_touch_candidate=card;break
+			get_viewport().set_input_as_handled()
+		elif event.index==roster_touch_index:
+			if not roster_dragged and is_instance_valid(roster_touch_candidate) and roster_touch_candidate.get_global_rect().has_point(event.position):
+				roster_touch_candidate.pressed.emit()
+			roster_touch_index=-1;roster_touch_candidate=null
+			report_roster_position()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and event.index==roster_touch_index:
+		var delta:Vector2=event.position-roster_touch_start
+		if absf(delta.x)>12 or absf(delta.y)>12:roster_dragged=true
+		if roster_dragged:
+			roster_scroll.scroll_horizontal=roster_scroll_start-roundi(delta.x)
+			report_roster_position()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION and (roster_touch_index!=-1 or roster_scroll.get_global_rect().has_point(event.position)):
+		get_viewport().set_input_as_handled()
 func cycle_roster_filter()->void:
 	var modes:=["all","affordable","control"]
 	roster_filter=modes[(modes.find(roster_filter)+1)%modes.size()]
