@@ -1,0 +1,20 @@
+SHADOW SIEGE V400 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V400-Test et décompresse-le.
+2. Ouvre ShadowSiege-V400-Test.apk sur Android.
+3. Garde V390 et toutes les anciennes versions : V400 s'installe à côté.
+
+TRANSFERT DE CAMPAGNE
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version.
+Dans V400, le profil propose Campaign backup / transfer. Colle dans
+Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+V400 doit être vierge de campagne et de bataille sauvegardée. Les batailles en
+cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V400
+23 royaumes, 31 gardiens, 16 boss, 50 ennemis, six héros, 43 exercices, 25 badges.
+Reef King, Coral Sanctum 42 vagues, Pearl Court, lecture des attaquants protégés.
+Oathbreaker Knight et Oath Watch, comparateur de héros accessible du profil.
+Mobile-preflight.txt : chemins critiques. Android-verification.txt : identité,
+34 ressources et signature. Mobile-verification.txt : controles sur APK extrait
+et migration V90 à V390. Test Android isolé additionnel, pas une publication Play.

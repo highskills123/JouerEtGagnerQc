@@ -2311,3 +2311,11 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Accès direct à Oath Watch depuis l’accueil et l’arcade avec le kit fixe Ren et affichage du vrai record. Les trois cartes récentes restent visibles ; Lotus Relay rejoint les sept anciens défis repliables sur accueil, sans suppression.
 - Navigation tactile 320/390 px, reprise du combat précédent et archives conservées. Contrôle Android du raccourci Lotus adapté au volet.
+
+
+## V400 · APK Coral Sanctum et Oath Watch
+
+- 23 royaumes, 31 gardiens, 16 boss, 50 ennemis, six héros, 43 exercices, 25 badges. Nouveau royaume complet, Reef King et son défi, Oathbreaker Knight, défi Oath Watch et comparateur des héros.
+- Export synthétique réellement produit par V390 : 22 royaumes terminés, Mira XP 6200 équipement 3 compétences 3/2/2, survie 325. Coral Sanctum déverrouillé sans être marqué terminé; sauvegarde préservée.
+- APK séparé signé, chemins source critiques, suite mobile intégrale sur les fichiers extraits et contrôle Android additionnel des nouveaux accès. Résultats à confirmer dans Actions.
+- Le parcours Reef King place réellement les gardiens avant d'ouvrir la reconnaissance étendue, puis vérifie l'annonce et les deux touches distinctes, sans clic forcé.

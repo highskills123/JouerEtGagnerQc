@@ -9,9 +9,9 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap();page.get_by_role('button',name='Open codex').tap()
     expect(page.locator('[data-codex-enemy="reefking"]')).to_contain_text('two different guardians')
     page.locator('[data-td-action="survival"]').tap();page.evaluate('()=>{game.td.wave=138;game.td.gold=1000;render()}')
-    page.get_by_role('button',name='Scout next wave').tap();expect(page.locator('#td-wave-intel')).to_contain_text('Pearl Chorus')
     for kind,cell in [('pearl',11),('spirit',12),('frost',1)]:
         page.locator(f'[data-td-type="{kind}"]').tap();page.locator(f'[data-td-cell="{cell}"]').tap()
+    page.get_by_role('button',name='Scout next wave').tap();expect(page.locator('#td-wave-intel')).to_contain_text('Pearl Chorus')
     page.locator('[data-td-action="wave"]').tap()
     page.evaluate("""()=>{const s=game.td;while(!s.enemies.some(e=>e.type==='reefking')&&s.elapsed<140&&s.phase==='wave'){s.lives=s.maxLives;TowerDefense.step(s,.05)}const e=s.enemies.find(e=>e.type==='reefking');e.progress=1;e.freeze=50;s.enemies=[e];s.spawnQueue=[];s.hero.cooldown=99;for(const t of s.towers)t.cooldown=99;s.paused=true;render()}""")
     page.wait_for_function('()=>window.reefDrawn')
