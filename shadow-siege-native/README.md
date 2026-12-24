@@ -1363,3 +1363,10 @@ V628: Spirit Forest is the fifth authored Siege layout. The northern
 shortcut and long southern route need separate defenses, with four
 blocked tiles. Real twelve-wave earned-gold reference survives at
 4/10 shrine; earlier difficulty geometries and saved routes remain safe.
+
+V629: Exact V620 UI synthetic export (25 cleared realms, 75 stars,
+Yuki Moon and Solar guardian skin) plus Sakura Siege preparation:
+31 gold; Spirit, Frost and Blade; boss priority and Yuki at northern
+gate route. Restores original dual-path geometry and five blocked
+pads, refuses overwrite/invalid backup, then spawns actual foes on both
+gates. Added Siege fields do not change the prior Sakura save.
