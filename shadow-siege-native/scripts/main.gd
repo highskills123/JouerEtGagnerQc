@@ -2,6 +2,7 @@ extends Control
 const DATA = preload("res://scripts/battle.gd")
 const FIELD = preload("res://scripts/field.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
+const TEST_STORE = preload("res://scripts/test_store.gd")
 const SURVIVAL_RECORD = preload("res://scripts/survival_record.gd")
 const TRAINING = preload("res://scripts/training.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
@@ -23,6 +24,14 @@ var collection_preview_next:Button
 var collection_preview_prev:Button
 var collection_preview_label:Label
 var collection_previews:Dictionary={}
+var test_store:RefCounted
+var test_store_button:Button
+var demo_start:Button
+var demo_complete:Button
+var demo_cancel:Button
+var demo_buy:Button
+var demo_status:Label
+var demo_ticket:int=0
 var campaign:SiegeCampaign
 var realm_index:int=0
 var training:bool=false
@@ -77,6 +86,7 @@ func _ready()->void:
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	training_journal=TRAINING.new()
 	survival_record=SURVIVAL_RECORD.new()
+	test_store=TEST_STORE.new()
 	storm_journal=TRAINING.new("user://storm-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
@@ -268,6 +278,9 @@ func show_collection()->void:
 	root_box.add_child(text_label("%d stars • Play to unlock • No stat changes" % campaign.total_stars(),22))
 	var home:=btn(root_box,"← Home",show_menu)
 	report_touch_target.call_deferred("COLLECTION_HOME",home)
+	if OS.is_debug_build():
+		test_store_button=btn(root_box,"COSMETIC SHOP • TEST ONLY",show_test_store)
+		test_store_button.custom_minimum_size=Vector2(0,56)
 	var tabs:=HBoxContainer.new()
 	root_box.add_child(tabs)
 	btn(tabs,"HERO SKINS",func():skin_slot="hero";show_collection())
@@ -332,6 +345,48 @@ func show_collection()->void:
 		card.disabled=not unlocked or equipped
 		collection_buttons[id]=card
 		if id=="ember":report_touch_target.call_deferred("EMBER_"+skin_slot.to_upper(),card)
+func show_test_store()->void:
+	if not OS.is_debug_build():return
+	clear_ui()
+	root_box.add_child(text_label("COSMETIC SHOP",40))
+	root_box.add_child(text_label("SANDBOX • No ads, charges or real purchases",21))
+	btn(root_box,"← Collection",func():
+		if demo_ticket>0:test_store.finish_demo_ad(demo_ticket,false)
+		demo_ticket=0
+		show_collection())
+	var preview:=TextureRect.new()
+	var art:=AtlasTexture.new()
+	art.atlas=HERO_ATLAS;art.region=Rect2(0,catalog.heroRows.find(chosen_hero)*64,64,64)
+	preview.texture=art
+	preview.custom_minimum_size=Vector2(0,170)
+	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.self_modulate=campaign.skin_color("solar")
+	root_box.add_child(preview)
+	var overlay:=TextureRect.new()
+	var layer:=AtlasTexture.new()
+	layer.atlas=SKIN_ORNAMENT;layer.region=Rect2(0,ORNAMENT_IDS.find("solar")*64,64,64)
+	overlay.texture=layer;overlay.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	overlay.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE;preview.add_child(overlay)
+	root_box.add_child(text_label("Solar Ascendant • sandbox preview",24))
+	demo_status=text_label("",24)
+	root_box.add_child(demo_status)
+	demo_start=btn(root_box,"SIMULATE OPTIONAL REWARD",func():demo_ticket=test_store.begin_demo_ad();refresh_demo_shop())
+	demo_complete=btn(root_box,"SIMULATE COMPLETION • +20",func():
+		test_store.finish_demo_ad(demo_ticket,true);demo_ticket=0;refresh_demo_shop())
+	demo_cancel=btn(root_box,"CANCEL / SIMULATE FAILURE",func():
+		test_store.finish_demo_ad(demo_ticket,false);demo_ticket=0;refresh_demo_shop())
+	demo_buy=btn(root_box,"TEST UNLOCK • 40 TOKENS",func():test_store.purchase_preview();refresh_demo_shop())
+	root_box.add_child(text_label("Test unlock never changes your campaign or real skins.",20))
+	refresh_demo_shop()
+func refresh_demo_shop()->void:
+	demo_status.text="%d TEST TOKENS • %s" % [test_store.token_balance,"PREVIEW OWNED" if test_store.owned else "PREVIEW LOCKED"]
+	demo_start.disabled=demo_ticket>0
+	demo_complete.disabled=demo_ticket<=0
+	demo_cancel.disabled=demo_ticket<=0
+	demo_buy.disabled=test_store.owned or test_store.token_balance<40
 func cycle_skin_preview(direction:int)->void:
 	var choices:Array=catalog.heroRows if skin_slot=="hero" else catalog.guardianRows
 	var current:String=preview_hero if skin_slot=="hero" else preview_guardian

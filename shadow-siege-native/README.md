@@ -296,3 +296,10 @@ colored live stat panels, compact menu and prominent realm title. Shrine
 value changes to high-contrast warning at three lives; real deploy/launch
 and pause keep values synchronized. Native layout/values tested; installed
 visual check planned for V490.
+
+V486: Debug-only cosmetic shop sandbox with explicit simulated optional
+reward completion/cancellation, 20 test tokens, 40-token preview unlock,
+and duplicate callback prevention. No SDK, network, ad impression,
+actual purchase, persistent balance or campaign/equipment mutation;
+real skins remain earnable through gameplay. Tests exercise the actual
+sandbox UI and reject duplicate/cancelled credits.
