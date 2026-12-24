@@ -340,3 +340,11 @@ V492: Runic Quill marks surviving enemies for 2.8s; next normal hero
 attack consumes the mark for +40% damage. Skills, other guardian hits
 and periodic effects do not consume it. Cyan duration ring and actual
 hero attack damage/expiry regression.
+
+V493: Android cold launch correction/diagnostics after V490 failed twice
+before the game menu (activity recreated while its first surface was
+initializing). Set portrait emulator geometry before installing, wait for
+configuration to settle, use explicit Android launcher with -W, and retain
+failure screenshot/activity stack. Keeps the same actual touch/lifecycle
+and test-store assertions; V490 withheld. Exact V493 Android run required
+before delivery. Includes V491 Harmony Harp and V492 Runic Quill.

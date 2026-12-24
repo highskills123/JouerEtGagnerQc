@@ -5,12 +5,21 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev490test"
+PACKAGE = "com.shadow.siege.nativev493test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
 def adb(*args):
     return subprocess.check_output(["adb", *args])
+
+def launch():
+    # Explicit activity launch, not Monkey. Display configuration is already
+    # settled before installation; avoid a Godot recreation on startup.
+    result = adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
+                 "-c", "android.intent.category.LAUNCHER", "-n",
+                 PACKAGE + "/com.godot.game.GodotAppLauncher").decode(errors="replace")
+    print(result, flush=True)
+    assert "Status: ok" in result, result
 
 def logs():
     return adb("logcat", "-d", "-v", "brief").decode(errors="replace")
@@ -35,12 +44,10 @@ def shot(name):
     (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 try:
-    adb("shell", "wm", "size", "720x1280")
-    adb("shell", "wm", "density", "240")
     adb("shell", "svc", "wifi", "disable")
     adb("shell", "svc", "data", "disable")
     adb("logcat", "-c")
-    adb("shell", "monkey", "-p", PACKAGE, "1")
+    launch()
     wait_for("SS_NATIVE_ATLAS_PIXELS 577 115")
     wait_for("SS_NATIVE_ORNAMENT_PIXELS 6")
     wait_for(r"SS_NATIVE_TOUCH PLAY (\d+) (\d+)")
@@ -56,7 +63,7 @@ try:
     shot("03-wave")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     wait_for("SS_NATIVE_BACKGROUND_PAUSED")
-    adb("shell", "monkey", "-p", PACKAGE, "1")
+    launch()
     # Require a real Godot foreground notification before attempting the tap.
     # Never treat an Android Home transition or black screenshot as success.
     wait_for("SS_NATIVE_FOREGROUND paused", timeout=30)
@@ -74,7 +81,7 @@ try:
     cmd = f"run-as {PACKAGE} sh -c 'test ! -e files/campaign-v1.json && mkdir -p files && cat > files/campaign-v1.json'"
     subprocess.run(["adb","shell",cmd], input=fixture.encode(), check=True)
     adb("logcat","-c")
-    adb("shell","monkey","-p",PACKAGE,"1")
+    launch()
     wait_for(r"SS_NATIVE_TOUCH COLLECTION (\d+) (\d+)")
     tap("COLLECTION")
     wait_for(r"SS_NATIVE_TOUCH EMBER_HERO (\d+) (\d+)")
@@ -129,7 +136,7 @@ try:
     assert saved["records"]=={"0":3}
     adb("shell","am","force-stop",PACKAGE)
     adb("logcat","-c")
-    adb("shell","monkey","-p",PACKAGE,"1")
+    launch()
     tap("SURVIVAL")
     wait_for("SS_NATIVE_SURVIVAL_START 200")
     wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
@@ -141,5 +148,13 @@ try:
     shot("11-survival-wave")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
     (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave. Android emulator, not physical phone.\n")
+except Exception:
+    # Preserve the actual failed screen and Android activity stack.
+    try:
+        shot("FAILED-screen")
+        (OUT / "activity.txt").write_bytes(adb("shell", "dumpsys", "activity", "activities"))
+    except Exception as diagnostic_error:
+        print("Diagnostic capture failed:", diagnostic_error, flush=True)
+    raise
 finally:
     (OUT / "logcat.txt").write_text(logs())
