@@ -1176,3 +1176,9 @@ V602: Rime Shell now gains a visible six-segment ice guard and
 Phoenix fire melts it, and it reforms if still chilled when burn ends.
 Rime enters Survival wave 50 and every fifth wave thereafter. The
 shared native scout/codex displays this exact counter.
+
+V603: Rime Dragon now has two real 3-second breath warnings at 65/30%
+HP. Burn interrupts the charge; failure grants nearby unburned non-boss
+escorts 4 seconds of 25% frost-armor resistance. Visible countdown and
+radius, tactical scout/codex guidance and actual guardian fire counter
+tested in both outcomes.

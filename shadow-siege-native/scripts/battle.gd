@@ -57,6 +57,7 @@ var ink_veils_broken:int=0
 var hourglass_stopped:int=0
 var crystal_wards_broken:int=0
 var monarchs_defeated:int=0
+var rime_breaths_broken:int=0
 var weaver_recovery_time:float=0.0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
@@ -343,6 +344,7 @@ static func enemy_tip(id:String,spec:Dictionary)->String:
 	elif id=="matriarch":tip="Boss • move hero within 2.4 tiles to stop moth summons"
 	elif id=="chronarch":tip="Boss • hit with three distinct guardians during countdown"
 	elif id=="monarch":tip="Boss • break crystal shield before two Lattice Sentinels spawn"
+	elif id=="rimedragon":tip="Boss • ignite during Rime Breath to prevent escort frost armor"
 	elif id=="archivist":tip="Boss • land two normal hero attacks to break seal"
 	elif id=="empress":tip="Boss • defeat both reflections to break ward"
 	elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
@@ -406,7 +408,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -429,6 +431,8 @@ func lattice_source(e:Dictionary)->Dictionary:
 	for ally in enemies:
 		if not is_same(ally,e) and ally.hp>0 and ally.type!="lattice" and ally.type not in BOSS_TYPES and point(e).distance_to(point(ally))<=1.05:return ally
 	return {}
+func dragon_frosted(e:Dictionary)->bool:
+	return e.hp>0 and e.type not in BOSS_TYPES and e.dragon_frost>0 and e.burn<=0
 func rime_guarded(e:Dictionary)->bool:
 	return e.type=="rime" and e.hp>0 and (e.slow>0 or e.freeze>0) and e.burn<=0
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0,periodic_burn:bool=false) -> void:
@@ -438,6 +442,7 @@ func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=f
 	if not bypass_shield and not mirror_guards(e).is_empty():dealt*=0.55
 	if not bypass_shield and not lattice_source(e).is_empty():dealt*=0.75
 	if not bypass_shield and rime_guarded(e):dealt*=0.65
+	if not bypass_shield and dragon_frosted(e):dealt*=0.75
 	if not bypass_shield and not periodic_burn and moth_veiled(e):dealt*=0.70
 	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed
@@ -540,7 +545,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
-	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0 or e.dragon_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var opal_bonus:bool=t.type=="opalspear" and e.etcher_time>0
 	if opal_bonus:damage*=float(spec.etcherBonus)
@@ -682,6 +687,7 @@ func boss_status()->String:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
 			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.dragon_charge>0:info+=" • RIME BREATH %.1fs — IGNITE!" % e.dragon_charge
 			elif e.crystal_charge>0:info+=" • CRYSTAL WARD %.1fs — BREAK SHIELD!" % e.crystal_charge
 			elif e.study_charge>0:info+=" • ARCHIVE SEAL %.1fs • %d/2 hero hits" % [e.study_charge,e.study_hits]
 			elif e.chrono_charge>0:info+=" • TIME LOCK %.1fs • %d/3 guardians" % [e.chrono_charge,e.chrono_sources.size()]
@@ -837,8 +843,33 @@ func update_monarch(e:Dictionary,dt:float)->void:
 		e.shield=roundf(e.max_hp*0.12);e.max_shield=e.shield
 		boss_notice="Break the crystal shield!"
 		add_fx(point(e),point(e),Color("#a9fff1"),"skill",0.65,1.6)
+func update_rime_dragon(e:Dictionary,dt:float)->void:
+	if e.hp<=0:return
+	e.dragon_recover=maxf(0.0,e.dragon_recover-dt)
+	if e.dragon_charge>0:
+		if e.burn>0:
+			e.dragon_charge=0.0;e.dragon_recover=1.2
+			rime_breaths_broken+=1
+			boss_notice="Rime breath interrupted by fire!"
+			add_fx(point(e),point(e),Color("#ffbd8c"),"skill",0.5,1.8)
+		else:
+			e.dragon_charge=maxf(0.0,e.dragon_charge-dt)
+			if e.dragon_charge<=0:
+				for ally in enemies:
+					if ally.hp<=0 or ally.type in BOSS_TYPES or ally.burn>0 or point(ally).distance_to(point(e))>2.2:continue
+					ally.dragon_frost=maxf(ally.dragon_frost,4.0)
+				e.dragon_recover=1.2
+				boss_notice="Rime breath released! Burn escorts to expose them."
+				add_fx(point(e),point(e),Color("#b9deff"),"skill",0.65,2.2)
+	elif e.dragon_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
+		e.boss_phase+=1;e.dragon_charge=3.0
+		boss_notice="Ignite the Dragon!"
+		add_fx(point(e),point(e),Color("#b9deff"),"skill",0.65,2.2)
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="rimedragon":
+		update_rime_dragon(e,dt)
+		return
 	if e.type=="monarch":
 		update_monarch(e,dt)
 		return
@@ -1054,6 +1085,9 @@ func step(dt: float) -> void:
 	for e in enemies:courier_defeat_pulse(e)
 	# Resolve the Regent shield pulse before any escort moves.
 	for e in enemies:
+		e.dragon_frost=maxf(0.0,e.dragon_frost-dt)
+	for e in enemies:
+		if e.type=="rimedragon":update_rime_dragon(e,dt)
 		if e.type=="regent":update_mist(e,dt)
 		update_phase_stalker(e,dt)
 		update_null_scribe(e,dt)
@@ -1067,7 +1101,7 @@ func step(dt: float) -> void:
 		e.harp_time=maxf(0.0,e.harp_time-dt)
 		e.quill_time=maxf(0.0,e.quill_time-dt)
 		e.etcher_time=maxf(0.0,e.etcher_time-dt)
-		if e.type!="regent":update_boss(e,dt)
+		if e.type not in ["regent","rimedragon"]:update_boss(e,dt)
 		update_shaman(e,dt)
 		update_glass_mender(e,dt)
 		update_shell(e,dt)

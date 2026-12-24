@@ -372,6 +372,7 @@ func _draw()->void:
 		if not lattice.is_empty():
 			draw_line(pos,center(battle.point(lattice)),Color("#98e4c7"),2,true)
 			draw_arc(pos,enemy_size*0.68,0,TAU,26,Color("#98e4c7"),4,true)
+		if battle.dragon_frosted(e):draw_arc(pos,enemy_size*0.79,0,TAU,32,Color("#88c8ff"),3,true)
 		if battle.rime_guarded(e):
 			for i in range(6):
 				var a:=TAU*float(i)/6.0
@@ -396,6 +397,13 @@ func _draw()->void:
 		if battle.hourglass_charging(e):draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*clampf((4.0-e.hour_cycle)/0.8,0,1),24,Color("#f6d398"),4,true)
 		if battle.hourglass_surging(e):draw_arc(pos,enemy_size*0.70,0,TAU,24,Color("#9de5ff"),4,true)
 		if not battle.mirror_guards(e).is_empty():draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
+		if e.dragon_charge>0:
+			draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.dragon_charge/3.0,36,Color("#b9deff"),5,true)
+			var breath_ring:=PackedVector2Array()
+			for i in range(49):
+				var a:=TAU*float(i)/48.0
+				breath_ring.append(pos+2.2*Vector2(cos(a)*dx,sin(a)*dy))
+			draw_polyline(breath_ring,Color(0.60,0.83,1.0,0.68),3,true)
 		if e.crystal_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.crystal_charge/3.4,36,Color("#a9fff1"),5,true)
 		if e.study_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.study_charge/3.2,36,Color("#cfd4ff"),5,true)
 		if e.chrono_charge>0:draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.chrono_charge/2.8,36,Color("#ffd191"),5,true)
