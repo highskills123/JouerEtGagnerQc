@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev450test"
+PACKAGE = "com.shadow.siege.nativev453test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -27,9 +27,11 @@ def wait_for(pattern, timeout=60):
 def tap(name):
     m = wait_for(r"SS_NATIVE_TOUCH " + name + r" (\d+) (\d+)")
     x, y = m.groups()
+    print("TAP", name, x, y, flush=True)
     adb("shell", "input", "tap", x, y)
 
 def shot(name):
+    time.sleep(0.6)
     (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 try:
@@ -43,6 +45,7 @@ try:
     shot("01-menu")
     tap("PLAY")
     wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    shot("01b-battle-before-placement")
     tap("PLACE")
     wait_for(r"SS_NATIVE_PLACED 1 1")
     shot("02-placement")

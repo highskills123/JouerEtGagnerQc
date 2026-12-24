@@ -287,6 +287,12 @@ func start(realm:int,practice:bool=false)->void:
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
 func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1,-1))->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
+	# Container minimum sizes can propagate several frames after replacing the menu.
+	# Log the settled screen point, not the obsolete geometry during the transition.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	if not is_instance_valid(control) or not control.is_inside_tree() or not control.is_visible_in_tree():return
 	var local:Vector2=control.size/2.0
 	if cell.x>=0:local=field.center(Vector2(cell))
 	var screen:Vector2=control.get_screen_transform()*local

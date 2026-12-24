@@ -1,4 +1,4 @@
-name: Shadow Siege native Android V450
+name: Shadow Siege native Android V453
 on:
   push:
     branches: [shadow-siege]
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path shadow-siege-native --editor --import --quit
-          for t in smoke ui_smoke campaign_smoke story_smoke art_smoke lifecycle_smoke hero_smoke range_smoke skills_smoke support_skills_smoke cosmetic_smoke backup_smoke eclipse_smoke; do
+          for t in smoke ui_smoke campaign_smoke story_smoke art_smoke lifecycle_smoke hero_smoke range_smoke skills_smoke support_skills_smoke cosmetic_smoke backup_smoke eclipse_smoke trial_smoke tower_tactics_smoke; do
             timeout 120 godot --headless --path shadow-siege-native --script "res://tests/$t.gd"
           done | tee Native-source-verification.txt
       - name: Configure Android export and debug-only signing
@@ -58,18 +58,18 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/ss-native/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V450-Test.apk"
+          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V453-Test.apk"
       - name: Verify signed APK, identity, Godot libraries and packaged resources
         run: |
           set -euo pipefail
-          apk=ShadowSiege-Native-V450-Test.apk
+          apk=ShadowSiege-Native-V453-Test.apk
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee Native-apk-verification.txt
           "$tools/aapt" dump badging "$apk" | tee -a Native-apk-verification.txt
-          grep -F "package: name='com.shadow.siege.nativev450test' versionCode='450'" Native-apk-verification.txt
+          grep -F "package: name='com.shadow.siege.nativev453test' versionCode='453'" Native-apk-verification.txt
           python - <<'PY'
           import zipfile
-          with zipfile.ZipFile('ShadowSiege-Native-V450-Test.apk') as z:
+          with zipfile.ZipFile('ShadowSiege-Native-V453-Test.apk') as z:
               entries=z.namelist()
               for arch in ('arm64-v8a','x86_64'):
                   assert any(x.startswith('lib/'+arch+'/') and 'godot' in x and x.endswith('.so') for x in entries), arch
@@ -80,9 +80,9 @@ jobs:
           sha256sum "$apk" >> Native-apk-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-Native-V450-Test
+          name: ShadowSiege-Native-V453-Test
           path: |
-            ShadowSiege-Native-V450-Test.apk
+            ShadowSiege-Native-V453-Test.apk
             Native-source-verification.txt
             Native-apk-verification.txt
           if-no-files-found: error
@@ -94,12 +94,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V450-Test
+          name: ShadowSiege-Native-V453-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V450-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V453-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Install and touch the real native game on Android 14
@@ -111,11 +111,11 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb install delivered/ShadowSiege-Native-V450-Test.apk
+            adb install delivered/ShadowSiege-Native-V453-Test.apk
             python -u shadow-siege-native/tests/android_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V450-Android-evidence
+          name: ShadowSiege-Native-V453-Android-evidence
           path: android-native-evidence/
           if-no-files-found: warn

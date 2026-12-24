@@ -102,3 +102,11 @@ Glacier chill, Cinder burn, Twilight combination, Tide slow and Phoenix burn,
 Gate last-path and Oath active Eclipse-charge damage bonuses. Boss/Titan and
 shielded Anchor push immunity. Fifteen Godot tests passed including the
 actual full Eclipse Trial and Sakura battles. Other support effects remain.
+
+V453: first V450 Android build signed and installed, but the touch test found a
+stale deferred layout point (logged 1,1; actual tap placed 1,6). Debug-only
+coordinate reporting now waits for container layout to settle and validates
+the visible control; installed CI captures the actual screens after settling.
+Native Shadow Siege launcher splash uses a rasterized original icon instead
+of Godot's generic splash. Fifteen source tests passed. New separate APK V453
+must pass the real installed touch + cosmetics checks before delivery.
