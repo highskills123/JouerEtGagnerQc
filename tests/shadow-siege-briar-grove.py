@@ -8,7 +8,7 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap();page.locator('[data-td-cell="11"]').tap()
     page.locator('nav [data-nav="home"]').tap()
     saved=page.evaluate("localStorage.getItem('play-earn-td-save-v1')");campaign=page.evaluate("localStorage.getItem('play-earn-td-campaign-v2')")
-    page.get_by_role('button',name='Show 6 more tactical drills').tap()
+    page.get_by_role('button',name='Show 7 more tactical drills').tap()
     page.get_by_role('button',name='Play Briar Grove training').tap()
     expect(page.locator('#td-gold')).to_have_text('1750');expect(page.locator('#td-practice-detail')).to_have_text('0/4 Herald gifts suppressed')
     page.locator('nav [data-nav="games"]').tap();page.get_by_role('button',name='Play Briar Grove training').tap()

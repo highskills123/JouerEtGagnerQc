@@ -16,8 +16,8 @@ with sync_playwright() as p:
     assert page.evaluate("localStorage.getItem('play-earn-td-save-v1')")==saved
     assert page.evaluate("localStorage.getItem('play-earn-td-campaign-v2')")==campaign
     page.locator('nav [data-nav="home"]').tap()
-    page.get_by_role('button',name='Show 6 more tactical drills').tap();expect(page.get_by_role('button',name='Play Briar Grove training')).to_be_visible()
+    page.get_by_role('button',name='Show 7 more tactical drills').tap();expect(page.get_by_role('button',name='Play Briar Grove training')).to_be_visible()
     page.get_by_role('button',name='Resume saved battle').tap();assert page.evaluate('()=>game.td.towers[0].cell===11&&game.td.mode==="campaign"')
     assert not errors,errors
     b.close()
-    print('Direct Undertow Relay access, six earlier drills retained, recovered campaign intact.')
+    print('Direct Undertow Relay access, seven earlier drills retained, recovered campaign intact.')

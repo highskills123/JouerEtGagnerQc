@@ -361,6 +361,7 @@ def main():
         print("Verified installed Solar Court direct entry and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_LOTUS_RELAY")=="1":
         tap(r"^Home$", tries=4)
+        ensure_home_training_expanded()
         tap(r"^Play Lotus Relay training$", scroll="down")
         find(r"^1600$", allow_offscreen=True)
         find(r"0/4 guardian attacks accelerated", allow_offscreen=True)

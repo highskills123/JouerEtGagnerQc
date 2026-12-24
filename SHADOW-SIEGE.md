@@ -2305,3 +2305,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 43e exercice (24 tactiques), Ren fixe, trois vagues contre Solar Colossus, Abyssal Leviathan et Reef King. Objectif : quatre vrais coups d'Oathbreaker Knight pendant une charge active.
 - Formation testée gagnante à 15/15 et quatorze touches bonifiées, compteur réel, aucune récompense permanente ni changement de sauvegarde.
+
+
+## V399 · Défi Oath Watch en vedette
+
+- Accès direct à Oath Watch depuis l’accueil et l’arcade avec le kit fixe Ren et affichage du vrai record. Les trois cartes récentes restent visibles ; Lotus Relay rejoint les sept anciens défis repliables sur accueil, sans suppression.
+- Navigation tactile 320/390 px, reprise du combat précédent et archives conservées. Contrôle Android du raccourci Lotus adapté au volet.

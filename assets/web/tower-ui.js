@@ -2431,6 +2431,7 @@ function handle(g,d){
   return true;
  }
  if(d.tdAction==='starterPractice'&&(!g.td||g.finished)){g.tdStarter=true;g.tdPracticeScenario='mixed';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
+ if(d.tdAction==='oathWatch'&&(!g.td||g.finished)){g.tdPracticeScenario='oathWatch';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='riptideRun'&&(!g.td||g.finished)){g.tdPracticeScenario='riptideRun';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='undertowRelay'&&(!g.td||g.finished)){g.tdPracticeScenario='undertowRelay';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='briarGrove'&&(!g.td||g.finished)){g.tdPracticeScenario='briarGrove';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
@@ -2587,6 +2588,7 @@ function bossTrialOverview(){
  });
 }
 function starterPracticeAvailable(){return !trainingBest('mixed','normal',true);}
+function oathWatchOverview(){const best=trainingBest('oathWatch','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function riptideRunOverview(){const best=trainingBest('riptideRun','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function undertowRelayOverview(){const best=trainingBest('undertowRelay','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function briarGroveOverview(){const best=trainingBest('briarGrove','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
@@ -2601,5 +2603,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview};
 })(globalThis);
