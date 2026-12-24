@@ -2383,3 +2383,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V411 · Recherche des royaumes
 
 - Recherche instantanée par nom, terrain, chapitre ou boss des 23 royaumes, combinable aux filtres difficulté/état et boss. Focus conservé, résultats et absence de correspondances explicites, aucune écriture de progression.
+
+
+## V412 · Accès rapide aux campagnes
+
+- Accès direct depuis Shadow Siege en vedette à la liste des 23 royaumes, filtres et difficulté, sélection compacte des sept héros. Le joueur n’a pas à traverser tout le hub.
+- Lancement explicite et écran de confirmation si un combat existe ; conservation et reprise vérifiées.

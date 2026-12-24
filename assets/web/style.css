@@ -794,4 +794,6 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 
 .td-grid .td-cell[data-aiko-buff]{outline:2px solid #efbec6;outline-offset:-3px}.td-grid .td-cell[data-aiko-buff]::before{content:'✧';position:absolute;bottom:0;right:1px;color:#fff1c1;background:#4d3659;border-radius:5px;font-size:11px;padding:0 3px}
 
+.td-direct-heroes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}.td-direct-heroes button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:10px;padding:4px}.td-direct-heroes .td-unit-art{width:26px;height:26px;flex:0 0 26px}.td-direct-heroes [aria-pressed=true]{background:#4f3a60;border-color:#ffe1ad}
+
 .td-realm-search-empty{padding:12px;border:1px solid #645072;border-radius:10px;color:#e5d9f0;font-size:12px}
