@@ -1827,3 +1827,9 @@ sheet separated into four 768x768 alpha textures with shared scale and
 feet baseline; 3840x3840 hero and 4096-wide sheet upscaled reference
 masters (not independently generated 4K detail). Same real target-timed
 normal sword attack and damage, skins and statistics unchanged.
+
+V698: new 1024x1024 original painted weathered stone path texture,
+mapped continuously across the native primary and alternate route
+polygons and rounded corners. Distinct warm/cool lane tints, subtle
+trim and directional signs; no flat opaque block tiles. Geometry,
+collision, gate badges and placement legality preserved.

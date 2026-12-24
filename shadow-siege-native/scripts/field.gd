@@ -260,6 +260,27 @@ func prepare_route_cache(width:float)->void:
 	cached_route_seams=route_stone_seams(width)
 	cached_route_blocks=route_stone_blocks(width)
 	route_cache_builds+=1
+# Original painted road surface sampled in field-space, so bends share
+# continuous texture coordinates and never paint outside road geometry.
+const ROAD_STONE_HD=preload("res://assets/road-stone-hd.webp")
+var road_hd_reported:bool=false
+func road_uv(poly:PackedVector2Array)->PackedVector2Array:
+	var uv:=PackedVector2Array()
+	for p in poly:uv.append(Vector2(p.x/maxf(size.x,1.0),p.y/maxf(size.y,1.0)))
+	return uv
+func draw_road_surface(points:PackedVector2Array,width:float,tint:Color)->void:
+	if points.size()<2:return
+	for i in range(points.size()-1):
+		var side:Vector2=(points[i+1]-points[i]).normalized().orthogonal()*width*0.5
+		var poly:=PackedVector2Array([points[i]-side,points[i+1]-side,points[i+1]+side,points[i]+side])
+		draw_polygon(poly,PackedColorArray([tint]),road_uv(poly),ROAD_STONE_HD)
+	for pos in points:
+		var contour:=PackedVector2Array()
+		for j in range(24):contour.append(pos+Vector2.from_angle(TAU*j/24.0)*width*0.5)
+		draw_polygon(contour,PackedColorArray([tint]),road_uv(contour),ROAD_STONE_HD)
+	if not road_hd_reported and OS.is_debug_build() and OS.has_feature("android"):
+		road_hd_reported=true
+		print("SS_NATIVE_ROAD_HD ",ROAD_STONE_HD.get_width()," ",ROAD_STONE_HD.get_height())
 func draw_route(dx:float,dy:float)->void:
 	var width:=minf(dx,dy)*0.72
 	prepare_route_cache(width)
@@ -272,30 +293,11 @@ func draw_route(dx:float,dy:float)->void:
 	for i in range(points.size()-1):
 		draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
 	for pos in points:draw_circle(pos,(width+8)/2,road.darkened(0.64))
+	# Warm edge highlights and real painted texture, no opaque flat blocks.
 	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road.darkened(0.08),width,true)
-	for pos in points:draw_circle(pos,width/2,road.darkened(0.08))
-	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road.lightened(0.08),width*0.78,true)
-	for pos in points:draw_circle(pos,width*0.39,road.lightened(0.08))
-	var blocks:=cached_route_blocks
-	for i in range(blocks.size()):
-		var block:PackedVector2Array=blocks[i]
-		var variation:=float((i*37+realm_index*11)%7)/6.0
-		var tone:=road.darkened(0.08+variation*0.13).lightened(0.08)
-		draw_colored_polygon(block,tone)
-		# Subtle beveled long edges and deterministic stone chips.
-		draw_line(block[0],block[1],road.lightened(0.19),1.2,true)
-		draw_line(block[2],block[3],road.darkened(0.35),1.5,true)
-		if i%3==1:
-			var middle:=block[0].lerp(block[2],0.54)
-			var bit:=middle.lerp(block[1],0.26)
-			draw_line(middle,bit,road.darkened(0.25),1.3,true)
-	for seam in cached_route_seams:
-		draw_line(seam[0],seam[1],road.darkened(0.36),2.0,true)
-		var along:Vector2=(seam[1]-seam[0]).normalized()
-		var offset:=Vector2(-along.y,along.x)*2.0
-		draw_line(seam[0]+offset,seam[1]+offset,road.lightened(0.22),1.25,true)
+		draw_line(points[i],points[i+1],road.lightened(0.18),width+1,true)
+	for pos in points:draw_circle(pos,width*0.5,road.lightened(0.18))
+	draw_road_surface(points,width*0.94,road.lerp(Color.WHITE,0.62))
 	for i in range(1,points.size()-1,2):
 		var forward:Vector2=(points[i+1]-points[i]).normalized()
 		var side:=Vector2(-forward.y,forward.x)
@@ -312,16 +314,14 @@ func draw_alternate_route(dx:float,dy:float)->void:
 		draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
 	for pos in points:draw_circle(pos,(width+8)/2,road.darkened(0.64))
 	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road,width,true)
-	for pos in points:draw_circle(pos,width/2,road)
+		draw_line(points[i],points[i+1],road.lightened(0.27),width,true)
+	for pos in points:draw_circle(pos,width*0.5,road.lightened(0.27))
+	draw_road_surface(points,width*0.92,road.lerp(Color.WHITE,0.35))
 	for i in range(points.size()-1):
 		var forward:Vector2=(points[i+1]-points[i]).normalized()
 		var side:=forward.orthogonal()
-		for f in [0.28,0.72]:
-			var mid:=points[i].lerp(points[i+1],f)
-			draw_line(mid-side*width*0.42,mid+side*width*0.42,road.darkened(0.35),2,true)
 		var mid:=points[i].lerp(points[i+1],0.5)
-		draw_polyline(PackedVector2Array([mid-forward*7+side*7,mid+forward*5,mid-forward*7-side*7]),Color("#d5eeff"),2.5,true)
+		draw_polyline(PackedVector2Array([mid-forward*6+side*5,mid+forward*5,mid-forward*6-side*5]),Color("#b8e0f5"),2,true)
 func shrine_health_ratio()->float:
 	if not battle or battle.max_lives<=0:return 0.0
 	return clampf(float(battle.lives)/float(battle.max_lives),0.0,1.0)
