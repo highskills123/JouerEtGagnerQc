@@ -916,3 +916,11 @@ cosmetic shop's 40-test-token preview now opens a real one-wave
 no-reward sandbox battle wearing Solar, without changing campaign,
 checkpoints, saved equipment or real ownership. Cancel/failure
 still earns zero demo tokens. No genuine ad or purchase integration.
+
+V569: Actual exact V560 source export via both campaign and native
+battle-preparation UI (7c4a3fee62ebb28a3c5c94ae1a12aa19fc0553c7).
+Synthetic 25 cleared / 63 stars, Solar Akira/Ember guardian and
+Moon District prep with Frost/Etcher, 20 G, Boss priority and
+hero position (1,1). Fresh native restoration shows both painted
+costumes and exact formation in battle, actual wave starts, refuses
+overwrite. No user save was accessed.
