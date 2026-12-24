@@ -233,6 +233,7 @@ func _draw()->void:
 		var row:int=battle.data.enemyRows.find(e.type)
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=Color(1,0.6,0.6) if e.flash>0 else Color.WHITE
+		if battle.phase_veiled(e):hit_tint.a=0.58
 		if e.type=="scout":
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
@@ -244,6 +245,7 @@ func _draw()->void:
 				shadow_reported=true
 				print("SS_NATIVE_PAINTED_SHADOW ",PAINTED_SHADOW.get_width()," ",PAINTED_SHADOW.get_height())
 		else:sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,hit_tint)
+		if battle.phase_veiled(e):draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.phase_veil/1.4,28,Color("#c6adff"),4,true)
 		if e.quill_time>0:draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.quill_time/2.8,25,Color("#b4e3ff"),3,true)
 		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)

@@ -230,6 +230,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="stalker":tip="Briefly evades guardian targeting • hero and area attacks still hit"
 		elif id=="husk":tip="Splits into two fast foes • burn before defeat"
 		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
 		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
@@ -263,7 +264,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -314,12 +315,22 @@ func set_priority(cell:Vector2i,priority:String)->bool:
 	t.priority=priority
 	changed.emit()
 	return true
+func phase_veiled(e:Dictionary)->bool:
+	return e.type=="stalker" and e.hp>0 and e.phase_veil>0
+func update_phase_stalker(e:Dictionary,dt:float)->void:
+	if e.type!="stalker" or e.hp<=0:return
+	if e.phase_veil>0:
+		e.phase_veil=maxf(0.0,e.phase_veil-dt)
+	elif not e.phase_used and e.hp<=e.max_hp*0.55:
+		e.phase_used=true
+		e.phase_veil=1.4
+		add_fx(point(e),point(e),Color("#c6adff"),"skill",0.45,1.2)
 func target_for(t:Dictionary)->Dictionary:
 	var origin:=Vector2(t.cell)
 	var target:Dictionary={}
 	var best:= -INF
 	for e in enemies:
-		if e.hp<=0 or point(e).distance_to(origin)>guardian_range(t):continue
+		if e.hp<=0 or phase_veiled(e) or point(e).distance_to(origin)>guardian_range(t):continue
 		var score:float=e.progress
 		match t.get("priority","first"):
 			"strong":score=e.hp+e.shield
@@ -672,6 +683,7 @@ func step(dt: float) -> void:
 	# Resolve the Regent shield pulse before any escort moves.
 	for e in enemies:
 		if e.type=="regent":update_mist(e,dt)
+		update_phase_stalker(e,dt)
 	for i in range(enemies.size()-1,-1,-1):
 		var e:=enemies[i]
 		var spec: Dictionary = data.enemies[e.type]

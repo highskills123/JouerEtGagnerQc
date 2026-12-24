@@ -548,3 +548,10 @@ and its fixed kit. Retains all tested V510 campaign, lifecycle, shop
 simulation, skin, Survival, Mirror Trial, terrain and codex checks.
 No real ads/payments, no stats changes from skins; exact V510 backup
 transfer tested. APK delivery only after real Android and visual proof.
+
+V521: Phase Stalker now gains its one-time 1.4-second veil at 55%
+health. Direct guardian targeting skips it while veiled, while hero
+skills, existing area effects and burn can still damage it. Native
+translucent sprite and lavender countdown, scout tip, actual direct
+target selection and expiry tested. Moon Beacon reveal is a subsequent
+feature, not claimed here.
