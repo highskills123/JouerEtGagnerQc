@@ -8,7 +8,8 @@ with sync_playwright() as p:
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap();page.locator('[data-td-cell="11"]').tap();page.locator('nav [data-nav="home"]').tap()
         saved=page.evaluate("localStorage.getItem('play-earn-td-save-v1')");campaign=page.evaluate("localStorage.getItem('play-earn-td-campaign-v2')")
-        card=page.locator('.ss-oath-watch');expect(card).to_contain_text('NEW GUARDIAN');expect(card.get_by_role('button',name='Play Oath Watch training')).to_be_visible()
+        page.get_by_role('button',name='Show 9 more tactical drills').tap()
+        card=page.locator('.ss-oath-watch');expect(card).to_contain_text('GUARDIAN');expect(card.get_by_role('button',name='Play Oath Watch training')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
         page.get_by_role('button',name='Play Oath Watch training').tap()
         assert page.evaluate('()=>game.td.fixedKit&&game.td.hero.type==="ren"&&game.td.scenario==="oathWatch"')
@@ -25,4 +26,4 @@ with sync_playwright() as p:
         assert not errors,errors
         page.close()
     b.close()
-    print('Oathbreaker featured card, direct fixed Story Oath Watch, actual record and restored campaign at 320/390px.')
+    print('Oathbreaker archived card, direct fixed Story Oath Watch, actual record and restored campaign at 320/390px.')

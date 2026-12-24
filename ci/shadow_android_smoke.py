@@ -412,6 +412,7 @@ def main():
         print("Verified installed Opal Court and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_OATH_WATCH")=="1":
         tap(r"^Home$", tries=4)
+        ensure_home_training_expanded()
         tap(r"^Play Oath Watch training$", scroll="down")
         find(r"^2500$", allow_offscreen=True)
         find(r"0/4 charging boss hits", allow_offscreen=True)

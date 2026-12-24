@@ -2498,6 +2498,7 @@ function handle(g,d){
   return true;
  }
  if(d.tdAction==='starterPractice'&&(!g.td||g.finished)){g.tdStarter=true;g.tdPracticeScenario='mixed';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
+ if(d.tdAction==='opalVanguard'&&(!g.td||g.finished)){g.tdPracticeScenario='opalVanguard';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='opalEtching'&&(!g.td||g.finished)){g.tdPracticeScenario='opalEtching';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='beaconNetwork'&&(!g.td||g.finished)){g.tdPracticeScenario='beaconNetwork';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
  if(d.tdAction==='oathWatch'&&(!g.td||g.finished)){g.tdPracticeScenario='oathWatch';g.tdPracticeFixed=true;g.tdDifficulty='normal';return handle(g,{tdAction:'practice'});}
@@ -2657,6 +2658,7 @@ function bossTrialOverview(){
  });
 }
 function starterPracticeAvailable(){return !trainingBest('mixed','normal',true);}
+function opalVanguardOverview(){const best=trainingBest('opalVanguard','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function opalEtchingOverview(){const best=trainingBest('opalEtching','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function beaconNetworkOverview(){const best=trainingBest('beaconNetwork','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
 function oathWatchOverview(){const best=trainingBest('oathWatch','normal',true);return {best:best?Math.floor(100*best.lives/best.maxLives):null};}
@@ -2674,5 +2676,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,filterRealmSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview,opalEtchingOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,filterRealmSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview,opalEtchingOverview,opalVanguardOverview};
 })(globalThis);

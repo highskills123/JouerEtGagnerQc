@@ -2466,3 +2466,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V426 · Opal Vanguard
 
 - 47e exercice à kit fixe Aiko, trois vagues associant Mantas, Devourers et Scribes. Objectif : six ennemis distincts réellement touchés avec le bonus Opal Spear, sans double comptage. Entraînement indépendant des progrès de campagne.
+
+
+## V427 · Opal Vanguard en vedette
+
+- Accueil compact : accès direct au nouveau défi, record réel et rappel de la synergie Spear/Etcher. Oath Watch rangé dans les neuf entraînements précédents, toujours directement accessible dans Arcade. Conserve les autres raccourcis et les batailles sauvegardées.
