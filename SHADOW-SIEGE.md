@@ -2446,3 +2446,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V422 · Escouades Opal et Null Scribe
 
 - Trois vagues de la cathédrale mêlent Null Scribes et Opal Mantas. Le Scribe dissipe aussi les marques Moon Etcher de ses alliés ordinaires, sans rendre une protection Opal consommée. Les boss restent marqués, le gel et le silence bloquent la dissipation ; priorité Scribes proposée dans le royaume.
+
+
+## V423 · Lantern Devourer
+
+- 53e ennemi, six poses vectorielles originales, vagues 18/26/40 Opal Cathedral et Survie dès 156. Toutes les trois secondes, dissipe seulement le bonus Beacon Weave actif sur les tours à 1,7 case ; portée de base et auras intactes. Gel, Seal Monk et Verdant Hunter offrent des contres, indication visuelle et reconnaissance.

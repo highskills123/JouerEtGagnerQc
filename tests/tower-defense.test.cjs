@@ -2730,3 +2730,13 @@ test('Opal Cathedral complete Story and Elite campaigns with 3 stars and actual 
   assert.equal(s.lives,s.maxLives);assert.equal(TD.stars(s),3);
  }
 });
+
+test('Lantern Devourer actual pulse removes range weave only in radius, silence and freeze protect it',()=>{
+ assert.ok(TD.waveQueue(156,0,'survival').includes('devourer'));assert.ok(!TD.waveQueue(152,0,'survival').includes('devourer'));
+ for(const w of [18,26,40])assert.ok(TD.waveQueue(w,23).includes('devourer'));
+ assert.ok(TD.supportEnemy('devourer'));const s=TD.create(0,{hero:'aiko'});s.gold=600;TD.place(s,'spirit',11);TD.place(s,'spirit',79);TD.startWave(s);s.spawnQueue=[];
+ const near=TD.towerAt(s,11),far=TD.towerAt(s,79),base=TD.stats(near,s).range;near.aikoRange=4;far.aikoRange=4;
+ const d={id:40,type:'devourer',hp:500,maxHp:500,progress:1.5,devourerCooldown:.01};s.enemies=[d];s.hero.cooldown=99;near.cooldown=99;far.cooldown=99;
+ TD.step(s,.05);assert.equal(near.aikoRange,0);assert.equal(TD.stats(near,s).range,base);assert.ok(far.aikoRange>0&&TD.devourerPulsing(d));
+ for(const stop of ['freeze','sealMuted']){d[stop]=1;d.devourerCooldown=.01;near.aikoRange=4;TD.step(s,.05);assert.ok(near.aikoRange>0);d[stop]=0;}
+});

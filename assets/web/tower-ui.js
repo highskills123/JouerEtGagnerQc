@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const TD=root.TowerDefense,E=root.Core.esc;
 let raf=null,last=0,acc=0,active=null,canvas=null,context=null,base=null,imgs={},artReady=false,visualTime=0;
-const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge','glassmender','glassharbinger','glassharbinger-charge','ram','solar','solar-charge','stalker','stalker-veiled','lunar','lunar-charge','lunar-veiled','purifier','briar','briarqueen','briarqueen-charge','thorncharger','leviathan','leviathan-charge','undertow','siren','reefking','reefking-charge','opal','sphinx','sphinx-charge'];
+const SPRITE_ROWS=['phantom','titan','scout','swift','armor','shield','healer','wraith','boss','boss-enraged','boss-eclipse','warden','husk','splinter','empress','empress-awakened','reflection','hound','tempest','tempest-charged','scarab','sovereign','sovereign-ritual','binder','courier','regent','regent-veil','cinder','moth','matriarch','matriarch-constellation','leech','anchor','cog','chronarch','chronarch-charging','hourglass','ink','archivist','archivist-seal','nullscribe','lattice','monarch','monarch-ward','rime','rimedragon','rimedragon-charge','glassmender','glassharbinger','glassharbinger-charge','ram','solar','solar-charge','stalker','stalker-veiled','lunar','lunar-charge','lunar-veiled','purifier','briar','briarqueen','briarqueen-charge','thorncharger','leviathan','leviathan-charge','undertow','siren','reefking','reefking-charge','opal','sphinx','sphinx-charge','devourer'];
 let enemyAtlas=null,heroAtlas=null,guardianAtlas=null;
 const autoPausedBattles=new WeakSet();
 let battleVisibilityHandler=null,nativeAway=false;
@@ -791,6 +791,7 @@ const CODEX_TIPS={
  hound:['Swift','Sprints 50% faster at half health unless slowed or frozen. Use Frost Mage, Lotus Bell or Yuki.'],
  rime:['Cold armor','Takes 35% less normal damage while slowed or frozen, unless burning. Combine chilled attackers with Ember Witch to melt its armor.'],
  lattice:['Formation','Takes 25% less normal damage while a non-boss, non-Lattice ally is within 1.05 tiles. Isolate with knockback, freeze it with Yuki or use a piercing hero skill.'],
+ devourer:['Range dispel','Survival from wave 156. Every three seconds, consumes active Beacon Weave range bonuses on guardians within 1.7 tiles. Does not alter base range, terrain, auras or attack cooldowns. Freeze or silence the Devourer to pause the pulse; you can reapply Beacon Weave afterwards.'],
  opal:['Skill ward','Survival from wave 142. The first hero skill hit deals 60% less damage and consumes its Opal Ward permanently. Normal guardian and hero attacks deal full damage; status effects still apply.'],
  siren:['Range disruptor','Survival from wave 130. Coral Siren reduces guardian attack range by 25% within 1.6 tiles. Multiple Sirens do not stack. Freeze or silence it, or deploy Pearl Sentinel; hero attacks, guardian damage and support auras are unchanged.'],
  undertow:['Movement disruptor','Survival from wave 120. While within 1.5 tiles, the hero movement cooldown recovers at 65% speed. Multiple Eels do not stack. Freeze or silence the Eel, or move away. Basic attacks and active skill recovery are unchanged.'],
@@ -1170,6 +1171,7 @@ function scoutRecommendations(report,includeFallback=true){
  if(has('reefking')){add('pearl','Protect two attacking guardians for the Pearl Chorus interruption');add('spirit','Long-range direct attacks during the charge');add('prism','Break shields if the chorus completes');add('oath','Extra boss damage during Pearl Chorus');}
  if(has('leviathan')){add('spirit','Long-range pressure while the hero retreats');add('frost','Slow the boss and cover the retreat');add('weaver','Support skill recovery away from the boss');}
  if(has('briarqueen')){add('exorcist','Use Crown link targeting to silence the linked Herald');add('hunter','Crown link targets the Herald first');add('prism','Break any crown shield');}
+ if(has('devourer')){add('exorcist','Silence Lantern Devourer before its range-dispel pulse');add('hunter','Bonus damage against support foes');add('frost','Slow the Devourer and support freezing');}
  if(has('opal')){add('etcher','Break Opal Ward and mark for the next hero skill');add('spirit','Full normal guardian damage avoids the one-time skill ward');add('moon','Sustained normal attacks against Opal Mantas');}
  if(has('siren')){add('pearl','Protect other guardians from the range penalty');add('exorcist','Silence the range disruption aura');add('spirit','Long-range pressure from outside the song');add('hunter','Bonus damage against support foes');}
  if(has('undertow')){add('tidelantern','Protect hero movement recovery within the Lantern aura');add('exorcist','Silence the movement recovery aura');add('hunter','Bonus damage against support foes');}
@@ -1253,6 +1255,7 @@ function waveInfo(s,g){
  const stalkerTip=has('stalker')?'Phase Stalker veils once at 55% health for 1.4 seconds. Hero attacks, burns and area attacks still hit it; Moon Beacon reveals it within 1.8 tiles. ':'';
  const ramTip=has('ram')?'Bastion Ram deals 4 shrine damage while shielded, 2 once its shield breaks. Prioritize Shields before it reaches the shrine. ':'';
  const glassTip=has('glassmender')?'Glass Mender repairs nearby ordinary shields. Freeze or silence it, then break the shields. Obsidian Needle on Repairable priority marks shield-bearing escorts even when their shields are depleted. ':'';
+ const devourerTip=has('devourer')?'Lantern Devourer consumes Beacon Weave range bonuses. Freeze or silence the pulse. ':'';
  const nullTip=has('nullscribe')?'Null Scribe cleanses allied damage marks. Set guardians to Scribes priority, use Seal Monk or freeze it with Yuki’s skill to stop the pulse. ':'';
  const inkTip=has('ink')?'Ink Shade reduces direct guardian damage by 40%. Two normal hero attacks disperse its veil. ':'';
  const hourTip=has('hourglass')?'Hourglass Sprites wind up every four seconds. Slow or freeze them to cancel the dash. ':'';
@@ -1262,7 +1265,7 @@ function waveInfo(s,g){
  const mothTip=has('moth')?'Astral Moth has a damage veil when far from the hero. Move within 2.4 tiles or use burning. ':'';
  const cinderTip=has('cinder')?'Cinder Carapace blocks burn damage until its shield breaks. Use Prism Scribe first. ':'';
  const scarabTip=has('scarab')?'Jade Scarabs recharge shields after 2.5 seconds without damage. Keep constant pressure with fast guardians or burning. ':'';
- const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+lunarTip+solarTip+glassBossTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+sphinxTip+reefTip+abyssTip+briarQueenTip+opalTip+sirenTip+undertowTip+thornTip+briarTip+purifierTip+stalkerTip+ramTip+glassTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
+ const details=g.tdWaveIntel?'<div class="td-wave-intel" id="td-wave-intel"><p>'+wardTip+huskTip+mirrorTip+houndTip+tempestTip+sovereignTip+binderTip+courierTip+regentTip+lunarTip+solarTip+glassBossTip+dragonTip+monarchTip+archiveTip+chronoTip+matriarchTip+rimeTip+latticeTip+sphinxTip+reefTip+abyssTip+briarQueenTip+opalTip+sirenTip+undertowTip+thornTip+briarTip+purifierTip+stalkerTip+ramTip+glassTip+devourerTip+nullTip+inkTip+hourTip+cogTip+anchorTip+leechTip+mothTip+cinderTip+scarabTip+tip+'</p><ul>'+report.groups.map(({type,count,hp,shield})=>{const enemy=TD.ENEMIES[type];return '<li><strong>'+count+' × '+enemy.name+'</strong><small>'+hp+' health'+(shield?' · '+shield+' shield':'')+(enemy.armor?' · '+Math.round(enemy.armor*100)+'% armor':'')+'</small></li>';}).join('')+'</ul><small>Starting values per enemy, before combat effects.</small>'+scoutHeroAdvice(report,s)+scoutTools(report)+'</div>':'';
  return '<div class="td-next-wave" id="td-next-wave"><small>INCOMING · WAVE '+report.wave+' · '+mod.name+' · '+report.total+' enemies</small><p class="td-wave-mod muted">'+mod.desc+'</p><div>'+report.groups.map(({type,count})=>'<span style="--enemy:'+TD.ENEMIES[type].color+'">'+TD.ENEMIES[type].symbol+' '+count+' '+TD.ENEMIES[type].name+'</span>').join('')+'</div><button class="td-mini td-recon" data-td-action="waveIntel" aria-expanded="'+!!g.tdWaveIntel+'">'+(g.tdWaveIntel?'Hide enemy details':'Scout next wave')+'</button>'+details+'</div>';
 }
 function relicPreviewText(s,key,cell){
@@ -1827,6 +1830,7 @@ const ENEMY_MARKS=[
  ['⌁','Rune Leech · hero recovery reduced','#b4a7ef',TD.leechActive],
  ['☙','Moon Etcher mark · next hero skill +25%','#e6c3ff',TD.etcherMarked],
  ['◇','Opal Ward · first skill damage −60%','#b7d7f7',TD.opalWarded],
+ ['◒','Lantern Devourer · Beacon Weave dispelled','#edb6ef',TD.devourerPulsing],
  ['♫','Coral Siren · attack range −25%','#f6a9bf',TD.sirenActive],
  ['↝','Undertow Eel · move recovery 65%','#83cff1',TD.undertowActive],
  ['✣','Astral veil · −30% normal damage','#d7c3ff',(e,s)=>TD.mothVeiled(s,e)],
