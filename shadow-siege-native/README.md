@@ -279,3 +279,8 @@ monotonic record after each cleared wave, including final 200. Home
 shows the actual record; defeat does not count an unfinished wave.
 Reload, cap, no downgrade, corrupt-file preservation and actual
 first-wave persistence tested. Campaign saves unchanged.
+
+V483: first Sakura battle provides action-aware opening hints for
+deploying a guardian, starting a wave, casting a hero skill and upgrading
+a tower, without blocking input or altering progression. Move, skill
+and pause instructions show immediately in every mode.

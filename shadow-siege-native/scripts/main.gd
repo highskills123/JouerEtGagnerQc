@@ -56,6 +56,8 @@ var home_collection:Button
 var home_training:Array[Button]=[]
 var home_survival:Button
 var survival_mode:bool=false
+var guided_opening:bool=false
+var move_button:Button
 var survival_record:RefCounted
 var pause_button:Button
 var upgrade_button:Button
@@ -362,6 +364,7 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	survival_mode=survival and not practice
+	guided_opening=realm==0 and not practice and not survival and campaign.stars(0)==0
 	training=practice
 	storm_trial=practice and realm==10
 	training_saved=false
@@ -428,12 +431,14 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	sell_button.custom_minimum_size=Vector2(120,62)
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
-	btn(tools,"MOVE HERO",func():mode="move")
+	move_button=btn(tools,"MOVE HERO",func():mode="move";update_hud())
 	skill_button=btn(tools, str(battle.hero.skill),func():mode="skill";update_hud())
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
 	if survival_mode:battle.wave_complete.connect(_survival_completed)
-	title_label=text_label("Select a guardian and tap a tile.",22);root_box.add_child(title_label)
+	title_label=text_label("Select a guardian and tap a tile.",20)
+	title_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	root_box.add_child(title_label)
 	update_hud()
 	report_touch_target.call_deferred("START",launch)
 	report_touch_target.call_deferred("PAUSE",pause_button)
@@ -610,7 +615,17 @@ func update_hud()->void:
 	scout_button.disabled=launch.disabled
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
-		title_label.text="Selected: "+str(catalog.towers[battle.selected_type].name)+"  •  "+str(speed)+"×"
+		title_label.text=battle_hint()
+func battle_hint()->String:
+	if paused:return "Battle paused • Tap RESUME to continue"
+	if mode=="move":return "Choose a road tile to move your hero"
+	if mode=="skill":return "Tap enemies in the skill area"
+	if guided_opening:
+		if battle.wave<=1 and battle.towers.is_empty():return "1 • Choose a guardian and tap a free pad"
+		if battle.wave==0:return "2 • Build more or tap START WAVE"
+		if battle.wave==1 and battle.phase=="wave":return "3 • Tap the hero skill, then enemies"
+		if battle.wave==1 and battle.phase=="build":return "4 • Upgrade a guardian or deploy another"
+	return "Selected: "+str(catalog.towers[battle.selected_type].name)+"  •  "+str(speed)+"×"
 func _process(dt:float)->void:
 	if battle and not paused:
 		battle.step(minf(dt,0.1)*speed)
