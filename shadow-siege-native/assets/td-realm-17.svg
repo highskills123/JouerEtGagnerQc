@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#17172e"/><stop offset=".5" stop-color="#53517b"/><stop offset="1" stop-color="#a58cc4"/></linearGradient><linearGradient id="prism" x2="1" y2="1"><stop stop-color="#dffaff"/><stop offset=".34" stop-color="#9fd8dd"/><stop offset=".65" stop-color="#c5a4ed"/><stop offset="1" stop-color="#4b466d"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop stop-color="#595876"/><stop offset="1" stop-color="#23263f"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h960v640H0z"/>
+<g fill="#d8e5f8" opacity=".75"><circle cx="120" cy="78" r="2"/><circle cx="197" cy="137" r="3"/><circle cx="378" cy="43" r="2"/><circle cx="634" cy="92" r="3"/><circle cx="836" cy="56" r="2"/><circle cx="725" cy="156" r="2"/></g>
+<circle cx="745" cy="130" r="76" fill="#f2d9ff" opacity=".65"/><circle cx="765" cy="117" r="70" fill="#514d75"/>
+<path d="M0 302 112 174 224 291 338 126 430 264 527 155 648 289 774 183 960 300V640H0Z" fill="#3b3958"/>
+<path d="M0 348 174 260 275 335 401 229 546 326 717 247 960 335V640H0Z" fill="#302e4c"/>
+<g stroke="#25263f" stroke-width="5" stroke-linejoin="round"><path d="M244 382V201l57-62 57 62v181M602 382V201l57-62 57 62v181" fill="#575078"/><path d="M350 382V214l130-126 130 126v168Z" fill="#6c5886"/><path d="M392 378V246l88-101 88 101v132Z" fill="url(#prism)"/><path d="M446 378V276l34-46 34 46v102Z" fill="#29334b"/><path d="M301 114l31 54-31 36-31-36zM659 114l31 54-31 36-31-36z" fill="url(#prism)"/><path d="M480 42l34 52-34 50-34-50z" fill="url(#prism)"/><g fill="none" stroke="#dbd2ff" stroke-width="3"><path d="M255 228h90m270 0h90M365 250h230M376 342h208M480 149v80M392 246l88 60 88-60"/></g></g>
+<path d="M0 402Q480 339 960 402V640H0Z" fill="url(#floor)"/>
+<g fill="none" stroke="#e1c9ff" opacity=".42" stroke-width="2"><path d="M480 370 55 640M480 370 905 640M480 370 265 640M480 370 695 640M0 450h960M0 523h960M0 599h960"/></g>
+<g fill="url(#prism)" stroke="#5e537d" stroke-width="3"><path d="M72 433 99 348 126 433 99 471Z M158 471 176 409 194 471 176 492Z M817 448 845 344 873 448 845 479Z M895 473 917 399 939 473 917 496Z"/></g>
+<g fill="none" stroke="#a7edee" stroke-width="3" opacity=".8"><path d="M480 394l-26 39 26 39 26-39zM480 472v30M454 433h52M0 560l180-45 129 31 171-44 170 44 130-31 180 45"/></g>
+</svg>

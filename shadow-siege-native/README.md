@@ -25,3 +25,9 @@ V440: native offline campaign progression, sequential realm unlocking, best
 paused confirmation before leaving an unfinished battle. All four headless
 tests passed. Sakura Gate's complete ten-wave battle won 15/15 (three stars);
 realm two unlocked and the result reloaded from disk. No Android export yet.
+
+V441: standalone illustrated home, native purple/gold control theme, original
+realm-specific scenery for all 25 battlefields, map-colored routes and portal
+markers, and real guardian atlas portraits in the deployment tray. Five Godot
+headless tests passed, including actual scene texture identity and portrait
+coverage across all realms. No physical device or rendered Android capture yet.

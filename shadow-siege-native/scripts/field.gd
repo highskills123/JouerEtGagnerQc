@@ -4,9 +4,13 @@ var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
-var backdrop: Texture2D = preload("res://assets/td-realm-0.svg")
+var realm_index:int=0
+var backdrop:Texture2D
+var backdrop_path:String
 var selected_cell := Vector2i(-1,-1)
 func _ready() -> void:
+	backdrop_path="res://assets/td-realm-%d.svg" % realm_index
+	backdrop=load(backdrop_path)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,500)
 func _process(_dt:float) -> void:
@@ -33,16 +37,22 @@ func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
 	var dy:=size.y/8
-	draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false,Color(0.48,0.43,0.55,1))
+	draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false,Color(0.78,0.73,0.86,1))
 	for y in range(8):
 		for x in range(10):
 			var cell:=Vector2i(x,y)
-			var color:=Color("#a89abc") if battle.path_cells.has(cell) else Color(0.3,0.24,0.39,0.65)
+			var color:=Color(str(battle.map.road),0.87) if battle.path_cells.has(cell) else Color(str(battle.map.ground),0.38)
 			var rect:=Rect2(Vector2(x*dx,y*dy),Vector2(dx,dy))
 			draw_rect(rect.grow(-1),color)
 			draw_rect(rect,Color(0.21,0.18,0.29,0.6),false,1)
 	for i in range(battle.path.size()-1):
-		draw_line(center(battle.path[i]),center(battle.path[i+1]),Color("#71657d"),2,true)
+		draw_line(center(battle.path[i]),center(battle.path[i+1]),Color(str(battle.map.color),0.7),3,true)
+	var inlet:=center(battle.path[0])
+	var shrine:=center(battle.path[-1])
+	draw_circle(inlet,minf(dx,dy)*0.36,Color("#512b50"))
+	draw_arc(inlet,minf(dx,dy)*0.32,0,TAU,32,Color("#e88bc5"),4,true)
+	draw_circle(shrine,minf(dx,dy)*0.36,Color("#173f52"))
+	draw_arc(shrine,minf(dx,dy)*0.32,0,TAU,32,Color("#9de9e8"),4,true)
 	var r:=minf(dx,dy)*0.9
 	for t in battle.towers:
 		var row:int=battle.data.guardianRows.find(t.type)

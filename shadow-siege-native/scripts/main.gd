@@ -2,6 +2,8 @@ extends Control
 const DATA = preload("res://scripts/battle.gd")
 const FIELD = preload("res://scripts/field.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
+const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
+const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
 var catalog:Dictionary
 var campaign:SiegeCampaign
 var realm_index:int=0
@@ -16,11 +18,35 @@ var speed:float=1.0
 var root_box:VBoxContainer
 var roster:HBoxContainer
 var title_label:Label
+var frame_margin:=14.0
+var portrait_art:TextureRect
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	campaign=CAMPAIGN.new(catalog.maps.size())
+	theme=make_game_theme()
 	show_menu()
+
+func make_style(fill:Color,border:Color,radius:int=14)->StyleBoxFlat:
+	var style:=StyleBoxFlat.new()
+	style.bg_color=fill
+	style.border_color=border
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left=12
+	style.content_margin_right=12
+	return style
+func make_game_theme()->Theme:
+	var t:=Theme.new()
+	t.set_color("font_color","Button",Color("#fff0d2"))
+	t.set_color("font_pressed_color","Button",Color("#ffffff"))
+	t.set_color("font_disabled_color","Button",Color("#9d91aa"))
+	t.set_stylebox("normal","Button",make_style(Color("#29223e"),Color("#816ca0")))
+	t.set_stylebox("hover","Button",make_style(Color("#473453"),Color("#e6ba7b")))
+	t.set_stylebox("pressed","Button",make_style(Color("#6b3c63"),Color("#f7d59e")))
+	t.set_stylebox("disabled","Button",make_style(Color("#1a1728"),Color("#37314d")))
+	t.set_stylebox("focus","Button",make_style(Color(0,0,0,0),Color("#eccc94")))
+	return t
 
 func clear_ui()->void:
 	for child in get_children():
@@ -28,6 +54,10 @@ func clear_ui()->void:
 		child.queue_free()
 	root_box=VBoxContainer.new()
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_box.offset_left=frame_margin
+	root_box.offset_right=-frame_margin
+	root_box.offset_top=frame_margin
+	root_box.offset_bottom=-frame_margin
 	root_box.add_theme_constant_override("separation",12)
 	add_child(root_box)
 func text_label(value:String,pixels:int=28)->Label:
@@ -51,13 +81,19 @@ func show_menu()->void:
 	clear_ui()
 	root_box.add_child(text_label("SHADOW SIEGE",54))
 	root_box.add_child(text_label("ASCENSION",24))
-	root_box.add_child(text_label("Native Godot vertical slice",22))
+	portrait_art=TextureRect.new()
+	portrait_art.texture=HERO_ART
+	portrait_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	portrait_art.custom_minimum_size=Vector2(0,260)
+	root_box.add_child(portrait_art)
 	root_box.add_child(text_label("Campaign · %d/%d realms · %d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars()],26))
 	var next_realm:=campaign.unlocked-1
 	btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name),func(): start(next_realm))
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
 	btn(root_box,"BROWSE REALMS",show_realms)
-	root_box.add_child(text_label("Free to play · cosmetics only",22))
+	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 func show_realms()->void:
 	clear_ui()
 	root_box.add_child(text_label("CAMPAIGN",40))
@@ -87,7 +123,7 @@ func start(realm:int)->void:
 	launch=btn(controls,"START WAVE",func():battle.begin_wave();update_hud())
 	btn(controls,"Ⅱ / ▶",func():paused=not paused)
 	btn(controls,"SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
-	field=FIELD.new();field.battle=battle;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
 	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,100);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
 	roster=HBoxContainer.new();scroll.add_child(roster)
@@ -95,7 +131,15 @@ func start(realm:int)->void:
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
 		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";update_hud())
-		b.custom_minimum_size=Vector2(180,84)
+		b.custom_minimum_size=Vector2(210,84)
+		var row:int=catalog.guardianRows.find(kind)
+		if row>=0:
+			var icon:=AtlasTexture.new()
+			icon.atlas=GUARDIAN_ART
+			icon.region=Rect2(0,row*64,64,64)
+			b.icon=icon
+			b.expand_icon=true
+			b.add_theme_constant_override("icon_max_width",56)
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	btn(tools,"MOVE HERO",func():mode="move")
