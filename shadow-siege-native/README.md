@@ -574,3 +574,10 @@ hero is more than 2.4 tiles away. Moving the hero immediately removes
 or restores its visible violet veil; periodic burn and existing piercing
 hero ability bypass it. Scout forecasts explain the movement counter.
 Actual near/far hits, burn tick and normal-enemy comparison tested.
+
+V525: Astral Matriarch has two actual constellation stages at 65% and
+30% health. During each 2.6-second charge, moving the hero within
+2.4 tiles interrupts it; otherwise two real Astral Moths appear
+behind the Matriarch. Visible ring and countdown indicate the
+danger and counter, with no repeated threshold. Tests exercise actual
+battle step, hero relocation, summoned enemies and two-stage limit.

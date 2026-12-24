@@ -254,6 +254,13 @@ func _draw()->void:
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
 		if not battle.mirror_guards(e).is_empty():draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
+		if e.astral_charge>0:
+			draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.astral_charge/2.6,36,Color("#f1d8ff"),5,true)
+			var astral_ring:=PackedVector2Array()
+			for i in range(49):
+				var a:=TAU*float(i)/48.0
+				astral_ring.append(pos+2.4*Vector2(cos(a)*dx,sin(a)*dy))
+			draw_polyline(astral_ring,Color(0.85,0.72,1.0,0.76),3,true)
 		if e.mist_charge>0:
 			draw_arc(pos,enemy_size*0.70,-PI/2,-PI/2+TAU*e.mist_charge/2.0,34,Color("#b9e1ed"),5,true)
 			var mist_ring:=PackedVector2Array()
