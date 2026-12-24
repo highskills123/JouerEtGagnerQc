@@ -1238,3 +1238,16 @@ a target while it moves, and damage/armor penetration are resolved only
 on arrival, with impact effect. No instant laser-like line for this
 guardian. The new combat animation pipeline retains target IDs and
 isolated source snapshot and clears pending arrows at battle end.
+
+V612: Akira's original/default costume now uses four distinct illustrated
+sword animation poses (windup, horizontal slash, follow-through and
+recovery), facing the actual target. Normal Akira attacks resolve damage
+at the swing impact, not at windup, and render a directional slash.
+Moving during windup cancels that attack. Alternate costumes keep their
+own art with slash effects until separate matching attack poses are made.
+Hero skill, stats and other heroes remain intact.
+
+Exact V610 acceptance retry: original signed APK build passed, but Android
+test Python passed integer arguments to subprocess before a swipe occurred.
+Retry pins the immutable original artifact 17791960123 and exact digest,
+then uses the same test with only adb argument conversion corrected.

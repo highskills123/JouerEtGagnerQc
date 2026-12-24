@@ -17,6 +17,9 @@ var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
 var arrows:Array[Dictionary]=[]
+var hero_swing:Dictionary={}
+const HERO_SWING_TIME:float=0.48
+const HERO_IMPACT_TIME:float=0.14
 var bell_echoes:Array[Dictionary]=[]
 var queue: Array = []
 var wave: int = 0
@@ -1035,6 +1038,41 @@ func update_arrows(dt:float)->void:
 			add_fx(arrow.target,arrow.target,Color("#ffc6e1"),"arrow_impact",0.24,0.28)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARROW_IMPACT ",arrow.enemy_id," ",not target.is_empty())
 			arrows.remove_at(i)
+func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
+	var normal_damage:=float(hero.damage)
+	if target.quill_time>0:
+		normal_damage*=1.4;target.quill_time=0.0
+	var before:float=target.hp+target.shield
+	hit(target,normal_damage)
+	if target.type=="archivist" and target.study_charge>0 and target.hp+target.shield<before:target.study_hits+=1
+	if ink_veiled(target) and target.hp+target.shield<before:
+		target.ink_hits+=1
+		if target.ink_hits==2:
+			ink_veils_broken+=1
+			add_fx(point(target),point(target),Color("#e5d8ff"),"skill",0.45,0.7)
+	add_fx(hero_cell,point(target),Color(str(hero.color)),kind,0.22,0.55)
+func start_hero_swing(target:Dictionary)->void:
+	hero_swing={"enemy_id":target.id,"origin":hero_cell,"target":point(target),"elapsed":0.0,"hit":false}
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SWORD_WINDUP ",target.id)
+func swing_frame()->int:
+	if hero_swing.is_empty():return -1
+	return mini(3,floori(float(hero_swing.elapsed)/(HERO_SWING_TIME/4.0)))
+func update_hero_swing(dt:float)->void:
+	if hero_swing.is_empty():return
+	if hero_cell!=hero_swing.origin:
+		hero_swing.clear()
+		return
+	hero_swing.elapsed+=dt
+	if not hero_swing.hit and hero_swing.elapsed>=HERO_IMPACT_TIME:
+		hero_swing.hit=true
+		for e in enemies:
+			if e.id!=hero_swing.enemy_id or e.hp<=0:continue
+			hero_swing.target=point(e)
+			if point(e).distance_to(hero_cell)<=float(hero.range)+0.35:
+				hero_normal_hit(e,"sword_impact")
+				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SWORD_IMPACT ",e.id)
+			break
+	if hero_swing.elapsed>=HERO_SWING_TIME:hero_swing.clear()
 func update_bell_echoes(dt:float)->void:
 	for i in range(bell_echoes.size()-1,-1,-1):
 		var echo:=bell_echoes[i]
@@ -1097,25 +1135,16 @@ func step(dt: float) -> void:
 				if not is_same(e,target) and float(e.hp)>0.0 and point(e).distance_to(point(target))<=radius:
 					tower_hit(t,e,damage)
 		t.cooldown=guardian_interval(t)
+	update_hero_swing(dt)
 	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
-	if hero_attack_cd<=0.0:
+	if hero_attack_cd<=0.0 and hero_swing.is_empty():
 		var target:Dictionary={}
 		for e in enemies:
 			if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or float(e.progress)>float(target.progress)):
 				target=e
 		if not target.is_empty():
-			var normal_damage:=float(hero.damage)
-			if target.quill_time>0:
-				normal_damage*=1.4;target.quill_time=0.0
-			var before:float=target.hp+target.shield
-			hit(target,normal_damage)
-			if target.type=="archivist" and target.study_charge>0 and target.hp+target.shield<before:target.study_hits+=1
-			if ink_veiled(target) and target.hp+target.shield<before:
-				target.ink_hits+=1
-				if target.ink_hits==2:
-					ink_veils_broken+=1
-					add_fx(point(target),point(target),Color("#e5d8ff"),"skill",0.45,0.7)
-			add_fx(hero_cell,point(target),Color(str(hero.color)),"hero",0.22)
+			if hero_id=="akira":start_hero_swing(target)
+			else:hero_normal_hit(target)
 			hero_attack_cd=float(hero.interval)
 	# Resolve all periodic damage and death pulses before any movement.
 	for e in enemies:
@@ -1177,11 +1206,11 @@ func step(dt: float) -> void:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
 	if lives<=0:
-		bell_echoes.clear();arrows.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear()
 		phase="lost"
 		battle_finished.emit(false)
 	elif queue.is_empty() and enemies.is_empty():
-		bell_echoes.clear();arrows.clear()
+		bell_echoes.clear();arrows.clear();hero_swing.clear()
 		if wave>=int(map.waves):
 			phase="won"
 			battle_finished.emit(true)

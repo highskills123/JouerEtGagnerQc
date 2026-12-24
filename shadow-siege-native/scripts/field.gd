@@ -15,6 +15,7 @@ const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
+const AKIRA_SWING=[preload("res://assets/akira-swing-0.webp"),preload("res://assets/akira-swing-1.webp"),preload("res://assets/akira-swing-2.webp"),preload("res://assets/akira-swing-3.webp")]
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_EMBER=preload("res://assets/akira-ember.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
@@ -112,6 +113,14 @@ func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="ren":return PAINTED_REN
 	if battle and battle.hero_id=="sora":return PAINTED_SORA
 	return atlas_hero
+func hero_attack_texture()->Texture2D:
+	var frame:int=battle.swing_frame()
+	if battle.hero_id=="akira" and battle.hero_skin_id=="default" and frame>=0:
+		return AKIRA_SWING[frame]
+	return hero_texture()
+func hero_swing_facing()->float:
+	if battle.hero_swing.is_empty():return 1.0
+	return -1.0 if float(battle.hero_swing.target.x)<float(battle.hero_swing.origin.x) else 1.0
 func hero_visual_offset()->Vector2:
 	if not battle:return Vector2.ZERO
 	var offset:=Vector2(0,sin(battle.elapsed*5.0)*1.8)
@@ -339,7 +348,12 @@ func _draw()->void:
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))
 		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
 		draw_set_transform(Vector2.ZERO)
-		draw_texture_rect(hero_texture(),Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
+		var swing_texture:=hero_attack_texture()
+		if battle.swing_frame()>=0 and battle.hero_id=="akira":
+			draw_set_transform(hero_pos,0,Vector2(hero_swing_facing(),1))
+			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
+			draw_set_transform(Vector2.ZERO)
+		else:draw_texture_rect(swing_texture,Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r*1.37)
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
@@ -476,7 +490,14 @@ func _draw()->void:
 		halo.a=alpha*0.22
 		var a:=center(fx.origin)
 		var z:=center(fx.target)
-		if fx.kind in ["shot","hero"]:
+		if fx.kind=="sword_impact":
+			var dir:Vector2=(z-a).normalized()
+			var angle:=dir.angle()
+			var arc_radius:=maxf(r*0.55,a.distance_to(z)*0.72)
+			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.63,0.25,alpha*0.45),12,true)
+			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.92,0.69,alpha),4,true)
+			draw_circle(z,5+7*(1-alpha),ink)
+		elif fx.kind in ["shot","hero"]:
 			draw_line(a,z,halo,13,true)
 			draw_line(a,z,ink,4,true)
 			draw_circle(z,5+6*(1-alpha),ink)

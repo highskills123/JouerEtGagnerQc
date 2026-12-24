@@ -9,9 +9,10 @@ func _initialize()->void:
 	assert(e.study_charge==3.2 and "ARCHIVE SEAL" in b.boss_status())
 	b.tower_hit(b.towers[0],e,1);assert(e.study_hits==0)
 	assert(b.cast(Vector2i(2,2)));assert(e.study_hits==0)
-	b.hero_attack_cd=0;b.step(0.01)
+	b.hero_attack_cd=0;b.step(0.01);b.step(0.15)
 	assert(e.study_hits==1)
-	b.hero_attack_cd=0;b.step(0.01)
+	b.step(0.36)
+	b.hero_attack_cd=0;b.step(0.01);b.step(0.15)
 	assert(e.study_hits==2 and e.study_charge==0 and b.archive_seals_broken==1)
 	e.hp=e.max_hp*0.29;e.study_recover=0;b.hero_attack_cd=100
 	b.step(0.01);assert(e.study_charge==3.2)

@@ -71,7 +71,7 @@ try:
     shot("01b-battle-before-placement")
     roster=wait_for(r"SS_NATIVE_TOUCH ROSTER_CENTER (\d+) (\d+)")
     rx,ry=map(int,roster.groups())
-    adb("shell","input","swipe",rx+180,ry,rx-180,ry,600)
+    adb("shell","input","swipe",str(rx+180),str(ry),str(rx-180),str(ry),"600")
     wait_for(r"SS_NATIVE_ROSTER_SCROLL [1-9][0-9]* blade")
     shot("01c-roster-swiped")
     tap("ROSTER_PREVIOUS")

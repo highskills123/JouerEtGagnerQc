@@ -1,0 +1,402 @@
+"""Real touch smoke for the installed standalone debug-signed Android APK."""
+from pathlib import Path
+import subprocess
+import re
+import time
+import json
+
+PACKAGE = "com.shadow.siege.nativev610test"
+OUT = Path("android-native-evidence")
+OUT.mkdir(exist_ok=True)
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args])
+
+def launch():
+    # Explicit activity launch, not Monkey. Display configuration is already
+    # settled before installation; avoid a Godot recreation on startup.
+    result = adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
+                 "-c", "android.intent.category.LAUNCHER", "-n",
+                 PACKAGE + "/com.godot.game.GodotAppLauncher").decode(errors="replace")
+    print(result, flush=True)
+    assert "Status: ok" in result, result
+    time.sleep(3)
+    assert adb("shell", "pidof", PACKAGE).strip(), "Godot process exited after launch"
+
+def logs():
+    return adb("logcat", "-d", "-v", "brief").decode(errors="replace")
+
+def wait_for(pattern, timeout=60):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        matches = list(re.finditer(pattern, logs()))
+        if matches:
+            return matches[-1]
+        time.sleep(1)
+    raise AssertionError(f"Missing Android application evidence: {pattern}")
+
+def tap(name):
+    m = wait_for(r"SS_NATIVE_TOUCH " + name + r" (\d+) (\d+)")
+    x, y = m.groups()
+    print("TAP", name, x, y, flush=True)
+    adb("shell", "input", "tap", x, y)
+
+def shot(name):
+    time.sleep(0.6)
+    (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
+
+try:
+    adb("logcat", "-c")
+    launch()
+    wait_for("SS_NATIVE_ATLAS_PIXELS 577 115")
+    wait_for("SS_NATIVE_ORNAMENT_PIXELS 6")
+    wait_for(r"SS_NATIVE_TOUCH PLAY (\d+) (\d+)")
+    shot("01-menu")
+    wait_for("SS_NATIVE_GUARDIAN_ACCESS 13 33")
+    tap("GUARDIAN_GUIDE")
+    wait_for("SS_NATIVE_GUIDE_COUNT 33")
+    tap("GUIDE_SEARCH")
+    adb("shell","input","text","Moon%sEtcher")
+    # Name plus tactic search also finds Opal Spear, which references Moon Etcher.
+    wait_for(r"SS_NATIVE_GUIDE_COUNT 2(?:\n|$)")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    shot("01a-locked-guardian-codex")
+    tap("GUIDE_HOME")
+    time.sleep(1)
+    tap("PLAY")
+    wait_for("SS_NATIVE_HUD_GRAPHICS 4 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 0 960 768")
+    wait_for("SS_NATIVE_PAINTED_HERO akira default 384 384")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    shot("01b-battle-before-placement")
+    roster=wait_for(r"SS_NATIVE_TOUCH ROSTER_CENTER (\d+) (\d+)")
+    rx,ry=map(int,roster.groups())
+    adb("shell","input","swipe",str(rx+180),str(ry),str(rx-180),str(ry),"600")
+    wait_for(r"SS_NATIVE_ROSTER_SCROLL [1-9][0-9]* blade")
+    shot("01c-roster-swiped")
+    tap("ROSTER_PREVIOUS")
+
+    tap("PLACE")
+    wait_for(r"SS_NATIVE_PLACED 1 1")
+    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    shot("02-placement")
+    tap("START")
+    wait_for(r"SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+    shot("03-wave")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    wait_for("SS_NATIVE_BACKGROUND_PAUSED")
+    launch()
+    # Require a real Godot foreground notification before attempting the tap.
+    # Never treat an Android Home transition or black screenshot as success.
+    wait_for("SS_NATIVE_FOREGROUND paused", timeout=30)
+    time.sleep(2)
+    shot("04-explicit-resume")
+    assert adb("shell", "pidof", PACKAGE).strip()
+    assert "SS_NATIVE_RESUMED" not in logs()
+    tap("PAUSE")
+    wait_for("SS_NATIVE_RESUMED")
+    shot("05-resumed")
+    # Actual Android process termination. Resume its autosaved campaign
+    # preparation, not a fabricated mid-wave state.
+    checkpoint=json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))
+    assert checkpoint["realm"]==0 and len(checkpoint["towers"])==1
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    wait_for(r"SS_NATIVE_TOUCH RESUME_SAVED (\d+) (\d+)")
+    shot("05a-saved-campaign-home")
+    tap("RESUME_SAVED")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 "+str(checkpoint["wave"])+" 1 "+str(checkpoint["gold"]))
+    wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
+    time.sleep(1.5)
+    shot("05b-cold-restored-formation")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("BACKUP")
+    tap("BATTLE_BACKUP")
+    wait_for(r"SS_NATIVE_BATTLE_BACKUP_READY [1-9]\d+")
+    shot("05c-preparation-backup")
+    # This is an isolated disposable CI emulator. Seed only a new test package's
+    # private campaign with the actual V443 schema and two cleared realms, never a user's device/data.
+    adb("shell", "am", "force-stop", PACKAGE)
+    fixture = json.dumps({"schema":1,"records":{"0":3,"1":3}})
+    cmd = f"run-as {PACKAGE} sh -c 'test ! -e files/campaign-v1.json && mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd], input=fixture.encode(), check=True)
+    adb("logcat","-c")
+    launch()
+    wait_for(r"SS_NATIVE_TOUCH COLLECTION (\d+) (\d+)")
+    wait_for("SS_NATIVE_GUARDIAN_ACCESS 24 33")
+    shot("06-earned-guardian-unlocks")
+    tap("COLLECTION")
+    wait_for(r"SS_NATIVE_TOUCH EMBER_HERO (\d+) (\d+)")
+    shot("06-collection-available")
+    tap("TEST_STORE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 false 0")
+    shot("06a-test-store")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 1 false 1")
+    tap("DEMO_CANCEL")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 false 1")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 2 false 2")
+    tap("DEMO_COMPLETE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 20 0 false 2")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 20 3 false 3")
+    tap("DEMO_COMPLETE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 40 0 false 3")
+    tap("DEMO_BUY")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 true 3")
+    shot("06b-test-preview-owned")
+    unchanged=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert unchanged=={"schema":1,"records":{"0":3,"1":3}}
+    # A sandbox unlock can launch an actual Solar costume battle,
+    # but must not touch either campaign progress or saved preparation.
+    before_demo_prep=json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))
+    tap("DEMO_TRY")
+    wait_for("SS_NATIVE_TEST_PREVIEW_START")
+    wait_for("SS_NATIVE_BATTLE_SKINS solar default")
+    wait_for("SS_NATIVE_PAINTED_HERO akira solar 384 384")
+    shot("06c-solar-sandbox")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("06d-solar-sandbox-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==unchanged
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))==before_demo_prep
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("COLLECTION")
+    tap("EMBER_PREVIEW_HERO")
+    wait_for("SS_NATIVE_SKIN_DETAIL hero ember")
+    shot("06e-full-costume-preview")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==unchanged
+    tap("SKIN_DETAIL_BACK")
+    time.sleep(0.5)
+    tap("EMBER_HERO")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED hero ember")
+    time.sleep(0.5)
+    shot("07-hero-equipped")
+    tap("GUARDIAN_TAB")
+    wait_for(r"SS_NATIVE_TOUCH EMBER_GUARDIAN (\d+) (\d+)")
+    tap("EMBER_GUARDIAN")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED guardian ember")
+    time.sleep(0.5)
+    shot("08-guardian-equipped")
+    tap("COLLECTION_HOME")
+    time.sleep(0.5)
+    # After home returns, choose Sakura Gate rather than the newly unlocked
+    # Moon District; the original deployment tile is valid in Sakura.
+    wait_for(r"SS_NATIVE_TOUCH BROWSE (\d+) (\d+)")
+    tap("BROWSE")
+    wait_for(r"SS_NATIVE_TOUCH REALM_ZERO (\d+) (\d+)")
+    tap("REALM_ZERO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
+    wait_for("SS_NATIVE_BATTLE_SKINS ember ember")
+    wait_for("SS_NATIVE_PAINTED_HERO akira ember 768 768")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    shot("09-real-battle-skins")
+    saved=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert saved["cosmetics"]=={"hero":"ember","guardian":"ember"}
+    assert saved["records"]=={"0":3,"1":3}
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("SURVIVAL")
+    wait_for("SS_NATIVE_SURVIVAL_START 200")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    shot("10-survival")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("11-survival-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MIRROR_TRIAL")
+    wait_for("SS_NATIVE_MIRROR_TRIAL_START akira 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 9 960 768")
+    wait_for("SS_NATIVE_PAINTED_FROST 384 384")
+    wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
+    shot("12-mirror-trial")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("13-mirror-trial-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("GUARDIAN_GUIDE")
+    wait_for("SS_NATIVE_GUIDE_COUNT 33")
+    shot("14-guardian-guide")
+    tap("GUIDE_SEARCH")
+    adb("shell","input","text","Harmony")
+    wait_for(r"SS_NATIVE_GUIDE_COUNT 1(?:\n|$)")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    shot("15-guardian-search")
+    tap("ENEMY_GUIDE")
+    wait_for("SS_NATIVE_ENEMY_GUIDE_COUNT all 54")
+    tap("ENEMY_SEARCH")
+    adb("shell","input","text","Rime")
+    wait_for(r"SS_NATIVE_ENEMY_GUIDE_COUNT all 2(?:\n|$)")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    tap("ENEMY_FILTER_BOSS")
+    wait_for(r"SS_NATIVE_ENEMY_GUIDE_COUNT boss 1(?:\n|$)")
+    shot("15b-enemy-codex-rime")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("COLLECTION")
+    tap("MOON_HERO")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED hero moon")
+    shot("16-moonlight-equipped")
+    tap("COLLECTION_HOME")
+    tap("BROWSE")
+    tap("REALM_ZERO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
+    wait_for("SS_NATIVE_PAINTED_HERO akira moon 384 384")
+    wait_for("SS_NATIVE_BATTLE_SKINS moon ember")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    wait_for("SS_NATIVE_PAINTED_BLADE_EMBER 384 384")
+    shot("17-moonlight-field")
+    tap("START")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+    shot("18-painted-shadow-wave")
+    expected=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert expected["records"]=={"0":3,"1":3} and expected["cosmetics"]=={"hero":"moon","guardian":"ember"}
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("TRAINING_HALL")
+    tap("MIST_TRIAL")
+    wait_for("SS_NATIVE_MIST_TRIAL_START yuki 2")
+    wait_for("SS_NATIVE_PAINTED_HERO yuki moon 384 384")
+    shot("19-mist-trial-yuki")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("TRAINING_HALL")
+    tap("ASTRAL_TRIAL")
+    wait_for("SS_NATIVE_ASTRAL_TRIAL_START yuki 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 12 960 768")
+    wait_for("SS_NATIVE_PAINTED_SPIRIT 384 384")
+    wait_for(r"SS_NATIVE_TOUCH MOVE (\d+) (\d+)")
+    shot("20-astral-trial")
+    tap("MOVE")
+    wait_for("SS_NATIVE_MOVE_TARGETS 31")
+    shot("21-astral-move-highlights")
+    tap("MOVE_DEST")
+    wait_for("SS_NATIVE_HERO_MOVED 1 2")
+    shot("22-astral-hero-moved")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_ASTRAL_VISIBLE")
+    wait_for("SS_NATIVE_PAINTED_MATRIARCH 448 448")
+    shot("23-astral-matriarch-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("TRAINING_HALL")
+    tap("ARCHIVE_TRIAL")
+    wait_for("SS_NATIVE_ARCHIVE_TRIAL_START ren 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 14 960 768")
+    wait_for("SS_NATIVE_PAINTED_HERO ren moon 384 384")
+    shot("23a-archive-ren")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_PAINTED_ARCHIVIST 448 448")
+    shot("23b-archive-wave")
+    tap("SKILL")
+    wait_for(r"SS_NATIVE_SKILL_TARGETS [1-9][0-9]*")
+    shot("23c-skill-heatmap")
+    tap("SKILL")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    # Actual new featured Emberglass trial, fixed Akira and illustrated boss.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("FEATURED_TRIAL")
+    wait_for("SS_NATIVE_EMBERGLASS_TRIAL_START akira 3")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 16 960 768")
+    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 384 384")
+    shot("23d-emberglass-prep")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_PAINTED_RIME_DRAGON 448 448")
+    shot("23g-rime-dragon")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("TRAINING_HALL")
+    wait_for("SS_NATIVE_TRAINING_FILTER all 15")
+    tap("TRAINING_FILTER_PERFECT")
+    wait_for(r"SS_NATIVE_TRAINING_FILTER perfect [0-9]+")
+    shot("23e-training-filter")
+    tap("TRAINING_FILTER_ALL")
+    wait_for("SS_NATIVE_TRAINING_FILTER all 15")
+    time.sleep(0.5)
+    tap("CLOCKWORK_TRIAL")
+    wait_for("SS_NATIVE_CLOCKWORK_TRIAL_START sora 3")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 13 960 768")
+    wait_for("SS_NATIVE_PAINTED_HERO sora moon 384 384")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("23f-clockwork-sora")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    # Additional real gameplay: intentionally let the unlocked third
+    # realm defeat the unprotected shrine, then touch the retry button.
+    # No synthetic win/loss state or injected game command.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("BROWSE")
+    tap("REALM_TWO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 2 960 768")
+    wait_for(r"SS_NATIVE_TOUCH SPEED (\d+) (\d+)")
+    tap("SPEED")
+    time.sleep(0.6)
+    tap("SPEED")
+    lost=False
+    for number in range(1,8):
+        tap("START")
+        outcome=wait_for(r"SS_NATIVE_(CAMPAIGN_RESULT lost 0|WAVE_COMPLETE "+str(number)+r")(?:\r?\n|$)",timeout=90)
+        if "CAMPAIGN_RESULT" in outcome.group(0):
+            lost=True
+            break
+    assert lost, "Expected actual defeat after unprotected waves"
+    shot("24-campaign-defeat")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    tap("RESULT_RETRY")
+    wait_for(r"SS_NATIVE_CAMPAIGN_RETRY 2[\s\S]*?SS_NATIVE_TOUCH START (\d+) (\d+)")
+    time.sleep(2)
+    shot("25-campaign-real-retry")
+    assert (OUT/"24-campaign-defeat.png").read_bytes()!=(OUT/"25-campaign-real-retry.png").read_bytes(), "Retry screen did not visually change"
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, genuine horizontal guardian swipe without unintended selection, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Emberglass Court, painted Emberglass terrain, real Ember Witch and actual Rime Dragon spawn, enemy codex filtered by Rime boss, 15 training record filters, painted Clockwork Bastion and Sora with real wave-start. Android emulator, not physical phone.\n")
+except Exception:
+    # Preserve the actual failed screen and Android activity stack.
+    try:
+        shot("FAILED-screen")
+        (OUT / "activity.txt").write_bytes(adb("shell", "dumpsys", "activity", "activities"))
+    except Exception as diagnostic_error:
+        print("Diagnostic capture failed:", diagnostic_error, flush=True)
+    raise
+finally:
+    (OUT / "logcat.txt").write_text(logs())
