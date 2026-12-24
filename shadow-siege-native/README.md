@@ -135,3 +135,9 @@ pixel-import checks now verify all 577 frames nonempty and 115 distinct
 first-frame row portraits. Guardian tray uses larger top-aligned icons.
 Nineteen source tests passed; V453 touch and skins succeeded but this visual
 defect means a corrected APK is required before delivering the next milestone.
+
+V458: separate Android milestone candidate after visual atlas correction.
+Installed smoke now also reads the native packaged texture pixels at launch
+and requires all 577 visible frames and 115 visible rows before testing
+real touch, cosmetic equips and screenshots. Nineteen Godot source tests
+passed. Exact signed Android build and installed visual verification pending.

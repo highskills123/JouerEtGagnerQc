@@ -42,7 +42,22 @@ func _ready()->void:
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	theme=make_game_theme()
 	show_menu()
+	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
 
+func report_atlas_pixels()->void:
+	var count:=0
+	var row_count:=0
+	for name in ["hero","guardian","enemy"]:
+		var atlas:Texture2D=load("res://assets/td-"+name+"-atlas.svg")
+		var img:=atlas.get_image()
+		if img.is_compressed():img.decompress()
+		for y in range(img.get_height()/64):
+			for x in range(img.get_width()/64):
+				var cell:=img.get_region(Rect2i(x*64,y*64,64,64))
+				if cell.get_used_rect().has_area():
+					count+=1
+					if x==0:row_count+=1
+	print("SS_NATIVE_ATLAS_PIXELS ",count," ",row_count)
 func make_style(fill:Color,border:Color,radius:int=14)->StyleBoxFlat:
 	var style:=StyleBoxFlat.new()
 	style.bg_color=fill
