@@ -2762,3 +2762,12 @@ test('Opal Vanguard reference fixed-kit wins three actual waves with six distinc
  for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length){const e=s.enemies.find(e=>e.type==='devourer'&&!TD.etcherMarked(e))||s.enemies.find(e=>!TD.etcherMarked(e));if(e){const p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.opalspearHits>=6,JSON.stringify(s.practiceStats));assert.ok(TD.practiceObjective(s).complete);
 });
+
+test('Opal Spear and Moon Etcher planning uses exact overlapping tile centers, ranks shared routes and never changes formation',()=>{
+ const s=TD.create(0);s.gold=800;TD.place(s,'etcher',11);const before=JSON.stringify(s);const plan=TD.deploymentPlan(s,'opalspear',12);
+ const other=TD.towerAt(s,11),r=TD.stats(other,s).range,origin=TD.xy(11);
+ const exact=plan.covered.filter(([x,y])=>Math.hypot(x+.5-origin.x,y+.5-origin.y)<=r);
+ assert.deepEqual(plan.markOverlapTiles,exact);assert.ok(exact.length>0);assert.equal(TD.deploymentPlan(s,'opalspear',79).markOverlapTiles.length,0);
+ const best=TD.placementSuggestions(s,'opalspear')[0];assert.equal(best.markOverlap,Math.max(...Array.from({length:80},(_,c)=>TD.deploymentPlan(s,'opalspear',c)?.markOverlapTiles.length||0)));
+ assert.equal(JSON.stringify(s),before);TD.place(s,'opalspear',12);assert.ok(TD.deploymentPlan(s,'etcher',13).markOverlapTiles.length>0);
+});

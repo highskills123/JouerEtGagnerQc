@@ -2471,3 +2471,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V427 · Opal Vanguard en vedette
 
 - Accueil compact : accès direct au nouveau défi, record réel et rappel de la synergie Spear/Etcher. Oath Watch rangé dans les neuf entraînements précédents, toujours directement accessible dans Arcade. Conserve les autres raccourcis et les batailles sauvegardées.
+
+
+## V428 · Planifier la synergie Opal
+
+- Les aperçus de placement Etcher et Spear montrent les véritables cases de route communes avec les gardiens partenaires, les trient et les surlignent. Couverture potentielle (une marque n’est pas garantie), calcul en lecture seule et achat explicite seulement.
