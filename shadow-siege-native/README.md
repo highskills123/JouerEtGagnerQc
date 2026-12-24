@@ -1750,3 +1750,10 @@ SHA-256 before rerunning the entire Android acceptance.
 V685: A warm sunrise sandstone fortress is the original painted
 Dawnwatch Keep battlefield and campaign preview. The new scene
 preserves a clear central play area for the real 34-wave siege.
+
+V686: Lunarglass Observatory is the twentieth authored Siege
+realm. Its second gate enters from the northeastern corner,
+opposite the main gate; six crystal constraints and rotating
+pressure force repositioned defenders. The earned-gold
+36-wave reference narrowly survives at 2/10 with support,
+area control, boss targeting and actual hero skill timing.

@@ -386,7 +386,7 @@ func highlighted_cells()->Array[Vector2i]:
 	return targets
 func blocked_texture()->Texture2D:
 	match realm_index:
-		3,9,12,15,17:return OBSTACLE_ICE
+		3,9,12,15,17,19:return OBSTACLE_ICE
 		4,20:return OBSTACLE_STUMP
 		5,11,14,16:return OBSTACLE_OBELISK
 		6,10,13:return OBSTACLE_CARGO
