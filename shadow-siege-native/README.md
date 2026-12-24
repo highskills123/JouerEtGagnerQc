@@ -1588,3 +1588,7 @@ through the other. The emphasized gate switches each wave;
 the Scout title and per-enemy counts expose the exact lane
 assignment from the very same planner used by real spawning.
 First three waves and all other layouts retain their prior routing.
+
+V663: Original painted Eclipse Throne courtyard, black marble
+arches and a visible lunar eclipse give the campaign preview
+and actual 20-wave siege battlefield a distinct atmosphere.
