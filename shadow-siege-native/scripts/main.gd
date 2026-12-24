@@ -110,6 +110,7 @@ var scout_cards:Dictionary={}
 const ENEMY_ART=preload("res://assets/td-enemy-atlas.svg")
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_ONI=preload("res://assets/oni-walk-0.webp")
+const PAINTED_SENTINEL=preload("res://assets/sentinel-walk-0.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
@@ -1409,6 +1410,7 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 func enemy_portrait(id:String)->Texture2D:
 	if id=="scout":return PAINTED_SHADOW
 	if id=="armor":return PAINTED_ONI
+	if id=="shield":return PAINTED_SENTINEL
 	if id=="matriarch":return PAINTED_MATRIARCH
 	if id=="archivist":return PAINTED_ARCHIVIST
 	if id=="monarch":return PAINTED_MONARCH

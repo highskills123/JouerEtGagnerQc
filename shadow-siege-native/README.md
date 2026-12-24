@@ -1662,3 +1662,9 @@ selected cooldown HUD and scouting explanation match the
 real combat interval; saved dual layouts reconstruct modifiers
 while prior single routes and other modes remain unchanged.
 The new terrain demands relocating Spirit and Prism away from frozen pads; the earned-gold reference narrowly wins at 1/10 with the Monarch defeated.
+
+V674: Shield Sentinel becomes a distinct original painted
+jade-armored monster with four real walking poses, direction
+and freeze-linked gait, actual defeat art and matching Scout
+portrait. Its armor dims only when its actual shield is depleted;
+real shield health, rewards and stats remain unchanged.
