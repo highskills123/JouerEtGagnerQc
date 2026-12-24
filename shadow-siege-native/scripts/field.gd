@@ -13,6 +13,7 @@ var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
+const PAINTED_REN=preload("res://assets/ren-painted.webp")
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
@@ -31,7 +32,7 @@ func _ready() -> void:
 	backdrop=load(backdrop_path)
 	if OS.is_debug_build() and OS.has_feature("android") and PAINTED_REALMS.has(realm_index) and backdrop:
 		print("SS_NATIVE_PAINTED_TERRAIN ",realm_index," ",backdrop.get_width()," ",backdrop.get_height())
-	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.hero_id in ["akira","yuki"]:
+	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.hero_id in ["akira","yuki","ren"]:
 		var hero_art:=hero_texture()
 		print("SS_NATIVE_PAINTED_HERO ",battle.hero_id," ",battle.hero_skin_id," ",hero_art.get_width()," ",hero_art.get_height())
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -75,6 +76,7 @@ func guardian_visual_offset(t:Dictionary)->Vector2:
 func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="akira":return PAINTED_AKIRA_MOON if battle.hero_skin_id=="moon" else PAINTED_AKIRA
 	if battle and battle.hero_id=="yuki":return PAINTED_YUKI
+	if battle and battle.hero_id=="ren":return PAINTED_REN
 	return atlas_hero
 func hero_visual_offset()->Vector2:
 	if not battle:return Vector2.ZERO
@@ -283,7 +285,7 @@ func _draw()->void:
 		draw_arc(center(battle.hero_cell),r*0.62,0,TAU,28,Color("#b4a7ef"),3,true)
 	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
 	var hero_pos:=center(battle.hero_cell)
-	if battle.hero_id in ["akira","yuki"]:
+	if battle.hero_id in ["akira","yuki","ren"]:
 		var unit_size:=r*1.30
 		hero_pos+=hero_visual_offset()
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))

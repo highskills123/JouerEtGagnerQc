@@ -895,3 +895,9 @@ original V560 signed artifact rechecked by immutable artifact ID
 17771285990 and SHA-256 of the original ZIP, never a rebuilt
 or renamed package. Future V570 release workflow returns to
 normal signed build/installed jobs.
+
+V566: Third original painted hero Ren (384×384 transparent),
+violet thunder ronin with silver lightning armor and glowing sword.
+Actual hero selection, collection preview and live Archive/Moonwatch
+trials use the same sprite; attack lunge is purely visual. Ren's
+existing skill, damage and targeting unchanged.
