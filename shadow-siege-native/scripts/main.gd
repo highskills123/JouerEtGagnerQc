@@ -32,7 +32,9 @@ var storm_trial:bool=false
 var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
-var hud:Label
+var hud:HBoxContainer
+var hud_values:Dictionary={}
+var battle_menu_button:Button
 var launch:Button
 var scout_button:Button
 var scout_dialog:AcceptDialog
@@ -380,9 +382,22 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	var head:=HBoxContainer.new();root_box.add_child(head)
-	btn(head,"← Menu",confirm_leave)
-	head.add_child(text_label(battle.map.name+" • "+str(battle.difficulty.name),22))
-	hud=text_label("",24);root_box.add_child(hud)
+	battle_menu_button=btn(head,"‹ MENU",confirm_leave)
+	battle_menu_button.custom_minimum_size=Vector2(115,54)
+	battle_menu_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var battle_title:=text_label(battle.map.name+" • "+str(battle.difficulty.name),24)
+	battle_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	battle_title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	battle_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(battle_title)
+	hud=HBoxContainer.new()
+	hud.add_theme_constant_override("separation",6)
+	root_box.add_child(hud)
+	hud_values.clear()
+	add_hud_stat("WAVE",Color("#c8b5ff"))
+	add_hud_stat("GOLD",Color("#ffda88"))
+	add_hud_stat("SHRINE",Color("#8ee5c4"))
+	add_hud_stat("KO",Color("#f3a4b8"))
 	boss_label=text_label("",20)
 	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	boss_label.add_theme_color_override("font_color",Color("#e6baff"))
@@ -585,10 +600,29 @@ func _tile(cell:Vector2i)->void:
 		var placed:=battle.place(cell,battle.selected_type)
 		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
 	update_hud()
+func add_hud_stat(key:String,color:Color)->void:
+	var panel:=PanelContainer.new()
+	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size=Vector2(90,60)
+	panel.add_theme_stylebox_override("panel",make_style(Color("#1b182c"),color.darkened(0.45),12))
+	hud.add_child(panel)
+	var box:=VBoxContainer.new()
+	box.add_theme_constant_override("separation",0)
+	panel.add_child(box)
+	var title:=text_label(key,15)
+	title.add_theme_color_override("font_color",color)
+	box.add_child(title)
+	var number:=text_label("",26)
+	box.add_child(number)
+	hud_values[key]=number
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	update_roster_filter()
-	hud.text="WAVE %d/%d  •  GOLD %d  •  SHRINE %d/%d  •  KO %d" % [battle.wave,battle.map.waves,battle.gold,battle.lives,battle.max_lives,battle.kills]
+	hud_values.WAVE.text="%d/%d" % [battle.wave,battle.map.waves]
+	hud_values.GOLD.text=str(battle.gold)
+	hud_values.SHRINE.text="%d/%d" % [battle.lives,battle.max_lives]
+	hud_values.SHRINE.add_theme_color_override("font_color",Color("#ff777f") if battle.lives<=3 else Color("#f9e5ca"))
+	hud_values.KO.text=str(battle.kills)
 	var status:=battle.boss_status()
 	boss_label.text=status if not status.is_empty() else ("Stop both Tempest charges (%d/2)" % battle.tempest_grounded if storm_trial else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"))
 	var price:=battle.upgrade_price(selected)

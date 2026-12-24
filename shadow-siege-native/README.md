@@ -290,3 +290,9 @@ and Solar Ascendant (36 stars), with distinct ice-crystal and sun/star
 ornaments over the actual sprites. Seven collection looks including
 Original; all earnable offline, no stats or payments. Unlock thresholds,
 reload, transfer and six unique imported ornament pixels verified.
+
+V485: game-first combat HUD replaces the long status sentence with four
+colored live stat panels, compact menu and prominent realm title. Shrine
+value changes to high-contrast warning at three lives; real deploy/launch
+and pause keep values synchronized. Native layout/values tested; installed
+visual check planned for V490.
