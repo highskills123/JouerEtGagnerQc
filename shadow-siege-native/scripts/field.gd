@@ -55,6 +55,7 @@ var rime_dragon_reported:bool=false
 func _ready() -> void:
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
+	if battle and not battle.alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DUAL_ROUTE ",battle.path.size()," ",battle.alternate_path.size()," ",battle.blocked_cells.size())
 	if OS.is_debug_build() and OS.has_feature("android") and PAINTED_REALMS.has(realm_index) and backdrop:
 		print("SS_NATIVE_PAINTED_TERRAIN ",realm_index," ",backdrop.get_width()," ",backdrop.get_height())
 	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.hero_id in ["akira","yuki","ren","sora"]:

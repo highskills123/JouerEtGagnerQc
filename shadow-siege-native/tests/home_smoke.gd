@@ -7,7 +7,8 @@ func run()->void:
 	for b in [scene.home_play,scene.home_modes,scene.home_armory,scene.home_options]:
 		assert(b.is_visible_in_tree() and not b.disabled and b.size.y>=72 and b.get_global_rect().end.y<=scene.get_viewport_rect().end.y)
 	assert(scene.home_play.size.x>scene.home_modes.size.x and scene.home_play.size.y>scene.home_modes.size.y)
-	assert(scene.portrait_art.size.y>=480)
+	assert(scene.portrait_art.size.y>=480 and scene.portrait_art.texture is AtlasTexture)
+	assert(scene.portrait_art.texture.region==Rect2(580,0,860,960))
 	scene.home_modes.pressed.emit();await process_frame
 	assert(scene.home_training.size()==2 and scene.home_browse.is_visible_in_tree())
 	scene.home_training[0].pressed.emit();await process_frame

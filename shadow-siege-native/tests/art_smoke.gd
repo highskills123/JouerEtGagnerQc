@@ -6,7 +6,7 @@ func run()->void:
 	root.add_child(scene)
 	await process_frame
 	assert(scene.portrait_art.texture!=null)
-	assert(scene.portrait_art.texture.get_width()==1440)
+	assert(scene.portrait_art.texture is AtlasTexture and scene.portrait_art.texture.atlas.get_width()==1440 and scene.portrait_art.texture.get_width()==860)
 	var data:Dictionary=scene.catalog
 	var paths:Dictionary={}
 	var field_script=load("res://scripts/field.gd")

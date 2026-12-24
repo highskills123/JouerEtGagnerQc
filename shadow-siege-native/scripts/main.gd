@@ -319,7 +319,10 @@ func show_menu()->void:
 	edition.add_theme_color_override("font_color",Color("#e9c78d"))
 	root_box.add_child(edition)
 	portrait_art=TextureRect.new()
-	portrait_art.texture=HERO_ART
+	var portrait_crop:=AtlasTexture.new()
+	portrait_crop.atlas=HERO_ART
+	portrait_crop.region=Rect2(580,0,860,960)
+	portrait_art.texture=portrait_crop
 	portrait_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	portrait_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	portrait_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -375,6 +378,7 @@ func show_mode_menu()->void:
 		difficulty_card.toggle_mode=true
 		difficulty_card.custom_minimum_size=Vector2(0,58)
 		adventure_difficulty_buttons[key]=difficulty_card
+		report_touch_target.call_deferred("ADVENTURE_DIFFICULTY_"+str(key).to_upper(),difficulty_card)
 	adventure_difficulty_detail=text_label("",20)
 	root_box.add_child(adventure_difficulty_detail)
 	select_adventure_difficulty(chosen_difficulty)
@@ -1268,6 +1272,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	save_battle_checkpoint()
 	if restored and OS.is_debug_build():print("SS_NATIVE_CHECKPOINT_RESUMED ",realm_index," ",battle.wave," ",battle.towers.size()," ",battle.gold)
 	report_touch_target.call_deferred("START",launch)
+	if not battle.alternate_path.is_empty():
+		report_touch_target.call_deferred("SIEGE_PLACE",field,Vector2i(4,2))
+		report_touch_target.call_deferred("SIEGE_SCOUT",scout_button)
 	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
 	report_touch_target.call_deferred("ANIMATION_HERO_DEST",field,Vector2i(battle.path[1]))
 	report_touch_target.call_deferred("SPEED",speed_button)

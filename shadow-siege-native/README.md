@@ -1308,3 +1308,14 @@ Actual resume and wave start verified; invalid backups preserve data.
 V615 signed build succeeded but installed harness waited for Collection
 and Realms before their newly required parent screens; exact original
 artifact retry changes only those two wait labels, preserving digest.
+
+V620: Signed native milestone adds the actual two-entrance Crossroads
+trial and new Siege campaign variants in Sakura and Moon District,
+per-lane scouting, real left/right guardian swipe, streamlined home,
+four-pose melee and archer animations, flying arrows and impact, 16
+independent training challenges. Keeps the beautiful original key art,
+reframed to include Akira and Yuki on phones. Exact V615 old Nightmare
+preparation migration validated. Installed acceptance covers real
+swipe, eight actual drawn combat poses/impacts with screen recording,
+distinct Siege difficulty, actual blocked pad refusal and two live lanes.
+No production ads/payments or legacy app changes.
