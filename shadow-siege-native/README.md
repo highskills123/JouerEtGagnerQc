@@ -1761,3 +1761,9 @@ area control, boss targeting and actual hero skill timing.
 V687: Original Lunarglass Observatory art adds a silver lunar
 courtyard, glass arches, astronomical instruments and cold moonlight
 to the campaign gallery and authentic 36-wave Siege battlefield.
+
+V688: Briar Crown Garden is the twenty-first authored Siege map,
+with 38 waves, a winding southern gate, six root obstacles and
++20% regional enemy health. Earned-gold victory uses deliberate
+late-wave reinforcement purchases, upgrades and tactical skills
+to survive at 6/10; no changes to old single-layout preparations.
