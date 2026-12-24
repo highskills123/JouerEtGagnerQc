@@ -380,6 +380,16 @@ def main():
         find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
         find(r"^175$", allow_offscreen=True)
         print("Verified installed Riptide Run and unchanged campaign formation.",flush=True)
+    if os.environ.get("SHADOW_ANDROID_BEACON_NETWORK")=="1":
+        tap(r"^Home$", tries=4)
+        tap(r"^Play Beacon Network training$", scroll="down")
+        find(r"^1900$", allow_offscreen=True)
+        find(r"0/4 extended-range hits", allow_offscreen=True)
+        tap(r"^Home$", tries=4)
+        tap(r"^Resume saved battle", scroll="down")
+        find(r"^Blade Guardian, level 1 at 2, 2", allow_offscreen=True)
+        find(r"^175$", allow_offscreen=True)
+        print("Verified installed Beacon Network and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_OATH_WATCH")=="1":
         tap(r"^Home$", tries=4)
         tap(r"^Play Oath Watch training$", scroll="down")

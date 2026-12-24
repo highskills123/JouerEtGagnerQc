@@ -1,8 +1,8 @@
-name: Shadow Siege V400 test APK
+name: Shadow Siege V410 test APK
 on:
   push:
     branches: [shadow-siege]
-    paths: ['.github/workflows/shadow-siege-apk.yml'] # V400: signed side-by-side APK plus installed Android checks
+    paths: ['.github/workflows/shadow-siege-apk.yml'] # V410: signed side-by-side APK plus installed Android checks
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      SHADOW_MILESTONE: '400'
+      SHADOW_MILESTONE: '410'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,13 +69,13 @@ jobs:
           SHADOW_WEB_ROOT="$site/assets/flutter_assets/assets/web" bash ci/shadow_mobile_smoke.sh | tee Mobile-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V400-Test
+          name: ShadowSiege-V410-Test
           path: |
-            ShadowSiege-V400-Test.apk
+            ShadowSiege-V410-Test.apk
             Android-verification.txt
             Mobile-verification.txt
             Mobile-preflight.txt
-            ci/android-v400-install.txt
+            ci/android-v410-install.txt
           if-no-files-found: error
           compression-level: 0
   installed:
@@ -83,7 +83,7 @@ jobs:
     needs: apk
     continue-on-error: true
     env:
-      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv400test
+      SHADOW_ANDROID_PACKAGE: com.joueretgagner.jouer_et_gagner.ssv410test
       SHADOW_ANDROID_STORM: "1"
       SHADOW_ANDROID_JADE: "1"
       SHADOW_ANDROID_MIST: "1"
@@ -108,6 +108,7 @@ jobs:
       SHADOW_ANDROID_RIPTIDE_RUN: "1"
       SHADOW_ANDROID_OATH_WATCH: "1"
       SHADOW_ANDROID_REEF_TRIAL: "1"
+      SHADOW_ANDROID_BEACON_NETWORK: "1"
       SHADOW_ANDROID_CLOCKWORK: "1"
       SHADOW_ANDROID_SCOUT: "1"
       SHADOW_ANDROID_ARCHIVE: "1"
@@ -115,18 +116,18 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Retrieve the exact signed V400 artifact
+      - name: Retrieve the exact signed V410 artifact
         uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-V400-Test
+          name: ShadowSiege-V410-Test
           path: delivered
       - name: Verify original APK digest and signature
         run: |
           set -euo pipefail
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-V400-Test.apk$' Android-verification.txt | sha256sum --check
+          grep -E '^[0-9a-f]{64}  ShadowSiege-V410-Test.apk$' Android-verification.txt | sha256sum --check
           tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$tools" verify --print-certs ShadowSiege-V400-Test.apk
+          "$tools" verify --print-certs ShadowSiege-V410-Test.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -162,14 +163,14 @@ jobs:
       - name: Install and drive the actual Android application offline
         run: |
           set -euo pipefail
-          adb install delivered/ShadowSiege-V400-Test.apk
+          adb install delivered/ShadowSiege-V410-Test.apk
           mkdir -p android-smoke
           python -u ci/shadow_android_smoke.py | tee android-smoke/verification.txt
       - name: Save emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-V400-Android-smoke
+          name: ShadowSiege-V410-Android-smoke
           path: |
             android-smoke/
             ${{ runner.temp }}/shadow-emulator.log

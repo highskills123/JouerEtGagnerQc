@@ -1,0 +1,20 @@
+SHADOW SIEGE V410 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V410-Test et décompresse-le.
+2. Ouvre ShadowSiege-V410-Test.apk sur Android.
+3. Garde V400 et toutes les anciennes versions : V410 s'installe à côté.
+
+TRANSFERT DE CAMPAGNE
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version.
+Dans V410, le profil propose Campaign backup / transfer. Colle dans
+Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+V410 doit être vierge de campagne et de bataille sauvegardée. Les batailles en
+cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V410
+23 royaumes, 32 gardiens, 16 boss, 51 ennemis, sept héros, 45 exercices, 25 badges.
+Aiko Lantern Architect, Beacon Weave, Beacon Network en vedette.
+Opal Manta, Moon Etcher, Opal Etching, arcade filtres et ordre par parties.
+Mobile-preflight.txt : chemins critiques. Android-verification.txt : identité,
+34 ressources et signature. Mobile-verification.txt : contrôles sur APK extrait
+et migration V90 à V400. Test Android isolé additionnel, pas publication Play.

@@ -2371,3 +2371,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 45e exercice (26 tactiques), kit fixe Aiko et Moon Etcher. Retirer deux voiles Opal avec de vrais tirs puis toucher quatre ennemis marqués par des compétences.
 - Formation testée à 15/15, six voiles retirés et quatre touches bonifiées, sans récompense ni écrasement de campagne.
+
+
+## V410 · APK Aiko et Opal Manta
+
+- 23 royaumes, 32 gardiens, 16 boss, 51 ennemis, sept héros, 45 exercices, 25 badges. Aiko et sa visée de portée, Beacon Network, Opal Manta et Moon Etcher, Opal Etching, filtres Arcade.
+- Copie synthétique réellement exportée dans l'interface V400 : 23 royaumes, Coral Sanctum Story et Elite, Mira XP 9200 équipement 4 compétences 4/3/2, survie 350. Aiko non ajoutée artificiellement et restauration sans écraser bataille.
+- Compilation d'un APK de test distinct, signature, chemins critiques source, suite complète sur ressources emballées, test Android additionnel Beacon Network. Résultats à confirmer.
