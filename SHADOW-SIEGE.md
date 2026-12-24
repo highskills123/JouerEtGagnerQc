@@ -2513,3 +2513,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V435 · Threefold Citadel
 
 - 25e royaume, 46 vagues, 33 cases de route, relais de gardiens et puits de récupération héroïque. Sceau et illustration originale de citadelle prismatique ; Solar Colossus 23, Opal Sphinx 36, Prism Oracle 46. Story et Elite intégrales gagnées avec sanctuaire intact et trois étoiles. 254 tests Node, 77 historiques, 59 contrôles Python et 295 parcours mobiles (assertion V350 sur Survie 245 corrigée puis repassée, sans changement de jeu). Le scénario du profil utilise les coordonnées tactiles vérifiées plutôt que le défilement automatique du bouton fixe.
+
+
+## V436 · Rôles tactiques des gardiens
+
+- Le rôle dégâts/contrôle/support apparaît sur le gardien sélectionné et la tour déployée. L’aperçu de cible Prism Oracle en charge indique si ce rôle est encore nécessaire, a déjà frappé ou si la tour est verrouillée. Basé sur le vrai état de la bataille.

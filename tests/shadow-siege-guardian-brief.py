@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap()
     panel=page.get_by_role('region',name='Selected guardian details')
     page.locator('[data-td-type="gale"]').tap()
-    expect(panel).to_contain_text('Gale Fan')
+    expect(panel).to_contain_text('Gale Fan');expect(panel.locator('.td-guardian-role')).to_have_text('Role · Control')
     expect(panel).to_contain_text('Ready to deploy for 120 gold')
     stats=page.evaluate("()=>TowerDefense.stats({type:'gale',level:1,cell:-1},game.td)")
     expect(panel).to_contain_text(str(stats['damage']))

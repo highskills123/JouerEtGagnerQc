@@ -903,6 +903,7 @@ function guardianTargetPreview(s,t,details=false){
  if(opalWarded(e))conditions.push('Opal Ward');
  if(t.type==='oath'&&bossCharging(e))conditions.push('Oathbreaker bonus +60%');
  if(t.type==='opalspear'&&etcherMarked(e))conditions.push('Opal Spear bonus +50%');
+ if(e.type==='prismoracle'&&e.oracleCharge>0){const role=TOWER_ROLES[t.type],label=role[0].toUpperCase()+role.slice(1);conditions.push('Threefold '+label+' role '+((e.oracleRoles||[]).includes(role)?'already hit':t.timeLock>0?'needed · locked':'needed'));}
  if(t.type==='hunter'&&supportEnemy(e.type))conditions.push('Hunter bonus +80%');
  if(t.type==='netter'&&rushEnemy(e))conditions.push('Netter bonus +50%');
  if(t.type==='twilight'&&e.burn>0&&(e.slow>0||e.freeze>0))conditions.push('Twilight bonus +80%');
