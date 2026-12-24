@@ -284,7 +284,8 @@ func show_menu()->void:
 	root_box.add_child(second)
 	home_collection=btn(second,"SKIN COLLECTION",show_collection)
 	report_touch_target.call_deferred("COLLECTION",home_collection)
-	btn(second,"CAMPAIGN BACKUP",show_backup)
+	var backup_button:=btn(second,"CAMPAIGN BACKUP",show_backup)
+	report_touch_target.call_deferred("BACKUP",backup_button)
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	report_touch_target.call_deferred("SURVIVAL",home_survival)
@@ -316,6 +317,7 @@ func show_menu()->void:
 	home_guardian_goal=text_label("ALL 33 GUARDIANS UNLOCKED" if next_guardian.is_empty() else "NEXT GUARDIANS • +%d • %d %s to go" % [next_guardian.ids.size(),next_guardian.remaining,"star" if next_guardian.remaining==1 else "stars"],20)
 	home_guardian_goal.add_theme_color_override("font_color",Color("#8ee5c4"))
 	root_box.add_child(home_guardian_goal)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_ACCESS ",campaign.available_guardians(catalog).size()," ",catalog.towers.size())
 
 const GUARDIAN_TACTICS={
 	"blade":"Fast close-range damage",
@@ -388,7 +390,8 @@ func show_guardian_guide()->void:
 	guardian_guide_cards.clear()
 	root_box.add_child(text_label("GUARDIAN CODEX",40))
 	root_box.add_child(text_label("%d/%d campaign guardians • All in training" % [campaign.available_guardians(catalog).size(),catalog.towers.size()],22))
-	btn(root_box,"← Home",show_menu)
+	var guide_home:=btn(root_box,"← Home",show_menu)
+	report_touch_target.call_deferred("GUIDE_HOME",guide_home)
 	guardian_search=LineEdit.new()
 	guardian_search.placeholder_text="Search guardian or tactic"
 	guardian_search.custom_minimum_size=Vector2(0,72)
@@ -501,6 +504,7 @@ func show_backup()->void:
 	btn(root_box,"PASTE BACKUP",func():backup_text.text=DisplayServer.clipboard_get())
 	btn(root_box,"RESTORE PASTED BACKUP",restore_backup)
 	battle_backup_button=btn(root_box,"BATTLE PREPARATION BACKUP",show_battle_backup)
+	report_touch_target.call_deferred("BATTLE_BACKUP",battle_backup_button)
 func restore_backup()->void:
 	var message:=campaign.import_backup(backup_text.text)
 	backup_notice.text=message if not message.is_empty() else "Campaign restored and saved."
@@ -513,6 +517,7 @@ func show_battle_backup()->void:
 	root_box.add_child(explanation)
 	battle_backup_text=TextEdit.new()
 	battle_backup_text.text=checkpoint.export_checkpoint(catalog,campaign.unlocked)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BATTLE_BACKUP_READY ",battle_backup_text.text.length())
 	battle_backup_text.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	battle_backup_text.custom_minimum_size=Vector2(0,220)
 	battle_backup_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
@@ -794,6 +799,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	add_hud_stat("GOLD",Color("#ffda88"))
 	add_hud_stat("SHRINE",Color("#8ee5c4"))
 	add_hud_stat("KO",Color("#f3a4b8"))
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HUD_GRAPHICS ",hud_icons.size()," ",hud_meters.size())
 	boss_label=text_label("",20)
 	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	boss_label.add_theme_color_override("font_color",Color("#e6baff"))

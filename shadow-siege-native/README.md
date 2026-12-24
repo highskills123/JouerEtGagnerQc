@@ -845,3 +845,13 @@ and preparation file (Crimson, Aiko, Etcher/Spear, 0 gold, edited
 targeting and hero position) restored via real UI, followed by
 actual wave start. V550's prior UI exports only campaign; from
 this version keep both backups if transferring a saved formation.
+
+V560: Android milestone with real earnable guardian tiers, improved
+home/codex and victory reward announcements, new painted Moon
+District/Crimson Shrine and beveled routes, graphic native HUD,
+and separate portable battle-preparation backup. 106 isolated source
+tests including exact V550 campaign+prep compatibility. Installed
+CI verifies newly earned guardian access, actual locked codex,
+preparation backup, graphic HUD and painted Crimson in battle,
+cold restore and visually distinct retry. No paywalled units or
+real ads/payments. Preserve previous test APK.
