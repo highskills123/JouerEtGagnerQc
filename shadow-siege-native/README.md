@@ -1499,3 +1499,12 @@ Harbor Siege preparation at 156 gold. Spirit Archer, Frost Mage,
 Prism Scribe (boss priority), Ember Witch and Akira moved to
 Gate B are restored without overwrite. Both authentic lanes spawn
 after restore; backup identities and cosmetics stay intact.
+
+V650: signed standalone native milestone includes nine authored Siege
+layouts, painted Ashen Temple and Jade Labyrinth, four-pose Frost Mage
+and Ember Witch casting, actual ice and fire projectile impacts,
+larger interior painted units and exact V640 campaign/preparation
+transfer. A separate exact V640 two-caster preparation is restored
+on Android and records real gameplay showing both four-frame attacks,
+not synthetic mid-wave state. Every prior native acceptance check
+continues; Jade Labyrinth is the new live two-gate scenario.
