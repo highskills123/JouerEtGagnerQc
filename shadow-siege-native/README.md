@@ -637,3 +637,10 @@ Failed interruptions freeze nearby guardian cooldown/attacks and
 auras for 2.2 seconds; distant guardians unaffected. Visible gold
 countdown, locked-tower ring and selected HUD, exact scouting tip.
 Reference tests cover real hits, failed lock, pause and recovery.
+
+V533: Clockwork Trial, eighth native Training Hall challenge in
+Clockwork Bastion. Fixed Sora, preplaced Harmony Harp, Frost Mage
+and Rift Hammer, 2300 gold. Target BOSS with multiple distinct
+guardians to interrupt both time locks. Reference real wave ends
+15/15 with two interrupted locks; independent persistent training
+record and no campaign mutation or duplicate record.

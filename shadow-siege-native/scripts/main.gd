@@ -42,6 +42,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var clockwork_journal:SiegeTraining
+var clockwork_trial:bool=false
 var astral_journal:SiegeTraining
 var astral_trial:bool=false
 var moonwatch_journal:SiegeTraining
@@ -120,6 +122,7 @@ func _ready()->void:
 	mist_journal=TRAINING.new("user://mist-training-v1.json")
 	moonwatch_journal=TRAINING.new("user://moonwatch-training-v1.json")
 	astral_journal=TRAINING.new("user://astral-training-v1.json")
+	clockwork_journal=TRAINING.new("user://clockwork-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -302,6 +305,7 @@ func show_training_hall()->void:
 	root_box.add_child(text_label("Fixed heroes, tactical goals, independent records",20))
 	btn(root_box,"← Home",show_menu)
 	var trial_data=[
+		[13,"CLOCKWORK TRIAL","Sora • Target BOSS to break both time locks",clockwork_journal],
 		[12,"ASTRAL TRIAL","Yuki • Break both constellations",astral_journal],
 		[19,"MOONWATCH","Ren • Reveal three Phase Stalkers",moonwatch_journal],
 		[11,"MIST TRIAL","Yuki • Disperse both veils",mist_journal],
@@ -328,6 +332,7 @@ func show_training_hall()->void:
 		training_hall_buttons[realm]=card
 		if realm==11:report_touch_target.call_deferred("MIST_TRIAL",card)
 		if realm==12:report_touch_target.call_deferred("ASTRAL_TRIAL",card)
+		if realm==13:report_touch_target.call_deferred("CLOCKWORK_TRIAL",card)
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()
@@ -609,7 +614,7 @@ func cycle_difficulty()->void:
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
 func start(realm:int,practice:bool=false,survival:bool=false)->void:
-	if practice and realm not in [5,8,9,10,11,12,19]:return
+	if practice and realm not in [5,8,9,10,11,12,13,19]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	survival_mode=survival and not practice
@@ -621,9 +626,13 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	mist_trial=practice and realm==11
 	moonwatch_trial=practice and realm==19
 	astral_trial=practice and realm==12
+	clockwork_trial=practice and realm==13
 	training_saved=false
-	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))
-	if astral_trial:
+	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero))))
+	if clockwork_trial:
+		battle.configure_clockwork_trial()
+		if OS.is_debug_build():print("SS_NATIVE_CLOCKWORK_TRIAL_START ",battle.hero_id," ",battle.towers.size())
+	elif astral_trial:
 		battle.configure_astral_trial()
 		if OS.is_debug_build():print("SS_NATIVE_ASTRAL_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif moonwatch_trial:battle.configure_moonwatch_trial()
@@ -876,6 +885,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if clockwork_trial:
+		var success:=won and battle.chronolocks_broken>=2
+		if success and not training_saved:training_saved=clockwork_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Both time locks broken" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Interrupt both time locks" if won else "TRIAL FAILED • Try again")
+		return
 	if astral_trial:
 		var success:=won and battle.constellations_broken>=2
 		if success and not training_saved:training_saved=astral_journal.record_success(battle.lives,battle.max_lives)
@@ -991,6 +1005,7 @@ func update_hud()->void:
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
 func training_hint()->String:
+	if clockwork_trial:return "Target BOSS • Break locks (%d/2)" % battle.chronolocks_broken
 	if astral_trial:return "Break both constellations (%d/2)" % battle.constellations_broken
 	if moonwatch_trial:return "Reveal Phase Stalkers (%d/3)" % mini(battle.stalkers_revealed,3)
 	if mist_trial:return "Disperse both Mist veils (%d/2)" % battle.mist_veils_broken

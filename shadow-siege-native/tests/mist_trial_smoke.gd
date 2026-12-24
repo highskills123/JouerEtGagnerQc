@@ -9,7 +9,7 @@ func run()->void:
 	scene.mist_journal=load("res://scripts/training.gd").new(path)
 	assert(scene.home_training_hall.is_visible_in_tree() and scene.home_training_hall.size.y>=72 and scene.home_training[3].get_global_rect().end.y<=scene.get_viewport_rect().end.y)
 	scene.home_training_hall.pressed.emit();await process_frame
-	assert(scene.training_hall_buttons.size()==7)
+	assert(scene.training_hall_buttons.size()==8)
 	scene.training_hall_buttons[11].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.mist_trial and b.hero_id=="yuki" and b.towers.size()==2)

@@ -130,6 +130,16 @@ func configure_astral_trial()->void:
 	gold=2100
 	place(Vector2i(3,2),"tide")
 	place(Vector2i(0,2),"spirit")
+func configure_clockwork_trial()->void:
+	map=map.duplicate(true)
+	map.name="Clockwork Trial"
+	map.waves=1
+	map.scale=1.9
+	map.waveQueues=[["armor","shield","chronarch","scout","titan","swift"]]
+	gold=2300
+	place(Vector2i(1,4),"harp")
+	place(Vector2i(1,6),"frost")
+	place(Vector2i(3,3),"rift")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:
