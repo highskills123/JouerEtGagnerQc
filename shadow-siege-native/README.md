@@ -207,3 +207,9 @@ within 1.7 tiles per jump, each jump deals 76% of the previous hit and
 shows a visible lightning trail. Android milestone updated to the unique
 V470 test package. 30 native tests include actual Storm victory, terrain
 geometry and V460 campaign transfer; installed screenshot proof pending.
+
+V471: native deployment tray filters All / Affordable / Control,
+updates affordability using actual current gold and dims unaffordable
+choices without spending anything. Actual filtered Frost Mage deployment
+verified. The Android milestone workflow remains pinned to V470; next
+milestone adds new tests and unique identity.

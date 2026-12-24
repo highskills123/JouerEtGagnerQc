@@ -30,6 +30,11 @@ var paused:bool=false
 var speed:float=1.0
 var root_box:VBoxContainer
 var roster:HBoxContainer
+var roster_buttons:Dictionary={}
+var roster_filter:String="all"
+var roster_filter_key:String=""
+var roster_filter_button:Button
+const CONTROL_GUARDIANS=["frost","gale","tide","rift","dial","obsidian","flame","phoenix"]
 var title_label:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
@@ -319,12 +324,18 @@ func start(realm:int,practice:bool=false)->void:
 	scout_button=btn(controls,"SCOUT",show_wave_intel)
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
+	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
+	roster_filter="all";roster_filter_key="";roster_buttons.clear()
+	filter_row.add_child(text_label("DEPLOY GUARDIANS",20))
+	roster_filter_button=btn(filter_row,"SHOW: ALL",cycle_roster_filter)
+	roster_filter_button.custom_minimum_size=Vector2(0,48)
 	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,140);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root_box.add_child(scroll)
 	roster=HBoxContainer.new();scroll.add_child(roster)
 	for key in catalog.towers.keys():
 		var kind:=str(key)
 		var spec:Dictionary=catalog.towers[key]
 		var b:=btn(roster,spec.name+"\n"+str(spec.cost)+" G",func():battle.selected_type=kind;mode="build";selected=Vector2i(-1,-1);field.selected_cell=selected;update_hud())
+		roster_buttons[kind]=b
 		b.custom_minimum_size=Vector2(205,124)
 		var row:int=catalog.guardianRows.find(kind)
 		if row>=0:
@@ -356,6 +367,25 @@ func start(realm:int,practice:bool=false)->void:
 	report_touch_target.call_deferred("START",launch)
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
+func cycle_roster_filter()->void:
+	var modes:=["all","affordable","control"]
+	roster_filter=modes[(modes.find(roster_filter)+1)%modes.size()]
+	update_roster_filter()
+	if is_instance_valid(roster) and roster.get_parent() is ScrollContainer:roster.get_parent().scroll_horizontal=0
+func update_roster_filter()->void:
+	if not battle or not is_instance_valid(roster_filter_button):return
+	var key:="%s:%d" % [roster_filter,battle.gold]
+	if key==roster_filter_key:return
+	roster_filter_key=key
+	roster_filter_button.text="SHOW: "+roster_filter.to_upper()
+	var visible_count:=0
+	for kind in roster_buttons:
+		var b:Button=roster_buttons[kind]
+		var affordable:=battle.gold>=int(catalog.towers[kind].cost)
+		b.visible=roster_filter=="all" or (roster_filter=="affordable" and affordable) or (roster_filter=="control" and kind in CONTROL_GUARDIANS)
+		b.modulate=Color.WHITE if affordable else Color(0.67,0.67,0.75,1)
+		if b.visible:visible_count+=1
+	if visible_count==0:roster_filter_button.text+=" • NONE"
 func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1,-1))->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
 	# Container minimum sizes can propagate several frames after replacing the menu.
@@ -468,6 +498,7 @@ func _tile(cell:Vector2i)->void:
 	update_hud()
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
+	update_roster_filter()
 	hud.text="WAVE %d/%d  •  GOLD %d  •  SHRINE %d/%d  •  KO %d" % [battle.wave,battle.map.waves,battle.gold,battle.lives,battle.max_lives,battle.kills]
 	var status:=battle.boss_status()
 	boss_label.text=status if not status.is_empty() else ("Stop both Tempest charges (%d/2)" % battle.tempest_grounded if storm_trial else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"))
