@@ -33,6 +33,10 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String
+const OBSTACLE_ROCK=preload("res://assets/obstacle-rock.webp")
+const OBSTACLE_ICE=preload("res://assets/obstacle-ice.webp")
+const OBSTACLE_STUMP=preload("res://assets/obstacle-stump.webp")
+const OBSTACLE_OBELISK=preload("res://assets/obstacle-obelisk.webp")
 const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",3:"res://assets/frozen-peaks-painted.webp",4:"res://assets/spirit-forest-painted.webp",5:"res://assets/void-citadel-painted.webp",9:"res://assets/crystal-abyss-painted.webp",12:"res://assets/aurora-observatory-painted.webp",13:"res://assets/clockwork-bastion-painted.webp",14:"res://assets/celestial-archive-painted.webp",15:"res://assets/frostspire-citadel-painted.webp",16:"res://assets/emberglass-palace-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
 var interaction_mode:String="build"
@@ -326,6 +330,28 @@ func highlighted_cells()->Array[Vector2i]:
 	elif interaction_mode=="skill":
 		for cell in battle.skill_target_counts():targets.append(cell)
 	return targets
+func blocked_texture()->Texture2D:
+	match realm_index:
+		3,15:return OBSTACLE_ICE
+		4,20:return OBSTACLE_STUMP
+		5,16:return OBSTACLE_OBELISK
+	return OBSTACLE_ROCK
+func draw_blocked_pad(cell:Vector2i,dx:float,dy:float)->void:
+	var p:=center(Vector2(cell))
+	var unit:=minf(dx,dy)
+	var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
+	draw_rect(pad,Color(0.07,0.09,0.14,0.32))
+	draw_rect(pad,Color("#8c7789"),false,1.5,true)
+	draw_set_transform(p+Vector2(0,unit*0.23),0,Vector2(1,0.4))
+	draw_circle(Vector2.ZERO,unit*0.32,Color(0.03,0.02,0.08,0.6))
+	draw_set_transform(Vector2.ZERO)
+	draw_texture_rect(blocked_texture(),Rect2(p-Vector2.ONE*unit*0.46,Vector2.ONE*unit*0.92),false)
+	var badge:=p+Vector2(dx*0.28,dy*0.28)
+	var radius:=unit*0.105
+	draw_circle(badge,radius+1.5,Color("#241d30"))
+	draw_circle(badge,radius,Color("#d89c9c"))
+	draw_line(badge-Vector2.ONE*radius*0.48,badge+Vector2.ONE*radius*0.48,Color("#39222d"),2,true)
+	draw_line(badge+Vector2(-1,1)*radius*0.48,badge+Vector2(1,-1)*radius*0.48,Color("#39222d"),2,true)
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -336,13 +362,7 @@ func _draw()->void:
 	for y in range(8):
 		for x in range(10):
 			var cell:=Vector2i(x,y)
-			if battle.blocked_cells.has(cell):
-				var p:=center(Vector2(cell))
-				var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
-				draw_rect(pad,Color(0.07,0.09,0.14,0.85))
-				draw_rect(pad,Color("#766b88"),false,2)
-				draw_line(p+Vector2(-dx*0.22,-dy*0.22),p+Vector2(dx*0.22,dy*0.22),Color("#b493a7"),3,true)
-				draw_line(p+Vector2(dx*0.22,-dy*0.22),p+Vector2(-dx*0.22,dy*0.22),Color("#b493a7"),3,true)
+			if battle.blocked_cells.has(cell):draw_blocked_pad(cell,dx,dy)
 			elif not battle.path_cells.has(cell):
 				var p:=center(Vector2(cell))
 				if battle.phase=="build" or selected_cell==cell:

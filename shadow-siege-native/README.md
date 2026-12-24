@@ -1413,3 +1413,8 @@ V636: Spirit Forest gains an original painted 960×768 emerald
 woodland with luminous spirit lanterns and clear terrain. All six
 authored dual-route Siege realms now have unique original painted maps.
 The gallery, campaign and actual two-lane field share the artwork.
+
+V637: Impassable Siege pads become real original painted terrain
+obstacles instead of large black X squares: boulders, ice crystals,
+roots and obsidian obelisks. Subtle blocked badges preserve legibility;
+collision/placement rules remain unchanged on all six layouts.
