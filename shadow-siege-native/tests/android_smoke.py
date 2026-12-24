@@ -385,7 +385,7 @@ try:
     tap("REALM_TWO")
     time.sleep(0.8)
     tap("REPLACE_CONFIRM")
-    wait_for("SS_NATIVE_PAINTED_TERRAIN 2 960 768")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 2 1920 1536")
     wait_for(r"SS_NATIVE_TOUCH SPEED (\d+) (\d+)")
     tap("SPEED")
     time.sleep(0.6)

@@ -1864,3 +1864,8 @@ V702: game-oriented illustrated guardian draft cards: much larger
 role label, integer gold price, role-specific frame and gold selection.
 Locked and unaffordable states remain legible; actual horizontal touch
 swipe and roster filtering are unchanged. Battlefield retains its space.
+
+V703: Crimson Shrine gains its newly painted premium red-maple and
+volcanic-stone sanctuary courtyard, source 1402x1122, runtime
+1920x1536, 3840x3072 upscaled master. The authentic single and
+dual paths, blockers and battle placement remain unchanged.
