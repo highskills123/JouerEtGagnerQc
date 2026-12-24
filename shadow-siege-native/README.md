@@ -924,3 +924,14 @@ Moon District prep with Frost/Etcher, 20 G, Boss priority and
 hero position (1,1). Fresh native restoration shows both painted
 costumes and exact formation in battle, actual wave starts, refuses
 overwrite. No user save was accessed.
+
+V570: Signed native Android milestone with Rune Leech, Null Scribe,
+Archivist, eleven independent training encounters, original Ren
+and Solar Ascendant Akira artwork, eight tactical Survival bosses,
+and actual debug-only test-costume arena. 114 isolated source tests
+including exact V560 campaign/preparation transfer. Restored full
+build+installed workflow, retains corrected Moon Etcher search
+expectation. Actual installed checks of sandbox Solar after
+voluntary demo rewards, archive Ren, cold preparation restore,
+existing paid-nothing progression/skins and tactile defeat/retry.
+No real production monetization or ads.

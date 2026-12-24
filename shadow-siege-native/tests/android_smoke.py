@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev560test"
+PACKAGE = "com.shadow.siege.nativev570test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -145,8 +145,23 @@ try:
     shot("06b-test-preview-owned")
     unchanged=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
     assert unchanged=={"schema":1,"records":{"0":3,"1":3}}
-    tap("DEMO_BACK")
-    time.sleep(1)
+    # A sandbox unlock can launch an actual Solar costume battle,
+    # but must not touch either campaign progress or saved preparation.
+    before_demo_prep=json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))
+    tap("DEMO_TRY")
+    wait_for("SS_NATIVE_TEST_PREVIEW_START")
+    wait_for("SS_NATIVE_BATTLE_SKINS solar default")
+    wait_for("SS_NATIVE_PAINTED_HERO akira solar 384 384")
+    shot("06c-solar-sandbox")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("06d-solar-sandbox-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==unchanged
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))==before_demo_prep
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("COLLECTION")
     tap("EMBER_HERO")
     wait_for("SS_NATIVE_SKIN_EQUIPPED hero ember")
     time.sleep(0.5)
@@ -269,6 +284,18 @@ try:
     wait_for("SS_NATIVE_PAINTED_MATRIARCH 448 448")
     shot("23-astral-matriarch-wave")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("TRAINING_HALL")
+    tap("ARCHIVE_TRIAL")
+    wait_for("SS_NATIVE_ARCHIVE_TRIAL_START ren 2")
+    wait_for("SS_NATIVE_PAINTED_HERO ren moon 384 384")
+    shot("23a-archive-ren")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("23b-archive-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
     # Additional real gameplay: intentionally let the unlocked third
     # realm defeat the unprotected shrine, then touch the retry button.
     # No synthetic win/loss state or injected game command.
@@ -300,7 +327,7 @@ try:
     shot("25-campaign-real-retry")
     assert (OUT/"24-campaign-defeat.png").read_bytes()!=(OUT/"25-campaign-real-retry.png").read_bytes(), "Retry screen did not visually change"
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine. Android emulator, not physical phone.\n")
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren and actual wave-start. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:
