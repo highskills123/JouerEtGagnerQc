@@ -2365,3 +2365,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 32e gardien, soutien 155 or, dégâts 19, portée 2,4, cadence 1,3 s. Marque pendant 3,5 s le survivant : prochaine compétence héroïque +25 % de dégâts, puis consommation. Les attaques normales ne consomment pas la marque et elle ne se cumule pas. Retire aussi Opal Ward par une vraie attaque.
 - Trois poses originales, indicateurs de statuts, recommandation de contre et filtres mis à jour.
+
+
+## V409 · Opal Etching
+
+- 45e exercice (26 tactiques), kit fixe Aiko et Moon Etcher. Retirer deux voiles Opal avec de vrais tirs puis toucher quatre ennemis marqués par des compétences.
+- Formation testée à 15/15, six voiles retirés et quatre touches bonifiées, sans récompense ni écrasement de campagne.

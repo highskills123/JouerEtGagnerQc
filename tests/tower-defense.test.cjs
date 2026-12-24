@@ -2681,3 +2681,10 @@ test('Moon Etcher actually removes Opal Ward and buffs next skill, not basic att
  const hp=e.hp,power=TD.heroCombatStats(s.hero,s).skillDamage;TD.heroSkill(s,21);assert.ok(Math.abs(hp-e.hp-power*1.25)<1e-6);assert.ok(!TD.etcherMarked(e));
  s.hero.skillCd=0;const hp2=e.hp;TD.heroSkill(s,21);assert.ok(Math.abs(hp2-e.hp-power)<1e-6);
 });
+
+test('Opal Etching actual ward breaks and marked hero hits, perfect 3 wave victory',()=>{
+ const s=TD.create(0,{mode:'practice',fixedKit:true,scenario:'opalEtching'});assert.equal(s.hero.type,'aiko');TD.moveHero(s,21);
+ for(const [t,c] of [['etcher',11],['etcher',12],['etcher',34],['frost',44],['tide',35],['weaver',1],['spirit',45]])assert.equal(TD.place(s,t,c),'');
+ for(let w=1;w<=3;w++){if(w===3)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length){const best=Array.from({length:80},(_,c)=>[c,s.enemies.filter(e=>TD.etcherMarked(e)&&Math.hypot(TD.point(s,e).x-TD.xy(c).x,TD.point(s,e).y-TD.xy(c).y)<=2.1).length]).sort((a,b)=>b[1]-a[1])[0];if(best[1]>=2)TD.heroSkill(s,best[0]);}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.opalEtched,6);assert.equal(s.practiceStats.etcherSkills,4);assert.equal(TD.practiceObjective(s).complete,true);
+});
