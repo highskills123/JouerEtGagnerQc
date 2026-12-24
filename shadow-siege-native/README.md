@@ -1877,3 +1877,9 @@ changes. Dynamic attack art, units, selection and shrine health stay
 independent. Headless direct rendering remains available. Android
 measurement at the next signed milestone will verify actual gains; no
 physical-phone FPS claim.
+
+V705: combat HUD repaint cadence is decoupled from simulation ticks.
+Gold/lives/kills/phase/ready-state changes and user commands update
+immediately; unchanged wave HUD refreshes at most every 0.12 simulation
+seconds, avoiding repeated text/layout updates for every enemy movement.
+No slowdown or alteration of combat timing.

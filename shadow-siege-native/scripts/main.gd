@@ -1356,7 +1356,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	skill_meter.add_theme_stylebox_override("fill",meter_fill)
 	skill_button.add_child(skill_meter)
 	if not training and not survival_mode:battle.changed.connect(save_battle_checkpoint)
-	battle.changed.connect(update_hud)
+	battle.changed.connect(request_hud_update)
 	battle.battle_finished.connect(_battle_finished)
 	if survival_mode:battle.wave_complete.connect(_survival_completed)
 	if OS.is_debug_build() and OS.has_feature("android"):battle.wave_complete.connect(func(number:int):print("SS_NATIVE_WAVE_COMPLETE ",number))
@@ -1781,8 +1781,25 @@ func add_hud_stat(key:String,color:Color)->void:
 		meter.add_theme_stylebox_override("fill",fill)
 		box.add_child(meter)
 		hud_meters[key]=meter
+# Simulation still advances on every tick. The visual HUD does not need
+# to rebuild every label and role button at that frequency; immediate
+# gold, life, selection, phase and readiness transitions remain live.
+const HUD_REFRESH_INTERVAL:float=0.12
+var hud_snapshot:Array=[]
+var hud_last_elapsed:float=-100.0
+var hud_update_count:int=0
+func hud_state_key()->Array:
+	if not battle:return []
+	return [battle.phase,battle.wave,battle.gold,battle.lives,battle.kills,battle.skill_cd<=0.0,battle.hero_cd<=0.0,battle.towers.size(),battle.selected_type,battle.boss_notice]
+func request_hud_update()->void:
+	if not battle or not is_instance_valid(hud):return
+	if hud_state_key()!=hud_snapshot or battle.phase!="wave" or battle.elapsed-hud_last_elapsed>=HUD_REFRESH_INTERVAL:
+		update_hud()
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
+	hud_snapshot=hud_state_key()
+	hud_last_elapsed=battle.elapsed
+	hud_update_count+=1
 	update_roster_filter()
 	if active_roster_kind!=battle.selected_type:
 		if roster_buttons.has(active_roster_kind):roster_buttons[active_roster_kind].set_pressed_no_signal(false)
