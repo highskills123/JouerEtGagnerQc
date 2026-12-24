@@ -799,3 +799,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .td-realm-search-empty{padding:12px;border:1px solid #645072;border-radius:10px;color:#e5d9f0;font-size:12px}
 
 .td-sphinx-trial,.ss-feature-sphinx{background:linear-gradient(135deg,#54466e,#394461);border-color:#cbbbf8;color:#f6efff}
+
+.td-map-23 .td-map-art{background-image:linear-gradient(#100d2022,#100d2050),url("art/td-realm-23.svg");background-size:cover;background-position:center}

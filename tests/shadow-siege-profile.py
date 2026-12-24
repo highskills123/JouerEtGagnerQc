@@ -23,7 +23,7 @@ with sync_playwright() as p:
         expected=sum(1 for record in seed['records'] if record.endswith(':'+key))
         bar=panel.get_by_role('progressbar',name=name+' realms cleared')
         expect(bar).to_have_attribute('aria-valuenow',str(expected))
-        expect(bar).to_have_attribute('aria-valuemax','23')
+        expect(bar).to_have_attribute('aria-valuemax','24')
     expect(panel.locator('.ss-profile-stats')).to_contain_text('8Campaign stars')
     expect(panel.locator('.ss-profile-stats')).to_contain_text('19Best survival wave')
     assert panel.locator('.ss-profile-heroes span').count()==7

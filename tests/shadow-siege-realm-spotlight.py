@@ -11,13 +11,13 @@ with sync_playwright() as p:
             if screen=='games':page.locator('nav [data-nav="games"]').tap()
             feature=page.get_by_role('region',name='Shadow Siege')
             card=feature.get_by_role('group',name='Latest realm preview')
-            expect(card).to_contain_text('Coral Sanctum');expect(card).to_contain_text('42 waves · 23 realms');expect(card).to_contain_text('32 guardians · 17 bosses')
-            assert card.locator('img').evaluate("e=>e.complete&&e.naturalWidth>0&&e.src.endsWith('td-realm-22.svg')")
+            expect(card).to_contain_text('Opal Cathedral');expect(card).to_contain_text('44 waves · 24 realms');expect(card).to_contain_text('32 guardians · 17 bosses')
+            assert card.locator('img').evaluate("e=>e.complete&&e.naturalWidth>0&&e.src.endsWith('td-realm-23.svg')")
             expect(feature.get_by_role('button',name='Open Shadow Siege')).to_be_visible()
             expect(feature.get_by_role('button',name='Play abyssal challenge')).to_be_visible()
             assert page.evaluate('()=>document.documentElement.scrollWidth===innerWidth')
             assert page.evaluate('()=>({...localStorage})')==before
-        page.locator('[data-game="tower"]').tap();expect(page.locator('.td-campaign-chapter')).to_contain_text('Coral Sanctum')
+        page.locator('[data-game="tower"]').tap();expect(page.locator('.td-campaign-chapter')).to_contain_text('Opal Cathedral')
         assert not errors,errors
         page.close()
     b.close()

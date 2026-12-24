@@ -12,10 +12,10 @@ with sync_playwright() as p:
     page.goto(os.environ['SHADOW_SIEGE_URL'])
     page.locator('[data-game="tower"]').tap()
     art=page.locator('.td-map-art')
-    expect(art).to_have_count(23)
+    expect(art).to_have_count(24)
     urls=art.evaluate_all('els=>els.map(e=>getComputedStyle(e).backgroundImage)')
     assert all(f'td-realm-{i}.svg' in url for i,url in enumerate(urls))
-    for i in range(23):
+    for i in range(24):
         resp=page.request.get(os.environ['SHADOW_SIEGE_URL']+f'art/td-realm-{i}.svg')
         assert resp.ok and '<svg' in resp.text()
     page.locator('[data-td-map="0"]').tap()
@@ -24,4 +24,4 @@ with sync_playwright() as p:
     assert not missing,missing
     assert not errors,errors
     b.close()
-    print('Twenty-three bundled landscapes and the current realm background render with no missing map art.')
+    print('Twenty-four bundled landscapes and the current realm background render with no missing map art.')

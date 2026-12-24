@@ -2413,3 +2413,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Le HUD du Sphinx montre l’état réel de la marque et son délai, ainsi que le délai avant la disponibilité de la compétence du héros. Le joueur sait s’il peut déclencher son interruption avant la fin de la charge.
 - Vérification tactile de la marque, récupération de la compétence et cast réussi.
+
+
+## V417 · Opal Cathedral
+
+- 24e royaume, 44 vagues, 30 cases de route, lanternes et sigils de héros. Décor et sceau propres au royaume ; Lunar Gatekeeper vague 22, Reef King 34 et Opal Sphinx 44.
+- Campagnes Story et Elite intégrales simulées avec formation réelle : 44 vagues, sanctuaire intact et trois étoiles. 244 tests Node, 74 historiques, contrôles statiques et 280 parcours mobiles locaux (un scénario Hana tactile instable en parallèle, repassé isolément sans changement).
