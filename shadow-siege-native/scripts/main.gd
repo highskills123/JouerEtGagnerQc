@@ -1796,7 +1796,9 @@ func training_hint()->String:
 	if sandbox_preview:return "SANDBOX • Costume preview only"
 	if not battle.alternate_path.is_empty():
 		var counts:Array[int]=battle.active_lane_counts()
-		return "Gate A %d • Gate B %d" % [counts[0],counts[1]] if battle.phase=="wave" else "Two gates • Defend A and B • Scout next wave"
+		var incoming:Array[int]=battle.upcoming_lane_counts()
+		if battle.phase=="wave":return "Gate A %d (+%d) • Gate B %d (+%d)" % [counts[0],incoming[0],counts[1],incoming[1]]
+		return "Next: Gate A %d • Gate B %d • Scout" % [incoming[0],incoming[1]]
 	if emberglass_trial:return "Rime Dragon %d/1 • Breaths %d/2" % [mini(1,battle.rime_dragons_defeated),mini(2,battle.rime_breaths_broken)]
 	if frostspire_trial:return "Monarch %d/1 • Crystal wards %d/1" % [mini(1,battle.monarchs_defeated),mini(1,battle.crystal_wards_broken)]
 	if hourglass_trial:return "Slow or freeze • Dashes %d/4" % mini(4,battle.hourglass_stopped)

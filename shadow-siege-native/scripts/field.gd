@@ -343,12 +343,15 @@ func gate_badges()->Array[Dictionary]:
 	badges.append({"label":"B","cell":battle.alternate_path[0],"color":Color("#9edcff")})
 	return badges
 func draw_gate_badges(unit:float)->void:
+	var upcoming:Array[int]=battle.upcoming_lane_counts()
 	if not gate_labels_reported and not gate_badges().is_empty() and OS.is_debug_build() and OS.has_feature("android"):
 		gate_labels_reported=true
 		print("SS_NATIVE_GATE_BADGES A B")
 	for badge in gate_badges():
 		var position:=center(badge.cell)+Vector2(unit*0.24,unit*0.28)
 		var radius:=unit*0.20
+		if upcoming[0]!=upcoming[1] and (badge.label=="A" if upcoming[0]>upcoming[1] else badge.label=="B"):
+			draw_arc(position,radius+4.0,0,TAU,24,Color("#ffe8a4"),3,true)
 		draw_circle(position,radius+2.0,Color("#171226"))
 		draw_circle(position,radius,badge.color)
 		var font:=get_theme_default_font()

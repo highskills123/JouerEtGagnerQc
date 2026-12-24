@@ -1598,3 +1598,10 @@ preparing during the last 0.22 seconds of his normal attack
 cooldown, sweeping at the real damage event and recovering.
 His original attack timing, Archivist interruption and Ink Veil
 rules remain intact; the actual impact draws a distinct violet arc.
+
+V665: Siege HUD now forecasts the exact next wave's Gate A/B
+counts, while the live header distinguishes enemies on the field
+from remaining queued arrivals. The more heavily targeted gate
+gets a visible gold ring. Forecast and live reserve are calculated
+from actual queue and the same route planner, including rotating
+Eclipse assaults, rather than approximate labels.

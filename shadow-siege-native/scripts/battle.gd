@@ -499,6 +499,14 @@ func planned_lane(index:int,number:int)->int:
 		var main_gate:=number%2
 		return main_gate if index%3<2 else 1-main_gate
 	return index%2
+func upcoming_lane_counts()->Array[int]:
+	var counts:Array[int]=[0,0]
+	if phase=="build" and wave<int(map.waves):
+		var next_queue:=wave_queue(wave+1)
+		for i in range(next_queue.size()):counts[planned_lane(i,wave+1)]+=1
+	elif phase=="wave":
+		for i in range(queue.size()):counts[planned_lane(wave_spawn_index+i,wave)]+=1
+	return counts
 func next_wave_intel()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if phase!="build" or wave>=int(map.waves):return result
