@@ -2740,3 +2740,10 @@ test('Lantern Devourer actual pulse removes range weave only in radius, silence 
  TD.step(s,.05);assert.equal(near.aikoRange,0);assert.equal(TD.stats(near,s).range,base);assert.ok(far.aikoRange>0&&TD.devourerPulsing(d));
  for(const stop of ['freeze','sealMuted']){d[stop]=1;d.devourerCooldown=.01;near.aikoRange=4;TD.step(s,.05);assert.ok(near.aikoRange>0);d[stop]=0;}
 });
+
+test('Opal Spear deals 50 percent bonus only for active Moon Etcher marks, without consuming them',()=>{
+ const s=TD.create(0,{hero:null});s.gold=600;assert.equal(TD.place(s,'opalspear',11),'');const t=TD.towerAt(s,11);
+ const restored=TD.restore(TD.checkpoint(s));assert.equal(TD.towerAt(restored,11).type,'opalspear');TD.startWave(s);s.spawnQueue=[];
+ const e={id:77,type:'scout',hp:1000,maxHp:1000,progress:1,freeze:30,etcherTime:3};s.enemies=[e];TD.step(s,.05);assert.equal(1000-e.hp,46.5);assert.ok(e.etcherTime>0&&e.etcherTime<3);
+ e.etcherTime=0;t.cooldown=0;const hp=e.hp;TD.step(s,.05);assert.equal(hp-e.hp,31);
+});

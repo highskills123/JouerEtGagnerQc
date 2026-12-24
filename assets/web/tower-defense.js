@@ -26,6 +26,7 @@ const TOWERS={
  twilight:{name:'Twilight Archer',symbol:'✧',cost:160,damage:30,range:2.45,interval:1.15,color:'#eab0ec',twilightBonus:1.8,desc:'Deals 80% extra damage against enemies simultaneously burning and slowed or frozen. Does not apply either status itself; pair Ember Witch and Frost Mage.'},
  gate:{name:'Gate Sentinel',symbol:'♜',cost:150,damage:24,range:2.35,interval:1.05,color:'#f6d39b',gateBonus:1.75,desc:'Deals 75% extra damage in the final three path segments before the shrine. A last line of defense; use placement preview to cover the final stretch.'},
  obsidian:{name:'Obsidian Needle',symbol:'⟡',cost:145,damage:19,range:2.35,interval:1.15,color:'#e7a3d9',repairBlockTime:3,desc:'Marks ordinary shield-bearing foes for 3 seconds: Glass Mender repairs and Jade Scarab shield regeneration are blocked. Does not affect boss wards or normal health healing.'},
+ opalspear:{name:'Opal Spear',symbol:'✦',cost:165,damage:31,range:2.45,interval:1.05,color:'#dccbff',etcherBonus:1.5,desc:'Deals 50% more direct damage to foes with an active Moon Etcher mark. The attack does not spend or refresh the mark; the hero can still consume it with a skill. Unmarked targets take normal damage.'},
  etcher:{name:'Moon Etcher',symbol:'☙',cost:155,damage:19,range:2.4,interval:1.3,color:'#e6c3ff',skillMarkTime:3.5,skillBonus:1.25,desc:'Marks surviving foes for 3.5 seconds. The next active hero skill hit deals 25% extra damage and consumes the mark. Removes Opal Ward immediately. Normal hero attacks do not consume marks; no stacking.'},
  oath:{name:'Oathbreaker Knight',symbol:'⚜',cost:170,damage:31,range:2.4,interval:1.15,color:'#ffd9a6',bossChargeBonus:1.6,desc:'Deals 60% extra direct damage to actively charging bosses. Starts with Boss target priority. Does not automatically interrupt rituals; use each boss’s proper counter.'},
  pearl:{name:'Pearl Sentinel',symbol:'◉',cost:150,damage:20,range:2.2,interval:1.3,color:'#ffe0eb',pearlRadius:1.8,desc:'Protects other guardians within 1.8 tiles from Coral Siren attack-range penalties. Multiple auras never stack; a time-locked Sentinel cannot protect. Does not protect itself or remove other penalties.'},
@@ -1009,7 +1010,8 @@ function aimAttack(s,t,dt){
   const twilightBonus=spec.twilightBonus&&e.burn>0&&(e.slow>0||e.freeze>0)?spec.twilightBonus:1;
   if(twilightBonus>1&&s.scenario==='twilightForge'&&s.practiceStats&&!e.twilightCounted){e.twilightCounted=true;s.practiceStats.twilightHits++;}
   const rushing=spec.rushBonus&&rushEnemy(e);
-  const damage=(spec.bossChargeBonus&&bossCharging(e)?spec.bossChargeBonus:1)*(rushing?spec.rushBonus:1)*(spec.supportBonus&&supportEnemy(e.type)?spec.supportBonus:1)*twilightBonus*gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
+  const markedBonus=spec.etcherBonus&&etcherMarked(e)?spec.etcherBonus:1;
+  const damage=markedBonus*(spec.bossChargeBonus&&bossCharging(e)?spec.bossChargeBonus:1)*(rushing?spec.rushBonus:1)*(spec.supportBonus&&supportEnemy(e.type)?spec.supportBonus:1)*twilightBonus*gateBonus*(chilled?spec.chilledBonus:1)*(kindled?spec.burnBonus:1)*moonBonus*spec.damage*(t.type==='thunder'?Math.pow(.76,i):1)*(e.stormMark>0?STORM_MARK_BONUS:1)*(shatter?1.25:1);
   if(shatter){e.frostSigil=false;effect(s,{kind:'defeat',style:'ice',to:point(s,e),color:'#b5eeff',ttl:.32,duration:.32,seed:e.id});}
   if(spec.wardBreakTime&&e.type==='warden'){
    if(!(e.wardMuted>0))effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.38,radius:.55});
@@ -1019,6 +1021,7 @@ function aimAttack(s,t,dt){
   const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage*guardianHitMultiplier(e,t.id)*harmonicMultiplier(e,t.id),spec.pierce,false,spec.shieldMultiplier);
   registerChronoHit(e,t.id,dealt);
+  if(markedBonus>1&&dealt>0)effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.3,radius:.45});
   if(s.scenario==='beaconNetwork'&&s.practiceStats&&i===0&&t.aikoRange>0&&dealt>0&&dist(origin,point(s,e))>spec.range/1.2+1e-8)s.practiceStats.aikoExtendedHits++;
   if(s.scenario==='oathWatch'&&s.practiceStats&&spec.bossChargeBonus&&bossCharging(e)&&dealt>0)s.practiceStats.oathChargeHits++;
   if(e.type==='reefking'&&e.reefCharge>0&&dealt>0&&pearlSource(s,t)){e.reefSources=e.reefSources||[];if(!e.reefSources.includes(t.id))e.reefSources.push(t.id);}

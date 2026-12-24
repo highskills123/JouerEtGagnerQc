@@ -2451,3 +2451,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V423 · Lantern Devourer
 
 - 53e ennemi, six poses vectorielles originales, vagues 18/26/40 Opal Cathedral et Survie dès 156. Toutes les trois secondes, dissipe seulement le bonus Beacon Weave actif sur les tours à 1,7 case ; portée de base et auras intactes. Gel, Seal Monk et Verdant Hunter offrent des contres, indication visuelle et reconnaissance.
+
+
+## V424 · Opal Spear
+
+- 33e gardien, 165 or, dégâts directs 31, portée 2,45 et intervalle 1,05 s. Inflige +50 % aux ennemis marqués par Moon Etcher sans consommer/réinitialiser le délai ; la compétence héroïque peut toujours utiliser la marque. Trois poses vectorielles originales, rôle dégâts et sauvegarde de formation.
