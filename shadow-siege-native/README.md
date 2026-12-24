@@ -1424,3 +1424,9 @@ original painted cyberpunk dock, lower freight route and four blocked
 pads. Gallery and battlefield share the art. A genuine 15-wave
 earned-gold reference with deliberate boss skill timing survives by
 one shrine life; existing campaign layouts and saves remain untouched.
+
+V639: Exact V630 UI synthetic export (25 cleared, 74 stars, Frostspire
+Yuki / Ember guardian) and Moon District Siege preparation at 48 gold:
+Spirit, Frost and Prism, boss priority, Yuki at southeastern Gate B
+(9,7). Restores original 7-tile second route and 4 blocked cells,
+rejects locked/invalid overwrite, then spawns actual foes on both gates.
