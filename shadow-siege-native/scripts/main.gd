@@ -87,6 +87,13 @@ func report_atlas_pixels()->void:
 					count+=1
 					if x==0:row_count+=1
 	print("SS_NATIVE_ATLAS_PIXELS ",count," ",row_count)
+	var ornaments:=SKIN_ORNAMENT.get_image()
+	if ornaments.is_compressed():ornaments.decompress()
+	var hashes:Dictionary={}
+	for i in range(4):
+		var layer:=ornaments.get_region(Rect2i(0,i*64,64,64))
+		if layer.get_used_rect().has_area():hashes[hash(layer.get_data())]=true
+	print("SS_NATIVE_ORNAMENT_PIXELS ",hashes.size())
 func make_style(fill:Color,border:Color,radius:int=14)->StyleBoxFlat:
 	var style:=StyleBoxFlat.new()
 	style.bg_color=fill

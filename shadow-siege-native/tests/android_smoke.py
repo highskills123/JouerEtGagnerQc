@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev470test"
+PACKAGE = "com.shadow.siege.nativev480test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -42,6 +42,7 @@ try:
     adb("logcat", "-c")
     adb("shell", "monkey", "-p", PACKAGE, "1")
     wait_for("SS_NATIVE_ATLAS_PIXELS 577 115")
+    wait_for("SS_NATIVE_ORNAMENT_PIXELS 4")
     wait_for(r"SS_NATIVE_TOUCH PLAY (\d+) (\d+)")
     shot("01-menu")
     tap("PLAY")
@@ -104,6 +105,6 @@ try:
     saved=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
     assert saved["cosmetics"]=={"hero":"ember","guardian":"ember"}
     assert saved["records"]=={"0":3}
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames and 115 row portraits; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip and actual battle skin screenshot. Android emulator, not physical phone.\n")
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and four distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip and actual battle skin screenshot. Android emulator, not physical phone.\n")
 finally:
     (OUT / "logcat.txt").write_text(logs())

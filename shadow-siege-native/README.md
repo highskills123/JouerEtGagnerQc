@@ -261,3 +261,9 @@ V479: exact synthetic V470 export from commit da737a5b275b4e3f8593e8702f43609603
 11 completed realms, 28 stars, Moonlight hero and Royal Eclipse guardian.
 Actual native backup screen restores realm 12 and both ornament IDs,
 refuses overwrite, and persists. No user data used.
+
+V480: Ash Hound now sprints 50% faster at half HP unless chilled/frozen.
+Thorn Netter hits sprinting Hounds harder and slows them; scout and
+combat arc expose the actual state. Separate V480 native Android APK
+workflow runs every Godot smoke script, verifies the four original
+ornament textures at installed runtime as well as 577 sprite frames.

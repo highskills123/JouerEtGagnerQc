@@ -155,6 +155,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
 		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
 		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
 		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
@@ -245,6 +246,8 @@ func target_for(t:Dictionary)->Dictionary:
 	return target
 func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var spec:Dictionary=data.towers[t.type]
+	var sprinting:=hound_surging(e)
+	if t.type=="netter" and sprinting:damage*=1.5
 	if t.type=="moon":
 		if t.get("moon_target",-1)!=e.id:
 			t.moon_target=e.id;t.moon_hits=0
@@ -262,6 +265,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var shield_before:float=e.shield
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
+	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
 	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
 	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
@@ -401,6 +405,8 @@ func update_shell(e:Dictionary,dt:float)->void:
 	e.shell_delay=maxf(0.0,e.shell_delay-dt)
 	if e.shell_delay<=0 and e.burn<=0 and e.repair_block<=0:
 		e.shield=minf(e.max_shield,e.shield+e.max_shield*0.25*dt)
+func hound_surging(e:Dictionary)->bool:
+	return e.type=="hound" and e.hp>0 and e.hp<=e.max_hp*0.5 and e.slow<=0 and e.freeze<=0
 func update_glass_mender(e:Dictionary,dt:float)->void:
 	if e.type!="glassmender" or e.hp<=0 or e.freeze>0 or e.silence>0:return
 	e.glass_cd-=dt
@@ -485,7 +491,7 @@ func step(dt: float) -> void:
 			kills+=1
 			enemies.remove_at(i)
 			continue
-		var speed := 0.0 if e.freeze>0 else float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)
+		var speed := 0.0 if e.freeze>0 else float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)*(1.5 if hound_surging(e) else 1.0)
 		e.freeze=maxf(0.0,float(e.freeze)-dt)
 		if e.freeze<=0:e.frost_sigil=false
 		e.storm_mark=maxf(0.0,float(e.storm_mark)-dt)
