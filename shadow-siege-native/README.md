@@ -968,3 +968,10 @@ seams and beveled blocks per battle and field dimensions, avoiding
 recalculating geometry for every redraw. Rebuilds only when field
 size, width or battle changes. Same visuals and game path; all
 deterministic geometry and cache invalidation tested.
+
+V575: Original painted Frozen Peaks environment, with icy stone,
+snow-covered pines, a mountain shrine and cool lanterns. The sixth
+painted realm appears both in the campaign gallery and the actual
+battlefield. Route, build pads, hero and wave gameplay remain unchanged.
+Built-in image generation: top-down fantasy winter plateau with a
+quiet central combat surface and decorative perimeter; no path or UI.
