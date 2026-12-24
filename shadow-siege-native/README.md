@@ -1023,3 +1023,10 @@ toward breaking it. The field shows remaining seal hits and a
 break effect; wave scouting explains the counter. Added Ink Shade
 to Survival from wave 36 on every fourth wave. Actual hits and skill
 cast, restored full guardian damage and campaign queue tested.
+
+V582: Cog Revenant's adaptive armor is now native: consecutive direct
+hits from the same guardian deal 35% less damage, but a different
+guardian immediately restores full damage. This uses real unique
+guardian IDs, including area/chain impacts, and a segmented gold
+guard indicator. Scout recommends alternating guardians. Adds Cog to
+Survival every fourth wave from 32. Tested actual two placed towers.
