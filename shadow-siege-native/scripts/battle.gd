@@ -332,6 +332,7 @@ func wave_queue(number:int)->Array:
 		# Only bosses with implemented native tactics enter this rotation.
 		var rotation:=["empress","sovereign","regent","boss","tempest","matriarch","chronarch","archivist"]
 		result.append(rotation[int((number-20)/5)%rotation.size()] if number>=20 else "boss")
+	elif number>=59 and number%10==9:result.append("monarch")
 	elif number>=18 and number%10==8:result.append("tempest")
 	return result
 func next_wave_intel()->Array[Dictionary]:

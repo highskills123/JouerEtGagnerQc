@@ -5,6 +5,7 @@ var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
+const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
@@ -40,6 +41,7 @@ var spirit_reported:bool=false
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var archivist_reported:bool=false
+var monarch_reported:bool=false
 func _ready() -> void:
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
@@ -77,9 +79,10 @@ func ornament_sprite(id:String,pos:Vector2,extent:float)->void:
 func enemy_texture(kind:String)->Texture2D:
 	if kind=="matriarch":return PAINTED_MATRIARCH
 	if kind=="archivist":return PAINTED_ARCHIVIST
+	if kind=="monarch":return PAINTED_MONARCH
 	return PAINTED_SHADOW if kind=="scout" else atlas_enemy
 func enemy_visual_offset(e:Dictionary)->Vector2:
-	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist"] else 2.2))
+	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
@@ -337,12 +340,12 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=Color(1,0.6,0.6) if e.flash>0 else Color.WHITE
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","matriarch","archivist"]:
+		if e.type in ["scout","matriarch","archivist","monarch"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
 			draw_set_transform(Vector2.ZERO)
-			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist"] else 0.98)
+			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch"] else 0.98)
 			draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 			if e.type=="scout" and not shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
 				shadow_reported=true
@@ -350,6 +353,9 @@ func _draw()->void:
 			if e.type=="archivist" and not archivist_reported and OS.is_debug_build() and OS.has_feature("android"):
 				archivist_reported=true
 				print("SS_NATIVE_PAINTED_ARCHIVIST ",PAINTED_ARCHIVIST.get_width()," ",PAINTED_ARCHIVIST.get_height())
+			if e.type=="monarch" and not monarch_reported and OS.is_debug_build() and OS.has_feature("android"):
+				monarch_reported=true
+				print("SS_NATIVE_PAINTED_MONARCH ",PAINTED_MONARCH.get_width()," ",PAINTED_MONARCH.get_height())
 		else:sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,hit_tint)
 		if battle.phase_veiled(e):draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.phase_veil/1.4,28,Color("#c6adff"),4,true)
 		if e.type=="matriarch" and not astral_reported and OS.is_debug_build() and OS.has_feature("android"):

@@ -1133,3 +1133,11 @@ realm in both campaign gallery and actual Frostspire Court, preserving
 the original 28-wave route and playable fixed Yuki encounter.
 Built-in image generation, original tactical winter palace with
 quiet central battle surface and no route/UI. Tested real wave-start.
+
+V597: Original painted Frostspire Monarch, a crystal-crowned
+armored ice sovereign, appears as a transparent 448px sprite in
+scout and battlefield. Visible ward countdown and freeze behavior
+remain intact. The implemented Monarch also joins Survival from
+wave 59 on each wave ending in nine, without replacing the existing
+eight-boss rotation. Actual Frostspire Court and Survival spawn tested.
+Built-in image generation, original ice boss on transparent background.
