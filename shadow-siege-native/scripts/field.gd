@@ -18,6 +18,7 @@ const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-painted.webp")
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
+const ORNAMENT_TILE:int=256
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
@@ -68,6 +69,10 @@ func center(cell:Vector2)->Vector2:
 func sprite(atlas:Texture2D,row:int,frame:int,pos:Vector2,extent:float,tint:Color=Color.WHITE) -> void:
 	if row<0:return
 	draw_texture_rect_region(atlas,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(frame*64,row*64,64,64),tint)
+func ornament_sprite(id:String,pos:Vector2,extent:float)->void:
+	var row:int=ORNAMENT_IDS.find(id)
+	if row<0:return
+	draw_texture_rect_region(skin_ornament,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(0,row*ORNAMENT_TILE,ORNAMENT_TILE,ORNAMENT_TILE))
 func enemy_texture(kind:String)->Texture2D:
 	if kind=="matriarch":return PAINTED_MATRIARCH
 	if kind=="archivist":return PAINTED_ARCHIVIST
@@ -291,10 +296,10 @@ func _draw()->void:
 			if t.type=="spirit" and not spirit_reported and OS.is_debug_build() and OS.has_feature("android"):
 				spirit_reported=true
 				print("SS_NATIVE_PAINTED_SPIRIT ",PAINTED_SPIRIT.get_width()," ",PAINTED_SPIRIT.get_height())
-			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,paint_pos,r*1.25)
+			ornament_sprite(battle.guardian_skin_id,paint_pos,r*1.25)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
-			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,base,r*1.18)
+			ornament_sprite(battle.guardian_skin_id,base,r*1.18)
 		if t.time_lock>0:draw_arc(base,r*0.60,-PI/2,-PI/2+TAU*t.time_lock/2.2,28,Color("#ffd191"),5,true)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
@@ -315,10 +320,10 @@ func _draw()->void:
 		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
 		draw_set_transform(Vector2.ZERO)
 		draw_texture_rect(hero_texture(),Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
-		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,hero_pos,r*1.37)
+		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r*1.37)
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
-		sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,hero_pos,r*1.18)
+		ornament_sprite(battle.hero_skin_id,hero_pos,r*1.18)
 	for e in battle.enemies:
 		var source:=battle.lantern_source(e)
 		if not source.is_empty():draw_line(center(battle.point(source)),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)

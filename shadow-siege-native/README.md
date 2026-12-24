@@ -1039,3 +1039,10 @@ rather than tinting the default portrait. The full inspection and
 battle no longer obscure this painted Ember outfit with enlarged
 pixelated ornaments. Free star unlock and combat stats unchanged.
 Built-in image generation, original transparent anime samurai skin.
+
+V584: Existing original costume ornament SVGs now rasterize at 4x
+resolution (256px per row) instead of 64px, with exact six-row atlas
+coordinates shared across collection, inspection, sandbox and actual
+battle. Inspection overlays are slightly translucent for clearer
+character art. Six transparent, distinct layers and precise crop
+regions verified without changing any cosmetic ownership.

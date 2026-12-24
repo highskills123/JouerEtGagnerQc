@@ -16,7 +16,7 @@ func run()->void:
 	var img:Image=scene.SKIN_ORNAMENT.get_image()
 	var variants:Dictionary={}
 	for i in range(6):
-		var layer:=img.get_region(Rect2i(0,i*64,64,64))
+		var layer:=img.get_region(Rect2i(0,i*256,256,256))
 		assert(layer.get_used_rect().has_area())
 		var signature:=hash(layer.get_data())
 		assert(not variants.has(signature));variants[signature]=true

@@ -13,6 +13,7 @@ const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
+const ORNAMENT_TILE:int=256
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
@@ -188,7 +189,7 @@ func report_atlas_pixels()->void:
 	if ornaments.is_compressed():ornaments.decompress()
 	var hashes:Dictionary={}
 	for i in range(ORNAMENT_IDS.size()):
-		var layer:=ornaments.get_region(Rect2i(0,i*64,64,64))
+		var layer:=ornaments.get_region(Rect2i(0,i*ORNAMENT_TILE,ORNAMENT_TILE,ORNAMENT_TILE))
 		if layer.get_used_rect().has_area():hashes[hash(layer.get_data())]=true
 	print("SS_NATIVE_ORNAMENT_PIXELS ",hashes.size())
 func make_style(fill:Color,border:Color,radius:int=14)->StyleBoxFlat:
@@ -626,7 +627,7 @@ func show_collection()->void:
 		if id in ORNAMENT_IDS:
 			var overlay_atlas:=AtlasTexture.new()
 			overlay_atlas.atlas=SKIN_ORNAMENT
-			overlay_atlas.region=Rect2(0,ORNAMENT_IDS.find(id)*64,64,64)
+			overlay_atlas.region=Rect2(0,ORNAMENT_IDS.find(id)*ORNAMENT_TILE,ORNAMENT_TILE,ORNAMENT_TILE)
 			var overlay:=TextureRect.new()
 			overlay.texture=overlay_atlas
 			overlay.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -671,8 +672,9 @@ func show_skin_detail(id:String)->void:
 	if id in ORNAMENT_IDS and not (slot=="hero" and selected_hero=="akira" and id=="ember"):
 		var ornament:=TextureRect.new()
 		var layer:=AtlasTexture.new()
-		layer.atlas=SKIN_ORNAMENT;layer.region=Rect2(0,ORNAMENT_IDS.find(id)*64,64,64)
+		layer.atlas=SKIN_ORNAMENT;layer.region=Rect2(0,ORNAMENT_IDS.find(id)*ORNAMENT_TILE,ORNAMENT_TILE,ORNAMENT_TILE)
 		ornament.texture=layer
+		ornament.self_modulate=Color(1,1,1,0.66)
 		ornament.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		ornament.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ornament.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -706,7 +708,7 @@ func show_test_store()->void:
 	root_box.add_child(preview)
 	var overlay:=TextureRect.new()
 	var layer:=AtlasTexture.new()
-	layer.atlas=SKIN_ORNAMENT;layer.region=Rect2(0,ORNAMENT_IDS.find("solar")*64,64,64)
+	layer.atlas=SKIN_ORNAMENT;layer.region=Rect2(0,ORNAMENT_IDS.find("solar")*ORNAMENT_TILE,ORNAMENT_TILE,ORNAMENT_TILE)
 	overlay.texture=layer;overlay.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	overlay.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
