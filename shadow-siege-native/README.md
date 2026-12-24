@@ -1811,3 +1811,11 @@ V695: an original illustrated Coral Sanctum with pink sea fans,
 submerged ivory ruins and pearl-lit edges. The unlocked realm card and
 actual 42-wave Siege field share the terrain; live road art, six
 obstacles and current indicators remain independent and readable.
+
+V696: Sakura Gate high-definition visual redesign, original newly
+generated 1402x1122 artwork, not merely an enlargement of the old
+960x768 terrain. In-game compressed 1920x1536 texture (four times the
+previous pixel count), 3840x3072 width-4K artist master upscaled from
+the new source, explicitly not native generated 4K. The master lives
+under art_masters (ignored by the game importer). Identical route,
+placement and campaign geometry.

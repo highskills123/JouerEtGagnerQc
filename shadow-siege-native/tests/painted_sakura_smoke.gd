@@ -7,7 +7,7 @@ func run()->void:
 	scene.start(0);await process_frame
 	assert(scene.field.backdrop_path.ends_with("sakura-gate-painted.webp"))
 	var texture:Texture2D=scene.field.backdrop
-	assert(texture.get_width()>=900 and texture.get_height()>=700)
+	assert(texture.get_width()==1920 and texture.get_height()==1536)
 	var image:Image=texture.get_image()
 	if image.is_compressed():image.decompress()
 	assert(image.get_pixel(25,25)!=image.get_pixel(480,380))

@@ -66,7 +66,7 @@ try:
     time.sleep(1)
     tap("PLAY")
     wait_for("SS_NATIVE_HUD_GRAPHICS 4 2")
-    wait_for("SS_NATIVE_PAINTED_TERRAIN 0 960 768")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 0 1920 1536")
     wait_for("SS_NATIVE_PAINTED_HERO akira default 384 384")
     wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
     shot("01b-battle-before-placement")
