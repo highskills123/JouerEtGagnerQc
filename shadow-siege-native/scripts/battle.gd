@@ -226,7 +226,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -313,6 +313,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
 	if t.type=="harp" and source>=0:e.harp_time=float(spec.harmonicTime);e.harp_source=source
+	if t.type=="quill":e.quill_time=2.8
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
 	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
@@ -549,7 +550,10 @@ func step(dt: float) -> void:
 			if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or float(e.progress)>float(target.progress)):
 				target=e
 		if not target.is_empty():
-			hit(target,float(hero.damage))
+			var normal_damage:=float(hero.damage)
+			if target.quill_time>0:
+				normal_damage*=1.4;target.quill_time=0.0
+			hit(target,normal_damage)
 			add_fx(hero_cell,point(target),Color(str(hero.color)),"hero",0.22)
 			hero_attack_cd=float(hero.interval)
 	# Resolve all periodic damage and death pulses before any movement.
@@ -565,6 +569,7 @@ func step(dt: float) -> void:
 		e.silence=maxf(0.0,e.silence-dt)
 		e.ward_muted=maxf(0.0,e.ward_muted-dt)
 		e.harp_time=maxf(0.0,e.harp_time-dt)
+		e.quill_time=maxf(0.0,e.quill_time-dt)
 		update_boss(e,dt)
 		update_shaman(e,dt)
 		update_glass_mender(e,dt)

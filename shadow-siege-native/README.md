@@ -335,3 +335,8 @@ shot from a different guardian consumes the mark for +30% damage. Same
 source refreshes without bonus; hero and periodic hits do not consume.
 Unique deployment ID distinguishes sold/replaced guardians, pink mark
 ring shows expiry. Actual damage and timeout tested.
+
+V492: Runic Quill marks surviving enemies for 2.8s; next normal hero
+attack consumes the mark for +40% damage. Skills, other guardian hits
+and periodic effects do not consume it. Cyan duration ring and actual
+hero attack damage/expiry regression.
