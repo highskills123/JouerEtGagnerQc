@@ -34,6 +34,8 @@ var portrait_art:TextureRect
 var pause_button:Button
 var upgrade_button:Button
 var priority_button:Button
+var sell_button:Button
+var sell_dialog:ConfirmationDialog
 var skill_button:Button
 var tower_info:Label
 var boss_label:Label
@@ -305,7 +307,9 @@ func start(realm:int,practice:bool=false)->void:
 	tower_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	tactical.add_child(tower_info)
 	priority_button=btn(tactical,"TARGET",cycle_priority)
-	priority_button.custom_minimum_size=Vector2(180,62)
+	priority_button.custom_minimum_size=Vector2(170,62)
+	sell_button=btn(tactical,"SELL",confirm_sale)
+	sell_button.custom_minimum_size=Vector2(120,62)
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	btn(tools,"MOVE HERO",func():mode="move")
@@ -353,6 +357,26 @@ func show_wave_intel()->void:
 	scout_dialog.canceled.connect(scout_dialog.queue_free)
 	add_child(scout_dialog)
 	scout_dialog.popup_centered()
+func confirm_sale()->void:
+	if not battle or battle.sell_value(selected)<=0 or battle.phase not in ["build","wave"]:return
+	var cell:=selected
+	var previous_pause:=paused
+	paused=true
+	update_hud()
+	sell_dialog=ConfirmationDialog.new()
+	sell_dialog.title="Sell guardian?"
+	sell_dialog.dialog_text="Refund %d battle gold (60%% of investment)." % battle.sell_value(cell)
+	sell_dialog.confirmed.connect(func():
+		battle.sell(cell)
+		paused=previous_pause
+		update_hud()
+		sell_dialog.queue_free())
+	sell_dialog.canceled.connect(func():
+		paused=previous_pause
+		update_hud()
+		sell_dialog.queue_free())
+	add_child(sell_dialog)
+	sell_dialog.popup_centered()
 func cycle_priority()->void:
 	if not battle:return
 	var t:=battle.tower_at(selected)
@@ -412,6 +436,8 @@ func update_hud()->void:
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
 	var t:=battle.tower_at(selected)
 	priority_button.disabled=t.is_empty() or battle.phase not in ["build","wave"]
+	sell_button.disabled=priority_button.disabled or battle.sell_value(selected)<=0
+	sell_button.text="SELL" if t.is_empty() else "SELL %d" % battle.sell_value(selected)
 	priority_button.text="TARGET" if t.is_empty() else "TARGET: "+str(t.priority).to_upper()
 	if t.is_empty():
 		var spec:Dictionary=catalog.towers[battle.selected_type]

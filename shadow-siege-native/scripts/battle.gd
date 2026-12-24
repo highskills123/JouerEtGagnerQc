@@ -97,6 +97,16 @@ func upgrade(cell: Vector2i) -> bool:
 	changed.emit()
 	return true
 
+func sell_value(cell:Vector2i)->int:
+	var t:=tower_at(cell)
+	return 0 if t.is_empty() else floori(float(t.spent)*0.6)
+func sell(cell:Vector2i)->bool:
+	var t:=tower_at(cell)
+	if t.is_empty() or phase not in ["build","wave"]:return false
+	gold+=sell_value(cell)
+	towers.erase(t)
+	changed.emit()
+	return true
 func next_wave_intel()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if phase!="build" or wave>=int(map.waves):return result

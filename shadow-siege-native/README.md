@@ -146,3 +146,9 @@ V459: native Eclipse Trial journal persists clear and perfect-shrine counts
 separately from campaign stars, visible on home. No duplicate result if a
 finished battle callback repeats; unreadable records are preserved. Twenty
 Godot headless tests passed, including actual trial victory and reload.
+
+V460: native guardian selling returns exactly 60% of invested battle gold;
+confirmation pauses combat, cancel preserves guardian and gold, confirmed
+sale cannot duplicate refunds. 21 Godot tests passed. Separate debug-signed
+native Android milestone CI includes all 21 plus actual offline touch,
+equipped skins and atlas pixel verification. No production ads/payments.
