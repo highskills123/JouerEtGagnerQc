@@ -758,3 +758,12 @@ warning is drawn after the save attempt rather than a stale update.
 Clear explicit replacement and Android touch targets for future
 cold-process resume verification. Actual saved-card contents and
 resume tested; no game economy change.
+
+V549: Exact signed V540 UI campaign export
+(e1f56e828e178862deb0b2ad10f12369818f276d), synthetic all 25
+completed realms / 63 stars, Moonlight and Ember Gold cosmetics.
+Restores into fresh native V549, actual realm 25 replay and both
+painted outfits. No phantom battle checkpoint from the earlier
+campaign-only format; new preparation checkpoint begins after
+actual battle entry. Existing data refuses overwrite and
+training/Survival/test-shop remain independent.
