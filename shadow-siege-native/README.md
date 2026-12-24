@@ -1487,3 +1487,8 @@ on interior tiles so their actual attack poses read better on small
 phone screens. Their feet keep the same ground anchor; border
 sprites retain the existing size to prevent new cropping. Combat
 range, placement, collision and economy remain unchanged.
+
+V648: original painted Jade Labyrinth terrain joins the campaign
+preview and the actual 16-wave two-gate battle. Mossy jade masonry,
+bamboo, ancient bronze fittings and restrained vivid inlays give
+the ninth Siege realm its own readable visual identity.
