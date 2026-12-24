@@ -2389,3 +2389,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Accès direct depuis Shadow Siege en vedette à la liste des 23 royaumes, filtres et difficulté, sélection compacte des sept héros. Le joueur n’a pas à traverser tout le hub.
 - Lancement explicite et écran de confirmation si un combat existe ; conservation et reprise vérifiées.
+
+
+## V413 · Opal Sphinx
+
+- 17e boss, 52e ennemi, douze poses originales. En Survie dès la vague 151, à 55 % de vie charge de cinq secondes : interrompre avec une compétence héroïque sur la marque Moon Etcher. En cas d’échec, deux Opal Mantas apparaissent.
+- Règle sans raccourci artificiel, HUD lisible avec marque active et véritable interruption. Codex et reconnaissance actualisés.

@@ -2688,3 +2688,10 @@ test('Opal Etching actual ward breaks and marked hero hits, perfect 3 wave victo
  for(let w=1;w<=3;w++){if(w===3)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length){const best=Array.from({length:80},(_,c)=>[c,s.enemies.filter(e=>TD.etcherMarked(e)&&Math.hypot(TD.point(s,e).x-TD.xy(c).x,TD.point(s,e).y-TD.xy(c).y)<=2.1).length]).sort((a,b)=>b[1]-a[1])[0];if(best[1]>=2)TD.heroSkill(s,best[0]);}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.equal(s.practiceStats.opalEtched,6);assert.equal(s.practiceStats.etcherSkills,4);assert.equal(TD.practiceObjective(s).complete,true);
 });
+
+test('Opal Sphinx genuinely needs marked skill during the one charge, failure summons two Opal Mantas',()=>{
+ assert.ok(TD.waveQueue(151,0,'survival').includes('sphinx'));assert.ok(TD.isBoss('sphinx'));
+ const s=TD.create(0,{hero:'aiko'});s.gold=600;TD.place(s,'etcher',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const e={id:1,type:'sphinx',hp:990,maxHp:1830,progress:1,freeze:30};s.enemies=[e];s.towers[0].cooldown=99;TD.step(s,.05);assert.equal(e.sphinxCharge,5);TD.heroSkill(s,21);assert.ok(e.sphinxCharge>0);
+ s.hero.skillCd=0;s.towers[0].cooldown=0;TD.step(s,.05);assert.ok(TD.etcherMarked(e));TD.heroSkill(s,21);assert.equal(e.sphinxCharge,0);assert.ok(e.sphinxBroken);assert.ok(!TD.etcherMarked(e));assert.equal(s.enemies.filter(x=>x.type==='opal').length,0);
+ const f=TD.create(0);TD.startWave(f);f.spawnQueue=[];const boss={id:99,type:'sphinx',hp:900,maxHp:1830,progress:1,freeze:30,sphinxStage:1,sphinxCharge:.1};f.enemies=[boss];TD.step(f,.1);assert.equal(f.enemies.filter(x=>x.type==='opal').length,2);assert.equal(boss.sphinxBroken,false);
+});
