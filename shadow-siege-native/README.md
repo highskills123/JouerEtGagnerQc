@@ -1046,3 +1046,10 @@ coordinates shared across collection, inspection, sandbox and actual
 battle. Inspection overlays are slightly translucent for clearer
 character art. Six transparent, distinct layers and precise crop
 regions verified without changing any cosmetic ownership.
+
+V585: Inkbreaker is a new fixed-kit Ren training challenge in
+Celestial Archive. Break at least three Ink Veils using normal
+hero attacks, then protect the shrine through the real wave. Starts
+with Frost Mage and Runic Quill, 1450 initial gold before their cost;
+independent persistent clear/perfect record. The trial is accessible
+from the Training Hall without campaign progression requirements.

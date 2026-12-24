@@ -58,6 +58,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var ink_journal:SiegeTraining
+var ink_trial:bool=false
 var archive_journal:SiegeTraining
 var archive_trial:bool=false
 var rune_journal:SiegeTraining
@@ -167,6 +169,7 @@ func _ready()->void:
 	opal_journal=TRAINING.new("user://opal-training-v1.json")
 	rune_journal=TRAINING.new("user://rune-training-v1.json")
 	archive_journal=TRAINING.new("user://archive-training-v1.json")
+	ink_journal=TRAINING.new("user://ink-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -380,7 +383,8 @@ func training_catalog()->Array:
 		[9,"MIRROR TRIAL","Akira • Defeat both Reflections",mirror_journal],
 		[8,"JADE TRIAL","Ren • Interrupt both rituals",jade_journal],
 		[10,"STORM TRIAL","Yuki • Stop both charges",storm_journal],
-		[5,"ECLIPSE TRIAL","Yuki • Interrupt the Eclipse Ward",training_journal]
+		[5,"ECLIPSE TRIAL","Yuki • Interrupt the Eclipse Ward",training_journal],
+		[26,"INKBREAKER","Ren • Break three Ink Veils with normal hero hits",ink_journal]
 	]
 func show_training_hall()->void:
 	clear_ui()
@@ -401,7 +405,7 @@ func show_training_hall()->void:
 		var card:=btn(trial_cards,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
 		card.custom_minimum_size=Vector2(0,148)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		var artwork_realm:=14 if realm==25 else realm
+		var artwork_realm:=14 if realm in [25,26] else realm
 		card.icon=load(FIELD.PAINTED_REALMS.get(artwork_realm,"res://assets/td-realm-%d.svg" % artwork_realm))
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",126)
@@ -806,11 +810,12 @@ func save_battle_checkpoint()->void:
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
-	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,19,23,25]:return
+	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,19,23,25,26]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	sandbox_preview=sandbox
 	archive_trial=practice and realm==25
-	if archive_trial:realm=14
+	ink_trial=practice and realm==26
+	if archive_trial or ink_trial:realm=14
 	realm_index=realm
 	survival_mode=survival and not practice
 	guided_opening=realm==0 and not practice and not survival and campaign.stars(0)==0
@@ -823,13 +828,16 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	astral_trial=practice and realm==12
 	clockwork_trial=practice and realm==13
 	opal_trial=practice and realm==23
-	rune_trial=practice and realm==14 and not archive_trial
+	rune_trial=practice and realm==14 and not archive_trial and not ink_trial
 	training_saved=false
 	battle_checkpoint_saved=false
-	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview else ("ren" if archive_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
+	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview else ("ren" if archive_trial or ink_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
 	if sandbox_preview:
 		battle.configure_solar_preview()
 		if OS.is_debug_build():print("SS_NATIVE_TEST_PREVIEW_START")
+	elif ink_trial:
+		battle.configure_ink_trial()
+		if OS.is_debug_build():print("SS_NATIVE_INK_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif archive_trial:
 		battle.configure_archive_trial()
 		if OS.is_debug_build():print("SS_NATIVE_ARCHIVE_TRIAL_START ",battle.hero_id," ",battle.towers.size())
@@ -1140,6 +1148,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if ink_trial:
+		var success:=won and battle.ink_veils_broken>=3
+		if success and not training_saved:training_saved=ink_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Ink Veils mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Break three Ink Veils with normal hero hits" if won else "TRIAL FAILED • Try again")
+		return
 	if archive_trial:
 		var success:=won and battle.archive_seals_broken>=2
 		if success and not training_saved:training_saved=archive_journal.record_success(battle.lives,battle.max_lives)
@@ -1365,6 +1378,7 @@ func update_hud()->void:
 		title_label.text=battle_hint()
 func training_hint()->String:
 	if sandbox_preview:return "SANDBOX • Costume preview only"
+	if ink_trial:return "Normal hero hits • Ink Veils %d/3" % mini(3,battle.ink_veils_broken)
 	if archive_trial:return "Normal hero hits • Seals %d/2" % battle.archive_seals_broken
 	if rune_trial:return "Leeches %d/6 • Supported %.1f/5s" % [mini(6,battle.leeches_defeated),minf(5.0,battle.weaver_recovery_time)]
 	if opal_trial:return "Wards %d/4 • Marked foes %d/6" % [mini(4,battle.opal_wards_removed),mini(6,battle.opal_marked_hits)]

@@ -53,6 +53,7 @@ var chronolocks_broken:int=0
 var opal_marked_hits:int=0
 var opal_wards_removed:int=0
 var leeches_defeated:int=0
+var ink_veils_broken:int=0
 var weaver_recovery_time:float=0.0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
@@ -175,6 +176,15 @@ func configure_archive_trial()->void:
 	gold=2300
 	place(Vector2i(2,0),"quill")
 	place(Vector2i(1,2),"spirit")
+func configure_ink_trial()->void:
+	map=map.duplicate(true)
+	map.name="Inkbreaker"
+	map.waves=1
+	map.scale=2.0
+	map.waveQueues=[["ink","armor","ink","ink","shield","ink"]]
+	gold=1450
+	place(Vector2i(3,1),"frost")
+	place(Vector2i(3,4),"quill")
 func configure_solar_preview()->void:
 	map=map.duplicate(true)
 	map.name="Solar Costume Preview"
@@ -941,7 +951,9 @@ func step(dt: float) -> void:
 			if target.type=="archivist" and target.study_charge>0 and target.hp+target.shield<before:target.study_hits+=1
 			if ink_veiled(target) and target.hp+target.shield<before:
 				target.ink_hits+=1
-				if target.ink_hits==2:add_fx(point(target),point(target),Color("#e5d8ff"),"skill",0.45,0.7)
+				if target.ink_hits==2:
+					ink_veils_broken+=1
+					add_fx(point(target),point(target),Color("#e5d8ff"),"skill",0.45,0.7)
 			add_fx(hero_cell,point(target),Color(str(hero.color)),"hero",0.22)
 			hero_attack_cd=float(hero.interval)
 	# Resolve all periodic damage and death pulses before any movement.
