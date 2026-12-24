@@ -1806,3 +1806,8 @@ new southern entrance, six blocked pads, alternating lane pressure,
 regional +18% HP, and actual currents (+20% enemy speed) and sheltered
 reef (-10%). Field labels show the actual terrain percentage. A full
 earned-gold strategy clears with 5/10 shrine health, no injected funds.
+
+V695: an original illustrated Coral Sanctum with pink sea fans,
+submerged ivory ruins and pearl-lit edges. The unlocked realm card and
+actual 42-wave Siege field share the terrain; live road art, six
+obstacles and current indicators remain independent and readable.
