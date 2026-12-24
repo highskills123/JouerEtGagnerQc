@@ -76,6 +76,9 @@ func _draw()->void:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
 		sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,r,Color(1,0.6,0.6) if e.flash>0 else Color.WHITE)
+		if e.freeze>0:draw_arc(pos,r*0.48,0,TAU,24,Color("#a4e9ff"),3,true)
+		if e.storm_mark>0:draw_arc(pos,r*0.56,0,TAU,24,Color("#ffdd72"),3,true)
+		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76,4)),Color("#271e35"))
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76*clampf(float(e.hp)/float(e.max_hp),0,1),4)),Color("#79ebb0"))
 	if selected_cell.x>=0:

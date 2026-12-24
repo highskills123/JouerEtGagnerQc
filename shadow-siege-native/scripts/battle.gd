@@ -100,16 +100,22 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0})
+	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0})
 
-func hit(e: Dictionary, amount: float, pierce: float = 0.0) -> void:
+func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false) -> void:
 	var spec: Dictionary = data.enemies[e.type]
 	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
-	var absorbed := minf(float(e.shield),dealt)
+	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt)
 	e.shield -= absorbed
 	e.hp -= dealt-absorbed
 	e.flash=0.13
 
+func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0)->void:
+	var multiplier:=1.15 if e.storm_mark>0.0 else 1.0
+	if e.frost_sigil and e.freeze>0.0:
+		multiplier*=1.25
+		e.frost_sigil=false
+	hit(e,damage*multiplier,pierce)
 func move_hero(cell: Vector2i) -> bool:
 	if not path_cells.has(cell) or hero_cd > 0.0:
 		return false
@@ -123,8 +129,19 @@ func cast(cell: Vector2i) -> bool:
 	var affected := 0
 	for e in enemies:
 		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=2.1:
-			hit(e,float(hero.skillDamage),0.8)
+			hit(e,float(hero.skillDamage),1.0,hero_id=="ren")
 			affected += 1
+			if e.hp>0.0:
+				match hero_id:
+					"yuki":
+						e.freeze=2.8
+						e.slow=maxf(e.slow,4.0)
+						e.frost_sigil=true
+					"akira":
+						e.burn=maxf(e.burn,4.0)
+						e.burn_dps=maxf(e.burn_dps,22.0)
+					"ren":
+						e.storm_mark=4.0
 	if affected==0:
 		return false
 	skill_cd=float(hero.cooldown)
@@ -154,7 +171,7 @@ func step(dt: float) -> void:
 		if target.is_empty():
 			continue
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
-		hit(target,damage,0.65 if t.type=="spirit" else 0.0)
+		guardian_hit(target,damage,0.65 if t.type=="spirit" else 0.0)
 		if t.type=="frost":
 			target.slow=2.0
 		if t.type=="flame":
@@ -163,7 +180,7 @@ func step(dt: float) -> void:
 		if t.type in ["nova","tide","phoenix"]:
 			for e in enemies:
 				if e!=target and float(e.hp)>0.0 and point(e).distance_to(point(target))<=1.05:
-					hit(e,damage)
+					guardian_hit(e,damage)
 		t.cooldown=float(spec.interval)*pow(0.90,float(t.level-1))
 	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
 	if hero_attack_cd<=0.0:
@@ -186,7 +203,10 @@ func step(dt: float) -> void:
 			kills+=1
 			enemies.remove_at(i)
 			continue
-		var speed := float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)
+		var speed := 0.0 if e.freeze>0 else float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)
+		e.freeze=maxf(0.0,float(e.freeze)-dt)
+		if e.freeze<=0:e.frost_sigil=false
+		e.storm_mark=maxf(0.0,float(e.storm_mark)-dt)
 		e.slow=maxf(0.0,float(e.slow)-dt)
 		e.progress+=speed*dt
 		if e.progress>=path.size()-1:

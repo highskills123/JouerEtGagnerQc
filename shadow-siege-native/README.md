@@ -52,3 +52,9 @@ V444: selected guardians display their true attack range on the native field
 and live level, range and upgrade price. Upgrades use the same cost and range
 functions as combat and display, with disabled unavailable actions and no
 double spend on re-selection. Eight Godot headless tests passed.
+
+V445: first three distinct native hero skill mechanics: Akira burn, Yuki
+freeze and single-use frost shatter, Ren shield-piercing damage and temporary
+guardian damage mark. Effects have distinct combat rings; skill cooldown is
+shown and unavailable casts disabled. Nine Godot headless tests passed.
+The remaining four special mechanics and Akira ember chaining are not yet ported.

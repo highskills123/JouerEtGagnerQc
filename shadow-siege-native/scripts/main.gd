@@ -25,6 +25,7 @@ var frame_margin:=14.0
 var portrait_art:TextureRect
 var pause_button:Button
 var upgrade_button:Button
+var skill_button:Button
 var tower_info:Label
 
 func _ready()->void:
@@ -186,7 +187,7 @@ func start(realm:int)->void:
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	btn(tools,"MOVE HERO",func():mode="move")
-	btn(tools, str(battle.hero.skill),func():mode="skill")
+	skill_button=btn(tools, str(battle.hero.skill),func():mode="skill";update_hud())
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
 	title_label=text_label("Select a guardian and tap a tile.",22);root_box.add_child(title_label)
@@ -250,6 +251,8 @@ func update_hud()->void:
 		tower_info.text="%s   •   %.2f range   •   %d G" % [spec.name,spec.range,spec.cost]
 	else:
 		tower_info.text="%s   Lv.%d   •   %.2f range" % [catalog.towers[t.type].name,t.level,battle.guardian_range(t)]
+	skill_button.disabled=battle.phase!="wave" or battle.skill_cd>0 or paused
+	skill_button.text="%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill)
 	pause_button.text="RESUME" if paused else "PAUSE"
 	launch.disabled=battle.phase!="build" or paused
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()
