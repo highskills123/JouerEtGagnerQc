@@ -460,3 +460,12 @@ Crystal guardian. Native restore in a fresh V509 save resumes realm 19
 with both ornaments live, refuses overwrite, and does not change distinct
 training, Survival or test-shop data. V480/V490 historical regressions
 remain in the suite.
+
+V510: Native visual milestone includes two original painted terrain
+backdrops, new paved routes and landmarks, larger battlefield and visible
+guardian selection. Installed test retains V500's proven offline Android
+boot stabilization and all actual campaign, lifecycle, skin, sandbox,
+Survival and Mirror Trial touch assertions. New assertions require the
+two 960×768 textures loaded in the real app and actual native codex
+entry/search and screenshots. APK delivery requires exact Android
+run and visual evidence. V500 campaign transfer verified.

@@ -208,6 +208,7 @@ func show_menu()->void:
 	home_browse=btn(row,"REALMS",show_realms)
 	report_touch_target.call_deferred("BROWSE",home_browse)
 	home_guardians=btn(row,"GUARDIANS",show_guardian_guide)
+	report_touch_target.call_deferred("GUARDIAN_GUIDE",home_guardians)
 	var second:=HBoxContainer.new()
 	second.add_theme_constant_override("separation",10)
 	root_box.add_child(second)
@@ -270,6 +271,7 @@ func show_guardian_guide()->void:
 	guardian_search.custom_minimum_size=Vector2(0,72)
 	guardian_search.add_theme_font_size_override("font_size",24)
 	root_box.add_child(guardian_search)
+	report_touch_target.call_deferred("GUIDE_SEARCH",guardian_search)
 	guardian_count=text_label("",22)
 	root_box.add_child(guardian_count)
 	var scroll:=ScrollContainer.new()
@@ -311,6 +313,9 @@ func show_guardian_guide()->void:
 		details.add_child(tip)
 		guardian_guide_cards[id]=panel
 	guardian_search.text_changed.connect(filter_guardian_guide)
+	guardian_search.text_submitted.connect(func(_query:String):
+		guardian_search.release_focus()
+		DisplayServer.virtual_keyboard_hide())
 	filter_guardian_guide("")
 func filter_guardian_guide(query:String)->void:
 	var term:=query.strip_edges().to_lower()
@@ -321,6 +326,7 @@ func filter_guardian_guide(query:String)->void:
 		guardian_guide_cards[id].visible=visible
 		if visible:count+=1
 	guardian_count.text="%d / %d guardians" % [count,guardian_guide_cards.size()]
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUIDE_COUNT ",count)
 func show_heroes()->void:
 	clear_ui()
 	hero_buttons.clear()

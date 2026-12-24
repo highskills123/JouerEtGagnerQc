@@ -14,6 +14,8 @@ var selected_cell := Vector2i(-1,-1)
 func _ready() -> void:
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
+	if OS.is_debug_build() and OS.has_feature("android") and PAINTED_REALMS.has(realm_index) and backdrop:
+		print("SS_NATIVE_PAINTED_TERRAIN ",realm_index," ",backdrop.get_width()," ",backdrop.get_height())
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,500)
 func _process(_dt:float) -> void:
