@@ -40,6 +40,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var mist_journal:SiegeTraining
+var mist_trial:bool=false
 var mirror_journal:SiegeTraining
 var mirror_trial:bool=false
 var jade_journal:SiegeTraining
@@ -79,6 +81,8 @@ var guardian_count:Label
 var guardian_guide_cards:Dictionary={}
 var home_collection:Button
 var home_training:Array[Button]=[]
+var home_training_hall:Button
+var training_hall_buttons:Dictionary={}
 var home_survival:Button
 var survival_mode:bool=false
 var guided_opening:bool=false
@@ -104,6 +108,7 @@ func _ready()->void:
 	storm_journal=TRAINING.new("user://storm-training-v1.json")
 	jade_journal=TRAINING.new("user://jade-training-v1.json")
 	mirror_journal=TRAINING.new("user://mirror-training-v1.json")
+	mist_journal=TRAINING.new("user://mist-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -231,7 +236,9 @@ func show_menu()->void:
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	report_touch_target.call_deferred("SURVIVAL",home_survival)
-	root_box.add_child(text_label("TRAINING • FIXED HERO & KIT",20))
+	home_training_hall=btn(root_box,"TRAINING HALL • 5 TRIALS",show_training_hall)
+	home_training_hall.custom_minimum_size=Vector2(0,72)
+	home_training_hall.add_theme_font_size_override("font_size",20)
 	var trials:=HBoxContainer.new()
 	trials.add_theme_constant_override("separation",10)
 	root_box.add_child(trials)
@@ -273,6 +280,29 @@ const GUARDIAN_TACTICS={
 	"twilight":"Bonus damage when targets are burning and chilled",
 	"rift":"Pushes normal foes and breaks shields"
 }
+func show_training_hall()->void:
+	clear_ui()
+	training_hall_buttons.clear()
+	root_box.add_child(text_label("TRAINING HALL",40))
+	root_box.add_child(text_label("Fixed heroes, tactical goals, independent records",20))
+	btn(root_box,"← Home",show_menu)
+	var trial_data=[
+		[11,"MIST TRIAL","Yuki • Disperse both veils",mist_journal],
+		[9,"MIRROR TRIAL","Akira • Defeat both Reflections",mirror_journal],
+		[8,"JADE TRIAL","Ren • Interrupt both rituals",jade_journal],
+		[10,"STORM TRIAL","Yuki • Stop both charges",storm_journal],
+		[5,"ECLIPSE TRIAL","Yuki • Interrupt the Eclipse Ward",training_journal]
+	]
+	for trial in trial_data:
+		var realm:int=trial[0]
+		var journal:SiegeTraining=trial[3]
+		var card:=btn(root_box,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
+		card.custom_minimum_size=Vector2(0,148)
+		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		card.icon=load(FIELD.PAINTED_REALMS.get(realm,"res://assets/td-realm-%d.svg" % realm))
+		card.expand_icon=true
+		card.add_theme_constant_override("icon_max_width",126)
+		training_hall_buttons[realm]=card
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()
@@ -553,7 +583,7 @@ func cycle_difficulty()->void:
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
 func start(realm:int,practice:bool=false,survival:bool=false)->void:
-	if practice and realm not in [5,8,9,10]:return
+	if practice and realm not in [5,8,9,10,11]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	survival_mode=survival and not practice
@@ -562,9 +592,11 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	storm_trial=practice and realm==10
 	jade_trial=practice and realm==8
 	mirror_trial=practice and realm==9
+	mist_trial=practice and realm==11
 	training_saved=false
 	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if jade_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))
-	if mirror_trial:
+	if mist_trial:battle.configure_mist_trial()
+	elif mirror_trial:
 		battle.configure_mirror_trial()
 		if OS.is_debug_build():print("SS_NATIVE_MIRROR_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif jade_trial:battle.configure_jade_trial()
@@ -776,6 +808,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if mist_trial:
+		var success:=won and battle.mist_veils_broken>=2
+		if success and not training_saved:training_saved=mist_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Both veils dispersed" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Disperse both veils" if won else "TRIAL FAILED • Try again")
+		return
 	if mirror_trial:
 		var success:=won and battle.mirror_defeated>=1 and battle.reflections_defeated>=2 and battle.reflections_escaped==0
 		if success and not training_saved:training_saved=mirror_journal.record_success(battle.lives,battle.max_lives)
@@ -840,7 +877,7 @@ func update_hud()->void:
 	hud_values.SHRINE.add_theme_color_override("font_color",Color("#ff777f") if battle.lives<=3 else Color("#f9e5ca"))
 	hud_values.KO.text=str(battle.kills)
 	var status:=battle.boss_status()
-	boss_label.text=status if not status.is_empty() else ("Defeat both Reflections (%d/2)" % battle.reflections_defeated if mirror_trial else ("Break both Jade rituals (%d/2)" % battle.jade_rituals_broken if jade_trial else ("Stop both Tempest charges (%d/2)" % battle.tempest_grounded if storm_trial else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"))))
+	boss_label.text=status if not status.is_empty() else training_hint()
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
@@ -867,6 +904,12 @@ func update_hud()->void:
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
+func training_hint()->String:
+	if mist_trial:return "Disperse both Mist veils (%d/2)" % battle.mist_veils_broken
+	if mirror_trial:return "Defeat both Reflections (%d/2)" % battle.reflections_defeated
+	if jade_trial:return "Break both Jade rituals (%d/2)" % battle.jade_rituals_broken
+	if storm_trial:return "Stop both Tempest charges (%d/2)" % battle.tempest_grounded
+	return "Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"
 func battle_hint()->String:
 	if paused:return "Battle paused • Tap RESUME to continue"
 	if mode=="move":return "Choose a road tile to move your hero"

@@ -100,6 +100,15 @@ func configure_mirror_trial()->void:
 	gold=1800
 	place(Vector2i(2,3),"prism")
 	place(Vector2i(4,3),"frost")
+func configure_mist_trial()->void:
+	map=map.duplicate(true)
+	map.name="Mist Trial"
+	map.waves=1
+	map.scale=1.75
+	map.waveQueues=[["courier","armor","shield","regent","courier","swift"]]
+	gold=2100
+	place(Vector2i(2,3),"frost")
+	place(Vector2i(3,3),"tide")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

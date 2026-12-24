@@ -502,3 +502,10 @@ attack lunge linked to actual shot effect; no range, placement, cost or
 damage changes. Other guardians retain their original atlas art.
 Built-in image generation prompt: compact chibi armored guardian,
 readable silhouette, no background/terrain/text.
+
+V515: Native Training Hall with five illustrated fixed-kit encounters
+and dedicated records, preserving prior quick trial buttons. New Mist
+Trial on Eclipse Throne uses Yuki, preplaced Frost Mage/Tide Keeper and
+2100 starting gold. Objective win and disperse both Regent shields;
+actual reference fight clears 15/15 with both veils stopped, separate
+persistent mastery and unchanged campaign.
