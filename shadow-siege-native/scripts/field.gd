@@ -376,6 +376,7 @@ func _draw()->void:
 		if battle.hourglass_charging(e):draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*clampf((4.0-e.hour_cycle)/0.8,0,1),24,Color("#f6d398"),4,true)
 		if battle.hourglass_surging(e):draw_arc(pos,enemy_size*0.70,0,TAU,24,Color("#9de5ff"),4,true)
 		if not battle.mirror_guards(e).is_empty():draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
+		if e.crystal_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.crystal_charge/3.4,36,Color("#a9fff1"),5,true)
 		if e.study_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.study_charge/3.2,36,Color("#cfd4ff"),5,true)
 		if e.chrono_charge>0:draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.chrono_charge/2.8,36,Color("#ffd191"),5,true)
 		if e.astral_charge>0:

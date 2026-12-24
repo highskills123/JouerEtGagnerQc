@@ -1105,3 +1105,10 @@ Bastion: stop four distinct Sprite dashes and defend the shrine.
 Starts with Frost Mage and Netter, 1700 gold before kit cost.
 The Training Hall exposes the new independent persistent record,
 without affecting campaign saves or the existing Clockwork Trial.
+
+V593: Frostspire Monarch now has two original native crystal wards
+at 65%/30% HP. Each grants 12% max-HP shielding and a 3.4s warning;
+breaking it interrupts the summon, otherwise two Lattice Sentinels
+join behind the boss. The shield disappears on release; scout,
+live boss HUD and countdown ring explain the counter. Actual
+campaign final-wave queue, Prism break and failure escort tested.

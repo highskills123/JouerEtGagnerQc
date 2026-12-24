@@ -55,6 +55,7 @@ var opal_wards_removed:int=0
 var leeches_defeated:int=0
 var ink_veils_broken:int=0
 var hourglass_stopped:int=0
+var crystal_wards_broken:int=0
 var weaver_recovery_time:float=0.0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
@@ -335,6 +336,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="regent":tip="Boss • slow or freeze to stop escort shields"
 		elif id=="matriarch":tip="Boss • move hero within 2.4 tiles to stop moth summons"
 		elif id=="chronarch":tip="Boss • hit with three distinct guardians during countdown"
+		elif id=="monarch":tip="Boss • break crystal shield before two Lattice Sentinels spawn"
 		elif id=="archivist":tip="Boss • land two normal hero attacks to break seal"
 		elif id=="empress":tip="Boss • defeat both reflections to break ward"
 		elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
@@ -385,7 +387,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -510,7 +512,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
-	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var opal_bonus:bool=t.type=="opalspear" and e.etcher_time>0
 	if opal_bonus:damage*=float(spec.etcherBonus)
@@ -652,6 +654,7 @@ func boss_status()->String:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
 			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.crystal_charge>0:info+=" • CRYSTAL WARD %.1fs — BREAK SHIELD!" % e.crystal_charge
 			elif e.study_charge>0:info+=" • ARCHIVE SEAL %.1fs • %d/2 hero hits" % [e.study_charge,e.study_hits]
 			elif e.chrono_charge>0:info+=" • TIME LOCK %.1fs • %d/3 guardians" % [e.chrono_charge,e.chrono_sources.size()]
 			elif e.astral_charge>0:info+=" • CONSTELLATION %.1fs — MOVE HERO!" % e.astral_charge
@@ -783,8 +786,34 @@ func update_archivist(e:Dictionary,dt:float)->void:
 		e.boss_phase+=1;e.study_charge=3.2;e.study_hits=0
 		boss_notice="Move hero close for two normal hits!"
 		add_fx(point(e),point(e),Color("#cfd4ff"),"skill",0.65,1.7)
+func update_monarch(e:Dictionary,dt:float)->void:
+	if e.hp<=0:return
+	e.crystal_recover=maxf(0.0,e.crystal_recover-dt)
+	if e.crystal_charge>0:
+		if e.shield<=0:
+			e.crystal_charge=0.0;e.crystal_recover=1.2
+			crystal_wards_broken+=1
+			boss_notice="Crystal ward shattered!"
+			add_fx(point(e),point(e),Color("#ddfff4"),"skill",0.5,1.6)
+		else:
+			e.crystal_charge=maxf(0.0,e.crystal_charge-dt)
+			if e.crystal_charge<=0:
+				e.shield=0.0;e.crystal_recover=1.2
+				for offset in [0.30,0.70]:
+					spawn("lattice")
+					enemies.back().progress=maxf(0.0,e.progress-offset)
+				boss_notice="Crystal ward released! Two Lattice Sentinels"
+				add_fx(point(e),point(e),Color("#a9fff1"),"skill",0.65,1.6)
+	elif e.crystal_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
+		e.boss_phase+=1;e.crystal_charge=3.4
+		e.shield=roundf(e.max_hp*0.12);e.max_shield=e.shield
+		boss_notice="Break the crystal shield!"
+		add_fx(point(e),point(e),Color("#a9fff1"),"skill",0.65,1.6)
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="monarch":
+		update_monarch(e,dt)
+		return
 	if e.type=="archivist":
 		update_archivist(e,dt)
 		return
