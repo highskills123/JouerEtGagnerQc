@@ -2493,3 +2493,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V431 · Recherche des entraînements
 
 - Recherche instantanée parmi les 47 exercices par nom, héros et objectif, combinable aux catégories, kit et filtres de records. Sélection conservée même sans résultats, boutons accessibles et campagne intacte.
+
+
+## V432 · Recherche des gardiens en bataille
+
+- Le panneau de déploiement permet de rechercher les 33 tours par nom/aptitude avec rôle, budget, favoris et tri. La sélection active reste explicite même si masquée ; rechercher ne dépense ni or ni sauvegarde.

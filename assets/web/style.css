@@ -809,3 +809,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-profile-next{width:100%;box-sizing:border-box;border-color:#9ab9d9;background:linear-gradient(110deg,#26334c,#34465c)}
 
 .td-drill-grid [hidden],#td-drill-search-empty[hidden]{display:none!important}
+
+.td-towers [hidden],#td-roster-search-empty[hidden]{display:none!important}

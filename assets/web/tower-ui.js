@@ -1390,16 +1390,25 @@ function quickGuardianBar(s,g,targeting){
   const t=TD.TOWERS[id];return '<button class="td-mini" data-td-quick="'+id+'" aria-pressed="'+(g.tdType===id&&!targeting)+'" aria-label="Select '+E(t.name)+' · '+t.cost+' gold" style="--unit:'+t.color+'">'+heroPortrait(id,t)+'<span class="td-quick-copy"><b>'+QUICK_NAMES[id]+'</b><small>'+t.cost+(pinnedGuardians.has(id)?' ★':'')+'</small></span></button>';
  }).join('')+'</div></section>';
 }
+function filterRosterSearch(g,value){
+ if(!g?.td||g.finished)return;g.tdRosterQuery=String(value||'').slice(0,80);
+ const cards=root.document?.querySelectorAll?.('.td-towers [data-td-type]')||[];let count=0;
+ for(const card of cards){const id=card.dataset.tdType;card.hidden=!guardianMatches(id,TD.TOWERS[id],g.tdRosterQuery);if(!card.hidden)count++;}
+ const status=root.document?.getElementById('td-roster-search-count');if(status)status.textContent=count+' of '+Object.keys(TD.TOWERS).length+' guardians · Selection: '+TD.TOWERS[g.tdType].name;
+ const empty=root.document?.getElementById('td-roster-search-empty');if(empty)empty.hidden=count>0;
+}
 function guardianRoster(s,g,targeting){
  const role=Object.hasOwn(ROLE_LABELS,g.tdRoleFilter)?g.tdRoleFilter:'all';
  const affordable=s.phase==='build'&&!!g.tdAffordableOnly,sorted=!!g.tdSortPrice,pins=!!g.tdPinnedOnly;
  const roster=Object.entries(TD.TOWERS).filter(([id,t])=>(role==='all'||GUARDIAN_ROLES[id]===role)&&(!affordable||t.cost<=s.gold)&&(!pins||pinnedGuardians.has(id)));
  if(sorted)roster.sort((a,b)=>a[1].cost-b[1].cost||a[1].name.localeCompare(b[1].name));
+ const query=g.tdRosterQuery||'',matched=roster.filter(([id,t])=>guardianMatches(id,t,query));
  return '<div class="td-guardian-filters" role="group" aria-label="Guardian roles">'+Object.entries(ROLE_LABELS).map(([id,label])=>
   '<button class="td-mini" data-td-role-filter="'+id+'" aria-pressed="'+(role===id)+'">'+label+'</button>').join('')+'</div>'+
   '<div class="td-guardian-tools" role="group" aria-label="Guardian budget and sort"><button class="td-mini" data-td-roster-sort="price" aria-pressed="'+sorted+'">Price: low first</button>'+(s.phase==='build'?'<button class="td-mini" data-td-budget-filter="affordable" aria-pressed="'+affordable+'">Affordable only</button>':'')+'<button class="td-mini" data-td-pin-filter="1" aria-pressed="'+pins+'">Pinned only · '+pinnedGuardians.size+'</button></div>'+
-  '<small class="td-guardian-filter-note" role="status">'+roster.length+' of '+Object.keys(TD.TOWERS).length+' guardians · Selection: '+E(TD.TOWERS[g.tdType].name)+'</small>'+
-  '<div class="td-towers">'+roster.map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'">'+heroPortrait(id,t)+'<strong>'+t.name+(pinnedGuardians.has(id)?' <span aria-hidden="true" class="td-pin-star">★</span>':'')+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>'+(!roster.length?'<p class="td-guardian-empty" role="status">No guardians match these filters. Change the role, budget or pinned list.</p>':'');
+  '<div class="td-guardian-search"><label for="td-roster-query">Search deployable guardians</label><div><input id="td-roster-query" data-td-roster-search type="search" maxlength="80" placeholder="Guardian or ability" value="'+E(query)+'"><button class="td-mini" data-td-action="clearRosterQuery">Clear</button></div></div>'+
+  '<small class="td-guardian-filter-note" id="td-roster-search-count" role="status">'+matched.length+' of '+Object.keys(TD.TOWERS).length+' guardians · Selection: '+E(TD.TOWERS[g.tdType].name)+'</small>'+
+  '<div class="td-towers">'+roster.map(([id,t])=>'<button class="td-tower '+(g.tdType===id&&!targeting?'active':'')+'" style="--unit:'+t.color+'" data-td-type="'+id+'"'+(guardianMatches(id,t,query)?'':' hidden')+'>'+heroPortrait(id,t)+'<strong>'+t.name+(pinnedGuardians.has(id)?' <span aria-hidden="true" class="td-pin-star">★</span>':'')+'</strong><small>'+t.cost+' gold</small></button>').join('')+'</div>'+'<p class="td-guardian-empty" id="td-roster-search-empty" role="status"'+(matched.length?' hidden':'')+'>No guardians match the role, budget, pinned list or search.</p>';
 }
 function guardianBrief(s,g){
  const kind=TD.TOWERS[g.tdType],stats=TD.stats({type:g.tdType,level:1,cell:-1},s);
@@ -2586,6 +2595,7 @@ function handle(g,d){
  }
  if(d.tdAction==='scoutHeroMove'&&s.phase==='build'&&g.tdWaveIntel&&s.hero){g.tdMode='move';g.tdCell=null;s.notice='Scout suggestion: preview a hero destination without moving yet.';focusBattleControl('#td-move');return true;}
  if(s.phase==='build'&&g.tdWaveIntel&&Object.hasOwn(TD.TOWERS,d.tdScoutType)){g.tdType=d.tdScoutType;g.tdMode='plan';g.tdCell=null;s.notice='Scout suggestion: preview '+TD.TOWERS[g.tdType].name+' without spending gold.';focusBattleControl('[data-td-action="plan"]');return true;}
+ if(d.tdAction==='clearRosterQuery'){g.tdRosterQuery='';restoreSettingFocus('#td-roster-query');return true;}
  if(d.tdPinFilter==='1'){g.tdPinnedOnly=!g.tdPinnedOnly;restoreSettingFocus('[data-td-pin-filter]');return true;}
  if(d.tdTogglePin&&TD.TOWERS[d.tdTogglePin]){toggleGuardianPin(d.tdTogglePin);restoreSettingFocus('[data-td-toggle-pin="'+d.tdTogglePin+'"]');return true;}
  if(d.tdRosterSort==='price'){g.tdSortPrice=!g.tdSortPrice;restoreSettingFocus('[data-td-roster-sort="price"]');return true;}
@@ -2693,5 +2703,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,filterRealmSearch,filterDrillSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview,opalEtchingOverview,opalVanguardOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,filterRealmSearch,filterDrillSearch,filterRosterSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview,opalEtchingOverview,opalVanguardOverview};
 })(globalThis);
