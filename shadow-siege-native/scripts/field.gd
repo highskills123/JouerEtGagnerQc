@@ -76,7 +76,9 @@ func _draw()->void:
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
-		sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,r,Color(1,0.6,0.6) if e.flash>0 else Color.WHITE)
+		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
+		sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,Color(1,0.6,0.6) if e.flash>0 else Color.WHITE)
+		if e.eclipse_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.eclipse_charge/3.0,36,Color("#e9befd"),5,true)
 		if e.freeze>0:draw_arc(pos,r*0.48,0,TAU,24,Color("#a4e9ff"),3,true)
 		if e.storm_mark>0:draw_arc(pos,r*0.56,0,TAU,24,Color("#ffdd72"),3,true)
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)

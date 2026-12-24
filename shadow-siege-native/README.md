@@ -76,3 +76,9 @@ fresh installs. Accepts native V443 schema-1 records and new equipped cosmetics;
 rejects empty, malformed, out-of-sequence or unearned skin data and existing
 save overwrite. Twelve Godot tests passed. V443 itself did not have an export
 screen, so this does not establish a convenient V443 on-device export.
+
+V449: native Void Lord two-phase fight, shield at half health, three-second
+Eclipse Ward below 22% HP, countered by a real hero skill or restores shield.
+Larger boss sprite, HP/shield HUD and charge ring/countdown, reserved HUD space.
+Thirteen Godot tests passed including successful and failed interruption.
+The other bosses still use their base stats until ported.

@@ -29,6 +29,8 @@ var hero_cd: float = 0.0
 var hero_attack_cd: float = 0.0
 var skill_cd: float = 0.0
 var hero_id: String = "akira"
+var boss_notice:String=""
+var wards_interrupted:int=0
 var hero_tint:Color=Color.WHITE
 var guardian_tint:Color=Color.WHITE
 
@@ -103,7 +105,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0})
+	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0})
 
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false) -> void:
 	var spec: Dictionary = data.enemies[e.type]
@@ -143,6 +145,10 @@ func cast(cell: Vector2i) -> bool:
 		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=2.1:
 			hit(e,float(hero.skillDamage),1.0,hero_id=="ren")
 			affected += 1
+			if e.eclipse_charge>0:
+				e.eclipse_charge=0.0
+				wards_interrupted+=1
+				boss_notice="Eclipse Ward interrupted!"
 			if e.hp>0.0:
 				match hero_id:
 					"yuki":
@@ -171,6 +177,30 @@ func cast(cell: Vector2i) -> bool:
 	skill_cd=float(hero.cooldown)
 	return true
 
+func boss_status()->String:
+	for e in enemies:
+		if e.type in BOSS_TYPES and e.hp>0:
+			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
+			if e.eclipse_charge>0:info+=" • WARD %.1fs — SKILL!" % e.eclipse_charge
+			elif not boss_notice.is_empty():info+=" • "+boss_notice
+			return info
+	return ""
+func update_boss(e:Dictionary,dt:float)->void:
+	if e.type!="boss" or e.hp<=0:return
+	if e.boss_phase==0 and e.hp<e.max_hp*0.5:
+		e.boss_phase=1
+		e.shield+=roundf(e.max_hp*0.12)
+		boss_notice="Enraged"
+	if e.eclipse_charge>0:
+		e.eclipse_charge=maxf(0.0,e.eclipse_charge-dt)
+		if e.eclipse_charge<=0:
+			e.shield+=roundf(e.max_hp*0.10)
+			boss_notice="Ward restored"
+	if e.boss_phase==1 and e.hp<e.max_hp*0.22:
+		e.boss_phase=2
+		e.eclipse_charge=3.0
+		e.shield+=roundf(e.max_hp*0.08)
+		boss_notice="Interrupt with hero skill"
 func step(dt: float) -> void:
 	if phase != "wave":
 		return
@@ -223,6 +253,7 @@ func step(dt: float) -> void:
 		if e.burn>0.0:
 			hit(e,float(e.burn_dps)*dt)
 			e.burn=maxf(0.0,float(e.burn)-dt)
+		update_boss(e,dt)
 		if e.hp<=0.0:
 			gold+=int(spec.bounty)
 			kills+=1

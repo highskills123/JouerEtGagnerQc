@@ -29,6 +29,7 @@ var pause_button:Button
 var upgrade_button:Button
 var skill_button:Button
 var tower_info:Label
+var boss_label:Label
 var backup_text:TextEdit
 var backup_notice:Label
 
@@ -230,6 +231,11 @@ func start(realm:int)->void:
 	btn(head,"← Menu",confirm_leave)
 	head.add_child(text_label(battle.map.name,26))
 	hud=text_label("",24);root_box.add_child(hud)
+	boss_label=text_label("",20)
+	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	boss_label.add_theme_color_override("font_color",Color("#e6baff"))
+	boss_label.custom_minimum_size=Vector2(0,52)
+	root_box.add_child(boss_label)
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
 	launch=btn(controls,"START WAVE",func():
 		if battle.begin_wave() and OS.is_debug_build():print("SS_NATIVE_WAVE ",battle.wave)
@@ -312,6 +318,8 @@ func _tile(cell:Vector2i)->void:
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	hud.text="WAVE %d/%d  •  GOLD %d  •  SHRINE %d/%d  •  KO %d" % [battle.wave,battle.map.waves,battle.gold,battle.lives,battle.max_lives,battle.kills]
+	var status:=battle.boss_status()
+	boss_label.text=status if not status.is_empty() else "DEFEND THE SHRINE"
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
