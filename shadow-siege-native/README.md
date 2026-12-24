@@ -792,3 +792,10 @@ a moonlit lantern courtyard framed by Japanese rooftops. Both
 actual realm two battle and its gallery illustration use this
 fourth painted map. Existing winding route, deployable tiles and
 10 waves stay unchanged. Original generated art.
+
+V553: Native battle HUD now uses four original game pictograms
+(wave, coin, shrine and defeated foes), plus live completed-wave
+and shrine health meters. Critical shrine meter turns red. The
+existing numeric values and 72px command buttons remain intact,
+with no gameplay or save changes. Tested actual responsive field
+height and live stat updates.

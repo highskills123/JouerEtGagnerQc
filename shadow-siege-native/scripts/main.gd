@@ -68,6 +68,9 @@ var battle:SiegeBattle
 var field:Control
 var hud:HBoxContainer
 var hud_values:Dictionary={}
+var hud_meters:Dictionary={}
+var hud_icons:Dictionary={}
+const HUD_ART={"WAVE":preload("res://assets/hud-wave.svg"),"GOLD":preload("res://assets/hud-gold.svg"),"SHRINE":preload("res://assets/hud-shrine.svg"),"KO":preload("res://assets/hud-ko.svg")}
 var battle_menu_button:Button
 var launch:Button
 var scout_button:Button
@@ -740,7 +743,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	hud=HBoxContainer.new()
 	hud.add_theme_constant_override("separation",6)
 	root_box.add_child(hud)
-	hud_values.clear()
+	hud_values.clear();hud_meters.clear();hud_icons.clear()
 	add_hud_stat("WAVE",Color("#c8b5ff"))
 	add_hud_stat("GOLD",Color("#ffda88"))
 	add_hud_stat("SHRINE",Color("#8ee5c4"))
@@ -1084,12 +1087,34 @@ func add_hud_stat(key:String,color:Color)->void:
 	var box:=VBoxContainer.new()
 	box.add_theme_constant_override("separation",0)
 	panel.add_child(box)
+	var heading:=HBoxContainer.new()
+	heading.alignment=BoxContainer.ALIGNMENT_CENTER
+	heading.add_theme_constant_override("separation",5)
+	box.add_child(heading)
+	var icon:=TextureRect.new()
+	icon.texture=HUD_ART[key]
+	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size=Vector2(22,22)
+	heading.add_child(icon)
+	hud_icons[key]=icon
 	var title:=text_label(key,15)
 	title.add_theme_color_override("font_color",color)
-	box.add_child(title)
+	heading.add_child(title)
 	var number:=text_label("",26)
 	box.add_child(number)
 	hud_values[key]=number
+	if key in ["WAVE","SHRINE"]:
+		var meter:=ProgressBar.new()
+		meter.show_percentage=false
+		meter.custom_minimum_size=Vector2(0,5)
+		meter.max_value=1.0;meter.step=0.001
+		var empty:=make_style(Color("#11101d"),Color.TRANSPARENT,2);empty.set_border_width_all(0)
+		var fill:=make_style(color,Color.TRANSPARENT,2);fill.set_border_width_all(0)
+		meter.add_theme_stylebox_override("background",empty)
+		meter.add_theme_stylebox_override("fill",fill)
+		box.add_child(meter)
+		hud_meters[key]=meter
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	update_roster_filter()
@@ -1102,6 +1127,10 @@ func update_hud()->void:
 	hud_values.GOLD.text=str(battle.gold)
 	hud_values.SHRINE.text="%d/%d" % [battle.lives,battle.max_lives]
 	hud_values.SHRINE.add_theme_color_override("font_color",Color("#ff777f") if battle.lives<=3 else Color("#f9e5ca"))
+	hud_meters.WAVE.value=clampf(float(battle.wave-(1 if battle.phase in ["wave","lost"] else 0))/float(battle.map.waves),0.0,1.0)
+	hud_meters.SHRINE.value=float(battle.lives)/float(battle.max_lives)
+	var shrine_fill:StyleBoxFlat=hud_meters.SHRINE.get_theme_stylebox("fill")
+	shrine_fill.bg_color=Color("#ff777f") if battle.lives<=3 else Color("#8ee5c4")
 	hud_values.KO.text=str(battle.kills)
 	var status:=battle.boss_status()
 	boss_label.text=status if not status.is_empty() else training_hint()
