@@ -177,6 +177,15 @@ func configure_archive_trial()->void:
 	gold=2300
 	place(Vector2i(2,0),"quill")
 	place(Vector2i(1,2),"spirit")
+func configure_hourglass_trial()->void:
+	map=map.duplicate(true)
+	map.name="Hourglass Run"
+	map.waves=1
+	map.scale=2.8
+	map.waveQueues=[["hourglass","hourglass","shield","hourglass","hourglass","armor","hourglass","hourglass"]]
+	gold=1700
+	place(Vector2i(1,4),"frost")
+	place(Vector2i(1,6),"netter")
 func configure_ink_trial()->void:
 	map=map.duplicate(true)
 	map.name="Inkbreaker"

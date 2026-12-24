@@ -1099,3 +1099,9 @@ Netter does extra damage to a surging Sprite and slows it. The field
 shows warning/dash rings and the scout explains the counter. First
 stop per distinct enemy is recorded. Survival includes Hourglass
 Sprites from wave 34 every fourth wave. Real movement verified.
+
+V592: Hourglass Run adds a fixed Yuki challenge on Clockwork
+Bastion: stop four distinct Sprite dashes and defend the shrine.
+Starts with Frost Mage and Netter, 1700 gold before kit cost.
+The Training Hall exposes the new independent persistent record,
+without affecting campaign saves or the existing Clockwork Trial.
