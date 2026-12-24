@@ -793,3 +793,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-beacon-network{border-color:#efbec6;background:linear-gradient(115deg,#63405f,#394861);gap:7px}.ss-beacon-network .ss-hero-sprite{width:42px;height:42px;flex:0 0 42px}.ss-beacon-network>div{flex:1;min-width:0}.ss-beacon-network .ss-next-story-play{background:#69465e;border-color:#f5c6d7;color:#fff0f6}
 
 .td-grid .td-cell[data-aiko-buff]{outline:2px solid #efbec6;outline-offset:-3px}.td-grid .td-cell[data-aiko-buff]::before{content:'✧';position:absolute;bottom:0;right:1px;color:#fff1c1;background:#4d3659;border-radius:5px;font-size:11px;padding:0 3px}
+
+.td-realm-search-empty{padding:12px;border:1px solid #645072;border-radius:10px;color:#e5d9f0;font-size:12px}

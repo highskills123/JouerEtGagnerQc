@@ -1011,20 +1011,32 @@ function nextRealmCard(p,diff){
  const m=TD.MAPS[i];
  return '<section class="td-next-realm" aria-label="Next campaign mission"><div>'+realmSeal(i)+'<small>CAMPAIGN · '+TD.DIFFICULTIES[diff].name+' · CHAPTER '+(i+1)+'</small><h3>'+E(m.name)+'</h3><p>'+m.waves+' waves · '+clearedCount+'/'+TD.MAPS.length+' cleared</p>'+bossCardSummary(i)+'</div>'+difficultyPicker(diff)+'<button class="btn wide" data-td-action="nextRealm">Start next mission</button></section>';
 }
+function realmMatches(i,query){
+ const m=TD.MAPS[i];if(!m)return false;const hay=guardianSearchText(m.name+' '+m.subtitle+' chapter '+(i+1)+' '+TD.campaignBosses(i).map(x=>TD.ENEMIES[x.type].name).join(' '));
+ return guardianSearchText(query).split(/\s+/).filter(Boolean).every(word=>hay.includes(word));
+}
+function filterRealmSearch(g,value){
+ if(!g||g.td)return;g.tdRealmQuery=String(value||'').slice(0,80);
+ const cards=root.document?.querySelectorAll?.('.td-map-browser [data-td-map]')||[];let count=0;
+ for(const card of cards){card.hidden=!realmMatches(Number(card.dataset.tdMap),g.tdRealmQuery);if(!card.hidden)count++;}
+ const status=root.document?.getElementById('td-realm-search-count');if(status)status.textContent=count+' of '+TD.MAPS.length+' realms';
+ const empty=root.document?.getElementById('td-realm-search-empty');if(empty)empty.hidden=count>0||cards.length===0;
+}
 function campaignCards(p,diff,g){
  const filter=Object.hasOwn(MAP_FILTERS,g.tdMapFilter)?g.tdMapFilter:'all';
  const blueprints=readBlueprints();
  const rows=TD.MAPS.map((m,i)=>({m,i,r:p.records[i+':'+diff],lock:!unlocked(p,i)}));
  const included=({r,lock})=>filter==='all'||(filter==='ready'&&!lock&&!r)||(filter==='cleared'&&!!r)||(filter==='locked'&&lock);
  const bossFilter=Object.hasOwn(BOSS_FILTERS,g.tdBossFilter)?g.tdBossFilter:'all';
- const visible=rows.filter(row=>included(row)&&(bossFilter==='all'||TD.campaignBosses(row.i).some(x=>x.type===bossFilter)));
+ const visible=rows.filter(row=>included(row)&&(bossFilter==='all'||TD.campaignBosses(row.i).some(x=>x.type===bossFilter))),query=g.tdRealmQuery||'',matched=visible.filter(row=>realmMatches(row.i,query));
  return '<section class="td-map-browser" aria-label="Campaign realm list"><div class="td-map-progress"><strong>'+rows.filter(row=>!!row.r).length+'/'+rows.length+' cleared</strong><small>'+TD.DIFFICULTIES[diff].name+' · '+rows.filter(row=>!row.lock).length+' unlocked</small></div>'+
  '<div class="td-map-filters" role="group" aria-label="Filter campaign realms">'+Object.entries(MAP_FILTERS).map(([id,label])=>
  '<button class="td-mini" data-td-map-filter="'+id+'" aria-pressed="'+(filter===id)+'">'+label+'</button>').join('')+'</div>'+
  '<button class="td-mini td-boss-filter-toggle" data-td-action="bossFilterToggle" aria-expanded="'+!!g.tdBossFilterOpen+'" aria-controls="td-boss-filter-panel">Boss filter · '+E(BOSS_FILTERS[bossFilter])+'</button>'+
  '<div id="td-boss-filter-panel" class="td-boss-filter-panel" role="group" aria-label="Filter realms by boss"'+(g.tdBossFilterOpen?'':' hidden')+'>'+Object.entries(BOSS_FILTERS).map(([id,label])=>'<button class="td-mini" data-td-boss-filter="'+id+'" aria-pressed="'+(bossFilter===id)+'">'+E(label)+'</button>').join('')+'</div>'+
- '<small class="td-map-count" role="status">'+visible.length+' of '+rows.length+' realms</small>'+blueprintLibrary(g,blueprints)+
- (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small>'+bossCardSummary(i)+(blueprints[i]?'<small class="td-map-plan">Blueprint · '+blueprints[i].units.length+' guardians</small>':'')+'<small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
+ '<div class="td-guardian-search"><label for="td-realm-query">Search realms</label><div><input id="td-realm-query" data-td-realm-search type="search" maxlength="80" placeholder="Realm, terrain, boss or chapter" value="'+E(query)+'"><button class="td-mini" data-td-action="clearRealmQuery">Clear</button></div></div>'+
+ '<small class="td-map-count" id="td-realm-search-count" role="status">'+matched.length+' of '+rows.length+' realms</small><p class="td-realm-search-empty" id="td-realm-search-empty"'+(matched.length||!visible.length?' hidden':'')+'>No realms match the search.</p>'+blueprintLibrary(g,blueprints)+
+ (visible.length?visible.map(({m,i,r,lock})=>'<button class="td-level td-map-'+i+'" data-td-map="'+i+'" '+(lock?'disabled':'')+(realmMatches(i,query)?'':' hidden')+'><div class="td-map-art">'+realmSeal(i)+'</div><div><small class="td-act">CHAPTER '+(i+1)+'</small><strong>'+m.name+'</strong><small>'+m.subtitle+' · '+m.waves+' waves</small>'+bossCardSummary(i)+(blueprints[i]?'<small class="td-map-plan">Blueprint · '+blueprints[i].units.length+' guardians</small>':'')+'<small class="td-stars">'+(r?'★'.repeat(r.stars)+'☆'.repeat(3-r.stars):'☆☆☆')+'</small><small>'+(lock?'Clear '+TD.MAPS[i-1].name+' to unlock':r?'Best: '+r.lives+'/'+r.maxLives+' lives':'Not cleared')+'</small></div><b>'+(lock?'🔒':'›')+'</b></button>').join(''):'<p class="td-map-empty">No realms in this category on '+TD.DIFFICULTIES[diff].name+'.</p>')+'</section>';
 }
 function heroLoadoutPreview(p,id){
  const spec=TD.HEROES[id],v=profile(p,id),rank=rankOf(v);
@@ -2412,6 +2424,7 @@ function handle(g,d){
   }
   return true;
  }
+ if(!g.td&&d.tdAction==='clearRealmQuery'){g.tdRealmQuery='';restoreSettingFocus('#td-realm-query');return true;}
  if(!g.td&&d.tdAction==='bossFilterToggle'){g.tdBossFilterOpen=!g.tdBossFilterOpen;restoreSettingFocus('[data-td-action="bossFilterToggle"]');return true;}
  if(!g.td&&Object.hasOwn(BOSS_FILTERS,d.tdBossFilter)){g.tdBossFilter=d.tdBossFilter;g.tdBossFilterOpen=true;restoreSettingFocus('[data-td-boss-filter="'+d.tdBossFilter+'"]');return true;}
  if(!g.td&&Object.hasOwn(MAP_FILTERS,d.tdMapFilter)){g.tdMapFilter=d.tdMapFilter;restoreSettingFocus('[data-td-map-filter="'+d.tdMapFilter+'"]');return true;}
@@ -2633,5 +2646,5 @@ function dailyOverview(){
  return {day:d.day,name:choice.name,difficulty:TD.DIFFICULTIES[d.difficulty].name,
   best:best?Math.floor(100*best.lives/best.maxLives):null};
 }
-root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview};
+root.TowerUI={html,mount,stop,handle,focusMode,filterGuardianSearch,filterEnemySearch,filterRealmSearch,settle,progress,train,medals,unlocked,resume,campaignOverview,bossTrialOverview,trainingOverview,dailyOverview,rimeForgeOverview,starterPracticeAvailable,glassworksOverview,lastStandOverview,twilightForgeOverview,moonwatchOverview,lotusRelayOverview,briarGroveOverview,undertowRelayOverview,riptideRunOverview,oathWatchOverview,beaconNetworkOverview};
 })(globalThis);
