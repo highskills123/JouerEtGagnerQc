@@ -5,6 +5,8 @@ signal wave_started(number: int)
 signal wave_complete(number: int)
 signal battle_finished(won: bool)
 
+const PRIORITIES=["first","strong","near","weak","shielded","boss","support"]
+const SUPPORT_TYPES=["healer","warden","binder","courier","leech","glassmender","nullscribe","purifier","briar","undertow","siren","devourer"]
 const BOSS_TYPES=["boss","empress","tempest","sovereign","regent","matriarch","chronarch","archivist","monarch","rimedragon","glassharbinger","solar","lunar","briarqueen","leviathan","reefking","sphinx","prismoracle"]
 var data: Dictionary
 var map: Dictionary
@@ -71,7 +73,7 @@ func place(cell: Vector2i, kind: String) -> bool:
 	if gold < int(item.cost):
 		return false
 	gold -= int(item.cost)
-	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0})
+	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else "first")})
 	changed.emit()
 	return true
 
@@ -141,6 +143,30 @@ func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0,shield_multiplier:f
 			for i in range(mini(3,nearby.size())):hit(nearby[i],24.0)
 func can_push(e:Dictionary)->bool:
 	return e.hp>0 and e.type not in BOSS_TYPES and e.type!="titan" and not (e.type=="anchor" and e.shield>0) and e.push_guard<=0 and e.progress>0
+func set_priority(cell:Vector2i,priority:String)->bool:
+	var t:=tower_at(cell)
+	if t.is_empty() or priority not in PRIORITIES or phase not in ["build","wave"]:return false
+	t.priority=priority
+	changed.emit()
+	return true
+func target_for(t:Dictionary)->Dictionary:
+	var origin:=Vector2(t.cell)
+	var target:Dictionary={}
+	var best:= -INF
+	for e in enemies:
+		if e.hp<=0 or point(e).distance_to(origin)>guardian_range(t):continue
+		var score:float=e.progress
+		match t.get("priority","first"):
+			"strong":score=e.hp+e.shield
+			"weak":score=-(e.hp+e.shield)
+			"near":score=-point(e).distance_to(origin)
+			"shielded":score=e.progress+(10000.0 if e.shield>0 else 0.0)
+			"boss":score=e.progress+(10000.0 if e.type in BOSS_TYPES else 0.0)
+			"support":score=e.progress+(10000.0 if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES else 0.0)
+		if target.is_empty() or score>best or (is_equal_approx(score,best) and e.progress>target.progress):
+			target=e
+			best=score
+	return target
 func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var spec:Dictionary=data.towers[t.type]
 	if e.slow>0 or e.freeze>0:damage*=float(spec.get("chilledBonus",1))
@@ -148,6 +174,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
 	if e.eclipse_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var shield_before:float=e.shield
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
@@ -249,12 +276,7 @@ func step(dt: float) -> void:
 		if t.cooldown>0.0:
 			continue
 		var spec: Dictionary = data.towers[t.type]
-		var origin := Vector2(t.cell)
-		var range_value:=guardian_range(t)
-		var target: Dictionary = {}
-		for e in enemies:
-			if float(e.hp)>0.0 and point(e).distance_to(origin)<=range_value and (target.is_empty() or float(e.progress)>float(target.progress)):
-				target=e
+		var target:=target_for(t)
 		if target.is_empty():
 			continue
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))

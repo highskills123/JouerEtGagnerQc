@@ -110,3 +110,9 @@ the visible control; installed CI captures the actual screens after settling.
 Native Shadow Siege launcher splash uses a rasterized original icon instead
 of Godot's generic splash. Fifteen source tests passed. New separate APK V453
 must pass the real installed touch + cosmetics checks before delivery.
+
+V454: native guardian targeting cycles First, Strong, Near, Weak, Shielded,
+Boss and Support with fallback to reachable enemies; Oath defaults to Boss,
+Hunter to Support and gains its support damage bonus. Selection is shown on
+the actual battle HUD. Sixteen tests passed, including a real boss-priority
+shot, shielding, support selection and native button behavior.

@@ -28,6 +28,7 @@ var frame_margin:=14.0
 var portrait_art:TextureRect
 var pause_button:Button
 var upgrade_button:Button
+var priority_button:Button
 var skill_button:Button
 var tower_info:Label
 var boss_label:Label
@@ -273,7 +274,12 @@ func start(realm:int,practice:bool=false)->void:
 			b.icon=icon
 			b.expand_icon=true
 			b.add_theme_constant_override("icon_max_width",56)
-	tower_info=text_label("",22);root_box.add_child(tower_info)
+	var tactical:=HBoxContainer.new();root_box.add_child(tactical)
+	tower_info=text_label("",20);tower_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	tower_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	tactical.add_child(tower_info)
+	priority_button=btn(tactical,"TARGET",cycle_priority)
+	priority_button.custom_minimum_size=Vector2(180,62)
 	var tools:=HBoxContainer.new();root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	btn(tools,"MOVE HERO",func():mode="move")
@@ -297,6 +303,12 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 	if cell.x>=0:local=field.center(Vector2(cell))
 	var screen:Vector2=control.get_screen_transform()*local
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
+func cycle_priority()->void:
+	if not battle:return
+	var t:=battle.tower_at(selected)
+	if t.is_empty():return
+	var idx:=DATA.PRIORITIES.find(t.priority)
+	battle.set_priority(selected,DATA.PRIORITIES[(idx+1)%DATA.PRIORITIES.size()])
 func toggle_pause()->void:
 	paused=not paused
 	if OS.is_debug_build() and not paused:print("SS_NATIVE_RESUMED")
@@ -348,6 +360,8 @@ func update_hud()->void:
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
 	var t:=battle.tower_at(selected)
+	priority_button.disabled=t.is_empty() or battle.phase not in ["build","wave"]
+	priority_button.text="TARGET" if t.is_empty() else "TARGET: "+str(t.priority).to_upper()
 	if t.is_empty():
 		var spec:Dictionary=catalog.towers[battle.selected_type]
 		tower_info.text="%s   •   %.2f range   •   %d G" % [spec.name,spec.range,spec.cost]
