@@ -347,6 +347,8 @@ func _draw()->void:
 			astral_reported=true
 			print("SS_NATIVE_ASTRAL_VISIBLE")
 			print("SS_NATIVE_PAINTED_MATRIARCH ",PAINTED_MATRIARCH.get_width()," ",PAINTED_MATRIARCH.get_height())
+		if battle.ink_veiled(e):
+			draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*float(2-e.ink_hits)/2.0,30,Color("#d6bfff"),4,true)
 		if battle.opal_warded(e):
 			draw_arc(pos,enemy_size*0.69,0,TAU,32,Color("#b7d7f7"),4,true)
 		if battle.moth_veiled(e):

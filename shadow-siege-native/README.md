@@ -1015,3 +1015,11 @@ Android acceptance additionally touches full costume inspection,
 verifies no campaign change, enters painted Celestial Archive,
 waits for the actual Archivist spawn and touches the skill
 targeting control. No production ads, transactions or legacy changes.
+
+V581: Ink Shade's native Ink Veil restores its original tactical
+role: 40% resistance to guardian direct hits until two successful
+normal hero attacks. Hero skills and periodic burn do not count
+toward breaking it. The field shows remaining seal hits and a
+break effect; wave scouting explains the counter. Added Ink Shade
+to Survival from wave 36 on every fourth wave. Actual hits and skill
+cast, restored full guardian damage and campaign queue tested.

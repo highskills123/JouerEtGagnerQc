@@ -289,6 +289,7 @@ func wave_queue(number:int)->Array:
 	if number>=22 and number%4==2:result[16]="courier"
 	if number>=31 and number%5==1:result[18]="moth"
 	if number>=35 and number%5==2:result[21]="stalker"
+	if number>=36 and number%4==0:result[23]="ink"
 	if number>=41 and number%5==1:result[25]="leech"
 	if number>=47 and number%5==2:result[29]="nullscribe"
 	if number>=53 and number%5==3:result[33]="opal"
@@ -320,6 +321,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="ink":tip="Ink veil • 40% guardian resistance until two normal hero hits"
 		elif id=="leech":tip="Drains hero skill recovery • move hero, freeze or Seal Monk"
 		elif id=="nullscribe":tip="Cleanses allied marks • freeze or silence with Seal Monk"
 		elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
@@ -359,7 +361,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -392,8 +394,11 @@ func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=f
 	e.flash=0.13
 	if e.type=="scarab" and dealt>0:e.shell_delay=2.5
 
+func ink_veiled(e:Dictionary)->bool:
+	return e.type=="ink" and e.hp>0 and int(e.get("ink_hits",0))<2
 func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0,shield_multiplier:float=1.0)->void:
 	var multiplier:=1.15 if e.storm_mark>0.0 else 1.0
+	if ink_veiled(e):multiplier*=0.60
 	if e.frost_sigil and e.freeze>0.0:
 		multiplier*=1.25
 		e.frost_sigil=false
@@ -926,6 +931,9 @@ func step(dt: float) -> void:
 			var before:float=target.hp+target.shield
 			hit(target,normal_damage)
 			if target.type=="archivist" and target.study_charge>0 and target.hp+target.shield<before:target.study_hits+=1
+			if ink_veiled(target) and target.hp+target.shield<before:
+				target.ink_hits+=1
+				if target.ink_hits==2:add_fx(point(target),point(target),Color("#e5d8ff"),"skill",0.45,0.7)
 			add_fx(hero_cell,point(target),Color(str(hero.color)),"hero",0.22)
 			hero_attack_cd=float(hero.interval)
 	# Resolve all periodic damage and death pulses before any movement.
