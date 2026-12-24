@@ -1141,3 +1141,11 @@ remain intact. The implemented Monarch also joins Survival from
 wave 59 on each wave ending in nine, without replacing the existing
 eight-boss rotation. Actual Frostspire Court and Survival spawn tested.
 Built-in image generation, original ice boss on transparent background.
+
+V598: Glacier Ronin has an original painted 384px transparent
+guardian sprite, silver-haired ice samurai and frost katana.
+The artwork appears in guardian codex/roster and deployed battle
+with the existing movement and hit visuals. Tested the actual fixed
+Frostspire kit and 50% bonus on a chilled Lattice foe. Unlock costs
+and stats remain unchanged. Built-in image generation, original
+transparent game sprite.
