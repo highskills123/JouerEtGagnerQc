@@ -161,6 +161,10 @@ func _draw()->void:
 		sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,base,r*1.18)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
+	var weaver:=battle.hero_weaver_source()
+	if not weaver.is_empty():
+		draw_line(center(Vector2(weaver.cell)),center(battle.hero_cell),Color("#e2bdff"),3,true)
+		draw_arc(center(battle.hero_cell),r*0.56,0,TAU,28,Color("#e2bdff"),3,true)
 	sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,center(battle.hero_cell),r,battle.hero_tint)
 	sprite(skin_ornament,ORNAMENT_IDS.find(battle.hero_skin_id),0,center(battle.hero_cell),r*1.18)
 	for e in battle.enemies:

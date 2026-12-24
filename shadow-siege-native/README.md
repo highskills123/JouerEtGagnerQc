@@ -440,3 +440,9 @@ intervals, and verified mechanic notes. Search by guardian name or
 implemented counter tactic (e.g. Mirror Husk). Unported mechanics
 are not presented as working abilities. No unlock, purchase or campaign
 mutation; actual search and home navigation tested.
+
+V507: Star Weaver's passive native support is now active. Hero skill
+cooldown recovers 20% faster within 2 tiles of at least one Weaver,
+nonstacking and independent of normal attack/movement cooldowns.
+Visible lavender link to hero, codex and skill-button explanation;
+actual recovery, move in/out and selling tested.

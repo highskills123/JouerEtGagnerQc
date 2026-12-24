@@ -249,6 +249,7 @@ const GUARDIAN_TACTICS={
 	"tide":"Area slow; removes Mist Courier haste",
 	"phoenix":"Area burn; counters Mirror Husk",
 	"harp":"Mark: next different guardian hit deals +30%",
+	"weaver":"Hero skill recovers 20% faster within 2 tiles",
 	"quill":"Mark: next normal hero attack deals +40%",
 	"exorcist":"Silences Dusk Binder and Glass Mender",
 	"obsidian":"Temporarily blocks shield recharge",
@@ -837,6 +838,7 @@ func update_hud()->void:
 		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)
 		if not battle.binder_source(t).is_empty():tower_info.text+=" • BOUND"
 		elif not battle.warder_source(t).is_empty():tower_info.text+=" • WARD"
+	skill_button.tooltip_text="Star Weaver • Skill recovery +20%" if not battle.hero_weaver_source().is_empty() else ""
 	skill_button.disabled=battle.phase!="wave" or battle.skill_cd>0 or paused
 	skill_button.text="%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill)
 	pause_button.text="RESUME" if paused else "PAUSE"

@@ -131,6 +131,12 @@ func binder_source(t:Dictionary)->Dictionary:
 	for e in enemies:
 		if e.type=="binder" and e.hp>0 and e.freeze<=0 and e.burn<=0 and e.silence<=0 and Vector2(t.cell).distance_to(point(e))<=1.45:return e
 	return {}
+func hero_weaver_source()->Dictionary:
+	for t in towers:
+		if t.type=="weaver" and Vector2(t.cell).distance_to(hero_cell)<=float(data.towers.weaver.heroAuraRadius):return t
+	return {}
+func hero_skill_recovery()->float:
+	return 1.0 if hero_weaver_source().is_empty() else float(data.towers.weaver.heroAuraRecovery)
 func guardian_interval(t:Dictionary)->float:
 	var base:=float(data.towers[t.type].interval)*pow(0.90,float(t.level-1))
 	if not sun_source(t).is_empty():base*=0.85
@@ -591,7 +597,7 @@ func step(dt: float) -> void:
 		return
 	elapsed += dt
 	hero_cd=maxf(0.0,hero_cd-dt)
-	skill_cd=maxf(0.0,skill_cd-dt)
+	skill_cd=maxf(0.0,skill_cd-dt*hero_skill_recovery())
 	spawn_timer -= dt
 	while not queue.is_empty() and spawn_timer <= 0.0:
 		spawn(str(queue.pop_front()))
