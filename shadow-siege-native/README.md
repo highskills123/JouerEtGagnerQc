@@ -823,3 +823,9 @@ and successful persistence. First perfect realm unlocks six guardians
 and Ember Gold; no duplicated announcement for a repeat score, or
 false rewards on a write failure or loss. Actual complete first
 realm, reward panel and failed-save regressions.
+
+V557: Original painted Crimson Shrine (960×768 WebP), red maple
+courtyard, torii, fox statues and warm dusk. Fifth painted battle
+environment and completes dedicated artwork for the first three
+campaign realms. Real gallery, campaign and road/destination
+unchanged; original generated art.
