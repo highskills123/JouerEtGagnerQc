@@ -1853,3 +1853,8 @@ Exact V690 campaign and preparation exported from the prior native
 UI: 72 stars, Prismforge Siege, 940 gold, 3 guardians, default Akira
 and Frostspire guardians. Restored without overwrite and actual dual
 wave started; HD Akira renders while saved shield terrain is preserved.
+
+V701: second high-definition redesign, Moon District. New original
+1402x1122 celestial-city artwork, rendered 1920x1536 on mobile with
+3840x3072 upscaled master kept separately. Moon District gallery,
+campaign and tactical topology preserved; previous save unchanged.
