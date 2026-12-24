@@ -453,3 +453,10 @@ surviving enemies still inside for 1.8s. Misses enemies that leave;
 the already-rung echo retains its source id and damage when sold.
 No lingering echoes between waves. Actual delayed damage, multiple
 targets, escape and sell tested; codex explains the counterplay.
+
+V509: exact delivered V500 campaign exporter creates a fixture with
+18 cleared realms, 45 stars, Solar Ascendant hero and Frostspire
+Crystal guardian. Native restore in a fresh V509 save resumes realm 19
+with both ornaments live, refuses overwrite, and does not change distinct
+training, Survival or test-shop data. V480/V490 historical regressions
+remain in the suite.
