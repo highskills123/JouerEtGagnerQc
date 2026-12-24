@@ -2335,3 +2335,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V403 · Visée Beacon Weave
 
 - Prévisualisation des ennemis et gardiens réellement affectés par la zone d’Aiko, nombres sur le terrain et libellés accessibles. Annulation sans dépense; les effets sont appliqués uniquement après le cast explicite.
+
+
+## V404 · Beacon Network
+
+- 44e exercice, 25e tactique, Aiko fixe. Objectif de quatre vrais coups directs à une distance supérieure à la portée sans Beacon Weave, mais dans la portée étendue, pas un simple décompte de buffs.
+- Formation testée gagnante à 15/15 avec huit coups réellement hors portée ordinaire. Aucun changement de campagne ou de récompense.

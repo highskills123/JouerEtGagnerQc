@@ -194,7 +194,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,hanaAccelerated:0,miraRefreshes:0,pearlProtectedTime:0,oathChargeHits:0,thornStopped:0,undertowProtectedTime:0,abyssGraspsStopped:0,leviathanDefeated:0,reefChoruses:0,reefKingDefeated:0,briarStopped:0,briarQueenDefeated:0,briarCrownStopped:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,hanaAccelerated:0,miraRefreshes:0,pearlProtectedTime:0,oathChargeHits:0,aikoExtendedHits:0,thornStopped:0,undertowProtectedTime:0,abyssGraspsStopped:0,leviathanDefeated:0,reefChoruses:0,reefKingDefeated:0,briarStopped:0,briarQueenDefeated:0,briarCrownStopped:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -393,6 +393,10 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ beaconNetwork:{name:'Beacon Network',hero:'aiko',map:0,gold:1900,
+  tip:'Cast Beacon Weave where enemies and guardians overlap. Place guardians just outside their normal range and land four actual hits that only the extended range makes possible.',waves:[
+  ['shield','armor','titan','scout','swift'],['ram','shield','armor','titan','siren'],['ram','titan','shield','armor','siren']
+ ]},
  oathWatch:{name:'Oath Watch',hero:'ren',map:0,gold:2500,
   tip:'Place Oathbreaker Knights near long bends and choose Boss priority. Land at least four direct bonus hits while bosses are actually charging; still use their real counters.',waves:[
   ['shield','solar','armor','swift','ram'],['siren','leviathan','shield','titan','undertow'],['armor','reefking','siren','ram','shield']
@@ -563,6 +567,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ beaconNetwork:'Win and land four direct guardian hits beyond their ordinary range while Beacon Weave is active.',
  oathWatch:'Win and land four actual Oathbreaker bonus hits on charging bosses.',
  coralChoir:'Win and maintain at least six seconds of active Pearl protection against Coral Sirens.',
  riptideRun:'Win and refresh two actual movement cooldowns using Mira’s Riptide Step.',
@@ -609,6 +614,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'beaconNetwork':{const hits=s.practiceStats.aikoExtendedHits||0;met=hits>=4;detail=Math.min(hits,4)+'/4 extended-range hits';break;}
   case 'oathWatch':{const hits=s.practiceStats.oathChargeHits||0;met=hits>=4;detail=Math.min(hits,4)+'/4 charging boss hits';break;}
   case 'coralChoir':{const time=s.practiceStats.pearlProtectedTime||0;met=time>=6-1e-8;detail=Math.min(time,6).toFixed(1)+'/6.0s protected attack range';break;}
   case 'riptideRun':{const count=s.practiceStats.miraRefreshes||0;met=count>=2;detail=Math.min(count,2)+'/2 movement cooldowns refreshed';break;}
@@ -990,6 +996,7 @@ function aimAttack(s,t,dt){
   const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage*guardianHitMultiplier(e,t.id)*harmonicMultiplier(e,t.id),spec.pierce,false,spec.shieldMultiplier);
   registerChronoHit(e,t.id,dealt);
+  if(s.scenario==='beaconNetwork'&&s.practiceStats&&i===0&&t.aikoRange>0&&dealt>0&&dist(origin,point(s,e))>spec.range/1.2+1e-8)s.practiceStats.aikoExtendedHits++;
   if(s.scenario==='oathWatch'&&s.practiceStats&&spec.bossChargeBonus&&bossCharging(e)&&dealt>0)s.practiceStats.oathChargeHits++;
   if(e.type==='reefking'&&e.reefCharge>0&&dealt>0&&pearlSource(s,t)){e.reefSources=e.reefSources||[];if(!e.reefSources.includes(t.id))e.reefSources.push(t.id);}
   if(spec.netTime&&e.hp>0&&(rushing||(e.type==='thorncharger'&&!e.thornSpent&&shieldBefore>0&&e.shield<=0))){e.slow=Math.max(e.slow||0,spec.netTime);effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.4,radius:.65});}
