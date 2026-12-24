@@ -1233,7 +1233,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 			b.expand_icon=false
 			b.add_theme_font_size_override("font_size",20)
 			b.add_theme_constant_override("icon_max_width",48)
-	var tactical:=HBoxContainer.new();root_box.add_child(tactical)
+	var tactical:=HBoxContainer.new();tactical.custom_minimum_size=Vector2(0,62);root_box.add_child(tactical)
 	tower_info=text_label("",20);tower_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	tower_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	tactical.add_child(tower_info)
@@ -1241,7 +1241,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	priority_button.custom_minimum_size=Vector2(170,62)
 	sell_button=btn(tactical,"SELL",confirm_sale)
 	sell_button.custom_minimum_size=Vector2(120,62)
-	var tools:=HBoxContainer.new();root_box.add_child(tools)
+	var tools:=HBoxContainer.new();tools.custom_minimum_size=Vector2(0,72);root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	move_button=btn(tools,"MOVE HERO",func():
 		mode="build" if mode=="move" else "move"
@@ -1705,13 +1705,17 @@ func update_hud()->void:
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
 	var t:=battle.tower_at(selected)
+	# A clean deployment bar only shows actions that apply to a selected tower.
+	priority_button.visible=not t.is_empty()
+	sell_button.visible=not t.is_empty()
+	upgrade_button.visible=not t.is_empty()
 	priority_button.disabled=t.is_empty() or battle.phase not in ["build","wave"]
 	sell_button.disabled=priority_button.disabled or battle.sell_value(selected)<=0
 	sell_button.text="SELL" if t.is_empty() else "SELL %d" % battle.sell_value(selected)
 	priority_button.text="TARGET" if t.is_empty() else "TARGET: "+str(t.priority).to_upper()
 	if t.is_empty():
 		var spec:Dictionary=catalog.towers[battle.selected_type]
-		tower_info.text="%s   •   %.2f range   •   %d G" % [spec.name,spec.range,spec.cost]
+		tower_info.text="%s  •  %d G  •  %.2f range\nTap a free pad to deploy" % [spec.name,spec.cost,spec.range]
 	else:
 		tower_info.text="%s   Lv.%d   •   %.2f range" % [catalog.towers[t.type].name,t.level,battle.guardian_range(t)]
 		if t.time_lock>0:tower_info.text+=" • LOCKED %.1fs" % t.time_lock

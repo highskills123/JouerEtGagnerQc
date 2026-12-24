@@ -1352,3 +1352,9 @@ hit occurs at the swing impact instead of a beam; timing follows the
 actual guardian interval. Selling or time-locking a guardian cancels
 an unreleased strike. The distinct Ember costume keeps its own art and
 the hit arc until matching painted frames are available.
+
+V627: The combat HUD now hides unavailable upgrade, targeting and sale
+controls until an actual guardian is selected. During deployment,
+the selected guardian's cost/range and next action are prominent and
+hero movement/skill buttons expand. Reserved row heights prevent a
+jump in battlefield coordinates when selection changes.
