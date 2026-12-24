@@ -95,3 +95,13 @@ func save(b:SiegeBattle,realm:int,diff:String)->bool:
 		warning="Unable to save battle.";return false
 	warning="";last_realm=realm;last_difficulty=diff
 	return true
+func exists()->bool:
+	return FileAccess.file_exists(file_path) or FileAccess.file_exists(file_path+".bak")
+func discard()->bool:
+	for suffix in [".bak",".tmp",""]:
+		var path:String=file_path+str(suffix)
+		if FileAccess.file_exists(path) and DirAccess.remove_absolute(ProjectSettings.globalize_path(path))!=OK:
+			warning="Unable to remove battle checkpoint."
+			return false
+	warning="";last_realm=-1;last_difficulty=""
+	return true

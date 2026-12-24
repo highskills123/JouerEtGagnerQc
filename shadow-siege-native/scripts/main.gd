@@ -2,6 +2,7 @@ extends Control
 const DATA = preload("res://scripts/battle.gd")
 const FIELD = preload("res://scripts/field.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
+const CHECKPOINT=preload("res://scripts/battle_checkpoint.gd")
 const TEST_STORE = preload("res://scripts/test_store.gd")
 const SURVIVAL_RECORD = preload("res://scripts/survival_record.gd")
 const TRAINING = preload("res://scripts/training.gd")
@@ -40,6 +41,9 @@ var demo_buy:Button
 var demo_status:Label
 var demo_ticket:int=0
 var campaign:SiegeCampaign
+var checkpoint:SiegeBattleCheckpoint
+var replace_dialog:ConfirmationDialog
+var battle_checkpoint_saved:bool=false
 var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
@@ -125,6 +129,7 @@ var backup_notice:Label
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	campaign=CAMPAIGN.new(catalog.maps.size())
+	checkpoint=CHECKPOINT.new()
 	training_journal=TRAINING.new()
 	survival_record=SURVIVAL_RECORD.new()
 	test_store=TEST_STORE.new()
@@ -241,7 +246,12 @@ func show_menu()->void:
 	root_box.add_child(portrait_art)
 	root_box.add_child(text_label("Realms %d/%d unlocked · %d/%d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars(),catalog.maps.size()*3],24))
 	var next_realm:=campaign.unlocked-1
-	var play_button:=btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name)+(" · "+str(catalog.difficulties[chosen_difficulty].name) if chosen_difficulty!="normal" else ""),func(): start(next_realm))
+	var saved_battle:=checkpoint.restore_checkpoint(catalog,campaign.unlocked)
+	var resume_available:=saved_battle!=null
+	var play_text:="RESUME • %s • W%d" % [saved_battle.map.name,saved_battle.wave+1] if resume_available else "PLAY • "+str(catalog.maps[next_realm].name)+(" · "+str(catalog.difficulties[chosen_difficulty].name) if chosen_difficulty!="normal" else "")
+	var play_button:=btn(root_box,play_text,func():
+		if resume_available:resume_checkpoint()
+		else:request_campaign_start(next_realm))
 	home_play=play_button
 	play_button.custom_minimum_size=Vector2(0,94)
 	play_button.add_theme_font_size_override("font_size",29)
@@ -249,6 +259,7 @@ func show_menu()->void:
 	play_button.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),18))
 	report_touch_target.call_deferred("PLAY",play_button)
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
+	if not checkpoint.warning.is_empty():root_box.add_child(text_label(checkpoint.warning,18))
 	var row:=HBoxContainer.new()
 	row.add_theme_constant_override("separation",10)
 	root_box.add_child(row)
@@ -626,7 +637,7 @@ func show_realms()->void:
 		var m:Dictionary=catalog.maps[i]
 		var available:=i<campaign.unlocked
 		var state:="★ "+str(campaign.stars(i))+"/3" if available else "LOCKED"
-		var b:=btn(items, "%02d • %s\n%s • %d waves • %s" % [i+1,m.name,m.subtitle,int(m.waves),state],func():start(idx))
+		var b:=btn(items, "%02d • %s\n%s • %d waves • %s" % [i+1,m.name,m.subtitle,int(m.waves),state],func():request_campaign_start(idx))
 		b.custom_minimum_size=Vector2(0,108)
 		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		b.icon=load(FIELD.PAINTED_REALMS.get(i,"res://assets/td-realm-%d.svg" % i))
@@ -642,7 +653,30 @@ func cycle_difficulty()->void:
 	var modes:=["normal","hard","nightmare"]
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
-func start(realm:int,practice:bool=false,survival:bool=false)->void:
+func resume_checkpoint()->void:
+	var restored:=checkpoint.restore_checkpoint(catalog,campaign.unlocked)
+	if not restored:
+		show_menu()
+		return
+	chosen_difficulty=checkpoint.last_difficulty;chosen_hero=restored.hero_id
+	start(checkpoint.last_realm,false,false,restored)
+func request_campaign_start(realm:int)->void:
+	if not checkpoint.exists():start(realm);return
+	if is_instance_valid(replace_dialog):return
+	replace_dialog=ConfirmationDialog.new()
+	replace_dialog.title="Start a new campaign battle?"
+	replace_dialog.dialog_text="This replaces your saved battle formation, not your completed campaign stars. Choose Cancel to keep it."
+	replace_dialog.confirmed.connect(func():
+		replace_dialog.queue_free();replace_dialog=null
+		if checkpoint.discard():start(realm)
+		else:show_menu())
+	replace_dialog.canceled.connect(func():replace_dialog.queue_free();replace_dialog=null)
+	add_child(replace_dialog)
+	replace_dialog.popup_centered()
+func save_battle_checkpoint()->void:
+	if not battle or training or survival_mode or battle.phase!="build":return
+	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
+func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null)->void:
 	if practice and realm not in [5,8,9,10,11,12,13,19,23]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
@@ -658,7 +692,8 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	clockwork_trial=practice and realm==13
 	opal_trial=practice and realm==23
 	training_saved=false
-	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))
+	battle_checkpoint_saved=false
+	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))
 	if opal_trial:
 		battle.configure_opal_trial()
 		if OS.is_debug_build():print("SS_NATIVE_OPAL_TRIAL_START ",battle.hero_id," ",battle.towers.size())
@@ -761,6 +796,7 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 		if OS.is_debug_build() and mode=="move":print("SS_NATIVE_MOVE_TARGETS ",field.highlighted_cells().size()))
 	skill_button=btn(tools, str(battle.hero.skill),func():mode="build" if mode=="skill" else "skill";update_hud())
 	battle.changed.connect(update_hud)
+	if not training and not survival_mode:battle.changed.connect(save_battle_checkpoint)
 	battle.battle_finished.connect(_battle_finished)
 	if survival_mode:battle.wave_complete.connect(_survival_completed)
 	if OS.is_debug_build() and OS.has_feature("android"):battle.wave_complete.connect(func(number:int):print("SS_NATIVE_WAVE_COMPLETE ",number))
@@ -768,6 +804,8 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	title_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	root_box.add_child(title_label)
 	update_hud()
+	save_battle_checkpoint()
+	if restored and OS.is_debug_build():print("SS_NATIVE_CHECKPOINT_RESUMED ",realm_index," ",battle.wave," ",battle.towers.size())
 	report_touch_target.call_deferred("START",launch)
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)
@@ -909,7 +947,7 @@ func confirm_leave()->void:
 	paused=true
 	var dialog:=ConfirmationDialog.new()
 	dialog.title="Leave this battle?"
-	dialog.dialog_text="Current battle progress will be lost. Completed campaign stars stay saved."
+	dialog.dialog_text="Your last build-phase formation is saved. Any active wave restarts when you resume." if not training and not survival_mode and battle_checkpoint_saved else "Current battle progress may be lost. Completed campaign stars stay saved."
 	dialog.confirmed.connect(func():dialog.queue_free();show_menu())
 	dialog.canceled.connect(func():paused=prior_pause;update_hud();dialog.queue_free())
 	add_child(dialog)
@@ -966,6 +1004,7 @@ func _battle_finished(won:bool)->void:
 		if success and not training_saved:training_saved=training_journal.record_success(battle.lives,battle.max_lives)
 		title_label.text=("TRIAL COMPLETE • Ward interrupted" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Ward not interrupted" if won else "TRIAL FAILED • Try again")
 		return
+	if not checkpoint.discard():checkpoint.warning="Unable to remove completed battle checkpoint."
 	var previous_stars:=campaign.stars(realm_index)
 	var saved:=false
 	if won:
@@ -1022,6 +1061,7 @@ func _tile(cell:Vector2i)->void:
 		if battle.move_hero(cell):
 			mode="build"
 			if OS.is_debug_build():print("SS_NATIVE_HERO_MOVED ",cell.x," ",cell.y)
+			save_battle_checkpoint()
 	elif mode=="skill":
 		if battle.cast(cell):mode="build"
 	else:
@@ -1102,6 +1142,7 @@ func training_hint()->String:
 	return "Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"
 func battle_hint()->String:
 	if paused:return "Battle paused • Tap RESUME to continue"
+	if not training and not survival_mode and not battle_checkpoint_saved and not checkpoint.warning.is_empty():return checkpoint.warning
 	if mode=="move":return "Choose a glowing road tile to move your hero"
 	if mode=="skill":return "Tap a highlighted skill area, or cancel"
 	if guided_opening:

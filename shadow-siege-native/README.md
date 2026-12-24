@@ -741,3 +741,12 @@ completed wave and cooldowns. Atomic separate file with previous
 valid backup; strict schema/cell/cost/ID validation, corrupt file
 preserved and backup recovery tested. Actual wave clear, save,
 reload, start following wave. Home/resume wiring follows separately.
+
+V547: Campaign auto-saves native preparation state on placement,
+priority, upgrade, movement and each cleared wave. Home resumes
+saved realm and next wave, including after app process restart;
+active waves restart from their last saved build phase, never
+invented mid-combat state. Starting another campaign battle requires
+explicit replace confirmation; cancel keeps it. Training/Survival
+leave the separate checkpoint intact, victory/defeat clears it.
+Actual cold-scene resume and replacement cancellation tested.
