@@ -6,7 +6,7 @@ func run()->void:
 	var path:="user://ink-trial-%d.json" % Time.get_ticks_usec()
 	scene.ink_journal=load("res://scripts/training.gd").new(path)
 	scene.show_training_hall();await process_frame
-	assert(scene.training_hall_buttons.size()==15)
+	assert(scene.training_hall_buttons.size()==16)
 	scene.training_hall_buttons[26].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.ink_trial and not scene.rune_trial and not scene.archive_trial and b.hero_id=="ren" and b.towers.size()==2)

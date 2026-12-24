@@ -9,7 +9,7 @@ func run()->void:
 	assert("Ember Gold" in scene.home_goal.text and "3 stars to go" in scene.home_goal.text)
 	assert("+6" in scene.home_guardian_goal.text and "3 stars to go" in scene.home_guardian_goal.text)
 	scene.show_menu();scene.home_modes.pressed.emit();await process_frame
-	assert("15 TRIALS" in scene.home_training_hall.text)
+	assert("16 TRIALS" in scene.home_training_hall.text)
 	scene.show_menu();scene.home_armory.pressed.emit();await process_frame
 	assert(scene.home_goal.get_global_rect().end.y<=scene.get_viewport_rect().end.y)
 	assert(scene.campaign.record_win(0,15,15))

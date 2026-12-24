@@ -221,6 +221,26 @@ func draw_route(dx:float,dy:float)->void:
 		var p:Vector2=(points[i]+points[i+1])*0.5
 		var arrow:=PackedVector2Array([p-forward*7+side*7,p+forward*5,p-forward*7-side*7])
 		draw_polyline(arrow,accent.darkened(0.58),2.5,true)
+func draw_alternate_route(dx:float,dy:float)->void:
+	if battle.alternate_path.is_empty():return
+	var width:=minf(dx,dy)*0.72
+	var road:=Color("#718ca5")
+	var points:=PackedVector2Array()
+	for cell in battle.alternate_path:points.append(center(cell))
+	for i in range(points.size()-1):
+		draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
+	for pos in points:draw_circle(pos,(width+8)/2,road.darkened(0.64))
+	for i in range(points.size()-1):
+		draw_line(points[i],points[i+1],road,width,true)
+	for pos in points:draw_circle(pos,width/2,road)
+	for i in range(points.size()-1):
+		var forward:Vector2=(points[i+1]-points[i]).normalized()
+		var side:=forward.orthogonal()
+		for f in [0.28,0.72]:
+			var mid:=points[i].lerp(points[i+1],f)
+			draw_line(mid-side*width*0.42,mid+side*width*0.42,road.darkened(0.35),2,true)
+		var mid:=points[i].lerp(points[i+1],0.5)
+		draw_polyline(PackedVector2Array([mid-forward*7+side*7,mid+forward*5,mid-forward*7-side*7]),Color("#d5eeff"),2.5,true)
 func shrine_health_ratio()->float:
 	if not battle or battle.max_lives<=0:return 0.0
 	return clampf(float(battle.lives)/float(battle.max_lives),0.0,1.0)
@@ -258,7 +278,7 @@ func highlighted_cells()->Array[Vector2i]:
 	var targets:Array[Vector2i]=[]
 	if not battle or battle.phase not in ["build","wave"]:return targets
 	if interaction_mode=="move" and battle.hero_cd<=0:
-		for cell in battle.path:targets.append(Vector2i(cell))
+		for cell in battle.path_cells:targets.append(Vector2i(cell))
 	elif interaction_mode=="skill":
 		for cell in battle.skill_target_counts():targets.append(cell)
 	return targets
@@ -272,12 +292,20 @@ func _draw()->void:
 	for y in range(8):
 		for x in range(10):
 			var cell:=Vector2i(x,y)
-			if not battle.path_cells.has(cell):
+			if battle.blocked_cells.has(cell):
+				var p:=center(Vector2(cell))
+				var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
+				draw_rect(pad,Color(0.07,0.09,0.14,0.85))
+				draw_rect(pad,Color("#766b88"),false,2)
+				draw_line(p+Vector2(-dx*0.22,-dy*0.22),p+Vector2(dx*0.22,dy*0.22),Color("#b493a7"),3,true)
+				draw_line(p+Vector2(dx*0.22,-dy*0.22),p+Vector2(-dx*0.22,dy*0.22),Color("#b493a7"),3,true)
+			elif not battle.path_cells.has(cell):
 				var p:=center(Vector2(cell))
 				if battle.phase=="build" or selected_cell==cell:
 					var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
 					draw_rect(pad,Color(0.08,0.09,0.14,0.16 if PAINTED_REALMS.has(realm_index) else 0.24))
 					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
+	draw_alternate_route(dx,dy)
 	draw_route(dx,dy)
 	if interaction_mode!="build":
 		var counts:Dictionary=battle.skill_target_counts() if interaction_mode=="skill" else {}
@@ -294,6 +322,8 @@ func _draw()->void:
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])
 	draw_landmarks(inlet,shrine,minf(dx,dy))
+	if not battle.alternate_path.is_empty():
+		draw_landmarks(center(battle.alternate_path[0]),shrine,minf(dx,dy))
 	var radius:=selected_range()
 	if radius>0.0:
 		var points:=PackedVector2Array()
@@ -529,4 +559,4 @@ func _draw()->void:
 			draw_circle(z,ring,halo)
 			draw_arc(z,ring,0,TAU,36,ink,4,true)
 	if selected_cell.x>=0:
-		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) else Color("#ffdda4"),false,3)
+		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) or battle.blocked_cells.has(selected_cell) else Color("#ffdda4"),false,3)

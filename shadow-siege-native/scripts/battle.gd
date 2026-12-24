@@ -13,6 +13,8 @@ var data: Dictionary
 var map: Dictionary
 var path: Array[Vector2] = []
 var path_cells: Dictionary = {}
+var alternate_path:Array[Vector2]=[]
+var blocked_cells:Dictionary={}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
@@ -88,6 +90,26 @@ func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen:
 		path_cells[Vector2i(coord)] = true
 	hero_cell = path[mini(2, path.size()-1)]
 
+func configure_crossroads_trial()->void:
+	map=map.duplicate(true)
+	map.name="Sakura Crossroads"
+	map.waves=3
+	map.scale=1.60
+	map.waveQueues=[
+		["scout","swift","armor","shield","swift","scout","armor","healer"],
+		["armor","hound","scout","shield","healer","swift","warden","armor","scout","hound"],
+		["warden","armor","healer","swift","shield","hound","armor","scarab","titan","swift","warden","titan"]
+	]
+	gold=720
+	max_lives=10;lives=max_lives
+	for x in range(6):alternate_path.append(Vector2(x,0))
+	for p in [Vector2(5,1),Vector2(6,1),Vector2(7,1),Vector2(8,1),Vector2(9,1)]:alternate_path.append(p)
+	for p in alternate_path:path_cells[Vector2i(p)]=true
+	for x in range(5):blocked_cells[Vector2i(x,1)]=true
+func enemy_route(e:Dictionary)->Array[Vector2]:
+	return alternate_path if not alternate_path.is_empty() and int(e.get("lane",0))==1 else path
+func threat_progress(e:Dictionary)->float:
+	return float(e.progress)+float(path.size()-enemy_route(e).size())
 func configure_eclipse_trial()->void:
 	map=map.duplicate(true)
 	map.name="Eclipse Trial"
@@ -243,7 +265,7 @@ func tower_at(cell: Vector2i) -> Dictionary:
 func guardian_available(kind:String)->bool:
 	return data.towers.has(kind) and (guardian_access.is_empty() or guardian_access.has(kind))
 func place(cell: Vector2i, kind: String) -> bool:
-	if phase not in ["build", "wave"] or not guardian_available(kind) or cell.x < 0 or cell.x >= 10 or cell.y < 0 or cell.y >= 8 or path_cells.has(cell) or not tower_at(cell).is_empty():
+	if phase not in ["build", "wave"] or not guardian_available(kind) or cell.x < 0 or cell.x >= 10 or cell.y < 0 or cell.y >= 8 or path_cells.has(cell) or blocked_cells.has(cell) or not tower_at(cell).is_empty():
 		return false
 	var item: Dictionary = data.towers[kind]
 	if gold < int(item.cost):
@@ -420,14 +442,16 @@ func begin_wave() -> bool:
 
 func point(e: Dictionary) -> Vector2:
 	var p := float(e.progress)
-	var i := clampi(floori(p),0,path.size()-2)
-	return path[i].lerp(path[i+1],clampf(p-float(i),0.0,1.0))
+	var route:=enemy_route(e)
+	var i := clampi(floori(p),0,route.size()-2)
+	return route[i].lerp(route[i+1],clampf(p-float(i),0.0,1.0))
 
-func spawn(kind: String) -> void:
+func spawn(kind: String,lane:int=-1) -> void:
+	if lane<0:lane=(next_enemy_id-1)%2 if not alternate_path.is_empty() else 0
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -532,16 +556,16 @@ func target_for(t:Dictionary)->Dictionary:
 	var best:= -INF
 	for e in enemies:
 		if e.hp<=0 or phase_veiled(e) or point(e).distance_to(origin)>guardian_range(t):continue
-		var score:float=e.progress
+		var score:float=threat_progress(e)
 		match t.get("priority","first"):
 			"strong":score=e.hp+e.shield
 			"weak":score=-(e.hp+e.shield)
 			"near":score=-point(e).distance_to(origin)
-			"shielded":score=e.progress+(10000.0 if e.shield>0 else 0.0)
-			"boss":score=e.progress+(10000.0 if e.type in BOSS_TYPES else 0.0)
-			"support":score=e.progress+(10000.0 if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES else 0.0)
-			"etched":score=e.progress+(10000.0 if e.etcher_time>0 else 0.0)
-		if target.is_empty() or score>best or (is_equal_approx(score,best) and e.progress>target.progress):
+			"shielded":score=threat_progress(e)+(10000.0 if e.shield>0 else 0.0)
+			"boss":score=threat_progress(e)+(10000.0 if e.type in BOSS_TYPES else 0.0)
+			"support":score=threat_progress(e)+(10000.0 if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES else 0.0)
+			"etched":score=threat_progress(e)+(10000.0 if e.etcher_time>0 else 0.0)
+		if target.is_empty() or score>best or (is_equal_approx(score,best) and threat_progress(e)>threat_progress(target)):
 			target=e
 			best=score
 	return target
@@ -563,7 +587,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.slow>0 or e.freeze>0:damage*=float(spec.get("chilledBonus",1))
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
-	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
+	if e.progress>=enemy_route(e).size()-4:damage*=float(spec.get("gateBonus",1))
 	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0 or e.dragon_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var opal_bonus:bool=t.type=="opalspear" and e.etcher_time>0
@@ -789,7 +813,7 @@ func update_astral(e:Dictionary,dt:float)->void:
 			e.astral_charge=maxf(0.0,e.astral_charge-dt)
 			if e.astral_charge<=0:
 				for offset in [0.28,0.65]:
-					spawn("moth")
+					spawn("moth",e.lane)
 					enemies.back().progress=maxf(0.0,e.progress-offset)
 				e.astral_recover=1.2
 				boss_notice="Two Astral Moths summoned!"
@@ -853,7 +877,7 @@ func update_monarch(e:Dictionary,dt:float)->void:
 			if e.crystal_charge<=0:
 				e.shield=0.0;e.crystal_recover=1.2
 				for offset in [0.30,0.70]:
-					spawn("lattice")
+					spawn("lattice",e.lane)
 					enemies.back().progress=maxf(0.0,e.progress-offset)
 				boss_notice="Crystal ward released! Two Lattice Sentinels"
 				add_fx(point(e),point(e),Color("#a9fff1"),"skill",0.65,1.6)
@@ -908,9 +932,9 @@ func update_boss(e:Dictionary,dt:float)->void:
 		if e.boss_phase==0 and e.hp<=e.max_hp*0.60:
 			e.boss_phase=1
 			for offset in [0.18,0.43]:
-				spawn("reflection")
+				spawn("reflection",e.lane)
 				var reflection:Dictionary=enemies.back()
-				reflection.progress=minf(float(path.size()-1)-0.01,e.progress+offset)
+				reflection.progress=minf(float(enemy_route(e).size()-1)-0.01,e.progress+offset)
 				reflection.mirror_owner=e.id
 			boss_notice="Defeat the Crown Reflections!"
 			add_fx(point(e),point(e),Color("#aaf5ff"),"skill",0.65,1.5)
@@ -1165,7 +1189,7 @@ func step(dt: float) -> void:
 	if hero_attack_cd<=0.0 and hero_swing.is_empty():
 		var target:Dictionary={}
 		for e in enemies:
-			if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or float(e.progress)>float(target.progress)):
+			if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or threat_progress(e)>threat_progress(target)):
 				target=e
 		if not target.is_empty():
 			if hero_id=="akira":start_hero_swing(target)
@@ -1203,7 +1227,7 @@ func step(dt: float) -> void:
 			if e.type=="husk":
 				if not e.charred and e.burn<=0:
 					for offset in [0.0,0.32]:
-						spawn("splinter")
+						spawn("splinter",e.lane)
 						enemies.back().progress=maxf(0.0,e.progress-offset)
 					add_fx(point(e),point(e),Color("#ffc7f0"),"skill",0.45,0.75)
 				else:add_fx(point(e),point(e),Color("#ff9e69"),"skill",0.45,0.65)
@@ -1226,7 +1250,7 @@ func step(dt: float) -> void:
 		e.slow=maxf(0.0,float(e.slow)-dt)
 		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 else 1.0)*(1.25 if e.courier_haste>0 else 1.0)
 		e.courier_haste=maxf(0.0,e.courier_haste-dt)
-		if e.progress>=path.size()-1:
+		if e.progress>=enemy_route(e).size()-1:
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_escaped+=1
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)

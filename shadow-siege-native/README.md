@@ -1273,3 +1273,13 @@ V612 four Akira sword poses, V613 simplified title and V614 four Spirit
 Archer bow poses are included. Installed acceptance records a real fresh
 battle, verifies all eight rendered animation frames and both impact
 events, and captures a silent Android screen recording.
+
+V616: First genuine two-entrance native trial, Sakura Crossroads.
+Three mixed waves, short upper route and winding lower route sharing one
+shrine; alternating real enemy lanes, independent remaining distances,
+five blocked deployment tiles and only ten shrine lives. Hero can move
+along both roads. Target priority uses distance remaining, boss summons
+inherit parent's lane. Campaign maps and existing saves are unchanged.
+Reference validation: a real lower-only formation loses on wave 2;
+a mixed two-lane formation with reinforcements wins all 3 waves at
+10/10 shrine. The record is independent from campaign.

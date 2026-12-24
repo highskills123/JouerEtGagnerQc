@@ -63,6 +63,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var crossroads_journal:SiegeTraining
+var crossroads_trial:bool=false
 var emberglass_journal:SiegeTraining
 var emberglass_trial:bool=false
 var frostspire_journal:SiegeTraining
@@ -206,6 +208,7 @@ func _ready()->void:
 	archive_journal=TRAINING.new("user://archive-training-v1.json")
 	ink_journal=TRAINING.new("user://ink-training-v1.json")
 	hourglass_journal=TRAINING.new("user://hourglass-training-v1.json")
+	crossroads_journal=TRAINING.new("user://crossroads-training-v1.json")
 	emberglass_journal=TRAINING.new("user://emberglass-training-v1.json")
 	frostspire_journal=TRAINING.new("user://frostspire-training-v1.json")
 	theme=make_game_theme()
@@ -500,6 +503,7 @@ func training_catalog()->Array:
 		[27,"HOURGLASS RUN","Yuki • Stop four distinct Sprite dashes",hourglass_journal],
 		[26,"INKBREAKER","Ren • Break three Ink Veils with normal hero hits",ink_journal],
 		[15,"FROSTSPIRE COURT","Yuki • Defeat Monarch and break a crystal ward",frostspire_journal],
+		[28,"SAKURA CROSSROADS","Akira • Defend two entrances, blocked pads and 3 waves",crossroads_journal],
 		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal]
 	]
 func show_training_hall()->void:
@@ -533,7 +537,7 @@ func show_training_hall()->void:
 		var card:=btn(trial_cards,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
 		card.custom_minimum_size=Vector2(0,132)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else realm)
+		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else (0 if realm==28 else realm))
 		card.icon=load(FIELD.PAINTED_REALMS.get(artwork_realm,"res://assets/td-realm-%d.svg" % artwork_realm))
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",126)
@@ -1047,7 +1051,7 @@ func save_battle_checkpoint()->void:
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
-	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27]:return
+	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	sandbox_preview=sandbox
 	archive_trial=practice and realm==25
@@ -1055,6 +1059,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	hourglass_trial=practice and realm==27
 	frostspire_trial=practice and realm==15
 	emberglass_trial=practice and realm==16
+	crossroads_trial=practice and realm==28
+	if crossroads_trial:realm=0
 	if hourglass_trial:realm=13
 	if archive_trial or ink_trial:realm=14
 	realm_index=realm
@@ -1072,10 +1078,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	rune_trial=practice and realm==14 and not archive_trial and not ink_trial
 	training_saved=false
 	battle_checkpoint_saved=false
-	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial else ("ren" if archive_trial or ink_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
+	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial or crossroads_trial else ("ren" if archive_trial or ink_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
 	if sandbox_preview:
 		battle.configure_solar_preview()
 		if OS.is_debug_build():print("SS_NATIVE_TEST_PREVIEW_START")
+	elif crossroads_trial:
+		battle.configure_crossroads_trial()
+		if OS.is_debug_build():print("SS_NATIVE_CROSSROADS_START ",battle.hero_id," ",battle.alternate_path.size())
 	elif emberglass_trial:
 		battle.configure_emberglass_trial()
 		if OS.is_debug_build():print("SS_NATIVE_EMBERGLASS_TRIAL_START ",battle.hero_id," ",battle.towers.size())
@@ -1456,6 +1465,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if crossroads_trial:
+		var success:=won
+		if success and not training_saved:training_saved=crossroads_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Crossroads defended" if training_saved else "TRIAL COMPLETE • Record not saved") if success else "TRIAL FAILED • Defend both entrances"
+		return
 	if emberglass_trial:
 		var success:=won and battle.rime_dragons_defeated>=1 and battle.rime_breaths_broken>=2
 		if success and not training_saved:training_saved=emberglass_journal.record_success(battle.lives,battle.max_lives)
@@ -1701,6 +1715,7 @@ func update_hud()->void:
 		title_label.text=battle_hint()
 func training_hint()->String:
 	if sandbox_preview:return "SANDBOX • Costume preview only"
+	if crossroads_trial:return "Two entrances • Defend both lanes • %d/3 waves" % battle.wave
 	if emberglass_trial:return "Rime Dragon %d/1 • Breaths %d/2" % [mini(1,battle.rime_dragons_defeated),mini(2,battle.rime_breaths_broken)]
 	if frostspire_trial:return "Monarch %d/1 • Crystal wards %d/1" % [mini(1,battle.monarchs_defeated),mini(1,battle.crystal_wards_broken)]
 	if hourglass_trial:return "Slow or freeze • Dashes %d/4" % mini(4,battle.hourglass_stopped)

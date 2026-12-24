@@ -10,7 +10,7 @@ func run()->void:
 	scene.show_menu()
 	var before:String=scene.campaign.export_backup()
 	scene.show_training_hall();await process_frame
-	assert(scene.training_hall_buttons.size()==15 and scene.training_filter=="all")
+	assert(scene.training_hall_buttons.size()==16 and scene.training_filter=="all")
 	scene.training_filter_buttons.perfect.pressed.emit()
 	assert(scene.training_empty.visible)
 	assert(scene.ink_journal.record_success(15,15))
