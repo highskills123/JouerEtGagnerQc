@@ -1148,11 +1148,11 @@ func update_blade_strikes(dt:float)->void:
 				break
 		if strike.elapsed>=strike.duration:blade_strikes.erase(id)
 func start_archer_draw(t:Dictionary,e:Dictionary,damage:float)->void:
-	archer_draws[t.id]={"source":t.duplicate(true),"enemy_id":e.id,"target":point(e),"elapsed":0.0,"damage":damage,"released":false}
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARCHER_DRAW ",t.id)
+	archer_draws[t.id]={"source":t.duplicate(true),"enemy_id":e.id,"target":point(e),"elapsed":0.0,"damage":damage,"released":false,"duration":0.36 if t.type=="frost" else ARCHER_DRAW_TIME,"release":0.18 if t.type=="frost" else ARCHER_RELEASE_TIME}
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_FROST_CAST " if t.type=="frost" else "SS_NATIVE_ARCHER_DRAW ",t.id)
 func archer_frame(id:int)->int:
 	if not archer_draws.has(id):return -1
-	return mini(3,floori(float(archer_draws[id].elapsed)/(ARCHER_DRAW_TIME/4.0)))
+	return mini(3,floori(float(archer_draws[id].elapsed)/(float(archer_draws[id].duration)/4.0)))
 func update_archer_draws(dt:float)->void:
 	for id in archer_draws.keys():
 		var draw:Dictionary=archer_draws[id]
@@ -1160,20 +1160,20 @@ func update_archer_draws(dt:float)->void:
 		if live_tower.is_empty() or live_tower.id!=id:
 			archer_draws.erase(id);continue
 		draw.elapsed+=dt
-		if not draw.released and draw.elapsed>=ARCHER_RELEASE_TIME:
+		if not draw.released and draw.elapsed>=draw.release:
 			draw.released=true
 			for e in enemies:
 				if e.id==draw.enemy_id and e.hp>0:
 					draw.target=point(e)
 					launch_arrow(draw.source,e,draw.damage)
 					break
-		if draw.elapsed>=ARCHER_DRAW_TIME:archer_draws.erase(id)
+		if draw.elapsed>=draw.duration:archer_draws.erase(id)
 func launch_arrow(t:Dictionary,e:Dictionary,damage:float)->void:
 	var origin:=Vector2(t.cell)
 	var target:=point(e)
-	var duration:=clampf(origin.distance_to(target)/7.0,0.18,0.42)
+	var duration:=clampf(origin.distance_to(target)/10.0,0.10,0.22) if t.type=="frost" else clampf(origin.distance_to(target)/7.0,0.18,0.42)
 	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"enemy_id":e.id,"source":t.duplicate(true),"damage":damage,"duration":duration,"time":duration})
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARROW_LAUNCHED ",t.id," ",e.id)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_FROST_BOLT_LAUNCHED " if t.type=="frost" else "SS_NATIVE_ARROW_LAUNCHED ",t.id," ",e.id)
 func update_arrows(dt:float)->void:
 	for i in range(arrows.size()-1,-1,-1):
 		var arrow:=arrows[i]
@@ -1187,8 +1187,9 @@ func update_arrows(dt:float)->void:
 		arrow.position=Vector2(arrow.origin).lerp(Vector2(arrow.target),1.0-float(arrow.time)/float(arrow.duration))
 		if arrow.time<=0.000001:
 			if not target.is_empty():tower_hit(arrow.source,target,arrow.damage)
-			add_fx(arrow.target,arrow.target,Color("#ffc6e1"),"arrow_impact",0.24,0.28)
-			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ARROW_IMPACT ",arrow.enemy_id," ",not target.is_empty())
+			var frost:bool=arrow.source.type=="frost"
+			add_fx(arrow.target,arrow.target,Color("#9de9ff") if frost else Color("#ffc6e1"),"frost_impact" if frost else "arrow_impact",0.24,0.28)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_FROST_BOLT_IMPACT " if frost else "SS_NATIVE_ARROW_IMPACT ",arrow.enemy_id," ",not target.is_empty())
 			arrows.remove_at(i)
 func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
 	var normal_damage:=float(hero.damage)
@@ -1299,7 +1300,7 @@ func step(dt: float) -> void:
 			start_blade_strike(t,target,damage)
 			t.cooldown=guardian_interval(t)
 			continue
-		if t.type=="spirit":
+		if t.type in ["spirit","frost"]:
 			start_archer_draw(t,target,damage)
 			t.cooldown=guardian_interval(t)
 			continue

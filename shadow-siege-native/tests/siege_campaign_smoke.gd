@@ -45,12 +45,14 @@ func run()->void:
 				assert(b.place(entry[0],entry[1]));next+=1
 			if next==plan.size():
 				for tower in b.towers:b.upgrade(tower.cell)
+			if realm==1:
+				if b.hero_cd<=0:b.move_hero(Vector2i(7,3))
 			assert(b.begin_wave())
 			for i in range(30000):
 				b.step(0.05)
 				if b.phase!="wave":break
 			if b.phase!="build":break
-		assert(b.phase=="won" and b.wave==10 and b.lives==(10 if realm==0 else 2))
+		assert(b.phase=="won" and b.wave==10 and b.lives==(10 if realm==0 else 5))
 	scene.home_modes.pressed.emit();await process_frame
 	scene.adventure_difficulty_buttons.siege.pressed.emit()
 	assert("Dual routes" in scene.adventure_difficulty_detail.text)

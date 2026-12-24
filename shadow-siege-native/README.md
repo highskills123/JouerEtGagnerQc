@@ -1444,3 +1444,12 @@ V641: Neon Harbor's blocked deployment tiles use a matching original
 painted steel cargo and industrial barricade prop instead of forest
 rocks. Actual placement rules remain unchanged; all seven Siege themes
 are validated for transparent artwork and refused blocked placements.
+
+V642: Frost Mage guardian has four original casting frames and a
+moving ice crystal. The normal attack's damage and two-second slowing
+trigger on crystal impact, not at windup. Its faster cast cycle keeps
+the original attack interval and stats; direct hit mechanics are intact.
+The exact Neon Harbor earned-gold reference is replayed with the new
+impact timing and survives at 4/10 lives instead of 1/10.
+Moon District also requires the hero to guard the lane convergence:
+the revised earned-gold reference finishes at 5/10.

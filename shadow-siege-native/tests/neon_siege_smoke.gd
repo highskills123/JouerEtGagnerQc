@@ -42,6 +42,6 @@ func run()->void:
 			b.step(0.05)
 			if b.phase!="wave":break
 		if b.phase!="build":break
-	assert(b.phase=="won" and b.wave==15 and b.lives==1)
-	print("NATIVE_NEON_SIEGE PASS original harbor art, earned-gold 15-wave narrow 1/10 win and exact checkpoint")
+	assert(b.phase=="won" and b.wave==15 and b.lives==4)
+	print("NATIVE_NEON_SIEGE PASS original harbor art, earned-gold 15-wave 4/10 win with visible frost cast and exact checkpoint")
 	quit()
