@@ -69,6 +69,10 @@ var frame_margin:=14.0
 var portrait_art:TextureRect
 var home_play:Button
 var home_browse:Button
+var home_guardians:Button
+var guardian_search:LineEdit
+var guardian_count:Label
+var guardian_guide_cards:Dictionary={}
 var home_collection:Button
 var home_training:Array[Button]=[]
 var home_survival:Button
@@ -203,6 +207,7 @@ func show_menu()->void:
 	hero_button.add_theme_constant_override("icon_max_width",46)
 	home_browse=btn(row,"REALMS",show_realms)
 	report_touch_target.call_deferred("BROWSE",home_browse)
+	home_guardians=btn(row,"GUARDIANS",show_guardian_guide)
 	var second:=HBoxContainer.new()
 	second.add_theme_constant_override("separation",10)
 	root_box.add_child(second)
@@ -230,6 +235,90 @@ func show_menu()->void:
 		b.add_theme_font_size_override("font_size",20)
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 
+const GUARDIAN_TACTICS={
+	"blade":"Fast close-range damage",
+	"frost":"Slows enemies for 2s; interrupts Tempest and Mist",
+	"spirit":"Pierces 65% of enemy armor",
+	"nova":"Area strikes on nearby enemies",
+	"thunder":"Chains to two nearby enemies with reduced damage",
+	"flame":"Burns foes; prevents Mirror Husk splitting",
+	"prism":"Shield damage; silences Lantern Wardens",
+	"gale":"Pushes normal foes back; bosses resist",
+	"sun":"Nearby guardians attack with 15% shorter intervals",
+	"moon":"Every third consecutive hit doubles damage",
+	"tide":"Area slow; removes Mist Courier haste",
+	"phoenix":"Area burn; counters Mirror Husk",
+	"harp":"Mark: next different guardian hit deals +30%",
+	"quill":"Mark: next normal hero attack deals +40%",
+	"exorcist":"Silences Dusk Binder and Glass Mender",
+	"obsidian":"Temporarily blocks shield recharge",
+	"warder":"Protects nearby guardians from Dusk Binder",
+	"netter":"Extra damage and slow against sprinting Ash Hounds",
+	"twilight":"Bonus damage when targets are burning and chilled",
+	"rift":"Pushes normal foes and breaks shields"
+}
+func show_guardian_guide()->void:
+	clear_ui()
+	guardian_guide_cards.clear()
+	root_box.add_child(text_label("GUARDIAN CODEX",40))
+	root_box.add_child(text_label("Compare base stats before your next battle",22))
+	btn(root_box,"← Home",show_menu)
+	guardian_search=LineEdit.new()
+	guardian_search.placeholder_text="Search guardian or tactic"
+	guardian_search.custom_minimum_size=Vector2(0,72)
+	guardian_search.add_theme_font_size_override("font_size",24)
+	root_box.add_child(guardian_search)
+	guardian_count=text_label("",22)
+	root_box.add_child(guardian_count)
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	root_box.add_child(scroll)
+	var cards:=VBoxContainer.new()
+	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	cards.add_theme_constant_override("separation",10)
+	scroll.add_child(cards)
+	for key in catalog.guardianRows:
+		var id:=str(key)
+		var spec:Dictionary=catalog.towers[id]
+		var panel:=PanelContainer.new()
+		panel.add_theme_stylebox_override("panel",make_style(Color("#211d32"),Color("#635178"),14))
+		panel.custom_minimum_size=Vector2(0,118)
+		cards.add_child(panel)
+		var row:=HBoxContainer.new()
+		panel.add_child(row)
+		var picture:=TextureRect.new()
+		var atlas:=AtlasTexture.new();atlas.atlas=GUARDIAN_ART
+		atlas.region=Rect2(0,catalog.guardianRows.find(id)*64,64,64)
+		picture.texture=atlas
+		picture.custom_minimum_size=Vector2(92,92)
+		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(picture)
+		var details:=VBoxContainer.new()
+		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var title:=text_label(str(spec.name)+"  •  "+str(int(spec.cost))+" G",24)
+		title.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		details.add_child(title)
+		var stats:=text_label("ATK %d   RANGE %.2f   %.2fs interval" % [spec.damage,spec.range,spec.interval],19)
+		stats.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		details.add_child(stats)
+		var tip:=text_label(GUARDIAN_TACTICS.get(id,"Base attack stats shown."),19)
+		tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		tip.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		details.add_child(tip)
+		guardian_guide_cards[id]=panel
+	guardian_search.text_changed.connect(filter_guardian_guide)
+	filter_guardian_guide("")
+func filter_guardian_guide(query:String)->void:
+	var term:=query.strip_edges().to_lower()
+	var count:=0
+	for id in guardian_guide_cards:
+		var spec:Dictionary=catalog.towers[id]
+		var visible:=term.is_empty() or term in (str(spec.name)+" "+str(GUARDIAN_TACTICS.get(id,""))).to_lower()
+		guardian_guide_cards[id].visible=visible
+		if visible:count+=1
+	guardian_count.text="%d / %d guardians" % [count,guardian_guide_cards.size()]
 func show_heroes()->void:
 	clear_ui()
 	hero_buttons.clear()

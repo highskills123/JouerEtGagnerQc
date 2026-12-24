@@ -433,3 +433,10 @@ Splinters on normal defeat, at the impact point and slightly behind.
 Burning at death, a lethal Flame/Phoenix hit, or Akira's fire skill
 prevents splitting (including final burn tick). Native scout counter tip
 and distinct split / fire effect; tested actual death processing.
+
+V506: native Guardian Codex reachable directly from Home, with all
+33 actual base-stat cards, atlas portraits, costs, ranges, attack
+intervals, and verified mechanic notes. Search by guardian name or
+implemented counter tactic (e.g. Mirror Husk). Unported mechanics
+are not presented as working abilities. No unlock, purchase or campaign
+mutation; actual search and home navigation tested.
