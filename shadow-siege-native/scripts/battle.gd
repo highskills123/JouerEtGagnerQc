@@ -314,6 +314,7 @@ func wave_queue(number:int)->Array:
 	if number>=34 and number%4==2:result[24]="hourglass"
 	if number>=36 and number%4==0:result[23]="ink"
 	if number>=41 and number%5==1:result[25]="leech"
+	if number>=45 and number%4==1:result[27]="lattice"
 	if number>=47 and number%5==2:result[29]="nullscribe"
 	if number>=53 and number%5==3:result[33]="opal"
 	if number%5==0:
@@ -345,6 +346,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
+		elif id=="lattice":tip="Formation guard • 25% resistance near other foes; freeze or isolate"
 		elif id=="hourglass":tip="Warned 65% dash • slow, freeze or Netter to stop it"
 		elif id=="cog":tip="Adaptive armor • alternate guardians to avoid 35% repeat resistance"
 		elif id=="ink":tip="Ink veil • 40% guardian resistance until two normal hero hits"
@@ -405,11 +407,17 @@ func opal_warded(e:Dictionary)->bool:
 	return e.type=="opal" and e.hp>0 and not e.opal_ward_spent
 func moth_veiled(e:Dictionary)->bool:
 	return e.type=="moth" and e.hp>0 and point(e).distance_to(hero_cell)>2.4
+func lattice_source(e:Dictionary)->Dictionary:
+	if e.type!="lattice" or e.hp<=0 or e.freeze>0:return {}
+	for ally in enemies:
+		if not is_same(ally,e) and ally.hp>0 and ally.type!="lattice" and ally.type not in BOSS_TYPES and point(e).distance_to(point(ally))<=1.05:return ally
+	return {}
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0,periodic_burn:bool=false) -> void:
 	var spec: Dictionary = data.enemies[e.type]
 	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
 	if not bypass_shield and not lantern_source(e).is_empty():dealt*=0.70
 	if not bypass_shield and not mirror_guards(e).is_empty():dealt*=0.55
+	if not bypass_shield and not lattice_source(e).is_empty():dealt*=0.75
 	if not bypass_shield and not periodic_burn and moth_veiled(e):dealt*=0.70
 	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed

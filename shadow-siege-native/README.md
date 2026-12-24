@@ -1112,3 +1112,10 @@ breaking it interrupts the summon, otherwise two Lattice Sentinels
 join behind the boss. The shield disappears on release; scout,
 live boss HUD and countdown ring explain the counter. Actual
 campaign final-wave queue, Prism break and failure escort tested.
+
+V594: Lattice Sentinel now has its actual formation guard: nearby
+non-Lattice, non-boss escorts within 1.05 tiles reduce damage to the
+Sentinel by 25%, never to the ally. Freezing or separation exposes it;
+Glacier Ronin gains its existing 50% chilled bonus against frozen
+Sentinels. Live ring and ally link, scout counter, Survival wave45+
+rotation, actual damage and freeze interaction tested.

@@ -356,6 +356,10 @@ func _draw()->void:
 			astral_reported=true
 			print("SS_NATIVE_ASTRAL_VISIBLE")
 			print("SS_NATIVE_PAINTED_MATRIARCH ",PAINTED_MATRIARCH.get_width()," ",PAINTED_MATRIARCH.get_height())
+		var lattice:=battle.lattice_source(e)
+		if not lattice.is_empty():
+			draw_line(pos,center(battle.point(lattice)),Color("#98e4c7"),2,true)
+			draw_arc(pos,enemy_size*0.68,0,TAU,26,Color("#98e4c7"),4,true)
 		if battle.cog_guarded(e):
 			for i in range(6):
 				var angle:=TAU*float(i)/6.0
