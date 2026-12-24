@@ -935,3 +935,16 @@ expectation. Actual installed checks of sandbox Solar after
 voluntary demo rewards, archive Ren, cold preparation restore,
 existing paid-nothing progression/skins and tactile defeat/retry.
 No real production monetization or ads.
+
+V571: Sandbox rewarded-ad adapter now models a separate verified
+earn callback and close callback. Dismissal/failure cannot earn;
+wrong, stale and duplicate ticket callbacks cannot award again,
+even before dismissal. Existing opt-in sandbox buttons still
+simulate these events only; no internet permission, ad SDK or
+production IDs added. Earlier Flutter AdMob adapter has debug
+sample units and consent but remains separate/unmodified. A future
+native test-only Android Gradle plugin must use Google's sample
+unit and SDK earned callback, explicit consent, and remain
+optional/offline-safe. Technical references:
+https://developers.google.com/admob/android/rewarded
+https://docs.godotengine.org/en/stable/tutorials/platform/android/android_plugin.html
