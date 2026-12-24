@@ -1188,3 +1188,9 @@ replaces the fallback atlas sprite in live Emberglass campaign, scout
 and enemy encyclopedia. Existing movement, hit/freeze visuals and
 breath warning remain functional. New image generated specifically
 for Shadow Siege; actual spawned boss and alpha texture tested.
+
+V605: Emberglass Court is a fifteenth separate fixed-kit training
+trial, with Akira, Ember Witch, Cinder Duelist and Frost Mage.
+Defeat the Rime Dragon and interrupt both breath charges with fire.
+Native battle goal and local independently persisted perfect record.
+Frostspire remains the featured trial while Emberglass art is prepared.

@@ -58,6 +58,7 @@ var hourglass_stopped:int=0
 var crystal_wards_broken:int=0
 var monarchs_defeated:int=0
 var rime_breaths_broken:int=0
+var rime_dragons_defeated:int=0
 var weaver_recovery_time:float=0.0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
@@ -180,6 +181,16 @@ func configure_archive_trial()->void:
 	gold=2300
 	place(Vector2i(2,0),"quill")
 	place(Vector2i(1,2),"spirit")
+func configure_emberglass_trial()->void:
+	map=map.duplicate(true)
+	map.name="Emberglass Court"
+	map.waves=1
+	map.scale=1.8
+	map.waveQueues=[["rime","shield","rimedragon","rime","armor","rime"]]
+	gold=2650
+	place(Vector2i(2,4),"flame")
+	place(Vector2i(2,5),"cinderblade")
+	place(Vector2i(3,5),"frost")
 func configure_frostspire_trial()->void:
 	map=map.duplicate(true)
 	map.name="Frostspire Court"
@@ -1115,6 +1126,7 @@ func step(dt: float) -> void:
 				else:add_fx(point(e),point(e),Color("#ff9e69"),"skill",0.45,0.65)
 			if e.type=="empress":mirror_defeated+=1
 			if e.type=="monarch":monarchs_defeated+=1
+			if e.type=="rimedragon":rime_dragons_defeated+=1
 			if e.type=="leech":leeches_defeated+=1
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_defeated+=1
 			gold+=int(spec.bounty)

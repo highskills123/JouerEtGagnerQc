@@ -7,7 +7,7 @@ func run()->void:
 	var path:="user://rune-trial-%d.json" % Time.get_ticks_usec()
 	scene.rune_journal=load("res://scripts/training.gd").new(path)
 	scene.home_training_hall.pressed.emit();await process_frame
-	assert(scene.training_hall_buttons.size()==14)
+	assert(scene.training_hall_buttons.size()==15)
 	scene.training_hall_buttons[14].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.rune_trial and b.hero_id=="yuki" and b.towers.size()==2)
