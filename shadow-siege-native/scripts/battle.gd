@@ -21,6 +21,7 @@ var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
 var terrain_ranges:Dictionary={}
 var terrain_intervals:Dictionary={}
+var terrain_shield:Dictionary={}
 var path_speed_cells:Dictionary={}
 var road_speed_reported:Dictionary={}
 var towers: Array[Dictionary] = []
@@ -197,6 +198,7 @@ func configure_siege_layout(realm:int)->void:
 		for x in range(5):alternate_path.append(Vector2(x,7))
 		for p in [Vector2(4,6),Vector2(4,5),Vector2(5,5),Vector2(6,5),Vector2(6,4),Vector2(7,4),Vector2(8,4),Vector2(9,4),Vector2(9,5)]:alternate_path.append(p)
 		for p in [Vector2i(0,6),Vector2i(1,6),Vector2i(3,5),Vector2i(5,7),Vector2i(8,6),Vector2i(9,3)]:blocked_cells[p]=true
+		terrain_shield={Vector2i(6,3):1.20,Vector2i(9,6):1.20,Vector2i(3,4):0.80,Vector2i(7,6):0.80}
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)
@@ -734,6 +736,10 @@ func target_for(t:Dictionary)->Dictionary:
 			target=e
 			best=score
 	return target
+func terrain_shield_multiplier(cell:Vector2i)->float:
+	return float(terrain_shield.get(cell,1.0))
+func guardian_shield_multiplier(t:Dictionary)->float:
+	return float(data.towers[t.type].get("shieldMultiplier",1))*terrain_shield_multiplier(Vector2i(t.get("cell",Vector2i(-1,-1))))
 func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var spec:Dictionary=data.towers[t.type]
 	var source:int=t.get("id",-1)
@@ -760,7 +766,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var shield_before:float=e.shield
 	var hp_before:float=e.hp
 	if e.type=="courier" and t.type in ["frost","tide"]:e.slow=maxf(e.slow,2.0 if t.type=="frost" else float(spec.tideSlow))
-	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)),source)
+	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,guardian_shield_multiplier(t),source)
 	if opal_bonus and (e.hp<hp_before or e.shield<shield_before):
 		if not e.opal_mark_hit:opal_marked_hits+=1;e.opal_mark_hit=true
 		add_fx(point(e),point(e),Color("#dccbff"),"skill",0.35,0.45)
@@ -1395,7 +1401,7 @@ func update_bell_echoes(dt:float)->void:
 		if echo.time>0.000001:continue
 		for enemy in enemies:
 			if enemy.hp<=0 or point(enemy).distance_to(echo.target)>echo.radius:continue
-			tower_hit({"type":"bell","id":echo.source},enemy,echo.damage)
+			tower_hit({"type":"bell","id":echo.source,"cell":echo.get("source_cell",Vector2i(-1,-1))},enemy,echo.damage)
 			if enemy.hp>0:enemy.slow=maxf(enemy.slow,echo.slow)
 		add_fx(echo.target,echo.target,Color(str(data.towers.bell.color)),"bell_echo",0.44,echo.radius)
 		bell_echoes.remove_at(i)
@@ -1443,7 +1449,7 @@ func step(dt: float) -> void:
 			t.cooldown=guardian_interval(t)
 			continue
 		if t.type=="bell":
-			bell_echoes.append({"target":impact,"time":float(spec.echoDelay),"duration":float(spec.echoDelay),"radius":float(spec.echoRadius),"slow":float(spec.echoSlow),"damage":damage,"source":t.id})
+			bell_echoes.append({"target":impact,"time":float(spec.echoDelay),"duration":float(spec.echoDelay),"radius":float(spec.echoRadius),"slow":float(spec.echoSlow),"damage":damage,"source":t.id,"source_cell":t.cell})
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"shot",0.25)
 			t.cooldown=guardian_interval(t)
 			continue

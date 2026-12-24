@@ -1725,3 +1725,11 @@ crowd control and hero timing; prior layouts remain intact.
 V682: Original painted Prismforge Bastion art adds a crystal
 foundry and quiet green-gray tactical paving to the campaign
 gallery and the real 32-wave dual-gate battlefield.
+
+V683: Prismforge gains two teal prism focus pads (+20% actual
+shield damage) and two violet interference pads (-20% shield
+damage). These affect only damage absorbed by real shields,
+not ordinary unshielded HP; selected HUD and Scout communicate
+the effect. Legacy single layouts and other modes are unchanged;
+real terrain is reconstructed on restore.
+Relocating the Nova area guardians out of the interference pads yields an earned-gold 32-wave win at 3/10.

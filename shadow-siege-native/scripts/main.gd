@@ -1439,6 +1439,7 @@ func show_wave_intel()->void:
 	scroll.add_child(cards)
 	if not battle.terrain_intervals.is_empty():cards.add_child(text_label("Warm pads: -10% attack interval. Frozen pads: +25% interval.",20))
 	if not battle.path_speed_cells.is_empty():cards.add_child(text_label("Lava road: enemies +25% speed. Cooling road: enemies -15% speed.",20))
+	if not battle.terrain_shield.is_empty():cards.add_child(text_label("Prism pads: +20% shield damage. Interference pads: -20% shield damage.",20))
 	for row in intel:
 		var card:=PanelContainer.new()
 		card.custom_minimum_size=Vector2(0,124)
@@ -1789,6 +1790,8 @@ func update_hud()->void:
 				if interval_hud_marker!=marker:
 					interval_hud_marker=marker
 					print("SS_NATIVE_INTERVAL_HUD ",marker)
+		var shield_factor:=battle.terrain_shield_multiplier(t.cell)
+		if not is_equal_approx(shield_factor,1.0):tower_info.text+=" • SHIELD %+d%%" % roundi((shield_factor-1.0)*100)
 		if t.time_lock>0:tower_info.text+=" • LOCKED %.1fs" % t.time_lock
 		if not battle.sun_source(t).is_empty():tower_info.text+=" • SUN"
 		if t.type=="moon":tower_info.text+=" • MOON %d/3" % int(t.moon_hits)

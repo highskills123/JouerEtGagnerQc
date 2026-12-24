@@ -17,7 +17,7 @@ func run()->void:
 	assert(recovered.alternate_path==b.alternate_path and recovered.hero_cell==Vector2(0,7))
 	assert(cp.discard())
 	b=DATA.new(d,17,"siege","akira")
-	var plan=[[Vector2i(3,4),"nova"],[Vector2i(6,3),"spirit"],[Vector2i(6,2),"frost"],[Vector2i(7,6),"nova"],[Vector2i(9,6),"prism"],[Vector2i(4,4),"thunder"],[Vector2i(9,7),"weaver"],[Vector2i(6,6),"spirit"],[Vector2i(4,2),"spirit"],[Vector2i(1,5),"nova"],[Vector2i(8,2),"flame"],[Vector2i(8,3),"spirit"],[Vector2i(9,2),"glacier"],[Vector2i(6,7),"thunder"],[Vector2i(8,7),"exorcist"]]
+	var plan=[[Vector2i(1,4),"nova"],[Vector2i(6,3),"spirit"],[Vector2i(6,2),"frost"],[Vector2i(6,6),"nova"],[Vector2i(9,6),"prism"],[Vector2i(4,4),"thunder"],[Vector2i(9,7),"weaver"],[Vector2i(7,6),"spirit"],[Vector2i(4,2),"spirit"],[Vector2i(1,5),"nova"],[Vector2i(8,2),"flame"],[Vector2i(8,3),"spirit"],[Vector2i(9,2),"glacier"],[Vector2i(6,7),"thunder"],[Vector2i(8,7),"exorcist"]]
 	var next:=0
 	for wave in range(int(b.map.waves)):
 		while next<plan.size():
@@ -48,6 +48,6 @@ func run()->void:
 			b.step(0.05)
 			if b.phase!="wave":break
 		if b.phase!="build":break
-	assert(b.phase=="won" and b.wave==32 and b.lives==1)
-	print("NATIVE_PRISMFORGE_SIEGE PASS thirty-two-wave earned-gold 1/10 win using real boss targeting and hero skill")
+	assert(b.phase=="won" and b.wave==32 and b.lives==3)
+	print("NATIVE_PRISMFORGE_SIEGE PASS thirty-two-wave earned-gold 3/10 win using real boss targeting and hero skill")
 	quit()

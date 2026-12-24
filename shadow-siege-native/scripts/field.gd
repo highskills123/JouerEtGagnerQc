@@ -458,6 +458,18 @@ func _draw()->void:
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+	for cell in battle.terrain_shield:
+		var factor:float=battle.terrain_shield_multiplier(cell)
+		var p:=center(Vector2(cell))
+		var tint:=Color("#b7ffd2") if factor>1.0 else Color("#efacf9")
+		var pad:=Rect2(p-Vector2(dx,dy)*.40,Vector2(dx,dy)*.80)
+		draw_rect(pad,Color(tint,.17))
+		draw_rect(pad,Color(tint,.9),false,2.5,true)
+		var label:="+20% SH" if factor>1.0 else "-20% SH"
+		var fs:=maxi(9,roundi(minf(dx,dy)*.16))
+		var font:=ThemeDB.fallback_font
+		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+		draw_string(font,p+Vector2(-width*.5,dy*.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 	draw_alternate_route(dx,dy)
 	draw_route(dx,dy)
 	if not battle.path_speed_cells.is_empty() and not road_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
