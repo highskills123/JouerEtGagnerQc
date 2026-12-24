@@ -177,6 +177,7 @@ var move_button:Button
 var survival_record:RefCounted
 var pause_button:Button
 var upgrade_button:Button
+var build_action_hint:Label
 var priority_button:Button
 var sell_button:Button
 var sell_dialog:ConfirmationDialog
@@ -439,6 +440,7 @@ func show_armory_menu()->void:
 	hero_card.icon=hero_portrait(chosen_hero,campaign.hero_skin)
 	hero_card.expand_icon=true
 	hero_card.add_theme_constant_override("icon_max_width",86)
+	report_touch_target.call_deferred("HERO_SELECT",hero_card)
 	hero_card.custom_minimum_size=Vector2(0,112)
 	home_collection=btn(root_box,"SKIN COLLECTION",show_collection)
 	home_collection.custom_minimum_size=Vector2(0,92)
@@ -746,7 +748,8 @@ func show_heroes()->void:
 	hero_buttons.clear()
 	root_box.add_child(text_label("CHOOSE YOUR HERO",42))
 	root_box.add_child(text_label("Every hero is free to play",22))
-	btn(root_box,"← Home",show_menu)
+	var back:=btn(root_box,"← Home",show_menu)
+	report_touch_target.call_deferred("HERO_HOME",back)
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -765,9 +768,11 @@ func show_heroes()->void:
 		card.toggle_mode=true
 		card.set_pressed_no_signal(hero_id==chosen_hero)
 		hero_buttons[hero_id]=card
+		if hero_id=="yuki":report_touch_target.call_deferred("HERO_YUKI",card)
 func select_hero(hero_id:String)->void:
 	if not catalog.heroes.has(hero_id) or battle:return
 	chosen_hero=hero_id
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_CHOSEN ",hero_id)
 	for id in hero_buttons:
 		if is_instance_valid(hero_buttons[id]):hero_buttons[id].set_pressed_no_signal(id==chosen_hero)
 func show_backup()->void:
@@ -1243,6 +1248,12 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	sell_button.custom_minimum_size=Vector2(120,62)
 	var tools:=HBoxContainer.new();tools.custom_minimum_size=Vector2(0,72);root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
+	upgrade_button.custom_minimum_size=Vector2(210,72)
+	build_action_hint=text_label("BUILD",20)
+	build_action_hint.add_theme_color_override("font_color",Color("#a9b6cd"))
+	build_action_hint.custom_minimum_size=Vector2(210,72)
+	build_action_hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	tools.add_child(build_action_hint)
 	move_button=btn(tools,"MOVE HERO",func():
 		mode="build" if mode=="move" else "move"
 		update_hud()
@@ -1254,6 +1265,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 			var best:int=0
 			for n in battle.skill_target_counts().values():best=maxi(best,int(n))
 			print("SS_NATIVE_SKILL_TARGETS ",best))
+	move_button.custom_minimum_size=Vector2(210,72)
+	skill_button.custom_minimum_size=Vector2(210,72)
 	skill_button.icon=hero_portrait(battle.hero_id,battle.hero_skin_id)
 	skill_button.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
 	skill_button.expand_icon=true
@@ -1709,6 +1722,7 @@ func update_hud()->void:
 	priority_button.visible=not t.is_empty()
 	sell_button.visible=not t.is_empty()
 	upgrade_button.visible=not t.is_empty()
+	build_action_hint.visible=t.is_empty()
 	priority_button.disabled=t.is_empty() or battle.phase not in ["build","wave"]
 	sell_button.disabled=priority_button.disabled or battle.sell_value(selected)<=0
 	sell_button.text="SELL" if t.is_empty() else "SELL %d" % battle.sell_value(selected)

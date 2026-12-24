@@ -1370,3 +1370,16 @@ Yuki Moon and Solar guardian skin) plus Sakura Siege preparation:
 gate route. Restores original dual-path geometry and five blocked
 pads, refuses overwrite/invalid backup, then spawns actual foes on both
 gates. Added Siege fields do not change the prior Sakura save.
+
+V630: Native Android milestone with five authored dual-route Siege
+campaign maps (Sakura, Moon, Crimson, Frozen, Spirit Forest), A/B gate
+labels and scout counts, direct Crossroads shortcut, context-sensitive
+combat actions, four matching Yuki cast poses with a flying ice shard,
+and four distinct Blade Guardian attacks with timed impact. Earlier
+Akira/Spirit animations remain. Exact V620 Siege preparation recovered
+with original geometry. Installed acceptance now includes Crimson
+alternate routes and actual rendered Yuki/Blade frames and impacts in
+a second silent gameplay recording.
+The two hero actions now retain their exact touch coordinates during
+tower selection: a quiet BUILD label takes the context slot when no
+tower is selected. The field and controls do not jump.
