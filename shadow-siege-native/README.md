@@ -1961,3 +1961,8 @@ V718: Ren Stormfall now renders an original gold-violet electric
 spiral texture, rapid rotating expansion at its real cast target,
 transparent central opening, 768px mobile art and 3840px upscaled
 master. Shield-piercing damage and real storm mark remain intact.
+
+V719: original HD Neon Harbor cyber-fantasy dock with teal, rose
+and wet slate reflections. 1920x1536 runtime texture and 3840x3072
+upscaled master sourced from newly generated detailed art. Genuine
+dual gates, cargo blockers, campaign card and wave start preserved.
