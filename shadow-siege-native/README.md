@@ -1950,3 +1950,9 @@ expanding from the exact spell target with fade as the real combat
 event expires. Transparent center preserves enemies and terrain.
 768px runtime texture and 3840px upscaled art master. Balanced
 mode keeps the painted silhouette; no change to range/damage.
+
+V717: Yuki Frozen Realm additionally displays its original detailed
+crystalline snowflake mandala, expanding and rotating counterclockwise
+from the actual successful skill target. Transparent center preserves
+combat visibility, 768px game texture and 3840px upscaled master. Real
+freeze and shatter damage mechanics, skill cooldown and radius unchanged.
