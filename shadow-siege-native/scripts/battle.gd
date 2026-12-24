@@ -76,6 +76,15 @@ func configure_tempest_trial()->void:
 	gold=1650
 	place(Vector2i(1,3),"frost")
 	place(Vector2i(3,4),"tide")
+func configure_jade_trial()->void:
+	map=map.duplicate(true)
+	map.name="Jade Trial"
+	map.waves=1
+	map.scale=1.6
+	map.waveQueues=[["scarab","armor","shield","sovereign","scarab","scout"]]
+	gold=1900
+	place(Vector2i(2,2),"prism")
+	place(Vector2i(2,3),"sun")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

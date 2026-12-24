@@ -5,7 +5,7 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene)
 	await process_frame
 	await process_frame
-	assert(scene.home_training.size()==2)
+	assert(scene.home_training.size()==3)
 	for b in [scene.home_play,scene.home_browse,scene.home_collection]+scene.home_training:
 		assert(b.is_visible_in_tree() and not b.disabled)
 		assert(b.size.y>=72 and b.size.x>150)
@@ -17,6 +17,9 @@ func run()->void:
 	scene.show_menu();await process_frame
 	scene.home_training[1].pressed.emit();await process_frame
 	assert(scene.training and not scene.storm_trial)
+	scene.show_menu();await process_frame
+	scene.home_training[2].pressed.emit();await process_frame
+	assert(scene.jade_trial and scene.battle.hero_id=="ren")
 	scene.show_menu();await process_frame
 	scene.home_collection.pressed.emit();await process_frame
 	assert(scene.collection_buttons.size()>0)

@@ -37,6 +37,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var jade_journal:SiegeTraining
+var jade_trial:bool=false
 var storm_trial:bool=false
 var training_saved:bool=false
 var battle:SiegeBattle
@@ -88,6 +90,7 @@ func _ready()->void:
 	survival_record=SURVIVAL_RECORD.new()
 	test_store=TEST_STORE.new()
 	storm_journal=TRAINING.new("user://storm-training-v1.json")
+	jade_journal=TRAINING.new("user://jade-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -210,6 +213,7 @@ func show_menu()->void:
 	home_training.clear()
 	home_training.append(btn(trials,"STORM TRIAL\n%d clears / %d perfect" % [storm_journal.clears,storm_journal.perfect],func():start(10,true)))
 	home_training.append(btn(trials,"ECLIPSE TRIAL\n%d clears / %d perfect" % [training_journal.clears,training_journal.perfect],func():start(5,true)))
+	home_training.append(btn(trials,"JADE TRIAL\n%d clears / %d perfect" % [jade_journal.clears,jade_journal.perfect],func():start(8,true)))
 	for b in home_training:
 		b.custom_minimum_size=Vector2(0,84)
 		b.add_theme_font_size_override("font_size",20)
@@ -417,16 +421,18 @@ func cycle_difficulty()->void:
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
 func start(realm:int,practice:bool=false,survival:bool=false)->void:
-	if practice and realm not in [5,10]:return
+	if practice and realm not in [5,8,10]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
 	survival_mode=survival and not practice
 	guided_opening=realm==0 and not practice and not survival and campaign.stars(0)==0
 	training=practice
 	storm_trial=practice and realm==10
+	jade_trial=practice and realm==8
 	training_saved=false
-	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"yuki" if training else chosen_hero)
-	if storm_trial:battle.configure_tempest_trial()
+	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if jade_trial else ("yuki" if training else chosen_hero))
+	if jade_trial:battle.configure_jade_trial()
+	elif storm_trial:battle.configure_tempest_trial()
 	elif training:battle.configure_eclipse_trial()
 	elif survival_mode:battle.configure_survival()
 	battle.hero_skin_id=campaign.hero_skin
@@ -630,6 +636,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if jade_trial:
+		var success:=won and battle.jade_rituals_broken>=2
+		if success and not training_saved:training_saved=jade_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Both rituals broken" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Break both rituals" if won else "TRIAL FAILED • Try again")
+		return
 	if storm_trial:
 		var success:=won and battle.tempest_grounded>=2
 		if success and not training_saved:training_saved=storm_journal.record_success(battle.lives,battle.max_lives)
@@ -679,7 +690,7 @@ func update_hud()->void:
 	hud_values.SHRINE.add_theme_color_override("font_color",Color("#ff777f") if battle.lives<=3 else Color("#f9e5ca"))
 	hud_values.KO.text=str(battle.kills)
 	var status:=battle.boss_status()
-	boss_label.text=status if not status.is_empty() else ("Stop both Tempest charges (%d/2)" % battle.tempest_grounded if storm_trial else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"))
+	boss_label.text=status if not status.is_empty() else ("Break both Jade rituals (%d/2)" % battle.jade_rituals_broken if jade_trial else ("Stop both Tempest charges (%d/2)" % battle.tempest_grounded if storm_trial else ("Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE")))
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"

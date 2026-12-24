@@ -309,3 +309,8 @@ V487: Jade Sovereign has two actual healing rituals (68% and 32% HP).
 or the boss restores 12%. Oathbreaker gets its charge bonus, HUD shows
 progress/countdown and field shows ritual ring. Both counter and missed
 ritual tested, with real movement and damage.
+
+V488: fixed Ren Jade Trial, preplaced Prism Scribe/Sun Herald, six enemies
+including Sovereign and Scarabs, goal to break both rituals. Independent
+perfect-shrine mastery journal and direct home training card. Actual
+reference battle clears 15/15 and both rituals, no campaign change.
