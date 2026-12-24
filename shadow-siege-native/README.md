@@ -381,3 +381,10 @@ Mirror Empress, Jade Sovereign, Mist Regent, Void Lord and Tempest King.
 Mist Couriers join from wave 22; each scout uses actual queue data. All
 200 wave queues validated and actual wave-20 Empress spawn observed.
 Does not claim a full 200-wave clear.
+
+V499: Actual V490 campaign exporter produced a 16-realm / 40-star
+fixture with Solar Ascendant hero and Frostspire Crystal guardian.
+The new UI restores the exact fixture into a fresh test save, opens
+realm 17 with both equipped ornaments, refuses overwrite, and leaves
+independent training, Survival, and test shop state untouched.
+Earlier V480 transfer regression remains in the full suite.
