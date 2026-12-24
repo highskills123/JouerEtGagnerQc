@@ -235,3 +235,8 @@ actual chosen hero and guardian sprites in collection preview and combat.
 Original remains undecorated; skins still alter no stats. Exact imported
 pixel checks verify four distinct nonempty ornaments, equipment persists.
 Installed screenshot validation pending the next Android milestone.
+
+V475: skin collection now previews each of the seven heroes and all 33
+guardians via touch arrows, showing the actual atlas row plus selected
+ornament, independent of the chosen battle hero and equipment. Wrap-around
+selection and unchanged campaign/equipment verified.

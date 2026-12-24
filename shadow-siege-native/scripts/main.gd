@@ -14,6 +14,12 @@ var hero_buttons:Dictionary={}
 var collection_buttons:Dictionary={}
 var collection_ornaments:Dictionary={}
 var skin_slot:String="hero"
+var preview_guardian:String="blade"
+var preview_hero:String=""
+var collection_preview_next:Button
+var collection_preview_prev:Button
+var collection_preview_label:Label
+var collection_previews:Dictionary={}
 var campaign:SiegeCampaign
 var realm_index:int=0
 var training:bool=false
@@ -237,6 +243,7 @@ func show_collection()->void:
 	clear_ui()
 	collection_buttons.clear()
 	collection_ornaments.clear()
+	collection_previews.clear()
 	root_box.add_child(text_label("SKIN COLLECTION",40))
 	root_box.add_child(text_label("%d stars • Play to unlock • No stat changes" % campaign.total_stars(),22))
 	var home:=btn(root_box,"← Home",show_menu)
@@ -246,6 +253,19 @@ func show_collection()->void:
 	btn(tabs,"HERO SKINS",func():skin_slot="hero";show_collection())
 	var guard_tab:=btn(tabs,"GUARDIAN SKINS",func():skin_slot="guardian";show_collection())
 	report_touch_target.call_deferred("GUARDIAN_TAB",guard_tab)
+	if preview_hero.is_empty():preview_hero=chosen_hero
+	var selector:=HBoxContainer.new()
+	root_box.add_child(selector)
+	collection_preview_prev=btn(selector,"‹",func():cycle_skin_preview(-1))
+	collection_preview_prev.custom_minimum_size=Vector2(78,60)
+	collection_preview_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var name:String=catalog.heroes[preview_hero].name if skin_slot=="hero" else catalog.towers[preview_guardian].name
+	collection_preview_label=text_label(name,25)
+	collection_preview_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	selector.add_child(collection_preview_label)
+	collection_preview_next=btn(selector,"›",func():cycle_skin_preview(1))
+	collection_preview_next.custom_minimum_size=Vector2(78,60)
+	collection_preview_next.size_flags_horizontal=Control.SIZE_SHRINK_END
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -261,7 +281,7 @@ func show_collection()->void:
 		cards.add_child(row)
 		var atlas:=AtlasTexture.new()
 		atlas.atlas=HERO_ATLAS if skin_slot=="hero" else GUARDIAN_ART
-		var sprite_row:int=catalog.heroRows.find(chosen_hero) if skin_slot=="hero" else catalog.guardianRows.find("blade")
+		var sprite_row:int=catalog.heroRows.find(preview_hero) if skin_slot=="hero" else catalog.guardianRows.find(preview_guardian)
 		atlas.region=Rect2(0,sprite_row*64,64,64)
 		var preview:=TextureRect.new()
 		preview.texture=atlas
@@ -270,6 +290,7 @@ func show_collection()->void:
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		preview.self_modulate=campaign.skin_color(id)
 		row.add_child(preview)
+		collection_previews[id]=preview
 		if id in ORNAMENT_IDS:
 			var overlay_atlas:=AtlasTexture.new()
 			overlay_atlas.atlas=SKIN_ORNAMENT
@@ -291,6 +312,13 @@ func show_collection()->void:
 		card.disabled=not unlocked or equipped
 		collection_buttons[id]=card
 		if id=="ember":report_touch_target.call_deferred("EMBER_"+skin_slot.to_upper(),card)
+func cycle_skin_preview(direction:int)->void:
+	var choices:Array=catalog.heroRows if skin_slot=="hero" else catalog.guardianRows
+	var current:String=preview_hero if skin_slot=="hero" else preview_guardian
+	var next:String=choices[posmod(choices.find(current)+direction,choices.size())]
+	if skin_slot=="hero":preview_hero=next
+	else:preview_guardian=next
+	show_collection()
 func show_realms()->void:
 	clear_ui()
 	root_box.add_child(text_label("CAMPAIGN",40))
