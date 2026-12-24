@@ -56,6 +56,7 @@ var leeches_defeated:int=0
 var ink_veils_broken:int=0
 var hourglass_stopped:int=0
 var crystal_wards_broken:int=0
+var monarchs_defeated:int=0
 var weaver_recovery_time:float=0.0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
@@ -178,6 +179,16 @@ func configure_archive_trial()->void:
 	gold=2300
 	place(Vector2i(2,0),"quill")
 	place(Vector2i(1,2),"spirit")
+func configure_frostspire_trial()->void:
+	map=map.duplicate(true)
+	map.name="Frostspire Court"
+	map.waves=1
+	map.scale=1.8
+	map.waveQueues=[["lattice","shield","monarch","lattice","armor"]]
+	gold=2350
+	place(Vector2i(1,5),"prism")
+	place(Vector2i(3,5),"rift")
+	place(Vector2i(1,4),"glacier")
 func configure_hourglass_trial()->void:
 	map=map.duplicate(true)
 	map.name="Hourglass Run"
@@ -1060,6 +1071,7 @@ func step(dt: float) -> void:
 					add_fx(point(e),point(e),Color("#ffc7f0"),"skill",0.45,0.75)
 				else:add_fx(point(e),point(e),Color("#ff9e69"),"skill",0.45,0.65)
 			if e.type=="empress":mirror_defeated+=1
+			if e.type=="monarch":monarchs_defeated+=1
 			if e.type=="leech":leeches_defeated+=1
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_defeated+=1
 			gold+=int(spec.bounty)

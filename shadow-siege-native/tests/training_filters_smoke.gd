@@ -3,13 +3,13 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.show_menu();await process_frame
-	assert("INKBREAKER" in scene.home_training[0].text)
+	assert("FROSTSPIRE COURT" in scene.home_training[0].text)
 	scene.home_training[0].pressed.emit();await process_frame
-	assert(scene.ink_trial)
+	assert(scene.frostspire_trial)
 	scene.show_menu()
 	var before:String=scene.campaign.export_backup()
 	scene.show_training_hall();await process_frame
-	assert(scene.training_hall_buttons.size()==13 and scene.training_filter=="all")
+	assert(scene.training_hall_buttons.size()==14 and scene.training_filter=="all")
 	scene.training_filter_buttons.perfect.pressed.emit()
 	assert(scene.training_empty.visible)
 	assert(scene.ink_journal.record_success(15,15))

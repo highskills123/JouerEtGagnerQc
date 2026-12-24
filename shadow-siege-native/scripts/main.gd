@@ -59,6 +59,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var frostspire_journal:SiegeTraining
+var frostspire_trial:bool=false
 var hourglass_journal:SiegeTraining
 var hourglass_trial:bool=false
 var ink_journal:SiegeTraining
@@ -178,6 +180,7 @@ func _ready()->void:
 	archive_journal=TRAINING.new("user://archive-training-v1.json")
 	ink_journal=TRAINING.new("user://ink-training-v1.json")
 	hourglass_journal=TRAINING.new("user://hourglass-training-v1.json")
+	frostspire_journal=TRAINING.new("user://frostspire-training-v1.json")
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
@@ -395,7 +398,8 @@ func training_catalog()->Array:
 		[10,"STORM TRIAL","Yuki • Stop both charges",storm_journal],
 		[5,"ECLIPSE TRIAL","Yuki • Interrupt the Eclipse Ward",training_journal],
 		[27,"HOURGLASS RUN","Yuki • Stop four distinct Sprite dashes",hourglass_journal],
-		[26,"INKBREAKER","Ren • Break three Ink Veils with normal hero hits",ink_journal]
+		[26,"INKBREAKER","Ren • Break three Ink Veils with normal hero hits",ink_journal],
+		[15,"FROSTSPIRE COURT","Yuki • Defeat Monarch and break a crystal ward",frostspire_journal]
 	]
 func show_training_hall()->void:
 	clear_ui()
@@ -850,12 +854,13 @@ func save_battle_checkpoint()->void:
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
-	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,19,23,25,26,27]:return
+	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,19,23,25,26,27]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	sandbox_preview=sandbox
 	archive_trial=practice and realm==25
 	ink_trial=practice and realm==26
 	hourglass_trial=practice and realm==27
+	frostspire_trial=practice and realm==15
 	if hourglass_trial:realm=13
 	if archive_trial or ink_trial:realm=14
 	realm_index=realm
@@ -877,6 +882,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	if sandbox_preview:
 		battle.configure_solar_preview()
 		if OS.is_debug_build():print("SS_NATIVE_TEST_PREVIEW_START")
+	elif frostspire_trial:
+		battle.configure_frostspire_trial()
+		if OS.is_debug_build():print("SS_NATIVE_FROSTSPIRE_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif hourglass_trial:
 		battle.configure_hourglass_trial()
 		if OS.is_debug_build():print("SS_NATIVE_HOURGLASS_TRIAL_START ",battle.hero_id," ",battle.towers.size())
@@ -1193,6 +1201,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if frostspire_trial:
+		var success:=won and battle.monarchs_defeated>=1 and battle.crystal_wards_broken>=1
+		if success and not training_saved:training_saved=frostspire_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Frostspire mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Defeat the Monarch and break a ward" if won else "TRIAL FAILED • Try again")
+		return
 	if hourglass_trial:
 		var success:=won and battle.hourglass_stopped>=4
 		if success and not training_saved:training_saved=hourglass_journal.record_success(battle.lives,battle.max_lives)
@@ -1428,6 +1441,7 @@ func update_hud()->void:
 		title_label.text=battle_hint()
 func training_hint()->String:
 	if sandbox_preview:return "SANDBOX • Costume preview only"
+	if frostspire_trial:return "Monarch %d/1 • Crystal wards %d/1" % [mini(1,battle.monarchs_defeated),mini(1,battle.crystal_wards_broken)]
 	if hourglass_trial:return "Slow or freeze • Dashes %d/4" % mini(4,battle.hourglass_stopped)
 	if ink_trial:return "Normal hero hits • Ink Veils %d/3" % mini(3,battle.ink_veils_broken)
 	if archive_trial:return "Normal hero hits • Seals %d/2" % battle.archive_seals_broken

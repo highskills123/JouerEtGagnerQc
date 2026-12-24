@@ -1119,3 +1119,10 @@ Sentinel by 25%, never to the ally. Freezing or separation exposes it;
 Glacier Ronin gains its existing 50% chilled bonus against frozen
 Sentinels. Live ring and ally link, scout counter, Survival wave45+
 rotation, actual damage and freeze interaction tested.
+
+V595: Frostspire Court adds a playable Yuki boss trial with Prism,
+Rift and Glacier already deployed and 2350 initial gold. Defeat
+the Monarch and break at least one actual crystal ward, while
+protecting the shrine. Independent persistent clear/perfect record,
+featured Home entry and all Training Hall filters. No campaign
+reward or preparation changes.
