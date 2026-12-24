@@ -1,0 +1,200 @@
+class_name SiegeBattle
+extends RefCounted
+signal changed
+signal wave_started(number: int)
+signal wave_complete(number: int)
+signal battle_finished(won: bool)
+
+var data: Dictionary
+var map: Dictionary
+var path: Array[Vector2] = []
+var path_cells: Dictionary = {}
+var towers: Array[Dictionary] = []
+var enemies: Array[Dictionary] = []
+var queue: Array = []
+var wave: int = 0
+var gold: int = 0
+var lives: int = 15
+var max_lives: int = 15
+var kills: int = 0
+var phase: String = "build"
+var spawn_timer: float = 0.0
+var elapsed: float = 0.0
+var selected_type: String = "blade"
+var difficulty: Dictionary
+var hero: Dictionary
+var hero_cell: Vector2
+var hero_cd: float = 0.0
+var hero_attack_cd: float = 0.0
+var skill_cd: float = 0.0
+var hero_id: String = "akira"
+
+func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen: String = "akira") -> void:
+	data = catalog
+	map = data.maps[realm]
+	difficulty = data.difficulties[diff]
+	gold = roundi(float(map.gold) * float(difficulty.gold))
+	lives = int(difficulty.lives)
+	max_lives = lives
+	hero_id = chosen
+	hero = data.heroes[chosen]
+	for p in map.path:
+		var coord := Vector2(float(p[0]), float(p[1]))
+		path.append(coord)
+		path_cells[Vector2i(coord)] = true
+	hero_cell = path[mini(2, path.size()-1)]
+
+func tower_at(cell: Vector2i) -> Dictionary:
+	for tower in towers:
+		if tower.cell == cell:
+			return tower
+	return {}
+
+func place(cell: Vector2i, kind: String) -> bool:
+	if phase not in ["build", "wave"] or not data.towers.has(kind) or cell.x < 0 or cell.x >= 10 or cell.y < 0 or cell.y >= 8 or path_cells.has(cell) or not tower_at(cell).is_empty():
+		return false
+	var item: Dictionary = data.towers[kind]
+	if gold < int(item.cost):
+		return false
+	gold -= int(item.cost)
+	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost)})
+	changed.emit()
+	return true
+
+func upgrade(cell: Vector2i) -> bool:
+	var t := tower_at(cell)
+	if t.is_empty() or int(t.level) >= 5 or phase not in ["build","wave"]:
+		return false
+	var cost := roundi(float(data.towers[t.type].cost)*(0.8+0.35*float(t.level)))
+	if gold < cost:
+		return false
+	gold -= cost
+	t.level += 1
+	t.spent += cost
+	changed.emit()
+	return true
+
+func begin_wave() -> bool:
+	if phase != "build" or wave >= int(map.waves):
+		return false
+	wave += 1
+	queue = map.waveQueues[wave-1].duplicate()
+	spawn_timer = 0.1
+	phase = "wave"
+	wave_started.emit(wave)
+	changed.emit()
+	return true
+
+func point(e: Dictionary) -> Vector2:
+	var p := float(e.progress)
+	var i := clampi(floori(p),0,path.size()-2)
+	return path[i].lerp(path[i+1],clampf(p-float(i),0.0,1.0))
+
+func spawn(kind: String) -> void:
+	var spec: Dictionary = data.enemies[kind]
+	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
+	var health := maxf(1.0,float(spec.hp)*scale_factor)
+	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0})
+
+func hit(e: Dictionary, amount: float, pierce: float = 0.0) -> void:
+	var spec: Dictionary = data.enemies[e.type]
+	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
+	var absorbed := minf(float(e.shield),dealt)
+	e.shield -= absorbed
+	e.hp -= dealt-absorbed
+	e.flash=0.13
+
+func move_hero(cell: Vector2i) -> bool:
+	if not path_cells.has(cell) or hero_cd > 0.0:
+		return false
+	hero_cell=Vector2(cell)
+	hero_cd=1.0
+	return true
+
+func cast(cell: Vector2i) -> bool:
+	if phase!="wave" or skill_cd>0.0:
+		return false
+	var affected := 0
+	for e in enemies:
+		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=2.1:
+			hit(e,float(hero.skillDamage),0.8)
+			affected += 1
+	if affected==0:
+		return false
+	skill_cd=float(hero.cooldown)
+	return true
+
+func step(dt: float) -> void:
+	if phase != "wave":
+		return
+	elapsed += dt
+	hero_cd=maxf(0.0,hero_cd-dt)
+	skill_cd=maxf(0.0,skill_cd-dt)
+	spawn_timer -= dt
+	while not queue.is_empty() and spawn_timer <= 0.0:
+		spawn(str(queue.pop_front()))
+		spawn_timer += maxf(0.30,0.84-float(wave)*0.038)
+	for t in towers:
+		t.cooldown = maxf(0.0,float(t.cooldown)-dt)
+		if t.cooldown>0.0:
+			continue
+		var spec: Dictionary = data.towers[t.type]
+		var origin := Vector2(t.cell)
+		var range_value := float(spec.range)+0.2*float(t.level-1)
+		var target: Dictionary = {}
+		for e in enemies:
+			if float(e.hp)>0.0 and point(e).distance_to(origin)<=range_value and (target.is_empty() or float(e.progress)>float(target.progress)):
+				target=e
+		if target.is_empty():
+			continue
+		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
+		hit(target,damage,0.65 if t.type=="spirit" else 0.0)
+		if t.type=="frost":
+			target.slow=2.0
+		if t.type=="flame":
+			target.burn=3.2
+			target.burn_dps=damage*0.37
+		if t.type in ["nova","tide","phoenix"]:
+			for e in enemies:
+				if e!=target and float(e.hp)>0.0 and point(e).distance_to(point(target))<=1.05:
+					hit(e,damage)
+		t.cooldown=float(spec.interval)*pow(0.90,float(t.level-1))
+	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
+	if hero_attack_cd<=0.0:
+		var target:Dictionary={}
+		for e in enemies:
+			if float(e.hp)>0.0 and point(e).distance_to(hero_cell)<=float(hero.range) and (target.is_empty() or float(e.progress)>float(target.progress)):
+				target=e
+		if not target.is_empty():
+			hit(target,float(hero.damage))
+			hero_attack_cd=float(hero.interval)
+	for i in range(enemies.size()-1,-1,-1):
+		var e:=enemies[i]
+		var spec: Dictionary = data.enemies[e.type]
+		e.flash=maxf(0.0,float(e.flash)-dt)
+		if e.burn>0.0:
+			hit(e,float(e.burn_dps)*dt)
+			e.burn=maxf(0.0,float(e.burn)-dt)
+		if e.hp<=0.0:
+			gold+=int(spec.bounty)
+			kills+=1
+			enemies.remove_at(i)
+			continue
+		var speed := float(spec.speed)*float(difficulty.speed)*(0.6 if e.slow>0 else 1.0)
+		e.slow=maxf(0.0,float(e.slow)-dt)
+		e.progress+=speed*dt
+		if e.progress>=path.size()-1:
+			lives=maxi(0,lives-int(spec.leak))
+			enemies.remove_at(i)
+	if lives<=0:
+		phase="lost"
+		battle_finished.emit(false)
+	elif queue.is_empty() and enemies.is_empty():
+		if wave>=int(map.waves):
+			phase="won"
+			battle_finished.emit(true)
+		else:
+			gold+=25+wave*4
+			phase="build"
+			wave_complete.emit(wave)
+	changed.emit()

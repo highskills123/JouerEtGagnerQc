@@ -1,0 +1,21 @@
+# Shadow Siege — standalone Godot prototype
+
+Separate native Godot 4 project; the legacy Play & Earn application is untouched.
+This first native vertical slice loads the existing 25 realms, 33 guardian definitions,
+hero/enemy catalog and real campaign wave queues. Basic placement, upgrades, wave
+simulation, damage, shields, slows, burns and hero movement/skill targeting work.
+Special boss/tower mechanics, save compatibility, cosmetics, full polish and Android
+export remain to be ported and tested; this is not yet a replacement APK.
+
+Reference inspected: Quiver Outpost Assault (Godot 4, MIT), pinned 9f5cc040da4eca020afd8b10afefc238dd30708d,
+https://github.com/quiver-dev/tower-defense-tutorial. Architecture reference for separate
+spawner, slot interaction and HUD signals; no source/assets/audio copied from Quiver.
+Sprites and campaign data are the existing original Shadow Siege resources.
+
+Run: open project.godot in Godot or run the headless smoke:
+`godot --headless --path shadow-siege-native --editor --import`
+`godot --headless --path shadow-siege-native --script res://tests/smoke.gd`.
+
+V439 native milestone: headless Godot 4.8 smoke completed Sakura Gate wave 1
+(7 defeated, shrine 15/15), and scene smoke checked all wave queue IDs, native
+screen-touch placement, start wave and return to the menu. Not an Android APK.
