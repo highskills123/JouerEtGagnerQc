@@ -1335,3 +1335,8 @@ poses (windup, channel, staff release and recovery). The moving ice
 crystal launches on release and deals the normal hero damage only on
 arrival, with an impact effect; costume tint, skill and normal hit
 interactions remain intact.
+
+V624: Every branching field labels its actual entry portals A and B
+with gold and blue badges. Scout cards and live campaign/trial HUD use
+the same labels and exact counts, regardless of route orientation.
+Single-lane maps retain their original presentation.

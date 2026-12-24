@@ -1406,7 +1406,7 @@ func show_wave_intel()->void:
 		heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(heading)
 		var stat_text:="HP %d • Shield %d" % [row.hp,row.shield]
-		if not row.lanes.is_empty():stat_text+=" • Lower %d / Upper %d" % [row.lanes[0],row.lanes[1]]
+		if not row.lanes.is_empty():stat_text+=" • Gate A %d / Gate B %d" % [row.lanes[0],row.lanes[1]]
 		var stat:=text_label(stat_text,20)
 		stat.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		stat.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -1736,9 +1736,9 @@ func update_hud()->void:
 		title_label.text=battle_hint()
 func training_hint()->String:
 	if sandbox_preview:return "SANDBOX • Costume preview only"
-	if crossroads_trial:
+	if not battle.alternate_path.is_empty():
 		var counts:Array[int]=battle.active_lane_counts()
-		return "Lower %d • Upper %d • Defend both lanes" % [counts[0],counts[1]] if battle.phase=="wave" else "Two entrances • Defend both lanes • %d/3 waves" % battle.wave
+		return "Gate A %d • Gate B %d" % [counts[0],counts[1]] if battle.phase=="wave" else "Two gates • Defend A and B • Scout next wave"
 	if emberglass_trial:return "Rime Dragon %d/1 • Breaths %d/2" % [mini(1,battle.rime_dragons_defeated),mini(2,battle.rime_breaths_broken)]
 	if frostspire_trial:return "Monarch %d/1 • Crystal wards %d/1" % [mini(1,battle.monarchs_defeated),mini(1,battle.crystal_wards_broken)]
 	if hourglass_trial:return "Slow or freeze • Dashes %d/4" % mini(4,battle.hourglass_stopped)

@@ -278,6 +278,22 @@ func draw_landmarks(inlet:Vector2,shrine:Vector2,unit:float)->void:
 		var pedestal:=shrine+Vector2(side*r*0.61,r*0.35)
 		draw_rect(Rect2(pedestal-Vector2(r*0.12,r*0.24),Vector2(r*0.24,r*0.45)),dark)
 		draw_circle(pedestal-Vector2(0,r*0.24),r*0.13,glow)
+func gate_badges()->Array[Dictionary]:
+	var badges:Array[Dictionary]=[]
+	if not battle or battle.alternate_path.is_empty():return badges
+	badges.append({"label":"A","cell":battle.path[0],"color":Color("#f4c780")})
+	badges.append({"label":"B","cell":battle.alternate_path[0],"color":Color("#9edcff")})
+	return badges
+func draw_gate_badges(unit:float)->void:
+	for badge in gate_badges():
+		var position:=center(badge.cell)+Vector2(unit*0.24,unit*0.28)
+		var radius:=unit*0.20
+		draw_circle(position,radius+2.0,Color("#171226"))
+		draw_circle(position,radius,badge.color)
+		var font:=get_theme_default_font()
+		var font_size:=maxi(12,roundi(radius*1.25))
+		var width:=font.get_string_size(badge.label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+		draw_string(font,position+Vector2(-width/2,font.get_ascent(font_size)/2.0-1.0),badge.label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("#191526"))
 func highlighted_cells()->Array[Vector2i]:
 	var targets:Array[Vector2i]=[]
 	if not battle or battle.phase not in ["build","wave"]:return targets
@@ -328,6 +344,7 @@ func _draw()->void:
 	draw_landmarks(inlet,shrine,minf(dx,dy))
 	if not battle.alternate_path.is_empty():
 		draw_landmarks(center(battle.alternate_path[0]),shrine,minf(dx,dy))
+		draw_gate_badges(minf(dx,dy))
 	var radius:=selected_range()
 	if radius>0.0:
 		var points:=PackedVector2Array()
