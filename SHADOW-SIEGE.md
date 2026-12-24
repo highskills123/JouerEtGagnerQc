@@ -2353,3 +2353,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - Les tours sous Beacon Weave sont marquées et la portée sélectionnée affiche son vrai délai restant. Marque retirée à l’expiration, lisible par lecteur d’écran.
 - Export et restauration réelle d’Aiko, Mira et Hana ensemble sans modifier les données des héros précédents. Tests du passage prêt/boosté/expiré et de la reprise après rechargement.
+
+
+## V407 · Opal Manta
+
+- 51e ennemi, six poses originales, Survie dès la vague 142 et Coral Sanctum 16/26/36. Son premier toucher par compétence de héros subit −60 % de dégâts et consomme définitivement le voile. Les attaques normales et effets de statut restent intacts.
+- Codex, reconnaissance et icône de voile active ; les chefs de guerre peuvent privilégier des attaques normales avant de dépenser une compétence.

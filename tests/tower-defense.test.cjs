@@ -2665,3 +2665,11 @@ test('Beacon Network actual hits beyond normal range and perfect three-wave Aiko
  for(let w=1;w<=3;w++){if(w===3)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);TD.startWave(s);for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length){const best=Array.from({length:80},(_,c)=>c).map(c=>{const o=TD.xy(c),targets=s.enemies.filter(e=>Math.hypot(TD.point(s,e).x-o.x,TD.point(s,e).y-o.y)<=2.1);const score=s.towers.filter(t=>Math.hypot(TD.xy(t.cell).x-o.x,TD.xy(t.cell).y-o.y)<=2.1&&targets.some(e=>{const p=TD.point(s,e),q=TD.xy(t.cell),r=TD.stats(t,s).range,d=Math.hypot(p.x-q.x,p.y-q.y);return d>r&&d<=r*1.2})).length;return [c,targets.length?score:0]}).sort((a,b)=>b[1]-a[1])[0];if(best[1]>=1)TD.heroSkill(s,best[0]);}}}
  assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.aikoExtendedHits>=4);assert.equal(TD.practiceObjective(s).complete,true);
 });
+
+test('Opal Manta first hero skill ward is consumed once; normal attacks and statuses remain real',()=>{
+ assert.ok(TD.waveQueue(142,0,'survival').includes('opal'));assert.ok(!TD.waveQueue(141,0,'survival').includes('opal'));assert.ok(TD.waveQueue(26,22).includes('opal'));
+ const s=TD.create(0,{hero:'yuki'});TD.startWave(s);s.spawnQueue=[];const e={id:1,type:'opal',hp:500,maxHp:500,progress:1,freeze:30};s.enemies=[e];assert.ok(TD.opalWarded(e));const power=TD.heroCombatStats(s.hero,s).skillDamage;
+ TD.heroSkill(s,21);assert.equal(e.hp,500-power*.4);assert.ok(e.freeze>0);assert.ok(!TD.opalWarded(e));
+ s.hero.skillCd=0;TD.heroSkill(s,21);assert.equal(e.hp,500-power*1.4);assert.ok(!TD.opalWarded(e));
+ const f=TD.create(0);f.gold=500;TD.place(f,'spirit',11);TD.startWave(f);f.spawnQueue=[];const foe={id:1,type:'opal',hp:500,maxHp:500,progress:1,freeze:30};f.enemies=[foe];TD.step(f,.05);assert.equal(foe.hp,457);assert.ok(TD.opalWarded(foe));
+});

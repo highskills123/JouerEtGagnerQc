@@ -19,7 +19,7 @@ with sync_playwright() as p:
     expect(cards).to_have_count(len(types))
     assert set(cards.evaluate_all('els=>els.map(e=>e.dataset.codexEnemy)'))==set(types)
     assert page.evaluate('() => document.documentElement.scrollWidth===innerWidth')
-    assert codex.locator('[data-codex-enemy="cog"] .td-codex-icon').evaluate('el=>getComputedStyle(el).backgroundSize')=='384px 4416px'
+    assert codex.locator('[data-codex-enemy="cog"] .td-codex-icon').evaluate('el=>getComputedStyle(el).backgroundSize')=='384px 4480px'
     assert codex.locator('[data-codex-enemy="cog"] .td-codex-icon').evaluate('el=>getComputedStyle(el).backgroundPositionY')=='-2112px'
     for enemy in types:
         card=cards.filter(has=page.locator('strong',has_text=page.evaluate(f'TowerDefense.ENEMIES[{enemy!r}].name')))
