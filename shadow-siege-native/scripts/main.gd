@@ -412,8 +412,8 @@ func training_catalog()->Array:
 		[5,"ECLIPSE TRIAL","Yuki • Interrupt the Eclipse Ward",training_journal],
 		[27,"HOURGLASS RUN","Yuki • Stop four distinct Sprite dashes",hourglass_journal],
 		[26,"INKBREAKER","Ren • Break three Ink Veils with normal hero hits",ink_journal],
-		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal],
-		[15,"FROSTSPIRE COURT","Yuki • Defeat Monarch and break a crystal ward",frostspire_journal]
+		[15,"FROSTSPIRE COURT","Yuki • Defeat Monarch and break a crystal ward",frostspire_journal],
+		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal]
 	]
 func show_training_hall()->void:
 	clear_ui()

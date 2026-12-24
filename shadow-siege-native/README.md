@@ -1194,3 +1194,9 @@ trial, with Akira, Ember Witch, Cinder Duelist and Frost Mage.
 Defeat the Rime Dragon and interrupt both breath charges with fire.
 Native battle goal and local independently persisted perfect record.
 Frostspire remains the featured trial while Emberglass art is prepared.
+
+V606: Original painted Emberglass Palace is the tenth native
+landscape, with molten-glass gothic perimeter and dark open battle
+floor. Reused by the 30-wave campaign realm, training gallery and
+new featured Emberglass Court on Home. Frostspire stays in Training
+Hall and its independent records remain untouched.
