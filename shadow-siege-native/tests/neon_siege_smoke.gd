@@ -39,9 +39,15 @@ func run()->void:
 				for e in b.enemies:
 					if e.type=="boss" and e.hp>0 and (e.eclipse_charge>0 or e.boss_phase>=1):
 						b.cast(Vector2i(b.point(e).round()));break
+				if b.skill_cd<=0:
+					var counts:Dictionary=b.skill_target_counts()
+					var best:=Vector2i(-1,-1);var hits:=2
+					for c in counts:
+						if int(counts[c])>hits:hits=int(counts[c]);best=c
+					if best.x>=0:b.cast(best)
 			b.step(0.05)
 			if b.phase!="wave":break
 		if b.phase!="build":break
-	assert(b.phase=="won" and b.wave==15 and b.lives==4)
-	print("NATIVE_NEON_SIEGE PASS original harbor art, earned-gold 15-wave 4/10 win with visible frost cast and exact checkpoint")
+	assert(b.phase=="won" and b.wave==15 and b.lives==5)
+	print("NATIVE_NEON_SIEGE PASS original harbor art, earned-gold 15-wave 5/10 win with tactical skill use and exact checkpoint")
 	quit()

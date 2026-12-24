@@ -1472,3 +1472,12 @@ realm. Its lower lane folds through the center and across the
 primary road; five obstructed pads demand different tower choices.
 The earned-gold reference survives 16 waves at 4/10 with boss
 targeting and hero skill timing; the original layout remains intact.
+
+V646: Ember Witch uses four original full-body staff-casting
+poses with a moving flame orb and genuine synchronized impact.
+Direct damage and existing burning activate on projectile arrival,
+rather than merely showing a static hit flash. Existing damage and
+burn values, cooldown interval, and direct combat rules are retained.
+With the new projectile timing, references for Ashen Temple and Neon
+Harbor require proactive cluster skills in addition to boss interrupts:
+earned-gold verified replays finish at 10/10 and 5/10 respectively.

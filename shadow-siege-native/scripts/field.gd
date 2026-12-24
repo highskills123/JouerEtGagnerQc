@@ -13,6 +13,7 @@ const BLADE_SWING=[preload("res://assets/blade-swing-0.webp"),preload("res://ass
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const FROST_CAST=[preload("res://assets/frost-cast-0.webp"),preload("res://assets/frost-cast-1.webp"),preload("res://assets/frost-cast-2.webp"),preload("res://assets/frost-cast-3.webp")]
+const EMBER_CAST=[preload("res://assets/ember-cast-0.webp"),preload("res://assets/ember-cast-1.webp"),preload("res://assets/ember-cast-2.webp"),preload("res://assets/ember-cast-3.webp")]
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 const SPIRIT_DRAW=[preload("res://assets/spirit-draw-0.webp"),preload("res://assets/spirit-draw-1.webp"),preload("res://assets/spirit-draw-2.webp"),preload("res://assets/spirit-draw-3.webp")]
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
@@ -54,6 +55,7 @@ var frost_reported:bool=false
 var spirit_reported:bool=false
 var sword_frames_reported:Dictionary={}
 var frost_frames_reported:Dictionary={}
+var ember_frames_reported:Dictionary={}
 var shadow_frames_reported:Dictionary={}
 var obstacle_reported:bool=false
 var gate_labels_reported:bool=false
@@ -138,6 +140,7 @@ func guardian_attack_texture(t:Dictionary)->Texture2D:
 	var frame:int=battle.archer_frame(t.id)
 	if t.type=="spirit" and frame>=0:return SPIRIT_DRAW[frame]
 	if t.type=="frost" and frame>=0:return FROST_CAST[frame]
+	if t.type=="flame" and frame>=0:return EMBER_CAST[frame]
 	var strike_frame:int=battle.blade_frame(t.id)
 	if t.type=="blade" and strike_frame>=0 and battle.guardian_skin_id!="ember":return BLADE_SWING[strike_frame]
 	return guardian_texture(t.type)
@@ -430,6 +433,9 @@ func _draw()->void:
 			var extent:=r*1.08
 			var guardian_art:=guardian_attack_texture(t)
 			var arch_frame:int=battle.archer_frame(t.id)
+			if t.type=="flame" and arch_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not ember_frames_reported.has(arch_frame):
+				ember_frames_reported[arch_frame]=true
+				print("SS_NATIVE_EMBER_DRAW_FRAME ",arch_frame)
 			if t.type=="frost" and arch_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not frost_frames_reported.has(arch_frame):
 				frost_frames_reported[arch_frame]=true
 				print("SS_NATIVE_FROST_DRAW_FRAME ",arch_frame)
@@ -444,7 +450,7 @@ func _draw()->void:
 				draw_set_transform(paint_pos,0,Vector2(blade_facing(t),1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
-			elif t.type in ["spirit","frost"] and battle.archer_frame(t.id)>=0:
+			elif t.type in ["spirit","frost","flame"] and battle.archer_frame(t.id)>=0:
 				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
@@ -620,6 +626,14 @@ func _draw()->void:
 		var tip:=center(arrow.position)
 		var direction:Vector2=(center(arrow.target)-center(arrow.origin)).normalized()
 		var side:=direction.orthogonal()
+		if arrow.source.type=="flame":
+			if direction==Vector2.ZERO:direction=Vector2.RIGHT;side=direction.orthogonal()
+			var flame_size:=r*0.18
+			draw_line(tip-direction*r*0.45,tip,Color(1.0,0.35,0.06,0.4),flame_size*1.7,true)
+			draw_circle(tip,flame_size*1.3,Color(1.0,0.3,0.05,0.36))
+			draw_circle(tip,flame_size,Color("#ff8546"))
+			draw_circle(tip+direction*flame_size*0.35,flame_size*0.63,Color("#ffe8a1"))
+			continue
 		if arrow.source.type=="frost":
 			if direction==Vector2.ZERO:direction=Vector2.RIGHT;side=direction.orthogonal()
 			var shard_size:=r*0.32
