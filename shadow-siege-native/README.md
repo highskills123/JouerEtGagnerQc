@@ -1781,3 +1781,10 @@ battlefield of this batch, with 38 waves, six real root constraints
 and a winding southern gate. The Android suite retains all prior
 acceptance, corrects V680's Clockwork terrain check, then verifies
 actual Prismforge shield-pad effects and Briar dual-gate combat.
+
+V691: Abyssal Harbor becomes the twenty-second authored Siege
+realm. Its northeastern gate winds toward the harbor shrine,
+six cargo barriers limit deployment, rotating gate assaults
+begin from wave four and health increases 15% regionally.
+A genuine 40-wave earned victory finishes at 8/10 with support
+targeting, late reinforcements and regular hero skills.
