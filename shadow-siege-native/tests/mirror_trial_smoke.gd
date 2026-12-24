@@ -7,7 +7,7 @@ func run()->void:
 	var before:String=scene.campaign.export_backup()
 	var path:="user://mirror-trial-%d.json" % Time.get_ticks_usec()
 	scene.mirror_journal=load("res://scripts/training.gd").new(path)
-	scene.home_training[3].pressed.emit();await process_frame
+	scene.home_training[1].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.mirror_trial and b.hero_id=="akira" and b.towers.size()==2)
 	for cell in [Vector2i(1,3),Vector2i(2,2),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4),Vector2i(7,3)]:

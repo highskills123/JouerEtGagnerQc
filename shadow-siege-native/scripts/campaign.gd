@@ -14,6 +14,18 @@ func guardian_unlock_stars(id:String)->int:
 	return int(GUARDIAN_TIERS.get(id,0))
 func guardian_available(id:String)->bool:
 	return total_stars()>=guardian_unlock_stars(id)
+func next_guardian_goal(catalog:Dictionary)->Dictionary:
+	var total:=total_stars()
+	var target:=999999
+	var ids:Array[String]=[]
+	for id in catalog.towers:
+		var threshold:=guardian_unlock_stars(id)
+		if threshold<=total:continue
+		if threshold<target:
+			target=threshold
+			ids.clear()
+		if threshold==target:ids.append(id)
+	return {} if ids.is_empty() else {"target":target,"remaining":target-total,"ids":ids}
 func available_guardians(catalog:Dictionary)->Dictionary:
 	var access:Dictionary={}
 	for id in catalog.towers:

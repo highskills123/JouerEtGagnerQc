@@ -808,3 +808,11 @@ gold; affordability excludes them. Existing restored formation
 grandfathers its guardians for that battle. No currency purchases,
 premium-only units or save-format changes. Verified locked placement,
 progress unlocks, actual training access and migrated checkpoint.
+
+V555: Cleaner game-first Home gives the hero artwork more space:
+one row featuring the newest drill and Mirror Trial, older drills
+remain accessible in the full Training Hall. Shows next free
+guardian unlock count and remaining stars alongside cosmetics.
+Codex rows display actual campaign access and unlock thresholds.
+No content removed, no pricing or rewards altered. Actual shortcuts,
+archive access and progressive goals tested.

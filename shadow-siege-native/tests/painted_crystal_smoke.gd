@@ -4,7 +4,7 @@ func _initialize()->void:
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene)
 	await process_frame
-	scene.home_training[3].pressed.emit();await process_frame
+	scene.home_training[1].pressed.emit();await process_frame
 	assert(scene.mirror_trial and scene.field.backdrop_path.ends_with("crystal-abyss-painted.webp"))
 	var image:Image=scene.field.backdrop.get_image()
 	if image.is_compressed():image.decompress()

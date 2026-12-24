@@ -112,6 +112,7 @@ var home_collection:Button
 var home_training:Array[Button]=[]
 var home_training_hall:Button
 var home_goal:Label
+var home_guardian_goal:Label
 var training_hall_buttons:Dictionary={}
 var home_survival:Button
 var survival_mode:bool=false
@@ -295,14 +296,11 @@ func show_menu()->void:
 	trials.add_theme_constant_override("separation",10)
 	root_box.add_child(trials)
 	home_training.clear()
-	home_training.append(btn(trials,"STORM TRIAL\n%d clears / %d perfect" % [storm_journal.clears,storm_journal.perfect],func():start(10,true)))
-	home_training.append(btn(trials,"ECLIPSE TRIAL\n%d clears / %d perfect" % [training_journal.clears,training_journal.perfect],func():start(5,true)))
-	var trials_second:=HBoxContainer.new()
-	trials_second.add_theme_constant_override("separation",10)
-	root_box.add_child(trials_second)
-	home_training.append(btn(trials_second,"JADE TRIAL\n%d clears / %d perfect" % [jade_journal.clears,jade_journal.perfect],func():start(8,true)))
-	home_training.append(btn(trials_second,"MIRROR TRIAL\n%d clears / %d perfect" % [mirror_journal.clears,mirror_journal.perfect],func():start(9,true)))
-	report_touch_target.call_deferred("MIRROR_TRIAL",home_training[3])
+	var featured:Array=trials_data[0]
+	var latest_journal:SiegeTraining=featured[3]
+	home_training.append(btn(trials,"FEATURED • %s\n%d clears / %d perfect" % [featured[1],latest_journal.clears,latest_journal.perfect],func():start(int(featured[0]),true)))
+	home_training.append(btn(trials,"MIRROR TRIAL\n%d clears / %d perfect" % [mirror_journal.clears,mirror_journal.perfect],func():start(9,true)))
+	report_touch_target.call_deferred("MIRROR_TRIAL",home_training[1])
 	for b in home_training:
 		b.custom_minimum_size=Vector2(0,76)
 		b.add_theme_font_size_override("font_size",20)
@@ -310,6 +308,10 @@ func show_menu()->void:
 	home_goal=text_label("ALL CAMPAIGN SKINS UNLOCKED" if goal.is_empty() else "NEXT SKIN • %s • %d %s to go" % [goal.name,goal.remaining,"star" if goal.remaining==1 else "stars"],20)
 	home_goal.add_theme_color_override("font_color",Color("#e9c78d"))
 	root_box.add_child(home_goal)
+	var next_guardian:=campaign.next_guardian_goal(catalog)
+	home_guardian_goal=text_label("ALL 33 GUARDIANS UNLOCKED" if next_guardian.is_empty() else "NEXT GUARDIANS • +%d • %d %s to go" % [next_guardian.ids.size(),next_guardian.remaining,"star" if next_guardian.remaining==1 else "stars"],20)
+	home_guardian_goal.add_theme_color_override("font_color",Color("#8ee5c4"))
+	root_box.add_child(home_guardian_goal)
 
 const GUARDIAN_TACTICS={
 	"blade":"Fast close-range damage",
@@ -422,6 +424,10 @@ func show_guardian_guide()->void:
 		var stats:=text_label("ATK %d   RANGE %.2f   %.2fs interval" % [spec.damage,spec.range,spec.interval],19)
 		stats.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
 		details.add_child(stats)
+		var unlock_label:=text_label("CAMPAIGN READY" if campaign.guardian_available(id) else "CAMPAIGN • %d STARS TO UNLOCK" % campaign.guardian_unlock_stars(id),16)
+		unlock_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		unlock_label.add_theme_color_override("font_color",Color("#8ee5c4") if campaign.guardian_available(id) else Color("#f9c57d"))
+		details.add_child(unlock_label)
 		var tip:=text_label(GUARDIAN_TACTICS.get(id,"Base attack stats shown."),19)
 		tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		tip.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
