@@ -409,6 +409,7 @@ func show_training_hall()->void:
 		button.add_theme_font_size_override("font_size",20)
 		button.toggle_mode=true
 		training_filter_buttons[key]=button
+		report_touch_target.call_deferred("TRAINING_FILTER_"+key.to_upper(),button)
 	var trial_data:=training_catalog()
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -450,6 +451,7 @@ func apply_training_filter(key:String)->void:
 		if show:count+=1
 	training_empty.visible=count==0
 	training_scroll.scroll_vertical=0
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TRAINING_FILTER ",key," ",count)
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()

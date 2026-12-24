@@ -1082,3 +1082,12 @@ with Harp/Frost/Rift, 300 gold, boss priority and moved hero.
 Separate campaign and preparation restore refuses overwrite; new
 painted Sora/Clockwork art appears with no save alteration and a real
 wave begins. No old installation or original save is removed.
+
+V590: Native signed Android milestone includes true high-resolution
+Ember Akira, fourth painted hero Sora, eighth painted realm Clockwork
+Bastion, 12 independent trials including Inkbreaker, tactical Ink
+and Cog enemy mechanics, crisp ornaments and record filtering.
+Exact V580 campaign/preparation compatibility and all isolated
+source tests required. Installed Android accepts actual Ember art,
+featured Inkbreaker touch, record filter and painted Sora/Clockwork
+battle. Cosmetic test sandbox remains offline and non-monetary.
