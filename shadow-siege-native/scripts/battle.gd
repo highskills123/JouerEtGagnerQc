@@ -116,20 +116,20 @@ func spawn(kind: String) -> void:
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
 	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0})
 
-func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false) -> void:
+func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
 	var spec: Dictionary = data.enemies[e.type]
 	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
-	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt)
+	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed
-	e.hp -= dealt-absorbed
+	e.hp -= maxf(0.0,dealt-absorbed/shield_multiplier)
 	e.flash=0.13
 
-func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0)->void:
+func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0,shield_multiplier:float=1.0)->void:
 	var multiplier:=1.15 if e.storm_mark>0.0 else 1.0
 	if e.frost_sigil and e.freeze>0.0:
 		multiplier*=1.25
 		e.frost_sigil=false
-	hit(e,damage*multiplier,pierce)
+	hit(e,damage*multiplier,pierce,false,shield_multiplier)
 	if e.ember>0:
 		var nearby:Array[Dictionary]=[]
 		var origin:=point(e)
@@ -139,6 +139,29 @@ func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0)->void:
 		if not nearby.is_empty():
 			e.ember=0.0
 			for i in range(mini(3,nearby.size())):hit(nearby[i],24.0)
+func can_push(e:Dictionary)->bool:
+	return e.hp>0 and e.type not in BOSS_TYPES and e.type!="titan" and not (e.type=="anchor" and e.shield>0) and e.push_guard<=0 and e.progress>0
+func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
+	var spec:Dictionary=data.towers[t.type]
+	if e.slow>0 or e.freeze>0:damage*=float(spec.get("chilledBonus",1))
+	if e.burn>0:damage*=float(spec.get("burnBonus",1))
+	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
+	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
+	if e.eclipse_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	var shield_before:float=e.shield
+	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
+	if e.hp<=0:return
+	if t.type=="frost":e.slow=maxf(e.slow,2.0)
+	if t.type=="tide":e.slow=maxf(e.slow,float(spec.tideSlow))
+	if t.type in ["flame","phoenix"]:
+		e.burn=maxf(e.burn,3.2 if t.type=="flame" else float(spec.fireDuration))
+		e.burn_dps=maxf(e.burn_dps,damage*(0.37 if t.type=="flame" else 0.4))
+	if spec.has("pushRecovery"):e.push_guard=maxf(0.0,e.push_guard-float(spec.pushRecovery))
+	var push:=float(spec.get("push",0))
+	if shield_before>0 and e.shield<=0:push=maxf(push,float(spec.get("breakPush",0)))
+	if push>0 and can_push(e):
+		e.progress=maxf(0.0,e.progress-push)
+		e.push_guard=float(spec.get("pushGuard",3))
 func move_hero(cell: Vector2i) -> bool:
 	if not path_cells.has(cell) or hero_cd > 0.0:
 		return false
@@ -172,7 +195,7 @@ func cast(cell: Vector2i) -> bool:
 						e.storm_mark=4.0
 					"sora":
 						e.slow=maxf(e.slow,1.4)
-						if e.type not in BOSS_TYPES and e.type not in ["titan","anchor"] and e.push_guard<=0 and e.progress>0:
+						if can_push(e):
 							e.progress=maxf(0.0,e.progress-0.85)
 							e.push_guard=3.0
 	if affected==0:
@@ -235,16 +258,12 @@ func step(dt: float) -> void:
 		if target.is_empty():
 			continue
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
-		guardian_hit(target,damage,0.65 if t.type=="spirit" else 0.0)
-		if t.type=="frost":
-			target.slow=2.0
-		if t.type=="flame":
-			target.burn=3.2
-			target.burn_dps=damage*0.37
+		tower_hit(t,target,damage)
 		if t.type in ["nova","tide","phoenix"]:
+			var radius:float=float(spec.get("tideRadius",spec.get("fireRadius",1.05)))
 			for e in enemies:
-				if e!=target and float(e.hp)>0.0 and point(e).distance_to(point(target))<=1.05:
-					guardian_hit(e,damage)
+				if not is_same(e,target) and float(e.hp)>0.0 and point(e).distance_to(point(target))<=radius:
+					tower_hit(t,e,damage)
 		t.cooldown=float(spec.interval)*pow(0.90,float(t.level-1))
 	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
 	if hero_attack_cd<=0.0:

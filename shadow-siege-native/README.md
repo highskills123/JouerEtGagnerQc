@@ -95,3 +95,10 @@ Void Citadel route, two pre-deployed guardians and a one-wave Void Lord
 challenge. Goal: survive and interrupt the ward. Training result never changes
 campaign stars or unlocks. Fourteen native tests passed, including an actual
 15/15 trial victory with one ward interrupted and unchanged campaign backup.
+
+V452: actual guardian tactical effects, including Prism/Rift shield multiplier,
+Rift shield-break knockback, Gale push and Tempo Dial resistance reduction;
+Glacier chill, Cinder burn, Twilight combination, Tide slow and Phoenix burn,
+Gate last-path and Oath active Eclipse-charge damage bonuses. Boss/Titan and
+shielded Anchor push immunity. Fifteen Godot tests passed including the
+actual full Eclipse Trial and Sakura battles. Other support effects remain.
