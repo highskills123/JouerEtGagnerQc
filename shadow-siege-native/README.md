@@ -168,3 +168,9 @@ chevrons instead of opaque tile chains, quieter pads for deployment that
 recede in combat, and color-ringed guardian bases. All 25 route geometries
 are tested against actual battle path and touch-cell centers; next signed
 Android milestone must verify the visual result with installed screenshots.
+
+V464: Tempest King now has two actual charge phases at 65% and 30% HP,
+1.2s warning followed by 1.8s triple movement. Slow/freeze cancels either
+phase, tracked separately; native HUD/ring signal warning and dash, and
+scouting names the counter. Regression verifies both interruption and
+uncountered movement with actual battle steps.

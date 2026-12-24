@@ -34,6 +34,7 @@ var skill_cd: float = 0.0
 var hero_id: String = "akira"
 var boss_notice:String=""
 var wards_interrupted:int=0
+var tempest_grounded:int=0
 var hero_tint:Color=Color.WHITE
 var guardian_tint:Color=Color.WHITE
 
@@ -117,7 +118,8 @@ func next_wave_intel()->Array[Dictionary]:
 	for id in counts:
 		var spec:Dictionary=data.enemies[id]
 		var tip:="Focus fire"
-		if id in BOSS_TYPES:tip="Boss • reserve your hero skill"
+		if id=="tempest":tip="Boss • slow or freeze his dash"
+		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
 		elif id=="healer":tip="Heals nearby foes • target Support"
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
@@ -146,7 +148,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0})
+	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0})
 
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
 	var spec: Dictionary = data.enemies[e.type]
@@ -204,7 +206,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=path.size()-4:damage*=float(spec.get("gateBonus",1))
-	if e.eclipse_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.eclipse_charge>0 or e.tempest_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var shield_before:float=e.shield
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
@@ -280,12 +282,35 @@ func boss_status()->String:
 	for e in enemies:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
-			if e.eclipse_charge>0:info+=" • WARD %.1fs — SKILL!" % e.eclipse_charge
+			if e.tempest_charge>0:info+=" • CHARGE %.1fs — SLOW!" % e.tempest_charge
+			elif e.tempest_dash>0:info+=" • DASH — SLOW!"
+			elif e.eclipse_charge>0:info+=" • WARD %.1fs — SKILL!" % e.eclipse_charge
 			elif not boss_notice.is_empty():info+=" • "+boss_notice
 			return info
 	return ""
+func update_tempest(e:Dictionary,dt:float)->void:
+	e.tempest_recovery=maxf(0.0,e.tempest_recovery-dt)
+	if (e.tempest_charge>0 or e.tempest_dash>0) and (e.slow>0 or e.freeze>0):
+		e.tempest_charge=0.0;e.tempest_dash=0.0;e.tempest_recovery=1.1
+		tempest_grounded+=1
+		boss_notice="Tempest grounded!"
+	elif e.tempest_charge>0:
+		e.tempest_charge=maxf(0.0,e.tempest_charge-dt)
+		if e.tempest_charge<=0:
+			e.tempest_dash=1.8
+			boss_notice="Tempest dashing!"
+	elif e.tempest_dash>0:
+		e.tempest_dash=maxf(0.0,e.tempest_dash-dt)
+		if e.tempest_dash<=0:e.tempest_recovery=0.8
+	elif e.tempest_recovery<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
+		e.boss_phase+=1;e.tempest_charge=1.2
+		boss_notice="Slow or freeze Tempest"
 func update_boss(e:Dictionary,dt:float)->void:
-	if e.type!="boss" or e.hp<=0:return
+	if e.hp<=0:return
+	if e.type=="tempest":
+		update_tempest(e,dt)
+		return
+	if e.type!="boss":return
 	if e.boss_phase==0 and e.hp<e.max_hp*0.5:
 		e.boss_phase=1
 		e.shield+=roundf(e.max_hp*0.12)
@@ -381,7 +406,7 @@ func step(dt: float) -> void:
 		e.ember=maxf(0.0,float(e.ember)-dt)
 		e.push_guard=maxf(0.0,float(e.push_guard)-dt)
 		e.slow=maxf(0.0,float(e.slow)-dt)
-		e.progress+=speed*dt
+		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)
 		if e.progress>=path.size()-1:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
