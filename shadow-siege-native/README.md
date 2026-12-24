@@ -1927,3 +1927,8 @@ V712: original illustrated gold-filigree dark metal battle frame,
 combat controls use ornate frame with untouched labels, health/cooldown
 meters and touch areas. Start Wave retains its distinct gold emphasis.
 No menu functions removed.
+
+V713: Spirit Forest original premium jade-moss and spirit-lantern
+environment, source 1402x1122, 1920x1536 game texture and
+3840x3072 upscaled reference master. Actual route, guardian pads and
+campaign unlocks are unchanged.
