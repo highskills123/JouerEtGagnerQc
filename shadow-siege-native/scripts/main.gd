@@ -53,6 +53,8 @@ var home_play:Button
 var home_browse:Button
 var home_collection:Button
 var home_training:Array[Button]=[]
+var home_survival:Button
+var survival_mode:bool=false
 var pause_button:Button
 var upgrade_button:Button
 var priority_button:Button
@@ -182,6 +184,8 @@ func show_menu()->void:
 	home_collection=btn(second,"SKIN COLLECTION",show_collection)
 	report_touch_target.call_deferred("COLLECTION",home_collection)
 	btn(second,"CAMPAIGN BACKUP",show_backup)
+	home_survival=btn(root_box,"SURVIVAL • 200 WAVES",func():start(0,false,true))
+	home_survival.custom_minimum_size=Vector2(0,68)
 	root_box.add_child(text_label("TRAINING • FIXED HERO & KIT",20))
 	var trials:=HBoxContainer.new()
 	trials.add_theme_constant_override("separation",10)
@@ -350,16 +354,18 @@ func cycle_difficulty()->void:
 	var modes:=["normal","hard","nightmare"]
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]
 	if is_instance_valid(difficulty_button):difficulty_button.text="DIFFICULTY • "+str(catalog.difficulties[chosen_difficulty].name)
-func start(realm:int,practice:bool=false)->void:
+func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	if practice and realm not in [5,10]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	realm_index=realm
+	survival_mode=survival and not practice
 	training=practice
 	storm_trial=practice and realm==10
 	training_saved=false
-	battle=DATA.new(catalog,realm,"normal" if training else chosen_difficulty,"yuki" if training else chosen_hero)
+	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"yuki" if training else chosen_hero)
 	if storm_trial:battle.configure_tempest_trial()
 	elif training:battle.configure_eclipse_trial()
+	elif survival_mode:battle.configure_survival()
 	battle.hero_skin_id=campaign.hero_skin
 	battle.guardian_skin_id=campaign.guardian_skin
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
@@ -539,6 +545,9 @@ func confirm_leave()->void:
 	add_child(dialog)
 	dialog.popup_centered()
 func _battle_finished(won:bool)->void:
+	if survival_mode:
+		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d" % battle.wave
+		return
 	if storm_trial:
 		var success:=won and battle.tempest_grounded>=2
 		if success and not training_saved:training_saved=storm_journal.record_success(battle.lives,battle.max_lives)

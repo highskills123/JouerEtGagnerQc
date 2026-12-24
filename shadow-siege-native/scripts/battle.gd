@@ -22,6 +22,7 @@ var lives: int = 15
 var max_lives: int = 15
 var kills: int = 0
 var next_enemy_id:int=1
+var survival:bool=false
 var phase: String = "build"
 var spawn_timer: float = 0.0
 var elapsed: float = 0.0
@@ -139,11 +140,37 @@ func sell(cell:Vector2i)->bool:
 	towers.erase(t)
 	changed.emit()
 	return true
+func configure_survival()->void:
+	survival=true
+	map=map.duplicate(true)
+	map.name="Sakura Survival"
+	map.waves=200
+	map.scale=1.0
+	gold=420
+func wave_queue(number:int)->Array:
+	if not survival:return map.waveQueues[number-1].duplicate()
+	var result:Array=[]
+	for i in range(mini(70,8+number*2)):
+		var kind:="scout"
+		if number>=12 and i%9==0:kind="titan"
+		elif number>=8 and i%7==0:kind="phantom"
+		elif number>=5 and i%6==0:kind="healer"
+		elif number>=4 and i%5==0:kind="armor"
+		elif i%3==0:kind="swift"
+		result.append(kind)
+	if number>=9 and number%3==0:result[4]="warden"
+	if number>=13 and number%3==1:result[7]="hound"
+	if number>=15 and number%4==3:result[11]="scarab"
+	if number>=19 and number%4==1:result[12]="binder"
+	if number>=58 and number%4==2:result[28]="glassmender"
+	if number%5==0:result.append("boss")
+	elif number>=18 and number%10==8:result.append("tempest")
+	return result
 func next_wave_intel()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if phase!="build" or wave>=int(map.waves):return result
 	var counts:Dictionary={}
-	for id in map.waveQueues[wave]:
+	for id in wave_queue(wave+1):
 		counts[id]=int(counts.get(id,0))+1
 	var scale_value:=float(map.scale)*float(difficulty.hp)*(1.0+0.05*float(wave))
 	for id in counts:
@@ -169,7 +196,7 @@ func begin_wave() -> bool:
 	wave += 1
 	for t in towers:
 		t.moon_target=-1;t.moon_hits=0
-	queue = map.waveQueues[wave-1].duplicate()
+	queue = wave_queue(wave)
 	spawn_timer = 0.1
 	phase = "wave"
 	wave_started.emit(wave)

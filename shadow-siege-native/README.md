@@ -267,3 +267,9 @@ Thorn Netter hits sprinting Hounds harder and slows them; scout and
 combat arc expose the actual state. Separate V480 native Android APK
 workflow runs every Godot smoke script, verifies the four original
 ornament textures at installed runtime as well as 577 sprite frames.
+
+V481: standalone 200-wave Sakura Survival mode, with deterministic
+progressively populated waves and boss waves, available directly from
+home using the selected hero and fixed Story settings. Real wave scouting
+and combat, independent from campaign stars. First actual wave clears
+15/15; future versions add independent survival records.
