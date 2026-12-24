@@ -1288,3 +1288,14 @@ V617: Crossroads now previews exact enemy counts for each entrance in
 the illustrated scout cards, and displays live lower/upper threats during
 battle. Queue lane assignment resets each wave independently of boss
 summons or spawned children, so forecasts remain truthful.
+
+V618: New selectable Siege campaign difficulty (145% enemy HP, 110%
+speed, 10 shrine and adjusted starting gold). Sakura Gate and Moon
+District each have authored second entrances, short alternate routes and
+blocked pads. These variants use a separate difficulty ID and preserve
+old Story/Elite/Nightmare active saves and layouts. Deterministic route
+restore and blocked-pad validation are tested. Other realms currently
+use Siege stat difficulty with their original routes.
+Both real 10-wave Siege campaigns are beatable using only earned gold
+and base guardians. Reference Sakura cleared 10/10; shorter-route Moon
+survived with only 2/10, a materially harder tactical challenge.

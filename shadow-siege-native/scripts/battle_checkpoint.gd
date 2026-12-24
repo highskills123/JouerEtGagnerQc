@@ -47,7 +47,7 @@ func decode(raw,catalog:Dictionary,unlocked:int)->SiegeBattle:
 		var where:=cell(t.get("cell",[]))
 		var kind=t.get("type","")
 		var priority=t.get("priority","")
-		if where.x<0 or b.path_cells.has(where) or used_cells.has(where) or not kind is String or not catalog.towers.has(kind) or not priority is String or priority not in b.PRIORITIES:return null
+		if where.x<0 or b.path_cells.has(where) or b.blocked_cells.has(where) or used_cells.has(where) or not kind is String or not catalog.towers.has(kind) or not priority is String or priority not in b.PRIORITIES:return null
 		if not integer(t.get("id",0),1,int(raw.next_tower_id)-1) or used_ids.has(int(t.id)) or not integer(t.get("level",0),1,5):return null
 		var cost:=int(catalog.towers[kind].cost)
 		var spent:=cost

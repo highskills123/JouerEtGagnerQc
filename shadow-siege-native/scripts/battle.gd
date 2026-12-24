@@ -90,7 +90,20 @@ func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen:
 		path.append(coord)
 		path_cells[Vector2i(coord)] = true
 	hero_cell = path[mini(2, path.size()-1)]
+	if diff=="siege":configure_siege_layout(realm)
 
+func configure_siege_layout(realm:int)->void:
+	# A new difficulty ID deliberately leaves old Story/Elite/Nightmare
+	# preparation geometry immutable. These hand-designed branches are
+	# deterministic and share the campaign shrine.
+	if realm==0:
+		for x in range(6):alternate_path.append(Vector2(x,0))
+		for p in [Vector2(5,1),Vector2(6,1),Vector2(7,1),Vector2(8,1),Vector2(9,1)]:alternate_path.append(p)
+		for x in range(5):blocked_cells[Vector2i(x,1)]=true
+	elif realm==1:
+		for p in [Vector2(9,7),Vector2(8,7),Vector2(8,6),Vector2(8,5),Vector2(8,4),Vector2(8,3),Vector2(9,3)]:alternate_path.append(p)
+		for p in [Vector2i(8,2),Vector2i(9,4),Vector2i(9,5),Vector2i(9,6)]:blocked_cells[p]=true
+	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)
 	map.name="Sakura Crossroads"

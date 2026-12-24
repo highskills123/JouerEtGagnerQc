@@ -22,6 +22,8 @@ func run()->void:
 	assert(scene.battle.lives==15 and scene.battle.difficulty.name=="Story")
 	assert(scene.campaign.export_backup()==before)
 	scene.show_menu();scene.show_realms();scene.difficulty_button.pressed.emit()
+	assert(scene.chosen_difficulty=="siege")
+	scene.difficulty_button.pressed.emit()
 	assert(scene.chosen_difficulty=="normal")
 	print("NATIVE_DIFFICULTY PASS real Story/Elite/Nightmare configuration, untouched campaign and fixed trials")
 	quit()
