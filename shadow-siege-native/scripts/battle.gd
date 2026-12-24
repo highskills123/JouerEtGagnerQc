@@ -43,6 +43,7 @@ var mirror_defeated:int=0
 var reflections_defeated:int=0
 var reflections_escaped:int=0
 var mist_veils_broken:int=0
+var stalkers_revealed:int=0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
@@ -230,7 +231,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="scarab":tip="Recharges shields • burn or Obsidian"
 		elif id=="binder":tip="Slows guardians • burn, freeze, Seal Monk or Warder"
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
-		elif id=="stalker":tip="Briefly evades guardian targeting • hero and area attacks still hit"
+		elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
 		elif id=="husk":tip="Splits into two fast foes • burn before defeat"
 		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
 		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
@@ -325,6 +326,18 @@ func update_phase_stalker(e:Dictionary,dt:float)->void:
 		e.phase_used=true
 		e.phase_veil=1.4
 		add_fx(point(e),point(e),Color("#c6adff"),"skill",0.45,1.2)
+func beacon_source(e:Dictionary)->Dictionary:
+	if not phase_veiled(e):return {}
+	for t in towers:
+		if t.type=="beacon" and Vector2(t.cell).distance_to(point(e))<=float(data.towers.beacon.revealRadius):return t
+	return {}
+func reveal_phase_stalkers()->void:
+	for e in enemies:
+		var source:=beacon_source(e)
+		if source.is_empty():continue
+		e.phase_veil=0.0
+		stalkers_revealed+=1
+		add_fx(Vector2(source.cell),point(e),Color("#cbd7ff"),"shot",0.45)
 func target_for(t:Dictionary)->Dictionary:
 	var origin:=Vector2(t.cell)
 	var target:Dictionary={}
@@ -636,6 +649,7 @@ func step(dt: float) -> void:
 		spawn(str(queue.pop_front()))
 		spawn_timer += maxf(0.30,0.84-float(wave)*0.038)
 	update_bell_echoes(dt)
+	reveal_phase_stalkers()
 	for t in towers:
 		t.weave=maxf(0.0,float(t.weave)-dt)
 		t.cooldown = maxf(0.0,float(t.cooldown)-dt)
@@ -684,6 +698,7 @@ func step(dt: float) -> void:
 	for e in enemies:
 		if e.type=="regent":update_mist(e,dt)
 		update_phase_stalker(e,dt)
+	reveal_phase_stalkers()
 	for i in range(enemies.size()-1,-1,-1):
 		var e:=enemies[i]
 		var spec: Dictionary = data.enemies[e.type]

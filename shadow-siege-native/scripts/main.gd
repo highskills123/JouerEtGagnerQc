@@ -272,6 +272,7 @@ const GUARDIAN_TACTICS={
 	"prism":"Shield damage; silences Lantern Wardens",
 	"gale":"Pushes normal foes back; bosses resist",
 	"bell":"Rings a fixed area after 0.55s; damages and slows",
+	"beacon":"Passively reveals Phase Stalkers within 1.8 tiles",
 	"sun":"Nearby guardians attack with 15% shorter intervals",
 	"moon":"Every third consecutive hit doubles damage",
 	"tide":"Area slow; removes Mist Courier haste",

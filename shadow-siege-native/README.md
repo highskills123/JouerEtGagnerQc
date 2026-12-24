@@ -555,3 +555,9 @@ skills, existing area effects and burn can still damage it. Native
 translucent sprite and lavender countdown, scout tip, actual direct
 target selection and expiry tested. Moon Beacon reveal is a subsequent
 feature, not claimed here.
+
+V522: Moon Beacon now passively ends Phase Stalker veils within 1.8
+tiles, even while its own attack cooldown is active. Reveals are counted
+once per foe, multiple Beacons do not stack, and a pale reveal beam
+indicates the actual source. Codex and enemy scout include the real
+counter. Actual inside/outside, cooling tower and nonrepeat regression.
