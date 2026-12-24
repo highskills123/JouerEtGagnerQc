@@ -1363,7 +1363,12 @@ func battle_hint()->String:
 	if paused:return "Battle paused • Tap RESUME to continue"
 	if not training and not survival_mode and not battle_checkpoint_saved and not checkpoint.warning.is_empty():return checkpoint.warning
 	if mode=="move":return "Choose a glowing road tile to move your hero"
-	if mode=="skill":return "Tap a highlighted skill area, or cancel"
+	if mode=="skill":
+		var best:int=0
+		for n in battle.skill_target_counts().values():best=maxi(best,int(n))
+		if best>1:return "Gold tiles • Hit up to %d foes" % best
+		if best==1:return "Tap a glowing tile • 1 foe"
+		return "No foes in range yet • Wait or cancel"
 	if battle.hero_seal_time>0:return "Archive seal • Skill recovery halted %.1fs" % battle.hero_seal_time
 	if not battle.hero_leech_source().is_empty():return "Rune Leech • Skill recovery %d%% • Move or freeze" % roundi(battle.hero_skill_recovery()*100.0)
 	if guided_opening:

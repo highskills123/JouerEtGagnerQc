@@ -5,6 +5,7 @@ signal wave_started(number: int)
 signal wave_complete(number: int)
 signal battle_finished(won: bool)
 
+const SKILL_RADIUS:float=2.1
 const PRIORITIES=["first","strong","near","weak","shielded","boss","support","etched"]
 const SUPPORT_TYPES=["healer","warden","binder","courier","leech","glassmender","nullscribe","purifier","briar","undertow","siren","devourer"]
 const BOSS_TYPES=["boss","empress","tempest","sovereign","regent","matriarch","chronarch","archivist","monarch","rimedragon","glassharbinger","solar","lunar","briarqueen","leviathan","reefking","sphinx","prismoracle"]
@@ -543,12 +544,34 @@ func tick_fx(dt:float)->void:
 	for i in range(attack_fx.size()-1,-1,-1):
 		attack_fx[i].time-=dt
 		if attack_fx[i].time<=0:attack_fx.remove_at(i)
+func skill_targets(cell:Vector2i)->Array[Dictionary]:
+	var targets:Array[Dictionary]=[]
+	if phase!="wave" or skill_cd>0:return targets
+	for e in enemies:
+		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=SKILL_RADIUS:targets.append(e)
+	return targets
+
+# Count valid targets for each tile from the same live positions and radius.
+# Each enemy contributes only to nearby tiles, rather than scanning the whole board.
+func skill_target_counts()->Dictionary:
+	var counts:Dictionary={}
+	if phase!="wave" or skill_cd>0:return counts
+	for e in enemies:
+		if float(e.hp)<=0:continue
+		var pos:=point(e)
+		for y in range(maxi(0,ceili(pos.y-SKILL_RADIUS)),mini(7,floori(pos.y+SKILL_RADIUS))+1):
+			for x in range(maxi(0,ceili(pos.x-SKILL_RADIUS)),mini(9,floori(pos.x+SKILL_RADIUS))+1):
+				var tile:=Vector2i(x,y)
+				if pos.distance_to(Vector2(tile))<=SKILL_RADIUS:
+					counts[tile]=int(counts.get(tile,0))+1
+	return counts
+
 func cast(cell: Vector2i) -> bool:
 	if phase!="wave" or skill_cd>0.0:
 		return false
 	var affected := 0
 	for e in enemies:
-		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=2.1:
+		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=SKILL_RADIUS:
 			var marked:bool=e.etcher_time>0
 			hit(e,float(hero.skillDamage)*(float(data.towers.etcher.skillBonus) if marked else 1.0)*(0.4 if opal_warded(e) else 1.0),1.0,hero_id=="ren")
 			if marked:
@@ -582,10 +605,10 @@ func cast(cell: Vector2i) -> bool:
 	if hero_id=="mira":hero_cd=0.0
 	if hero_id in ["hana","aiko"]:
 		for t in towers:
-			if Vector2(t.cell).distance_to(Vector2(cell))<=2.1:
+			if Vector2(t.cell).distance_to(Vector2(cell))<=SKILL_RADIUS:
 				if hero_id=="hana":t.cooldown*=0.5
 				else:t.weave=4.0
-	add_fx(Vector2(cell),Vector2(cell),Color(str(hero.color)),"skill",0.65,2.1)
+	add_fx(Vector2(cell),Vector2(cell),Color(str(hero.color)),"skill",0.65,SKILL_RADIUS)
 	skill_cd=float(hero.cooldown)
 	return true
 

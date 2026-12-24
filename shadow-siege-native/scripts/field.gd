@@ -216,14 +216,8 @@ func highlighted_cells()->Array[Vector2i]:
 	if not battle or battle.phase not in ["build","wave"]:return targets
 	if interaction_mode=="move" and battle.hero_cd<=0:
 		for cell in battle.path:targets.append(Vector2i(cell))
-	elif interaction_mode=="skill" and battle.phase=="wave" and battle.skill_cd<=0:
-		for y in range(8):
-			for x in range(10):
-				var cell:=Vector2i(x,y)
-				for e in battle.enemies:
-					if e.hp>0 and battle.point(e).distance_to(Vector2(cell))<=2.1:
-						targets.append(cell)
-						break
+	elif interaction_mode=="skill":
+		for cell in battle.skill_target_counts():targets.append(cell)
 	return targets
 func _draw()->void:
 	if not battle:return
@@ -243,11 +237,17 @@ func _draw()->void:
 					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
 	draw_route(dx,dy)
 	if interaction_mode!="build":
-		var glow:=Color("#79eacb") if interaction_mode=="move" else Color("#e8bdff")
-		for cell in highlighted_cells():
+		var counts:Dictionary=battle.skill_target_counts() if interaction_mode=="skill" else {}
+		var best:int=0
+		for n in counts.values():best=maxi(best,int(n))
+		var tiles:Array=counts.keys() if interaction_mode=="skill" else highlighted_cells()
+		for cell in tiles:
+			var glow:=Color("#79eacb") if interaction_mode=="move" else Color("#e8bdff")
+			var strong:bool=best>1 and int(counts.get(cell,0))==best
+			if strong:glow=Color("#ffe29a")
 			var rect:=Rect2(center(Vector2(cell))-Vector2(dx,dy)*0.4,Vector2(dx,dy)*0.8)
-			draw_rect(rect,Color(glow,0.18))
-			draw_rect(rect,Color(glow,0.86),false,3.0)
+			draw_rect(rect,Color(glow,0.30 if strong else 0.18))
+			draw_rect(rect,Color(glow,0.95 if strong else 0.86),false,4.0 if strong else 3.0)
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])
 	draw_landmarks(inlet,shrine,minf(dx,dy))

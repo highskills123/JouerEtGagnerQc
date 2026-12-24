@@ -975,3 +975,11 @@ painted realm appears both in the campaign gallery and the actual
 battlefield. Route, build pads, hero and wave gameplay remain unchanged.
 Built-in image generation: top-down fantasy winter plateau with a
 quiet central combat surface and decorative perimeter; no path or UI.
+
+V576: Tactical skill-target heatmap shows the best currently available
+multi-enemy targets in gold, with the actual maximum enemy count in
+the live hint. Other valid tiles remain purple; empty areas still do
+not consume cooldown. Counts follow actual moving foes and the same
+2.1-tile skill radius, excluding dead enemies and active cooldowns.
+Verified all 80 tile counts against real targets, actual cast and
+untouched out-of-range enemy.
