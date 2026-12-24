@@ -955,3 +955,10 @@ ornament, character name, exact remaining free stars, ownership,
 and no-stat-change reminder. Equip only if earned; locked preview
 never mutates campaign or selection. Real touch/mouse preview
 navigation and saved equip tested.
+
+V573: Native hero skill command now displays the actual equipped
+hero portrait and a compact charge/recovery meter along its bottom
+edge. Progress tracks real cooldown, changes color during archive
+seal or Rune Leech drain, never intercepts touch. Existing 72px
+command area, explicit targeting/cancel and field dimensions stay
+intact; actual cast and cooldown progress verified.

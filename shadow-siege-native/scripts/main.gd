@@ -138,6 +138,7 @@ var priority_button:Button
 var sell_button:Button
 var sell_dialog:ConfirmationDialog
 var skill_button:Button
+var skill_meter:ProgressBar
 var tower_info:Label
 var boss_label:Label
 var backup_text:TextEdit
@@ -940,6 +941,21 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		update_hud()
 		if OS.is_debug_build() and mode=="move":print("SS_NATIVE_MOVE_TARGETS ",field.highlighted_cells().size()))
 	skill_button=btn(tools, str(battle.hero.skill),func():mode="build" if mode=="skill" else "skill";update_hud())
+	skill_button.icon=hero_portrait(battle.hero_id,battle.hero_skin_id)
+	skill_button.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
+	skill_button.expand_icon=true
+	skill_button.add_theme_constant_override("icon_max_width",30)
+	skill_button.add_theme_font_size_override("font_size",20)
+	skill_meter=ProgressBar.new()
+	skill_meter.show_percentage=false;skill_meter.max_value=1.0;skill_meter.step=0.001
+	skill_meter.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	skill_meter.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	skill_meter.offset_left=10;skill_meter.offset_right=-10;skill_meter.offset_top=-7;skill_meter.offset_bottom=-3
+	var meter_bg:=make_style(Color("#100c18"),Color.TRANSPARENT,2);meter_bg.set_border_width_all(0)
+	var meter_fill:=make_style(Color(str(battle.hero.color)),Color.TRANSPARENT,2);meter_fill.set_border_width_all(0)
+	skill_meter.add_theme_stylebox_override("background",meter_bg)
+	skill_meter.add_theme_stylebox_override("fill",meter_fill)
+	skill_button.add_child(skill_meter)
 	if not training and not survival_mode:battle.changed.connect(save_battle_checkpoint)
 	battle.changed.connect(update_hud)
 	battle.battle_finished.connect(_battle_finished)
@@ -1320,6 +1336,9 @@ func update_hud()->void:
 	move_button.disabled=paused or battle.phase not in ["build","wave"] or (battle.hero_cd>0 and mode!="move")
 	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
 	skill_button.disabled=battle.phase!="wave" or (battle.skill_cd>0 and mode!="skill") or paused
+	skill_meter.value=clampf(1.0-battle.skill_cd/float(battle.hero.cooldown),0.0,1.0) if battle.phase=="wave" or battle.skill_cd>0 else 0.0
+	var skill_fill:StyleBoxFlat=skill_meter.get_theme_stylebox("fill")
+	skill_fill.bg_color=Color("#cfd4ff") if battle.hero_seal_time>0 else Color("#cc98ff") if not battle.hero_leech_source().is_empty() else Color(str(battle.hero.color))
 	skill_button.text="CANCEL SKILL" if mode=="skill" else ("%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill))
 	pause_button.text="RESUME" if paused else "PAUSE"
 	launch.disabled=battle.phase!="build" or paused
