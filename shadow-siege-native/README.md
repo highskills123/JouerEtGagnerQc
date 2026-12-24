@@ -184,3 +184,8 @@ V466: hero-art-first native home, wide highlighted gold Play action,
 compact hero/realm and collection/backup rows, plus separate Storm and
 Eclipse training cards with live mastery counts. Larger illustration
 space while preserving actions and actual button signal navigation.
+
+V467: Sun Herald accelerates nearby other guardians by 15% (1.6 tiles),
+nonstacking and excluding Sun Heralds and hero. Native field shows active
+golden links and selected guardian SUN status, selling the last source
+removes the bonus for future attacks. Tested actual shot cooldown.

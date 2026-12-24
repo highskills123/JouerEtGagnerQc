@@ -88,6 +88,14 @@ func place(cell: Vector2i, kind: String) -> bool:
 	changed.emit()
 	return true
 
+func sun_source(t:Dictionary)->Dictionary:
+	if t.type=="sun":return {}
+	for other in towers:
+		if other.type=="sun" and Vector2(t.cell).distance_to(Vector2(other.cell))<=1.6:return other
+	return {}
+func guardian_interval(t:Dictionary)->float:
+	var base:=float(data.towers[t.type].interval)*pow(0.90,float(t.level-1))
+	return base if sun_source(t).is_empty() else base*0.85
 func guardian_range(t:Dictionary)->float:
 	return (float(data.towers[t.type].range)+0.2*float(t.level-1))*(1.2 if t.weave>0 else 1.0)
 func upgrade_price(cell:Vector2i)->int:
@@ -382,7 +390,7 @@ func step(dt: float) -> void:
 			for e in enemies:
 				if not is_same(e,target) and float(e.hp)>0.0 and point(e).distance_to(point(target))<=radius:
 					tower_hit(t,e,damage)
-		t.cooldown=float(spec.interval)*pow(0.90,float(t.level-1))
+		t.cooldown=guardian_interval(t)
 	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
 	if hero_attack_cd<=0.0:
 		var target:Dictionary={}
