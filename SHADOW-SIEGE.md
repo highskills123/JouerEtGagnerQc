@@ -2341,3 +2341,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 44e exercice, 25e tactique, Aiko fixe. Objectif de quatre vrais coups directs à une distance supérieure à la portée sans Beacon Weave, mais dans la portée étendue, pas un simple décompte de buffs.
 - Formation testée gagnante à 15/15 avec huit coups réellement hors portée ordinaire. Aucun changement de campagne ou de récompense.
+
+
+## V405 · Aiko en vedette
+
+- Carte illustrée Aiko et accès direct à Beacon Network sur l’accueil et l’arcade, record vrai. Undertow Relay rejoint les huit tactiques précédentes repliables sans être retiré.
+- Contrôle des nouveaux accès et archives, reprises intactes à 320/390 px. Le test Android Undertow sait ouvrir le volet.

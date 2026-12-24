@@ -8,7 +8,7 @@ with sync_playwright() as p:
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(os.environ['SHADOW_SIEGE_URL']);page.locator('[data-game="tower"]').tap();page.locator('[data-td-map="0"]').tap();page.locator('[data-td-cell="11"]').tap();page.locator('nav [data-nav="home"]').tap()
         saved=page.evaluate("localStorage.getItem('play-earn-td-save-v1')");campaign=page.evaluate("localStorage.getItem('play-earn-td-campaign-v2')")
-        card=page.locator('.ss-riptide-run');expect(card).to_contain_text('NEW HERO');expect(card.locator('.ss-hero-sprite')).to_be_visible()
+        card=page.locator('.ss-riptide-run');expect(card).to_contain_text('TIDE DANCER');expect(card.locator('.ss-hero-sprite')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
         page.get_by_role('button',name='Play Riptide Run training').tap()
         assert page.evaluate('()=>game.td.fixedKit&&game.td.hero.type==="mira"&&game.td.scenario==="riptideRun"')

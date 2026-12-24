@@ -402,6 +402,7 @@ def main():
         print("Verified installed Pearl Court and unchanged campaign formation.",flush=True)
     if os.environ.get("SHADOW_ANDROID_UNDERTOW_RELAY")=="1":
         tap(r"^Home$", tries=4)
+        ensure_home_training_expanded()
         tap(r"^Play Undertow Relay training$", scroll="down")
         find(r"^1850$", allow_offscreen=True)
         find(r"0.0/6.0s protected move recovery", allow_offscreen=True)
