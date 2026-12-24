@@ -1053,3 +1053,10 @@ hero attacks, then protect the shrine through the real wave. Starts
 with Frost Mage and Runic Quill, 1450 initial gold before their cost;
 independent persistent clear/perfect record. The trial is accessible
 from the Training Hall without campaign progression requirements.
+
+V586: Inkbreaker is now directly featured on Home. Training Hall
+uses compact, touch-sized cards and three filters (All, New/not yet
+cleared, Perfect) driven by actual independent mastery records.
+Empty categories show an explicit message; switching resets scroll
+without changing progression. All existing trials remain accessible,
+with the previous Archive placement preserved in the default view.

@@ -14,7 +14,7 @@ func run()->void:
 	assert(scene.home_training[0].get_parent()==scene.home_training[1].get_parent())
 	assert(scene.home_training[0].get_global_rect().end.x<=scene.home_training[1].get_global_rect().position.x)
 	scene.home_training[0].pressed.emit();await process_frame
-	assert(scene.archive_trial and scene.battle.hero_id=="ren")
+	assert(scene.ink_trial and scene.battle.hero_id=="ren")
 	scene.show_menu();await process_frame
 	scene.home_training[1].pressed.emit();await process_frame
 	assert(scene.mirror_trial and scene.battle.hero_id=="akira")

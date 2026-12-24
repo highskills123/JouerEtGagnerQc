@@ -132,6 +132,10 @@ var home_training_hall:Button
 var home_goal:Label
 var home_guardian_goal:Label
 var training_hall_buttons:Dictionary={}
+var training_filter_buttons:Dictionary={}
+var training_filter:String="all"
+var training_scroll:ScrollContainer
+var training_empty:Label
 var home_survival:Button
 var survival_mode:bool=false
 var guided_opening:bool=false
@@ -326,11 +330,12 @@ func show_menu()->void:
 	trials.add_theme_constant_override("separation",10)
 	root_box.add_child(trials)
 	home_training.clear()
-	var featured:Array=trials_data[0]
+	var featured:Array=trials_data[-1]
 	var latest_journal:SiegeTraining=featured[3]
 	home_training.append(btn(trials,"FEATURED • %s\n%d clears / %d perfect" % [featured[1],latest_journal.clears,latest_journal.perfect],func():start(int(featured[0]),true)))
 	home_training.append(btn(trials,"MIRROR TRIAL\n%d clears / %d perfect" % [mirror_journal.clears,mirror_journal.perfect],func():start(9,true)))
 	report_touch_target.call_deferred("MIRROR_TRIAL",home_training[1])
+	report_touch_target.call_deferred("FEATURED_TRIAL",home_training[0])
 	for b in home_training:
 		b.custom_minimum_size=Vector2(0,76)
 		b.add_theme_font_size_override("font_size",20)
@@ -389,13 +394,24 @@ func training_catalog()->Array:
 func show_training_hall()->void:
 	clear_ui()
 	training_hall_buttons.clear()
+	training_filter_buttons.clear()
+	training_filter="all"
 	root_box.add_child(text_label("TRAINING HALL",40))
-	root_box.add_child(text_label("Fixed heroes, tactical goals, independent records",20))
 	btn(root_box,"← Home",show_menu)
+	var filters:=HBoxContainer.new()
+	root_box.add_child(filters)
+	for pair in [["all","ALL"],["uncleared","NEW"],["perfect","PERFECT"]]:
+		var key:String=pair[0]
+		var button:=btn(filters,str(pair[1]),func():apply_training_filter(key))
+		button.custom_minimum_size=Vector2(0,54)
+		button.add_theme_font_size_override("font_size",20)
+		button.toggle_mode=true
+		training_filter_buttons[key]=button
 	var trial_data:=training_catalog()
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
+	training_scroll=scroll
 	var trial_cards:=VBoxContainer.new()
 	trial_cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(trial_cards)
@@ -403,7 +419,7 @@ func show_training_hall()->void:
 		var realm:int=trial[0]
 		var journal:SiegeTraining=trial[3]
 		var card:=btn(trial_cards,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
-		card.custom_minimum_size=Vector2(0,148)
+		card.custom_minimum_size=Vector2(0,132)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		var artwork_realm:=14 if realm in [25,26] else realm
 		card.icon=load(FIELD.PAINTED_REALMS.get(artwork_realm,"res://assets/td-realm-%d.svg" % artwork_realm))
@@ -416,6 +432,22 @@ func show_training_hall()->void:
 		if realm==23:report_touch_target.call_deferred("OPAL_TRIAL",card)
 		if realm==14:report_touch_target.call_deferred("RUNE_TRIAL",card)
 		if realm==25:report_touch_target.call_deferred("ARCHIVE_TRIAL",card)
+		if realm==26:report_touch_target.call_deferred("INK_TRIAL",card)
+	training_empty=text_label("No trials in this category yet.",24)
+	trial_cards.add_child(training_empty)
+	apply_training_filter("all")
+func apply_training_filter(key:String)->void:
+	if not training_filter_buttons.has(key):return
+	training_filter=key
+	for filter in training_filter_buttons:training_filter_buttons[filter].set_pressed_no_signal(filter==key)
+	var count:int=0
+	for trial in training_catalog():
+		var journal:SiegeTraining=trial[3]
+		var show:bool=key=="all" or (key=="uncleared" and journal.clears==0) or (key=="perfect" and journal.perfect>0)
+		training_hall_buttons[trial[0]].visible=show
+		if show:count+=1
+	training_empty.visible=count==0
+	training_scroll.scroll_vertical=0
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()

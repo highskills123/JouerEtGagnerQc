@@ -13,7 +13,7 @@ func run()->void:
 	scene.hero_buttons.ren.pressed.emit();scene.show_collection();await process_frame
 	assert(scene.collection_previews.ember.texture==art)
 	scene.show_menu();scene.home_training[0].pressed.emit();await process_frame
-	assert(scene.archive_trial and scene.battle.hero_id=="ren" and scene.field.hero_texture()==art)
+	assert(scene.ink_trial and scene.battle.hero_id=="ren" and scene.field.hero_texture()==art)
 	assert(scene.battle.hero==scene.catalog.heroes.ren)
 	print("NATIVE_PAINTED_REN PASS detailed original hero in selection, cosmetic preview and live fixed battle")
 	quit()
