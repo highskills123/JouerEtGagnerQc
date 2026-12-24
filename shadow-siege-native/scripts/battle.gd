@@ -126,6 +126,10 @@ func configure_siege_layout(realm:int)->void:
 		for x in range(4,10):alternate_path.append(Vector2(x,0))
 		for p in [Vector2(9,1),Vector2(9,2),Vector2(9,3),Vector2(9,4),Vector2(8,4),Vector2(8,5),Vector2(9,5)]:alternate_path.append(p)
 		for p in [Vector2i(4,1),Vector2i(5,1),Vector2i(7,2),Vector2i(9,6)]:blocked_cells[p]=true
+	elif realm==6:
+		for x in range(7):alternate_path.append(Vector2(x,7))
+		for p in [Vector2(6,6),Vector2(6,5),Vector2(7,5),Vector2(8,5),Vector2(8,4),Vector2(8,3),Vector2(8,2),Vector2(9,2)]:alternate_path.append(p)
+		for x in range(1,5):blocked_cells[Vector2i(x,6)]=true
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)

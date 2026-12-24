@@ -1418,3 +1418,9 @@ V637: Impassable Siege pads become real original painted terrain
 obstacles instead of large black X squares: boulders, ice crystals,
 roots and obsidian obelisks. Subtle blocked badges preserve legibility;
 collision/placement rules remain unchanged on all six layouts.
+
+V638: Neon Harbor becomes the seventh authored Siege realm with an
+original painted cyberpunk dock, lower freight route and four blocked
+pads. Gallery and battlefield share the art. A genuine 15-wave
+earned-gold reference with deliberate boss skill timing survives by
+one shrine life; existing campaign layouts and saves remain untouched.
