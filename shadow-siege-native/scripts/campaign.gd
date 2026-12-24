@@ -14,6 +14,17 @@ func guardian_unlock_stars(id:String)->int:
 	return int(GUARDIAN_TIERS.get(id,0))
 func guardian_available(id:String)->bool:
 	return total_stars()>=guardian_unlock_stars(id)
+func unlocks_between(catalog:Dictionary,before:int,after:int)->Dictionary:
+	var newly_earned:Array[String]=[]
+	var newly_earned_skins:Array[String]=[]
+	if after>before:
+		for id in catalog.towers:
+			var threshold:=guardian_unlock_stars(id)
+			if threshold>before and threshold<=after:newly_earned.append(str(catalog.towers[id].name))
+		for id in SKINS:
+			var threshold:=int(SKINS[id].stars)
+			if threshold>before and threshold<=after:newly_earned_skins.append(str(SKINS[id].name))
+	return {"guardians":newly_earned,"skins":newly_earned_skins}
 func next_guardian_goal(catalog:Dictionary)->Dictionary:
 	var total:=total_stars()
 	var target:=999999

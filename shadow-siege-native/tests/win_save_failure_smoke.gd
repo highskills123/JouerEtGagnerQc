@@ -25,7 +25,7 @@ func run()->void:
 		if b.phase=="lost":break
 	await process_frame
 	assert(b.phase=="won" and is_instance_valid(scene.result_overlay))
-	assert(scene.campaign.unlocked==1 and scene.campaign.stars(0)==0 and scene.result_next==null)
+	assert(scene.campaign.unlocked==1 and scene.campaign.stars(0)==0 and scene.result_next==null and scene.result_unlocks==null)
 	assert("not saved" in scene.title_label.text and scene.checkpoint.exists())
 	var restored=scene.checkpoint.restore_checkpoint(scene.catalog,1)
 	assert(restored and restored.wave==9 and restored.towers.size()>0)

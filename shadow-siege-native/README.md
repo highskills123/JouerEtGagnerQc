@@ -816,3 +816,10 @@ guardian unlock count and remaining stars alongside cosmetics.
 Codex rows display actual campaign access and unlock thresholds.
 No content removed, no pricing or rewards altered. Actual shortcuts,
 archive access and progressive goals tested.
+
+V556: Campaign victory screen now reveals genuinely newly earned
+guardian names and cosmetics based on the actual total star change
+and successful persistence. First perfect realm unlocks six guardians
+and Ember Gold; no duplicated announcement for a repeat score, or
+false rewards on a write failure or loss. Actual complete first
+realm, reward panel and failed-save regressions.

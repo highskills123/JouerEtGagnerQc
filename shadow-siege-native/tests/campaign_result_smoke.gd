@@ -23,6 +23,8 @@ func run()->void:
 	await process_frame
 	assert(b.phase=="won" and is_instance_valid(scene.result_overlay))
 	assert(scene.campaign.unlocked==2 and scene.result_next!=null)
+	assert(scene.campaign.total_stars()==3 and scene.result_unlocks!=null and "6 NEW GUARDIANS" in scene.result_unlocks.text and "Ember Gold" in scene.result_unlocks.text)
+	assert(scene.campaign.unlocks_between(scene.catalog,3,3).guardians.is_empty())
 	assert("Waves 10/10" in scene.result_summary.text and scene.result_stars.text.length()==3)
 	assert(scene.result_next.get_global_rect().end.y<=scene.get_viewport_rect().end.y)
 	var saved:String=scene.campaign.export_backup()

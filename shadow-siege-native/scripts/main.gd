@@ -99,6 +99,7 @@ var result_retry:Button
 var result_home:Button
 var result_stars:Label
 var result_summary:Label
+var result_unlocks:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
 var home_play:Button
@@ -1030,6 +1031,7 @@ func _battle_finished(won:bool)->void:
 		title_label.text=("TRIAL COMPLETE • Ward interrupted" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Ward not interrupted" if won else "TRIAL FAILED • Try again")
 		return
 	var previous_stars:=campaign.stars(realm_index)
+	var previous_total:=campaign.total_stars()
 	var saved:=false
 	if won:
 		saved=campaign.record_win(realm_index,battle.lives,battle.max_lives)
@@ -1038,8 +1040,8 @@ func _battle_finished(won:bool)->void:
 		title_label.text="DEFEAT • Try again"
 	if not won or saved:
 		if not checkpoint.discard():checkpoint.warning="Unable to remove completed battle checkpoint."
-	show_campaign_result(won,saved,previous_stars)
-func show_campaign_result(won:bool,saved:bool,previous_stars:int)->void:
+	show_campaign_result(won,saved,previous_stars,previous_total)
+func show_campaign_result(won:bool,saved:bool,previous_stars:int,previous_total:int)->void:
 	if is_instance_valid(result_overlay):return
 	var current_realm:=realm_index
 	var earned:=3 if battle.lives==battle.max_lives else (2 if battle.lives*2>=battle.max_lives else 1)
@@ -1071,6 +1073,17 @@ func show_campaign_result(won:bool,saved:bool,previous_stars:int)->void:
 	var record_text:="No progress lost. Try another formation."
 	if won:record_text=("+%d campaign stars • Best %d/3" % [campaign.stars(current_realm)-previous_stars,campaign.stars(current_realm)]) if saved else "Progress not saved. Last preparation retained."
 	content.add_child(text_label(record_text,22))
+	result_unlocks=null
+	if won and saved:
+		var unlocked:=campaign.unlocks_between(catalog,previous_total,campaign.total_stars())
+		var messages:Array[String]=[]
+		if unlocked.guardians.size()>0:messages.append("%d NEW GUARDIANS • %s" % [unlocked.guardians.size(),", ".join(unlocked.guardians)])
+		if unlocked.skins.size()>0:messages.append("NEW SKIN • "+", ".join(unlocked.skins))
+		if not messages.is_empty():
+			result_unlocks=text_label("\n".join(messages),20)
+			result_unlocks.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			result_unlocks.add_theme_color_override("font_color",Color("#8ee5c4"))
+			content.add_child(result_unlocks)
 	if won and saved and current_realm+1<campaign.unlocked:
 		result_next=btn(content,"NEXT • "+str(catalog.maps[current_realm+1].name),func():start(current_realm+1))
 		result_next.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),14))
