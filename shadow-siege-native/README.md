@@ -1795,3 +1795,8 @@ the current formation limit, an over-cap placement spends
 nothing, and selling a tower makes a slot available. Checkpoint
 validation enforces the same rule. Earlier single-layout and
 all other modes retain their previous capacity.
+
+V693: original painted Abyssal Harbor terrain, wet dockstone and luminous
+coral framing the actual forty-wave dual-route battle. The same asset
+appears in the unlocked realm card and the live combat field; no map
+geometry or difficulty has been changed.
