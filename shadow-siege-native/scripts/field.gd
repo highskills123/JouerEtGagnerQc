@@ -99,6 +99,15 @@ func _gui_input(event:InputEvent) -> void:
 	accept_event()
 func center(cell:Vector2)->Vector2:
 	return Vector2((cell.x+0.5)*size.x/10,(cell.y+0.5)*size.y/8)
+# Expand illustrated units on interior tiles, while preserving the
+# original foot anchor and keeping edge sprites from clipping.
+func combat_art_extent(cell:Vector2,r:float,hero:bool=false)->float:
+	var base:=r*(1.30 if hero else 1.08)
+	var desired:=r*(1.48 if hero else 1.28)
+	if cell.x<0.5 or cell.x>8.5 or cell.y<0.5 or cell.y>6.5:return base
+	return desired
+func grounded_art_center(pos:Vector2,old_extent:float,new_extent:float)->Vector2:
+	return pos-Vector2(0,(new_extent-old_extent)*0.5)
 func sprite(atlas:Texture2D,row:int,frame:int,pos:Vector2,extent:float,tint:Color=Color.WHITE) -> void:
 	if row<0:return
 	draw_texture_rect_region(atlas,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(frame*64,row*64,64,64),tint)
@@ -429,8 +438,8 @@ func _draw()->void:
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
 		if t.type in ["blade","frost","spirit","glacier","flame"]:
-			var paint_pos:Vector2=base+guardian_visual_offset(t)
-			var extent:=r*1.08
+			var extent:=combat_art_extent(Vector2(t.cell),r)
+			var paint_pos:Vector2=grounded_art_center(base+guardian_visual_offset(t),r*1.08,extent)
 			var guardian_art:=guardian_attack_texture(t)
 			var arch_frame:int=battle.archer_frame(t.id)
 			if t.type=="flame" and arch_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not ember_frames_reported.has(arch_frame):
@@ -471,7 +480,7 @@ func _draw()->void:
 			if t.type=="flame" and not ember_witch_reported and OS.is_debug_build() and OS.has_feature("android"):
 				ember_witch_reported=true
 				print("SS_NATIVE_PAINTED_EMBER_WITCH ",PAINTED_EMBER_WITCH.get_width()," ",PAINTED_EMBER_WITCH.get_height())
-			ornament_sprite(battle.guardian_skin_id,paint_pos,r*1.25)
+			ornament_sprite(battle.guardian_skin_id,paint_pos,extent*1.16)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
 			ornament_sprite(battle.guardian_skin_id,base,r*1.18)
@@ -489,11 +498,12 @@ func _draw()->void:
 	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
 	var hero_pos:=center(battle.hero_cell)
 	if battle.hero_id in ["akira","yuki","ren","sora"]:
-		var unit_size:=r*1.30
+		var unit_size:=combat_art_extent(battle.hero_cell,r,true)
 		hero_pos+=hero_visual_offset()
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))
 		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
 		draw_set_transform(Vector2.ZERO)
+		var draw_pos:=grounded_art_center(hero_pos,r*1.30,unit_size)
 		var swing_texture:=hero_attack_texture()
 		var swing_frame:int=battle.swing_frame()
 		if battle.hero_id=="akira" and battle.hero_skin_id=="default" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not sword_frames_reported.has(swing_frame):
@@ -503,11 +513,11 @@ func _draw()->void:
 			ice_frames_reported[swing_frame]=true
 			print("SS_NATIVE_ICE_DRAW_FRAME ",swing_frame)
 		if battle.swing_frame()>=0 and battle.hero_id in ["akira","yuki"]:
-			draw_set_transform(hero_pos,0,Vector2(hero_swing_facing(),1))
+			draw_set_transform(draw_pos,0,Vector2(hero_swing_facing(),1))
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
-		else:draw_texture_rect(swing_texture,Rect2(hero_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
-		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r*1.37)
+		else:draw_texture_rect(swing_texture,Rect2(draw_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
+		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,draw_pos,unit_size*1.054)
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
 		ornament_sprite(battle.hero_skin_id,hero_pos,r*1.18)

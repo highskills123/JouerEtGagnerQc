@@ -1481,3 +1481,9 @@ burn values, cooldown interval, and direct combat rules are retained.
 With the new projectile timing, references for Ashen Temple and Neon
 Harbor require proactive cluster skills in addition to boss interrupts:
 earned-gold verified replays finish at 10/10 and 5/10 respectively.
+
+V647: Original painted heroes and guardians are 14–19% larger
+on interior tiles so their actual attack poses read better on small
+phone screens. Their feet keep the same ground anchor; border
+sprites retain the existing size to prevent new cropping. Combat
+range, placement, collision and economy remain unchanged.
