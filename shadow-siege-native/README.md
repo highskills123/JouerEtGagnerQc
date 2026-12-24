@@ -1721,3 +1721,7 @@ limit placement, alternating assaults start at wave four and
 regional health rises 10%. The genuine 32-wave earned-gold
 reference barely survives at 1/10 using support targeting,
 crowd control and hero timing; prior layouts remain intact.
+
+V682: Original painted Prismforge Bastion art adds a crystal
+foundry and quiet green-gray tactical paving to the campaign
+gallery and the real 32-wave dual-gate battlefield.
