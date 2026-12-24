@@ -1451,5 +1451,13 @@ trigger on crystal impact, not at windup. Its faster cast cycle keeps
 the original attack interval and stats; direct hit mechanics are intact.
 The exact Neon Harbor earned-gold reference is replayed with the new
 impact timing and survives at 4/10 lives instead of 1/10.
+
 Moon District also requires the hero to guard the lane convergence:
 the revised earned-gold reference finishes at 5/10.
+
+V643: Ashen Temple is the eighth authored Siege layout, with a
+northern second gate, a winding exposed approach, four new blocked
+pads and 5% additional enemy health unique to this Siege realm.
+The reference campaign win uses legitimately earned resources and
+boss timing, finishing all 15 waves at 4/10. The original Story,
+Elite and Nightmare layouts and save compatibility remain unchanged.

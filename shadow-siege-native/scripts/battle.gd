@@ -14,6 +14,7 @@ var map: Dictionary
 var path: Array[Vector2] = []
 var path_cells: Dictionary = {}
 var alternate_path:Array[Vector2]=[]
+var siege_realm_scale:float=1.0
 var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
 var towers: Array[Dictionary] = []
@@ -130,6 +131,11 @@ func configure_siege_layout(realm:int)->void:
 		for x in range(7):alternate_path.append(Vector2(x,7))
 		for p in [Vector2(6,6),Vector2(6,5),Vector2(7,5),Vector2(8,5),Vector2(8,4),Vector2(8,3),Vector2(8,2),Vector2(9,2)]:alternate_path.append(p)
 		for x in range(1,5):blocked_cells[Vector2i(x,6)]=true
+	elif realm==7:
+		siege_realm_scale=1.05
+		for x in range(6):alternate_path.append(Vector2(x,0))
+		for p in [Vector2(5,1),Vector2(5,2),Vector2(5,3),Vector2(6,3),Vector2(7,3),Vector2(8,3),Vector2(8,2),Vector2(8,1),Vector2(9,1)]:alternate_path.append(p)
+		for p in [Vector2i(0,1),Vector2i(1,1),Vector2i(2,1),Vector2i(6,2)]:blocked_cells[p]=true
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)
@@ -471,7 +477,7 @@ func next_wave_intel()->Array[Dictionary]:
 			if not lane_counts.has(id):lane_counts[id]=[0,0]
 			lane_counts[id][next_index%2]+=1
 		next_index+=1
-	var scale_value:=float(map.scale)*float(difficulty.hp)*(1.0+0.05*float(wave))
+	var scale_value:=float(map.scale)*float(difficulty.hp)*siege_realm_scale*(1.0+0.05*float(wave))
 	for id in counts:
 		var spec:Dictionary=data.enemies[id]
 		var tip:=enemy_tip(id,spec)
@@ -504,7 +510,7 @@ func spawn(kind: String,lane:int=-1) -> void:
 		lane=wave_spawn_index%2 if not alternate_path.is_empty() else 0
 		wave_spawn_index+=1
 	var spec: Dictionary = data.enemies[kind]
-	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
+	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
 	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0})
 	if not alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LANE_SPAWN ",lane," ",kind)
