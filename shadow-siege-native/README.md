@@ -256,3 +256,8 @@ V478: Glass Mender repairs nearby ordinary shielded foes by 20% max
 shield every 2.4s within 1.6 tiles. Obsidian mark prevents repair, while
 freeze and Seal Monk silence suspend the source. Actual green pulse,
 scout counter and cap/exclusions verified through native battle steps.
+
+V479: exact synthetic V470 export from commit da737a5b275b4e3f8593e8702f43609603cf3d1b,
+11 completed realms, 28 stars, Moonlight hero and Royal Eclipse guardian.
+Actual native backup screen restores realm 12 and both ornament IDs,
+refuses overwrite, and persists. No user data used.
