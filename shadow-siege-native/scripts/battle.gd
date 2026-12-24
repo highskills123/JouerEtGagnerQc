@@ -120,6 +120,15 @@ func configure_moonwatch_trial()->void:
 	gold=1650
 	place(Vector2i(2,2),"beacon")
 	place(Vector2i(2,3),"spirit")
+func configure_astral_trial()->void:
+	map=map.duplicate(true)
+	map.name="Astral Trial"
+	map.waves=1
+	map.scale=1.8
+	map.waveQueues=[["moth","armor","shield","matriarch","moth","swift"]]
+	gold=2100
+	place(Vector2i(3,2),"tide")
+	place(Vector2i(0,2),"spirit")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

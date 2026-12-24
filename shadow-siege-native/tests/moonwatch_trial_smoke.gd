@@ -8,7 +8,7 @@ func run()->void:
 	var path:="user://moonwatch-trial-%d.json" % Time.get_ticks_usec()
 	scene.moonwatch_journal=load("res://scripts/training.gd").new(path)
 	scene.home_training_hall.pressed.emit();await process_frame
-	assert(scene.training_hall_buttons.size()==6)
+	assert(scene.training_hall_buttons.size()==7)
 	scene.training_hall_buttons[19].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.moonwatch_trial and b.hero_id=="ren" and b.towers.size()==2)

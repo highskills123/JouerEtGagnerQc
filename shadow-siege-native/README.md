@@ -581,3 +581,10 @@ V525: Astral Matriarch has two actual constellation stages at 65% and
 behind the Matriarch. Visible ring and countdown indicate the
 danger and counter, with no repeated threshold. Tests exercise actual
 battle step, hero relocation, summoned enemies and two-stage limit.
+
+V526: Astral Trial, seventh native Training Hall encounter in
+Aurora Observatory. Fixed Yuki and preplaced Tide Keeper/Spirit
+Archer, 2100 starting gold, challenge break both constellations.
+Reference fight wins 15/15, actual hero movement interrupts both
+charges; independent persisted training record and no campaign
+mutation or duplicate records.
