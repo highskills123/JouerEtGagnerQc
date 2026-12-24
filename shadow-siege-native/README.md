@@ -374,3 +374,10 @@ Slow or freeze interrupts; otherwise nearby non-boss escorts within
 2.25 tiles receive at least 20% max HP in shields without reducing or
 stacking existing shields. Native HUD countdown and affected-radius
 ring, pre-movement pulse and actual frost-hit regression.
+
+V498: Survival escalates from the early Void Lord to a rotation of five
+fully implemented tactical bosses every five waves from wave 20:
+Mirror Empress, Jade Sovereign, Mist Regent, Void Lord and Tempest King.
+Mist Couriers join from wave 22; each scout uses actual queue data. All
+200 wave queues validated and actual wave-20 Empress spawn observed.
+Does not claim a full 200-wave clear.

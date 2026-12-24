@@ -188,7 +188,11 @@ func wave_queue(number:int)->Array:
 	if number>=15 and number%4==3:result[11]="scarab"
 	if number>=19 and number%4==1:result[12]="binder"
 	if number>=58 and number%4==2:result[28]="glassmender"
-	if number%5==0:result.append("boss")
+	if number>=22 and number%4==2:result[16]="courier"
+	if number%5==0:
+		# Only bosses with implemented native tactics enter this rotation.
+		var rotation:=["empress","sovereign","regent","boss","tempest"]
+		result.append(rotation[int((number-20)/5)%rotation.size()] if number>=20 else "boss")
 	elif number>=18 and number%10==8:result.append("tempest")
 	return result
 func next_wave_intel()->Array[Dictionary]:
