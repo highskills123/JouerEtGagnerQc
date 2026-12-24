@@ -47,6 +47,7 @@ var stalkers_revealed:int=0
 var constellations_broken:int=0
 var chronolocks_broken:int=0
 var opal_marked_hits:int=0
+var opal_wards_removed:int=0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
@@ -268,6 +269,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
 		elif id=="stalker":tip="Brief veil • Moon Beacon, hero or area attacks"
 		elif id=="moth":tip="Astral veil • move hero within 2.4 tiles or burn"
+		elif id=="opal":tip="Opal Ward • Moon Etcher removes hero-skill resistance"
 		elif id=="husk":tip="Splits into two fast foes • burn before defeat"
 		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
 		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
@@ -301,7 +303,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -315,6 +317,8 @@ func mirror_guards(e:Dictionary)->Array[Dictionary]:
 	for other in enemies:
 		if other.type=="reflection" and other.hp>0 and other.mirror_owner==e.id:result.append(other)
 	return result
+func opal_warded(e:Dictionary)->bool:
+	return e.type=="opal" and e.hp>0 and not e.opal_ward_spent
 func moth_veiled(e:Dictionary)->bool:
 	return e.type=="moth" and e.hp>0 and point(e).distance_to(hero_cell)>2.4
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0,periodic_burn:bool=false) -> void:
@@ -432,7 +436,11 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 		return
 	if t.type=="harp" and source>=0:e.harp_time=float(spec.harmonicTime);e.harp_source=source
 	if t.type=="quill":e.quill_time=2.8
-	if t.type=="etcher":e.etcher_time=maxf(e.etcher_time,float(spec.skillMarkTime))
+	if t.type=="etcher":
+		e.etcher_time=maxf(e.etcher_time,float(spec.skillMarkTime))
+		if opal_warded(e):
+			e.opal_ward_spent=true;opal_wards_removed+=1
+			add_fx(point(e),point(e),Color("#b7d7f7"),"skill",0.45,0.7)
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
 	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
@@ -487,7 +495,7 @@ func cast(cell: Vector2i) -> bool:
 	for e in enemies:
 		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=2.1:
 			var marked:bool=e.etcher_time>0
-			hit(e,float(hero.skillDamage)*(float(data.towers.etcher.skillBonus) if marked else 1.0),1.0,hero_id=="ren")
+			hit(e,float(hero.skillDamage)*(float(data.towers.etcher.skillBonus) if marked else 1.0)*(0.4 if opal_warded(e) else 1.0),1.0,hero_id=="ren")
 			if marked:
 				e.etcher_time=0.0
 				add_fx(point(e),point(e),Color("#e6c3ff"),"skill",0.35,0.6)

@@ -712,3 +712,10 @@ priority favors marked targets in range with normal fallback when
 none; Opal Spear defaults to it. Distinct marked foes counted once,
 visible opal hit effect/codex. Tests cover actual selection, damage,
 mark preservation, hero consumption and no duplicate counts.
+
+V543: Opal Manta's ward now reduces active hero skill damage by
+60% until Moon Etcher lands a real hit. Etching permanently strips
+the ward, applies its normal mark, and counts each distinct removed
+ward once. Ordinary hits are not reduced. Visible blue ward ring,
+actual scout counter, test for reduced/full/marked damage and
+persistent ward removal.
