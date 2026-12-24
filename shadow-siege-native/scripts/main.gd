@@ -667,6 +667,7 @@ func request_campaign_start(realm:int)->void:
 	if is_instance_valid(replace_dialog):return
 	replace_dialog=ConfirmationDialog.new()
 	replace_dialog.title="Start a new campaign battle?"
+	replace_dialog.ok_button_text="REPLACE"
 	replace_dialog.dialog_text="This replaces your saved battle formation, not your completed campaign stars. Choose Cancel to keep it."
 	replace_dialog.confirmed.connect(func():
 		replace_dialog.queue_free();replace_dialog=null

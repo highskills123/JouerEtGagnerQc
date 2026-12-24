@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev540test"
+PACKAGE = "com.shadow.siege.nativev550test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -78,6 +78,20 @@ try:
     tap("PAUSE")
     wait_for("SS_NATIVE_RESUMED")
     shot("05-resumed")
+    # Actual Android process termination. Resume its autosaved campaign
+    # preparation, not a fabricated mid-wave state.
+    checkpoint=json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))
+    assert checkpoint["realm"]==0 and len(checkpoint["towers"])==1
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    wait_for(r"SS_NATIVE_TOUCH RESUME_SAVED (\d+) (\d+)")
+    shot("05a-saved-campaign-home")
+    tap("RESUME_SAVED")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 "+str(checkpoint["wave"])+" 1 "+str(checkpoint["gold"]))
+    wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
+    time.sleep(1.5)
+    shot("05b-cold-restored-formation")
     # This is an isolated disposable CI emulator. Seed only a new test package's
     # private campaign with the actual V443 schema and two cleared realms, never a user's device/data.
     adb("shell", "am", "force-stop", PACKAGE)
@@ -130,6 +144,8 @@ try:
     tap("BROWSE")
     wait_for(r"SS_NATIVE_TOUCH REALM_ZERO (\d+) (\d+)")
     tap("REALM_ZERO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
     wait_for("SS_NATIVE_BATTLE_SKINS ember ember")
     wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
     tap("PLACE")
@@ -186,6 +202,8 @@ try:
     tap("COLLECTION_HOME")
     tap("BROWSE")
     tap("REALM_ZERO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
     wait_for("SS_NATIVE_PAINTED_HERO akira moon 384 384")
     wait_for("SS_NATIVE_BATTLE_SKINS moon ember")
     tap("PLACE")
@@ -215,6 +233,7 @@ try:
     tap("ASTRAL_TRIAL")
     wait_for("SS_NATIVE_ASTRAL_TRIAL_START yuki 2")
     wait_for("SS_NATIVE_PAINTED_TERRAIN 12 960 768")
+    wait_for("SS_NATIVE_PAINTED_SPIRIT 384 384")
     wait_for(r"SS_NATIVE_TOUCH MOVE (\d+) (\d+)")
     shot("20-astral-trial")
     tap("MOVE")
@@ -235,7 +254,10 @@ try:
     adb("shell","am","force-stop",PACKAGE)
     adb("logcat","-c")
     launch()
-    tap("PLAY")
+    tap("BROWSE")
+    tap("REALM_TWO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
     wait_for(r"SS_NATIVE_TOUCH SPEED (\d+) (\d+)")
     tap("SPEED")
     time.sleep(0.6)
@@ -251,10 +273,12 @@ try:
     shot("24-campaign-defeat")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
     tap("RESULT_RETRY")
-    wait_for("SS_NATIVE_CAMPAIGN_RETRY 2")
+    wait_for(r"SS_NATIVE_CAMPAIGN_RETRY 2[\s\S]*?SS_NATIVE_TOUCH START (\d+) (\d+)")
+    time.sleep(2)
     shot("25-campaign-real-retry")
+    assert (OUT/"24-campaign-defeat.png").read_bytes()!=(OUT/"25-campaign-real-retry.png").read_bytes(), "Retry screen did not visually change"
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and tactile retry preserving the campaign. Android emulator, not physical phone.\n")
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:

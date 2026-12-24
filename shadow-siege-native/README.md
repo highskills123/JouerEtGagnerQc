@@ -767,3 +767,14 @@ painted outfits. No phantom battle checkpoint from the earlier
 campaign-only format; new preparation checkpoint begins after
 actual battle entry. Existing data refuses overwrite and
 training/Survival/test-shop remain independent.
+
+V550: Android milestone with Opal Etcher/Spear synergy and Opal
+Manta ward, ninth challenge (Opal Vanguard), painted Spirit Archer,
+native auto-saved campaign preparation checkpoints and cold-resume,
+plus explicit replacement and next-wave formation summary. 99
+isolated source smoke tests, exact V540 all-25-realm migration.
+Installed CI verifies actual force-stop/resume with exact gold and
+formation, confirmed replacement, new skin/terrain and native
+defeat/retry with distinct screenshot. Active waves restart from
+last saved preparation; no mid-wave reconstruction. No production
+ads or real purchases.
