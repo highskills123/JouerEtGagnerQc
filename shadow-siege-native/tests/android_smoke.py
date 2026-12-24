@@ -57,7 +57,8 @@ try:
     wait_for("SS_NATIVE_GUIDE_COUNT 33")
     tap("GUIDE_SEARCH")
     adb("shell","input","text","Moon%sEtcher")
-    wait_for(r"SS_NATIVE_GUIDE_COUNT 1(?:\n|$)")
+    # Name plus tactic search also finds Opal Spear, which references Moon Etcher.
+    wait_for(r"SS_NATIVE_GUIDE_COUNT 2(?:\n|$)")
     adb("shell","input","keyevent","KEYCODE_ENTER")
     shot("01a-locked-guardian-codex")
     tap("GUIDE_HOME")

@@ -165,6 +165,15 @@ func configure_rune_trial()->void:
 	gold=2000
 	place(Vector2i(2,0),"weaver")
 	place(Vector2i(1,2),"spirit")
+func configure_archive_trial()->void:
+	map=map.duplicate(true)
+	map.name="Archive Trial"
+	map.waves=1
+	map.scale=1.9
+	map.waveQueues=[["ink","armor","archivist","nullscribe","shield","ink","swift"]]
+	gold=2300
+	place(Vector2i(2,0),"quill")
+	place(Vector2i(1,2),"spirit")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:

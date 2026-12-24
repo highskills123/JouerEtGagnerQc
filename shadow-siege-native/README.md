@@ -883,3 +883,15 @@ guardian strikes or active skills do not count. Failure halts only
 hero skill recovery for four seconds, normal attacks/movement
 remain available. Actual countdown, hero seal ring and scouting.
 Test real two hits, failed seal, timed recovery and no third phase.
+
+V565: Archive Trial, eleventh native Training Hall encounter,
+fixed Ren at Celestial Archive, Runic Quill/Spirit Archer preset,
+2300 gold. Objective interrupt both archive seals by two normal
+hero hits; move hero into range, use formation strategy, and
+achieve a real 15/15 independent record. Also correct V560 Android
+search expectation: query Moon Etcher matches both original tower
+and Opal Spear's actual tactic, both correctly locked. Exact
+original V560 signed artifact rechecked by immutable artifact ID
+17771285990 and SHA-256 of the original ZIP, never a rebuilt
+or renamed package. Future V570 release workflow returns to
+normal signed build/installed jobs.
