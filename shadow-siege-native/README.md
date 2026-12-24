@@ -413,3 +413,11 @@ small highlights and contrasting direction marks. Slightly narrower
 visual road leaves more painted terrain visible; underlying route and
 placement coordinates untouched. Geometric regression across all 25
 maps verifies stone joints and endpoint alignment.
+
+V503: original generated Crystal Abyss painted terrain with cool
+basalt, luminous cyan/violet crystals and broken ancient stone architecture
+along the borders. Used on the actual Crystal Abyss campaign map and
+Mirror Trial, preserving the path and fixed kit. 960×768 WebP, tested
+actual import, scene and wave entry. Prompt: overhead dark-fantasy
+crystal ruin, unobstructed low-contrast center, no path, characters or UI;
+built-in image generation.

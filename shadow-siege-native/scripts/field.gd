@@ -9,9 +9,10 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String
+const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",9:"res://assets/crystal-abyss-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
 func _ready() -> void:
-	backdrop_path="res://assets/sakura-gate-painted.webp" if realm_index==0 else "res://assets/td-realm-%d.svg" % realm_index
+	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,500)
@@ -119,9 +120,9 @@ func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
 	var dy:=size.y/8
-	draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false,Color.WHITE if realm_index==0 else Color(0.78,0.73,0.86,1))
+	draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false,Color.WHITE if PAINTED_REALMS.has(realm_index) else Color(0.78,0.73,0.86,1))
 	# Subtle deployment pads only on free ground; the artwork remains visible.
-	draw_rect(Rect2(Vector2.ZERO,size),Color(str(battle.map.ground),0.08 if realm_index==0 else 0.22))
+	draw_rect(Rect2(Vector2.ZERO,size),Color(str(battle.map.ground),0.08 if PAINTED_REALMS.has(realm_index) else 0.22))
 	for y in range(8):
 		for x in range(10):
 			var cell:=Vector2i(x,y)
@@ -129,8 +130,8 @@ func _draw()->void:
 				var p:=center(Vector2(cell))
 				if battle.phase=="build" or selected_cell==cell:
 					var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
-					draw_rect(pad,Color(0.08,0.09,0.14,0.16 if realm_index==0 else 0.24))
-					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if realm_index==0 else 0.18),false,1.5)
+					draw_rect(pad,Color(0.08,0.09,0.14,0.16 if PAINTED_REALMS.has(realm_index) else 0.24))
+					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
 	draw_route(dx,dy)
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])

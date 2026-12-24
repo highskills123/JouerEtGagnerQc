@@ -1,0 +1,22 @@
+extends SceneTree
+func _initialize()->void:
+	call_deferred("run")
+func run()->void:
+	var scene=load("res://main.tscn").instantiate();root.add_child(scene)
+	await process_frame
+	scene.home_training[3].pressed.emit();await process_frame
+	assert(scene.mirror_trial and scene.field.backdrop_path.ends_with("crystal-abyss-painted.webp"))
+	var image:Image=scene.field.backdrop.get_image()
+	if image.is_compressed():image.decompress()
+	assert(image.get_width()>=900 and image.get_height()>=700 and image.get_pixel(20,20)!=image.get_pixel(400,300))
+	assert(scene.field.route_geometry().size()==scene.catalog.maps[9].path.size())
+	assert(scene.battle.towers.size()==2 and scene.battle.begin_wave())
+	scene.show_menu();await process_frame
+	scene.campaign.unlocked=10
+	scene.start(9);await process_frame
+	assert(not scene.training and scene.field.backdrop_path.ends_with("crystal-abyss-painted.webp"))
+	scene.show_menu();await process_frame
+	scene.start(0);await process_frame
+	assert(scene.field.backdrop_path.ends_with("sakura-gate-painted.webp"))
+	print("NATIVE_PAINTED_CRYSTAL PASS generated Crystal Abyss terrain in actual Mirror Trial and campaign scene; Sakura unaffected")
+	quit()
