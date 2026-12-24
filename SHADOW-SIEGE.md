@@ -2476,3 +2476,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V428 · Planifier la synergie Opal
 
 - Les aperçus de placement Etcher et Spear montrent les véritables cases de route communes avec les gardiens partenaires, les trient et les surlignent. Couverture potentielle (une marque n’est pas garantie), calcul en lecture seule et achat explicite seulement.
+
+
+## V429 · Prochaine mission depuis le profil
+
+- La progression de l’application expose la vraie prochaine mission Story, avec chapitre, vagues et compteur. Reprendre reste prioritaire pour une bataille sauvegardée ; remplacement uniquement après confirmation explicite.

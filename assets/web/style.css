@@ -805,3 +805,5 @@ body[data-battle=active] #app{padding-top:9px}body[data-battle=active] .top{marg
 .ss-opal-etching{border-color:#c9b5ff;background:linear-gradient(115deg,#40346a,#404663)}.ss-opal-etching .ss-next-story-play{background:#594b8a;border-color:#e1d4ff;color:#faf4ff}
 
 .ss-opal-vanguard{border-color:#dfd0ff;background:linear-gradient(115deg,#4a3867,#57506a)}.ss-opal-vanguard .ss-next-story-play{background:#674c89;border-color:#efddff;color:#faf4ff}
+
+.ss-profile-next{width:100%;box-sizing:border-box;border-color:#9ab9d9;background:linear-gradient(110deg,#26334c,#34465c)}
