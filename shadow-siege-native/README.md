@@ -70,3 +70,9 @@ previews for hero and guardians, unlock thresholds of 0/3/6/9/15 campaign stars,
 independent equip and persisted selection. Applied to actual native sprites
 without changing damage, range, gold or progression. All eleven tests passed.
 No paid purchases, ads, currency or real money.
+
+V448: Campaign Backup screen with copy/paste and validated restore into only
+fresh installs. Accepts native V443 schema-1 records and new equipped cosmetics;
+rejects empty, malformed, out-of-sequence or unearned skin data and existing
+save overwrite. Twelve Godot tests passed. V443 itself did not have an export
+screen, so this does not establish a convenient V443 on-device export.

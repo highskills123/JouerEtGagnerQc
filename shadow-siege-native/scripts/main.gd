@@ -29,6 +29,8 @@ var pause_button:Button
 var upgrade_button:Button
 var skill_button:Button
 var tower_info:Label
+var backup_text:TextEdit
+var backup_notice:Label
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
@@ -105,6 +107,7 @@ func show_menu()->void:
 	btn(root_box,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
 	btn(root_box,"BROWSE REALMS",show_realms)
 	btn(root_box,"SKIN COLLECTION",show_collection)
+	btn(root_box,"CAMPAIGN BACKUP",show_backup)
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 func show_heroes()->void:
 	clear_ui()
@@ -138,6 +141,28 @@ func select_hero(hero_id:String)->void:
 	chosen_hero=hero_id
 	for id in hero_buttons:
 		if is_instance_valid(hero_buttons[id]):hero_buttons[id].set_pressed_no_signal(id==chosen_hero)
+func show_backup()->void:
+	clear_ui()
+	root_box.add_child(text_label("CAMPAIGN BACKUP",42))
+	btn(root_box,"← Home",show_menu)
+	root_box.add_child(text_label("Copy your progress before changing versions.",22))
+	backup_text=TextEdit.new()
+	backup_text.text=campaign.export_backup()
+	backup_text.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	backup_text.custom_minimum_size=Vector2(0,220)
+	backup_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	root_box.add_child(backup_text)
+	backup_notice=text_label("Restore only into a fresh installation.",20)
+	backup_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	root_box.add_child(backup_notice)
+	btn(root_box,"COPY BACKUP",func():
+		DisplayServer.clipboard_set(campaign.export_backup())
+		backup_notice.text="Backup copied. Keep it somewhere safe.")
+	btn(root_box,"PASTE BACKUP",func():backup_text.text=DisplayServer.clipboard_get())
+	btn(root_box,"RESTORE PASTED BACKUP",restore_backup)
+func restore_backup()->void:
+	var message:=campaign.import_backup(backup_text.text)
+	backup_notice.text=message if not message.is_empty() else "Campaign restored and saved."
 func show_collection()->void:
 	clear_ui()
 	collection_buttons.clear()

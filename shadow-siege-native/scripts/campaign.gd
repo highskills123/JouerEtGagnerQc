@@ -103,6 +103,48 @@ func record_win(realm:int,lives:int,max_lives:int)->bool:
 		return false
 	return true
 
+func export_backup()->String:
+	return JSON.stringify({"schema":SCHEMA,"records":records,"cosmetics":{"hero":hero_skin,"guardian":guardian_skin}})
+func import_backup(value:String)->String:
+	if not records.is_empty() or FileAccess.file_exists(file_path) or FileAccess.file_exists(file_path+".bak"):
+		return "Existing campaign preserved. Restore only into a fresh installation."
+	if value.length()>16384:return "Backup is too large."
+	var parser:=JSON.new()
+	if parser.parse(value.strip_edges())!=OK:return "Invalid campaign backup."
+	var content=parser.data
+	if not (content is Dictionary) or content.get("schema",0)!=SCHEMA or not (content.get("records") is Dictionary):
+		return "Unsupported campaign backup."
+	var clean:Dictionary={}
+	for key in content.records:
+		var k:=str(key)
+		if not k.is_valid_int() or str(int(k))!=k or int(k)<0 or int(k)>=realm_count:
+			return "Invalid realm in backup."
+		var stars_value=content.records[key]
+		if not (stars_value is int or stars_value is float) or stars_value!=int(stars_value) or int(stars_value)<1 or int(stars_value)>3:
+			return "Invalid stars in backup."
+		clean[k]=int(stars_value)
+	if clean.is_empty():return "Backup has no completed realms."
+	for i in range(clean.size()):
+		if not clean.has(str(i)):return "Invalid campaign sequence."
+	var total:=0
+	for stars_value in clean.values():total+=int(stars_value)
+	var cosmetics=content.get("cosmetics",{})
+	if not cosmetics is Dictionary:return "Invalid skin selection."
+	var imported_hero:=str(cosmetics.get("hero","default"))
+	var imported_guardian:=str(cosmetics.get("guardian","default"))
+	for skin in [imported_hero,imported_guardian]:
+		if not SKINS.has(skin) or total<int(SKINS[skin].stars):return "Skin not unlocked in backup."
+	records=clean
+	hero_skin=imported_hero
+	guardian_skin=imported_guardian
+	recalculate()
+	if not save_progress():
+		records={}
+		hero_skin="default"
+		guardian_skin="default"
+		recalculate()
+		return "Restore could not be saved."
+	return ""
 func save_progress()->bool:
 	if warning=="Campaign file unreadable. Existing save preserved.":
 		return false
@@ -110,7 +152,7 @@ func save_progress()->bool:
 	if not f:
 		warning="Unable to save campaign."
 		return false
-	f.store_string(JSON.stringify({"schema":SCHEMA,"records":records,"cosmetics":{"hero":hero_skin,"guardian":guardian_skin}}))
+	f.store_string(export_backup())
 	f.close()
 	var destination:=ProjectSettings.globalize_path(file_path)
 	var backup:=ProjectSettings.globalize_path(file_path+".bak")
