@@ -588,3 +588,10 @@ Archer, 2100 starting gold, challenge break both constellations.
 Reference fight wins 15/15, actual hero movement interrupts both
 charges; independent persisted training record and no campaign
 mutation or duplicate records.
+
+V527: Original high-detail Frost Mage sprite (384×384 transparent
+WebP; navy hood, silver frost armor, bright crystalline staff).
+Same original art in live field, deployment tray, guardian guide
+and skin previews; existing guardian tint/ornaments remain visible.
+Attack pose movement is visual only; unchanged damage/slow/range.
+Generated original illustration, no imported third-party artwork.

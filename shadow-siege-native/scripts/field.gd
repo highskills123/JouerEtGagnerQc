@@ -5,6 +5,7 @@ var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
+const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
@@ -17,6 +18,7 @@ var backdrop_path:String
 const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",9:"res://assets/crystal-abyss-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
 var blade_reported:bool=false
+var frost_reported:bool=false
 var shadow_reported:bool=false
 func _ready() -> void:
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
@@ -53,7 +55,9 @@ func enemy_texture(kind:String)->Texture2D:
 func enemy_visual_offset(e:Dictionary)->Vector2:
 	return Vector2(0,sin(float(e.progress)*TAU*1.8)*2.2)
 func guardian_texture(kind:String)->Texture2D:
-	return PAINTED_BLADE if kind=="blade" else atlas_guardian
+	if kind=="blade":return PAINTED_BLADE
+	if kind=="frost":return PAINTED_FROST
+	return atlas_guardian
 func guardian_visual_offset(t:Dictionary)->Vector2:
 	for fx in battle.attack_fx:
 		if fx.kind=="shot" and fx.origin==Vector2(t.cell):
@@ -194,13 +198,16 @@ func _draw()->void:
 		var base:=center(Vector2(t.cell))
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
-		if t.type=="blade":
+		if t.type in ["blade","frost"]:
 			var paint_pos:Vector2=base+guardian_visual_offset(t)
 			var extent:=r*1.08
 			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
-			if not blade_reported and OS.is_debug_build() and OS.has_feature("android"):
+			if t.type=="blade" and not blade_reported and OS.is_debug_build() and OS.has_feature("android"):
 				blade_reported=true
 				print("SS_NATIVE_PAINTED_BLADE ",PAINTED_BLADE.get_width()," ",PAINTED_BLADE.get_height())
+			if t.type=="frost" and not frost_reported and OS.is_debug_build() and OS.has_feature("android"):
+				frost_reported=true
+				print("SS_NATIVE_PAINTED_FROST ",PAINTED_FROST.get_width()," ",PAINTED_FROST.get_height())
 			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,paint_pos,r*1.25)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
