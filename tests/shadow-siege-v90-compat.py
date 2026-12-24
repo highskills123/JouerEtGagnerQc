@@ -1,11 +1,11 @@
-"""Synthetic campaigns exported by V90 through V400 survive an upgrade."""
+"""Synthetic campaigns exported by V90 through V410 survive an upgrade."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 version=os.getenv('SHADOW_BACKUP_VERSION','90')
-assert version in ['90','100','110','120','130','140','150','160','170','180','190','200','210','220','230','240','250','260','270','280','290','300','310','320','330','340','350','360','370','380','390','400']
+assert version in ['90','100','110','120','130','140','150','160','170','180','190','200','210','220','230','240','250','260','270','280','290','300','310','320','330','340','350','360','370','380','390','400','410']
 fixture=Path(__file__).with_name('fixtures')/f'shadow-siege-v{version}-campaign.json'
 export=fixture.read_text()
 campaign=json.loads(export)['campaign']
@@ -53,6 +53,15 @@ with sync_playwright() as playwright:
         expect(page.locator('[data-td-hero="sora"]')).to_be_visible()
         assert 'sora' not in campaign['heroes'] and campaign['survival']['normal']==47
     expect(page.get_by_role('list',name='Akira equipment')).to_contain_text('Epic · +3 power')
+    if version=='410':
+        expect(page.locator('[data-td-map="23"]')).to_be_enabled()
+        expect(page.locator('[data-td-map="23"]')).to_contain_text('Not cleared')
+        expect(page.locator('.td-map-progress')).to_contain_text('23/24 cleared')
+        assert campaign['records']['22:normal']['stars']==3 and campaign['records']['22:hard']['stars']==3
+        assert campaign['heroes']['aiko']=={'xp':11200,'gear':4} and campaign['skills']['aiko']=={'attack':4,'magic':4,'support':2}
+        assert campaign['survival']['normal']==375 and any(item['id']=='aiko-v410-synthetic-amulet' and item['protected'] for item in campaign['loot'])
+        page.locator('[data-td-hero="aiko"]').tap();expect(page.get_by_role('list',name='Aiko equipment')).to_be_visible()
+        page.locator('[data-td-hero="akira"]').tap()
     if version=='400':
         expect(page.locator('[data-td-map="22"]')).to_be_enabled()
         expect(page.locator('.td-map-progress')).to_contain_text('23/24 cleared')

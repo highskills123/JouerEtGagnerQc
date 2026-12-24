@@ -1,0 +1,20 @@
+SHADOW SIEGE V420 TEST — ANDROID
+
+1. Connecte-toi à GitHub, télécharge le ZIP ShadowSiege-V420-Test et décompresse-le.
+2. Ouvre ShadowSiege-V420-Test.apk sur Android.
+3. Garde V410 et toutes les anciennes versions : V420 s'installe à côté.
+
+TRANSFERT DE CAMPAGNE
+Avant de lancer une bataille, ouvre Campaign backup dans l'ancienne version.
+Dans V420, le profil propose Campaign backup / transfer. Colle dans
+Check a backup, Verify backup, Prepare restore puis Confirm campaign restore.
+V420 doit être vierge de campagne et de bataille sauvegardée. Les batailles en
+cours, formations locales, records de pratique et pièces arcade ne sont pas copiés.
+
+NOUVEAUTÉS V420
+24 royaumes, 32 gardiens, 17 boss, 52 ennemis, sept héros, 46 exercices, 29 badges.
+Opal Cathedral (44 vagues), Opal Sphinx, Opal Court, recherche de royaumes et accès direct.
+Opal Etching en vedette et quatre nouveaux succès locaux.
+Mobile-preflight.txt : chemins critiques. Android-verification.txt : identité,
+35 ressources et signature. Mobile-verification.txt : contrôles sur APK extrait
+et migration V90 à V410. Test Android isolé additionnel, pas publication Play.

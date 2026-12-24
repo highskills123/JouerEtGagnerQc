@@ -3,6 +3,14 @@ import unittest
 from pathlib import Path
 
 class NativeRecheckTests(unittest.TestCase):
+    def test_v410_pinned_signed_artifact_and_beacon(self):
+        root=Path(__file__).resolve().parents[1]
+        yml=(root/'.github/workflows/shadow-siege-v410-native-recheck.yml').read_text()
+        for expected in ('51475456412','8b87fe58e168966e9b08257d620940ce4ee4eaa0','17723566811','sha256:f41ce28e9301e0d9cf505b484c01c48b7bc64056a9dced4733bc481d2c1cfda5','ShadowSiege-V410-Test','ssv410test','SHADOW_ANDROID_BEACON_NETWORK: "1"','sha256sum --check','apksigner','actions: read'):
+            self.assertIn(expected,yml)
+        self.assertNotIn('contents: write',yml)
+        self.assertNotIn('Build side-by-side test APK',yml)
+
     def test_v400_pinned_signed_artifact_and_dynamic_realm_label(self):
         root=Path(__file__).resolve().parents[1]
         yml=(root/'.github/workflows/shadow-siege-v400-native-recheck.yml').read_text()

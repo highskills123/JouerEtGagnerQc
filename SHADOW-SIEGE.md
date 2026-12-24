@@ -2429,3 +2429,10 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V419 · Entraînement Opal en vedette
 
 - Accès direct depuis accueil et Arcade à Opal Etching, kit fixe Aiko, Moon Etcher et vrai record de sanctuaire. Les raccourcis précédents restent disponibles et la campagne en cours reste intacte.
+
+
+## V420 · Migration V410 et APK test
+
+- Export réellement produit par l’interface V410 à partir d’une campagne synthétique de 23 royaumes, Aiko XP 11200, équipement 4, compétences 4/4/2, amulette protégée et Survie 375. Restauration dans une installation propre et refus d’écraser une sauvegarde existante.
+- APK distinct V420, 35 ressources obligatoires, tests tactiles sur paquet, test Android natif facultatif Opal Court et Opal Etching. Revalidation native épinglée sur SHA/artefact/digest de V410 avec le pilote corrigé.
+- Validation locale : 244 tests Node, 74 historiques, 57 contrôles Python, 282 parcours Chromium complets réussis sans échec ; migration V410 réelle par export/restauration synthétique et refus d’écrasement confirmés.
