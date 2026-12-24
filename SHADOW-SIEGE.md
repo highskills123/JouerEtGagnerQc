@@ -2461,3 +2461,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 ## V425 · Priorité Etched
 
 - Opal Spear vise par défaut les ennemis réellement marqués par Moon Etcher, puis le plus proche du sanctuaire. Priorité exclusive à ce gardien, modifiable, persistée dans la formation et checkpoint ; aperçu du bonus +50 % en direct.
+
+
+## V426 · Opal Vanguard
+
+- 47e exercice à kit fixe Aiko, trois vagues associant Mantas, Devourers et Scribes. Objectif : six ennemis distincts réellement touchés avec le bonus Opal Spear, sans double comptage. Entraînement indépendant des progrès de campagne.

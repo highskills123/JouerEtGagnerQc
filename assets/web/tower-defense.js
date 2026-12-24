@@ -203,7 +203,7 @@ function create(map=0,opts={}){
  const m=MAPS[map],path=pathFor(map),difficulty=DIFFICULTIES[opts.difficulty]?opts.difficulty:'normal',d=DIFFICULTIES[difficulty];
  const talent=Object.fromEntries(Object.keys(TALENTS).map(k=>[k,boundedRank(opts.talents?.[k])]));
  const hp=d.lives+talent.sanctuary,hero=HEROES[opts.hero]?{type:opts.hero,cell:path[Math.floor(path.length*.5)][1]*COLS+path[Math.floor(path.length*.5)][0],xp:0,level:1,rank:Math.max(1,Math.min(20,Math.floor(Number(opts.rank)||1))),gear:Math.max(0,Math.min(4,Math.floor(Number(opts.gear)||0))),loot:Math.max(0,Math.min(15,Math.floor(Number(opts.loot)||0))),skills:Object.fromEntries(['attack','magic','support'].map(k=>[k,Math.max(0,Math.min(5,Math.floor(Number(opts.skills?.[k])||0)))])),cooldown:0,skillCd:0,moveCd:0}:null;
- return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,hanaAccelerated:0,miraRefreshes:0,pearlProtectedTime:0,oathChargeHits:0,aikoExtendedHits:0,etcherSkills:0,opalEtched:0,thornStopped:0,undertowProtectedTime:0,abyssGraspsStopped:0,leviathanDefeated:0,reefChoruses:0,reefKingDefeated:0,sphinxRiddles:0,sphinxDefeated:0,briarStopped:0,briarQueenDefeated:0,briarCrownStopped:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
+ return {map,path,pathSet:new Set(path.map(([x,y])=>y*COLS+x)),towers:[],enemies:[],effects:[],echoes:[],gold:(mode==='practice'?PRACTICE_SCENARIOS[scenario].gold:Math.round(m.gold*d.gold))+talent.wealth*20,lives:hp,maxLives:hp,wave:0,mode,totalWaves:mode==='survival'?Number.MAX_SAFE_INTEGER:mode==='practice'?3:m.waves,difficulty,talent,hero,...(scenario?{scenario,fixedKit,practiceStats:{openingLeaks:0,sentinels:0,shamans:0,sales:0,empresses:0,reflectionLeaks:0,houndsPushed:0,tempestGrounded:0,tempestDefeated:0,scarabs:0,sunScarabs:0,jadeRituals:0,sovereigns:0,binders:0,moonStrikes:0,couriers:0,quietCouriers:0,regents:0,veilsBroken:0,cinders:0,cinderBurns:0,matriarchs:0,constellationsBroken:0,leeches:0,weaverTime:0,windHounds:0,soraHounds:0,anchors:0,riftAnchors:0,chronarchs:0,timeLocksBroken:0,hourglasses:0,hourStopped:0,archivists:0,archiveSealsBroken:0,monarchs:0,crystalWardsBroken:0,chilledLattice:0,burningRime:0,rimeBreathsBroken:0,rimeDragons:0,glassRepairsBlocked:0,glassHarbingers:0,glassRituals:0,gateRams:0,solarBosses:0,solarSurgesStopped:0,lunarBosses:0,lunarShroudsStopped:0,twilightHits:0,stalkersRevealed:0,hanaAccelerated:0,miraRefreshes:0,pearlProtectedTime:0,oathChargeHits:0,aikoExtendedHits:0,etcherSkills:0,opalEtched:0,opalspearHits:0,thornStopped:0,undertowProtectedTime:0,abyssGraspsStopped:0,leviathanDefeated:0,reefChoruses:0,reefKingDefeated:0,sphinxRiddles:0,sphinxDefeated:0,briarStopped:0,briarQueenDefeated:0,briarCrownStopped:0,nullScribes:0,frozenScribes:0},practiceReports:[]}:{}),relics:[],relicChoices:[],relicAwarded:[],phase:'build',spawnQueue:[],spawnTimer:0,kills:0,elapsed:0,nextId:1,paused:false,speed:1,notice:'Build guardians, position your hero, then launch the wave.'};
 }
 function buildTerrainAt(s,cell){
  const terrain=MAPS[s?.map]?.buildTerrain;
@@ -402,6 +402,10 @@ const PRACTICE_SCENARIOS={
   ['cinder','shield','cinder','healer','husk','swift'],
   ['cinder','titan','cinder','armor','boss']
  ]},
+ opalVanguard:{name:'Opal Vanguard',hero:'aiko',map:0,gold:2200,
+  tip:'Pair Moon Etcher with Opal Spear and use Etched priority. Hit six different marked foes with Opal Spear, then cast Aiko’s skill before the mark expires. Use Seal Monk against Devourers and Null Scribes.',waves:[
+  ['opal','devourer','shield','opal','armor'],['nullscribe','opal','devourer','ram','titan'],['opal','nullscribe','devourer','opal','shield','titan']
+ ]},
  opalEtching:{name:'Opal Etching',hero:'aiko',map:0,gold:1950,
   tip:'Deploy Moon Etcher and cast Beacon Weave on foes carrying the Moon Etcher mark. Remove at least two Opal Wards using the Etcher and land four marked skill hits.',waves:[
   ['opal','shield','opal','armor','swift'],['opal','ram','opal','titan','siren'],['opal','shield','opal','titan','armor']
@@ -584,6 +588,7 @@ const PRACTICE_GOALS=Object.freeze({
  hourglassRun:'Win, defeat all '+HOURGLASS_TARGET+' Hourglass Sprites and cancel four actual dashes on different Sprites by slowing or freezing.',
  windGate:'Win, defeat all '+WIND_HOUND_TARGET+' Ash Hounds and push three different Hounds with Sora’s Gale Break.',
  runeWatch:'Win, defeat all '+LEECH_TARGET+' Rune Leeches and recover your skill for five seconds with Star Weaver support while not drained.',
+ opalVanguard:'Win and land Opal Spear bonus hits on six distinct Moon Etcher-marked foes.',
  opalEtching:'Win, remove two Opal Wards with Moon Etcher and hit four marked foes with hero skills.',
  beaconNetwork:'Win and land four direct guardian hits beyond their ordinary range while Beacon Weave is active.',
  oathWatch:'Win and land four actual Oathbreaker bonus hits on charging bosses.',
@@ -633,6 +638,7 @@ function practiceObjective(s){
   case 'hourglassRun':{const killed=s.practiceStats.hourglasses||0,stopped=s.practiceStats.hourStopped||0;met=killed>=HOURGLASS_TARGET&&stopped>=4;detail=killed+'/'+HOURGLASS_TARGET+' Sprites defeated · '+Math.min(stopped,4)+'/4 dashes canceled';break;}
   case 'windGate':{const killed=s.practiceStats.windHounds||0,pushed=s.practiceStats.soraHounds||0;met=killed>=WIND_HOUND_TARGET&&pushed>=3;detail=killed+'/'+WIND_HOUND_TARGET+' Hounds defeated · '+Math.min(pushed,3)+'/3 pushed by Gale Break';break;}
   case 'runeWatch':{const killed=s.practiceStats.leeches||0,time=s.practiceStats.weaverTime||0;met=killed>=LEECH_TARGET&&time>=5;detail=killed+'/'+LEECH_TARGET+' Leeches defeated · '+Math.min(5,Math.floor(time))+'/5s supported recovery';break;}
+  case 'opalVanguard':{const hits=s.practiceStats.opalspearHits||0;met=hits>=6;detail=Math.min(hits,6)+'/6 distinct marked foes hit';break;}
   case 'opalEtching':{const marks=s.practiceStats.etcherSkills||0,wards=s.practiceStats.opalEtched||0;met=marks>=4&&wards>=2;detail=Math.min(wards,2)+'/2 Opal Wards etched · '+Math.min(marks,4)+'/4 marked skill hits';break;}
   case 'beaconNetwork':{const hits=s.practiceStats.aikoExtendedHits||0;met=hits>=4;detail=Math.min(hits,4)+'/4 extended-range hits';break;}
   case 'oathWatch':{const hits=s.practiceStats.oathChargeHits||0;met=hits>=4;detail=Math.min(hits,4)+'/4 charging boss hits';break;}
@@ -1022,7 +1028,9 @@ function aimAttack(s,t,dt){
   const shieldBefore=e.shield||0;
   const dealt=hurt(s,e,damage*guardianHitMultiplier(e,t.id)*harmonicMultiplier(e,t.id),spec.pierce,false,spec.shieldMultiplier);
   registerChronoHit(e,t.id,dealt);
-  if(markedBonus>1&&dealt>0)effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.3,radius:.45});
+  if(markedBonus>1&&dealt>0){effect(s,{to:point(s,e),kind:'wardMuted',color:spec.color,ttl:.3,radius:.45});
+   if(s.scenario==='opalVanguard'&&s.practiceStats&&!e.opalspearCounted){e.opalspearCounted=true;s.practiceStats.opalspearHits++;}
+  }
   if(s.scenario==='beaconNetwork'&&s.practiceStats&&i===0&&t.aikoRange>0&&dealt>0&&dist(origin,point(s,e))>spec.range/1.2+1e-8)s.practiceStats.aikoExtendedHits++;
   if(s.scenario==='oathWatch'&&s.practiceStats&&spec.bossChargeBonus&&bossCharging(e)&&dealt>0)s.practiceStats.oathChargeHits++;
   if(e.type==='reefking'&&e.reefCharge>0&&dealt>0&&pearlSource(s,t)){e.reefSources=e.reefSources||[];if(!e.reefSources.includes(t.id))e.reefSources.push(t.id);}

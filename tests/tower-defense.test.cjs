@@ -2755,3 +2755,10 @@ test('Opal Spear Etched priority chooses active marks, falls back to First, pers
  assert.equal(TD.guardianTargetPreview(s,t).type,'shield');assert.ok(TD.guardianTargetPreview(s,t,true).conditions.includes('Opal Spear bonus +50%'));TD.step(s,.05);assert.equal(500-b.hp,46.5);assert.equal(a.hp,500);
  b.etcherTime=0;t.cooldown=0;assert.equal(TD.guardianTargetPreview(s,t).type,'scout');TD.step(s,.05);assert.equal(500-a.hp,31);
 });
+
+test('Opal Vanguard reference fixed-kit wins three actual waves with six distinct marked Opal Spear hits',()=>{
+ const s=TD.create(0,{mode:'practice',scenario:'opalVanguard',fixedKit:true});assert.equal(s.hero.type,'aiko');TD.moveHero(s,21);
+ for(const [type,cell]of [['etcher',11],['opalspear',12],['etcher',34],['opalspear',35],['exorcist',1],['exorcist',13],['frost',44],['weaver',45],['tide',14],['spirit',24]])assert.equal(TD.place(s,type,cell),'');
+ for(let w=1;w<=3;w++){if(w>1)for(const t of s.towers)if(t.level<3&&s.gold>=TD.upgradeCost(t))TD.upgrade(s,t.cell);assert.ok(TD.startWave(s));for(let i=0;i<50000&&s.phase==='wave';i++){TD.step(s,.05);if(s.hero.skillCd<=0&&s.enemies.length){const e=s.enemies.find(e=>e.type==='devourer'&&!TD.etcherMarked(e))||s.enemies.find(e=>!TD.etcherMarked(e));if(e){const p=TD.point(s,e);TD.heroSkill(s,Math.floor(p.y)*10+Math.floor(p.x));}}}}
+ assert.equal(s.phase,'won');assert.equal(s.lives,s.maxLives);assert.ok(s.practiceStats.opalspearHits>=6,JSON.stringify(s.practiceStats));assert.ok(TD.practiceObjective(s).complete);
+});
