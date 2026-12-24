@@ -1297,8 +1297,16 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		update_hud()
 		if OS.is_debug_build() and OS.has_feature("android") and mode=="skill":
 			var best:int=0
-			for n in battle.skill_target_counts().values():best=maxi(best,int(n))
-			print("SS_NATIVE_SKILL_TARGETS ",best))
+			var best_cell:=Vector2i(-1,-1)
+			var nearest:=INF
+			var counts:Dictionary=battle.skill_target_counts()
+			for c in counts:
+				var n:int=int(counts[c])
+				var d:float=battle.point(battle.enemies[0]).distance_to(Vector2(c)) if not battle.enemies.is_empty() else INF
+				if n>best or (n==best and d<nearest):
+					best=n;best_cell=c;nearest=d
+			print("SS_NATIVE_SKILL_TARGETS ",best)
+			if best>0:report_touch_target.call_deferred("SKILL_BEST",field,best_cell))
 	move_button.custom_minimum_size=Vector2(210,72)
 	skill_button.custom_minimum_size=Vector2(210,72)
 	skill_button.icon=hero_portrait(battle.hero_id,battle.hero_skin_id)

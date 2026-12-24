@@ -98,8 +98,14 @@ func _ready() -> void:
 		print("SS_NATIVE_PAINTED_HERO ",battle.hero_id," ",battle.hero_skin_id," ",hero_art.get_width()," ",hero_art.get_height())
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,500)
+var performance_sample:float=0.0
 func _process(_dt:float) -> void:
 	queue_redraw()
+	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.phase=="wave":
+		performance_sample+=_dt
+		if performance_sample>=3.0:
+			performance_sample=0.0
+			print("SS_NATIVE_RENDER_FPS ",Engine.get_frames_per_second()," MEMORY_STATIC ",int(Performance.get_monitor(Performance.MEMORY_STATIC)))
 func _gui_input(event:InputEvent) -> void:
 	if not battle:
 		return

@@ -1841,3 +1841,15 @@ fire and frost projectile impacts. Genuine successful casts carry
 hero-specific metadata, no effects are created on empty casts.
 Detailed rendering limited to sixteen events per frame with existing
 fallback for crowded battles; no gameplay/stat changes.
+
+V700: signed Android milestone for the first quality-first visual
+upgrade: redrawn Sakura field, mature detailed Akira animated poses,
+painted primary and secondary paths, real cinematic sword/projectile
+impacts and hero spell rendering. Exact source/installed APK tests
+include a tactile live Dragon Slash successful cast and Android FPS/
+static-memory instrumentation; 4K art masters excluded from mobile APK.
+
+Exact V690 campaign and preparation exported from the prior native
+UI: 72 stars, Prismforge Siege, 940 gold, 3 guardians, default Akira
+and Frostspire guardians. Restored without overwrite and actual dual
+wave started; HD Akira renders while saved shield terrain is preserved.
