@@ -1895,3 +1895,10 @@ the preceding battle art presentation and illustrated guardians 9%
 larger, both grounded at the same feet/world anchor, edge-safe
 original extents retained. Gold hero footing makes the player
 character easy to identify. Same tile, target and placement cost.
+
+V708: event-driven battlefield redraws while idle or paused. Live
+simulation elapsed time and effect clocks drive animation, build
+placements, selection, phase and resizing still queue immediate
+redraws. Frozen frames no longer ask the renderer to recreate the
+same units and effects every idle tick. FPS logging only samples
+changing battle frames.

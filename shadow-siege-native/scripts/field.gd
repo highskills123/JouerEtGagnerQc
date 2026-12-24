@@ -47,8 +47,16 @@ const OBSTACLE_ICE=preload("res://assets/obstacle-ice.webp")
 const OBSTACLE_STUMP=preload("res://assets/obstacle-stump.webp")
 const OBSTACLE_OBELISK=preload("res://assets/obstacle-obelisk.webp")
 const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",3:"res://assets/frozen-peaks-painted.webp",4:"res://assets/spirit-forest-painted.webp",5:"res://assets/void-citadel-painted.webp",6:"res://assets/neon-harbor-painted.webp",7:"res://assets/ashen-temple-painted.webp",8:"res://assets/jade-labyrinth-painted.webp",9:"res://assets/crystal-abyss-painted.webp",10:"res://assets/scarlet-skyline-painted.webp",11:"res://assets/eclipse-throne-painted.webp",12:"res://assets/aurora-observatory-painted.webp",13:"res://assets/clockwork-bastion-painted.webp",14:"res://assets/celestial-archive-painted.webp",15:"res://assets/frostspire-citadel-painted.webp",16:"res://assets/emberglass-palace-painted.webp",17:"res://assets/prismforge-bastion-painted.webp",18:"res://assets/dawnwatch-keep-painted.webp",19:"res://assets/lunarglass-observatory-painted.webp",20:"res://assets/briar-crown-garden-painted.webp",21:"res://assets/abyssal-harbor-painted.webp",22:"res://assets/coral-sanctum-painted.webp"}
-var selected_cell := Vector2i(-1,-1)
-var interaction_mode:String="build"
+var selected_cell:=Vector2i(-1,-1):
+	set(value):
+		if selected_cell==value:return
+		selected_cell=value
+		queue_redraw()
+var interaction_mode:String="build":
+	set(value):
+		if interaction_mode==value:return
+		interaction_mode=value
+		queue_redraw()
 var cached_route_size:=Vector2(-1,-1)
 var cached_route_width:float=-1
 var cached_route_battle:SiegeBattle
@@ -98,11 +106,28 @@ func _ready() -> void:
 		print("SS_NATIVE_PAINTED_HERO ",battle.hero_id," ",battle.hero_skin_id," ",hero_art.get_width()," ",hero_art.get_height())
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,500)
+	if battle:battle.changed.connect(queue_redraw)
+	resized.connect(queue_redraw)
 var performance_sample:float=0.0
+var previous_visual_state:Array=[]
+var visual_dynamic_repaints:int=0
+func fx_clock(events:Array)->float:
+	return float(events[0].get("time",0.0)) if not events.is_empty() else -1.0
+func visual_state_key()->Array:
+	if not battle:return []
+	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx)]
+func visual_state_changed()->bool:
+	var fresh:=visual_state_key()
+	if fresh==previous_visual_state:return false
+	previous_visual_state=fresh
+	return true
 func _process(_dt:float) -> void:
 	ensure_static_cache()
-	queue_redraw()
-	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.phase=="wave":
+	var moved:=visual_state_changed()
+	if moved:
+		visual_dynamic_repaints+=1
+		queue_redraw()
+	if moved and OS.is_debug_build() and OS.has_feature("android") and battle and battle.phase=="wave":
 		performance_sample+=_dt
 		if performance_sample>=3.0:
 			performance_sample=0.0
@@ -530,6 +555,7 @@ func finish_static_cache(generation:int)->void:
 	await RenderingServer.frame_post_draw
 	if not is_inside_tree() or generation!=static_generation or not is_instance_valid(static_view):return
 	static_ready=true
+	queue_redraw()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
 func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 	if not battle or not backdrop:return
