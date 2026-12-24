@@ -1074,3 +1074,11 @@ Eighth painted realm in the campaign gallery and actual Clockwork
 Trial, keeping the original 24-wave route and Sora fixed kit.
 Built-in image generation; quiet central combat surface with
 architectural perimeter, no path or UI. Real terrain and wave tested.
+
+V589: Exact V580 source UI exports verified into the updated native
+game: synthetic 25 cleared realms, 67 campaign stars, Ember hero
+and Frostspire guardian cosmetics, Sora preparing Clockwork Bastion
+with Harp/Frost/Rift, 300 gold, boss priority and moved hero.
+Separate campaign and preparation restore refuses overwrite; new
+painted Sora/Clockwork art appears with no save alteration and a real
+wave begins. No old installation or original save is removed.
