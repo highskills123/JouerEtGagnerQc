@@ -11,6 +11,7 @@ const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
+const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -176,8 +177,8 @@ func btn(parent:Control, label:String, action:Callable)->Button:
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
-func hero_portrait(id:String)->Texture2D:
-	if id=="akira":return PAINTED_AKIRA
+func hero_portrait(id:String,skin:String="default")->Texture2D:
+	if id=="akira":return PAINTED_AKIRA_MOON if skin=="moon" else PAINTED_AKIRA
 	var a:=AtlasTexture.new()
 	a.atlas=HERO_ATLAS
 	a.region=Rect2(0,catalog.heroRows.find(id)*64,64,64)
@@ -208,7 +209,7 @@ func show_menu()->void:
 	row.add_theme_constant_override("separation",10)
 	root_box.add_child(row)
 	var hero_button:=btn(row,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
-	hero_button.icon=hero_portrait(chosen_hero)
+	hero_button.icon=hero_portrait(chosen_hero,campaign.hero_skin)
 	hero_button.add_theme_constant_override("icon_max_width",46)
 	home_browse=btn(row,"REALMS",show_realms)
 	report_touch_target.call_deferred("BROWSE",home_browse)
@@ -350,7 +351,7 @@ func show_heroes()->void:
 		var card:=btn(cards,"%s • %s\nAttack %d   Range %.2f   Skill %d\n%s • %.0fs cooldown" % [h.name,h.title,h.damage,h.range,h.skillDamage,h.skill,h.cooldown],func():select_hero(hero_id))
 		card.custom_minimum_size=Vector2(0,140)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		card.icon=hero_portrait(hero_id)
+		card.icon=hero_portrait(hero_id,campaign.hero_skin)
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",100)
 		card.toggle_mode=true
@@ -432,11 +433,11 @@ func show_collection()->void:
 		var sprite_row:int=catalog.heroRows.find(preview_hero) if skin_slot=="hero" else catalog.guardianRows.find(preview_guardian)
 		atlas.region=Rect2(0,sprite_row*64,64,64)
 		var preview:=TextureRect.new()
-		preview.texture=hero_portrait(preview_hero) if skin_slot=="hero" else atlas
+		preview.texture=hero_portrait(preview_hero,id) if skin_slot=="hero" else atlas
 		preview.custom_minimum_size=Vector2(112,112)
 		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		preview.self_modulate=campaign.skin_color(id)
+		preview.self_modulate=Color.WHITE if skin_slot=="hero" and preview_hero=="akira" and id=="moon" else campaign.skin_color(id)
 		row.add_child(preview)
 		collection_previews[id]=preview
 		if id in ORNAMENT_IDS:

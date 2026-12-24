@@ -484,3 +484,12 @@ all 25 actual map textures, including the new painted Sakura and Crystal
 backdrops. Each large card shows realm number, name, biome subtitle,
 wave count and stars or lock status; next available realm accented in
 gold. Native portrait/gallery, locks and actual campaign entry tested.
+
+V513: Moonlight Akira now has a genuine separately painted armor outfit,
+not merely a tint: navy/silver armor, crescent engravings and cyan accents,
+while preserving identity, pose and transparency. Full alpha 384×384
+alternate character art is used in locked collection preview, equipped
+hero card and actual battle. Earned for six campaign stars as before,
+no stats or payment changes. Actual unlock/equip/persist and distinct
+pixel data tested. Built-in edit of original Akira asset, prompt:
+preserve pose and identity, replace crimson/bronze with moonlight armor.
