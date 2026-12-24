@@ -2359,3 +2359,9 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 
 - 51e ennemi, six poses originales, Survie dès la vague 142 et Coral Sanctum 16/26/36. Son premier toucher par compétence de héros subit −60 % de dégâts et consomme définitivement le voile. Les attaques normales et effets de statut restent intacts.
 - Codex, reconnaissance et icône de voile active ; les chefs de guerre peuvent privilégier des attaques normales avant de dépenser une compétence.
+
+
+## V408 · Moon Etcher
+
+- 32e gardien, soutien 155 or, dégâts 19, portée 2,4, cadence 1,3 s. Marque pendant 3,5 s le survivant : prochaine compétence héroïque +25 % de dégâts, puis consommation. Les attaques normales ne consomment pas la marque et elle ne se cumule pas. Retire aussi Opal Ward par une vraie attaque.
+- Trois poses originales, indicateurs de statuts, recommandation de contre et filtres mis à jour.

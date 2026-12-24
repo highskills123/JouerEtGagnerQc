@@ -2673,3 +2673,11 @@ test('Opal Manta first hero skill ward is consumed once; normal attacks and stat
  s.hero.skillCd=0;TD.heroSkill(s,21);assert.equal(e.hp,500-power*1.4);assert.ok(!TD.opalWarded(e));
  const f=TD.create(0);f.gold=500;TD.place(f,'spirit',11);TD.startWave(f);f.spawnQueue=[];const foe={id:1,type:'opal',hp:500,maxHp:500,progress:1,freeze:30};f.enemies=[foe];TD.step(f,.05);assert.equal(foe.hp,457);assert.ok(TD.opalWarded(foe));
 });
+
+test('Moon Etcher actually removes Opal Ward and buffs next skill, not basic attack or stacking',()=>{
+ const s=TD.create(0,{hero:'akira'});s.gold=600;TD.place(s,'etcher',11);TD.startWave(s);s.spawnQueue=[];s.hero.cooldown=99;const e={id:1,type:'opal',hp:1000,maxHp:1000,progress:1,freeze:30};s.enemies=[e];TD.step(s,.05);assert.ok(!TD.opalWarded(e));assert.ok(TD.etcherMarked(e));assert.equal(e.hp,981);
+ s.towers[0].cooldown=0;TD.step(s,.05);assert.equal(e.hp,962);assert.ok(e.etcherTime<=3.5);
+ s.hero.cell=21;s.hero.cooldown=0;s.towers[0].cooldown=99;TD.step(s,.05);assert.ok(TD.etcherMarked(e));
+ const hp=e.hp,power=TD.heroCombatStats(s.hero,s).skillDamage;TD.heroSkill(s,21);assert.ok(Math.abs(hp-e.hp-power*1.25)<1e-6);assert.ok(!TD.etcherMarked(e));
+ s.hero.skillCd=0;const hp2=e.hp;TD.heroSkill(s,21);assert.ok(Math.abs(hp2-e.hp-power)<1e-6);
+});
