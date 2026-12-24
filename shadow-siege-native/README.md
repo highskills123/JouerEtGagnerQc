@@ -1696,3 +1696,10 @@ the roads and explained in Scout. Freeze still stops movement;
 ordinary modes, preserved older single routes and all other
 maps remain unchanged.
 The earned-gold reference with the new road terrain defeats Rime Dragon at 5/10.
+
+V679: Exact V670 UI exports restore 70 synthetic stars,
+Ember Gold Akira/Moon guardians and marked dual Clockwork
+Bastion formation at 507 gold (Spirit, Frost, boss-priority
+Prism, Ember Witch, Akira at Gate B). Regional health, route,
+cosmetics and both actual live entrances remain intact after
+restore; existing progress and formations are never overwritten.
