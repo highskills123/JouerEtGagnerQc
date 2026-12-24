@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev480test"
+PACKAGE = "com.shadow.siege.nativev490test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -79,6 +79,28 @@ try:
     tap("COLLECTION")
     wait_for(r"SS_NATIVE_TOUCH EMBER_HERO (\d+) (\d+)")
     shot("06-collection-available")
+    tap("TEST_STORE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 false 0")
+    shot("06a-test-store")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 1 false 1")
+    tap("DEMO_CANCEL")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 false 1")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 2 false 2")
+    tap("DEMO_COMPLETE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 20 0 false 2")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 20 3 false 3")
+    tap("DEMO_COMPLETE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 40 0 false 3")
+    tap("DEMO_BUY")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 true 3")
+    shot("06b-test-preview-owned")
+    unchanged=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert unchanged=={"schema":1,"records":{"0":3}}
+    tap("DEMO_BACK")
+    time.sleep(1)
     tap("EMBER_HERO")
     wait_for("SS_NATIVE_SKIN_EQUIPPED hero ember")
     time.sleep(0.5)
@@ -105,6 +127,19 @@ try:
     saved=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
     assert saved["cosmetics"]=={"hero":"ember","guardian":"ember"}
     assert saved["records"]=={"0":3}
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip and actual battle skin screenshot. Android emulator, not physical phone.\n")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    adb("shell","monkey","-p",PACKAGE,"1")
+    tap("SURVIVAL")
+    wait_for("SS_NATIVE_SURVIVAL_START 200")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    shot("10-survival")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("11-survival-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave. Android emulator, not physical phone.\n")
 finally:
     (OUT / "logcat.txt").write_text(logs())

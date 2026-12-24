@@ -321,3 +321,11 @@ V489: exact synthetic export produced by delivered V480 source
 both ornaments; Frostspire is correctly unlocked and Solar remains
 locked. Native backup interface refuses overwriting. Survival and trial
 journals are separate; no personal data used.
+
+V490: Mist Courier death gives nearby ordinary escorts +25% movement
+for 2.4 seconds, nonstacking. Slow/freeze including lethal Frost/Tide
+shots suppress the pulse; Tide clears existing haste. All periodic
+damage and death pulses resolve before movement. Separate V490 signed
+Android milestone includes native HUD, six ornament textures, isolated
+optional reward/shop simulation and actual Survival entry/deployment/wave
+checks, in addition to the campaign and lifecycle tests.

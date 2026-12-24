@@ -195,6 +195,7 @@ func next_wave_intel()->Array[Dictionary]:
 		elif id=="warden":tip="Protects nearby allies • Prism or freeze"
 		elif id=="hound":tip="Sprints under half HP • Frost, Tide or Netter"
 		elif id=="glassmender":tip="Repairs shields • Seal Monk, freeze or Obsidian"
+		elif id=="courier":tip="Death haste pulse • slow or freeze before defeat"
 		elif id in SUPPORT_TYPES:tip="Support • use Support targeting"
 		elif spec.get("shield",0)>0:tip="Shield • Prism or Rift"
 		elif float(spec.speed)>1.4:tip="Fast • Frost or Tide"
@@ -223,7 +224,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -303,6 +304,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var shield_before:float=e.shield
+	if e.type=="courier" and t.type in ["frost","tide"]:e.slow=maxf(e.slow,2.0 if t.type=="frost" else float(spec.tideSlow))
 	guardian_hit(e,damage,0.65 if t.type=="spirit" else 0.0,float(spec.get("shieldMultiplier",1)))
 	if e.hp<=0:return
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
@@ -310,7 +312,8 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if t.type=="exorcist" and e.type in ["binder","glassmender"]:e.silence=maxf(e.silence,2.5)
 	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
 	if t.type=="frost":e.slow=maxf(e.slow,2.0)
-	if t.type=="tide":e.slow=maxf(e.slow,float(spec.tideSlow))
+	if t.type=="tide":
+		e.slow=maxf(e.slow,float(spec.tideSlow));e.courier_haste=0.0
 	if t.type in ["flame","phoenix"]:
 		e.burn=maxf(e.burn,3.2 if t.type=="flame" else float(spec.fireDuration))
 		e.burn_dps=maxf(e.burn_dps,damage*(0.37 if t.type=="flame" else 0.4))
@@ -468,6 +471,15 @@ func update_shell(e:Dictionary,dt:float)->void:
 		e.shield=minf(e.max_shield,e.shield+e.max_shield*0.25*dt)
 func hound_surging(e:Dictionary)->bool:
 	return e.type=="hound" and e.hp>0 and e.hp<=e.max_hp*0.5 and e.slow<=0 and e.freeze<=0
+func courier_defeat_pulse(e:Dictionary)->void:
+	if e.type!="courier" or e.hp>0 or e.slow>0 or e.freeze>0:return
+	var origin:=point(e)
+	var affected:=false
+	for ally in enemies:
+		if ally.hp<=0 or ally.type=="courier" or ally.type in BOSS_TYPES or point(ally).distance_to(origin)>1.5:continue
+		ally.courier_haste=maxf(ally.courier_haste,2.4)
+		affected=true
+	if affected:add_fx(origin,origin,Color("#8cf1e7"),"heal",0.5,1.5)
 func update_glass_mender(e:Dictionary,dt:float)->void:
 	if e.type!="glassmender" or e.hp<=0 or e.freeze>0 or e.silence>0:return
 	e.glass_cd-=dt
@@ -534,15 +546,18 @@ func step(dt: float) -> void:
 			hit(target,float(hero.damage))
 			add_fx(hero_cell,point(target),Color(str(hero.color)),"hero",0.22)
 			hero_attack_cd=float(hero.interval)
+	# Resolve all periodic damage and death pulses before any movement.
+	for e in enemies:
+		if e.hp>0 and e.burn>0.0:
+			hit(e,float(e.burn_dps)*dt)
+			e.burn=maxf(0.0,float(e.burn)-dt)
+	for e in enemies:courier_defeat_pulse(e)
 	for i in range(enemies.size()-1,-1,-1):
 		var e:=enemies[i]
 		var spec: Dictionary = data.enemies[e.type]
 		e.flash=maxf(0.0,float(e.flash)-dt)
 		e.silence=maxf(0.0,e.silence-dt)
 		e.ward_muted=maxf(0.0,e.ward_muted-dt)
-		if e.burn>0.0:
-			hit(e,float(e.burn_dps)*dt)
-			e.burn=maxf(0.0,float(e.burn)-dt)
 		update_boss(e,dt)
 		update_shaman(e,dt)
 		update_glass_mender(e,dt)
@@ -559,7 +574,8 @@ func step(dt: float) -> void:
 		e.ember=maxf(0.0,float(e.ember)-dt)
 		e.push_guard=maxf(0.0,float(e.push_guard)-dt)
 		e.slow=maxf(0.0,float(e.slow)-dt)
-		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 else 1.0)
+		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 else 1.0)*(1.25 if e.courier_haste>0 else 1.0)
+		e.courier_haste=maxf(0.0,e.courier_haste-dt)
 		if e.progress>=path.size()-1:
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)

@@ -206,6 +206,7 @@ func show_menu()->void:
 	btn(second,"CAMPAIGN BACKUP",show_backup)
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
+	report_touch_target.call_deferred("SURVIVAL",home_survival)
 	root_box.add_child(text_label("TRAINING • FIXED HERO & KIT",20))
 	var trials:=HBoxContainer.new()
 	trials.add_theme_constant_override("separation",10)
@@ -285,6 +286,7 @@ func show_collection()->void:
 	if OS.is_debug_build():
 		test_store_button=btn(root_box,"COSMETIC SHOP • TEST ONLY",show_test_store)
 		test_store_button.custom_minimum_size=Vector2(0,56)
+		report_touch_target.call_deferred("TEST_STORE",test_store_button)
 	var tabs:=HBoxContainer.new()
 	root_box.add_child(tabs)
 	btn(tabs,"HERO SKINS",func():skin_slot="hero";show_collection())
@@ -354,10 +356,11 @@ func show_test_store()->void:
 	clear_ui()
 	root_box.add_child(text_label("COSMETIC SHOP",40))
 	root_box.add_child(text_label("SANDBOX • No ads, charges or real purchases",21))
-	btn(root_box,"← Collection",func():
+	var demo_back:=btn(root_box,"← Collection",func():
 		if demo_ticket>0:test_store.finish_demo_ad(demo_ticket,false)
 		demo_ticket=0
 		show_collection())
+	report_touch_target.call_deferred("DEMO_BACK",demo_back)
 	var preview:=TextureRect.new()
 	var art:=AtlasTexture.new()
 	art.atlas=HERO_ATLAS;art.region=Rect2(0,catalog.heroRows.find(chosen_hero)*64,64,64)
@@ -391,6 +394,12 @@ func refresh_demo_shop()->void:
 	demo_complete.disabled=demo_ticket<=0
 	demo_cancel.disabled=demo_ticket<=0
 	demo_buy.disabled=test_store.owned or test_store.token_balance<40
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_TEST_STORE_STATE ",test_store.token_balance," ",demo_ticket," ",test_store.owned," ",test_store.serial)
+		if not demo_start.disabled:report_touch_target.call_deferred("DEMO_START",demo_start)
+		if not demo_complete.disabled:report_touch_target.call_deferred("DEMO_COMPLETE",demo_complete)
+		if not demo_cancel.disabled:report_touch_target.call_deferred("DEMO_CANCEL",demo_cancel)
+		if not demo_buy.disabled:report_touch_target.call_deferred("DEMO_BUY",demo_buy)
 func cycle_skin_preview(direction:int)->void:
 	var choices:Array=catalog.heroRows if skin_slot=="hero" else catalog.guardianRows
 	var current:String=preview_hero if skin_slot=="hero" else preview_guardian
@@ -434,7 +443,9 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	if jade_trial:battle.configure_jade_trial()
 	elif storm_trial:battle.configure_tempest_trial()
 	elif training:battle.configure_eclipse_trial()
-	elif survival_mode:battle.configure_survival()
+	elif survival_mode:
+		battle.configure_survival()
+		if OS.is_debug_build():print("SS_NATIVE_SURVIVAL_START ",battle.map.waves)
 	battle.hero_skin_id=campaign.hero_skin
 	battle.guardian_skin_id=campaign.guardian_skin
 	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
