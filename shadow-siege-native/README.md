@@ -194,3 +194,10 @@ V468: Moon Lance doubles every third consecutive hit on the same foe.
 Stable enemy identity resets the chain on target change or wave start;
 selected guardian shows progress and third strike emits a real moon pulse.
 Actual shot sequence and reset conditions tested.
+
+V469: exact synthetic backup exported by the V460 native campaign class
+at 4a8a681d3857df616042cedbb3b231c7693972fc. Eight completed realms,
+20 stars, Royal Eclipse hero and Lotus Jade guardians restore via the
+actual native backup screen; menu opens realm 9 with correctly equipped
+skins and refuses overwriting a restored campaign. Test fixture only,
+not personal data. Storm/Eclipse records remain separate from campaign.
