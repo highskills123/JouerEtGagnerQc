@@ -1515,3 +1515,11 @@ before a later dual-route expansion is restored on its original
 single-route geometry rather than being discarded or moving the
 guardian. New explicit dual-route snapshots never relax blocked
 or road placement checks; compatible old exports remain unchanged.
+
+V652: Crystal Abyss becomes the tenth authored Siege realm.
+Its second gate begins below the primary route, crosses the
+central lane and bends toward the shrine from the north.
+Five crystal obstacles create actual deployment constraints.
+The 16-wave reference uses earned gold, boss targeting and
+cluster skills to survive at 6/10; earlier explicit single-route
+preparations remain on their original geometry.
