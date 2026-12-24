@@ -244,6 +244,7 @@ func show_menu()->void:
 	home_training_hall=btn(root_box,"TRAINING HALL • 5 TRIALS",show_training_hall)
 	home_training_hall.custom_minimum_size=Vector2(0,72)
 	home_training_hall.add_theme_font_size_override("font_size",20)
+	report_touch_target.call_deferred("TRAINING_HALL",home_training_hall)
 	var trials:=HBoxContainer.new()
 	trials.add_theme_constant_override("separation",10)
 	root_box.add_child(trials)
@@ -308,6 +309,7 @@ func show_training_hall()->void:
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",126)
 		training_hall_buttons[realm]=card
+		if realm==11:report_touch_target.call_deferred("MIST_TRIAL",card)
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear()
@@ -501,6 +503,7 @@ func show_collection()->void:
 		card.disabled=not unlocked or equipped
 		collection_buttons[id]=card
 		if id=="ember":report_touch_target.call_deferred("EMBER_"+skin_slot.to_upper(),card)
+		if id=="moon" and skin_slot=="hero":report_touch_target.call_deferred("MOON_HERO",card)
 func show_test_store()->void:
 	if not OS.is_debug_build():return
 	clear_ui()
@@ -600,7 +603,9 @@ func start(realm:int,practice:bool=false,survival:bool=false)->void:
 	mist_trial=practice and realm==11
 	training_saved=false
 	battle=DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"ren" if jade_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))
-	if mist_trial:battle.configure_mist_trial()
+	if mist_trial:
+		battle.configure_mist_trial()
+		if OS.is_debug_build():print("SS_NATIVE_MIST_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif mirror_trial:
 		battle.configure_mirror_trial()
 		if OS.is_debug_build():print("SS_NATIVE_MIRROR_TRIAL_START ",battle.hero_id," ",battle.towers.size())

@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev510test"
+PACKAGE = "com.shadow.siege.nativev520test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -54,13 +54,16 @@ try:
     shot("01-menu")
     tap("PLAY")
     wait_for("SS_NATIVE_PAINTED_TERRAIN 0 960 768")
+    wait_for("SS_NATIVE_PAINTED_HERO akira default 384 384")
     wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
     shot("01b-battle-before-placement")
     tap("PLACE")
     wait_for(r"SS_NATIVE_PLACED 1 1")
+    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
     shot("02-placement")
     tap("START")
     wait_for(r"SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
     shot("03-wave")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     wait_for("SS_NATIVE_BACKGROUND_PAUSED")
@@ -76,9 +79,9 @@ try:
     wait_for("SS_NATIVE_RESUMED")
     shot("05-resumed")
     # This is an isolated disposable CI emulator. Seed only a new test package's
-    # private campaign with the actual V443 schema, never a user's device/data.
+    # private campaign with the actual V443 schema and two cleared realms, never a user's device/data.
     adb("shell", "am", "force-stop", PACKAGE)
-    fixture = json.dumps({"schema":1,"records":{"0":3}})
+    fixture = json.dumps({"schema":1,"records":{"0":3,"1":3}})
     cmd = f"run-as {PACKAGE} sh -c 'test ! -e files/campaign-v1.json && mkdir -p files && cat > files/campaign-v1.json'"
     subprocess.run(["adb","shell",cmd], input=fixture.encode(), check=True)
     adb("logcat","-c")
@@ -106,7 +109,7 @@ try:
     wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 true 3")
     shot("06b-test-preview-owned")
     unchanged=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
-    assert unchanged=={"schema":1,"records":{"0":3}}
+    assert unchanged=={"schema":1,"records":{"0":3,"1":3}}
     tap("DEMO_BACK")
     time.sleep(1)
     tap("EMBER_HERO")
@@ -134,7 +137,7 @@ try:
     shot("09-real-battle-skins")
     saved=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
     assert saved["cosmetics"]=={"hero":"ember","guardian":"ember"}
-    assert saved["records"]=={"0":3}
+    assert saved["records"]=={"0":3,"1":3}
     adb("shell","am","force-stop",PACKAGE)
     adb("logcat","-c")
     launch()
@@ -172,7 +175,38 @@ try:
     adb("shell","input","keyevent","KEYCODE_ENTER")
     shot("15-guardian-search")
     assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
-    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443 schema fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search. Android emulator, not physical phone.\n")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("COLLECTION")
+    tap("MOON_HERO")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED hero moon")
+    shot("16-moonlight-equipped")
+    tap("COLLECTION_HOME")
+    tap("BROWSE")
+    tap("REALM_ZERO")
+    wait_for("SS_NATIVE_PAINTED_HERO akira moon 384 384")
+    wait_for("SS_NATIVE_BATTLE_SKINS moon ember")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    shot("17-moonlight-field")
+    tap("START")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+    shot("18-painted-shadow-wave")
+    expected=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert expected["records"]=={"0":3,"1":3} and expected["cosmetics"]=={"hero":"moon","guardian":"ember"}
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("TRAINING_HALL")
+    tap("MIST_TRIAL")
+    wait_for("SS_NATIVE_MIST_TRIAL_START yuki 2")
+    wait_for("SS_NATIVE_PAINTED_HERO yuki moon 384 384")
+    shot("19-mist-trial-yuki")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; actual painted Sakura and Crystal textures (960×768) in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start. Android emulator, not physical phone.\n")
 except Exception:
     # Preserve the actual failed screen and Android activity stack.
     try:

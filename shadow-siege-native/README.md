@@ -538,3 +538,13 @@ realm 21 and uses the genuine painted Moonlight outfit with the original
 saved skin ID; refuses overwrite and leaves independent training,
 Survival and sandbox data unchanged. Exact prior-version fixture and
 actual entry tested.
+
+V520: Native sprite milestone. Actual Android test now checks original
+painted Akira, Blade Guardian and first spawned Shadow textures in the
+installed field, earns no fake real rewards, uses the isolated six-star
+fixture to equip Moonlight separately painted armor, takes collection
+and actual combat screenshots, then enters Mist Trial with painted Yuki
+and its fixed kit. Retains all tested V510 campaign, lifecycle, shop
+simulation, skin, Survival, Mirror Trial, terrain and codex checks.
+No real ads/payments, no stats changes from skins; exact V510 backup
+transfer tested. APK delivery only after real Android and visual proof.

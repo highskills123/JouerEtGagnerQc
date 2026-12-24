@@ -16,11 +16,16 @@ var backdrop:Texture2D
 var backdrop_path:String
 const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",9:"res://assets/crystal-abyss-painted.webp"}
 var selected_cell := Vector2i(-1,-1)
+var blade_reported:bool=false
+var shadow_reported:bool=false
 func _ready() -> void:
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
 	if OS.is_debug_build() and OS.has_feature("android") and PAINTED_REALMS.has(realm_index) and backdrop:
 		print("SS_NATIVE_PAINTED_TERRAIN ",realm_index," ",backdrop.get_width()," ",backdrop.get_height())
+	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.hero_id in ["akira","yuki"]:
+		var hero_art:=hero_texture()
+		print("SS_NATIVE_PAINTED_HERO ",battle.hero_id," ",battle.hero_skin_id," ",hero_art.get_width()," ",hero_art.get_height())
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,500)
 func _process(_dt:float) -> void:
@@ -193,6 +198,9 @@ func _draw()->void:
 			var paint_pos:Vector2=base+guardian_visual_offset(t)
 			var extent:=r*1.08
 			draw_texture_rect(guardian_texture(t.type),Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+			if not blade_reported and OS.is_debug_build() and OS.has_feature("android"):
+				blade_reported=true
+				print("SS_NATIVE_PAINTED_BLADE ",PAINTED_BLADE.get_width()," ",PAINTED_BLADE.get_height())
 			sprite(skin_ornament,ORNAMENT_IDS.find(battle.guardian_skin_id),0,paint_pos,r*1.25)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
@@ -232,6 +240,9 @@ func _draw()->void:
 			draw_set_transform(Vector2.ZERO)
 			var extent:=enemy_size*0.98
 			draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
+			if not shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
+				shadow_reported=true
+				print("SS_NATIVE_PAINTED_SHADOW ",PAINTED_SHADOW.get_width()," ",PAINTED_SHADOW.get_height())
 		else:sprite(atlas_enemy,row,int(battle.elapsed*7)%6,pos,enemy_size,hit_tint)
 		if e.quill_time>0:draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.quill_time/2.8,25,Color("#b4e3ff"),3,true)
 		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
