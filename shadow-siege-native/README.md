@@ -348,3 +348,10 @@ configuration to settle, use explicit Android launcher with -W, and retain
 failure screenshot/activity stack. Keeps the same actual touch/lifecycle
 and test-store assertions; V490 withheld. Exact V493 Android run required
 before delivery. Includes V491 Harmony Harp and V492 Runic Quill.
+
+V494: Mirror Empress summons two owned Crown Reflections once below 60%
+health. One or both surviving reflections give the boss a nonstacking
+45% normal damage ward, with visible links, cyan ring and HUD count.
+Shield-bypassing hero skills remain effective. Defeating both reflections
+restores normal damage; summons give no bounty. Actual stepping and
+damage regression includes both summons and their removal.

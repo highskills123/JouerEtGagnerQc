@@ -119,6 +119,8 @@ func _draw()->void:
 	for e in battle.enemies:
 		var source:=battle.lantern_source(e)
 		if not source.is_empty():draw_line(center(battle.point(source)),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
+		for reflection in battle.mirror_guards(e):
+			draw_line(center(battle.point(reflection)),center(battle.point(e)),Color("#c9ffff"),3,true)
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
@@ -128,6 +130,7 @@ func _draw()->void:
 		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
+		if not battle.mirror_guards(e).is_empty():draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
 		if e.jade_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.jade_charge/2.6,36,Color("#d7ed9d"),5,true)
 		if e.tempest_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.tempest_charge/1.2,36,Color("#eecc78"),5,true)
 		if e.tempest_dash>0:draw_arc(pos,enemy_size*0.66,0,TAU,24,Color("#92f6d1"),5,true)

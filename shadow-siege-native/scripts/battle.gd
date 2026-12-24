@@ -189,6 +189,7 @@ func next_wave_intel()->Array[Dictionary]:
 		var spec:Dictionary=data.enemies[id]
 		var tip:="Focus fire"
 		if id=="tempest":tip="Boss • slow or freeze his dash"
+		elif id=="empress":tip="Boss • defeat both reflections to break ward"
 		elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
 		elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
 		elif id=="healer":tip="Heals nearby foes • target Support"
@@ -226,7 +227,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1})
 	next_enemy_id+=1
 
 func lantern_source(e:Dictionary)->Dictionary:
@@ -234,10 +235,17 @@ func lantern_source(e:Dictionary)->Dictionary:
 	for other in enemies:
 		if other.type=="warden" and other.hp>0 and other.freeze<=0 and other.ward_muted<=0 and point(e).distance_to(point(other))<=1.6:return other
 	return {}
+func mirror_guards(e:Dictionary)->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	if e.type!="empress" or e.hp<=0 or e.boss_phase==0:return result
+	for other in enemies:
+		if other.type=="reflection" and other.hp>0 and other.mirror_owner==e.id:result.append(other)
+	return result
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false,shield_multiplier:float=1.0) -> void:
 	var spec: Dictionary = data.enemies[e.type]
 	var dealt := amount * (1.0-float(spec.get("armor",0))*(1.0-pierce))
 	if not bypass_shield and not lantern_source(e).is_empty():dealt*=0.70
+	if not bypass_shield and not mirror_guards(e).is_empty():dealt*=0.55
 	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
 	e.shield -= absorbed
 	var health_damage:=maxf(0.0,dealt-absorbed/shield_multiplier)
@@ -406,7 +414,8 @@ func boss_status()->String:
 	for e in enemies:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
-			if e.jade_charge>0:info+=" • RITUAL %.1fs — %d%% / 8%%" % [e.jade_charge,floori(100.0*e.jade_damage/e.max_hp)]
+			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.jade_charge>0:info+=" • RITUAL %.1fs — %d%% / 8%%" % [e.jade_charge,floori(100.0*e.jade_damage/e.max_hp)]
 			elif e.tempest_charge>0:info+=" • CHARGE %.1fs — SLOW!" % e.tempest_charge
 			elif e.tempest_dash>0:info+=" • DASH — SLOW!"
 			elif e.eclipse_charge>0:info+=" • WARD %.1fs — SKILL!" % e.eclipse_charge
@@ -449,6 +458,20 @@ func update_jade(e:Dictionary,dt:float)->void:
 		boss_notice="Deal 8% max HP to interrupt"
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="empress":
+		if e.boss_phase==0 and e.hp<=e.max_hp*0.60:
+			e.boss_phase=1
+			for offset in [0.18,0.43]:
+				spawn("reflection")
+				var reflection:Dictionary=enemies.back()
+				reflection.progress=minf(float(path.size()-1)-0.01,e.progress+offset)
+				reflection.mirror_owner=e.id
+			boss_notice="Defeat the Crown Reflections!"
+			add_fx(point(e),point(e),Color("#aaf5ff"),"skill",0.65,1.5)
+		elif e.boss_phase==1 and mirror_guards(e).is_empty():
+			e.boss_phase=2
+			boss_notice="Reflection ward broken!"
+		return
 	if e.type=="sovereign":
 		update_jade(e,dt)
 		return
