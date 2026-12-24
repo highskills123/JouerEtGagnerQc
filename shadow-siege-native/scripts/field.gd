@@ -69,10 +69,10 @@ func _draw()->void:
 	for t in battle.towers:
 		var row:int=battle.data.guardianRows.find(t.type)
 		var frame:=1 if float(t.cooldown)>0.0 and float(t.cooldown)<0.20 else 0
-		sprite(atlas_guardian,row,frame,center(Vector2(t.cell)),r)
+		sprite(atlas_guardian,row,frame,center(Vector2(t.cell)),r,battle.guardian_tint)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
-	sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,center(battle.hero_cell),r)
+	sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,center(battle.hero_cell),r,battle.hero_tint)
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)

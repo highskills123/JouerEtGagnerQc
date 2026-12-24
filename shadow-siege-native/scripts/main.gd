@@ -8,6 +8,8 @@ const HERO_ATLAS = preload("res://assets/td-hero-atlas.svg")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var hero_buttons:Dictionary={}
+var collection_buttons:Dictionary={}
+var skin_slot:String="hero"
 var campaign:SiegeCampaign
 var realm_index:int=0
 var battle:SiegeBattle
@@ -102,6 +104,7 @@ func show_menu()->void:
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
 	btn(root_box,"HERO • "+str(catalog.heroes[chosen_hero].name),show_heroes)
 	btn(root_box,"BROWSE REALMS",show_realms)
+	btn(root_box,"SKIN COLLECTION",show_collection)
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
 func show_heroes()->void:
 	clear_ui()
@@ -135,6 +138,46 @@ func select_hero(hero_id:String)->void:
 	chosen_hero=hero_id
 	for id in hero_buttons:
 		if is_instance_valid(hero_buttons[id]):hero_buttons[id].set_pressed_no_signal(id==chosen_hero)
+func show_collection()->void:
+	clear_ui()
+	collection_buttons.clear()
+	root_box.add_child(text_label("SKIN COLLECTION",40))
+	root_box.add_child(text_label("%d stars • Play to unlock • No stat changes" % campaign.total_stars(),22))
+	btn(root_box,"← Home",show_menu)
+	var tabs:=HBoxContainer.new()
+	root_box.add_child(tabs)
+	btn(tabs,"HERO SKINS",func():skin_slot="hero";show_collection())
+	btn(tabs,"GUARDIAN SKINS",func():skin_slot="guardian";show_collection())
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	root_box.add_child(scroll)
+	var cards:=VBoxContainer.new()
+	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(cards)
+	for key in CAMPAIGN.SKINS:
+		var id:=str(key)
+		var spec:Dictionary=CAMPAIGN.SKINS[id]
+		var equipped:bool=(campaign.hero_skin if skin_slot=="hero" else campaign.guardian_skin)==id
+		var unlocked:bool=campaign.skin_available(id)
+		var row:=HBoxContainer.new()
+		cards.add_child(row)
+		var atlas:=AtlasTexture.new()
+		atlas.atlas=HERO_ATLAS if skin_slot=="hero" else GUARDIAN_ART
+		var sprite_row:int=catalog.heroRows.find(chosen_hero) if skin_slot=="hero" else catalog.guardianRows.find("blade")
+		atlas.region=Rect2(0,sprite_row*64,64,64)
+		var preview:=TextureRect.new()
+		preview.texture=atlas
+		preview.custom_minimum_size=Vector2(112,112)
+		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		preview.self_modulate=campaign.skin_color(id)
+		row.add_child(preview)
+		var status:="EQUIPPED" if equipped else ("EQUIP" if unlocked else "%d STARS TO UNLOCK" % int(spec.stars))
+		var card:=btn(row,"%s\n%s" % [spec.name,status],func():
+			if campaign.equip_skin(skin_slot,id):show_collection())
+		card.custom_minimum_size=Vector2(0,112)
+		card.disabled=not unlocked or equipped
+		collection_buttons[id]=card
 func show_realms()->void:
 	clear_ui()
 	root_box.add_child(text_label("CAMPAIGN",40))
@@ -154,6 +197,8 @@ func start(realm:int)->void:
 	if realm<0 or realm>=campaign.unlocked:return
 	realm_index=realm
 	battle=DATA.new(catalog,realm,"normal",chosen_hero)
+	battle.hero_tint=campaign.skin_color(campaign.hero_skin)
+	battle.guardian_tint=campaign.skin_color(campaign.guardian_skin)
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	var head:=HBoxContainer.new();root_box.add_child(head)

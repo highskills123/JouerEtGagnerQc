@@ -1,6 +1,15 @@
 class_name SiegeCampaign
 extends RefCounted
 const SCHEMA:int=1
+const SKINS={
+	"default":{"name":"Original","stars":0,"color":"#ffffff"},
+	"ember":{"name":"Ember Gold","stars":3,"color":"#ffd090"},
+	"moon":{"name":"Moonlight","stars":6,"color":"#a5c8ff"},
+	"lotus":{"name":"Lotus Jade","stars":9,"color":"#a9f3c6"},
+	"royal":{"name":"Royal Eclipse","stars":15,"color":"#d9b0ff"}
+}
+var hero_skin:String="default"
+var guardian_skin:String="default"
 var file_path:String
 var realm_count:int
 var records:Dictionary={}
@@ -37,6 +46,13 @@ func load_progress()->void:
 			continue
 		records=clean
 		recalculate()
+		var cosmetics=content.get("cosmetics",{})
+		if cosmetics is Dictionary:
+			for slot in ["hero","guardian"]:
+				var skin:String=str(cosmetics.get(slot,"default"))
+				if skin_available(skin):
+					if slot=="hero":hero_skin=skin
+					else:guardian_skin=skin
 		if candidate!=file_path:
 			warning="Campaign recovered from backup."
 		return
@@ -57,6 +73,21 @@ func total_stars()->int:
 		total+=int(value)
 	return total
 
+func skin_available(skin:String)->bool:
+	return SKINS.has(skin) and total_stars()>=int(SKINS[skin].stars)
+func skin_color(skin:String)->Color:
+	return Color(str(SKINS.get(skin,SKINS.default).color))
+func equip_skin(slot:String,skin:String)->bool:
+	if slot not in ["hero","guardian"] or not skin_available(skin):return false
+	var old:=hero_skin if slot=="hero" else guardian_skin
+	if old==skin:return true
+	if slot=="hero":hero_skin=skin
+	else:guardian_skin=skin
+	if not save_progress():
+		if slot=="hero":hero_skin=old
+		else:guardian_skin=old
+		return false
+	return true
 func record_win(realm:int,lives:int,max_lives:int)->bool:
 	if realm<0 or realm>=unlocked or lives<=0 or max_lives<=0 or lives>max_lives:
 		return false
@@ -79,7 +110,7 @@ func save_progress()->bool:
 	if not f:
 		warning="Unable to save campaign."
 		return false
-	f.store_string(JSON.stringify({"schema":SCHEMA,"records":records}))
+	f.store_string(JSON.stringify({"schema":SCHEMA,"records":records,"cosmetics":{"hero":hero_skin,"guardian":guardian_skin}}))
 	f.close()
 	var destination:=ProjectSettings.globalize_path(file_path)
 	var backup:=ProjectSettings.globalize_path(file_path+".bak")

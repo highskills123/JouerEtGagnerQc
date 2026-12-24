@@ -29,6 +29,8 @@ var hero_cd: float = 0.0
 var hero_attack_cd: float = 0.0
 var skill_cd: float = 0.0
 var hero_id: String = "akira"
+var hero_tint:Color=Color.WHITE
+var guardian_tint:Color=Color.WHITE
 
 func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen: String = "akira") -> void:
 	data = catalog

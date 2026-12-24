@@ -64,3 +64,9 @@ Hana halves supported guardian cooldowns, Aiko weaves range for four seconds,
 Mira refreshes movement), plus single-use Akira ember chaining up to three
 nearby enemies. Ten native tests passed, including full Sakura Gate.
 Special boss/anchor interactions still require the corresponding enemy mechanics.
+
+V447: first offline cosmetic collection, five color styles with original sprite
+previews for hero and guardians, unlock thresholds of 0/3/6/9/15 campaign stars,
+independent equip and persisted selection. Applied to actual native sprites
+without changing damage, range, gold or progression. All eleven tests passed.
+No paid purchases, ads, currency or real money.
