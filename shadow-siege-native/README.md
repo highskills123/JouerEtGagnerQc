@@ -1404,3 +1404,7 @@ V634: Void Citadel is the sixth branching Siege campaign realm, with
 a new northern/eastern route and four locked pads. A real fifteen-wave
 earned-gold reference wins at 5/10 using deliberate boss priorities,
 hero relocation and timed skill casts. Exact dual-route save tested.
+
+V635: Void Citadel has an original painted 960×768 purple gothic
+fortress backdrop with open slate battle floor. Campaign gallery and
+live field share the image in both original and Siege layouts.
