@@ -1869,3 +1869,11 @@ V703: Crimson Shrine gains its newly painted premium red-maple and
 volcanic-stone sanctuary courtyard, source 1402x1122, runtime
 1920x1536, 3840x3072 upscaled master. The authentic single and
 dual paths, blockers and battle placement remain unchanged.
+
+V704: one-shot static terrain compositing on graphical clients: the
+background, illustrated roads, build grid, fixed blockers and terrain
+modifiers render in an offscreen SubViewport only when phase/size/map
+changes. Dynamic attack art, units, selection and shrine health stay
+independent. Headless direct rendering remains available. Android
+measurement at the next signed milestone will verify actual gains; no
+physical-phone FPS claim.

@@ -100,6 +100,7 @@ func _ready() -> void:
 	custom_minimum_size=Vector2(0,500)
 var performance_sample:float=0.0
 func _process(_dt:float) -> void:
+	ensure_static_cache()
 	queue_redraw()
 	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.phase=="wave":
 		performance_sample+=_dt
@@ -274,20 +275,20 @@ func road_uv(poly:PackedVector2Array)->PackedVector2Array:
 	var uv:=PackedVector2Array()
 	for p in poly:uv.append(Vector2(p.x/maxf(size.x,1.0),p.y/maxf(size.y,1.0)))
 	return uv
-func draw_road_surface(points:PackedVector2Array,width:float,tint:Color)->void:
+func draw_road_surface(points:PackedVector2Array,width:float,tint:Color,canvas:CanvasItem)->void:
 	if points.size()<2:return
 	for i in range(points.size()-1):
 		var side:Vector2=(points[i+1]-points[i]).normalized().orthogonal()*width*0.5
 		var poly:=PackedVector2Array([points[i]-side,points[i+1]-side,points[i+1]+side,points[i]+side])
-		draw_polygon(poly,PackedColorArray([tint]),road_uv(poly),ROAD_STONE_HD)
+		canvas.draw_polygon(poly,PackedColorArray([tint]),road_uv(poly),ROAD_STONE_HD)
 	for pos in points:
 		var contour:=PackedVector2Array()
 		for j in range(24):contour.append(pos+Vector2.from_angle(TAU*j/24.0)*width*0.5)
-		draw_polygon(contour,PackedColorArray([tint]),road_uv(contour),ROAD_STONE_HD)
+		canvas.draw_polygon(contour,PackedColorArray([tint]),road_uv(contour),ROAD_STONE_HD)
 	if not road_hd_reported and OS.is_debug_build() and OS.has_feature("android"):
 		road_hd_reported=true
 		print("SS_NATIVE_ROAD_HD ",ROAD_STONE_HD.get_width()," ",ROAD_STONE_HD.get_height())
-func draw_route(dx:float,dy:float)->void:
+func draw_route(dx:float,dy:float,canvas:CanvasItem)->void:
 	var width:=minf(dx,dy)*0.72
 	prepare_route_cache(width)
 	var points:=cached_route_points
@@ -297,37 +298,37 @@ func draw_route(dx:float,dy:float)->void:
 	var accent:=Color(str(battle.map.color))
 	# Continuous rounded road, not a chain of flat opaque rectangles.
 	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
-	for pos in points:draw_circle(pos,(width+8)/2,road.darkened(0.64))
+		canvas.draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
+	for pos in points:canvas.draw_circle(pos,(width+8)/2,road.darkened(0.64))
 	# Warm edge highlights and real painted texture, no opaque flat blocks.
 	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road.lightened(0.18),width+1,true)
-	for pos in points:draw_circle(pos,width*0.5,road.lightened(0.18))
-	draw_road_surface(points,width*0.94,road.lerp(Color.WHITE,0.62))
+		canvas.draw_line(points[i],points[i+1],road.lightened(0.18),width+1,true)
+	for pos in points:canvas.draw_circle(pos,width*0.5,road.lightened(0.18))
+	draw_road_surface(points,width*0.94,road.lerp(Color.WHITE,0.62),canvas)
 	for i in range(1,points.size()-1,2):
 		var forward:Vector2=(points[i+1]-points[i]).normalized()
 		var side:=Vector2(-forward.y,forward.x)
 		var p:Vector2=(points[i]+points[i+1])*0.5
 		var arrow:=PackedVector2Array([p-forward*7+side*7,p+forward*5,p-forward*7-side*7])
-		draw_polyline(arrow,accent.darkened(0.58),2.5,true)
-func draw_alternate_route(dx:float,dy:float)->void:
+		canvas.draw_polyline(arrow,accent.darkened(0.58),2.5,true)
+func draw_alternate_route(dx:float,dy:float,canvas:CanvasItem)->void:
 	if battle.alternate_path.is_empty():return
 	var width:=minf(dx,dy)*0.72
 	var road:=Color("#718ca5")
 	var points:=PackedVector2Array()
 	for cell in battle.alternate_path:points.append(center(cell))
 	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
-	for pos in points:draw_circle(pos,(width+8)/2,road.darkened(0.64))
+		canvas.draw_line(points[i],points[i+1],road.darkened(0.64),width+8,true)
+	for pos in points:canvas.draw_circle(pos,(width+8)/2,road.darkened(0.64))
 	for i in range(points.size()-1):
-		draw_line(points[i],points[i+1],road.lightened(0.27),width,true)
-	for pos in points:draw_circle(pos,width*0.5,road.lightened(0.27))
-	draw_road_surface(points,width*0.92,road.lerp(Color.WHITE,0.35))
+		canvas.draw_line(points[i],points[i+1],road.lightened(0.27),width,true)
+	for pos in points:canvas.draw_circle(pos,width*0.5,road.lightened(0.27))
+	draw_road_surface(points,width*0.92,road.lerp(Color.WHITE,0.35),canvas)
 	for i in range(points.size()-1):
 		var forward:Vector2=(points[i+1]-points[i]).normalized()
 		var side:=forward.orthogonal()
 		var mid:=points[i].lerp(points[i+1],0.5)
-		draw_polyline(PackedVector2Array([mid-forward*6+side*5,mid+forward*5,mid-forward*6-side*5]),Color("#b8e0f5"),2,true)
+		canvas.draw_polyline(PackedVector2Array([mid-forward*6+side*5,mid+forward*5,mid-forward*6-side*5]),Color("#b8e0f5"),2,true)
 func shrine_health_ratio()->float:
 	if not battle or battle.max_lives<=0:return 0.0
 	return clampf(float(battle.lives)/float(battle.max_lives),0.0,1.0)
@@ -398,25 +399,25 @@ func blocked_texture()->Texture2D:
 		5,11,14,16:return OBSTACLE_OBELISK
 		6,10,13,21:return OBSTACLE_CARGO
 	return OBSTACLE_ROCK
-func draw_blocked_pad(cell:Vector2i,dx:float,dy:float)->void:
+func draw_blocked_pad(cell:Vector2i,dx:float,dy:float,canvas:CanvasItem)->void:
 	var p:=center(Vector2(cell))
 	var unit:=minf(dx,dy)
 	var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
-	draw_rect(pad,Color(0.07,0.09,0.14,0.32))
-	draw_rect(pad,Color("#8c7789"),false,1.5,true)
-	draw_set_transform(p+Vector2(0,unit*0.23),0,Vector2(1,0.4))
-	draw_circle(Vector2.ZERO,unit*0.32,Color(0.03,0.02,0.08,0.6))
-	draw_set_transform(Vector2.ZERO)
-	draw_texture_rect(blocked_texture(),Rect2(p-Vector2.ONE*unit*0.46,Vector2.ONE*unit*0.92),false)
+	canvas.draw_rect(pad,Color(0.07,0.09,0.14,0.32))
+	canvas.draw_rect(pad,Color("#8c7789"),false,1.5,true)
+	canvas.draw_set_transform(p+Vector2(0,unit*0.23),0,Vector2(1,0.4))
+	canvas.draw_circle(Vector2.ZERO,unit*0.32,Color(0.03,0.02,0.08,0.6))
+	canvas.draw_set_transform(Vector2.ZERO)
+	canvas.draw_texture_rect(blocked_texture(),Rect2(p-Vector2.ONE*unit*0.46,Vector2.ONE*unit*0.92),false)
 	if not obstacle_reported and OS.is_debug_build() and OS.has_feature("android"):
 		obstacle_reported=true
 		print("SS_NATIVE_OBSTACLE_DRAW ",blocked_texture().resource_path)
 	var badge:=p+Vector2(dx*0.28,dy*0.28)
 	var radius:=unit*0.105
-	draw_circle(badge,radius+1.5,Color("#241d30"))
-	draw_circle(badge,radius,Color("#d89c9c"))
-	draw_line(badge-Vector2.ONE*radius*0.48,badge+Vector2.ONE*radius*0.48,Color("#39222d"),2,true)
-	draw_line(badge+Vector2(-1,1)*radius*0.48,badge+Vector2(1,-1)*radius*0.48,Color("#39222d"),2,true)
+	canvas.draw_circle(badge,radius+1.5,Color("#241d30"))
+	canvas.draw_circle(badge,radius,Color("#d89c9c"))
+	canvas.draw_line(badge-Vector2.ONE*radius*0.48,badge+Vector2.ONE*radius*0.48,Color("#39222d"),2,true)
+	canvas.draw_line(badge+Vector2(-1,1)*radius*0.48,badge+Vector2(1,-1)*radius*0.48,Color("#39222d"),2,true)
 # Bounded cinematic particles are sampled from actual synchronized impact
 # events. Deterministic trajectories avoid per-frame RNG and state growth.
 const CINEMATIC_FX_BUDGET:int=16
@@ -488,23 +489,64 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 	if not cinematic_reported.has(style) and OS.is_debug_build() and OS.has_feature("android"):
 		cinematic_reported[style]=true
 		print("SS_NATIVE_CINEMATIC_SPELL ",style)
-func _draw()->void:
-	if not battle:return
+# Bake the stable field to a one-shot SubViewport texture on graphical
+# clients. It is invalidated only by field size, deployment phase, or
+# battle geometry replacement. The live units, selection and VFX stay
+# in the normal field drawing pipeline with the original coordinates.
+var static_view:SubViewport
+var static_canvas:Node2D
+var static_signature:String=""
+var static_ready:bool=false
+var static_generation:int=0
+var static_draw_count:int=0
+func static_cache_signature()->String:
+	if not battle:return ""
+	return "%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,realm_index,battle.phase=="build",battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size()]
+func ensure_static_cache()->void:
+	if DisplayServer.get_name()=="headless" or not battle or size.x<2 or size.y<2:return
+	var key:=static_cache_signature()
+	if static_ready and key==static_signature:return
+	if key==static_signature and is_instance_valid(static_view):return
+	if not is_instance_valid(static_view):
+		static_view=SubViewport.new()
+		static_view.disable_3d=true
+		static_view.transparent_bg=false
+		static_view.gui_disable_input=true
+		static_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		add_child(static_view)
+		static_canvas=Node2D.new()
+		static_view.add_child(static_canvas)
+		static_canvas.draw.connect(func():draw_static_layer(static_canvas,battle.phase=="build"))
+	static_signature=key
+	static_ready=false
+	static_generation+=1
+	static_view.size=Vector2i(ceili(size.x),ceili(size.y))
+	static_canvas.queue_redraw()
+	static_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	finish_static_cache(static_generation)
+func finish_static_cache(generation:int)->void:
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree() or generation!=static_generation or not is_instance_valid(static_view):return
+	static_ready=true
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
+func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
+	if not battle or not backdrop:return
+	static_draw_count+=1
 	var dx:=size.x/10
 	var dy:=size.y/8
-	draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false,Color.WHITE if PAINTED_REALMS.has(realm_index) else Color(0.78,0.73,0.86,1))
+	canvas.draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false,Color.WHITE if PAINTED_REALMS.has(realm_index) else Color(0.78,0.73,0.86,1))
 	# Subtle deployment pads only on free ground; the artwork remains visible.
-	draw_rect(Rect2(Vector2.ZERO,size),Color(str(battle.map.ground),0.08 if PAINTED_REALMS.has(realm_index) else 0.22))
+	canvas.draw_rect(Rect2(Vector2.ZERO,size),Color(str(battle.map.ground),0.08 if PAINTED_REALMS.has(realm_index) else 0.22))
 	for y in range(8):
 		for x in range(10):
 			var cell:=Vector2i(x,y)
-			if battle.blocked_cells.has(cell):draw_blocked_pad(cell,dx,dy)
+			if battle.blocked_cells.has(cell):draw_blocked_pad(cell,dx,dy,canvas)
 			elif not battle.path_cells.has(cell):
 				var p:=center(Vector2(cell))
-				if battle.phase=="build" or selected_cell==cell:
+				if build_mode:
 					var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
-					draw_rect(pad,Color(0.08,0.09,0.14,0.16 if PAINTED_REALMS.has(realm_index) else 0.24))
-					draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
+					canvas.draw_rect(pad,Color(0.08,0.09,0.14,0.16 if PAINTED_REALMS.has(realm_index) else 0.24))
+					canvas.draw_rect(pad,Color(0.78,0.77,0.85,0.24 if PAINTED_REALMS.has(realm_index) else 0.18),false,1.5)
 	# The crystal field modifies real range, not cosmetic stats.
 	if not battle.terrain_ranges.is_empty() and not crystal_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
 		crystal_terrain_reported=true
@@ -514,13 +556,13 @@ func _draw()->void:
 		var p:=center(Vector2(cell))
 		var tint:=Color("#9be8df") if factor>1.0 else Color("#eba0a0")
 		var pad:=Rect2(p-Vector2(dx,dy)*0.40,Vector2(dx,dy)*0.80)
-		draw_rect(pad,Color(tint,0.16))
-		draw_rect(pad,Color(tint,0.9),false,2.5,true)
+		canvas.draw_rect(pad,Color(tint,0.16))
+		canvas.draw_rect(pad,Color(tint,0.9),false,2.5,true)
 		var label:="+15%" if factor>1.0 else "-20%"
 		var fs:=maxi(10,roundi(minf(dx,dy)*0.19))
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
-		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+		canvas.draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 	if not battle.terrain_intervals.is_empty() and not frozen_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
 		frozen_terrain_reported=true
 		print("SS_NATIVE_FROST_TERRAIN_DRAW ",battle.terrain_intervals.size())
@@ -529,13 +571,13 @@ func _draw()->void:
 		var p:=center(Vector2(cell))
 		var tint:=Color("#f5be78") if factor<1.0 else Color("#87c6ff")
 		var pad:=Rect2(p-Vector2(dx,dy)*0.4,Vector2(dx,dy)*0.8)
-		draw_rect(pad,Color(tint,0.17))
-		draw_rect(pad,Color(tint,0.9),false,2.5,true)
+		canvas.draw_rect(pad,Color(tint,0.17))
+		canvas.draw_rect(pad,Color(tint,0.9),false,2.5,true)
 		var label:="-10% CD" if factor<1.0 else "+25% CD"
 		var fs:=maxi(10,roundi(minf(dx,dy)*0.16))
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
-		draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+		canvas.draw_string(font,p+Vector2(-width*0.5,dy*0.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 	if not battle.terrain_shield.is_empty() and not shield_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
 		shield_terrain_reported=true
 		print("SS_NATIVE_SHIELD_TERRAIN_DRAW ",battle.terrain_shield.size())
@@ -544,15 +586,15 @@ func _draw()->void:
 		var p:=center(Vector2(cell))
 		var tint:=Color("#b7ffd2") if factor>1.0 else Color("#efacf9")
 		var pad:=Rect2(p-Vector2(dx,dy)*.40,Vector2(dx,dy)*.80)
-		draw_rect(pad,Color(tint,.17))
-		draw_rect(pad,Color(tint,.9),false,2.5,true)
+		canvas.draw_rect(pad,Color(tint,.17))
+		canvas.draw_rect(pad,Color(tint,.9),false,2.5,true)
 		var label:="+20% SH" if factor>1.0 else "-20% SH"
 		var fs:=maxi(9,roundi(minf(dx,dy)*.16))
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
-		draw_string(font,p+Vector2(-width*.5,dy*.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
-	draw_alternate_route(dx,dy)
-	draw_route(dx,dy)
+		canvas.draw_string(font,p+Vector2(-width*.5,dy*.35),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+	draw_alternate_route(dx,dy,canvas)
+	draw_route(dx,dy,canvas)
 	if not battle.path_speed_cells.is_empty() and not road_terrain_reported and OS.is_debug_build() and OS.has_feature("android"):
 		road_terrain_reported=true
 		print("SS_NATIVE_ROAD_TERRAIN_DRAW ",battle.path_speed_cells.size())
@@ -561,13 +603,25 @@ func _draw()->void:
 		var p:=center(Vector2(cell))
 		var tint:=Color("#ffad72") if factor>1.0 else Color("#94dcff")
 		var pad:=Rect2(p-Vector2(dx,dy)*.42,Vector2(dx,dy)*.84)
-		draw_rect(pad,Color(tint,.22))
-		draw_rect(pad,Color(tint,.8),false,2.5,true)
+		canvas.draw_rect(pad,Color(tint,.22))
+		canvas.draw_rect(pad,Color(tint,.8),false,2.5,true)
 		var label:="%+d%% SPD" % roundi((factor-1.0)*100.0)
 		var fs:=maxi(9,roundi(minf(dx,dy)*.16))
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
-		draw_string(font,p+Vector2(-width*.5,dy*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+		canvas.draw_string(font,p+Vector2(-width*.5,dy*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+
+func _draw()->void:
+	if not battle:return
+	var dx:=size.x/10
+	var dy:=size.y/8
+	if static_ready and is_instance_valid(static_view) and static_signature==static_cache_signature():
+		draw_texture_rect(static_view.get_texture(),Rect2(Vector2.ZERO,size),false)
+	else:draw_static_layer(self,battle.phase=="build")
+	if battle.phase!="build" and selected_cell.x>=0 and not battle.path_cells.has(selected_cell) and not battle.blocked_cells.has(selected_cell):
+		var p:=center(Vector2(selected_cell))
+		var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
+		draw_rect(pad,Color(0.78,0.77,0.85,0.24),false,1.5)
 
 	if interaction_mode!="build":
 		var counts:Dictionary=battle.skill_target_counts() if interaction_mode=="skill" else {}
