@@ -15,6 +15,7 @@ var path: Array[Vector2] = []
 var path_cells: Dictionary = {}
 var alternate_path:Array[Vector2]=[]
 var siege_realm_scale:float=1.0
+var checkpoint_layout_marker:String=""
 var wave_spawn_index:int=0
 var blocked_cells:Dictionary={}
 var towers: Array[Dictionary] = []
@@ -85,7 +86,7 @@ var guardian_skin_id:String="default"
 var hero_tint:Color=Color.WHITE
 var guardian_tint:Color=Color.WHITE
 
-func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen: String = "akira") -> void:
+func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen: String = "akira", legacy_siege:bool=false) -> void:
 	data = catalog
 	map = data.maps[realm]
 	difficulty = data.difficulties[diff]
@@ -99,7 +100,9 @@ func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen:
 		path.append(coord)
 		path_cells[Vector2i(coord)] = true
 	hero_cell = path[mini(2, path.size()-1)]
-	if diff=="siege":configure_siege_layout(realm)
+	if diff=="siege":
+		if not legacy_siege:configure_siege_layout(realm)
+		checkpoint_layout_marker="single" if alternate_path.is_empty() else "dual"
 
 func configure_siege_layout(realm:int)->void:
 	# A new difficulty ID deliberately leaves old Story/Elite/Nightmare

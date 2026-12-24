@@ -21,7 +21,10 @@ func capture(b:SiegeBattle,realm:int,diff:String)->Dictionary:
 	var rows:Array=[]
 	for t in b.towers:
 		rows.append({"id":t.id,"type":t.type,"cell":[t.cell.x,t.cell.y],"level":t.level,"spent":t.spent,"priority":t.priority,"cooldown":t.cooldown,"weave":t.weave,"time_lock":t.time_lock})
-	return {"schema":SCHEMA,"realm":realm,"difficulty":diff,"hero":b.hero_id,"hero_cell":[b.hero_cell.x,b.hero_cell.y],"hero_cd":b.hero_cd,"hero_attack_cd":b.hero_attack_cd,"skill_cd":b.skill_cd,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"elapsed":b.elapsed,"next_tower_id":b.next_tower_id,"next_enemy_id":b.next_enemy_id,"selected":b.selected_type,"towers":rows}
+	var result:Dictionary={"schema":SCHEMA,"realm":realm,"difficulty":diff,"hero":b.hero_id,"hero_cell":[b.hero_cell.x,b.hero_cell.y],"hero_cd":b.hero_cd,"hero_attack_cd":b.hero_attack_cd,"skill_cd":b.skill_cd,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"elapsed":b.elapsed,"next_tower_id":b.next_tower_id,"next_enemy_id":b.next_enemy_id,"selected":b.selected_type,"towers":rows}
+	if diff=="siege" and not b.checkpoint_layout_marker.is_empty():
+		result["siege_layout"]=b.checkpoint_layout_marker
+	return result
 func decode(raw,catalog:Dictionary,unlocked:int)->SiegeBattle:
 	if not raw is Dictionary or raw.get("schema",0)!=SCHEMA:return null
 	if not integer(raw.get("realm",-1),0,mini(unlocked,catalog.maps.size())-1):return null
@@ -29,7 +32,27 @@ func decode(raw,catalog:Dictionary,unlocked:int)->SiegeBattle:
 	var diff=raw.get("difficulty","")
 	var hero=raw.get("hero","")
 	if not diff is String or not hero is String or not catalog.difficulties.has(diff) or not catalog.heroes.has(hero):return null
-	var b:SiegeBattle=BATTLE.new(catalog,realm,diff,hero)
+	var marker=raw.get("siege_layout","")
+	if not marker is String or marker not in ["","single","dual"]:return null
+	if not marker.is_empty() and diff!="siege":return null
+	var b:SiegeBattle=BATTLE.new(catalog,realm,diff,hero,marker=="single")
+	if marker=="dual" and b.alternate_path.is_empty():return null
+	# Earlier Siege exports had no versioned layout. A tower on a later
+	# alternate road or blocked pad is evidence that the old single-route
+	# stage was in use. Preserve that playable layout instead of erasing
+	# or relocating a legitimately saved guardian. Never fall back for
+	# a new explicitly dual checkpoint, and still validate all fields.
+	if diff=="siege" and marker.is_empty() and realm>=2 and not b.alternate_path.is_empty():
+		var old_rows=raw.get("towers",[])
+		if old_rows is Array:
+			for row in old_rows:
+				if not row is Dictionary:continue
+				var where:=cell(row.get("cell",[]))
+				if where.x>=0 and (b.path_cells.has(where) or b.blocked_cells.has(where)) and Vector2(where) not in b.path:
+					b=BATTLE.new(catalog,realm,diff,hero,true)
+					marker="single"
+					break
+	b.checkpoint_layout_marker=marker
 	if not integer(raw.get("wave",-1),0,int(b.map.waves)-1) or not integer(raw.get("gold",-1),0,10000000) or not integer(raw.get("lives",0),1,b.max_lives) or not integer(raw.get("kills",-1),0,1000000) or not number(raw.get("elapsed",-1),0.0,10000000.0):return null
 	var pos:=cell(raw.get("hero_cell",[]))
 	if not b.path_cells.has(pos):return null

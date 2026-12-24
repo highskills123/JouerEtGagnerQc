@@ -1508,3 +1508,10 @@ transfer. A separate exact V640 two-caster preparation is restored
 on Android and records real gameplay showing both four-frame attacks,
 not synthetic mid-wave state. Every prior native acceptance check
 continues; Jade Labyrinth is the new live two-gate scenario.
+
+V651: siege preparation snapshots now mark their layout explicitly.
+A historical unmarked preparation with a guardian legally placed
+before a later dual-route expansion is restored on its original
+single-route geometry rather than being discarded or moving the
+guardian. New explicit dual-route snapshots never relax blocked
+or road placement checks; compatible old exports remain unchanged.
