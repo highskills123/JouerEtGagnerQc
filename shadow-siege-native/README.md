@@ -1612,3 +1612,9 @@ route, five crystal barriers restrict tactical placement and
 the region has +40% enemy health (shown in Scout). The actual
 22-wave reference uses earned gold and skill timing to finish
 at 3/10; the old single-route mode remains unchanged.
+
+V667: The armored Oni gains four original painted heavy walk
+poses, direction-aware route movement, frozen gait lock and
+matching native Scout/Codex portrait. Its 38% armor, bounty,
+health and actual movement mechanics remain exactly the same.
+The real defeat dissolve also uses its new body art.

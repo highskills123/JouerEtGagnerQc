@@ -3,6 +3,7 @@ signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 const SHADOW_WALK=[preload("res://assets/shadow-walk-0.webp"),preload("res://assets/shadow-walk-1.webp"),preload("res://assets/shadow-walk-2.webp"),preload("res://assets/shadow-walk-3.webp")]
+const ONI_WALK=[preload("res://assets/oni-walk-0.webp"),preload("res://assets/oni-walk-1.webp"),preload("res://assets/oni-walk-2.webp"),preload("res://assets/oni-walk-3.webp")]
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
@@ -60,6 +61,7 @@ var sword_frames_reported:Dictionary={}
 var frost_frames_reported:Dictionary={}
 var ember_frames_reported:Dictionary={}
 var shadow_frames_reported:Dictionary={}
+var oni_frames_reported:Dictionary={}
 var obstacle_reported:bool=false
 var gate_labels_reported:bool=false
 var damage_reported:bool=false
@@ -123,6 +125,7 @@ func ornament_sprite(id:String,pos:Vector2,extent:float)->void:
 	if row<0:return
 	draw_texture_rect_region(skin_ornament,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(0,row*ORNAMENT_TILE,ORNAMENT_TILE,ORNAMENT_TILE))
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="armor":return ONI_WALK[0]
 	if kind=="matriarch":return PAINTED_MATRIARCH
 	if kind=="archivist":return PAINTED_ARCHIVIST
 	if kind=="monarch":return PAINTED_MONARCH
@@ -131,7 +134,9 @@ func enemy_texture(kind:String)->Texture2D:
 func enemy_walk_frame(e:Dictionary)->int:
 	return posmod(floori(float(e.progress)*8.0),4)
 func enemy_walk_texture(e:Dictionary)->Texture2D:
-	return SHADOW_WALK[enemy_walk_frame(e)] if e.type=="scout" else enemy_texture(e.type)
+	if e.type=="scout":return SHADOW_WALK[enemy_walk_frame(e)]
+	if e.type=="armor":return ONI_WALK[enemy_walk_frame(e)]
+	return enemy_texture(e.type)
 func enemy_walk_facing(e:Dictionary)->float:
 	var route:Array[Vector2]=battle.enemy_route(e)
 	var index:=clampi(floori(float(e.progress)),0,route.size()-2)
@@ -580,15 +585,18 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=Color(1,0.6,0.6) if e.flash>0 else Color.WHITE
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","matriarch","archivist","monarch","rimedragon"]:
+		if e.type in ["scout","armor","matriarch","archivist","monarch","rimedragon"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
 			draw_set_transform(Vector2.ZERO)
-			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon"] else 1.10)
-			if e.type=="scout":
+			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor"] else 1.10)
+			if e.type in ["scout","armor"]:
 				var gait_frame:=enemy_walk_frame(e)
-				if OS.is_debug_build() and OS.has_feature("android") and not shadow_frames_reported.has(gait_frame):
+				if e.type=="armor" and OS.is_debug_build() and OS.has_feature("android") and not oni_frames_reported.has(gait_frame):
+					oni_frames_reported[gait_frame]=true
+					print("SS_NATIVE_ONI_WALK_FRAME ",gait_frame)
+				if e.type=="scout" and OS.is_debug_build() and OS.has_feature("android") and not shadow_frames_reported.has(gait_frame):
 					shadow_frames_reported[gait_frame]=true
 					print("SS_NATIVE_SHADOW_WALK_FRAME ",gait_frame)
 				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
@@ -776,7 +784,7 @@ func _draw()->void:
 		var ink:=Color(str(battle.data.enemies[ghost.type].color))
 		var fade:=Color.WHITE.lerp(ink,0.40)
 		fade.a=alpha*0.78
-		if ghost.type=="scout":
+		if ghost.type in ["scout","armor"]:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)
