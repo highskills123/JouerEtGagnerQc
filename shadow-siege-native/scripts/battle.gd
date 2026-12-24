@@ -626,8 +626,12 @@ func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=f
 	if not bypass_shield and rime_guarded(e):dealt*=0.65
 	if not bypass_shield and dragon_frosted(e):dealt*=0.75
 	if not bypass_shield and not periodic_burn and moth_veiled(e):dealt*=0.70
-	var absorbed := 0.0 if bypass_shield else minf(float(e.shield),dealt*shield_multiplier)
+	var shield_before:float=float(e.shield)
+	var absorbed := 0.0 if bypass_shield else minf(shield_before,dealt*shield_multiplier)
 	e.shield -= absorbed
+	if shield_before>0.000001 and absorbed>0.0 and e.shield<=0.000001:
+		add_fx(point(e),point(e),Color("#a5ffe7"),"shield_break",0.38,0.7)
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHIELD_SHATTER ",e.id)
 	var health_damage:=maxf(0.0,dealt-absorbed/shield_multiplier)
 	var actual_hp:=minf(maxf(0.0,float(e.hp)),health_damage)
 	if not periodic_burn:add_damage_popup(e,actual_hp,absorbed)

@@ -764,7 +764,18 @@ func _draw()->void:
 		halo.a=alpha*0.22
 		var a:=center(fx.origin)
 		var z:=center(fx.target)
-		if fx.kind=="ren_impact":
+		if fx.kind=="shield_break":
+			var progress:=1.0-alpha
+			var inner:=r*(0.42+progress*0.62)
+			for i in range(6):
+				var angle:=TAU*float(i)/6.0
+				var direction:=Vector2.from_angle(angle)
+				var side:=direction.orthogonal()
+				var at:=z+direction*inner
+				draw_colored_polygon(PackedVector2Array([at+direction*r*.13,at+side*r*.10,at-direction*r*.08,at-side*r*.10]),Color(0.64,1.0,0.90,alpha))
+				draw_line(at-direction*r*.12,at,Color(0.30,0.85,1.0,alpha*.6),2,true)
+			draw_arc(z,inner,0,TAU,36,Color(0.64,1.0,0.9,alpha*.45),3,true)
+		elif fx.kind=="ren_impact":
 			var dir:Vector2=(z-a).normalized()
 			var angle:=dir.angle()
 			var arc_radius:=maxf(r*0.55,a.distance_to(z)*0.80)

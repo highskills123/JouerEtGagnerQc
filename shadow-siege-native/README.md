@@ -1668,3 +1668,9 @@ jade-armored monster with four real walking poses, direction
 and freeze-linked gait, actual defeat art and matching Scout
 portrait. Its armor dims only when its actual shield is depleted;
 real shield health, rewards and stats remain unchanged.
+
+V675: A real shield depletion now produces a distinct crystalline
+shatter burst and six animated shards at the actual enemy position.
+Partial shield damage and shield-bypassing hits never trigger it;
+a genuinely recharged shield can break again. No damage, reward or
+cooldown changes, only the bounded combat presentation.

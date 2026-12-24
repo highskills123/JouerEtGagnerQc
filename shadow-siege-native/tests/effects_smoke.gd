@@ -13,7 +13,7 @@ func _initialize()->void:
 	var shot:Dictionary=b.attack_fx[0]
 	assert(shot.kind=="sword_impact" and shot.origin==Vector2(1,1) and shot.target.distance_to(Vector2(1,2))<0.25)
 	assert(b.cast(Vector2i(1,2)))
-	assert(b.attack_fx.size()==2 and b.attack_fx[-1].kind=="skill")
+	assert(b.attack_fx.size()==3 and b.attack_fx[-1].kind=="skill" and b.attack_fx.any(func(f):return f.kind=="shield_break"))
 	b.phase="build"
 	b.step(1.0)
 	assert(b.attack_fx.is_empty())
