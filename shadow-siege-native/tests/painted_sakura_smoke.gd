@@ -20,6 +20,6 @@ func run()->void:
 	scene.show_menu();await process_frame
 	scene.campaign.unlocked=2
 	scene.start(1);await process_frame
-	assert(scene.field.backdrop_path.ends_with("td-realm-1.svg"))
+	assert(scene.field.backdrop_path.ends_with("moon-district-painted.webp"))
 	print("NATIVE_PAINTED_SAKURA PASS original painted bitmap in actual campaign and Survival; other realm unaffected")
 	quit()

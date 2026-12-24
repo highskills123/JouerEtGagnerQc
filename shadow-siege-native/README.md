@@ -786,3 +786,9 @@ explains it. A real full first-realm win against a deliberately
 unwritable synthetic save path verifies no invented stars and
 successful replay of the last wave. Defeat and saved victories
 still remove the separate checkpoint.
+
+V552: Original painted Moon District environment (960×768 WebP),
+a moonlit lantern courtyard framed by Japanese rooftops. Both
+actual realm two battle and its gallery illustration use this
+fourth painted map. Existing winding route, deployable tiles and
+10 waves stay unchanged. Original generated art.
