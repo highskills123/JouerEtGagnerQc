@@ -38,6 +38,9 @@ var hero_id: String = "akira"
 var boss_notice:String=""
 var wards_interrupted:int=0
 var tempest_grounded:int=0
+var mirror_defeated:int=0
+var reflections_defeated:int=0
+var reflections_escaped:int=0
 var jade_rituals_broken:int=0
 var hero_skin_id:String="default"
 var guardian_skin_id:String="default"
@@ -86,6 +89,15 @@ func configure_jade_trial()->void:
 	gold=1900
 	place(Vector2i(2,2),"prism")
 	place(Vector2i(2,3),"sun")
+func configure_mirror_trial()->void:
+	map=map.duplicate(true)
+	map.name="Mirror Trial"
+	map.waves=1
+	map.scale=1.7
+	map.waveQueues=[["warden","husk","armor","empress","swift","shield"]]
+	gold=1800
+	place(Vector2i(2,3),"prism")
+	place(Vector2i(4,3),"frost")
 func tower_at(cell: Vector2i) -> Dictionary:
 	for tower in towers:
 		if tower.cell == cell:
@@ -598,6 +610,8 @@ func step(dt: float) -> void:
 		update_glass_mender(e,dt)
 		update_shell(e,dt)
 		if e.hp<=0.0:
+			if e.type=="empress":mirror_defeated+=1
+			if e.type=="reflection" and e.mirror_owner>=0:reflections_defeated+=1
 			gold+=int(spec.bounty)
 			kills+=1
 			enemies.remove_at(i)
@@ -612,6 +626,7 @@ func step(dt: float) -> void:
 		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 else 1.0)*(1.25 if e.courier_haste>0 else 1.0)
 		e.courier_haste=maxf(0.0,e.courier_haste-dt)
 		if e.progress>=path.size()-1:
+			if e.type=="reflection" and e.mirror_owner>=0:reflections_escaped+=1
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
 	if lives<=0:

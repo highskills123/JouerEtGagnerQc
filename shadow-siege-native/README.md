@@ -355,3 +355,10 @@ health. One or both surviving reflections give the boss a nonstacking
 Shield-bypassing hero skills remain effective. Defeating both reflections
 restores normal damage; summons give no bounty. Actual stepping and
 damage regression includes both summons and their removal.
+
+V495: Mirror Trial on Crystal Abyss with fixed Akira, Prism Scribe and
+Frost Mage, one playable encounter and 1800 starting gold. Win and defeat
+the Empress plus both owned reflections, without a reflection escaping.
+Four trial cards arranged in two balanced rows; separate persistent trial
+mastery. Reference actual fight 15/15, both reflections defeated and
+campaign backup unchanged; duplicate completion does not count twice.
