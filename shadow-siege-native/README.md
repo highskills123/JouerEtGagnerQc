@@ -58,3 +58,9 @@ freeze and single-use frost shatter, Ren shield-piercing damage and temporary
 guardian damage mark. Effects have distinct combat rings; skill cooldown is
 shown and unavailable casts disabled. Nine Godot headless tests passed.
 The remaining four special mechanics and Akira ember chaining are not yet ported.
+
+V446: remaining hero distinction (Sora pushes ordinary foes with resistance,
+Hana halves supported guardian cooldowns, Aiko weaves range for four seconds,
+Mira refreshes movement), plus single-use Akira ember chaining up to three
+nearby enemies. Ten native tests passed, including full Sakura Gate.
+Special boss/anchor interactions still require the corresponding enemy mechanics.

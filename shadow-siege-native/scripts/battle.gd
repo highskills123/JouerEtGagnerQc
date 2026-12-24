@@ -5,6 +5,7 @@ signal wave_started(number: int)
 signal wave_complete(number: int)
 signal battle_finished(won: bool)
 
+const BOSS_TYPES=["boss","empress","tempest","sovereign","regent","matriarch","chronarch","archivist","monarch","rimedragon","glassharbinger","solar","lunar","briarqueen","leviathan","reefking","sphinx","prismoracle"]
 var data: Dictionary
 var map: Dictionary
 var path: Array[Vector2] = []
@@ -57,12 +58,12 @@ func place(cell: Vector2i, kind: String) -> bool:
 	if gold < int(item.cost):
 		return false
 	gold -= int(item.cost)
-	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost)})
+	towers.append({"type":kind,"cell":cell,"level":1,"cooldown":0.0,"spent":int(item.cost),"weave":0.0})
 	changed.emit()
 	return true
 
 func guardian_range(t:Dictionary)->float:
-	return float(data.towers[t.type].range)+0.2*float(t.level-1)
+	return (float(data.towers[t.type].range)+0.2*float(t.level-1))*(1.2 if t.weave>0 else 1.0)
 func upgrade_price(cell:Vector2i)->int:
 	var t:=tower_at(cell)
 	if t.is_empty() or int(t.level)>=5:return -1
@@ -100,7 +101,7 @@ func spawn(kind: String) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0})
+	enemies.append({"type":kind,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0})
 
 func hit(e: Dictionary, amount: float, pierce: float = 0.0, bypass_shield:bool=false) -> void:
 	var spec: Dictionary = data.enemies[e.type]
@@ -116,6 +117,15 @@ func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0)->void:
 		multiplier*=1.25
 		e.frost_sigil=false
 	hit(e,damage*multiplier,pierce)
+	if e.ember>0:
+		var nearby:Array[Dictionary]=[]
+		var origin:=point(e)
+		for other in enemies:
+			if not is_same(other,e) and other.hp>0 and point(other).distance_to(origin)<=1.1:nearby.append(other)
+		nearby.sort_custom(func(a:Dictionary,b:Dictionary):return point(a).distance_to(origin)<point(b).distance_to(origin))
+		if not nearby.is_empty():
+			e.ember=0.0
+			for i in range(mini(3,nearby.size())):hit(nearby[i],24.0)
 func move_hero(cell: Vector2i) -> bool:
 	if not path_cells.has(cell) or hero_cd > 0.0:
 		return false
@@ -140,10 +150,22 @@ func cast(cell: Vector2i) -> bool:
 					"akira":
 						e.burn=maxf(e.burn,4.0)
 						e.burn_dps=maxf(e.burn_dps,22.0)
+						e.ember=4.0
 					"ren":
 						e.storm_mark=4.0
+					"sora":
+						e.slow=maxf(e.slow,1.4)
+						if e.type not in BOSS_TYPES and e.type not in ["titan","anchor"] and e.push_guard<=0 and e.progress>0:
+							e.progress=maxf(0.0,e.progress-0.85)
+							e.push_guard=3.0
 	if affected==0:
 		return false
+	if hero_id=="mira":hero_cd=0.0
+	if hero_id in ["hana","aiko"]:
+		for t in towers:
+			if Vector2(t.cell).distance_to(Vector2(cell))<=2.1:
+				if hero_id=="hana":t.cooldown*=0.5
+				else:t.weave=4.0
 	skill_cd=float(hero.cooldown)
 	return true
 
@@ -158,6 +180,7 @@ func step(dt: float) -> void:
 		spawn(str(queue.pop_front()))
 		spawn_timer += maxf(0.30,0.84-float(wave)*0.038)
 	for t in towers:
+		t.weave=maxf(0.0,float(t.weave)-dt)
 		t.cooldown = maxf(0.0,float(t.cooldown)-dt)
 		if t.cooldown>0.0:
 			continue
@@ -207,6 +230,8 @@ func step(dt: float) -> void:
 		e.freeze=maxf(0.0,float(e.freeze)-dt)
 		if e.freeze<=0:e.frost_sigil=false
 		e.storm_mark=maxf(0.0,float(e.storm_mark)-dt)
+		e.ember=maxf(0.0,float(e.ember)-dt)
+		e.push_guard=maxf(0.0,float(e.push_guard)-dt)
 		e.slow=maxf(0.0,float(e.slow)-dt)
 		e.progress+=speed*dt
 		if e.progress>=path.size()-1:
