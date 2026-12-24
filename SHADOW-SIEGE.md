@@ -2436,3 +2436,8 @@ Contrôle Android V110 : le troisième essai (51242541822) a bien installé l’
 - Export réellement produit par l’interface V410 à partir d’une campagne synthétique de 23 royaumes, Aiko XP 11200, équipement 4, compétences 4/4/2, amulette protégée et Survie 375. Restauration dans une installation propre et refus d’écraser une sauvegarde existante.
 - APK distinct V420, 35 ressources obligatoires, tests tactiles sur paquet, test Android natif facultatif Opal Court et Opal Etching. Revalidation native épinglée sur SHA/artefact/digest de V410 avec le pilote corrigé.
 - Validation locale : 244 tests Node, 74 historiques, 57 contrôles Python, 282 parcours Chromium complets réussis sans échec ; migration V410 réelle par export/restauration synthétique et refus d’écrasement confirmés.
+
+
+## V421 · Reconnaissance des difficultés
+
+- Le raccourci Scout route permet de comparer Story, Elite et Nightmare sur chaque royaume : or réel de départ, sanctuaire, multiplicateurs de santé/vitesse des ennemis. Focus des boutons conservé, aucune sauvegarde ni bataille modifiée.
