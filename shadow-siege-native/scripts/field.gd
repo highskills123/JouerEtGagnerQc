@@ -43,6 +43,8 @@ var route_cache_builds:int=0
 var blade_reported:bool=false
 var frost_reported:bool=false
 var spirit_reported:bool=false
+var sword_frames_reported:Dictionary={}
+var archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
 var ember_witch_reported:bool=false
 var astral_reported:bool=false
@@ -317,6 +319,10 @@ func _draw()->void:
 			var paint_pos:Vector2=base+guardian_visual_offset(t)
 			var extent:=r*1.08
 			var guardian_art:=guardian_attack_texture(t)
+			var arch_frame:int=battle.archer_frame(t.id)
+			if t.type=="spirit" and arch_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not archer_frames_reported.has(arch_frame):
+				archer_frames_reported[arch_frame]=true
+				print("SS_NATIVE_ARCHER_DRAW_FRAME ",arch_frame)
 			if t.type=="spirit" and battle.archer_frame(t.id)>=0:
 				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
@@ -362,6 +368,10 @@ func _draw()->void:
 		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
 		draw_set_transform(Vector2.ZERO)
 		var swing_texture:=hero_attack_texture()
+		var swing_frame:int=battle.swing_frame()
+		if battle.hero_id=="akira" and battle.hero_skin_id=="default" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not sword_frames_reported.has(swing_frame):
+			sword_frames_reported[swing_frame]=true
+			print("SS_NATIVE_SWORD_DRAW_FRAME ",swing_frame)
 		if battle.swing_frame()>=0 and battle.hero_id=="akira":
 			draw_set_transform(hero_pos,0,Vector2(hero_swing_facing(),1))
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)

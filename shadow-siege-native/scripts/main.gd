@@ -29,6 +29,8 @@ var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
 var difficulty_button:Button
+var adventure_difficulty_buttons:Dictionary={}
+var adventure_difficulty_detail:Label
 var hero_buttons:Dictionary={}
 var collection_buttons:Dictionary={}
 var collection_ornaments:Dictionary={}
@@ -362,6 +364,17 @@ func show_mode_menu()->void:
 	home_browse.expand_icon=true
 	home_browse.add_theme_constant_override("icon_max_width",130)
 	report_touch_target.call_deferred("BROWSE",home_browse)
+	var difficulty_row:=HBoxContainer.new()
+	root_box.add_child(difficulty_row)
+	adventure_difficulty_buttons.clear()
+	for key in ["normal","hard","nightmare"]:
+		var difficulty_card:=btn(difficulty_row,str(catalog.difficulties[key].name).to_upper(),func():select_adventure_difficulty(key))
+		difficulty_card.toggle_mode=true
+		difficulty_card.custom_minimum_size=Vector2(0,58)
+		adventure_difficulty_buttons[key]=difficulty_card
+	adventure_difficulty_detail=text_label("",20)
+	root_box.add_child(adventure_difficulty_detail)
+	select_adventure_difficulty(chosen_difficulty)
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	report_touch_target.call_deferred("SURVIVAL",home_survival)
@@ -393,6 +406,14 @@ func show_mode_menu()->void:
 	preview.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	preview.custom_minimum_size=Vector2(0,190)
 	root_box.add_child(preview)
+func select_adventure_difficulty(key:String)->void:
+	if not catalog.difficulties.has(key):return
+	chosen_difficulty=key
+	for id in adventure_difficulty_buttons:
+		adventure_difficulty_buttons[id].set_pressed_no_signal(id==key)
+	var spec:Dictionary=catalog.difficulties[key]
+	adventure_difficulty_detail.text="%s • %d%% enemy HP • %d%% speed • %d shrine" % [spec.name,roundi(float(spec.hp)*100),roundi(float(spec.speed)*100),spec.lives]
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ADVENTURE_DIFFICULTY ",key)
 func show_armory_menu()->void:
 	clear_ui()
 	root_box.add_child(text_label("ARMORY",46))
@@ -1236,6 +1257,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	save_battle_checkpoint()
 	if restored and OS.is_debug_build():print("SS_NATIVE_CHECKPOINT_RESUMED ",realm_index," ",battle.wave," ",battle.towers.size()," ",battle.gold)
 	report_touch_target.call_deferred("START",launch)
+	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
+	report_touch_target.call_deferred("ANIMATION_HERO_DEST",field,Vector2i(battle.path[1]))
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))

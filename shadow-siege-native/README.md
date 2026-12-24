@@ -1264,3 +1264,12 @@ draw, release, recover), facing the actual target. The arrow launches
 at the release frame and only applies damage upon arrival. Guardian
 skin tint remains visible over the poses; sold guardians cancel an
 unreleased shot. Source tests verify each frame and actual timing.
+
+V615: Immediate player-feedback Android milestone (rather than waiting
+until V620). Adventure exposes clear Story/Elite/Nightmare controls
+with actual HP/speed/shrine differences; existing saves and campaign
+routes remain intact. V610 swipe/arrow navigation, V611 travelling arrows,
+V612 four Akira sword poses, V613 simplified title and V614 four Spirit
+Archer bow poses are included. Installed acceptance records a real fresh
+battle, verifies all eight rendered animation frames and both impact
+events, and captures a silent Android screen recording.
