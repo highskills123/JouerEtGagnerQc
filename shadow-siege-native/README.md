@@ -31,3 +31,11 @@ realm-specific scenery for all 25 battlefields, map-colored routes and portal
 markers, and real guardian atlas portraits in the deployment tray. Five Godot
 headless tests passed, including actual scene texture identity and portrait
 coverage across all realms. No physical device or rendered Android capture yet.
+
+V442: native application lifecycle pause and explicit resume, launcher icon,
+Android test export preset with distinct package com.shadow.siege.nativev442test,
+ARM64 and x86_64, no Internet permission, and pinned Godot 4.8 Android CI.
+Six local Godot headless tests passed; Android export pack includes the actual
+campaign JSON. CI must build, sign, install and pass real offline Android
+touch checks (including background pause) before delivering the APK.
+No production sign key, ads, purchases or store upload.

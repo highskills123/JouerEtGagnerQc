@@ -20,6 +20,7 @@ var roster:HBoxContainer
 var title_label:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
+var pause_button:Button
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
@@ -90,7 +91,8 @@ func show_menu()->void:
 	root_box.add_child(portrait_art)
 	root_box.add_child(text_label("Campaign · %d/%d realms · %d stars" % [campaign.unlocked,catalog.maps.size(),campaign.total_stars()],26))
 	var next_realm:=campaign.unlocked-1
-	btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name),func(): start(next_realm))
+	var play_button:=btn(root_box,"PLAY • "+str(catalog.maps[next_realm].name),func(): start(next_realm))
+	report_touch_target.call_deferred("PLAY",play_button)
 	if not campaign.warning.is_empty():root_box.add_child(text_label(campaign.warning,20))
 	btn(root_box,"BROWSE REALMS",show_realms)
 	root_box.add_child(text_label("DEFEND THE SHRINE • MASTER THE GUARDIANS",20))
@@ -120,8 +122,10 @@ func start(realm:int)->void:
 	head.add_child(text_label(battle.map.name,26))
 	hud=text_label("",24);root_box.add_child(hud)
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
-	launch=btn(controls,"START WAVE",func():battle.begin_wave();update_hud())
-	btn(controls,"Ⅱ / ▶",func():paused=not paused)
+	launch=btn(controls,"START WAVE",func():
+		if battle.begin_wave() and OS.is_debug_build():print("SS_NATIVE_WAVE ",battle.wave)
+		update_hud())
+	pause_button=btn(controls,"PAUSE",toggle_pause)
 	btn(controls,"SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
 	field.tile_chosen.connect(_tile)
@@ -148,6 +152,24 @@ func start(realm:int)->void:
 	battle.battle_finished.connect(_battle_finished)
 	title_label=text_label("Select a guardian and tap a tile.",22);root_box.add_child(title_label)
 	update_hud()
+	report_touch_target.call_deferred("START",launch)
+	report_touch_target.call_deferred("PAUSE",pause_button)
+	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
+func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1,-1))->void:
+	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
+	var local:Vector2=control.size/2.0
+	if cell.x>=0:local=field.center(Vector2(cell))
+	var screen:Vector2=control.get_screen_transform()*local
+	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
+func toggle_pause()->void:
+	paused=not paused
+	if OS.is_debug_build() and not paused:print("SS_NATIVE_RESUMED")
+	update_hud()
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_PAUSED and battle and battle.phase=="wave":
+		paused=true
+		update_hud()
+		if OS.is_debug_build():print("SS_NATIVE_BACKGROUND_PAUSED")
 func confirm_leave()->void:
 	if not battle or battle.phase in ["won","lost"]:
 		show_menu()
@@ -158,7 +180,7 @@ func confirm_leave()->void:
 	dialog.title="Leave this battle?"
 	dialog.dialog_text="Current battle progress will be lost. Completed campaign stars stay saved."
 	dialog.confirmed.connect(func():dialog.queue_free();show_menu())
-	dialog.canceled.connect(func():paused=prior_pause;dialog.queue_free())
+	dialog.canceled.connect(func():paused=prior_pause;update_hud();dialog.queue_free())
 	add_child(dialog)
 	dialog.popup_centered()
 func _battle_finished(won:bool)->void:
@@ -173,12 +195,15 @@ func _tile(cell:Vector2i)->void:
 	field.selected_cell=cell
 	if mode=="move":battle.move_hero(cell);mode="build"
 	elif mode=="skill":battle.cast(cell);mode="build"
-	else:battle.place(cell,battle.selected_type)
+	else:
+		var placed:=battle.place(cell,battle.selected_type)
+		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
 	update_hud()
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	hud.text="WAVE %d/%d  •  GOLD %d  •  SHRINE %d/%d  •  KO %d" % [battle.wave,battle.map.waves,battle.gold,battle.lives,battle.max_lives,battle.kills]
-	launch.disabled=battle.phase!="build"
+	pause_button.text="RESUME" if paused else "PAUSE"
+	launch.disabled=battle.phase!="build" or paused
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text="Selected: "+str(catalog.towers[battle.selected_type].name)+"  •  "+str(speed)+"×"
