@@ -116,3 +116,8 @@ Boss and Support with fallback to reachable enemies; Oath defaults to Boss,
 Hunter to Support and gains its support damage bonus. Selection is shown on
 the actual battle HUD. Sixteen tests passed, including a real boss-priority
 shot, shielding, support selection and native button behavior.
+
+V455: native momentary attack streaks, impact glow and hero skill rings emitted
+only by real simulated attacks, using the original tower/hero colors. Effects
+expire in planning/victory, stay paused with combat, and are capped at 96
+records. Seventeen Godot tests passed, including real shot origins and expiry.

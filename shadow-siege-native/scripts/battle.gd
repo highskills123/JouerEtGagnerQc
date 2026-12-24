@@ -14,6 +14,7 @@ var path: Array[Vector2] = []
 var path_cells: Dictionary = {}
 var towers: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
+var attack_fx:Array[Dictionary]=[]
 var queue: Array = []
 var wave: int = 0
 var gold: int = 0
@@ -196,6 +197,13 @@ func move_hero(cell: Vector2i) -> bool:
 	hero_cd=1.0
 	return true
 
+func add_fx(origin:Vector2,target:Vector2,color:Color,kind:String,duration:float,radius:float=0.0)->void:
+	if attack_fx.size()>=96:attack_fx.pop_front()
+	attack_fx.append({"origin":origin,"target":target,"color":color,"kind":kind,"time":duration,"duration":duration,"radius":radius})
+func tick_fx(dt:float)->void:
+	for i in range(attack_fx.size()-1,-1,-1):
+		attack_fx[i].time-=dt
+		if attack_fx[i].time<=0:attack_fx.remove_at(i)
 func cast(cell: Vector2i) -> bool:
 	if phase!="wave" or skill_cd>0.0:
 		return false
@@ -233,6 +241,7 @@ func cast(cell: Vector2i) -> bool:
 			if Vector2(t.cell).distance_to(Vector2(cell))<=2.1:
 				if hero_id=="hana":t.cooldown*=0.5
 				else:t.weave=4.0
+	add_fx(Vector2(cell),Vector2(cell),Color(str(hero.color)),"skill",0.65,2.1)
 	skill_cd=float(hero.cooldown)
 	return true
 
@@ -261,6 +270,7 @@ func update_boss(e:Dictionary,dt:float)->void:
 		e.shield+=roundf(e.max_hp*0.08)
 		boss_notice="Interrupt with hero skill"
 func step(dt: float) -> void:
+	tick_fx(dt)
 	if phase != "wave":
 		return
 	elapsed += dt
@@ -280,7 +290,9 @@ func step(dt: float) -> void:
 		if target.is_empty():
 			continue
 		var damage := float(spec.damage)*(1.0+0.63*float(t.level-1))
+		var impact:=point(target)
 		tower_hit(t,target,damage)
+		add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"area" if t.type in ["nova","tide","phoenix"] else "shot",0.24,1.0 if t.type in ["nova","tide","phoenix"] else 0.0)
 		if t.type in ["nova","tide","phoenix"]:
 			var radius:float=float(spec.get("tideRadius",spec.get("fireRadius",1.05)))
 			for e in enemies:
@@ -295,6 +307,7 @@ func step(dt: float) -> void:
 				target=e
 		if not target.is_empty():
 			hit(target,float(hero.damage))
+			add_fx(hero_cell,point(target),Color(str(hero.color)),"hero",0.22)
 			hero_attack_cd=float(hero.interval)
 	for i in range(enemies.size()-1,-1,-1):
 		var e:=enemies[i]

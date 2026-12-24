@@ -84,5 +84,21 @@ func _draw()->void:
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76,4)),Color("#271e35"))
 		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76*clampf(float(e.hp)/float(e.max_hp),0,1),4)),Color("#79ebb0"))
+	for fx in battle.attack_fx:
+		var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0)
+		var ink:Color=fx.color
+		ink.a=alpha
+		var halo:=ink
+		halo.a=alpha*0.22
+		var a:=center(fx.origin)
+		var z:=center(fx.target)
+		if fx.kind in ["shot","hero"]:
+			draw_line(a,z,halo,13,true)
+			draw_line(a,z,ink,4,true)
+			draw_circle(z,5+6*(1-alpha),ink)
+		else:
+			var ring:=float(fx.radius)*minf(dx,dy)*(0.35+0.65*(1-alpha))
+			draw_circle(z,ring,halo)
+			draw_arc(z,ring,0,TAU,36,ink,4,true)
 	if selected_cell.x>=0:
 		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) else Color("#ffdda4"),false,3)
