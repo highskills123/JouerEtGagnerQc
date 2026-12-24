@@ -1324,3 +1324,8 @@ V621: Adventure features a direct, touch-sized Crossroads card
 (two entrances, three waves, ten shrine lives, personal perfect count).
 No additional title-screen controls; the drill remains accessible in
 Training Hall and never changes campaign progress.
+
+V622: Crimson Shrine has a separate authored northern Siege route,
+four blocked pads, and a shared shrine. The original three difficulty
+layouts stay unchanged. Full ten-wave reference with earned gold
+survives at 3/10 shrine; checkpoint restores the exact alternate route.
