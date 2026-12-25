@@ -2487,3 +2487,6 @@ The existing guardian row heading becomes a real reversible drawer button. Hide 
 
 ### V872 — Glacier Ronin finally swings the frost katana
 The original white-haired ice swordsman now has four genuinely distinct illustrated 640px frames (idle, overhead windup, diagonal strike and recovery), with corrected shared alignment. His existing real chilled-damage attack creates a dedicated visual event without delaying, increasing, or duplicating damage. The guardian faces the genuine target, uses the original cooldown, and returns to his new detailed portrait. Other guardians and cosmetic tint remain unchanged.
+
+### V873 — the Glacier Ronin's real katana strike leaves a painted ice crescent
+A distinct hand-painted transparent 768px ice slash appears along the direction of the actual Glacier Ronin strike, with a small contact flash at the actual target position. It replaces that guardian's previous generic beam visual; the four real attack frames and existing chilled-damage mechanic remain tied to the same attack event. No decorative attacks or damage are generated.

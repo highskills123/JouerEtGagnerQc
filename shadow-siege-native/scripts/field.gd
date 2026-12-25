@@ -1375,6 +1375,26 @@ func draw_healing_sigil(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float)-
 	if not healing_sigil_drawn and OS.is_debug_build() and OS.has_feature("android"):
 		healing_sigil_drawn=true
 		print("SS_NATIVE_PAINTED_HEALING_SIGIL ",art.get_width())
+const GLACIER_SLASH_ART=preload("res://assets/glacier-slash-vfx.webp")
+var glacier_slash_reported:bool=false
+func glacier_slash_texture(fx:Dictionary)->Texture2D:
+	return GLACIER_SLASH_ART if fx.get("kind","")=="glacier_strike" else null
+func glacier_slash_geometry(a:Vector2,z:Vector2,unit:float,alpha:float)->Dictionary:
+	var direction:Vector2=(z-a).normalized()
+	if direction==Vector2.ZERO:direction=Vector2.RIGHT
+	var extent:=maxf(unit*1.25,minf(a.distance_to(z)*1.5,unit*2.8))*(1.0+(1.0-alpha)*0.15)
+	return {"anchor":z-direction*extent*0.20,"extent":extent,"angle":direction.angle()+PI*0.75,"impact":z}
+func draw_glacier_slash(a:Vector2,z:Vector2,fx:Dictionary,unit:float,alpha:float)->void:
+	var art:=glacier_slash_texture(fx)
+	if not art:return
+	var g:=glacier_slash_geometry(a,z,unit,alpha)
+	draw_set_transform(g.anchor,g.angle)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*g.extent*0.5,Vector2.ONE*g.extent),false,Color(1,1,1,alpha))
+	draw_set_transform(Vector2.ZERO)
+	draw_circle(g.impact,unit*(0.06+0.08*(1.0-alpha)),Color("#bcefff",alpha*0.56))
+	if not glacier_slash_reported and OS.is_debug_build() and OS.has_feature("android"):
+		glacier_slash_reported=true
+		print("SS_NATIVE_PAINTED_GLACIER_SLASH ",art.get_width())
 const SWORD_SLASH_ART=preload("res://assets/sword-slash-hd.webp")
 var painted_slash_drawn:=false
 func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->void:
@@ -2562,7 +2582,9 @@ func _draw()->void:
 			draw_line(start,z,Color("#8af6dc",alpha),maxf(4,r*0.11),true)
 			draw_line(start,z,Color(1,1,1,alpha),2.5,true)
 			draw_circle(z,r*(0.12+0.22*(1-alpha)),Color("#d5ffed",alpha*0.7))
-		elif fx.kind in ["shot","hero","glacier_strike"]:
+		elif fx.kind=="glacier_strike":
+			draw_glacier_slash(a,z,fx,r,alpha)
+		elif fx.kind in ["shot","hero"]:
 			draw_line(a,z,halo,13,true)
 			draw_line(a,z,ink,4,true)
 			draw_circle(z,5+6*(1-alpha),ink)
