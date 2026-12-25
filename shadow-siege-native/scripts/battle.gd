@@ -1006,6 +1006,18 @@ func thunder_direction(t:Dictionary)->float:
 func add_fx(origin:Vector2,target:Vector2,color:Color,kind:String,duration:float,radius:float=0.0)->void:
 	if attack_fx.size()>=96:attack_fx.pop_front()
 	attack_fx.append({"origin":origin,"target":target,"color":color,"kind":kind,"time":duration,"duration":duration,"radius":radius})
+# Only actual shrine lives lost create this bounded visual event.
+# Coalesce near-simultaneous leaks without extending the animation.
+const SHRINE_IMPACT_TIME:float=0.64
+func add_shrine_impact(loss:int)->void:
+	if loss<=0:return
+	for fx in attack_fx:
+		if fx.kind=="shrine_hit" and float(fx.time)>SHRINE_IMPACT_TIME-0.12:
+			fx.loss=int(fx.loss)+loss
+			return
+	var at:=path[-1]
+	add_fx(at,at,Color("#ff846e"),"shrine_hit",SHRINE_IMPACT_TIME)
+	attack_fx[-1]["loss"]=loss
 func add_defeat_fx(e:Dictionary)->void:
 	if defeat_fx.size()>=DEFEAT_FX_CAP:defeat_fx.pop_front()
 	var big:bool=e.type in BOSS_TYPES
@@ -1768,6 +1780,7 @@ func step(dt: float) -> void:
 	if phase != "wave":
 		return
 	elapsed += dt
+	var shrine_before:int=lives
 	hero_cd=maxf(0.0,hero_cd-dt)
 	var sealed:=minf(dt,hero_seal_time)
 	hero_seal_time=maxf(0.0,hero_seal_time-dt)
@@ -1901,6 +1914,7 @@ func step(dt: float) -> void:
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_escaped+=1
 			lives=maxi(0,lives-int(spec.leak))
 			enemies.remove_at(i)
+	if shrine_before>lives:add_shrine_impact(shrine_before-lives)
 	if lives<=0:
 		bell_echoes.clear();arrows.clear();hero_swing.clear();archer_draws.clear();ice_shards.clear();blade_strikes.clear()
 		phase="lost"

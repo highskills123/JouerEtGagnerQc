@@ -2367,3 +2367,6 @@ Frozen Peaks and Frostspire Citadel now defend an original illustrated icy cryst
 
 ### V832 — matching Emberglass and Ashen sanctuaries
 Two fiery battlefields now have their own original defended molten crystal shrine (1254px source, upscaled 3840px master and 768px alpha runtime) complementing the lava entrance, not reusing the default violet prop. Winter and ordinary maps retain their separate shrine art. Both real Siege routes converge on the actual shrine; authentic leaks from both routes reduce the unchanged health meter and critical glow. This is a distinct environment illustration, not a colorized frost asset or altered gameplay.
+
+### V833 — real shrine damage impact and readable loss feedback
+A genuine enemy leak now produces a bounded red-orange shock ring and batched sparks at the actual shared shrine endpoint, with a rising label for the exact lives lost. Same-step and near-simultaneous leaks coalesce without restarting their animation; killed foes never trigger the effect, and the final loss is clamped to the remaining integrity. Existing defeat/wave flow, tower damage, lives, campaign and backup rules are unchanged. The short effect remains distinct from normal enemy HP readouts.

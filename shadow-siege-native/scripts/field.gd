@@ -975,6 +975,27 @@ var healing_sigil_drawn:=false
 func heal_art_texture(fx:Dictionary)->Texture2D:
 	if fx.get("kind","")!="heal" or float(fx.get("radius",0.0))<=0.0:return null
 	return HEALING_SIGIL_ART
+var shrine_impact_reported:bool=false
+func draw_shrine_impact(at:Vector2,fx:Dictionary,unit:float,alpha:float)->void:
+	var age:=1.0-alpha
+	var radius:=unit*(0.34+age*0.78)
+	var tint:=Color("#ff846e")
+	draw_circle(at,radius,Color(tint,alpha*0.15))
+	draw_arc(at,radius,0,TAU,28,Color(tint,alpha*0.9),3.0,true)
+	draw_impact_sparks(at,unit*0.58,alpha,tint,17,6)
+	# Show the actual combined shrine loss, never enemy HP or decorative damage.
+	var label:="−%d shrine" % int(fx.loss)
+	var font:=get_theme_default_font()
+	var font_size:=17
+	var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	var pos:=at+Vector2(-width/2,-unit*(0.5+age*0.45))
+	pos.x=clampf(pos.x,4.0,maxf(4.0,size.x-width-4.0))
+	pos.y=maxf(float(font_size),pos.y)
+	draw_string_outline(font,pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,4,Color(0.10,0.03,0.05,alpha))
+	draw_string(font,pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("#ffd2bf",alpha))
+	if not shrine_impact_reported and OS.is_debug_build() and OS.has_feature("android"):
+		shrine_impact_reported=true
+		print("SS_NATIVE_SHRINE_IMPACT ",fx.loss)
 func draw_healing_sigil(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float)->void:
 	var art:=heal_art_texture(fx)
 	if not art:return
@@ -1904,7 +1925,9 @@ func _draw()->void:
 		var a:=center(fx.origin)
 		var z:=center(fx.target)
 		var premium:=fx.has("hero_spell") or cinematic_used<effect_budget()-1
-		if premium and fx.has("hero_spell"):
+		if fx.kind=="shrine_hit":
+			draw_shrine_impact(z,fx,r,alpha)
+		elif premium and fx.has("hero_spell"):
 			cinematic_used+=1
 			draw_hero_spell(z,fx,alpha,dx,dy,r)
 		elif premium and fx.kind=="heal":
