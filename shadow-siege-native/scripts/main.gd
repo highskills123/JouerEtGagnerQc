@@ -2207,8 +2207,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		for label in [["RIFT_PAD_A",Vector2i(1,3)],["RIFT_PAD_B",Vector2i(4,3)],["RIFT_PAD_C",Vector2i(5,3)],["RIFT_PAD_D",Vector2i(5,2)],["RIFT_PAD_E",Vector2i(7,2)]]:
 			report_touch_target.call_deferred(label[0],field,label[1])
 	if mirror_trial:
-		for cell in [Vector2i(1,3),Vector2i(2,2),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4),Vector2i(7,3)]:
+		for cell in [Vector2i(1,3),Vector2i(2,2),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4),Vector2i(7,3),Vector2i(3,5)]:
 			report_touch_target.call_deferred("MIRROR_PAD_%d_%d" % [cell.x,cell.y],field,cell)
+		report_mirror_flame_target.call_deferred()
 	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
 	report_touch_target.call_deferred("ROSTER_FROST",roster_buttons.frost)
 	if emberglass_trial:
@@ -2284,6 +2285,18 @@ func page_roster(direction:int)->void:
 func report_roster_position()->void:
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_ROSTER_SCROLL ",roster_scroll.scroll_horizontal," ",battle.selected_type)
+		if mirror_trial:report_mirror_flame_target.call_deferred()
+func report_mirror_flame_target()->void:
+	if not OS.is_debug_build() or not OS.has_feature("android") or not mirror_trial or not roster_buttons.has("flame"):return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(.3).timeout
+	if not mirror_trial or not is_instance_valid(roster_scroll) or not roster_buttons.has("flame"):return
+	var button:Control=roster_buttons.flame
+	if not is_instance_valid(button) or not button.is_visible_in_tree():return
+	if not roster_scroll.get_global_rect().has_point(button.get_global_rect().get_center()):return
+	var screen:=button.get_screen_transform()*(button.size*.5)
+	print("SS_NATIVE_TOUCH MIRROR_ROSTER_FLAME ",roundi(screen.x)," ",roundi(screen.y))
 # Own vertical finger gestures over training cards just like the battle roster.
 # Child buttons should receive a tap, never an accidental release after dragging.
 func handle_training_touch(event:InputEvent)->bool:
@@ -2911,6 +2924,8 @@ func _tile(cell:Vector2i)->void:
 		field.selected_cell=cell
 		var placed:=battle.place(cell,battle.selected_type)
 		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
+		if placed and mirror_trial and OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_MIRROR_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
 	update_hud()
 	if mode=="build" and not battle.tower_at(selected).is_empty():
 		report_touch_target.call_deferred("SELL",sell_button)
