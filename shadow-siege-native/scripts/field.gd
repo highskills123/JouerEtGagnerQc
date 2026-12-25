@@ -29,7 +29,7 @@ var SENTINEL_WALK:Array[Texture2D]:
 const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
 var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
-const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge"}
+const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge"}
 const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var monarch_ward_art:Texture2D
 func load_monarch_ward_art()->Texture2D:
@@ -57,6 +57,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if ENEMY_POSE_PREFIX.has(kind) and not families.has(kind):families.append(kind)
 		if kind=="shield" and not families.has("shield_unwarded"):families.append("shield_unwarded")
 		if kind=="monarch" and not families.has("monarch_charge"):families.append("monarch_charge")
+		if kind=="rimedragon" and not families.has("dragon_charge"):families.append("dragon_charge")
 	return families
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
@@ -142,6 +143,26 @@ const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
 var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
+var dragon_charge_reported:Dictionary={}
+func dragon_charge_pose(e:Dictionary)->int:
+	if e.get("type","")!="rimedragon" or float(e.get("dragon_charge",0.0))<=0.0:return -1
+	return clampi(floori((1.0-clampf(float(e.dragon_charge)/3.0,0.0,1.0))*4.0),0,3)
+func dragon_charge_texture(e:Dictionary)->Texture2D:
+	var pose:=dragon_charge_pose(e)
+	return PAINTED_RIME_DRAGON if pose<0 else enemy_pose_family("dragon_charge")[pose]
+func draw_dragon_charge(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
+	var pose:=dragon_charge_pose(e)
+	var art:=dragon_charge_texture(e)
+	var drawn_extent:=extent
+	var at:=pos
+	if pose>=0:
+		var cell:=battle.point(e)
+		drawn_extent=extent*(1.08 if cell.x<0.5 or cell.x>8.5 or cell.y<0.5 or cell.y>6.5 else 1.18)
+		at=grounded_art_center(pos,extent,drawn_extent)+Vector2(0,drawn_extent*0.042)
+		if not dragon_charge_reported.has(pose) and OS.is_debug_build() and OS.has_feature("android"):
+			dragon_charge_reported[pose]=true
+			print("SS_NATIVE_RIME_CHARGE_FRAME ",pose," ",art.get_width())
+	draw_texture_rect(art,Rect2(at-Vector2.ONE*drawn_extent/2,Vector2.ONE*drawn_extent),false,tint)
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
 var monarch_ward_reported:bool=false
 func monarch_ward_texture(e:Dictionary)->Texture2D:
@@ -2092,6 +2113,7 @@ func _draw()->void:
 				draw_texture_rect(enemy_walk_texture(e),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 				draw_set_transform(Vector2.ZERO)
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
+			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)
 			else:draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 			if e.type=="scout" and not shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
 				shadow_reported=true
