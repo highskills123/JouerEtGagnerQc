@@ -1992,3 +1992,7 @@ before the touch cast. The recheck moves Ren to the real far road tile
 using measured touchscreen coordinates, then casts on live enemies.
 No gameplay code or V720 APK binary is changed for this recheck.
 
+
+V723: redesigned Jade Labyrinth, luminous jade pavilion and carved
+verdant stone environment. Detailed 1920x1536 game texture, 3840x3072
+upscaled art master; genuine campaign and dual Siege path preserved.
