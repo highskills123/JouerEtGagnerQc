@@ -75,7 +75,8 @@ def cast_live():
 
 
 results = {}
-for quality in ["cinematic", "balanced"]:
+for quality,zoomed in [("cinematic",False), ("balanced",False), ("cinematic",True), ("balanced",True)]:
+    sample_name=quality+("_zoom" if zoomed else "")
     adb("shell", "am", "force-stop", PACKAGE)
     assert "Success" in adb("shell", "pm", "clear", PACKAGE)
     prefs = json.dumps({"schema": 1, "hero": "akira", "difficulty": "normal",
@@ -84,13 +85,24 @@ for quality in ["cinematic", "balanced"]:
     subprocess.run(["adb", "shell", cmd], input=prefs.encode(), check=True)
     adb("logcat", "-c")
     try:
+        app_started=time.monotonic()
         result = adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
                      "-c", "android.intent.category.LAUNCHER", "-n",
                      PACKAGE + "/com.godot.game.GodotAppLauncher")
         assert "Status: ok" in result
+        wait(r"SS_NATIVE_TOUCH PLAY (\d+) (\d+)")
+        menu_ready_seconds=round(time.monotonic()-app_started,3)
+        battle_started=time.monotonic()
         tap("PLAY")
         wait("SS_NATIVE_PAINTED_TERRAIN 0 1920 1536")
         wait("SS_NATIVE_PAINTED_HERO akira default 768 768")
+        wait(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
+        battle_ready_seconds=round(time.monotonic()-battle_started,3)
+        if zoomed:
+            tap("BATTLE_ZOOM")
+            wait(r"SS_NATIVE_BATTLE_ZOOM 1\.35")
+        prep_meminfo=adb("shell","dumpsys","meminfo",PACKAGE)
+        prep_pss=re.search(r"TOTAL PSS:\s*([\d,]+)",prep_meminfo)
         tap("START")
         began, _ = wait(r"SS_NATIVE_WAVE 1\b")[0]
         # Same actual normal-hit milestone before tapping the very first
@@ -105,10 +117,14 @@ for quality in ["cinematic", "balanced"]:
                     for _, m in matches(r"SS_NATIVE_RENDER_FRAME_MS ([\d.]+) ([\d.]+) (\d+)", content)]
         static_memory = [int(m.group(1)) for _, m in matches(r"MEMORY_STATIC (\d+)", content)]
         meminfo = adb("shell", "dumpsys", "meminfo", PACKAGE)
-        (args.out / f"{quality}-meminfo.txt").write_text(meminfo, encoding="utf-8")
+        (args.out / f"{sample_name}-meminfo.txt").write_text(meminfo, encoding="utf-8")
         pss = re.search(r"TOTAL PSS:\s*([\d,]+)", meminfo)
         total_pss_kib = int(pss.group(1).replace(",", "")) if pss else None
-        results[quality] = {
+        results[sample_name] = {
+            "quality": quality, "zoomed": zoomed,
+            "launch_to_menu_ready_seconds":menu_ready_seconds,
+            "tap_play_to_battle_ready_seconds":battle_ready_seconds,
+            "android_total_pss_kib_preparation":int(prep_pss.group(1).replace(",","")) if prep_pss else None,
             "wave_to_second_normal_impact_seconds": round(second-began,3),
             "wave_to_first_dragon_slash_draw_seconds": round(spell-began,3),
             "fps_samples": fps,
@@ -118,8 +134,8 @@ for quality in ["cinematic", "balanced"]:
             "android_total_pss_kib_after_same_combat_sample": total_pss_kib,
             "recording": False,
         }
-        print(quality, results[quality], flush=True)
+        print(sample_name, results[sample_name], flush=True)
     finally:
-        (args.out / f"{quality}-logcat.txt").write_text(logs(), encoding="utf-8")
+        (args.out / f"{sample_name}-logcat.txt").write_text(logs(), encoding="utf-8")
 (args.out / "pacing.json").write_text(json.dumps({"package":PACKAGE,"results":results,
     "platform":"Android emulator; not a physical handset"}, indent=2), encoding="utf-8")

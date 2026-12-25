@@ -1193,6 +1193,7 @@ func boss_defeat_burst(at:Vector2,unit:float,ghost:Dictionary,alpha:float)->void
 		boss_defeat_reported=true
 		print("SS_NATIVE_BOSS_DEFEAT_BURST ",ghost.type," ",ghost.id)
 var atmosphere_reported:bool=false
+var ambient_batch_reported:bool=false
 const AMBIENT_STAMPS={
 	"petal":preload("res://assets/ambient/petal.svg"),
 	"bubble":preload("res://assets/ambient/bubble.svg"),
@@ -1231,6 +1232,9 @@ func draw_map_atmosphere()->void:
 	# Each realm has one motif texture. One mesh draw places all instances,
 	# preserving the deterministic positions, rotation and alpha budget.
 	draw_multimesh(ambient_mesh,AMBIENT_STAMPS[ambient_stamp_kind()])
+	if not ambient_batch_reported and OS.is_debug_build() and OS.has_feature("android"):
+		ambient_batch_reported=true
+		print("SS_NATIVE_AMBIENT_BATCH ",ambient_mesh.visible_instance_count," ",ambient_stamp_kind())
 func combat_visible_region()->Rect2:
 	return Rect2(-position,camera_bounds()) if camera_zoom>1.0 else Rect2(Vector2.ZERO,size)
 func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
