@@ -130,6 +130,8 @@ const COMBAT_MAX_FRAME:=0.25
 const COMBAT_MAX_STEPS:=24
 var combat_clock_remainder:float=0.0
 var combat_last_tick_usec:int=0
+var combat_frame_advancing:bool=false
+var combat_hud_pending:bool=false
 var paused:bool=false
 var speed:float=1.0
 var root_box:VBoxContainer
@@ -1903,6 +1905,9 @@ func hud_state_key()->Array:
 	if not battle:return []
 	return [battle.phase,battle.wave,battle.gold,battle.lives,battle.kills,battle.skill_cd<=0.0,battle.hero_cd<=0.0,battle.towers.size(),battle.selected_type,battle.boss_notice]
 func request_hud_update()->void:
+	if combat_frame_advancing:
+		combat_hud_pending=true
+		return
 	if not battle or not is_instance_valid(hud):return
 	if hud_state_key()!=hud_snapshot or battle.phase!="wave" or battle.elapsed-hud_last_elapsed>=HUD_REFRESH_INTERVAL:
 		update_hud()
@@ -2049,6 +2054,8 @@ func advance_battle_clock(dt:float)->int:
 	var active_battle:=battle
 	combat_clock_remainder+=frame_time
 	var steps:=0
+	combat_frame_advancing=true
+	combat_hud_pending=false
 	while combat_clock_remainder+0.000001>=COMBAT_TICK and steps<COMBAT_MAX_STEPS:
 		combat_clock_remainder=maxf(0.0,combat_clock_remainder-COMBAT_TICK)
 		active_battle.step(COMBAT_TICK)
@@ -2056,6 +2063,10 @@ func advance_battle_clock(dt:float)->int:
 		if battle!=active_battle or paused or active_battle.phase!="wave":
 			combat_clock_remainder=0.0
 			break
+	combat_frame_advancing=false
+	if combat_hud_pending:
+		combat_hud_pending=false
+		request_hud_update()
 	# The bounded interval and supported 3× speed fit in 24 steps.
 	# Guard against accumulated debt if future modes change that contract.
 	if steps==COMBAT_MAX_STEPS:

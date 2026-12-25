@@ -117,6 +117,41 @@ func _ready() -> void:
 	if battle:battle.changed.connect(queue_redraw)
 	resized.connect(queue_redraw)
 var performance_sample:float=0.0
+var performance_frame_usec:int=0
+var performance_motion_usec:int=0
+var performance_intervals:Array[float]=[]
+func frame_interval_stats(samples:Array[float])->Vector2:
+	if samples.is_empty():return Vector2.ZERO
+	var sorted:=samples.duplicate()
+	sorted.sort()
+	var average:=0.0
+	for value in sorted:average+=value
+	var p95:float=float(sorted[clampi(ceili(float(sorted.size())*0.95)-1,0,sorted.size()-1)])
+	return Vector2(average/float(sorted.size()),p95)
+func sample_render_pacing(moved:bool)->void:
+	var now:=Time.get_ticks_usec()
+	if moved:performance_motion_usec=now
+	if not battle or battle.phase!="wave" or performance_motion_usec==0 or now-performance_motion_usec>500000:
+		performance_frame_usec=0
+		performance_sample=0.0
+		performance_intervals.clear()
+		return
+	if performance_frame_usec>0:
+		var dt:=float(now-performance_frame_usec)*0.000001
+		if dt>0.0 and dt<=0.5:
+			performance_sample+=dt
+			performance_intervals.append(dt*1000.0)
+		else:
+			performance_sample=0.0
+			performance_intervals.clear()
+	performance_frame_usec=now
+	if performance_sample>=3.0:
+		var stats:=frame_interval_stats(performance_intervals)
+		print("SS_NATIVE_RENDER_FPS ",Engine.get_frames_per_second()," MEMORY_STATIC ",int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+		print("SS_NATIVE_RENDER_FRAME_MS ",snappedf(stats.x,0.01)," ",snappedf(stats.y,0.01)," ",performance_intervals.size())
+		performance_sample=0.0
+		performance_intervals.clear()
+
 var previous_visual_state:Array=[]
 var visual_dynamic_repaints:int=0
 func fx_clock(events:Array)->float:
@@ -135,11 +170,8 @@ func _process(_dt:float) -> void:
 	if moved:
 		visual_dynamic_repaints+=1
 		queue_redraw()
-	if moved and OS.is_debug_build() and OS.has_feature("android") and battle and battle.phase=="wave":
-		performance_sample+=_dt
-		if performance_sample>=3.0:
-			performance_sample=0.0
-			print("SS_NATIVE_RENDER_FPS ",Engine.get_frames_per_second()," MEMORY_STATIC ",int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		sample_render_pacing(moved)
 func _gui_input(event:InputEvent) -> void:
 	if not battle:
 		return
