@@ -2340,3 +2340,6 @@ Live gate badges and the dual-lane HUD now count complete alternating lane cycle
 
 ### V823 — batched cinematic impact ribbons
 The existing deterministic spark tails and luminous cores retain their exact positions, direction, thickness, color, alpha and count; two multiline batches replace two separate drawing commands per spark. A typical 10-spark effect submits 2 line batches rather than 20 individual lines, preserving tip dots and expanding ring and the current balanced/cinematic budgets. The impact remains tied to the existing real combat event; no damage or simulation changes. Device-level performance improvement still requires comparable Android measurement.
+
+### V824 — softer grounded character and entrance shadows
+A tiny original radial-alpha contact-shadow texture replaces solid flattened circle geometry under the animated enemies, actual hero, portal and shrine. It follows their exact existing ground contact centers and proportions, uses the same map coordinates, and shares one texture across the field. The hero's gold identification halo, guardian colors, gate labels and shrine integrity ring stay intact. No change to unit size, movement, targeting or saves. Actual texture alpha and moving enemy shadow coordinates are tested; Android visual review remains part of the next milestone.

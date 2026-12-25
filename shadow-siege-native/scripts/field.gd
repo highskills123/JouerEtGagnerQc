@@ -815,21 +815,25 @@ var landmark_hd_reported:bool=false
 func landmark_rect(center_point:Vector2,unit:float)->Rect2:
 	var extent:=unit*1.02
 	return Rect2(center_point-Vector2.ONE*extent*0.5,Vector2.ONE*extent)
+# One small reusable contact-shadow texture replaces solid flattened
+# circle meshes and their transform changes beneath moving battlefield art.
+const GROUND_SHADOW=preload("res://assets/fx/ground-shadow.svg")
+func contact_shadow_rect(at:Vector2,radius:float,flatten:float)->Rect2:
+	var half:=Vector2(radius,radius*flatten)
+	return Rect2(at-half,half*2.0)
+func draw_contact_shadow(at:Vector2,radius:float,flatten:float,tint:Color)->void:
+	draw_texture_rect(GROUND_SHADOW,contact_shadow_rect(at,radius,flatten),false,tint)
 func draw_portal_landmark(inlet:Vector2,unit:float)->void:
 	var accent:=Color(str(battle.map.color))
 	var r:=unit*0.43
-	draw_set_transform(inlet+Vector2(0,r*0.34),0,Vector2(1.0,0.38))
-	draw_circle(Vector2.ZERO,r,Color(0.02,0.02,0.05,0.54))
-	draw_set_transform(Vector2.ZERO)
+	draw_contact_shadow(inlet+Vector2(0,r*0.34),r,0.38,Color(0.02,0.02,0.05,0.76))
 	draw_texture_rect(realm_portal_art,landmark_rect(inlet,unit),false)
 	var phase:=battle.elapsed*1.1
 	draw_arc(inlet,r*0.88,phase,phase+PI*0.72,20,Color(accent.lightened(0.6),0.52),2,true)
 func draw_shrine_landmark(shrine:Vector2,unit:float)->void:
 	var glow:=shrine_glow()
 	var r:=unit*0.46
-	draw_set_transform(shrine+Vector2(0,r*0.34),0,Vector2(1.0,0.38))
-	draw_circle(Vector2.ZERO,r,Color(0.01,0.04,0.08,0.54))
-	draw_set_transform(Vector2.ZERO)
+	draw_contact_shadow(shrine+Vector2(0,r*0.34),r,0.38,Color(0.01,0.04,0.08,0.76))
 	var tint:=Color.WHITE if shrine_health_ratio()>0.35 else Color("#ffc1c1")
 	draw_texture_rect(SHRINE_LANDMARK_HD,landmark_rect(shrine,unit),false,tint)
 	draw_arc(shrine,r,0,TAU,36,Color("#192833"),4,true)
@@ -1560,8 +1564,8 @@ func _draw()->void:
 	if battle.hero_id in ["akira","yuki","ren","sora","aiko","mira","hana"]:
 		var unit_size:=combat_art_extent(battle.hero_cell,r,true)
 		hero_pos+=hero_visual_offset()
+		draw_contact_shadow(hero_pos+Vector2(0,r*0.32),r*0.43,0.38,Color(0.025,0.02,0.04,0.88))
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))
-		draw_circle(Vector2.ZERO,r*0.43,Color(0.025,0.02,0.04,0.7))
 		# A grounded, restrained gold halo identifies the player hero without
 		# covering the sword, enemy lane or deployment selection.
 		draw_arc(Vector2.ZERO,r*0.49,0,TAU,28,Color("#f4d890",0.72),3,true)
@@ -1652,9 +1656,7 @@ func _draw()->void:
 		if battle.phase_veiled(e):hit_tint.a=0.58
 		if e.type in ["scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
-			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
-			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
-			draw_set_transform(Vector2.ZERO)
+			draw_contact_shadow(pos+Vector2(0,r*0.32),r*0.31,0.35,Color(0.02,0.02,0.05,0.82))
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
 			if e.type=="prismoracle":
 				var tile:=battle.point(e)
