@@ -213,6 +213,8 @@ var interaction_mode:String="build":
 	set(value):
 		if interaction_mode==value:return
 		interaction_mode=value
+		camera_pointer=-1
+		set_skill_preview(Vector2i(-1,-1))
 		queue_redraw()
 var cached_route_size:=Vector2(-1,-1)
 var cached_route_width:float=-1
@@ -394,6 +396,7 @@ func clamp_camera(offset:Vector2)->Vector2:
 func set_camera_zoom(enabled:bool,focus:Vector2=Vector2(-1,-1))->void:
 	camera_pointer=-1
 	camera_dragged=false
+	set_skill_preview(Vector2i(-1,-1))
 	var limits:=camera_bounds()
 	if limits.x<=0.0 or limits.y<=0.0:return
 	var anchor:=focus if focus.x>=0.0 else Vector2(0.5,0.5)
@@ -419,6 +422,17 @@ func choose_cell(pos:Vector2)->void:
 	if not Rect2(Vector2.ZERO,size).has_point(pos):return
 	var cell:=Vector2i(floori(pos.x/(size.x/10)),floori(pos.y/(size.y/8)))
 	tile_chosen.emit(cell)
+var skill_preview_cell:=Vector2i(-1,-1)
+func set_skill_preview(cell:Vector2i)->void:
+	if skill_preview_cell==cell:return
+	skill_preview_cell=cell
+	queue_redraw()
+func local_cell(pos:Vector2)->Vector2i:
+	if not Rect2(Vector2.ZERO,size).has_point(pos):return Vector2i(-1,-1)
+	return Vector2i(floori(pos.x/(size.x/10)),floori(pos.y/(size.y/8)))
+func skill_preview_count()->int:
+	if skill_preview_cell.x<0 or interaction_mode!="skill":return 0
+	return battle.skill_targets(skill_preview_cell).size()
 func camera_input(event:InputEvent)->void:
 	var pointer:int=-1
 	var local:Vector2
@@ -433,7 +447,9 @@ func camera_input(event:InputEvent)->void:
 		# An actual touch owns the gesture and supersedes that synthetic press.
 		if pressing and camera_pointer==-2:camera_pointer=-1
 		if event.canceled:
-			if pointer==camera_pointer:camera_pointer=-1
+			if pointer==camera_pointer:
+				camera_pointer=-1
+				set_skill_preview(Vector2i(-1,-1))
 			accept_event()
 			return
 	elif event is InputEventScreenDrag:
@@ -448,20 +464,25 @@ func camera_input(event:InputEvent)->void:
 	var screen_pos:=local+position
 	if pressing and camera_pointer==-1:
 		camera_pointer=pointer;camera_press=screen_pos;camera_last=screen_pos;camera_origin=position;camera_dragged=false
+		if interaction_mode=="skill":set_skill_preview(local_cell(local))
 	elif pointer==camera_pointer:
 		if moving:
 			if screen_pos.distance_to(camera_press)>12.0:camera_dragged=true
-			if camera_dragged:camera_pan(screen_pos-camera_last)
+			if camera_dragged:
+				set_skill_preview(Vector2i(-1,-1))
+				if camera_zoom>1.0:camera_pan(screen_pos-camera_last)
+			elif interaction_mode=="skill":set_skill_preview(local_cell(local))
 			camera_last=screen_pos
 		elif releasing:
 			camera_pointer=-1
+			set_skill_preview(Vector2i(-1,-1))
 			if not camera_dragged and screen_pos.distance_to(camera_press)<=12.0:choose_cell(local)
 			elif camera_dragged and position!=camera_origin and OS.is_debug_build() and OS.has_feature("android"):
 				print("SS_NATIVE_CAMERA_PAN ",camera_origin," ",position)
 	accept_event()
 func _gui_input(event:InputEvent) -> void:
 	if not battle:return
-	if camera_zoom>1.0:
+	if camera_zoom>1.0 or interaction_mode=="skill":
 		camera_input(event)
 		return
 	if event is InputEventScreenTouch and event.pressed:
@@ -1341,6 +1362,23 @@ func _draw()->void:
 			var rect:=Rect2(center(Vector2(cell))-Vector2(dx,dy)*0.4,Vector2(dx,dy)*0.8)
 			draw_rect(rect,Color(glow,0.30 if strong else 0.18))
 			draw_rect(rect,Color(glow,0.95 if strong else 0.86),false,4.0 if strong else 3.0)
+	if interaction_mode=="skill" and skill_preview_cell.x>=0:
+		var at:=center(Vector2(skill_preview_cell))
+		var ring:=PackedVector2Array()
+		for i in range(41):
+			var a:=TAU*float(i)/40.0
+			ring.append(at+Vector2(cos(a)*dx,sin(a)*dy)*battle.SKILL_RADIUS)
+		var count:=skill_preview_count()
+		var ink:=Color("#ffe29a") if count>0 else Color("#e8bdff")
+		draw_colored_polygon(ring,Color(ink,0.10))
+		draw_polyline(ring,Color(ink,0.95),3.0,true)
+		draw_arc(at,minf(dx,dy)*0.16,0,TAU,24,ink,2,true)
+		var title:="%d target%s" % [count,"" if count==1 else "s"]
+		var font:=get_theme_default_font()
+		var width:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+		var label_pos:=at+Vector2(-width*0.5,-minf(dx,dy)*0.30)
+		draw_string_outline(font,label_pos,title,HORIZONTAL_ALIGNMENT_LEFT,-1,18,4,Color("#171323"))
+		draw_string(font,label_pos,title,HORIZONTAL_ALIGNMENT_LEFT,-1,18,ink)
 	var inlet:=center(battle.path[0])
 	var shrine:=center(battle.path[-1])
 	draw_portal_landmark(inlet,minf(dx,dy))

@@ -2319,3 +2319,6 @@ The existing earned Moonlight guardian outfit now gives Spirit Archer a distinct
 
 ### V816 — matching Moonlight Spirit Archer projectile and lunar impact
 An original silver/navy/cyan enchanted arrow (2172×724 generated artwork, upscaled 3840×1280 master and transparent 768×256 game texture) belongs to the equipped Moonlight Spirit Archer costume. The live moving projectile selects that art from the real source guardian, and its actual collision produces a matching cyan impact and budgeted lunar sweep. Other arrows retain the original art. The real arrow path, arrival-only damage, stats and saves are unchanged.
+
+### V817 — held skill targeting preview with exact real radius
+In both overview and zoom, pressing a skill target shows its genuine circular affected area and live target count, with a clear gold reticle when foes are actually in range. Damage still occurs only on a valid released tap; dragging cancels the cast (and pans when zoomed), mode changes or camera resize clear pending previews. Regular placement and movement retain their original controls. Tests verify live counts, drag cancellation, release-only skill activation and no premature cooldown.
