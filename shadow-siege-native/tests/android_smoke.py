@@ -115,7 +115,7 @@ try:
     shot("02-placement")
     tap("START")
     wait_for(r"SS_NATIVE_WAVE 1")
-    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 640 640")
     shot("03-wave")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     wait_for("SS_NATIVE_BACKGROUND_PAUSED")
@@ -312,7 +312,7 @@ try:
     wait_for("SS_NATIVE_PAINTED_BLADE_EMBER 384 384")
     shot("17-moonlight-field")
     tap("START")
-    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 640 640")
     shot("18-painted-shadow-wave")
     expected=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
     assert expected["records"]=={"0":3,"1":3} and expected["cosmetics"]=={"hero":"moon","guardian":"ember"}
@@ -788,7 +788,7 @@ try:
     try:
         time.sleep(0.5)
         tap("START")
-        wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+        wait_for("SS_NATIVE_PAINTED_SHADOW 640 640")
         deadline=time.monotonic()+25
         while time.monotonic()<deadline:
             generations=[int(n) for n in re.findall(r"SS_NATIVE_STATIC_LAYER_CACHED [1-9][0-9]* [1-9][0-9]* ([1-9][0-9]*)",logs())]
@@ -840,12 +840,25 @@ try:
         launch()
         tap("PLAY")
         wait_for(f"SS_NATIVE_PAINTED_HERO {chosen} default {hero_width} {hero_width}")
+        if chosen=="ren":
+            # Ren one-shots early scouts with his actual normal arrow attack.
+            # Deploy him to the far end before the wave (ordinary real touch
+            # movement), leaving live foes for a genuine Stormfall cast.
+            px,py=map(int,wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)").groups())
+            mx,my=map(int,wait_for(r"SS_NATIVE_TOUCH MOVE_DEST (\d+) (\d+)").groups())
+            dx=(mx-px)/2.0
+            dy=my-py
+            assert dx>20 and dy>20
+            tap("MOVE")
+            adb("shell","input","tap",str(round(px+8*dx)),str(py))
+            wait_for("SS_NATIVE_HERO_MOVED 9 1")
+            shot("60-ren-retreated-prep")
         remote_video=f"/sdcard/shadow-siege-native-painted-{chosen}.mp4"
         recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","4000000","--time-limit","15",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
             time.sleep(0.5)
             tap("START")
-            wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+            wait_for("SS_NATIVE_PAINTED_SHADOW 640 640")
             cast_live_skill()
             wait_for(f"SS_NATIVE_PAINTED_SPELL {chosen} 768",timeout=15)
             (OUT/f"{prefix}-actual-{chosen}-spell.png").write_bytes(adb("exec-out","screencap","-p"))

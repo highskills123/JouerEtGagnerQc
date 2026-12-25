@@ -18,7 +18,7 @@ func run()->void:
 	for tex in scene.field.SHADOW_WALK:
 		var img:Image=tex.get_image()
 		if img.is_compressed():img.decompress()
-		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==320)
+		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==640)
 	for p in [Vector2(9,0),Vector2(8,0),Vector2(8,1)]:b.alternate_path.append(p)
 	e.lane=1;e.progress=0.1
 	assert(scene.field.enemy_walk_facing(e)==-1.0)

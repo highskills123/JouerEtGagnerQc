@@ -1,0 +1,901 @@
+"""Real touch smoke for the installed standalone debug-signed Android APK."""
+from pathlib import Path
+import subprocess
+import re
+import time
+import json
+
+PACKAGE = "com.shadow.siege.nativev720test"
+OUT = Path("android-native-evidence")
+OUT.mkdir(exist_ok=True)
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args])
+
+def launch():
+    # Explicit activity launch, not Monkey. Display configuration is already
+    # settled before installation; avoid a Godot recreation on startup.
+    result = adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
+                 "-c", "android.intent.category.LAUNCHER", "-n",
+                 PACKAGE + "/com.godot.game.GodotAppLauncher").decode(errors="replace")
+    print(result, flush=True)
+    assert "Status: ok" in result, result
+    time.sleep(3)
+    assert adb("shell", "pidof", PACKAGE).strip(), "Godot process exited after launch"
+
+def logs():
+    return adb("logcat", "-d", "-v", "brief").decode(errors="replace")
+
+def wait_for(pattern, timeout=60):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        matches = list(re.finditer(pattern, logs()))
+        if matches:
+            return matches[-1]
+        time.sleep(1)
+    raise AssertionError(f"Missing Android application evidence: {pattern}")
+
+def tap(name):
+    m = wait_for(r"SS_NATIVE_TOUCH " + name + r" (\d+) (\d+)")
+    x, y = m.groups()
+    print("TAP", name, x, y, flush=True)
+    adb("shell", "input", "tap", x, y)
+
+def cast_live_skill():
+    # A real foe can move or be defeated between frame/log reads. Retry
+    # target selection only when there is no live candidate; never
+    # manufacture an effect or inject damage.
+    for attempt in range(3):
+        prior_targets=len(re.findall(r"SS_NATIVE_SKILL_TARGETS (\d+)",logs()))
+        prior_coordinates=len(re.findall(r"SS_NATIVE_TOUCH SKILL_BEST (\d+) (\d+)",logs()))
+        tap("SKILL")
+        deadline=time.monotonic()+6
+        targets=[]
+        while time.monotonic()<deadline:
+            targets=re.findall(r"SS_NATIVE_SKILL_TARGETS (\d+)",logs())
+            if len(targets)>prior_targets:break
+            time.sleep(0.2)
+        if len(targets)<=prior_targets:raise AssertionError("No real skill targeting evidence")
+        if int(targets[-1])>0:
+            deadline=time.monotonic()+6
+            while time.monotonic()<deadline:
+                coords=re.findall(r"SS_NATIVE_TOUCH SKILL_BEST (\d+) (\d+)",logs())
+                if len(coords)>prior_coordinates:
+                    x,y=coords[-1]
+                    adb("shell","input","tap",x,y)
+                    return
+                time.sleep(0.2)
+            raise AssertionError("No live best-target touch coordinate")
+        tap("SKILL")
+        time.sleep(0.4)
+    raise AssertionError("No valid live skill target after retries")
+
+def shot(name):
+    time.sleep(0.6)
+    (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
+
+try:
+    adb("logcat", "-c")
+    launch()
+    wait_for("SS_NATIVE_ATLAS_PIXELS 577 115")
+    wait_for("SS_NATIVE_ORNAMENT_PIXELS 6")
+    wait_for(r"SS_NATIVE_TOUCH PLAY (\d+) (\d+)")
+    shot("01-menu")
+    wait_for("SS_NATIVE_GUARDIAN_ACCESS 13 33")
+    tap("ARMORY")
+    tap("GUARDIAN_GUIDE")
+    wait_for("SS_NATIVE_GUIDE_COUNT 33")
+    tap("GUIDE_SEARCH")
+    adb("shell","input","text","Moon%sEtcher")
+    # Name plus tactic search also finds Opal Spear, which references Moon Etcher.
+    wait_for(r"SS_NATIVE_GUIDE_COUNT 2(?:\n|$)")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    shot("01a-locked-guardian-codex")
+    tap("GUIDE_HOME")
+    time.sleep(1)
+    tap("PLAY")
+    wait_for("SS_NATIVE_HUD_GRAPHICS 4 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 0 1920 1536")
+    wait_for("SS_NATIVE_ROAD_HD 1024 1024")
+    wait_for(r"SS_NATIVE_STATIC_LAYER_CACHED [1-9][0-9]* [1-9][0-9]* ([1-9][0-9]*)")
+    wait_for("SS_NATIVE_LANDMARK_HD 768 768")
+    wait_for("SS_NATIVE_PAINTED_HERO akira default 768 768")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    shot("01b-battle-before-placement")
+    roster=wait_for(r"SS_NATIVE_TOUCH ROSTER_CENTER (\d+) (\d+)")
+    rx,ry=map(int,roster.groups())
+    adb("shell","input","swipe",str(rx+180),str(ry),str(rx-180),str(ry),"600")
+    wait_for(r"SS_NATIVE_ROSTER_SCROLL [1-9][0-9]* blade")
+    shot("01c-roster-swiped")
+    tap("ROSTER_PREVIOUS")
+
+    tap("PLACE")
+    wait_for(r"SS_NATIVE_PLACED 1 1")
+    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    shot("02-placement")
+    tap("START")
+    wait_for(r"SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+    shot("03-wave")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    wait_for("SS_NATIVE_BACKGROUND_PAUSED")
+    launch()
+    # Require a real Godot foreground notification before attempting the tap.
+    # Never treat an Android Home transition or black screenshot as success.
+    wait_for("SS_NATIVE_FOREGROUND paused", timeout=30)
+    time.sleep(2)
+    shot("04-explicit-resume")
+    assert adb("shell", "pidof", PACKAGE).strip()
+    assert "SS_NATIVE_RESUMED" not in logs()
+    tap("PAUSE")
+    wait_for("SS_NATIVE_RESUMED")
+    shot("05-resumed")
+    # Actual Android process termination. Resume its autosaved campaign
+    # preparation, not a fabricated mid-wave state.
+    checkpoint=json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))
+    assert checkpoint["realm"]==0 and len(checkpoint["towers"])==1
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    wait_for(r"SS_NATIVE_TOUCH RESUME_SAVED (\d+) (\d+)")
+    shot("05a-saved-campaign-home")
+    tap("RESUME_SAVED")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 "+str(checkpoint["wave"])+" 1 "+str(checkpoint["gold"]))
+    wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
+    time.sleep(1.5)
+    shot("05b-cold-restored-formation")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("OPTIONS")
+    tap("BACKUP")
+    tap("BATTLE_BACKUP")
+    wait_for(r"SS_NATIVE_BATTLE_BACKUP_READY [1-9]\d+")
+    shot("05c-preparation-backup")
+    # This is an isolated disposable CI emulator. Seed only a new test package's
+    # private campaign with the actual V443 schema and two cleared realms, never a user's device/data.
+    adb("shell", "am", "force-stop", PACKAGE)
+    fixture = json.dumps({"schema":1,"records":{"0":3,"1":3}})
+    cmd = f"run-as {PACKAGE} sh -c 'test ! -e files/campaign-v1.json && mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd], input=fixture.encode(), check=True)
+    adb("logcat","-c")
+    launch()
+    wait_for(r"SS_NATIVE_TOUCH ARMORY (\d+) (\d+)")
+    wait_for("SS_NATIVE_GUARDIAN_ACCESS 24 33")
+    shot("06-earned-guardian-unlocks")
+    tap("ARMORY")
+    tap("COLLECTION")
+    wait_for(r"SS_NATIVE_TOUCH EMBER_HERO (\d+) (\d+)")
+    shot("06-collection-available")
+    tap("TEST_STORE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 false 0")
+    shot("06a-test-store")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 1 false 1")
+    tap("DEMO_CANCEL")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 false 1")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 2 false 2")
+    tap("DEMO_COMPLETE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 20 0 false 2")
+    tap("DEMO_START")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 20 3 false 3")
+    tap("DEMO_COMPLETE")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 40 0 false 3")
+    tap("DEMO_BUY")
+    wait_for("SS_NATIVE_TEST_STORE_STATE 0 0 true 3")
+    shot("06b-test-preview-owned")
+    unchanged=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert unchanged=={"schema":1,"records":{"0":3,"1":3}}
+    # A sandbox unlock can launch an actual Solar costume battle,
+    # but must not touch either campaign progress or saved preparation.
+    before_demo_prep=json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))
+    tap("DEMO_TRY")
+    wait_for("SS_NATIVE_TEST_PREVIEW_START")
+    wait_for("SS_NATIVE_BATTLE_SKINS solar default")
+    wait_for("SS_NATIVE_PAINTED_HERO akira solar 384 384")
+    shot("06c-solar-sandbox")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("06d-solar-sandbox-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==unchanged
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/battle-checkpoint-v1.json"))==before_demo_prep
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("ARMORY")
+    tap("COLLECTION")
+    tap("EMBER_PREVIEW_HERO")
+    wait_for("SS_NATIVE_SKIN_DETAIL hero ember")
+    shot("06e-full-costume-preview")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==unchanged
+    tap("SKIN_DETAIL_BACK")
+    time.sleep(0.5)
+    tap("EMBER_HERO")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED hero ember")
+    time.sleep(0.5)
+    shot("07-hero-equipped")
+    tap("GUARDIAN_TAB")
+    wait_for(r"SS_NATIVE_TOUCH EMBER_GUARDIAN (\d+) (\d+)")
+    tap("EMBER_GUARDIAN")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED guardian ember")
+    time.sleep(0.5)
+    shot("08-guardian-equipped")
+    tap("COLLECTION_HOME")
+    time.sleep(0.5)
+    # After home returns, choose Sakura Gate rather than the newly unlocked
+    # Moon District; the original deployment tile is valid in Sakura.
+    wait_for(r"SS_NATIVE_TOUCH MODES (\d+) (\d+)")
+    tap("MODES")
+    tap("BROWSE")
+    wait_for(r"SS_NATIVE_TOUCH REALM_ZERO (\d+) (\d+)")
+    tap("REALM_ZERO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
+    wait_for("SS_NATIVE_BATTLE_SKINS ember ember")
+    wait_for("SS_NATIVE_PAINTED_HERO akira ember 768 768")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    shot("09-real-battle-skins")
+    saved=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert saved["cosmetics"]=={"hero":"ember","guardian":"ember"}
+    assert saved["records"]=={"0":3,"1":3}
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("SURVIVAL")
+    wait_for("SS_NATIVE_SURVIVAL_START 200")
+    wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)")
+    shot("10-survival")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("11-survival-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("MIRROR_TRIAL")
+    wait_for("SS_NATIVE_MIRROR_TRIAL_START akira 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 9 960 768")
+    wait_for("SS_NATIVE_PAINTED_FROST 384 384")
+    wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
+    shot("12-mirror-trial")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("13-mirror-trial-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("ARMORY")
+    tap("GUARDIAN_GUIDE")
+    wait_for("SS_NATIVE_GUIDE_COUNT 33")
+    shot("14-guardian-guide")
+    tap("GUIDE_SEARCH")
+    adb("shell","input","text","Harmony")
+    wait_for(r"SS_NATIVE_GUIDE_COUNT 1(?:\n|$)")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    shot("15-guardian-search")
+    tap("ENEMY_GUIDE")
+    wait_for("SS_NATIVE_ENEMY_GUIDE_COUNT all 54")
+    tap("ENEMY_SEARCH")
+    adb("shell","input","text","Rime")
+    wait_for(r"SS_NATIVE_ENEMY_GUIDE_COUNT all 2(?:\n|$)")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    tap("ENEMY_FILTER_BOSS")
+    wait_for(r"SS_NATIVE_ENEMY_GUIDE_COUNT boss 1(?:\n|$)")
+    shot("15b-enemy-codex-rime")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==saved
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("ARMORY")
+    tap("COLLECTION")
+    tap("MOON_HERO")
+    wait_for("SS_NATIVE_SKIN_EQUIPPED hero moon")
+    shot("16-moonlight-equipped")
+    tap("COLLECTION_HOME")
+    tap("MODES")
+    tap("BROWSE")
+    tap("REALM_ZERO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
+    wait_for("SS_NATIVE_PAINTED_HERO akira moon 384 384")
+    wait_for("SS_NATIVE_BATTLE_SKINS moon ember")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    wait_for("SS_NATIVE_PAINTED_BLADE_EMBER 384 384")
+    shot("17-moonlight-field")
+    tap("START")
+    wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+    shot("18-painted-shadow-wave")
+    expected=json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))
+    assert expected["records"]=={"0":3,"1":3} and expected["cosmetics"]=={"hero":"moon","guardian":"ember"}
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("TRAINING_HALL")
+    tap("MIST_TRIAL")
+    wait_for("SS_NATIVE_MIST_TRIAL_START yuki 2")
+    wait_for("SS_NATIVE_PAINTED_HERO yuki moon 768 768")
+    shot("19-mist-trial-yuki")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("TRAINING_HALL")
+    tap("ASTRAL_TRIAL")
+    wait_for("SS_NATIVE_ASTRAL_TRIAL_START yuki 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 12 960 768")
+    wait_for("SS_NATIVE_PAINTED_SPIRIT 384 384")
+    wait_for(r"SS_NATIVE_TOUCH MOVE (\d+) (\d+)")
+    shot("20-astral-trial")
+    tap("MOVE")
+    wait_for("SS_NATIVE_MOVE_TARGETS 31")
+    shot("21-astral-move-highlights")
+    tap("MOVE_DEST")
+    wait_for("SS_NATIVE_HERO_MOVED 1 2")
+    shot("22-astral-hero-moved")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_ASTRAL_VISIBLE")
+    wait_for("SS_NATIVE_PAINTED_MATRIARCH 448 448")
+    shot("23-astral-matriarch-wave")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("TRAINING_HALL")
+    tap("ARCHIVE_TRIAL")
+    wait_for("SS_NATIVE_ARCHIVE_TRIAL_START ren 2")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 14 960 768")
+    wait_for("SS_NATIVE_PAINTED_HERO ren moon 384 384")
+    shot("23a-archive-ren")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_PAINTED_ARCHIVIST 448 448")
+    shot("23b-archive-wave")
+    tap("SKILL")
+    wait_for(r"SS_NATIVE_SKILL_TARGETS [1-9][0-9]*")
+    shot("23c-skill-heatmap")
+    tap("SKILL")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    # Actual new featured Emberglass trial, fixed Akira and illustrated boss.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("FEATURED_TRIAL")
+    wait_for("SS_NATIVE_EMBERGLASS_TRIAL_START akira 3")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 16 960 768")
+    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 384 384")
+    shot("23d-emberglass-prep")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    wait_for("SS_NATIVE_PAINTED_RIME_DRAGON 448 448")
+    shot("23g-rime-dragon")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("TRAINING_HALL")
+    wait_for("SS_NATIVE_TRAINING_FILTER all 16")
+    tap("TRAINING_FILTER_PERFECT")
+    wait_for(r"SS_NATIVE_TRAINING_FILTER perfect [0-9]+")
+    shot("23e-training-filter")
+    tap("TRAINING_FILTER_ALL")
+    wait_for("SS_NATIVE_TRAINING_FILTER all 16")
+    time.sleep(0.5)
+    tap("CLOCKWORK_TRIAL")
+    wait_for("SS_NATIVE_CLOCKWORK_TRIAL_START sora 3")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 13 960 768")
+    wait_for("SS_NATIVE_PAINTED_HERO sora moon 384 384")
+    tap("START")
+    wait_for("SS_NATIVE_WAVE 1")
+    shot("23f-clockwork-sora")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    # Additional real gameplay: intentionally let the unlocked third
+    # realm defeat the unprotected shrine, then touch the retry button.
+    # No synthetic win/loss state or injected game command.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("BROWSE")
+    tap("REALM_TWO")
+    time.sleep(0.8)
+    tap("REPLACE_CONFIRM")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 2 1920 1536")
+    wait_for(r"SS_NATIVE_TOUCH SPEED (\d+) (\d+)")
+    tap("SPEED")
+    time.sleep(0.6)
+    tap("SPEED")
+    lost=False
+    for number in range(1,8):
+        tap("START")
+        outcome=wait_for(r"SS_NATIVE_(CAMPAIGN_RESULT lost 0|WAVE_COMPLETE "+str(number)+r")(?:\r?\n|$)",timeout=90)
+        if "CAMPAIGN_RESULT" in outcome.group(0):
+            lost=True
+            break
+    assert lost, "Expected actual defeat after unprotected waves"
+    shot("24-campaign-defeat")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    tap("RESULT_RETRY")
+    wait_for(r"SS_NATIVE_CAMPAIGN_RETRY 2[\s\S]*?SS_NATIVE_TOUCH START (\d+) (\d+)")
+    time.sleep(2)
+    shot("25-campaign-real-retry")
+    assert (OUT/"24-campaign-defeat.png").read_bytes()!=(OUT/"25-campaign-real-retry.png").read_bytes(), "Retry screen did not visually change"
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    # A new authored dual-route variant on Crimson, using the already
+    # unlocked test-fixture campaign and explicit preparation replacement.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    tap("BROWSE")
+    tap("REALM_TWO")
+    tap("REPLACE_CONFIRM")
+    wait_for("SS_NATIVE_DUAL_ROUTE 23 12 4")
+    wait_for("SS_NATIVE_OBSTACLE_DRAW")
+    time.sleep(1.2)
+    shot("25a-crimson-siege")
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 ")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 ")
+    assert json.loads(adb("shell","run-as",PACKAGE,"cat","files/campaign-v1.json"))==expected
+    # Real release/impact animation footage from untouched fresh test data.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("PLAY")
+    tap("ROSTER_SPIRIT")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    tap("MOVE")
+    tap("ANIMATION_HERO_DEST")
+    wait_for("SS_NATIVE_HERO_MOVED 1 2")
+    shot("26-animations-prep")
+    remote_video="/sdcard/shadow-siege-native-animation.mp4"
+    recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","12",remote_video], stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        tap("START")
+        wait_for("SS_NATIVE_SWORD_IMPACT",timeout=30)
+        wait_for("SS_NATIVE_ARROW_IMPACT",timeout=30)
+        wait_for("SS_NATIVE_CINEMATIC_IMPACT sword",timeout=30)
+        wait_for("SS_NATIVE_CINEMATIC_IMPACT arrow_impact",timeout=30)
+        for frame in range(4):
+            wait_for(r"SS_NATIVE_SWORD_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
+            wait_for(r"SS_NATIVE_ARCHER_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
+        shot("27-animations-live")
+    finally:
+        recorder.wait(timeout=30)
+        adb("pull",remote_video,str(OUT/"28-actual-attacks.mp4"))
+    assert (OUT/"28-actual-attacks.mp4").stat().st_size>10000
+    # New actual dual-route campaign variant. The old campaign layouts
+    # remain immutable; this test selects the distinct Siege difficulty.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    wait_for("SS_NATIVE_ADVENTURE_DIFFICULTY siege")
+    shot("29-siege-difficulty")
+    tap("BROWSE")
+    tap("REALM_ZERO")
+    wait_for("SS_NATIVE_DUAL_ROUTE 17 11 5")
+    tap("ROSTER_SPIRIT")
+    tap("PLACE")
+    time.sleep(0.5)
+    assert "SS_NATIVE_PLACED 1 1" not in logs()
+    tap("SIEGE_PLACE")
+    wait_for("SS_NATIVE_PLACED 4 2")
+    shot("30-siege-dual-route-setup")
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 scout")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 scout")
+    wait_for("SS_NATIVE_GATE_BADGES A B")
+    wait_for("SS_NATIVE_OBSTACLE_DRAW")
+    for frame in range(4):
+        wait_for(r"SS_NATIVE_SHADOW_WALK_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
+    shot("31-siege-two-live-lanes")
+    # New real Yuki and Blade Guardian animations: actual selection and
+    # placement with default costumed sprites on a fresh test installation.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("ARMORY")
+    tap("HERO_SELECT")
+    tap("HERO_YUKI")
+    wait_for("SS_NATIVE_HERO_CHOSEN yuki")
+    tap("HERO_HOME")
+    tap("PLAY")
+    wait_for("SS_NATIVE_PAINTED_HERO yuki default 768 768")
+    tap("PLACE")
+    wait_for("SS_NATIVE_PLACED 1 1")
+    tap("MOVE")
+    tap("ANIMATION_HERO_DEST")
+    wait_for("SS_NATIVE_HERO_MOVED 1 2")
+    shot("32-yuki-blade-ready")
+    remote_video="/sdcard/shadow-siege-native-yuki-blade.mp4"
+    recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","12",remote_video], stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        tap("START")
+        wait_for("SS_NATIVE_ICE_LAUNCHED",timeout=30)
+        wait_for(r"SS_NATIVE_ICE_IMPACT \d+ true",timeout=30)
+        wait_for("SS_NATIVE_BLADE_IMPACT",timeout=30)
+        wait_for("SS_NATIVE_DAMAGE_DRAW",timeout=30)
+        wait_for("SS_NATIVE_DEFEAT_DRAW",timeout=30)
+        for frame in range(4):
+            wait_for(r"SS_NATIVE_ICE_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
+            wait_for(r"SS_NATIVE_BLADE_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
+        shot("33-yuki-blade-live")
+    finally:
+        recorder.wait(timeout=30)
+        adb("pull",remote_video,str(OUT/"34-yuki-blade-attacks.mp4"))
+    assert (OUT/"34-yuki-blade-attacks.mp4").stat().st_size>10000
+    # Most recent painted seventeenth Siege map with authentic new campaign
+    # geometry. Seed only a disposable emulator's previous campaign clears.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture=json.dumps({"schema":1,"records":{str(i):3 for i in range(16)}})
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=fixture.encode(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    tap("MODES_HOME")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    wait_for("SS_NATIVE_ADVENTURE_PREFS akira siege")
+    tap("PLAY")
+    wait_for("SS_NATIVE_DUAL_ROUTE 31 14 6")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 16 960 768")
+    wait_for("SS_NATIVE_GATE_BADGES A B")
+    wait_for("SS_NATIVE_OBSTACLE_DRAW")
+    time.sleep(1)
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 ")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 ")
+    wait_for("SS_NATIVE_ROAD_TERRAIN_DRAW 4")
+    wait_for("SS_NATIVE_ROAD_SPEED 125")
+    wait_for("SS_NATIVE_ROAD_SPEED 85")
+    time.sleep(1.5)
+    shot("35-emberglass-siege-live")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    caster_fixture=(Path(__file__).parent/"fixtures"/"v640-casters-prep.json").read_bytes()
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/battle-checkpoint-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=caster_fixture,check=True)
+    adb("logcat","-c")
+    launch()
+    tap("RESUME_SAVED")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 0 2 5")
+    wait_for("SS_NATIVE_PAINTED_FROST 384 384")
+    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 384 384")
+    shot("36-real-caster-preparation")
+    remote_video="/sdcard/shadow-siege-native-casters.mp4"
+    recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","12",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        tap("START")
+        for kind in ["FROST","EMBER"]:
+            wait_for("SS_NATIVE_"+kind+"_BOLT_LAUNCHED",timeout=30)
+            wait_for(r"SS_NATIVE_"+kind+r"_BOLT_IMPACT \d+ true",timeout=30)
+            for frame in range(4):
+                wait_for(r"SS_NATIVE_"+kind+r"_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
+        shot("37-real-caster-live")
+    finally:
+        recorder.wait(timeout=30)
+        adb("pull",remote_video,str(OUT/"38-real-frost-ember-casts.mp4"))
+    assert (OUT/"38-real-frost-ember-casts.mp4").stat().st_size>10000
+    # Restore exact previous Prism preparation, then record actual
+    # beam impacts and all four attack poses from a real battle.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    prism_fixture=(Path(__file__).parent/"fixtures"/"v650-prism-prep.json").read_bytes()
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/battle-checkpoint-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=prism_fixture,check=True)
+    adb("logcat","-c")
+    launch()
+    tap("RESUME_SAVED")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 0 1 145")
+    wait_for("SS_NATIVE_PAINTED_PRISM 384 384")
+    remote_video="/sdcard/shadow-siege-native-prism.mp4"
+    recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","12",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        tap("START")
+        wait_for("SS_NATIVE_PRISM_BEAM ",timeout=30)
+        for frame in range(4):
+            wait_for(r"SS_NATIVE_PRISM_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)
+        shot("39-prism-real-beam")
+    finally:
+        recorder.wait(timeout=30)
+        adb("pull",remote_video,str(OUT/"40-prism-real-attacks.mp4"))
+    assert (OUT/"40-prism-real-attacks.mp4").stat().st_size>10000
+    # A genuine new Crystal Siege build has positive and negative
+    # range terrain. Touch a focus pad and verify the HUD uses +15%.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture=json.dumps({"schema":1,"records":{str(i):3 for i in range(9)}})
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=fixture.encode(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    tap("MODES_HOME")
+    tap("PLAY")
+    wait_for("SS_NATIVE_DUAL_ROUTE 21 16 5")
+    wait_for("SS_NATIVE_CRYSTAL_TERRAIN_DRAW 4")
+    time.sleep(1.5)
+    shot("41-crystal-terrain")
+    tap("CRYSTAL_FOCUS")
+    wait_for(r"SS_NATIVE_PLACED 4 3")
+    wait_for(r"SS_NATIVE_TERRAIN_HUD \(4, 3\) 15")
+    time.sleep(1.5)
+    shot("42-crystal-focus-range")
+    # Real V660 preparation after two genuinely completed waves:
+    # Ren attacks and armored Oni appears as part of wave three.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    previous=(Path(__file__).parent/"fixtures"/"v660-ren-oni-prep.json").read_bytes()
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/battle-checkpoint-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=previous,check=True)
+    adb("logcat","-c")
+    launch()
+    tap("RESUME_SAVED")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 2 2 302")
+    time.sleep(2)
+    shot("43-ren-oni-wave-three-prep")
+    remote_video="/sdcard/shadow-siege-native-ren-oni.mp4"
+    recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","18",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        tap("START")
+        wait_for("SS_NATIVE_REN_IMPACT ",timeout=30)
+        for kind in ["REN_DRAW","ONI_WALK"]:
+            for frame in range(4):
+                wait_for(r"SS_NATIVE_"+kind+r"_FRAME "+str(frame)+r"(?:\n|$)",timeout=40)
+        shot("44-ren-oni-live")
+    finally:
+        recorder.wait(timeout=30)
+        adb("pull",remote_video,str(OUT/"45-ren-oni-real-attacks.mp4"))
+    assert (OUT/"45-ren-oni-real-attacks.mp4").stat().st_size>10000
+    # Exact V670 earned four-wave campaign/preparation. The installed
+    # new Ember Gold cosmetic and armored Sentinel animate during wave 5.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture_dir=Path(__file__).parent/"fixtures"
+    for filename,target in [("v670-ember-sentinel-campaign.json","campaign-v1.json"),("v670-ember-sentinel-prep.json","battle-checkpoint-v1.json")]:
+        cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/{target}'"
+        subprocess.run(["adb","shell",cmd],input=(fixture_dir/filename).read_bytes(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("RESUME_SAVED")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 4 2 553")
+    wait_for("SS_NATIVE_PAINTED_HERO akira ember 768 768")
+    time.sleep(2)
+    shot("46-ember-sentinel-prep")
+    remote_video="/sdcard/shadow-siege-native-ember-sentinel.mp4"
+    recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","20",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        tap("START")
+        wait_for("SS_NATIVE_SHIELD_SHATTER ",timeout=45)
+        for kind in ["EMBER_SWORD_DRAW","SENTINEL_WALK"]:
+            for frame in range(4):
+                wait_for(r"SS_NATIVE_"+kind+r"_FRAME "+str(frame)+r"(?:\n|$)",timeout=40)
+        time.sleep(1.5)
+        shot("47-ember-sentinel-live")
+    finally:
+        recorder.wait(timeout=35)
+        adb("pull",remote_video,str(OUT/"48-ember-gold-sentinel-real-attacks.mp4"))
+    assert (OUT/"48-ember-gold-sentinel-real-attacks.mp4").stat().st_size>10000
+    # Fresh genuine Frostspire Siege test: warm pad reduces actual CD.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture=json.dumps({"schema":1,"records":{str(i):3 for i in range(15)}})
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=fixture.encode(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    tap("MODES_HOME")
+    tap("PLAY")
+    wait_for("SS_NATIVE_DUAL_ROUTE 24 14 5")
+    wait_for("SS_NATIVE_FROST_TERRAIN_DRAW 4")
+    time.sleep(1.5)
+    shot("49-frostspire-cooldown-terrain")
+    tap("FROST_WARM")
+    wait_for(r"SS_NATIVE_PLACED 7 2")
+    wait_for(r"SS_NATIVE_INTERVAL_HUD \(7, 2\) -10")
+    time.sleep(1.5)
+    shot("50-frostspire-warm-pad")
+    # Fresh late-campaign fixture: real Prismforge shield terrain
+    # and touch placement on positive pad, then the Briar dual-route.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture=json.dumps({"schema":1,"records":{str(i):3 for i in range(17)}})
+    cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/campaign-v1.json'"
+    subprocess.run(["adb","shell",cmd],input=fixture.encode(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    tap("MODES_HOME")
+    tap("PLAY")
+    wait_for("SS_NATIVE_DUAL_ROUTE 27 14 6")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 17 960 768")
+    wait_for("SS_NATIVE_SHIELD_TERRAIN_DRAW 4")
+    tap("PRISM_FOCUS")
+    wait_for("SS_NATIVE_PLACED 6 3")
+    wait_for(r"SS_NATIVE_SHIELD_TERRAIN_HUD \(6, 3\) 20")
+    time.sleep(2)
+    shot("51-prismforge-shield-focus")
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture=json.dumps({"schema":1,"records":{str(i):3 for i in range(20)}})
+    subprocess.run(["adb","shell",cmd],input=fixture.encode(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("MODES")
+    tap("ADVENTURE_DIFFICULTY_SIEGE")
+    tap("MODES_HOME")
+    tap("PLAY")
+    wait_for("SS_NATIVE_DUAL_ROUTE 25 15 6")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 20 960 768")
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 ")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 ")
+    time.sleep(2)
+    shot("52-briar-siege-live")
+    # New visual benchmark on a fresh ordinary campaign. Real successful
+    # touch-cast, not a scripted fake animation or a preview screen.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    adb("logcat","-c")
+    launch()
+    tap("PLAY")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 0 1920 1536")
+    wait_for("SS_NATIVE_PAINTED_HERO akira default 768 768")
+    wait_for("SS_NATIVE_ROAD_HD 1024 1024")
+    initial_cache=int(wait_for(r"SS_NATIVE_STATIC_LAYER_CACHED [1-9][0-9]* [1-9][0-9]* ([1-9][0-9]*)").group(1))
+    wait_for("SS_NATIVE_LANDMARK_HD 768 768")
+    shot("53-new-hd-sakura")
+    remote_video="/sdcard/shadow-siege-native-cinematic.mp4"
+    recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","4000000","--time-limit","14",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(0.5)
+        tap("START")
+        wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+        deadline=time.monotonic()+25
+        while time.monotonic()<deadline:
+            generations=[int(n) for n in re.findall(r"SS_NATIVE_STATIC_LAYER_CACHED [1-9][0-9]* [1-9][0-9]* ([1-9][0-9]*)",logs())]
+            if generations and max(generations)>initial_cache:break
+            time.sleep(0.5)
+        else:raise AssertionError("Missing real static layer regeneration after wave start")
+        tap("SKILL")
+        wait_for(r"SS_NATIVE_SKILL_TARGETS [1-9][0-9]*")
+        tap("SKILL_BEST")
+        wait_for("SS_NATIVE_CINEMATIC_SPELL akira",timeout=15)
+        wait_for("SS_NATIVE_PAINTED_SPELL akira 768",timeout=15)
+        (OUT/"54-real-dragon-slash.png").write_bytes(adb("exec-out","screencap","-p"))
+        wait_for(r"SS_NATIVE_RENDER_FPS [0-9.]+ MEMORY_STATIC [0-9]+",timeout=15)
+    finally:
+        recorder.wait(timeout=30)
+        adb("pull",remote_video,str(OUT/"55-cinematic-real-spell.mp4"))
+    assert (OUT/"55-cinematic-real-spell.mp4").stat().st_size>10000
+    (OUT/"visual-performance-log.txt").write_text(logs(),encoding="utf-8")
+    # Exact prior V700 UI export, isolated emulator, genuine dual-lane
+    # campaign restore with new Frozen Peaks art and actual wave start.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture_dir=Path(__file__).parent/"fixtures"
+    for name, target in [("v700-campaign.json","campaign-v1.json"),("v700-prep.json","battle-checkpoint-v1.json")]:
+        cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/{target}'"
+        subprocess.run(["adb","shell",cmd],input=(fixture_dir/name).read_bytes(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("PLAY")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 3 0 3 136")
+    wait_for("SS_NATIVE_DUAL_ROUTE 22 12 4")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 3 1920 1536")
+    wait_for("SS_NATIVE_LANDMARK_HD 768 768")
+    wait_for(r"SS_NATIVE_STATIC_LAYER_CACHED [1-9][0-9]* [1-9][0-9]* [1-9]")
+    shot("56-frozen-hd-restored")
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 ")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 ")
+    shot("57-frozen-hd-live")
+    # Actual selected mage and thunder hero, not a gallery preview:
+    # each spell must hit real foes by touch and render the painted art.
+    for chosen,hero_width,prefix in [("yuki",768,58),("ren",384,60)]:
+        adb("shell","am","force-stop",PACKAGE)
+        adb("shell","pm","clear",PACKAGE)
+        prefs=json.dumps({"schema":1,"hero":chosen,"difficulty":"normal","visual_quality":"cinematic"})
+        cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/adventure-preferences-v1.json'"
+        subprocess.run(["adb","shell",cmd],input=prefs.encode(),check=True)
+        adb("logcat","-c")
+        launch()
+        tap("PLAY")
+        wait_for(f"SS_NATIVE_PAINTED_HERO {chosen} default {hero_width} {hero_width}")
+        if chosen=="ren":
+            # Ren one-shots early scouts with his actual normal arrow attack.
+            # Deploy him to the far end before the wave (ordinary real touch
+            # movement), leaving live foes for a genuine Stormfall cast.
+            px,py=map(int,wait_for(r"SS_NATIVE_TOUCH PLACE (\d+) (\d+)").groups())
+            mx,my=map(int,wait_for(r"SS_NATIVE_TOUCH MOVE_DEST (\d+) (\d+)").groups())
+            dx=(mx-px)/2.0
+            dy=my-py
+            assert dx>20 and dy>20
+            tap("MOVE")
+            adb("shell","input","tap",str(round(px+8*dx)),str(py))
+            wait_for("SS_NATIVE_HERO_MOVED 9 1")
+            shot("60-ren-retreated-prep")
+        remote_video=f"/sdcard/shadow-siege-native-painted-{chosen}.mp4"
+        recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","4000000","--time-limit","15",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(0.5)
+            tap("START")
+            wait_for("SS_NATIVE_PAINTED_SHADOW 320 320")
+            cast_live_skill()
+            wait_for(f"SS_NATIVE_PAINTED_SPELL {chosen} 768",timeout=15)
+            (OUT/f"{prefix}-actual-{chosen}-spell.png").write_bytes(adb("exec-out","screencap","-p"))
+        finally:
+            recorder.wait(timeout=30)
+            adb("pull",remote_video,str(OUT/f"{prefix+1}-actual-{chosen}-spell.mp4"))
+        assert (OUT/f"{prefix+1}-actual-{chosen}-spell.mp4").stat().st_size>10000
+        (OUT/f"{prefix}-actual-{chosen}-log.txt").write_text(logs(),encoding="utf-8")
+    # Actual prior V710 Neon Harbor preparation, now with redrawn Yuki and
+    # HD Neon Harbor terrain. No test data is ever on a physical phone.
+    adb("shell","am","force-stop",PACKAGE)
+    adb("shell","pm","clear",PACKAGE)
+    fixture_dir=Path(__file__).parent/"fixtures"
+    for name,target in [("v710-campaign.json","campaign-v1.json"),("v710-prep.json","battle-checkpoint-v1.json")]:
+        cmd=f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/{target}'"
+        subprocess.run(["adb","shell",cmd],input=(fixture_dir/name).read_bytes(),check=True)
+    adb("logcat","-c")
+    launch()
+    tap("PLAY")
+    wait_for("SS_NATIVE_CHECKPOINT_RESUMED 6 0 3 291")
+    wait_for("SS_NATIVE_DUAL_ROUTE 19 15 4")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 6 1920 1536")
+    wait_for("SS_NATIVE_PAINTED_HERO yuki moon 768 768")
+    wait_for(r"SS_NATIVE_STATIC_LAYER_CACHED [1-9][0-9]* [1-9][0-9]* [1-9]")
+    shot("62-neon-hd-restored")
+    tap("START")
+    wait_for("SS_NATIVE_LANE_SPAWN 0 ")
+    wait_for("SS_NATIVE_LANE_SPAWN 1 ")
+    shot("63-neon-hd-live")
+    (OUT / "verification.txt").write_text("PASS: 577 visible sprite frames, 115 row portraits and six distinct ornament textures; offline menu, genuine horizontal guardian swipe without unintended selection, placement, wave, background/resume; isolated V443-schema six-star fixture, native hero and guardian skin selection, persisted equip, actual battle skin screenshot, isolated test shop cancel/complete/unlock, native Survival entry/placement/wave, actual Mirror Trial selection, fixed kit and wave-start; redesigned Sakura (1920×1536) and Crystal (960×768) textures in their installed battle scenes, native 33-guardian codex and Harmony search; actual painted Akira, Blade Guardian and spawned Shadow textures, Moonlight alternate equipped from six-star fixture, real painted Yuki in Mist Trial and wave-start; actual painted Frost Mage in Mirror Trial, Astral Trial through Training Hall, 31 highlighted road destinations, real hero relocation by touch and Matriarch rendered in the first wave; original painted Aurora Observatory and Matriarch, distinct Blade Guardian Ember Gold artwork equipped, real campaign defeat without a defense, loss screen and visually distinct tactile retry preserving the campaign; exact cold-process build-phase restore and saved formation, explicit replacement, and painted Spirit Archer; native four HUD pictograms and two live meters, real fresh/earned 13/24-of-33 guardian tiers, locked Moon Etcher codex, separate preparation backup interface, and painted Crimson Shrine; actual debug-only sandbox Solar costume battle after opt-in simulated rewards, no changes to campaign/prep; native Archive Trial with painted Ren, original Celestial Archive and actual painted Archivist spawn, real skill targeting and full-size costume inspection; genuine 768px Ember Akira outfit, featured Emberglass Court, painted Emberglass terrain, real Ember Witch and actual Rime Dragon spawn, enemy codex filtered by Rime boss, 16 training record filters, painted Clockwork Bastion and Sora with real wave-start. Actual four sword poses and four bow poses rendered by installed APK, real arrow and sword hits, and silent screenrecord of actual battle. Simplified title screen with separate Adventure/Armory/Options, portrait framing of both heroes, actual Siege difficulty choice, dual routes, blocked-pad refusal and live enemies spawned on both entrances. New Crimson Siege variant verified with both live lanes. Actual four Yuki cast and four Blade Guardian strike frames, damage impacts and silent gameplay recording verified; contextual HUD. Actual four walking frames, genuine damage and defeat presentation, painted obstacles and A/B gate badges. Authentic painted Emberglass Palace Siege battle with six blocked pads and real +25%/-15% road speed terrain, persisted chosen Siege difficulty after actual process restart, and live foes on both lanes. Exact V640 dual-caster preparation restored with 5 gold; all four Frost Mage and Ember Witch frames rendered, actual ice and fire projectiles with genuine impacts, silent screenrecord of real gameplay. Actual previous Prism preparation restored, four genuine Prism pose frames and real directional beam. Crystal Siege terrain, four rendered modifier pads, real touch placement and +15% range HUD. Exact V660 earned wave-two preparation, actual wave three with four Ren attack frames, genuine normal hit and four armored Oni walk poses on the live route and silent gameplay capture. Exact previous earned fourth-wave Ember Gold costume preparation resumes into wave five; four costume-specific sword frames, four Sentinel walking frames and actual shield shatter. Frostspire rendered cooldown terrain and actual warm pad touch with -10% interval HUD. Actual Prismforge shield terrain with +20% touch placement HUD, plus original painted Briar Crown Garden with genuine live foes on both entrances. Redrawn 768px Akira default poses, HD Sakura, genuine textured roads, actual cinematic sword and arrow impact and a real Dragon Slash touch-cast; rendering FPS/memory instrumented. New 768px landmark props and larger draft cards/hero. Actual one-shot terrain cache verified on Android, including real wave transition. Exact V700 Frozen Peaks preparation restored and genuine HD dual-lane battle. Actual transparent painted Dragon Slash, Frozen Realm and Stormfall effects triggered by real touch casts; exact V710 Neon Harbor dual-lane preparation restored with 768px Yuki and 1920x1536 Neon. Android emulator, not physical phone.\n")
+except Exception:
+    # Preserve the actual failed screen and Android activity stack.
+    try:
+        shot("FAILED-screen")
+        (OUT / "activity.txt").write_bytes(adb("shell", "dumpsys", "activity", "activities"))
+    except Exception as diagnostic_error:
+        print("Diagnostic capture failed:", diagnostic_error, flush=True)
+    raise
+finally:
+    (OUT / "logcat.txt").write_text(logs())

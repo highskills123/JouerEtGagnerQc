@@ -1979,3 +1979,16 @@ prior save, video and FPS samples; no production payments or ads.
 V721: original remastered Ashen Temple, detailed basalt temple architecture
 and charcoal volcanic courtyard. New 1920x1536 game texture and 3840x3072
 upscaled reference master, unchanged deployment and authentic dual road.
+
+V722: the common Shadow enemy has been completely repainted with
+detailed violet hood, crystal armour and four authentic walk poses,
+640px transparent mobile sprites from a new 1263x1246 original sheet.
+Separate 3840/4096 upscaled masters. Same enemy speed, hitbox, freeze,
+route facing and kill logic.
+
+Exact V720 Android retest: original signed artifact preserved; Akira/Yuki
+painted spells passed, but original Ren scenario one-shot all scouts
+before the touch cast. The recheck moves Ren to the real far road tile
+using measured touchscreen coordinates, then casts on live enemies.
+No gameplay code or V720 APK binary is changed for this recheck.
+

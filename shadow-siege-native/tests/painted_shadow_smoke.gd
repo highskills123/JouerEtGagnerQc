@@ -8,7 +8,7 @@ func run()->void:
 	var art:Texture2D=scene.field.enemy_texture("scout")
 	var img:Image=art.get_image()
 	if img.is_compressed():img.decompress()
-	assert(art.get_width()==320 and img.detect_alpha()!=Image.ALPHA_NONE)
+	assert(art.get_width()==640 and img.detect_alpha()!=Image.ALPHA_NONE)
 	assert(scene.field.enemy_texture("swift")!=art)
 	assert(b.begin_wave())
 	b.hero_attack_cd=100
