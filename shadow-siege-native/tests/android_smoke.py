@@ -399,7 +399,7 @@ try:
     time.sleep(0.5)
     tap("CLOCKWORK_TRIAL")
     wait_for("SS_NATIVE_CLOCKWORK_TRIAL_START sora 3")
-    wait_for("SS_NATIVE_PAINTED_TERRAIN 13 960 768")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 13 1920 1536")
     wait_for("SS_NATIVE_PAINTED_HERO sora moon 384 384")
     tap("START")
     wait_for("SS_NATIVE_WAVE 1")

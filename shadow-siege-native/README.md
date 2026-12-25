@@ -2052,3 +2052,8 @@ V734: Frost Mage guardian redrawn as mature detailed hooded caster with
 embroidered navy/silver robes and sapphire staff. Four 768px authentic
 cast poses, 3840/4096 upscaled art masters; true frost projectile and
 slow only on actual arrival, same cost and role.
+
+V735: remastered Clockwork Bastion with detailed brass machinery,
+copper and carved stone. 1920x1536 mobile terrain and 3840x3072
+upscaled reference master. Authentic Clockwork Trial, campaign roads
+and time-lock mechanics unchanged.
