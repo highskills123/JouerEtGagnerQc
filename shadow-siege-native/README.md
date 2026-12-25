@@ -2674,3 +2674,6 @@ Tap the actual enemy portrait in the Codex to reveal a much larger inspection of
 
 ### V933 — play genuine monster movement and boss charge previews
 The detail view now offers an explicit motion button only for enemy types with real combat pose families. It lazily loads the four exact runtime frames on demand; movement loops until stopped, while Monarch, Rime Dragon and Sphinx charge previews play once at their actual per-pose durations and return to the original idle portrait. The timer and frame references are released on closing, and the viewer never mutates combat or runs in the background.
+
+### V934 — optional actual boss camera focus
+Tap the living boss portrait to enlarge and center the true battlefield on that boss, using the existing 35% geometric zoom, compact controls and interactive mini-map. It follows no automatic camera movement or simulation changes: pan freely, tap again to recenter on the current living boss, or zoom out. This allows close inspection of actual boss attack art without covering the road or intercepting unrelated touch controls.

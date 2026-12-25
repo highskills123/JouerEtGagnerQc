@@ -1679,7 +1679,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	boss_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	boss_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	boss_portrait.custom_minimum_size=Vector2(48,44)
-	boss_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	boss_portrait.mouse_filter=Control.MOUSE_FILTER_STOP
+	boss_portrait.tooltip_text="Tap to focus the camera on the living boss"
+	boss_portrait.gui_input.connect(boss_portrait_input)
 	boss_portrait.hide()
 	boss_header.add_child(boss_portrait)
 	introduced_boss_id=-1;boss_intro_until=0.0;charge_cue_boss_id=-1;charge_cue_active=false
@@ -2046,6 +2048,22 @@ func toggle_battle_zoom()->void:
 	if not is_instance_valid(field) or not battle:return
 	var enabled:bool=field.camera_zoom==1.0
 	var focus:Vector2=Vector2(selected) if selected.x>=0 else battle.hero_cell
+	set_battle_zoom(enabled,focus)
+func boss_portrait_input(event:InputEvent)->void:
+	if (event is InputEventScreenTouch and not event.pressed) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed):
+		focus_living_boss();boss_portrait.accept_event()
+func focus_living_boss()->bool:
+	if not battle or not is_instance_valid(field):return false
+	var info:=battle.boss_meter_data()
+	if info.is_empty():return false
+	for e in battle.enemies:
+		if e.id==info.id and e.hp>0:
+			var point:=battle.point(e)
+			set_battle_zoom(true,point)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BOSS_CAMERA_FOCUS ",e.type," ",e.id," ",point)
+			return true
+	return false
+func set_battle_zoom(enabled:bool,focus:Vector2)->void:
 	# Capture the original normal viewport before the compact layout settles.
 	field.set_camera_zoom(enabled,(focus+Vector2(0.5,0.5))/Vector2(10,8))
 	set_compact_battle_layout(enabled)
@@ -2571,6 +2589,7 @@ func update_boss_intro(status:String)->String:
 		introduced_boss_id=id
 		boss_intro_until=battle.elapsed+1.8
 		boss_portrait.texture=enemy_portrait(str(info.type))
+		report_touch_target.call_deferred("BOSS_FOCUS",boss_portrait)
 		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BOSS_ENTRANCE ",info.type," ",id," ",boss_portrait.texture.get_size())
 	boss_portrait.show()
 	var entering:=battle.elapsed<boss_intro_until
