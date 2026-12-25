@@ -16,6 +16,7 @@ func _ready()->void:
 func recenter_at(local:Vector2)->void:
 	var focus:=((local-MARGIN)/map_size()).clamp(Vector2.ZERO,Vector2.ONE)
 	field.position=field.clamp_camera(field.camera_bounds()*0.5-field.size*focus)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_OVERVIEW_RECENTER ",field.position)
 	queue_redraw()
 func _gui_input(event:InputEvent)->void:
 	if event is InputEventScreenTouch:

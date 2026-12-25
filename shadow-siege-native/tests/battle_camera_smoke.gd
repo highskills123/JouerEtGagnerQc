@@ -29,6 +29,11 @@ func run()->void:
 	assert(scene.field_view.size==original and scene.zoom_button.text=="ZOOM −")
 	# Pan to both extremes and verify a drag doesn't deploy a guardian.
 	var middle:=original*0.5
+	# Emulated mouse-down may precede the actual touch on Android; real
+	# touch still takes ownership and releases normally.
+	var mouse:=InputEventMouseButton.new()
+	mouse.button_index=MOUSE_BUTTON_LEFT;mouse.pressed=true;mouse.position=middle-f.position
+	f._gui_input(mouse)
 	touch(f,middle,true);drag(f,middle-Vector2(300,300));touch(f,middle-Vector2(300,300),false)
 	assert(f.position.is_equal_approx(original-f.size))
 	assert(scene.battle.gold==gold and scene.battle.towers.is_empty())

@@ -1729,6 +1729,7 @@ func toggle_battle_zoom()->void:
 	if enabled:
 		battle_overview.queue_redraw()
 		report_touch_target.call_deferred("BATTLE_OVERVIEW",battle_overview)
+		report_touch_target.call_deferred("BATTLE_AREA",field_view)
 	zoom_button.text="ZOOM −" if enabled else "ZOOM +"
 	zoom_button.tooltip_text="Drag to pan; tap to deploy or command. Zoom out to see the whole map." if enabled else "Zoom in on combat. Drag the battlefield to pan; tap to deploy."
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BATTLE_ZOOM ",field.camera_zoom," ",field.size," ",field.position)

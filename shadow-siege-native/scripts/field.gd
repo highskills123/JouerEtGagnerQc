@@ -284,6 +284,7 @@ func _process(_dt:float) -> void:
 var camera_zoom:float=1.0
 var camera_pointer:int=-1
 var camera_press:Vector2
+var camera_origin:Vector2
 var camera_last:Vector2
 var camera_dragged:bool=false
 var camera_last_touch:int=-1000
@@ -321,6 +322,9 @@ func camera_input(event:InputEvent)->void:
 		camera_last_touch=Time.get_ticks_msec()
 		pointer=event.index;local=event.position
 		pressing=event.pressed;releasing=not event.pressed
+		# Some Android input backends deliver the emulated mouse-down first.
+		# An actual touch owns the gesture and supersedes that synthetic press.
+		if pressing and camera_pointer==-2:camera_pointer=-1
 		if event.canceled:
 			if pointer==camera_pointer:camera_pointer=-1
 			accept_event()
@@ -336,7 +340,7 @@ func camera_input(event:InputEvent)->void:
 	else:return
 	var screen_pos:=local+position
 	if pressing and camera_pointer==-1:
-		camera_pointer=pointer;camera_press=screen_pos;camera_last=screen_pos;camera_dragged=false
+		camera_pointer=pointer;camera_press=screen_pos;camera_last=screen_pos;camera_origin=position;camera_dragged=false
 	elif pointer==camera_pointer:
 		if moving:
 			if screen_pos.distance_to(camera_press)>12.0:camera_dragged=true
@@ -345,6 +349,8 @@ func camera_input(event:InputEvent)->void:
 		elif releasing:
 			camera_pointer=-1
 			if not camera_dragged and screen_pos.distance_to(camera_press)<=12.0:choose_cell(local)
+			elif camera_dragged and position!=camera_origin and OS.is_debug_build() and OS.has_feature("android"):
+				print("SS_NATIVE_CAMERA_PAN ",camera_origin," ",position)
 	accept_event()
 func _gui_input(event:InputEvent) -> void:
 	if not battle:return
@@ -1073,8 +1079,12 @@ func boss_defeat_burst(at:Vector2,unit:float,ghost:Dictionary,alpha:float)->void
 	if not boss_defeat_reported and OS.is_debug_build() and OS.has_feature("android"):
 		boss_defeat_reported=true
 		print("SS_NATIVE_BOSS_DEFEAT_BURST ",ghost.type," ",ghost.id)
+var atmosphere_reported:bool=false
 func draw_map_atmosphere()->void:
 	if battle.phase!="wave":return
+	if not atmosphere_reported and OS.is_debug_build() and OS.has_feature("android"):
+		atmosphere_reported=true
+		print("SS_NATIVE_MAP_ATMOSPHERE ",realm_index," ",AMBIENT_THEMES[clampi(realm_index,0,24)][0]," ",ambient_budget())
 	var unit:=minf(size.x/10,size.y/8)
 	for i in range(ambient_budget()):
 		var mote:=ambient_mote(i,battle.elapsed)
