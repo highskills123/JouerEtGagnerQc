@@ -2325,3 +2325,6 @@ In both overview and zoom, pressing a skill target shows its genuine circular af
 
 ### V818 — skill contacts tied to actual affected enemies
 Each real hero cast now records its exact affected target count and up to eight pre-status/pre-push target positions in the existing visual-only spell event. During the initial spell flash, a bounded set of gold/hero-colored contact rings and grouped rays connects the central effect to genuine hit locations (six cinematic, three balanced). No invented enemies, extra damage, or new save data; target selection, shield/health calculations and cooldown remain exact.
+
+### V819 — exact V810 earned Moonlight costume save compatibility
+The immutable V810 source (c77a41b8d9c2b198b3748ea88d78ea16f7904ada) restored a genuine 75-star backup, equipped the already earned Moonlight hero and guardian cosmetics, deployed a real Spirit Archer at Sakura's legal (1,1) pad and exported the exact campaign/preparation through its original UI. New native test restores both, refuses overwrite, zooms into the taller proportional view, sees all four new matching Moon archer poses, real flying arrow and lunar hit, then holds/releases a real skill with exact live affected targets. Saves are untouched by camera, costume art or live combat.

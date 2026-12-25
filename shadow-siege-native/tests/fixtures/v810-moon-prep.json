@@ -1,0 +1,1 @@
+{"difficulty":"normal","elapsed":0.0,"gold":120,"hero":"akira","hero_attack_cd":0.0,"hero_cd":0.0,"hero_cell":[2.0,2.0],"kills":0,"lives":15,"next_enemy_id":1,"next_tower_id":2,"realm":0,"schema":1,"selected":"spirit","skill_cd":0.0,"towers":[{"cell":[1,1],"cooldown":0.0,"id":1,"level":1,"priority":"first","spent":125,"time_lock":0.0,"type":"spirit","weave":0.0}],"wave":0}
