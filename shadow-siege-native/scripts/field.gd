@@ -11,6 +11,7 @@ const SENTINEL_UNWARDED_WALK=[preload("res://assets/sentinel-unwarded-0.webp"),p
 var unwarded_frames_reported:Dictionary={}
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
+const PAINTED_ORACLE=preload("res://assets/prism-oracle-painted.webp")
 const PAINTED_SPHINX=preload("res://assets/opal-sphinx-painted.webp")
 const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
 var void_lord_reported:bool=false
@@ -104,6 +105,7 @@ var ren_frames_reported:Dictionary={}
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var sphinx_reported:bool=false
+var oracle_reported:bool=false
 var archivist_reported:bool=false
 var monarch_reported:bool=false
 var rime_dragon_reported:bool=false
@@ -212,6 +214,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="prismoracle":return PAINTED_ORACLE
 	if kind=="sphinx":return PAINTED_SPHINX
 	if kind=="swift":return WISP_FLOAT[0]
 	if kind=="healer":return SHAMAN_WALK[0]
@@ -244,7 +247,7 @@ func enemy_walk_facing(e:Dictionary)->float:
 		if not is_zero_approx(delta):return signf(delta)
 	return 1.0
 func enemy_visual_offset(e:Dictionary)->Vector2:
-	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","sphinx"] else 2.2))
+	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
@@ -937,12 +940,18 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=enemy_display_tint(e)
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","armor","shield","healer","swift","matriarch","archivist","monarch","rimedragon","boss","sphinx"]:
+		if e.type in ["scout","armor","shield","healer","swift","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
 			draw_set_transform(Vector2.ZERO)
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
+			if e.type=="prismoracle":
+				var tile:=battle.point(e)
+				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.46)
+				if not oracle_reported and OS.is_debug_build() and OS.has_feature("android"):
+					oracle_reported=true
+					print("SS_NATIVE_PAINTED_ORACLE ",PAINTED_ORACLE.get_width()," ",PAINTED_ORACLE.get_height())
 			if e.type=="sphinx":
 				var tile:=battle.point(e)
 				extent=enemy_size*(1.18 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.40)
@@ -1174,7 +1183,7 @@ func _draw()->void:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)
-		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","sphinx"]:
+		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
 			draw_texture_rect(enemy_texture(ghost.type),Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 		else:sprite(atlas_enemy,battle.data.enemyRows.find(ghost.type),0,pos,extent,fade)
 		ink.a=alpha*0.85

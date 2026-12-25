@@ -2149,3 +2149,6 @@ The last realm gains a genuine north entrance and 24-guardian cap, alternating p
 
 ### V763 — Original Opal Sphinx boss illustration
 Detailed opalescent winged Sphinx, 896px transparent runtime boss sprite and 3840px upscaled art master. Live boss, codex and defeated silhouette share original artwork, with a more prominent battlefield silhouette; preserves existing HP, armor, speed, bounty and finale challenge.
+
+### V764 — Original Prism Oracle finale boss illustration
+Detailed armored crystalline final Oracle, 896px alpha runtime texture and 3840px upscaled master. Original silhouette shared between real battle, codex and defeated creature. Existing final wave, HP, armor, speed, bounty and damage remain unchanged.
