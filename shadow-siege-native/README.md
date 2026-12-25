@@ -2076,3 +2076,6 @@ Real melee hit effects now use an original high-detail directional painted flame
 Exact V730 campaign and separate three-tower Eclipse Throne preparation exported through the previous UI (75 stars, moon guardian cosmetics, Akira, 527 gold). Imports validate before replacing data and confirm the new HD map and painted combat assets on genuine battle start. Android validation checks actual painted projectile and melee effects and dual-lane restoration.
 
 Training Hall now owns vertical touch drags (no accidental open of a trial while scrolling); tested scrolling and actual Eclipse selection, with the same explicit touch technique as the horizontal tower roster.
+
+### V741 — Frostspire Citadel remastered
+Original detailed glacial citadel texture (1920x1536 in-game, 3840x3072 upscaled master from 1402x1122 source). The Frostspire routes, warm pads and training mechanics remain unchanged.

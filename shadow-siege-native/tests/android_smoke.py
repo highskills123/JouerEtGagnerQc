@@ -729,6 +729,7 @@ try:
     tap("MODES_HOME")
     tap("PLAY")
     wait_for("SS_NATIVE_DUAL_ROUTE 24 14 5")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 15 1920 1536")
     wait_for("SS_NATIVE_FROST_TERRAIN_DRAW 4")
     time.sleep(1.5)
     shot("49-frostspire-cooldown-terrain")
