@@ -69,6 +69,8 @@ var archive_seals_broken:int=0
 var hero_id: String = "akira"
 var boss_notice:String=""
 var wards_interrupted:int=0
+var sphinx_rituals_broken:int=0
+var sphinx_wards_raised:int=0
 var tempest_grounded:int=0
 var mirror_defeated:int=0
 var reflections_defeated:int=0
@@ -561,6 +563,7 @@ static func enemy_tip(id:String,spec:Dictionary)->String:
 	elif id=="archivist":tip="Boss • land two normal hero attacks to break seal"
 	elif id=="empress":tip="Boss • defeat both reflections to break ward"
 	elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
+	elif id=="sphinx":tip="Boss • interrupt Opal Riddle with Moon Etcher or hero skill"
 	elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
 	elif id=="healer":tip="Heals nearby foes • target Support"
 	elif id=="scarab":tip="Recharges shields • burn or Obsidian"
@@ -654,7 +657,7 @@ func spawn(kind: String,lane:int=-1) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0})
 	if not alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LANE_SPAWN ",lane," ",kind)
 	next_enemy_id+=1
 
@@ -812,7 +815,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=enemy_route(e).size()-4:damage*=float(spec.get("gateBonus",1))
-	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0 or e.dragon_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0 or e.dragon_charge>0 or e.sphinx_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var opal_bonus:bool=t.type=="opalspear" and e.etcher_time>0
 	if opal_bonus:damage*=float(spec.etcherBonus)
@@ -941,6 +944,7 @@ func cast(cell: Vector2i) -> bool:
 				add_fx(point(e),point(e),Color("#e6c3ff"),"skill",0.35,0.6)
 			if e.type=="husk" and e.hp<=0 and hero_id=="akira":e.charred=true
 			affected += 1
+			if e.sphinx_charge>0:break_sphinx_riddle(e)
 			if e.eclipse_charge>0:
 				e.eclipse_charge=0.0
 				wards_interrupted+=1
@@ -980,6 +984,7 @@ func boss_status()->String:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
 			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.sphinx_charge>0:info+=" • OPAL RIDDLE %.1fs — MARK OR SKILL!" % e.sphinx_charge
 			elif e.dragon_charge>0:info+=" • RIME BREATH %.1fs — IGNITE!" % e.dragon_charge
 			elif e.crystal_charge>0:info+=" • CRYSTAL WARD %.1fs — BREAK SHIELD!" % e.crystal_charge
 			elif e.study_charge>0:info+=" • ARCHIVE SEAL %.1fs • %d/2 hero hits" % [e.study_charge,e.study_hits]
@@ -1158,8 +1163,41 @@ func update_rime_dragon(e:Dictionary,dt:float)->void:
 		e.boss_phase+=1;e.dragon_charge=3.0
 		boss_notice="Ignite the Dragon!"
 		add_fx(point(e),point(e),Color("#b9deff"),"skill",0.65,2.2)
+# The Opal Sphinx reads a riddle twice. A real Moon Etcher mark or
+# targeted hero skill breaks the ritual; otherwise it raises a ward.
+func break_sphinx_riddle(e:Dictionary)->void:
+	if e.type!="sphinx" or e.sphinx_charge<=0:return
+	e.sphinx_charge=0.0;e.sphinx_recover=1.2
+	sphinx_rituals_broken+=1
+	boss_notice="Opal Riddle broken!"
+	add_fx(point(e),point(e),Color("#ead7ff"),"skill",0.45,1.5)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SPHINX_RIDDLE_BROKEN ",e.id)
+func update_sphinx(e:Dictionary,dt:float)->void:
+	if e.hp<=0:return
+	e.sphinx_recover=maxf(0.0,e.sphinx_recover-dt)
+	if e.sphinx_charge>0:
+		if e.etcher_time>0:
+			break_sphinx_riddle(e)
+			return
+		e.sphinx_charge=maxf(0.0,e.sphinx_charge-dt)
+		if e.sphinx_charge<=0:
+			var ward:=maxf(1.0,roundf(e.max_hp*0.12))
+			e.shield=maxf(e.shield,ward)
+			e.max_shield=maxf(e.max_shield,e.shield)
+			e.sphinx_recover=1.2
+			sphinx_wards_raised+=1
+			boss_notice="Opal Riddle completed • ward raised"
+			add_fx(point(e),point(e),Color("#d3c0ff"),"heal",0.50,1.5)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SPHINX_WARD ",e.id," ",roundi(e.shield))
+	elif e.sphinx_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.68 if e.boss_phase==0 else 0.32):
+		e.boss_phase+=1;e.sphinx_charge=2.6
+		boss_notice="Interrupt Opal Riddle • Moon Etcher or hero skill"
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SPHINX_RIDDLE ",e.id," ",e.boss_phase)
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	if e.type=="sphinx":
+		update_sphinx(e,dt)
+		return
 	if e.type=="rimedragon":
 		update_rime_dragon(e,dt)
 		return
@@ -1582,7 +1620,7 @@ func step(dt: float) -> void:
 		e.ember=maxf(0.0,float(e.ember)-dt)
 		e.push_guard=maxf(0.0,float(e.push_guard)-dt)
 		e.slow=maxf(0.0,float(e.slow)-dt)
-		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 else 1.0)*(1.25 if e.courier_haste>0 else 1.0)
+		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 or e.sphinx_charge>0 else 1.0)*(1.25 if e.courier_haste>0 else 1.0)
 		e.courier_haste=maxf(0.0,e.courier_haste-dt)
 		if e.progress>=enemy_route(e).size()-1:
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_escaped+=1

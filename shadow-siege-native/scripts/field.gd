@@ -12,6 +12,23 @@ var unwarded_frames_reported:Dictionary={}
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 const PAINTED_ORACLE=preload("res://assets/prism-oracle-painted.webp")
+const OPAL_RIDDLE_ART=preload("res://assets/opal-riddle-sigil.webp")
+var opal_riddle_reported:bool=false
+func opal_riddle_texture(e:Dictionary)->Texture2D:
+	if e.get("type","")!="sphinx" or float(e.get("sphinx_charge",0.0))<=0:return null
+	return OPAL_RIDDLE_ART
+func draw_opal_riddle(pos:Vector2,e:Dictionary,enemy_size:float)->void:
+	var art:=opal_riddle_texture(e)
+	if not art:return
+	var left:=clampf(float(e.sphinx_charge)/2.6,0.0,1.0)
+	var extent:=enemy_size*(1.55+(1.0-left)*0.45)
+	draw_set_transform(pos,(1.0-left)*0.65)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,0.64))
+	draw_set_transform(Vector2.ZERO)
+	draw_arc(pos,extent*0.49,-PI/2,-PI/2+TAU*left,36,Color("#f3d8ff"),4,true)
+	if not opal_riddle_reported and OS.is_debug_build() and OS.has_feature("android"):
+		opal_riddle_reported=true
+		print("SS_NATIVE_PAINTED_OPAL_RIDDLE ",art.get_width())
 const PAINTED_SPHINX=preload("res://assets/opal-sphinx-painted.webp")
 const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
 var void_lord_reported:bool=false
@@ -1044,6 +1061,7 @@ func _draw()->void:
 			draw_polyline(breath_ring,Color(0.60,0.83,1.0,0.68),3,true)
 		if e.crystal_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.crystal_charge/3.4,36,Color("#a9fff1"),5,true)
 		if e.study_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.study_charge/3.2,36,Color("#cfd4ff"),5,true)
+		if e.sphinx_charge>0:draw_opal_riddle(pos,e,enemy_size)
 		if e.chrono_charge>0:draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.chrono_charge/2.8,36,Color("#ffd191"),5,true)
 		if e.astral_charge>0:
 			draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.astral_charge/2.6,36,Color("#f1d8ff"),5,true)

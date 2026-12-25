@@ -2152,3 +2152,8 @@ Detailed opalescent winged Sphinx, 896px transparent runtime boss sprite and 384
 
 ### V764 — Original Prism Oracle finale boss illustration
 Detailed armored crystalline final Oracle, 896px alpha runtime texture and 3840px upscaled master. Original silhouette shared between real battle, codex and defeated creature. Existing final wave, HP, armor, speed, bounty and damage remain unchanged.
+
+### V765 — Opal Sphinx Riddle mechanic and painted telegraph
+Two actual 2.6-second ward rituals at 68% and 32% HP. A live Moon Etcher mark or hero skill interrupts; missing the riddle raises a 12%-max-HP shield. Charge visibly slows the boss and triggers a dedicated 768px painted opal sigil, shrinking countdown arc and status prompt. Original master upscaled to 3840px, no change to base stats or saved preparation format.
+
+The old final Threefold Siege reference strategy still wins all 46 waves, but now finishes with 1/10 lives when it allows the two actual Sphinx wards in wave 36 (previously 5/10). This verifies the new ward matters, and the final challenge remains winnable. The Opal Siege reference remains a genuine 44-wave 10/10 win.

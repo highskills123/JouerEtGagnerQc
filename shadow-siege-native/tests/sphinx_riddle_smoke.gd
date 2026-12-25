@@ -1,0 +1,38 @@
+extends SceneTree
+const DATA=preload("res://scripts/battle.gd")
+func _initialize()->void:call_deferred("run")
+func run()->void:
+	var d:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	var b=DATA.new(d,23,"nightmare","akira")
+	assert(b.place(Vector2i(2,2),"etcher") and b.begin_wave())
+	b.queue.clear();b.spawn("sphinx")
+	var e:Dictionary=b.enemies[0]
+	b.hit(e,e.max_hp*0.34,1.0,true)
+	b.update_boss(e,0.01)
+	assert(e.boss_phase==1 and e.sphinx_charge==2.6 and e.shield==0)
+	assert("OPAL RIDDLE" in b.boss_status())
+	var field:Control=load("res://scripts/field.gd").new()
+	var art:Texture2D=field.opal_riddle_texture(e)
+	var pixels:=art.get_image()
+	if pixels.is_compressed():pixels.decompress()
+	assert(art.get_width()==768 and pixels.detect_alpha()!=Image.ALPHA_NONE)
+	assert(b.cast(Vector2i(b.point(e).round())) and e.sphinx_charge==0 and b.sphinx_rituals_broken==1 and e.shield==0)
+	assert(field.opal_riddle_texture(e)==null);field.free()
+	# A second threshold actually completes when no counter is used.
+	b.hit(e,e.max_hp*0.36,1.0,true)
+	b.update_boss(e,1.21)
+	assert(e.boss_phase==2 and e.sphinx_charge>0)
+	b.update_boss(e,2.7)
+	assert(e.sphinx_charge==0 and b.sphinx_wards_raised==1 and e.shield==roundf(e.max_hp*0.12))
+	b.update_boss(e,3.0)
+	assert(b.sphinx_wards_raised==1)
+	# The actual Moon Etcher hit supplies the second interrupt method.
+	b.enemies.clear();b.spawn("sphinx")
+	var marked:Dictionary=b.enemies[0]
+	b.hit(marked,marked.max_hp*0.35,1.0,true);b.update_boss(marked,0.01)
+	assert(marked.sphinx_charge>0)
+	b.tower_hit(b.towers[0],marked,19.0);assert(marked.etcher_time>0)
+	b.update_boss(marked,0.05)
+	assert(marked.sphinx_charge==0 and marked.shield==0 and b.sphinx_rituals_broken==2)
+	print("NATIVE_SPHINX_RIDDLE PASS genuine skill and Moon Etcher interrupts, missed ritual raises one ward, independent thresholds")
+	quit()

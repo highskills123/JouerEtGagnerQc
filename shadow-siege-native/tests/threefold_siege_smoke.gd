@@ -84,6 +84,6 @@ func run()->void:
 			b.step(0.05)
 			if b.phase!="wave":break
 		if b.phase!="build":break
-	assert(b.phase=="won" and b.wave==46 and b.lives==5)
+	assert(b.phase=="won" and b.wave==46 and b.lives==1 and b.sphinx_wards_raised==2)
 	print("NATIVE_THREEFOLD_SIEGE PASS old single save, all three tactical pad kinds, dual lanes, real road speed, undefended defeat and earned-gold 46-wave finale victory")
 	quit()
