@@ -178,6 +178,10 @@ var result_retry:Button
 var result_home:Button
 var result_stars:Label
 var result_summary:Label
+var result_realm_art:TextureRect
+var result_hero_art:TextureRect
+var result_copy:Button
+var result_share_text:String=""
 var result_unlocks:Label
 var frame_margin:=14.0
 var portrait_art:TextureRect
@@ -381,6 +385,8 @@ func clear_ui()->void:
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
+	result_copy=null
+	result_share_text=""
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -2013,7 +2019,29 @@ func show_campaign_result(won:bool,saved:bool,previous_stars:int,previous_total:
 	var header:=text_label("VICTORY" if won else "SHRINE LOST",48)
 	header.add_theme_color_override("font_color",Color("#ffe0a1") if won else Color("#ffa6ab"))
 	content.add_child(header)
-	content.add_child(text_label(str(catalog.maps[current_realm].name),28))
+	var banner:=HBoxContainer.new()
+	banner.add_theme_constant_override("separation",10)
+	content.add_child(banner)
+	result_realm_art=TextureRect.new()
+	result_realm_art.texture=load(realm_preview_path(current_realm))
+	result_realm_art.custom_minimum_size=Vector2(142,108)
+	result_realm_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	result_realm_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	banner.add_child(result_realm_art)
+	var story:=VBoxContainer.new()
+	story.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	story.alignment=BoxContainer.ALIGNMENT_CENTER
+	banner.add_child(story)
+	var realm_name:=text_label(str(catalog.maps[current_realm].name),26)
+	realm_name.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	story.add_child(realm_name)
+	story.add_child(text_label(str(battle.difficulty.name)+" • "+str(battle.hero.name),20))
+	result_hero_art=TextureRect.new()
+	result_hero_art.texture=hero_portrait(battle.hero_id,battle.hero_skin_id)
+	result_hero_art.custom_minimum_size=Vector2(98,108)
+	result_hero_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	result_hero_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	banner.add_child(result_hero_art)
 	result_stars=text_label("★".repeat(earned)+"☆".repeat(3-earned),54)
 	result_stars.add_theme_color_override("font_color",Color("#f6ce75"))
 	content.add_child(result_stars)
@@ -2040,7 +2068,20 @@ func show_campaign_result(won:bool,saved:bool,previous_stars:int,previous_total:
 	result_retry=btn(content,"PLAY AGAIN",func():
 		if OS.is_debug_build():print("SS_NATIVE_CAMPAIGN_RETRY ",current_realm)
 		start(current_realm))
-	result_home=btn(content,"RETURN HOME",show_menu)
+	if won:
+		result_share_text="Shadow Siege • %s (%s) %s\n%s • Waves %d/%d • Shrine %d/%d • %d foes defeated" % [str(battle.map.name),str(battle.difficulty.name),result_stars.text,str(battle.hero.name),battle.wave,battle.map.waves,battle.lives,battle.max_lives,battle.kills]
+		if not saved:result_share_text+="\nCampaign record not saved"
+		var buttons:=HBoxContainer.new()
+		content.add_child(buttons)
+		result_home=btn(buttons,"RETURN HOME",show_menu)
+		result_copy=btn(buttons,"COPY RESULT",func():
+			DisplayServer.clipboard_set(result_share_text)
+			result_copy.text="COPIED ✓")
+		result_copy.tooltip_text="Copy your actual battle score to share manually."
+	else:
+		result_copy=null
+		result_share_text=""
+		result_home=btn(content,"RETURN HOME",show_menu)
 	if OS.is_debug_build():print("SS_NATIVE_CAMPAIGN_RESULT ","won" if won else "lost"," ",earned)
 	report_touch_target.call_deferred("RESULT_RETRY",result_retry)
 func _tile(cell:Vector2i)->void:

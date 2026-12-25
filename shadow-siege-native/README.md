@@ -2256,3 +2256,6 @@ Four original detailed jade-and-bronze insect poses (1536×1024 generated sheet)
 
 ### V796 — first-battle tactical guidance
 For an uncompleted first campaign map and its initial deployment only, a gold corner marker recommends a genuinely legal affordable tile maximizing coverage of the real route with the currently selected guardian and terrain range modifiers. Every other legal tile remains available; no automatic placement or costs. The cue disappears after deployment, when moving the hero, when paused, or in Survival/training.
+
+### V797 — illustrated campaign result and shareable score
+Victory/defeat uses actual realm artwork and the equipped hero illustration, plus difficulty and real lives/waves/KO. On victory, a local Copy Result action copies the actual score to the clipboard for manual sharing, marking unsaved campaign progress honestly. It does not send anything, publish posts or access contacts. Existing retry, next realm, unlocks and return actions remain intact; defeat has no misleading victory share button.

@@ -27,12 +27,17 @@ func run()->void:
 	assert(scene.campaign.unlocks_between(scene.catalog,3,3).guardians.is_empty())
 	assert("Waves 10/10" in scene.result_summary.text and scene.result_stars.text.length()==3)
 	assert(scene.result_next.get_global_rect().end.y<=scene.get_viewport_rect().end.y)
+	assert(scene.result_realm_art.texture==load(scene.realm_preview_path(0)))
+	assert(scene.result_hero_art.texture==scene.hero_portrait(b.hero_id,b.hero_skin_id))
+	assert(scene.result_copy!=null and "Sakura Gate (Story) ★★★" in scene.result_share_text and "Waves 10/10" in scene.result_share_text)
+	assert(str(b.kills)+" foes defeated" in scene.result_share_text and scene.result_copy.get_global_rect().end.y<=scene.get_viewport_rect().end.y)
+	assert(scene.result_home.get_global_rect().end.y<=scene.get_viewport_rect().end.y)
 	var saved:String=scene.campaign.export_backup()
 	scene.result_next.pressed.emit();await process_frame
 	assert(scene.realm_index==1 and scene.result_overlay==null and scene.campaign.export_backup()==saved)
 	var next=scene.battle;assert(next.begin_wave())
 	next.lives=0;next.step(0.1);await process_frame
-	assert(next.phase=="lost" and scene.result_stars.text=="☆☆☆" and scene.result_next==null and scene.campaign.export_backup()==saved)
+	assert(next.phase=="lost" and scene.result_stars.text=="☆☆☆" and scene.result_next==null and scene.result_copy==null and scene.result_share_text=="" and scene.campaign.export_backup()==saved)
 	scene.result_retry.pressed.emit();await process_frame
 	assert(scene.realm_index==1 and scene.battle.phase=="build" and scene.campaign.export_backup()==saved)
 	for suffix in ["",".bak",".tmp"]:
