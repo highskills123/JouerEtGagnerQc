@@ -200,6 +200,8 @@ var home_training_hall:Button
 var home_goal:Label
 var home_guardian_goal:Label
 var training_hall_buttons:Dictionary={}
+var daily_trial_button:Button
+var daily_trial_id:int=-1
 var training_filter_buttons:Dictionary={}
 var training_filter:String="all"
 var training_scroll:ScrollContainer
@@ -665,13 +667,37 @@ func training_catalog()->Array:
 		[30,"THREEFOLD SEALS","Akira • Interrupt all three Oracle seals",oracle_journal],
 		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal]
 	]
+func daily_trial_for_day(day:int)->Array:
+	var trials:=training_catalog()
+	return trials[posmod(day,trials.size())]
+func current_daily_day()->int:
+	var date:=Time.get_date_dict_from_system()
+	date["hour"]=0;date["minute"]=0;date["second"]=0
+	return floori(float(Time.get_unix_time_from_datetime_dict(date))/86400.0)
+func daily_trial_realm(trial:int)->int:
+	return {25:14,26:14,27:13,28:0,29:23,30:24}.get(trial,trial)
 func show_training_hall()->void:
 	clear_ui()
 	training_hall_buttons.clear()
 	training_filter_buttons.clear()
 	training_filter="all"
 	root_box.add_child(text_label("TRAINING HALL",40))
-	btn(root_box,"← Home",show_menu)
+	var daily_row:=HBoxContainer.new()
+	root_box.add_child(daily_row)
+	var daily_home:=btn(daily_row,"← Home",show_menu)
+	daily_home.custom_minimum_size=Vector2(140,72)
+	daily_home.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var daily:=daily_trial_for_day(current_daily_day())
+	daily_trial_id=int(daily[0])
+	var chosen_daily:int=daily_trial_id
+	daily_trial_button=btn(daily_row,"TODAY • "+str(daily[1]),func():start(chosen_daily,true))
+	daily_trial_button.add_theme_font_size_override("font_size",19)
+	daily_trial_button.icon=load(realm_preview_path(daily_trial_realm(daily_trial_id)))
+	daily_trial_button.expand_icon=true
+	daily_trial_button.add_theme_constant_override("icon_max_width",72)
+	daily_trial_button.add_theme_stylebox_override("normal",make_style(Color("#4a3528"),Color("#f4c780"),12))
+	report_touch_target.call_deferred("DAILY_TRIAL",daily_trial_button)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DAILY_TRIAL ",daily_trial_id)
 	var filters:=HBoxContainer.new()
 	root_box.add_child(filters)
 	for pair in [["all","ALL"],["uncleared","NEW"],["perfect","PERFECT"]]:

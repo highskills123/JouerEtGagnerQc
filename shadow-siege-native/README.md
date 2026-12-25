@@ -2230,3 +2230,6 @@ Campaign, Survival, Training Hall, featured and Mirror challenges, Crossroads no
 
 ### V788 — Opal Manta crystal wing animation
 Original four transparent faceted manta poses from a 1312×1199 generated sheet, 640px mobile textures and upscaled 3840px master. Actual movement progress drives wings and tail, frozen targets hold their pose, defeat uses the same creature, guide uses the matching art. Genuine Moon Etcher strip removes the live Opal Ward ring and leaves the same manta; no change to enemy HP, speed or ward balance.
+
+### V789 — daily tactical challenge
+A compact illustrated Today card shares the existing Training Hall header with Home. Local calendar date deterministically rotates all 18 genuine fixed-kit trials, no network requirement, no new currency, no pay-to-win reward, no altered campaign stars or save schema. Real challenge starts with its existing tactics and independent record; existing challenge filters and cards stay intact.
