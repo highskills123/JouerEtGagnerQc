@@ -3,6 +3,8 @@ const DATA = preload("res://scripts/battle.gd")
 const COMBAT_AUDIO=preload("res://scripts/combat_audio.gd")
 const FIELD = preload("res://scripts/field.gd")
 const BATTLE_OVERVIEW = preload("res://scripts/battle_overview.gd")
+const MASTERY_BACKUP=preload("res://scripts/mastery_backup.gd")
+const MASTERY_BASELINE_PATH:="user://mastery-import-v1.json"
 const CAMPAIGN = preload("res://scripts/campaign.gd")
 const CHECKPOINT=preload("res://scripts/battle_checkpoint.gd")
 const TEST_STORE = preload("res://scripts/test_store.gd")
@@ -280,6 +282,7 @@ var backup_notice:Label
 var battle_backup_text:TextEdit
 var battle_backup_notice:Label
 var battle_backup_button:Button
+var mastery_baseline_warning:String=""
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
@@ -309,10 +312,63 @@ func _ready()->void:
 	rift_journal=TRAINING.new("user://rift-training-v1.json")
 	emberglass_journal=TRAINING.new("user://emberglass-training-v1.json")
 	frostspire_journal=TRAINING.new("user://frostspire-training-v1.json")
+	load_mastery_baseline()
 	theme=make_game_theme()
 	show_menu()
 	if OS.is_debug_build() and OS.has_feature("android"):report_atlas_pixels.call_deferred()
 
+func decode_mastery(text:String)->Dictionary:
+	return MASTERY_BACKUP.decode(text,training_catalog().map(func(row):return int(row[0])),daily_rotation_catalog().map(func(row):return int(row[0])))
+func export_mastery()->String:
+	if not mastery_baseline_warning.is_empty():return ""
+	var record:=MASTERY_BACKUP.snapshot(training_catalog(),daily_record,survival_record)
+	if record.is_empty():return ""
+	var text:=JSON.stringify(record)
+	return text if not decode_mastery(text).is_empty() else ""
+# One atomic imported baseline, never nineteen independent writes.
+# Existing actual journal files always take precedence on later starts,
+# so every new win durably advances from the transferred baseline.
+func apply_mastery_baseline(pack:Dictionary)->void:
+	for row in training_catalog():
+		var key:=str(int(row[0]))
+		var journal:RefCounted=row[3]
+		if not FileAccess.file_exists(journal.file_path) and journal.warning.is_empty() and pack.trials.has(key):
+			journal.clears=int(pack.trials[key].clears);journal.perfect=int(pack.trials[key].perfect)
+	if not FileAccess.file_exists(daily_record.file_path) and daily_record.warning.is_empty():
+		daily_record.days=pack.days.duplicate(true)
+	if not FileAccess.file_exists(survival_record.file_path) and survival_record.warning.is_empty():
+		survival_record.best=int(pack.survival)
+func load_mastery_baseline()->void:
+	if not FileAccess.file_exists(MASTERY_BASELINE_PATH):return
+	var f:=FileAccess.open(MASTERY_BASELINE_PATH,FileAccess.READ)
+	if not f or f.get_length()>MASTERY_BACKUP.MAX_BYTES:
+		mastery_baseline_warning="Imported mastery unreadable; preserved.";return
+	var pack:=decode_mastery(f.get_as_text());f.close()
+	if pack.is_empty() or not MASTERY_BACKUP.has_progress(pack):
+		mastery_baseline_warning="Imported mastery unreadable; preserved.";return
+	apply_mastery_baseline(pack)
+func import_mastery(text:String)->String:
+	if FileAccess.file_exists(MASTERY_BASELINE_PATH) or FileAccess.file_exists(MASTERY_BASELINE_PATH+".tmp"):
+		return "Existing mastery preserved. Restore only into a fresh installation."
+	var snapshot:=MASTERY_BACKUP.snapshot(training_catalog(),daily_record,survival_record)
+	if snapshot.is_empty() or MASTERY_BACKUP.has_progress(snapshot):
+		return "Existing mastery preserved. Restore only into a fresh installation."
+	for row in training_catalog():
+		if FileAccess.file_exists(row[3].file_path):return "Existing mastery preserved. Restore only into a fresh installation."
+	if FileAccess.file_exists(daily_record.file_path) or FileAccess.file_exists(survival_record.file_path):
+		return "Existing mastery preserved. Restore only into a fresh installation."
+	var pack:=decode_mastery(text)
+	if pack.is_empty() or not MASTERY_BACKUP.has_progress(pack):return "Invalid or empty mastery backup; existing data preserved."
+	var tmp:=MASTERY_BASELINE_PATH+".tmp"
+	var f:=FileAccess.open(tmp,FileAccess.WRITE)
+	if not f:return "Mastery save unavailable; existing data preserved."
+	f.store_string(JSON.stringify(pack));f.flush()
+	var err:=f.get_error();f.close()
+	if (err!=OK or FileAccess.file_exists(MASTERY_BASELINE_PATH) or DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(MASTERY_BASELINE_PATH))!=OK):
+		if FileAccess.file_exists(tmp):DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		return "Mastery save unavailable; existing data preserved."
+	apply_mastery_baseline(pack)
+	return ""
 func load_adventure_preferences()->void:
 	if not FileAccess.file_exists(ADVENTURE_PREFS):return
 	var f:=FileAccess.open(ADVENTURE_PREFS,FileAccess.READ)

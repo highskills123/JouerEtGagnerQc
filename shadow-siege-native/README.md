@@ -2680,3 +2680,6 @@ Tap the living boss portrait to enlarge and center the true battlefield on that 
 
 ### V935 — separate offline mastery backup validation
 Introduce a strict, bounded format for the existing local training clears/perfects, daily dates and independent Survival best. This intentionally excludes campaign stars, battle formation, preferences, cosmetics shop, money or identity, and refuses malformed, unknown, excessive or empty-as-progress payloads. No new storage writes or import UI yet; the isolated source contract validates actual recorded journals and preserves existing save flows.
+
+### V936 — atomic separate mastery restore
+A validated nonempty mastery pack can be saved once in a genuinely fresh local install as a single atomic baseline, without overwriting or partially rewriting nineteen journal files. On later startup, real journal files override their matching baseline, and normal record wins advance from the imported counts. Existing, corrupt or interrupted staging files are preserved rather than overwritten; campaign and preparation remain independent. UI follows separately.
