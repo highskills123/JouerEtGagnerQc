@@ -645,14 +645,30 @@ func planned_lane(index:int,number:int)->int:
 		var main_gate:=number%2
 		return main_gate if index%3<2 else 1-main_gate
 	return index%2
-func upcoming_lane_counts()->Array[int]:
+# Lane pressure is periodic. Count complete cycles algebraically, then
+# examine only the trailing one or two real queue indices. Both the map
+# gate lights and the live HUD ask for these counts on every refresh.
+func lane_counts_for_span(first:int,count:int,number:int)->Array[int]:
 	var counts:Array[int]=[0,0]
-	if phase=="build" and wave<int(map.waves):
-		var next_queue:=wave_queue(wave+1)
-		for i in range(next_queue.size()):counts[planned_lane(i,wave+1)]+=1
-	elif phase=="wave":
-		for i in range(queue.size()):counts[planned_lane(wave_spawn_index+i,wave)]+=1
+	if count<=0:return counts
+	if alternate_path.is_empty():return [count,0]
+	var period:int=3 if alternating_pressure and number>=4 else 2
+	@warning_ignore("integer_division")
+	var cycles:int=count/period
+	if period==3:
+		var main_gate:=number%2
+		counts[main_gate]=cycles*2
+		counts[1-main_gate]=cycles
+	else:
+		counts[0]=cycles;counts[1]=cycles
+	for i in range(count%period):counts[planned_lane(first+i,number)]+=1
 	return counts
+func upcoming_lane_counts()->Array[int]:
+	if phase=="build" and wave<int(map.waves):
+		var count:int=wave_queue(wave+1).size() if survival else map.waveQueues[wave].size()
+		return lane_counts_for_span(0,count,wave+1)
+	if phase=="wave":return lane_counts_for_span(wave_spawn_index,queue.size(),wave)
+	return [0,0]
 func next_wave_intel()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if phase!="build" or wave>=int(map.waves):return result

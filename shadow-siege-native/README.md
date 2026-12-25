@@ -2334,3 +2334,6 @@ The signed Android milestone adds true pre-wave asset preparation, proportional 
 
 ### V821 — bespoke Frostspire and Frozen Peaks entrance
 An original 1254px source illustration is formatted with transparent margins, upscaled to a 3840px archival master, and imported as a 768px alpha-painted mobile prop. Both actual winter realms select the frozen silver-and-cyan entrance; other battlefields retain the original portal. The selected asset alone loads for the frost field, with untouched route geometry, dual-lane badges, spawn behavior, health and save data.
+
+### V822 — bounded exact lane pressure counts
+Live gate badges and the dual-lane HUD now count complete alternating lane cycles algebraically and inspect at most two residual queue indices, instead of rewalking the full upcoming queue on every render/refresh. Fixed campaign waves avoid duplicating their actual queue solely for a count; procedural Survival keeps its actual generated queue. Exhaustive offset/count parity and real spawn queue tests preserve the existing Siege lane pattern exactly, without changing enemies, timing, rules or saves.
