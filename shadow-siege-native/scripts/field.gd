@@ -386,7 +386,7 @@ func fx_clock(events:Array)->float:
 	return float(events[0].get("time",0.0)) if not events.is_empty() else -1.0
 func visual_state_key()->Array:
 	if not battle:return []
-	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0)]
+	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0),battle.hero_relocation_fx.get("time",0.0)]
 func visual_state_changed()->bool:
 	var fresh:=visual_state_key()
 	if fresh==previous_visual_state:return false
@@ -674,6 +674,29 @@ func guardian_visual_offset(t:Dictionary)->Vector2:
 			var direction:Vector2=(center(fx.target)-center(fx.origin)).normalized()
 			return direction*sin(PI*clampf(float(fx.time)/float(fx.duration),0.0,1.0))*4.0
 	return Vector2.ZERO
+var hero_relocation_reported:bool=false
+func draw_hero_relocation(unit:float)->void:
+	if battle.hero_relocation_fx.is_empty():return
+	var fx:Dictionary=battle.hero_relocation_fx
+	var alpha:=clampf(float(fx.time)/battle.HERO_RELOCATION_FX_TIME,0.0,1.0)
+	var age:=1.0-alpha
+	var origin:=center(fx.origin)
+	var target:=center(fx.target)
+	var tint:=Color(str(battle.hero.color)).lightened(0.32)
+	# Both cues mark the real endpoints. Short moves get a restrained
+	# afterimage, while long relocations do not draw a line across obstacles.
+	draw_arc(origin,unit*(0.18+age*0.33),0,TAU,30,Color(tint,alpha*0.50),2.0,true)
+	draw_arc(target,unit*(0.23+age*0.36),0,TAU,30,Color(tint,alpha*0.95),3.0,true)
+	var delta:=target-origin
+	if delta.length()<=unit*3.5 and delta.length()>1.0:
+		var direction:=delta.normalized()
+		var tail:=origin+delta*(age*0.72)
+		draw_line(tail,target,Color(tint,alpha*0.22),unit*0.16,true)
+		draw_line(tail,target,Color(tint,alpha*0.75),2.6,true)
+		draw_circle(target-direction*unit*0.12,maxf(1.0,unit*0.065*alpha),Color(1,1,1,alpha))
+	if not hero_relocation_reported and OS.is_debug_build() and OS.has_feature("android"):
+		hero_relocation_reported=true
+		print("SS_NATIVE_HERO_RELOCATION_FX ",battle.hero_id," ",fx.origin," ",fx.target)
 func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="akira":
 		if battle.hero_skin_id=="solar":return PAINTED_AKIRA_SOLAR
@@ -1672,6 +1695,7 @@ func _draw()->void:
 		draw_line(center(battle.point(leech)),center(battle.hero_cell),Color("#b4a7ef"),4,true)
 		draw_arc(center(battle.hero_cell),r*0.62,0,TAU,28,Color("#b4a7ef"),3,true)
 	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
+	draw_hero_relocation(r)
 	var hero_pos:=center(battle.hero_cell)
 	if battle.hero_id in ["akira","yuki","ren","sora","aiko","mira","hana"]:
 		var unit_size:=combat_art_extent(battle.hero_cell,r,true)

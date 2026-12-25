@@ -2373,3 +2373,6 @@ A genuine enemy leak now produces a bounded red-orange shock ring and batched sp
 
 ### V834 — real animated entry pulses on each live gate
 When the actual wave queue releases a foe, its specific gate flashes with an original palette-matched expanding pulse and batched particles: icy cyan, molten amber or arcane violet. In Siege, each lane animates independently; idle gates and generic boss summons do not pretend an enemy entered there. Two bounded visual timers expire naturally and drive redraw only while active. No additional enemies, altered wave timing, route changes, damage or save fields.
+
+### V835 — responsive hero relocation effects
+A successful move to a different legal road cell now displays a short hero-color departure/arrival trace, with a small directional afterimage for nearby moves. The hero's actual destination remains active immediately, so attack targeting and movement cooldown stay exact; no visual implies walking across blocked cells on long relocations. Invalid/cooldown-limited and same-cell commands create no effect, and the bounded visual state expires independently of damage events and save data.

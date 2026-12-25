@@ -33,6 +33,8 @@ var defeat_fx:Array[Dictionary]=[]
 # Visual-only, at most one current pulse per real wave entrance.
 var gate_spawn_pulses:Dictionary={}
 const GATE_SPAWN_PULSE_TIME:float=0.46
+var hero_relocation_fx:Dictionary={}
+const HERO_RELOCATION_FX_TIME:float=0.42
 const DEFEAT_FX_CAP:int=40
 const DEFEAT_FX_TIME:float=0.52
 const BOSS_DEFEAT_FX_TIME:float=0.96
@@ -942,8 +944,13 @@ func chain_lightning(t:Dictionary,first:Dictionary,damage:float)->void:
 func move_hero(cell: Vector2i) -> bool:
 	if not path_cells.has(cell) or hero_cd > 0.0:
 		return false
+	var origin:=hero_cell
 	hero_cell=Vector2(cell)
 	hero_cd=1.0
+	if not origin.is_equal_approx(hero_cell):
+		# The actual destination is active immediately. The visual cue
+		# is an endpoint/afterimage, never a delayed gameplay position.
+		hero_relocation_fx={"origin":origin,"target":hero_cell,"time":HERO_RELOCATION_FX_TIME}
 	return true
 
 func prism_pulse(t:Dictionary)->Dictionary:
@@ -1028,6 +1035,9 @@ func add_defeat_fx(e:Dictionary)->void:
 	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big})
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
+	if not hero_relocation_fx.is_empty():
+		hero_relocation_fx.time=maxf(0.0,float(hero_relocation_fx.time)-dt)
+		if hero_relocation_fx.time<=0.0:hero_relocation_fx.clear()
 	for lane in gate_spawn_pulses.keys():
 		gate_spawn_pulses[lane]=maxf(0.0,float(gate_spawn_pulses[lane])-dt)
 		if gate_spawn_pulses[lane]<=0.0:gate_spawn_pulses.erase(lane)
