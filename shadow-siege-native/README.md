@@ -2686,3 +2686,6 @@ A validated nonempty mastery pack can be saved once in a genuinely fresh local i
 
 ### V937 — player-accessible third backup
 The existing Campaign Backup screen now has a separate Training / Daily / Survival backup page with clear copy, paste and restore controls. It refuses empty or corrupt data and any attempt to replace nonfresh mastery, keeps the other two backups independent, and is reachable without adding options to the startup screen. The source test verifies both real earned data export and fresh restore, duplicate protection and touch-safe bounds.
+
+### V938 — actual boss defeat impact sound
+A short original nonmusical rubble-and-impact sound plays when a real living boss is defeated and removed, synchronized with the existing painted defeat shockwave. Ordinary monsters do not trigger it, and mute, volume, voice bounds and cooldown remain enforced. No external recording, copied music or production-network dependency.

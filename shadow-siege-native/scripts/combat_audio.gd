@@ -8,12 +8,13 @@ const STREAM_PATHS={
 	"boss":"res://assets/sfx/boss-arrival.wav",
 	"boss_charge":"res://assets/sfx/boss-charge.wav",
 	"place":"res://assets/sfx/guardian-place.wav",
-	"upgrade":"res://assets/sfx/guardian-upgrade.wav"
+	"upgrade":"res://assets/sfx/guardian-upgrade.wav",
+	"boss_defeat":"res://assets/sfx/boss-defeat.wav"
 }
 const KINDS={
 	"hero":"blade","sword_impact":"blade","ren_impact":"blade","sora_impact":"blade","mira_impact":"blade","glacier_strike":"blade",
 	"arrow_impact":"arrow","frost_impact":"arrow","ember_impact":"arrow",
-	"ice_impact":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield","boss_arrival":"boss","boss_charge":"boss_charge","guardian_place":"place","guardian_upgrade":"upgrade"
+	"ice_impact":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield","boss_arrival":"boss","boss_charge":"boss_charge","guardian_place":"place","guardian_upgrade":"upgrade","boss_defeat":"boss_defeat"
 }
 var enabled:bool=true
 var volume:float=0.65
@@ -29,7 +30,7 @@ func stop_all()->void:
 	for player in players.values():player.stop()
 	last_played.clear()
 func gain_db(family:String)->float:
-	return (-7.25 if family in ["shield","boss","boss_charge"] else -9.25)+linear_to_db(maxf(.001,volume))
+	return (-7.25 if family in ["shield","boss","boss_charge","boss_defeat"] else -9.25)+linear_to_db(maxf(.001,volume))
 func set_volume(value:float)->void:
 	volume=clampf(value,0.0,1.0)
 	for family in players:players[family].volume_db=gain_db(family)
@@ -38,12 +39,12 @@ func play_event(kind:String)->void:
 	if not enabled or volume<=0.0 or not KINDS.has(kind):return
 	var family:String=KINDS[kind]
 	var now:=Time.get_ticks_msec()
-	if now-int(last_played.get(family,-100000))<(650 if family=="boss_charge" else (400 if family=="boss" else 95)):return
+	if now-int(last_played.get(family,-100000))<(650 if family in ["boss_charge","boss_defeat"] else (400 if family=="boss" else 95)):return
 	if not players.has(family):
 		var player:=AudioStreamPlayer.new()
 		player.stream=load(STREAM_PATHS[family])
 		player.volume_db=gain_db(family)
-		player.max_polyphony=1 if family in ["boss","boss_charge","place","upgrade"] else 2
+		player.max_polyphony=1 if family in ["boss","boss_charge","boss_defeat","place","upgrade"] else 2
 		add_child(player)
 		players[family]=player
 	last_played[family]=now

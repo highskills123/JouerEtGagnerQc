@@ -1157,6 +1157,7 @@ func add_defeat_fx(e:Dictionary)->void:
 	var big:bool=e.type in BOSS_TYPES
 	var duration:=BOSS_DEFEAT_FX_TIME if big else DEFEAT_FX_TIME
 	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big})
+	if big and phase=="wave":combat_sound.emit("boss_defeat")
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
 	for i in range(boss_arrivals.size()-1,-1,-1):
