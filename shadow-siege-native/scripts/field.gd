@@ -149,6 +149,9 @@ const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 var SPIRIT_DRAW:Array[Texture2D]:
 	get:return guardian_pose_family("spirit")
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
+const PAINTED_SPIRIT_MOON=preload("res://assets/spirit-moon-draw-0.webp")
+var SPIRIT_MOON_DRAW:Array[Texture2D]:
+	get:return guardian_pose_family("spirit_moon")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
 var PRISM_CAST:Array[Texture2D]:
@@ -246,6 +249,7 @@ var blade_frames_reported:Dictionary={}
 var blade_ember_frames_reported:Dictionary={}
 var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
+var moon_archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
 var ember_witch_reported:bool=false
 var prism_reported:bool=false
@@ -574,7 +578,7 @@ func enemy_visual_offset(e:Dictionary)->Vector2:
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
-	if kind=="spirit":return PAINTED_SPIRIT
+	if kind=="spirit":return PAINTED_SPIRIT_MOON if battle and battle.guardian_skin_id=="moon" else PAINTED_SPIRIT
 	if kind=="glacier":return PAINTED_GLACIER
 	if kind=="flame":return PAINTED_EMBER_WITCH
 	if kind=="prism":return PAINTED_PRISM
@@ -582,8 +586,8 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="tide":return PAINTED_TIDE
 	if kind=="thunder":return PAINTED_THUNDER
 	return atlas_guardian
-const GUARDIAN_POSE_PREFIX={"blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd"}
-const GUARDIAN_POSE_IDLE={"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER}
+const GUARDIAN_POSE_PREFIX={"spirit_moon":"spirit-moon-draw","blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd"}
+const GUARDIAN_POSE_IDLE={"spirit_moon":PAINTED_SPIRIT_MOON,"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER}
 var guardian_pose_cache:Dictionary={}
 func guardian_pose_family(kind:String)->Array[Texture2D]:
 	if guardian_pose_cache.has(kind):return guardian_pose_cache[kind]
@@ -597,6 +601,7 @@ func guardian_pose_family(kind:String)->Array[Texture2D]:
 func prepare_guardian_art(t:Dictionary)->void:
 	var kind:String=t.type
 	if kind=="blade" and battle.guardian_skin_id=="ember":kind="blade_ember"
+	if kind=="spirit" and battle.guardian_skin_id=="moon":kind="spirit_moon"
 	if GUARDIAN_POSE_PREFIX.has(kind):guardian_pose_family(kind)
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	prepare_guardian_art(t)
@@ -605,7 +610,7 @@ func guardian_attack_texture(t:Dictionary)->Texture2D:
 	if t.type=="tide":return TIDE_CAST[battle.tide_pose(t)]
 	if t.type=="thunder":return THUNDER_CAST[battle.thunder_pose(t)]
 	var frame:int=battle.archer_frame(t.id)
-	if t.type=="spirit" and frame>=0:return SPIRIT_DRAW[frame]
+	if t.type=="spirit" and frame>=0:return SPIRIT_MOON_DRAW[frame] if battle.guardian_skin_id=="moon" else SPIRIT_DRAW[frame]
 	if t.type=="frost" and frame>=0:return FROST_CAST[frame]
 	if t.type=="flame" and frame>=0:return EMBER_CAST[frame]
 	var strike_frame:int=battle.blade_frame(t.id)
@@ -1380,6 +1385,9 @@ func _draw()->void:
 			if t.type=="spirit" and arch_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not archer_frames_reported.has(arch_frame):
 				archer_frames_reported[arch_frame]=true
 				print("SS_NATIVE_ARCHER_DRAW_FRAME ",arch_frame)
+			if t.type=="spirit" and arch_frame>=0 and battle.guardian_skin_id=="moon" and OS.is_debug_build() and OS.has_feature("android") and not moon_archer_frames_reported.has(arch_frame):
+				moon_archer_frames_reported[arch_frame]=true
+				print("SS_NATIVE_SPIRIT_MOON_DRAW_FRAME ",arch_frame)
 			var blade_frame:int=battle.blade_frame(t.id)
 			if t.type=="blade" and blade_frame>=0:
 				var ember:bool=battle.guardian_skin_id=="ember"
@@ -1392,7 +1400,7 @@ func _draw()->void:
 				draw_set_transform(Vector2.ZERO)
 			elif t.type in ["spirit","frost","flame"] and battle.archer_frame(t.id)>=0:
 				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
-				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="spirit" and battle.guardian_skin_id=="moon" else battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
 			elif t.type=="prism":
 				var pose:int=battle.prism_pose(t)
@@ -1426,7 +1434,7 @@ func _draw()->void:
 				draw_set_transform(paint_pos,0,Vector2(battle.thunder_direction(t) if pose>0 else 1.0,1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
-			else:draw_texture_rect(guardian_art,Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
+			else:draw_texture_rect(guardian_art,Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if (t.type=="blade" and battle.guardian_skin_id=="ember") or (t.type=="spirit" and battle.guardian_skin_id=="moon") else battle.guardian_tint)
 			if t.type=="blade" and not blade_reported and OS.is_debug_build() and OS.has_feature("android"):
 				blade_reported=true
 				print("SS_NATIVE_PAINTED_BLADE ",PAINTED_BLADE.get_width()," ",PAINTED_BLADE.get_height())

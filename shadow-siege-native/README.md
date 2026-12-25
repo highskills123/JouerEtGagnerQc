@@ -2313,3 +2313,6 @@ Zoom now also tightens battle-only spacing, the reserved goal row and the guardi
 
 ### V814 — native battle action iconography
 Eight original small fantasy-vector emblems identify the actual march, pause/resume, speed, scout, hero move, upgrade, targeting and sale controls alongside their labels; resume uses the actual play glyph and the hero-skill button retains the equipped portrait. All controls keep their established touch sizes/actions; both overview and focus preserve the existing menu and pause state. No new buttons, assets at heavyweight sizes, or game-state changes.
+
+### V815 — individually painted Moonlight Spirit Archer
+The existing earned Moonlight guardian outfit now gives Spirit Archer a distinct silver/navy lunar costume and recurve bow with four original ready/draw/release/recover poses. Based on the exact current character and actual bow timing, the generated 1254×1254 source sheet has a preserved upscaled 3840px master and four transparent 768px game frames. Collection, portrait and combat use the same outfit; the real arrow still flies separately and damages only on arrival. Unlocks, attack stats and existing saves are unchanged.

@@ -13,6 +13,7 @@ const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
+const PAINTED_SPIRIT_MOON=preload("res://assets/spirit-moon-draw-0.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
 const PAINTED_ETCHER=preload("res://assets/etcher-hd-0.webp")
@@ -431,7 +432,7 @@ func btn(parent:Control, label:String, action:Callable)->Button:
 func guardian_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="blade":return PAINTED_BLADE_EMBER if skin=="ember" else PAINTED_BLADE
 	if id=="frost":return PAINTED_FROST
-	if id=="spirit":return PAINTED_SPIRIT
+	if id=="spirit":return PAINTED_SPIRIT_MOON if skin=="moon" else PAINTED_SPIRIT
 	if id=="glacier":return PAINTED_GLACIER
 	if id=="flame":return PAINTED_EMBER_WITCH
 	if id=="prism":return PAINTED_PRISM
@@ -1125,7 +1126,7 @@ func show_collection()->void:
 		preview.custom_minimum_size=Vector2(112,112)
 		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		preview.self_modulate=Color.WHITE if (skin_slot=="hero" and preview_hero=="akira" and id in ["ember","moon","solar"]) or (skin_slot=="guardian" and preview_guardian=="blade" and id=="ember") else campaign.skin_color(id)
+		preview.self_modulate=Color.WHITE if (skin_slot=="hero" and preview_hero=="akira" and id in ["ember","moon","solar"]) or (skin_slot=="guardian" and preview_guardian=="blade" and id=="ember") or (skin_slot=="guardian" and preview_guardian=="spirit" and id=="moon") else campaign.skin_color(id)
 		row.add_child(preview)
 		collection_previews[id]=preview
 		preview.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -1175,7 +1176,7 @@ func show_skin_detail(id:String)->void:
 	skin_detail_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	skin_detail_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	skin_detail_art.custom_minimum_size=Vector2(0,380)
-	skin_detail_art.self_modulate=Color.WHITE if (slot=="hero" and selected_hero=="akira" and id in ["ember","moon","solar"]) or (slot=="guardian" and selected_guardian=="blade" and id=="ember") else campaign.skin_color(id)
+	skin_detail_art.self_modulate=Color.WHITE if (slot=="hero" and selected_hero=="akira" and id in ["ember","moon","solar"]) or (slot=="guardian" and selected_guardian=="blade" and id=="ember") or (slot=="guardian" and selected_guardian=="spirit" and id=="moon") else campaign.skin_color(id)
 	root_box.add_child(skin_detail_art)
 	if id in ORNAMENT_IDS and not (slot=="hero" and selected_hero=="akira" and id=="ember"):
 		var ornament:=TextureRect.new()
