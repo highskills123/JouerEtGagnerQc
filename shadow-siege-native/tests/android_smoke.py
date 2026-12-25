@@ -262,7 +262,7 @@ try:
     tap("MIRROR_TRIAL")
     wait_for("SS_NATIVE_MIRROR_TRIAL_START akira 2")
     wait_for("SS_NATIVE_PAINTED_TERRAIN 9 1920 1536")
-    wait_for("SS_NATIVE_PAINTED_FROST 384 384")
+    wait_for("SS_NATIVE_PAINTED_FROST 768 768")
     wait_for(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
     shot("12-mirror-trial")
     tap("START")
@@ -589,7 +589,7 @@ try:
     launch()
     tap("RESUME_SAVED")
     wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 0 2 5")
-    wait_for("SS_NATIVE_PAINTED_FROST 384 384")
+    wait_for("SS_NATIVE_PAINTED_FROST 768 768")
     wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 384 384")
     shot("36-real-caster-preparation")
     remote_video="/sdcard/shadow-siege-native-casters.mp4"

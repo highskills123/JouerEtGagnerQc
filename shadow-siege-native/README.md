@@ -2047,3 +2047,8 @@ outfit remain unchanged.
 V733: original remastered Aurora Observatory nocturnal celestial plaza.
 1920x1536 mobile field texture, 3840x3072 upscaled artist master.
 Genuine campaign, Astral Trial geometry and boss mechanics unchanged.
+
+V734: Frost Mage guardian redrawn as mature detailed hooded caster with
+embroidered navy/silver robes and sapphire staff. Four 768px authentic
+cast poses, 3840/4096 upscaled art masters; true frost projectile and
+slow only on actual arrival, same cost and role.

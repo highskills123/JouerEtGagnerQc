@@ -19,6 +19,6 @@ func run()->void:
 	for tex in scene.field.FROST_CAST:
 		var img:Image=tex.get_image()
 		if img.is_compressed():img.decompress()
-		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==384)
+		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==768)
 	print("NATIVE_FROST_CAST PASS genuine four poses and actual damage/slow only on frost bolt impact")
 	quit()
