@@ -312,6 +312,7 @@ func _ready() -> void:
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
 	load_realm_portal_art()
+	load_realm_shrine_art()
 	if battle and not battle.alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DUAL_ROUTE ",battle.path.size()," ",battle.alternate_path.size()," ",battle.blocked_cells.size())
 	if OS.is_debug_build() and OS.has_feature("android") and PAINTED_REALMS.has(realm_index) and backdrop:
 		print("SS_NATIVE_PAINTED_TERRAIN ",realm_index," ",backdrop.get_width()," ",backdrop.get_height())
@@ -832,6 +833,14 @@ func load_realm_portal_art()->void:
 	assert(realm_portal_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_REALM_PORTAL ",realm_index," ",realm_portal_key," ",realm_portal_art.get_width())
+var realm_shrine_art:Texture2D=SHRINE_LANDMARK_HD
+var realm_shrine_key:String="default"
+func load_realm_shrine_art()->void:
+	realm_shrine_key="frost" if realm_index in [3,15] else "default"
+	realm_shrine_art=SHRINE_LANDMARK_HD if realm_shrine_key=="default" else load("res://assets/%s-shrine-landmark-hd.webp" % realm_shrine_key)
+	assert(realm_shrine_art!=null)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_REALM_SHRINE ",realm_index," ",realm_shrine_key," ",realm_shrine_art.get_width())
 var landmark_hd_reported:bool=false
 func landmark_rect(center_point:Vector2,unit:float)->Rect2:
 	var extent:=unit*1.02
@@ -860,7 +869,7 @@ func draw_shrine_landmark(shrine:Vector2,unit:float)->void:
 	var r:=unit*0.46
 	draw_contact_shadow(shrine+Vector2(0,r*0.34),r,0.38,Color(0.01,0.04,0.08,0.76))
 	var tint:=Color.WHITE if shrine_health_ratio()>0.35 else Color("#ffc1c1")
-	draw_texture_rect(SHRINE_LANDMARK_HD,landmark_rect(shrine,unit),false,tint)
+	draw_texture_rect(realm_shrine_art,landmark_rect(shrine,unit),false,tint)
 	draw_arc(shrine,r,0,TAU,36,Color("#192833"),4,true)
 	draw_arc(shrine,r,-PI*0.5,-PI*0.5+TAU*shrine_health_ratio(),36,glow,3,true)
 	if not landmark_hd_reported and OS.is_debug_build() and OS.has_feature("android"):
