@@ -2122,3 +2122,6 @@ Original moonlit observatory courtyard detailed 1920x1536 game terrain and 3840x
 
 ### V754 — Wisp creature remastered
 Original spectral fox-like Wisp with four route-synchronized hovering silhouettes, 640px alpha texture set and upscaled 4K art masters. The actual swift enemy retains its speed, freeze behavior, HP and other mechanics. Shared codex, live and defeated creature art.
+
+### V755 — Briar Crown Garden remastered
+Original enchanted rose-and-thorn garden, detailed 1920x1536 game texture and 3840x3072 upscaled master (generated 1402x1122 source). Preserved Briar Crown dual paths and gameplay.

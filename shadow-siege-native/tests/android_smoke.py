@@ -771,7 +771,7 @@ try:
     tap("MODES_HOME")
     tap("PLAY")
     wait_for("SS_NATIVE_DUAL_ROUTE 25 15 6")
-    wait_for("SS_NATIVE_PAINTED_TERRAIN 20 960 768")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 20 1920 1536")
     tap("START")
     wait_for("SS_NATIVE_LANE_SPAWN 0 ")
     wait_for("SS_NATIVE_LANE_SPAWN 1 ")
