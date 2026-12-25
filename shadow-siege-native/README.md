@@ -2496,3 +2496,6 @@ When the exact live-wave terrain surface has been requested but its graphical fr
 
 ### V875 — lazy-load painted attacks only for guardians used in the current battle
 The larger Tide Keeper, Moon Etcher and Glacier Ronin impact artworks are selected when the corresponding actual guardian is prepared for drawing, reused thereafter and scoped to the field. A fresh map without those guardians no longer eagerly retains all three textures. Legitimate attack rendering has a safe exact-kind fallback load, ordinary effects cannot trigger them, and the real sprites, attack events and cooldowns are unchanged. Memory savings must be confirmed on Android, not presumed from source.
+
+### V876 — the first map has its own petal-covered garden path
+Sakura Gate now uses original Japanese garden slate with moss and scattered cherry blossom petals instead of the generic stone. Its pale rose primary edges and cooler alternate edges retain the true route distinction; all lane entrance/exit geometry, terrain bonuses and placement rules remain intact. The road is clipped to the actual map, not a painted fake path. Other themes still load only the corresponding active texture.
