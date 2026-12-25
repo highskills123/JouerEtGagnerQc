@@ -70,6 +70,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 	return families
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
+	if "sovereign" in queue and not jade_sovereign_art:missing+=1
 	for kind in needed_mirror_art(queue):
 		if not mirror_art_cache.has(kind):missing+=1
 	for kind in needed_enemy_families(queue):
@@ -80,6 +81,7 @@ func missing_enemy_frames(queue:Array)->int:
 		missing+=4-maxi(1 if ENEMY_IDLE_TEXTURE.has(kind) else 0,partial.size())
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
+	if "sovereign" in queue:load_jade_sovereign_art()
 	for kind in needed_mirror_art(queue):mirror_art(kind)
 	for kind in needed_enemy_families(queue):
 		enemy_pose_family(kind)
@@ -95,10 +97,13 @@ func prewarm_enemy_step(dt:float)->void:
 		planned_enemy_wave=battle.wave+1
 		planned_enemy_families=needed_enemy_families(battle.wave_queue(planned_enemy_wave))
 		planned_mirror_art=needed_mirror_art(battle.wave_queue(planned_enemy_wave))
+		planned_jade_art="sovereign" in battle.wave_queue(planned_enemy_wave)
 		prewarm_elapsed=0.0
 	prewarm_elapsed+=dt
 	if prewarm_elapsed<ENEMY_PREWARM_INTERVAL:return
 	prewarm_elapsed=0.0
+	if planned_jade_art and not jade_sovereign_art:
+		load_jade_sovereign_art();return
 	for kind in planned_mirror_art:
 		if not mirror_art_cache.has(kind):
 			mirror_art(kind);return
@@ -210,6 +215,15 @@ const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
 const MIRROR_RUNTIME_ART={"empress":"res://assets/mirror-empress-painted.webp","reflection":"res://assets/crown-reflection-painted.webp","husk":"res://assets/mirror-husk-painted.webp","splinter":"res://assets/mirror-splinter-painted.webp","mirror_split":"res://assets/mirror-split-painted.webp"}
 var mirror_art_cache:Dictionary={}
 var planned_mirror_art:Array[String]=[]
+const JADE_SOVEREIGN_ART="res://assets/jade-sovereign-painted.webp"
+var jade_sovereign_art:Texture2D
+var planned_jade_art:=false
+var jade_sovereign_reported:=false
+static func jade_sovereign_portrait()->Texture2D:
+	return load(JADE_SOVEREIGN_ART)
+func load_jade_sovereign_art()->Texture2D:
+	if not jade_sovereign_art:jade_sovereign_art=jade_sovereign_portrait()
+	return jade_sovereign_art
 static func mirror_portrait(kind:String)->Texture2D:
 	return load(MIRROR_RUNTIME_ART[kind]) if MIRROR_RUNTIME_ART.has(kind) else null
 func mirror_art(kind:String)->Texture2D:
@@ -763,6 +777,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="sovereign":return load_jade_sovereign_art()
 	if kind=="empress":return mirror_art("empress")
 	if kind=="reflection":return mirror_art("reflection")
 	if kind=="husk":return mirror_art("husk")
@@ -2184,7 +2199,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle"]
+const SHADOWED_ENEMIES=["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2733,6 +2748,12 @@ func _draw()->void:
 				if not sphinx_reported and OS.is_debug_build() and OS.has_feature("android"):
 					sphinx_reported=true
 					print("SS_NATIVE_PAINTED_SPHINX ",PAINTED_SPHINX.get_width()," ",PAINTED_SPHINX.get_height())
+			if e.type=="sovereign":
+				var tile:=battle.point(e)
+				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.42)
+				if not jade_sovereign_reported and OS.is_debug_build() and OS.has_feature("android"):
+					jade_sovereign_reported=true
+					print("SS_NATIVE_PAINTED_JADE_SOVEREIGN ",load_jade_sovereign_art().get_width()," ",load_jade_sovereign_art().get_height())
 			if e.type=="empress":
 				var tile:=battle.point(e)
 				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.42)
