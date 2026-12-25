@@ -147,6 +147,30 @@ func draw_opal_riddle(pos:Vector2,e:Dictionary,enemy_size:float)->void:
 	if not opal_riddle_reported and OS.is_debug_build() and OS.has_feature("android"):
 		opal_riddle_reported=true
 		print("SS_NATIVE_PAINTED_OPAL_RIDDLE ",art.get_width())
+var sphinx_resolution_reported:Dictionary={}
+func draw_sphinx_resolution(at:Vector2,fx:Dictionary,unit:float,alpha:float)->void:
+	var age:=1.0-alpha
+	var raised:bool=fx.kind=="sphinx_ward_raise"
+	var extent:=unit*(0.65+age*0.85)*2.0
+	var tint:=Color("#d3c0ff") if raised else Color("#ffe1a1")
+	draw_set_transform(at,age*(0.60 if raised else -0.75))
+	draw_texture_rect(OPAL_RIDDLE_ART,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(tint,alpha*0.70))
+	draw_set_transform(Vector2.ZERO)
+	draw_arc(at,extent*0.42,0,TAU,28,Color(tint,alpha*.84),2.7,true)
+	if not raised:draw_impact_sparks(at,unit*.8,alpha,tint,19,8)
+	else:
+		var gain:=roundi(float(fx.get("shield_gain",0.0)))
+		if gain>0:
+			var label:="+%d shield" % gain
+			var font:=get_theme_default_font()
+			var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+			var pos:=at+Vector2(-width*.5,-unit*(0.55+age*.35))
+			pos.x=clampf(pos.x,4.0,maxf(4.0,size.x-width-4.0));pos.y=maxf(17.0,pos.y)
+			draw_string_outline(font,pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,17,4,Color(0.08,0.04,0.13,alpha))
+			draw_string(font,pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("#e6d6ff",alpha))
+	if not sphinx_resolution_reported.has(fx.kind) and OS.is_debug_build() and OS.has_feature("android"):
+		sphinx_resolution_reported[fx.kind]=true
+		print("SS_NATIVE_SPHINX_RESOLUTION ",fx.kind," ",fx.get("shield_gain",0.0))
 const PAINTED_SPHINX=preload("res://assets/opal-sphinx-painted.webp")
 var sphinx_charge_reported:Dictionary={}
 func sphinx_charge_pose(e:Dictionary)->int:
@@ -2290,6 +2314,8 @@ func _draw()->void:
 			draw_shrine_impact(z,fx,r,alpha)
 		elif fx.kind=="dragon_breath":
 			draw_dragon_breath(z,fx,alpha,minf(dx,dy))
+		elif fx.kind in ["sphinx_ward_raise","sphinx_riddle_break"]:
+			draw_sphinx_resolution(z,fx,r,alpha)
 		elif premium and fx.has("hero_spell"):
 			cinematic_used+=1
 			draw_hero_spell(z,fx,alpha,dx,dy,r)

@@ -1356,7 +1356,7 @@ func break_sphinx_riddle(e:Dictionary)->void:
 	e.sphinx_charge=0.0;e.sphinx_recover=1.2
 	sphinx_rituals_broken+=1
 	boss_notice="Opal Riddle broken!"
-	add_fx(point(e),point(e),Color("#ead7ff"),"skill",0.45,1.5)
+	add_fx(point(e),point(e),Color("#ead7ff"),"sphinx_riddle_break",0.45,1.5)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SPHINX_RIDDLE_BROKEN ",e.id)
 func update_sphinx(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
@@ -1368,12 +1368,14 @@ func update_sphinx(e:Dictionary,dt:float)->void:
 		e.sphinx_charge=maxf(0.0,e.sphinx_charge-dt)
 		if e.sphinx_charge<=0:
 			var ward:=maxf(1.0,roundf(e.max_hp*0.12))
+			var shield_before:float=float(e.shield)
 			e.shield=maxf(e.shield,ward)
 			e.max_shield=maxf(e.max_shield,e.shield)
 			e.sphinx_recover=1.2
 			sphinx_wards_raised+=1
 			boss_notice="Opal Riddle completed • ward raised"
-			add_fx(point(e),point(e),Color("#d3c0ff"),"heal",0.50,1.5)
+			add_fx(point(e),point(e),Color("#d3c0ff"),"sphinx_ward_raise",0.50,1.5)
+			attack_fx[-1]["shield_gain"]=maxf(0.0,float(e.shield)-shield_before)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SPHINX_WARD ",e.id," ",roundi(e.shield))
 	elif e.sphinx_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.68 if e.boss_phase==0 else 0.32):
 		e.boss_phase+=1;e.sphinx_charge=2.6

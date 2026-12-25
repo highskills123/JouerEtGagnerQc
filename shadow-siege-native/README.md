@@ -2430,3 +2430,6 @@ The released three-second breath now emits an original expanding frost-mist illu
 
 ### V853 — animated Opal Sphinx ritual stances
 Four new original painted poses preserve the regal opal sphinx, pearlescent wings, gold jewelry and violet crest. A real 1536×1024 transparent sheet was inspected on a solid battlefield-colored composite, then archived as an upscaled 3840px master and four 768px runtime frames. The actual 2.6-second Opal Riddle timer controls preparation, raised paw, opened wings and maximum ritual stance, returning to the existing idle immediately when marked, interrupted or completed. Only a queue containing the Sphinx prepares the family. Actual raised ward, mark interruption and save/game rules stay unchanged.
+
+### V854 — truthful Opal Riddle completion and interruption feedback
+A completed Sphinx ritual now uses the existing original opal sigil as an expanding violet ward effect instead of the generic healing effect. The label shows only the actual positive shield gained; it never claims health healing or invents a gain when a larger shield already exists. A genuine skill/mark interruption instead produces a short gold-violet shattered-riddle pulse. Both outcomes are visual only and reuse the existing art, with real ward and interruption mechanics unchanged.
