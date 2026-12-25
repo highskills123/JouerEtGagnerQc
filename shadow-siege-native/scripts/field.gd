@@ -1100,29 +1100,44 @@ func boss_defeat_burst(at:Vector2,unit:float,ghost:Dictionary,alpha:float)->void
 		boss_defeat_reported=true
 		print("SS_NATIVE_BOSS_DEFEAT_BURST ",ghost.type," ",ghost.id)
 var atmosphere_reported:bool=false
+const AMBIENT_STAMPS={
+	"petal":preload("res://assets/ambient/petal.svg"),
+	"bubble":preload("res://assets/ambient/bubble.svg"),
+	"ember":preload("res://assets/ambient/ember.svg"),
+	"mote":preload("res://assets/ambient/mote.svg"),
+	"snow":preload("res://assets/ambient/snow.svg")
+}
+var ambient_mesh:MultiMesh
+func ensure_ambient_mesh()->void:
+	if ambient_mesh:return
+	var quad:=QuadMesh.new()
+	quad.size=Vector2.ONE
+	ambient_mesh=MultiMesh.new()
+	ambient_mesh.transform_format=MultiMesh.TRANSFORM_2D
+	ambient_mesh.use_colors=true
+	ambient_mesh.mesh=quad
+	ambient_mesh.instance_count=12
+func ambient_stamp_kind()->String:
+	return str(AMBIENT_THEMES[clampi(realm_index,0,24)][0])
+func update_ambient_mesh(t:float)->void:
+	ensure_ambient_mesh()
+	ambient_mesh.visible_instance_count=ambient_budget()
+	var unit:=minf(size.x/10,size.y/8)
+	for i in range(ambient_budget()):
+		var mote:=ambient_mote(i,t)
+		var diameter:float=unit*0.126*mote.scale
+		var angle:float=mote.angle if mote.kind=="petal" else 0.0
+		ambient_mesh.set_instance_transform_2d(i,Transform2D(angle,Vector2.ONE*diameter,0.0,mote.position))
+		ambient_mesh.set_instance_color(i,mote.color)
 func draw_map_atmosphere()->void:
 	if battle.phase!="wave":return
 	if not atmosphere_reported and OS.is_debug_build() and OS.has_feature("android"):
 		atmosphere_reported=true
-		print("SS_NATIVE_MAP_ATMOSPHERE ",realm_index," ",AMBIENT_THEMES[clampi(realm_index,0,24)][0]," ",ambient_budget())
-	var unit:=minf(size.x/10,size.y/8)
-	for i in range(ambient_budget()):
-		var mote:=ambient_mote(i,battle.elapsed)
-		var at:Vector2=mote.position
-		var radius:float=unit*0.042*mote.scale
-		var ink:Color=mote.color
-		if mote.kind=="petal":
-			var axis:=Vector2.from_angle(mote.angle)
-			var side:=axis.orthogonal()
-			draw_colored_polygon(PackedVector2Array([at-axis*radius*1.5,at-side*radius*0.55,at+axis*radius*1.5,at+side*radius*0.75]),ink)
-		elif mote.kind=="bubble":
-			draw_arc(at,radius*1.35,0,TAU,10,ink,1.6,true)
-		elif mote.kind=="ember":
-			draw_line(at+Vector2(0,radius*2.4),at,ink,radius*0.6,true)
-			draw_circle(at,radius*0.65,ink)
-		else:
-			draw_circle(at,radius*1.25,Color(ink,ink.a*0.32))
-			draw_circle(at,radius*0.50,ink)
+		print("SS_NATIVE_MAP_ATMOSPHERE ",realm_index," ",ambient_stamp_kind()," ",ambient_budget())
+	update_ambient_mesh(battle.elapsed)
+	# Each realm has one motif texture. One mesh draw places all instances,
+	# preserving the deterministic positions, rotation and alpha budget.
+	draw_multimesh(ambient_mesh,AMBIENT_STAMPS[ambient_stamp_kind()])
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10

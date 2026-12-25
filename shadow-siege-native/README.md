@@ -2271,3 +2271,6 @@ Signed Android milestone retains all previous genuine combat and touch checks. N
 
 ### V801 — readable premium costume crests in combat
 Instead of repeating each full-size collection ornament around every guardian and hero, combat now displays its unique flame, moon, lotus, crown, frost or solar crest as a compact lower-pedestal emblem, with preserved original art aspect ratio, color tint and separately illustrated hero outfits. Distinct full costume ornaments remain in Collection. This reduces visual overlap with adjacent enemies and attack trails without removing owned looks, changing combat stats or altering saves.
+
+### V802 — batched atmosphere rendering
+The five original subtle weather motifs now use tiny purpose-built transparent vector stamps and one reusable 2D MultiMesh per battlefield. Twelve cinematic or four balanced instances keep the same deterministic positions, tint, opacity and pause timing instead of issuing separate polygons, lines and circles per particle. This structurally reduces atmosphere draw commands to one batch; actual Android frame pacing must be measured before claiming a speed improvement.
