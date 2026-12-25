@@ -1,0 +1,55 @@
+{
+  "original": {
+    "dimensions": [
+      1774,
+      887
+    ],
+    "sha256": "29e172a5cc0f90aa9f732cd3c6078fc40594ebaafc561c4984aa383c7d489f3e"
+  },
+  "runtime": {
+    "portal": {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "07ee20094c12a941dc0c4378586116326d0266f023bf6449d79cad675b219478",
+      "bytes": 200260,
+      "original_cell_dimensions": [
+        887,
+        887
+      ],
+      "original_alpha_bounds": [
+        77,
+        25,
+        823,
+        848
+      ]
+    },
+    "shrine": {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "6a243b72ab26d3e84ea64e49176c0c4db054e225f9692e1d56477cbcba305093",
+      "bytes": 192998,
+      "original_cell_dimensions": [
+        887,
+        887
+      ],
+      "original_alpha_bounds": [
+        64,
+        24,
+        818,
+        854
+      ]
+    }
+  },
+  "upscaled_4k_sheet": {
+    "dimensions": [
+      4096,
+      2048
+    ],
+    "sha256": "54251f6d878980c41378e7babc517deb568e40bf04df45bf74189ef6f16f1734",
+    "bytes": 1346536
+  }
+}

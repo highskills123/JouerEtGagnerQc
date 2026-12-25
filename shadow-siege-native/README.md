@@ -2771,3 +2771,6 @@ Four original separately painted heavy walk poses show its enormous crystal limb
 
 ### V964 — original painted Mirror Husk shatter effect
 The actual unburned Husk defeat and two Splinter spawn now trigger a 0.45-second radial painted crystalline fracture, with expanding shards and refracted violet/cyan glass. The 1536×1024 original transparent effect is preserved, the 4096px master is enlarged, and the mobile texture is 768px and lazy-loaded only when needed. Existing original shield-shatter sound is reused, no music or external audio. The effect exists only when the real split occurs; burning still prevents both fragments and this burst. Both visual quality modes show the key actual event.
+
+### V965 — original Mirror Court entrance and crystal shrine
+Two distinct premium painted Gothic landmarks complete the actual Mirror Court map: a violet mirror vortex for the enemy entrance and a faceted crystal obelisk for the defended shrine. The true original 1774×887 RGBA sheet has two 887px cells, preserved independently; the 4096×2048 master is enlarged and each mobile landmark is 768px. Both props use the existing cached static terrain layer at the exact real route endpoints and retain the actual live spawn pulse and shrine health arc. Normal Crystal Abyss campaign landmarks remain unchanged.
