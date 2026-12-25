@@ -2043,3 +2043,7 @@ mature armored sentinel with detailed gold and scarlet trim, original
 1312x1199 alpha sheet and four 768px combat poses, width-4K upscaled
 character and sheet masters. Actual hit timing, cost and custom Ember
 outfit remain unchanged.
+
+V733: original remastered Aurora Observatory nocturnal celestial plaza.
+1920x1536 mobile field texture, 3840x3072 upscaled artist master.
+Genuine campaign, Astral Trial geometry and boss mechanics unchanged.
