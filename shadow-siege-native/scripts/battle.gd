@@ -613,6 +613,18 @@ func wave_queue(number:int)->Array:
 				if campaign_queue[i]!="shield":continue
 				campaign_queue[i]="riftduelist";replaced+=1
 				if replaced>=2:break
+		# The final Crystal Abyss Nightmare waves now use the actual
+		# mirror faction and its queen; preserve all old earlier waves,
+		# the count, route geometry, difficulty IDs, and standalone Trial.
+		if difficulty.name=="Nightmare" and campaign_realm==9 and map.name=="Crystal Abyss" and number>=int(map.waves)-2:
+			var husks:=0
+			var wardens:=0
+			for i in range(campaign_queue.size()):
+				if campaign_queue[i]=="scout" and husks<2:
+					campaign_queue[i]="husk";husks+=1
+				elif campaign_queue[i]=="healer" and wardens<1:
+					campaign_queue[i]="warden";wardens+=1
+				elif number==int(map.waves) and campaign_queue[i]=="boss":campaign_queue[i]="empress"
 		return campaign_queue
 	var result:Array=[]
 	for i in range(mini(70,8+number*2)):
