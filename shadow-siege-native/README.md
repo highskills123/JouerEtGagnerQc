@@ -2677,3 +2677,6 @@ The detail view now offers an explicit motion button only for enemy types with r
 
 ### V934 — optional actual boss camera focus
 Tap the living boss portrait to enlarge and center the true battlefield on that boss, using the existing 35% geometric zoom, compact controls and interactive mini-map. It follows no automatic camera movement or simulation changes: pan freely, tap again to recenter on the current living boss, or zoom out. This allows close inspection of actual boss attack art without covering the road or intercepting unrelated touch controls.
+
+### V935 — separate offline mastery backup validation
+Introduce a strict, bounded format for the existing local training clears/perfects, daily dates and independent Survival best. This intentionally excludes campaign stars, battle formation, preferences, cosmetics shop, money or identity, and refuses malformed, unknown, excessive or empty-as-progress payloads. No new storage writes or import UI yet; the isolated source contract validates actual recorded journals and preserves existing save flows.
