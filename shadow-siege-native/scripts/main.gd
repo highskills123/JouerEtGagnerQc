@@ -212,6 +212,10 @@ var enemy_guide_button:Button
 var enemy_search:LineEdit
 var enemy_count:Label
 var enemy_guide_cards:Dictionary={}
+var enemy_preview_dialog:AcceptDialog
+var enemy_preview_art:TextureRect
+var enemy_preview_stats:Label
+var enemy_preview_tip:Label
 var enemy_filter_buttons:Dictionary={}
 var enemy_filter:String="all"
 var guardian_search:LineEdit
@@ -982,7 +986,7 @@ func show_enemy_guide()->void:
 	enemy_guide_cards.clear()
 	enemy_filter_buttons.clear()
 	root_box.add_child(text_label("ENEMY CODEX",40))
-	root_box.add_child(text_label("Base stats • actual battle stats scale by wave",21))
+	root_box.add_child(text_label("Base stats • Tap art to inspect",21))
 	var nav:=HBoxContainer.new()
 	root_box.add_child(nav)
 	btn(nav,"← Home",show_menu)
@@ -1027,12 +1031,19 @@ func show_enemy_guide()->void:
 		cards.add_child(panel)
 		var row:=HBoxContainer.new()
 		panel.add_child(row)
+		var inspect:=Button.new()
+		inspect.flat=true;inspect.custom_minimum_size=Vector2(92,92)
+		inspect.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		inspect.tooltip_text="Inspect "+str(spec.name)
+		inspect.pressed.connect(func():show_enemy_preview(id))
+		row.add_child(inspect)
 		var picture:=TextureRect.new()
 		picture.texture=enemy_portrait(id)
-		picture.custom_minimum_size=Vector2(92,92)
 		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(picture)
+		picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		inspect.add_child(picture)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var details:=VBoxContainer.new()
 		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(details)
@@ -1048,13 +1059,43 @@ func show_enemy_guide()->void:
 		tip.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
 		tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(tip)
-		enemy_guide_cards[id]={"panel":panel,"portrait":picture,"tip":tip,"stats":stats}
+		enemy_guide_cards[id]={"panel":panel,"portrait":picture,"tip":tip,"stats":stats,"inspect":inspect}
 	enemy_search.text_changed.connect(filter_enemy_guide)
 	enemy_search.text_submitted.connect(func(_query:String):
 		enemy_search.release_focus()
 		DisplayServer.virtual_keyboard_hide())
 	enemy_filter="all"
 	filter_enemy_guide("")
+# A modal character inspection reuses the actual combat portrait,
+# leaving the filtered Codex and its scroll position intact underneath.
+func show_enemy_preview(id:String)->void:
+	if not catalog.enemies.has(id) or is_instance_valid(enemy_preview_dialog):return
+	var spec:Dictionary=catalog.enemies[id]
+	enemy_preview_dialog=AcceptDialog.new()
+	enemy_preview_dialog.title=str(spec.name)
+	enemy_preview_dialog.ok_button_text="BACK TO CODEX"
+	var box:=VBoxContainer.new()
+	box.custom_minimum_size.x=minf(580.0,get_viewport_rect().size.x-96.0)
+	box.add_theme_constant_override("separation",12)
+	enemy_preview_dialog.add_child(box)
+	var kind:="BOSS" if id in DATA.BOSS_TYPES else ("SUPPORT" if id in DATA.SUPPORT_TYPES else "ENEMY")
+	var category:=text_label(kind,25);category.add_theme_color_override("font_color",Color("#e8c27c") if kind=="BOSS" else Color("#b8c8ff"));box.add_child(category)
+	enemy_preview_art=TextureRect.new()
+	enemy_preview_art.texture=enemy_portrait(id)
+	enemy_preview_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	enemy_preview_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	enemy_preview_art.custom_minimum_size=Vector2(0,minf(390.0,get_viewport_rect().size.y*.34))
+	box.add_child(enemy_preview_art)
+	enemy_preview_stats=text_label("HP %d • Shield %d • Armor %d%%" % [spec.hp,spec.get("shield",0),roundi(float(spec.get("armor",0))*100)],23)
+	enemy_preview_stats.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(enemy_preview_stats)
+	enemy_preview_tip=text_label(DATA.enemy_tip(id,spec),22)
+	enemy_preview_tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(enemy_preview_tip)
+	var note:=text_label("Base attributes • Actual battle stats scale with wave and difficulty",18)
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(note)
+	enemy_preview_dialog.confirmed.connect(enemy_preview_dialog.queue_free)
+	enemy_preview_dialog.canceled.connect(enemy_preview_dialog.queue_free)
+	add_child(enemy_preview_dialog);enemy_preview_dialog.popup_centered()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_ART_PREVIEW ",id," ",enemy_preview_art.texture.get_size())
 func filter_enemy_guide(query:String)->void:
 	var term:=query.strip_edges().to_lower()
 	var count:=0

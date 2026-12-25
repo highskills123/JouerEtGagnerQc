@@ -2668,3 +2668,6 @@ This milestone builds a distinct signed Android APK, with the correcting catalog
 
 ### V931 — real Siege gate pressure forecast
 The native Scout now shows side-by-side illustrated-color gate pressure cards with actual foe and boss counts plus exact total queued HP and shields, calculated using the same wave scaling and planned lanes as real spawns. The proportional bars are a raw durability estimate before armor, summons, healing or other mechanics; no difficulty or combat state changes. The pressure summary is evaluated only when scouting, not in the live frame loop.
+
+### V932 — large original enemy artwork inspection
+Tap the actual enemy portrait in the Codex to reveal a much larger inspection of its genuine runtime artwork, real base attributes and tactical counter, with a clear distinction between base and scaled wave stats. The dialog preserves the previous search, filter and scroll underneath, and does not change campaign state or claim that low-resolution legacy atlas art is native 4K. The Rift Duelist and Opal Sphinx source tests inspect the actual high-detail textures.
