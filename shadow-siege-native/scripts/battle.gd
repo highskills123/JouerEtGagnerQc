@@ -1742,6 +1742,11 @@ func launch_arrow(t:Dictionary,e:Dictionary,damage:float)->void:
 	var duration:=clampf(origin.distance_to(target)/10.0,0.10,0.22) if t.type in ["frost","flame"] else clampf(origin.distance_to(target)/7.0,0.18,0.42)
 	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"trace":PackedVector2Array([origin]),"enemy_id":e.id,"source":t.duplicate(true),"damage":damage,"duration":duration,"time":duration})
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_EMBER_BOLT_LAUNCHED " if t.type=="flame" else ("SS_NATIVE_FROST_BOLT_LAUNCHED " if t.type=="frost" else "SS_NATIVE_ARROW_LAUNCHED "),t.id," ",e.id)
+func record_projectile_trace(projectile:Dictionary)->void:
+	var trace:PackedVector2Array=projectile.get("trace",PackedVector2Array([projectile.previous]))
+	if trace.is_empty() or not trace[-1].is_equal_approx(projectile.position):trace.append(projectile.position)
+	if trace.size()>4:trace=trace.slice(trace.size()-4)
+	projectile.trace=trace
 func update_arrows(dt:float)->void:
 	for i in range(arrows.size()-1,-1,-1):
 		var arrow:=arrows[i]
@@ -1753,10 +1758,7 @@ func update_arrows(dt:float)->void:
 		arrow.time=maxf(0.0,arrow.time-dt)
 		arrow.previous=arrow.position
 		arrow.position=Vector2(arrow.origin).lerp(Vector2(arrow.target),1.0-float(arrow.time)/float(arrow.duration))
-		var trace:PackedVector2Array=arrow.get("trace",PackedVector2Array([arrow.previous]))
-		if trace.is_empty() or not trace[-1].is_equal_approx(arrow.position):trace.append(arrow.position)
-		if trace.size()>4:trace=trace.slice(trace.size()-4)
-		arrow.trace=trace
+		record_projectile_trace(arrow)
 		if arrow.time<=0.000001:
 			if not target.is_empty():tower_hit(arrow.source,target,arrow.damage)
 			var frost:bool=arrow.source.type=="frost"
@@ -1890,7 +1892,7 @@ func launch_ice_shard(target:Dictionary)->void:
 	var origin:=hero_cell
 	var destination:=point(target)
 	var duration:=clampf(origin.distance_to(destination)/8.0,0.16,0.34)
-	ice_shards.append({"origin":origin,"target":destination,"position":origin,"enemy_id":target.id,"duration":duration,"time":duration})
+	ice_shards.append({"origin":origin,"target":destination,"position":origin,"previous":origin,"trace":PackedVector2Array([origin]),"enemy_id":target.id,"duration":duration,"time":duration})
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ICE_LAUNCHED ",target.id)
 func update_ice_shards(dt:float)->void:
 	for i in range(ice_shards.size()-1,-1,-1):
@@ -1901,7 +1903,9 @@ func update_ice_shards(dt:float)->void:
 				target=e;break
 		if not target.is_empty():shard.target=point(target)
 		shard.time=maxf(0.0,shard.time-dt)
+		shard.previous=shard.position
 		shard.position=Vector2(shard.origin).lerp(Vector2(shard.target),1.0-float(shard.time)/float(shard.duration))
+		record_projectile_trace(shard)
 		if shard.time<=0.000001:
 			if not target.is_empty():hero_normal_hit(target,"ice_impact")
 			else:add_fx(shard.target,shard.target,Color("#9de9ff"),"ice_impact",0.22,0.55)

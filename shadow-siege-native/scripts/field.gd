@@ -1946,16 +1946,18 @@ func projectile_wake_color(source:Dictionary)->Color:
 	if source.type=="frost":return Color("#9de9ff")
 	if source.type=="flame":return Color("#ffaf59")
 	return Color("#b6dfff") if battle.guardian_skin_id=="moon" and source.type=="spirit" else Color("#f9d6a3")
-func draw_projectile_wake(arrow:Dictionary,unit:float)->void:
+func draw_projectile_wake(arrow:Dictionary,unit:float,hero_kind:String="")->void:
 	var points:=projectile_wake_points(arrow)
 	if points.size()<2:return
 	var colors:=PackedColorArray()
-	var ink:=projectile_wake_color(arrow.source)
+	var ink:=Color("#d3f5ff") if hero_kind=="yuki" else projectile_wake_color(arrow.source)
 	for i in range(points.size()):colors.append(Color(ink,lerpf(.04,.58,float(i)/float(points.size()-1))))
 	draw_polyline_colors(points,colors,maxf(2.0,unit*.075),true)
-	if not cinematic_reported.has("projectile_wake") and OS.is_debug_build() and OS.has_feature("android"):
-		cinematic_reported["projectile_wake"]=true
-		print("SS_NATIVE_PROJECTILE_WAKE ",arrow.source.type," ",points.size())
+	var kind:String=hero_kind if not hero_kind.is_empty() else str(arrow.source.type)
+	var marker:="projectile_wake_"+kind
+	if not cinematic_reported.has(marker) and OS.is_debug_build() and OS.has_feature("android"):
+		cinematic_reported[marker]=true
+		print("SS_NATIVE_PROJECTILE_WAKE ",kind," ",points.size())
 func draw_painted_arrow(tip:Vector2,direction:Vector2,length:float,art:Texture2D=ARROW_PROJECTILE_ART)->void:
 	var heading:=direction if direction!=Vector2.ZERO else Vector2.RIGHT
 	var height:=length*float(art.get_height())/float(art.get_width())
@@ -2759,6 +2761,8 @@ func _draw()->void:
 			continue
 		draw_painted_arrow(tip,direction,r*0.85,arrow_projectile_texture(arrow.source))
 	for shard in battle.ice_shards:
+		if visual_quality=="cinematic" and wakes_drawn<12:
+			draw_projectile_wake(shard,r*1.15,"yuki");wakes_drawn+=1
 		var tip:=center(shard.position)
 		var direction:=projectile_flight_direction(shard)
 		draw_frost_bolt(tip,direction,r*1.1)

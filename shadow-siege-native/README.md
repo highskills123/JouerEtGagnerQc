@@ -2718,3 +2718,6 @@ Cinematic mode adds a short tapered luminous ribbon behind the actual flying arr
 
 ### V947 — real projectile heading
 Painted arrows and bolts now point along the actual most recent rendered movement between simulation positions, rather than a hypothetical line from the launch tile to a foe that moved. The zero-motion launch fallback uses its actual origin/target. This aligns the visible projectile with its genuine wake while preserving the existing shot duration, damage and impact.
+
+### V948 — genuine Yuki ice-shard ribbon
+Yuki's normal ice shard now retains the same bounded four actual flight samples, uses a pale ice-blue wake and follows its true latest heading against moving opponents. It shares the total Cinematic projectile ribbon cap with guardian arrows and bolts. The actual normal hit remains on impact only; Balanced retains the original artwork without extra ribbons.
