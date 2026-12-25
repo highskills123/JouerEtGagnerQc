@@ -504,6 +504,11 @@ func show_menu()->void:
 	home_play=play_button
 	play_button.custom_minimum_size=Vector2(0,110)
 	play_button.add_theme_font_size_override("font_size",26 if resume_available else 36)
+	play_button.icon=load("res://assets/actions/march.svg")
+	play_button.expand_icon=true
+	play_button.add_theme_constant_override("icon_max_width",44)
+	play_button.add_theme_constant_override("h_separation",12)
+	play_button.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
 	play_button.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),18))
 	play_button.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),18))
 	report_touch_target.call_deferred("PLAY",play_button)
@@ -515,7 +520,17 @@ func show_menu()->void:
 	root_box.add_child(secondary)
 	home_modes=btn(secondary,"ADVENTURE",show_mode_menu)
 	home_armory=btn(secondary,"ARMORY",show_armory_menu)
-	home_options=btn(secondary,"⚙",show_options_menu)
+	home_options=btn(secondary,"",show_options_menu)
+	home_options.tooltip_text="Options"
+	# A coherent set of original game emblems replaces plain menu glyphs.
+	for pair in [[home_modes,"adventure-emblem"],[home_armory,"armory-emblem"],[home_options,"options-emblem"]]:
+		var button:Button=pair[0]
+		button.icon=load("res://assets/actions/%s.svg" % pair[1])
+		button.expand_icon=true
+		button.add_theme_constant_override("icon_max_width",52)
+		button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if button==home_options else HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_constant_override("h_separation",10)
+
 	home_options.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
 	home_options.custom_minimum_size=Vector2(90,88)
 	for button in [home_modes,home_armory]:button.custom_minimum_size=Vector2(0,88)

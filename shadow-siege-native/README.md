@@ -2547,3 +2547,6 @@ The exact signed V870 visual validation revealed that a formation which survived
 
 ### V892 — original game wordmark for the simplified title screen
 The first screen now uses a high-detail original transparent engraved-steel Shadow Siege wordmark instead of a plain text application heading. The existing original hero illustration, progress line, dominant Play/Resume, Adventure, Armory and Options remain in place; no new menu choices or screen detours. The game identity art is separate from unrelated app branding and its transparent mobile export preserves the generated original master. Verify first-screen readability on signed Android before shipping.
+
+### V893 — four home actions look like game controls
+The simplified title screen gains three original high-resolution vector emblems: map/waypoint for Adventure, a shield for Armory, and a gear-and-gem for Options. The existing gold Play/Resume uses its familiar real march arrow. These are the same four real actions, no new menu clutter; original wordmark, hero artwork and save/resume logic remain. Icons have transparent backgrounds and scale cleanly; Options retains its descriptive tooltip.
