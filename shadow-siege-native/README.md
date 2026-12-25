@@ -2247,3 +2247,6 @@ Four original transparent floating mage poses (1312×1199 source sheet) converte
 
 ### V793 — tactical zoom overview
 The enlarged battle view now includes a compact interactive inset of the actual paths, both gates on dual-route maps, current guardian/hero/enemy positions and camera bounds. Tapping or dragging the inset repositions the view without deploying through it. It disappears in the normal full-map view; no new HUD row or gameplay changes.
+
+### V794 — living battle environments
+All 25 existing HD maps now have their own subtle animated atmosphere during actual combat: drifting petals, ice motes, embers, spectral lights or water bubbles. Motifs remain below units and tactile overlays, follow battle time (therefore freeze when paused), avoid covering silhouettes and use a strictly capped 12-mote cinematic or 4-mote balanced budget. The original map artwork and layout, progression and mechanics are unchanged.

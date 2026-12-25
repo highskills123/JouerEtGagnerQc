@@ -1005,6 +1005,44 @@ func draw_binder_chain(source:Vector2,target:Vector2,unit:float)->void:
 	if not binder_link_reported and OS.is_debug_build() and OS.has_feature("android"):
 		binder_link_reported=true
 		print("SS_NATIVE_BINDER_CHAIN ",source," ",target)
+# Atmosphere is drawn below tactical overlays and units, from battle time.
+# Pausing the simulation freezes it; balanced mode reduces the draw budget.
+const AMBIENT_THEMES=[
+	["petal","#ffc1d7"],["mote","#d6baff"],["petal","#f7aaa0"],["snow","#d9f4ff"],["petal","#c6e9b3"],
+	["mote","#bd9cff"],["mote","#81e7ff"],["ember","#ffab65"],["petal","#a9edbb"],["snow","#bcf4ff"],
+	["ember","#ff8c95"],["mote","#e4b0ff"],["snow","#b4fcff"],["ember","#ffc88c"],["mote","#ecd9ff"],
+	["snow","#c3e8ff"],["ember","#ffb45f"],["mote","#f8d58a"],["petal","#f3e0bd"],["mote","#d8c9ff"],
+	["petal","#e7bdf9"],["bubble","#a2cfff"],["bubble","#83f9e9"],["mote","#c4dfff"],["mote","#ebc3ff"]
+]
+func ambient_budget()->int:return 4 if visual_quality=="balanced" else 12
+func ambient_mote(index:int,t:float)->Dictionary:
+	var theme:Array=AMBIENT_THEMES[clampi(realm_index,0,24)]
+	var seed:=float(index+1)
+	var phase:=fposmod(seed*0.417+t*(0.025+fposmod(seed,4.0)*0.008),1.0)
+	var drift:=fposmod(seed*0.618+t*(0.012+fposmod(seed,3.0)*0.007)+sin(t*0.7+seed)*0.017,1.0)
+	if theme[0] in ["ember","bubble"]:phase=1.0-phase
+	var fade:=sin(phase*PI)*sin(drift*PI)
+	return {"kind":theme[0],"position":Vector2(drift,phase)*size,"angle":seed+t*(0.40+fposmod(seed,3.0)*0.10),"color":Color(theme[1],0.22*fade),"scale":0.65+fposmod(seed*0.33,0.7)}
+func draw_map_atmosphere()->void:
+	if battle.phase!="wave":return
+	var unit:=minf(size.x/10,size.y/8)
+	for i in range(ambient_budget()):
+		var mote:=ambient_mote(i,battle.elapsed)
+		var at:Vector2=mote.position
+		var radius:float=unit*0.042*mote.scale
+		var ink:Color=mote.color
+		if mote.kind=="petal":
+			var axis:=Vector2.from_angle(mote.angle)
+			var side:=axis.orthogonal()
+			draw_colored_polygon(PackedVector2Array([at-axis*radius*1.5,at-side*radius*0.55,at+axis*radius*1.5,at+side*radius*0.75]),ink)
+		elif mote.kind=="bubble":
+			draw_arc(at,radius*1.35,0,TAU,10,ink,1.6,true)
+		elif mote.kind=="ember":
+			draw_line(at+Vector2(0,radius*2.4),at,ink,radius*0.6,true)
+			draw_circle(at,radius*0.65,ink)
+		else:
+			draw_circle(at,radius*1.25,Color(ink,ink.a*0.32))
+			draw_circle(at,radius*0.50,ink)
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -1012,6 +1050,7 @@ func _draw()->void:
 	if static_ready and is_instance_valid(static_view) and static_signature==static_cache_signature():
 		draw_texture_rect(static_view.get_texture(),Rect2(Vector2.ZERO,size),false)
 	else:draw_static_layer(self,battle.phase=="build")
+	draw_map_atmosphere()
 	if battle.phase!="build" and selected_cell.x>=0 and not battle.path_cells.has(selected_cell) and not battle.blocked_cells.has(selected_cell):
 		var p:=center(Vector2(selected_cell))
 		var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
