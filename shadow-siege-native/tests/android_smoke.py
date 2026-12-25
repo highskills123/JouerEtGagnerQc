@@ -358,7 +358,7 @@ try:
     tap("TRAINING_HALL")
     tap("ARCHIVE_TRIAL")
     wait_for("SS_NATIVE_ARCHIVE_TRIAL_START ren 2")
-    wait_for("SS_NATIVE_PAINTED_TERRAIN 14 960 768")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 14 1920 1536")
     wait_for("SS_NATIVE_PAINTED_HERO ren moon 384 384")
     shot("23a-archive-ren")
     tap("START")
