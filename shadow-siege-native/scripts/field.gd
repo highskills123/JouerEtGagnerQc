@@ -375,6 +375,8 @@ func _process(_dt:float) -> void:
 # Camera view changes only the presentation geometry, never grid coordinates.
 # Render the larger field at its true pixel size rather than stretching the cache.
 var camera_zoom:float=1.0
+var camera_base_size:=Vector2.ZERO
+var camera_view_size:=Vector2.ZERO
 var camera_pointer:int=-1
 var camera_press:Vector2
 var camera_origin:Vector2
@@ -391,13 +393,21 @@ func set_camera_zoom(enabled:bool,focus:Vector2=Vector2(-1,-1))->void:
 	var limits:=camera_bounds()
 	if limits.x<=0.0 or limits.y<=0.0:return
 	var anchor:=focus if focus.x>=0.0 else Vector2(0.5,0.5)
+	if not enabled or camera_zoom==1.0 or camera_base_size.x<=0.0:camera_base_size=limits
 	camera_zoom=1.35 if enabled else 1.0
-	size=limits*camera_zoom
+	camera_view_size=limits
+	# In focus mode the viewport grows vertically. Keep the 35% artwork
+	# scale proportional to the original overview, not the added height.
+	if enabled:
+		var scaled:=camera_base_size*(limits.x/camera_base_size.x)*camera_zoom
+		size=scaled.max(limits)
+	else:size=limits
 	position=clamp_camera(limits*0.5-size*anchor)
 	queue_redraw()
 func resize_camera()->void:
 	var limits:=camera_bounds()
-	var anchor:=((limits*0.5-position)/size).clamp(Vector2.ZERO,Vector2.ONE) if size.x>0.0 and size.y>0.0 else Vector2(0.5,0.5)
+	var previous_view:=camera_view_size if camera_view_size.x>0.0 else limits
+	var anchor:=((previous_view*0.5-position)/size).clamp(Vector2.ZERO,Vector2.ONE) if size.x>0.0 and size.y>0.0 else Vector2(0.5,0.5)
 	set_camera_zoom(camera_zoom>1.0,anchor)
 func camera_pan(delta:Vector2)->void:
 	position=clamp_camera(position+delta)

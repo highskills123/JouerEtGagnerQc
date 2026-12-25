@@ -10,7 +10,7 @@ func run()->void:
 	scene.zoom_button.pressed.emit();await process_frame
 	assert(m.visible and m.size.x>=140 and m.size.y>=110)
 	var view:Rect2=m.camera_window()
-	assert(view.size.is_equal_approx(m.map_size()/1.35))
+	assert(view.size.is_equal_approx(m.map_size()*f.camera_bounds()/f.size))
 	m.recenter_at(m.MARGIN)
 	assert(f.position==Vector2.ZERO)
 	m.recenter_at(m.size-m.MARGIN)

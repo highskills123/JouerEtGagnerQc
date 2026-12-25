@@ -1717,12 +1717,35 @@ func update_roster_filter()->void:
 		b.modulate=Color.WHITE if affordable else Color(0.67,0.67,0.75,1)
 		if b.visible:visible_count+=1
 	if visible_count==0:roster_filter_button.text+=" • NONE"
+# The existing camera toggle also tightens the battle-only layout. Keep
+# every actual action, boss/goal message, and affordable/locked roster card.
+func set_compact_battle_layout(enabled:bool)->void:
+	root_box.add_theme_constant_override("separation",3 if enabled else 7)
+	boss_label.custom_minimum_size.y=28 if enabled else 44
+	roster_scroll.custom_minimum_size.y=104 if enabled else 120
+	for kind in roster_buttons:
+		var card:Button=roster_buttons[kind]
+		var spec:Dictionary=catalog.towers[kind]
+		var status:=" %d G" % int(spec.cost) if battle.guardian_available(kind) else "%d ★ TO UNLOCK" % campaign.guardian_unlock_stars(kind)
+		var role:=str(catalog.roles.get(kind,"damage")).to_upper()
+		card.custom_minimum_size.y=90 if enabled else 106
+		card.add_theme_font_size_override("font_size",17 if enabled else 18)
+		card.add_theme_constant_override("icon_max_width",62 if enabled else 86)
+		card.text=str(spec.name)+"\n"+role+(" • " if enabled else "\n")+status.strip_edges()
+		card.tooltip_text=str(spec.name)+" • "+role+" • "+status.strip_edges()
 func toggle_battle_zoom()->void:
 	if not is_instance_valid(field) or not battle:return
 	var enabled:bool=field.camera_zoom==1.0
 	var focus:Vector2=Vector2(selected) if selected.x>=0 else battle.hero_cell
+	# Capture the original normal viewport before the compact layout settles.
 	field.set_camera_zoom(enabled,(focus+Vector2(0.5,0.5))/Vector2(10,8))
+	set_compact_battle_layout(enabled)
 	battle_overview.visible=enabled
+	# The device's layout changes after a zoom toggle; debug touch markers
+	# must describe the settled controls rather than the preceding layout.
+	var controls={"START":launch,"PAUSE":pause_button,"MOVE":move_button,"SKILL":skill_button,"ROSTER_NEXT":roster_next,"ROSTER_PREVIOUS":roster_previous,"ROSTER_CENTER":roster_scroll}
+	for target in controls:
+		report_touch_target.call_deferred(target,controls[target])
 	if enabled:
 		battle_overview.queue_redraw()
 		report_touch_target.call_deferred("BATTLE_OVERVIEW",battle_overview)
