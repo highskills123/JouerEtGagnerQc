@@ -1463,6 +1463,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
 	launch=btn(controls,"START WAVE",func():
 		if battle.begin_wave():
+			field.prepare_enemy_wave(battle.queue)
 			reset_combat_clock()
 			if OS.is_debug_build():print("SS_NATIVE_WAVE ",battle.wave)
 		update_hud())
@@ -1748,11 +1749,11 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 func enemy_portrait(id:String)->Texture2D:
 	if id=="prismoracle":return FIELD.PAINTED_ORACLE
 	if id=="sphinx":return FIELD.PAINTED_SPHINX
-	if id=="swift":return FIELD.WISP_FLOAT[0]
-	if id=="opal":return FIELD.OPAL_FLOAT[0]
-	if id=="binder":return FIELD.BINDER_FLOAT[0]
-	if id=="scarab":return FIELD.SCARAB_WALK[0]
-	if id=="healer":return FIELD.SHAMAN_WALK[0]
+	if id=="swift":return FIELD.WISP_FLOAT_IDLE
+	if id=="opal":return FIELD.OPAL_FLOAT_IDLE
+	if id=="binder":return FIELD.BINDER_FLOAT_IDLE
+	if id=="scarab":return FIELD.SCARAB_WALK_IDLE
+	if id=="healer":return FIELD.SHAMAN_WALK_IDLE
 	if id=="scout":return PAINTED_SHADOW
 	if id=="armor":return PAINTED_ONI
 	if id=="shield":return PAINTED_SENTINEL

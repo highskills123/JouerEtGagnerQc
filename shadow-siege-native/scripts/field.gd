@@ -2,15 +2,50 @@ extends Control
 signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
-const WISP_FLOAT=[preload("res://assets/wisp-float-0.webp"),preload("res://assets/wisp-float-1.webp"),preload("res://assets/wisp-float-2.webp"),preload("res://assets/wisp-float-3.webp")]
-const SCARAB_WALK=[preload("res://assets/scarab-walk-0.webp"),preload("res://assets/scarab-walk-1.webp"),preload("res://assets/scarab-walk-2.webp"),preload("res://assets/scarab-walk-3.webp")]
-const BINDER_FLOAT=[preload("res://assets/binder-float-0.webp"),preload("res://assets/binder-float-1.webp"),preload("res://assets/binder-float-2.webp"),preload("res://assets/binder-float-3.webp")]
-const OPAL_FLOAT=[preload("res://assets/opal-float-0.webp"),preload("res://assets/opal-float-1.webp"),preload("res://assets/opal-float-2.webp"),preload("res://assets/opal-float-3.webp")]
-const SHAMAN_WALK=[preload("res://assets/shaman-walk-0.webp"),preload("res://assets/shaman-walk-1.webp"),preload("res://assets/shaman-walk-2.webp"),preload("res://assets/shaman-walk-3.webp")]
-const SHADOW_WALK=[preload("res://assets/shadow-walk-0.webp"),preload("res://assets/shadow-walk-1.webp"),preload("res://assets/shadow-walk-2.webp"),preload("res://assets/shadow-walk-3.webp")]
-const ONI_WALK=[preload("res://assets/oni-walk-0.webp"),preload("res://assets/oni-walk-1.webp"),preload("res://assets/oni-walk-2.webp"),preload("res://assets/oni-walk-3.webp")]
-const SENTINEL_WALK=[preload("res://assets/sentinel-walk-0.webp"),preload("res://assets/sentinel-walk-1.webp"),preload("res://assets/sentinel-walk-2.webp"),preload("res://assets/sentinel-walk-3.webp")]
-const SENTINEL_UNWARDED_WALK=[preload("res://assets/sentinel-unwarded-0.webp"),preload("res://assets/sentinel-unwarded-1.webp"),preload("res://assets/sentinel-unwarded-2.webp"),preload("res://assets/sentinel-unwarded-3.webp")]
+const WISP_FLOAT_IDLE=preload("res://assets/wisp-float-0.webp")
+var WISP_FLOAT:Array[Texture2D]:
+	get:return enemy_pose_family("swift")
+const SCARAB_WALK_IDLE=preload("res://assets/scarab-walk-0.webp")
+var SCARAB_WALK:Array[Texture2D]:
+	get:return enemy_pose_family("scarab")
+const BINDER_FLOAT_IDLE=preload("res://assets/binder-float-0.webp")
+var BINDER_FLOAT:Array[Texture2D]:
+	get:return enemy_pose_family("binder")
+const OPAL_FLOAT_IDLE=preload("res://assets/opal-float-0.webp")
+var OPAL_FLOAT:Array[Texture2D]:
+	get:return enemy_pose_family("opal")
+const SHAMAN_WALK_IDLE=preload("res://assets/shaman-walk-0.webp")
+var SHAMAN_WALK:Array[Texture2D]:
+	get:return enemy_pose_family("healer")
+const SHADOW_WALK_IDLE=preload("res://assets/shadow-walk-0.webp")
+var SHADOW_WALK:Array[Texture2D]:
+	get:return enemy_pose_family("scout")
+const ONI_WALK_IDLE=preload("res://assets/oni-walk-0.webp")
+var ONI_WALK:Array[Texture2D]:
+	get:return enemy_pose_family("armor")
+const SENTINEL_WALK_IDLE=preload("res://assets/sentinel-walk-0.webp")
+var SENTINEL_WALK:Array[Texture2D]:
+	get:return enemy_pose_family("shield")
+const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
+var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
+	get:return enemy_pose_family("shield_unwarded")
+const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded"}
+const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+var enemy_pose_cache:Dictionary={}
+func enemy_pose_family(kind:String)->Array[Texture2D]:
+	if enemy_pose_cache.has(kind):return enemy_pose_cache[kind]
+	var frames:Array[Texture2D]=[]
+	if not ENEMY_POSE_PREFIX.has(kind):return frames
+	frames.append(ENEMY_IDLE_TEXTURE[kind])
+	for i in range(1,4):frames.append(load("res://assets/%s-%d.webp" % [ENEMY_POSE_PREFIX[kind],i]))
+	enemy_pose_cache[kind]=frames
+	return frames
+func prepare_enemy_wave(queue:Array)->void:
+	for kind in queue:
+		if ENEMY_POSE_PREFIX.has(kind):enemy_pose_family(kind)
+		if kind=="shield":enemy_pose_family("shield_unwarded")
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_POSE_FAMILIES ",enemy_pose_cache.size())
+
 var unwarded_frames_reported:Dictionary={}
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
@@ -408,13 +443,13 @@ func enemy_display_tint(e:Dictionary)->Color:
 func enemy_texture(kind:String)->Texture2D:
 	if kind=="prismoracle":return PAINTED_ORACLE
 	if kind=="sphinx":return PAINTED_SPHINX
-	if kind=="swift":return WISP_FLOAT[0]
-	if kind=="opal":return OPAL_FLOAT[0]
-	if kind=="binder":return BINDER_FLOAT[0]
-	if kind=="scarab":return SCARAB_WALK[0]
-	if kind=="healer":return SHAMAN_WALK[0]
-	if kind=="armor":return ONI_WALK[0]
-	if kind=="shield":return SENTINEL_WALK[0]
+	if kind=="swift":return WISP_FLOAT_IDLE
+	if kind=="opal":return OPAL_FLOAT_IDLE
+	if kind=="binder":return BINDER_FLOAT_IDLE
+	if kind=="scarab":return SCARAB_WALK_IDLE
+	if kind=="healer":return SHAMAN_WALK_IDLE
+	if kind=="armor":return ONI_WALK_IDLE
+	if kind=="shield":return SENTINEL_WALK_IDLE
 	if kind=="matriarch":return PAINTED_MATRIARCH
 	if kind=="boss":return PAINTED_VOID_LORD
 	if kind=="archivist":return PAINTED_ARCHIVIST

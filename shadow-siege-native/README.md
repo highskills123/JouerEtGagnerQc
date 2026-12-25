@@ -2274,3 +2274,6 @@ Instead of repeating each full-size collection ornament around every guardian an
 
 ### V802 — batched atmosphere rendering
 The five original subtle weather motifs now use tiny purpose-built transparent vector stamps and one reusable 2D MultiMesh per battlefield. Twelve cinematic or four balanced instances keep the same deterministic positions, tint, opacity and pause timing instead of issuing separate polygons, lines and circles per particle. This structurally reduces atmosphere draw commands to one batch; actual Android frame pacing must be measured before claiming a speed improvement.
+
+### V803 — enemy animation assets loaded on demand
+Codex and idle art use the original first-frame textures; the remaining three full painted gait textures per enemy are loaded only when that family is needed in a real wave. The Start Wave action prewarms the actual queued enemy species (including both Sentinel shield states), and summoned or otherwise unexpected types populate the same per-battle cache on demand. Leaving a battle releases the cache; no frame, enemy behavior, save, or art quality is removed. Actual startup, PSS and frame pacing need Android measurement.
