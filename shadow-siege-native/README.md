@@ -2221,3 +2221,6 @@ Four original transparent water-staff poses (1312×1199 generated sheet) convert
 
 ### V785 — painted Thunder Monk and true chain lightning
 Four original transparent martial-arts poses (1312×1199 generated sheet), 768px runtime with upscaled 3840px master. New gold jagged bolts follow the real primary hit and each actual chained target, unchanged three-target cap and 0.76 decaying damage. Real cast drives pose animation; painted guide and battlefield.
+
+### V786 — hero spotlight
+The native hero screen now highlights the actual selected full painted hero in a large accent-colored portrait card, with accurate attack/range/skill and real tactical ability description. Scrolling list and existing free selection stay intact. No new menu clutter, purchase pressure or combat changes.

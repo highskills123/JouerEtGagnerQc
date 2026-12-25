@@ -42,6 +42,12 @@ var difficulty_button:Button
 var adventure_difficulty_buttons:Dictionary={}
 var adventure_difficulty_detail:Label
 var hero_buttons:Dictionary={}
+var hero_spotlight:TextureRect
+var hero_spotlight_name:Label
+var hero_spotlight_stats:Label
+var hero_spotlight_skill:Label
+var hero_spotlight_panel:PanelContainer
+
 var collection_buttons:Dictionary={}
 var collection_ornaments:Dictionary={}
 var skin_slot:String="hero"
@@ -882,6 +888,40 @@ func filter_enemy_guide(query:String)->void:
 		if card.panel.visible:count+=1
 	enemy_count.text="%d / %d enemies" % [count,enemy_guide_cards.size()]
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_GUIDE_COUNT ",enemy_filter," ",count)
+func update_hero_spotlight()->void:
+	if not is_instance_valid(hero_spotlight) or not hero_spotlight.is_inside_tree():return
+	var h:Dictionary=catalog.heroes[chosen_hero]
+	hero_spotlight.texture=hero_portrait(chosen_hero,campaign.hero_skin)
+	hero_spotlight_name.text="%s  •  %s" % [h.name,h.title]
+	hero_spotlight_stats.text="ATK %d   RANGE %.2f   SKILL %d" % [h.damage,h.range,h.skillDamage]
+	hero_spotlight_skill.text="%s  •  %.0fs cooldown\n%s" % [h.skill,h.cooldown,h.desc]
+	hero_spotlight_panel.add_theme_stylebox_override("panel",make_style(Color("#191626"),Color(str(h.color)),16))
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_SPOTLIGHT ",chosen_hero," ",hero_spotlight.texture.get_width())
+func build_hero_spotlight()->void:
+	hero_spotlight_panel=PanelContainer.new()
+	hero_spotlight_panel.custom_minimum_size=Vector2(0,220)
+	root_box.add_child(hero_spotlight_panel)
+	var row:=HBoxContainer.new()
+	row.add_theme_constant_override("separation",14)
+	hero_spotlight_panel.add_child(row)
+	hero_spotlight=TextureRect.new()
+	hero_spotlight.custom_minimum_size=Vector2(210,210)
+	hero_spotlight.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	hero_spotlight.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hero_spotlight.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	row.add_child(hero_spotlight)
+	var detail:=VBoxContainer.new()
+	detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	detail.alignment=BoxContainer.ALIGNMENT_CENTER
+	row.add_child(detail)
+	hero_spotlight_name=text_label("",28)
+	hero_spotlight_stats=text_label("",19)
+	hero_spotlight_skill=text_label("",20)
+	for label in [hero_spotlight_name,hero_spotlight_stats,hero_spotlight_skill]:
+		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		detail.add_child(label)
+	update_hero_spotlight()
 func show_heroes()->void:
 	clear_ui()
 	hero_buttons.clear()
@@ -889,6 +929,7 @@ func show_heroes()->void:
 	root_box.add_child(text_label("Every hero is free to play",22))
 	var back:=btn(root_box,"← Home",show_menu)
 	report_touch_target.call_deferred("HERO_HOME",back)
+	build_hero_spotlight()
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -916,6 +957,7 @@ func select_hero(hero_id:String)->void:
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_CHOSEN ",hero_id)
 	for id in hero_buttons:
 		if is_instance_valid(hero_buttons[id]):hero_buttons[id].set_pressed_no_signal(id==chosen_hero)
+	update_hero_spotlight()
 func show_backup()->void:
 	clear_ui()
 	root_box.add_child(text_label("CAMPAIGN BACKUP",42))
