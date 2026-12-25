@@ -1291,6 +1291,7 @@ func enemy_preview_family(id:String)->String:
 	if id=="rimedragon":return "dragon_charge"
 	if id=="sphinx":return "sphinx_charge"
 	if id=="empress":return "mirror_charge"
+	if id=="sovereign":return "jade_charge"
 	return id if FIELD.ENEMY_POSE_PREFIX.has(id) else ""
 func toggle_enemy_preview_motion()->void:
 	if not is_instance_valid(enemy_preview_timer) or not is_instance_valid(enemy_preview_motion):return
@@ -1310,7 +1311,7 @@ func toggle_enemy_preview_motion()->void:
 		enemy_preview_frames.clear();return
 	enemy_preview_frame=0;enemy_preview_art.texture=enemy_preview_frames[0]
 	enemy_preview_motion.text="STOP PREVIEW"
-	enemy_preview_timer.wait_time=float({"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":.1625}.get(family,.18))
+	enemy_preview_timer.wait_time=float({"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":.1625,"jade_charge":.65}.get(family,.18))
 	enemy_preview_timer.start()
 func advance_enemy_preview_frame()->void:
 	if not is_instance_valid(enemy_preview_art) or enemy_preview_frames.size()!=4:return

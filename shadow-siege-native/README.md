@@ -2792,3 +2792,6 @@ Keep the original HD maps and real mobile-sized art from V956–969. The isolate
 
 ### V971 — original premium Jade Sovereign
 The Jade boss now has a detailed original emerald, black and gold emperor painting, jeweled dragon armor, flowing ritual robes and matching ornate staff. The true alpha original is 1199×1312 and separately preserved; the 4096px square master is an enlarged derivative and the mobile art is 896px. The actual in-game Sovereign and Codex/boss portrait use this art, with lazy loading from the real wave queue instead of Home/Sakura. Source verifies real Jade Trial spawn and the original 8%-damage ritual interruption.
+
+### V972 — original four-pose Jade ritual animation
+Four separately painted poses of the same jade emperor show the genuine 2.6-second ritual: poised staff, raised gathering gesture, open-palm channel and final jade energy preparation. The transparent original sheet is 1312×1199; each real source cell is about 656×600, resized into a padded 768px mobile canvas; the separate 4096px-long master is an enlarged derivative. The actual remaining ritual timer drives the four rendered poses, the same family can be inspected in the Codex, and both genuine interruption and successful heal return the boss to idle. Source verifies both real ritual outcomes and distinct art.

@@ -1,0 +1,91 @@
+{
+  "original": {
+    "dimensions": [
+      1312,
+      1199
+    ],
+    "sha256": "1e476ef33e2002c6335971818be7954f3821b944346511d013ed39dce5f5f252"
+  },
+  "frames": [
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "6f0e8126add85ec47bba1121203bdafda82014d59b86214b9503d378c8ef95f3",
+      "bytes": 232074,
+      "original_cell_dimensions": [
+        656,
+        599
+      ],
+      "original_alpha_bounds": [
+        92,
+        7,
+        570,
+        599
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "c7988aeaca27170da21b8bf8712d7de5fe141aefb5ed52249cf9d3cdacc1d5fd",
+      "bytes": 260190,
+      "original_cell_dimensions": [
+        656,
+        599
+      ],
+      "original_alpha_bounds": [
+        44,
+        5,
+        575,
+        558
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "9b048c3cd4383a33c7910fc63d5810e7566643526d67fb5e5e3d60b2c74fc1a5",
+      "bytes": 335920,
+      "original_cell_dimensions": [
+        656,
+        600
+      ],
+      "original_alpha_bounds": [
+        33,
+        0,
+        611,
+        564
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "1b09875ad4adf52731928123fd94dea946a870a268b022e33fa3ad838ba0059b",
+      "bytes": 287700,
+      "original_cell_dimensions": [
+        656,
+        600
+      ],
+      "original_alpha_bounds": [
+        51,
+        15,
+        620,
+        565
+      ]
+    }
+  ],
+  "upscaled_4k_sheet": {
+    "dimensions": [
+      4096,
+      3743
+    ],
+    "sha256": "a231c1967ed00cd2f522e67dea444a1ab1b1aa2d8d31e1dd8f263030eb53d398",
+    "bytes": 4341106
+  }
+}
