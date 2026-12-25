@@ -283,6 +283,11 @@ var battle_backup_text:TextEdit
 var battle_backup_notice:Label
 var battle_backup_button:Button
 var mastery_baseline_warning:String=""
+var mastery_backup_button:Button
+var mastery_backup_text:TextEdit
+var mastery_backup_notice:Label
+var mastery_copy_button:Button
+var mastery_restore_button:Button
 
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
@@ -1304,6 +1309,9 @@ func show_backup()->void:
 	btn(root_box,"RESTORE PASTED BACKUP",restore_backup)
 	battle_backup_button=btn(root_box,"BATTLE PREPARATION BACKUP",show_battle_backup)
 	report_touch_target.call_deferred("BATTLE_BACKUP",battle_backup_button)
+	mastery_backup_button=btn(root_box,"TRAINING / DAILY / SURVIVAL BACKUP",show_mastery_backup)
+	mastery_backup_button.add_theme_font_size_override("font_size",22)
+	report_touch_target.call_deferred("MASTERY_BACKUP",mastery_backup_button)
 func restore_backup()->void:
 	var message:=campaign.import_backup(backup_text.text)
 	backup_notice.text=message if not message.is_empty() else "Campaign restored and saved."
@@ -1336,6 +1344,37 @@ func show_battle_backup()->void:
 func restore_battle_backup()->void:
 	var message:=checkpoint.import_checkpoint(battle_backup_text.text,catalog,campaign.unlocked)
 	battle_backup_notice.text=message if not message.is_empty() else "Battle preparation restored and saved."
+func show_mastery_backup()->void:
+	clear_ui()
+	root_box.add_child(text_label("LOCAL MASTERY BACKUP",38))
+	btn(root_box,"← Campaign backup",show_backup)
+	var description:=text_label("Training mastery, daily streak and Survival best only. Keep this separate from campaign stars and battle preparation.",22)
+	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(description)
+	mastery_backup_text=TextEdit.new()
+	mastery_backup_text.text=export_mastery()
+	mastery_backup_text.custom_minimum_size=Vector2(0,220)
+	mastery_backup_text.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	mastery_backup_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	root_box.add_child(mastery_backup_text)
+	var has_data:=MASTERY_BACKUP.has_progress(decode_mastery(mastery_backup_text.text))
+	var initial:="Local mastery ready to copy. Restore only into a fresh installation." if has_data else ("Local mastery unreadable; existing data preserved." if mastery_backup_text.text.is_empty() else "No local mastery earned yet. Paste a previous backup to restore.")
+	mastery_backup_notice=text_label(initial,20);mastery_backup_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(mastery_backup_notice)
+	mastery_copy_button=btn(root_box,"COPY MASTERY",func():
+		var text:=export_mastery()
+		if MASTERY_BACKUP.has_progress(decode_mastery(text)):
+			DisplayServer.clipboard_set(text)
+			mastery_backup_notice.text="Mastery copied. Keep it with your other backups."
+		else:mastery_backup_notice.text="No valid earned mastery available.")
+	mastery_copy_button.disabled=not has_data
+	btn(root_box,"PASTE MASTERY",func():mastery_backup_text.text=DisplayServer.clipboard_get())
+	mastery_restore_button=btn(root_box,"RESTORE MASTERY",restore_mastery_backup)
+	report_touch_target.call_deferred("MASTERY_RESTORE",mastery_restore_button)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MASTERY_BACKUP_READY ",has_data)
+func restore_mastery_backup()->void:
+	var outcome:=import_mastery(mastery_backup_text.text)
+	mastery_backup_notice.text=outcome if not outcome.is_empty() else "Local mastery restored and saved."
+	if outcome.is_empty():
+		mastery_backup_text.text=export_mastery();mastery_copy_button.disabled=false
 func show_collection()->void:
 	clear_ui()
 	collection_buttons.clear()

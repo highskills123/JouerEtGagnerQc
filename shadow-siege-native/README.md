@@ -2683,3 +2683,6 @@ Introduce a strict, bounded format for the existing local training clears/perfec
 
 ### V936 — atomic separate mastery restore
 A validated nonempty mastery pack can be saved once in a genuinely fresh local install as a single atomic baseline, without overwriting or partially rewriting nineteen journal files. On later startup, real journal files override their matching baseline, and normal record wins advance from the imported counts. Existing, corrupt or interrupted staging files are preserved rather than overwritten; campaign and preparation remain independent. UI follows separately.
+
+### V937 — player-accessible third backup
+The existing Campaign Backup screen now has a separate Training / Daily / Survival backup page with clear copy, paste and restore controls. It refuses empty or corrupt data and any attempt to replace nonfresh mastery, keeps the other two backups independent, and is reachable without adding options to the startup screen. The source test verifies both real earned data export and fresh restore, duplicate protection and touch-safe bounds.
