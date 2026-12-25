@@ -769,12 +769,12 @@ func show_training_hall()->void:
 		report_visible_eclipse_trial.call_deferred()
 func report_visible_eclipse_trial()->void:
 	if not is_instance_valid(training_scroll):return
-	for key in {5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}:
+	for key in {5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}:
 		if not training_hall_buttons.has(key):continue
 		var card:Button=training_hall_buttons[key]
 		if not is_instance_valid(card) or not card.is_visible_in_tree():continue
 		if training_scroll.get_global_rect().has_point(card.get_global_rect().get_center()):
-			report_touch_target.call_deferred({5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}[key],card)
+			report_touch_target.call_deferred({5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}[key],card)
 func apply_training_filter(key:String)->void:
 	if not training_filter_buttons.has(key):return
 	training_filter=key
@@ -1630,6 +1630,11 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		report_touch_target.call_deferred("SIEGE_SCOUT",scout_button)
 	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
 	report_touch_target.call_deferred("ROSTER_FROST",roster_buttons.frost)
+	if emberglass_trial:
+		report_touch_target.call_deferred("V860_FLAME_PAD",field,Vector2i(2,4))
+		report_touch_target.call_deferred("V860_CINDER_PAD",field,Vector2i(2,5))
+		report_touch_target.call_deferred("V860_DRAGON_SPIRIT_PAD",field,Vector2i(5,2))
+	if sphinx_trial:report_touch_target.call_deferred("V860_SPHINX_EXTRA_PAD",field,Vector2i(4,4))
 	if frostspire_trial:
 		report_touch_target.call_deferred("V850_PRISM_PAD",field,Vector2i(1,5))
 		report_touch_target.call_deferred("V850_SPIRIT_PAD_A",field,Vector2i(3,3))
