@@ -2244,3 +2244,6 @@ Zoom + enlarges the actual rendered battlefield and all combat art by 35%, with 
 
 ### V792 — illustrated Dusk Binder and real magical chains
 Four original transparent floating mage poses (1312×1199 source sheet) converted to 640px mobile frames from the same artwork; preserved 3840px upscaled master. Paint appears in the enemy guide, walking and defeat. A luminous braided chain and target ring connect only the actual guardian affected by the Binder's cooldown penalty; freeze, burn, silence or Warder immediately removes that relationship. No stat changes.
+
+### V793 — tactical zoom overview
+The enlarged battle view now includes a compact interactive inset of the actual paths, both gates on dual-route maps, current guardian/hero/enemy positions and camera bounds. Tapping or dragging the inset repositions the view without deploying through it. It disappears in the normal full-map view; no new HUD row or gameplay changes.

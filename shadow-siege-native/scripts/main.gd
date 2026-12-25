@@ -1,6 +1,7 @@
 extends Control
 const DATA = preload("res://scripts/battle.gd")
 const FIELD = preload("res://scripts/field.gd")
+const BATTLE_OVERVIEW = preload("res://scripts/battle_overview.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
 const CHECKPOINT=preload("res://scripts/battle_checkpoint.gd")
 const TEST_STORE = preload("res://scripts/test_store.gd")
@@ -116,6 +117,7 @@ var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
 var field_view:Control
+var battle_overview:Control
 var zoom_button:Button
 var hud:HBoxContainer
 var hud_values:Dictionary={}
@@ -1472,6 +1474,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
+	battle_overview=BATTLE_OVERVIEW.new()
+	battle_overview.field=field
+	battle_overview.visible=false
+	field_view.add_child(battle_overview)
+	battle_overview.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	battle_overview.offset_left=-162; battle_overview.offset_right=-8
+	battle_overview.offset_top=8; battle_overview.offset_bottom=130
 	field.tile_chosen.connect(_tile)
 	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
 	roster_filter="all";roster_filter_key="";active_roster_kind="";roster_buttons.clear()
@@ -1710,6 +1719,10 @@ func toggle_battle_zoom()->void:
 	var enabled:bool=field.camera_zoom==1.0
 	var focus:Vector2=Vector2(selected) if selected.x>=0 else battle.hero_cell
 	field.set_camera_zoom(enabled,(focus+Vector2(0.5,0.5))/Vector2(10,8))
+	battle_overview.visible=enabled
+	if enabled:
+		battle_overview.queue_redraw()
+		report_touch_target.call_deferred("BATTLE_OVERVIEW",battle_overview)
 	zoom_button.text="ZOOM −" if enabled else "ZOOM +"
 	zoom_button.tooltip_text="Drag to pan; tap to deploy or command. Zoom out to see the whole map." if enabled else "Zoom in on combat. Drag the battlefield to pan; tap to deploy."
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BATTLE_ZOOM ",field.camera_zoom," ",field.size," ",field.position)
