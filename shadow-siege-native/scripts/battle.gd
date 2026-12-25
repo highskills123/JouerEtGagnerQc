@@ -625,6 +625,16 @@ func wave_queue(number:int)->Array:
 				elif campaign_queue[i]=="healer" and wardens<1:
 					campaign_queue[i]="warden";wardens+=1
 				elif number==int(map.waves) and campaign_queue[i]=="boss":campaign_queue[i]="empress"
+		# Optional late Jade Nightmare becomes a genuine faction finale.
+		# Retain the wave count, existing early waves, paths and all other
+		# difficulties and training. Scarabs replace existing shield
+		# escorts rather than adding new planned spawns.
+		if difficulty.name=="Nightmare" and campaign_realm==8 and map.name=="Jade Labyrinth" and number>=int(map.waves)-2:
+			var scarabs:=0
+			for i in range(campaign_queue.size()):
+				if campaign_queue[i]=="shield" and scarabs<2:
+					campaign_queue[i]="scarab";scarabs+=1
+				elif number==int(map.waves) and campaign_queue[i]=="boss":campaign_queue[i]="sovereign"
 		return campaign_queue
 	var result:Array=[]
 	for i in range(mini(70,8+number*2)):
