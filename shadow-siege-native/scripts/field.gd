@@ -1037,18 +1037,21 @@ func draw_contact_shadow(at:Vector2,radius:float,flatten:float,tint:Color)->void
 		contact_shadow_reported=true
 		print("SS_NATIVE_CONTACT_SHADOW ",GROUND_SHADOW.get_width()," ",GROUND_SHADOW.get_height())
 var gate_pulse_reported:Dictionary={}
+const GATE_SPAWN_PULSE_ART=preload("res://assets/fx/gate-spawn-pulse.svg")
+func gate_pulse_rect(inlet:Vector2,unit:float,alpha:float)->Rect2:
+	var radius:=unit*(0.20+(1.0-alpha)*0.48)
+	return Rect2(inlet-Vector2.ONE*radius,Vector2.ONE*radius*2.0)
 func gate_pulse_color()->Color:
 	return Color("#b6efff") if realm_portal_key=="frost" else (Color("#ffbf6b") if realm_portal_key=="ember" else Color("#d5afff"))
 func draw_gate_spawn_pulse(inlet:Vector2,unit:float,lane:int)->void:
 	var remaining:float=float(battle.gate_spawn_pulses.get(lane,0.0))
 	if remaining<=0:return
 	var alpha:=clampf(remaining/battle.GATE_SPAWN_PULSE_TIME,0.0,1.0)
-	var age:=1.0-alpha
 	var tint:=gate_pulse_color()
-	var radius:=unit*(0.20+age*0.48)
-	draw_arc(inlet,radius,0,TAU,28,Color(tint,alpha*0.78),2.6,true)
-	draw_arc(inlet,radius*0.70,0,TAU,24,Color(tint,alpha*0.38),maxf(3.0,unit*0.06),true)
-	draw_impact_sparks(inlet,unit*0.45,alpha,tint,17+lane,5)
+	# A real gate spawn may fire every few simulation ticks on busy
+	# waves. Replace repeated spark geometry with one original,
+	# alpha-painted motif; preserve exact event radius, timing and tint.
+	draw_texture_rect(GATE_SPAWN_PULSE_ART,gate_pulse_rect(inlet,unit,alpha),false,Color(tint,alpha*(0.78 if visual_quality=="balanced" else 1.0)))
 	if not gate_pulse_reported.has(lane) and OS.is_debug_build() and OS.has_feature("android"):
 		gate_pulse_reported[lane]=true
 		print("SS_NATIVE_GATE_SPAWN_PULSE ",lane," ",realm_portal_key)
