@@ -2490,3 +2490,6 @@ The original white-haired ice swordsman now has four genuinely distinct illustra
 
 ### V873 — the Glacier Ronin's real katana strike leaves a painted ice crescent
 A distinct hand-painted transparent 768px ice slash appears along the direction of the actual Glacier Ronin strike, with a small contact flash at the actual target position. It replaces that guardian's previous generic beam visual; the four real attack frames and existing chilled-damage mechanic remain tied to the same attack event. No decorative attacks or damage are generated.
+
+### V874 — avoid rendering the same pending terrain twice at launch
+When the exact live-wave terrain surface has been requested but its graphical frame is not finished, wait for that already scheduled surface rather than requesting a second identical SubViewport render. The existing direct field draw remains the correct temporary fallback. Resize/key mismatches and a 500 ms recovery guard still allow normal rendering. This is a targeted correction for V860's mixed first-window frame pacing, not a claimed speedup until measured on Android.

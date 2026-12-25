@@ -1544,6 +1544,7 @@ var reserve_canvas:Node2D
 var reserve_signature:String=""
 var reserve_ready:bool=false
 var reserve_generation:int=0
+var reserve_requested_at:int=0
 func static_cache_signature(build_override:int=-1)->String:
 	if not battle:return ""
 	var build_mode:bool=(battle.phase=="build") if build_override<0 else build_override==1
@@ -1561,6 +1562,17 @@ func make_terrain_surface()->Array:
 	return [view,canvas]
 func can_swap_static_cache(key:String)->bool:
 	return reserve_ready and key==reserve_signature and is_instance_valid(reserve_view) and is_instance_valid(reserve_canvas)
+# A prewarm already scheduled for the exact wave must not make a
+# second SubViewport render that same terrain in the launch frame.
+# A bounded timeout protects against a missed rendering callback.
+func reserve_waiting_for_key(key:String,now:int)->bool:
+	return not reserve_ready and key==reserve_signature and is_instance_valid(reserve_view) and is_instance_valid(reserve_canvas) and reserve_requested_at>0 and now-reserve_requested_at<500
+func cancel_expired_reserve(key:String,now:int)->bool:
+	if reserve_ready or key!=reserve_signature or reserve_requested_at<=0 or now-reserve_requested_at<500:return false
+	if is_instance_valid(reserve_view):reserve_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	reserve_generation+=1
+	reserve_signature="";reserve_requested_at=0
+	return true
 func swap_static_cache(key:String)->bool:
 	if not can_swap_static_cache(key):return false
 	var old_view:=static_view
@@ -1570,7 +1582,7 @@ func swap_static_cache(key:String)->bool:
 	static_view=reserve_view;static_canvas=reserve_canvas
 	static_signature=key;static_ready=true;static_ready_at=Time.get_ticks_msec();static_generation+=1
 	reserve_view=old_view;reserve_canvas=old_canvas
-	reserve_signature=old_key;reserve_ready=old_ready;reserve_generation+=1
+	reserve_signature=old_key;reserve_ready=old_ready;reserve_generation+=1;reserve_requested_at=0
 	queue_redraw()
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
@@ -1582,7 +1594,7 @@ func prepare_wave_terrain_cache()->void:
 	if not is_instance_valid(reserve_view):
 		var surface:=make_terrain_surface()
 		reserve_view=surface[0];reserve_canvas=surface[1]
-	reserve_signature=key;reserve_ready=false;reserve_generation+=1
+	reserve_signature=key;reserve_ready=false;reserve_generation+=1;reserve_requested_at=Time.get_ticks_msec()
 	reserve_view.size=Vector2i(ceili(size.x),ceili(size.y))
 	reserve_canvas.set_meta("build_mode",false)
 	reserve_canvas.queue_redraw()
@@ -1591,7 +1603,7 @@ func prepare_wave_terrain_cache()->void:
 func finish_reserve_cache(generation:int)->void:
 	await RenderingServer.frame_post_draw
 	if not is_inside_tree() or generation!=reserve_generation or not is_instance_valid(reserve_view):return
-	reserve_ready=true
+	reserve_ready=true;reserve_requested_at=0
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_STATIC_WAVE_PREPARED ",reserve_view.size.x," ",reserve_view.size.y)
 func ensure_static_cache()->void:
@@ -1603,6 +1615,9 @@ func ensure_static_cache()->void:
 		if battle.phase=="build" and Time.get_ticks_msec()-static_ready_at>=180:prepare_wave_terrain_cache()
 		return
 	if swap_static_cache(key):return
+	var now:=Time.get_ticks_msec()
+	if reserve_waiting_for_key(key,now):return
+	cancel_expired_reserve(key,now)
 	if key==static_signature and is_instance_valid(static_view):return
 	if not is_instance_valid(static_view):
 		var surface:=make_terrain_surface()
