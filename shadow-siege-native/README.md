@@ -2125,3 +2125,6 @@ Original spectral fox-like Wisp with four route-synchronized hovering silhouette
 
 ### V755 — Briar Crown Garden remastered
 Original enchanted rose-and-thorn garden, detailed 1920x1536 game texture and 3840x3072 upscaled master (generated 1402x1122 source). Preserved Briar Crown dual paths and gameplay.
+
+### V756 — Abyssal Harbor remastered
+Original drowned fortress dock detailed 1920x1536 game terrain and 3840x3072 upscaled reference master from 1402x1122 generated source. Preserved dual routes, wave pressure and gameplay.
