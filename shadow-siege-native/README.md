@@ -2238,3 +2238,6 @@ A compact illustrated Today card shares the existing Training Hall header with H
 Exact V780 UI export restores Opal Cathedral dual Siege, 75 stars, 1880 gold, Aiko, four guardian formation and previous skins. Actual native wave shows genuine Etcher mark, Tide area pulse, Thunder direct/chain lightning and both lanes. Hero animation/spell selection loads only active assets; new spotlight and illustrated mode cards, painted Opal Manta gait, daily rotating real training challenge. Android milestone tests actual touch paths and installed evidence, not fabricated gameplay. No real payment, ads or music.
 
 V790 Android source CI uses two isolated workers, each with private Godot data/config/cache; reports every exact smoke test and fails on assertion/script errors or timeouts. This avoids shared test data and retains readable verification output.
+
+### V791 — optional battle camera
+Zoom + enlarges the actual rendered battlefield and all combat art by 35%, with the original uncluttered overview one tap away. The clipped view supports bounded touch dragging, distinguishes a swipe from a deployment tap, and maps taps to the original tactical grid. The HUD and controls remain fixed, and no gameplay statistics or save format change.

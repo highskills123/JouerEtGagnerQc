@@ -115,6 +115,8 @@ var storm_trial:bool=false
 var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
+var field_view:Control
+var zoom_button:Button
 var hud:HBoxContainer
 var hud_values:Dictionary={}
 var hud_meters:Dictionary={}
@@ -1417,6 +1419,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	battle_title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	battle_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	head.add_child(battle_title)
+	zoom_button=btn(head,"ZOOM +",toggle_battle_zoom)
+	style_battle_control(zoom_button)
+	zoom_button.custom_minimum_size=Vector2(104,54)
+	zoom_button.size_flags_horizontal=Control.SIZE_SHRINK_END
+	zoom_button.add_theme_font_size_override("font_size",19)
+	zoom_button.tooltip_text="Zoom in on combat. Drag the battlefield to pan; tap to deploy."
+	report_touch_target.call_deferred("BATTLE_ZOOM",zoom_button)
 	hud=HBoxContainer.new()
 	hud.add_theme_constant_override("separation",6)
 	root_box.add_child(hud)
@@ -1455,7 +1464,14 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	speed_button=btn(controls,"1× SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
 	scout_button=btn(controls,"SCOUT",show_wave_intel)
 	for control in [pause_button,speed_button,scout_button]:style_battle_control(control)
-	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.visual_quality=visual_quality;field.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(field)
+	field_view=Control.new()
+	field_view.custom_minimum_size=Vector2(0,500)
+	field_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	field_view.clip_contents=true
+	root_box.add_child(field_view)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.visual_quality=visual_quality;field_view.add_child(field)
+	field_view.resized.connect(field.resize_camera)
+	field.resize_camera()
 	field.tile_chosen.connect(_tile)
 	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
 	roster_filter="all";roster_filter_key="";active_roster_kind="";roster_buttons.clear()
@@ -1689,6 +1705,14 @@ func update_roster_filter()->void:
 		b.modulate=Color.WHITE if affordable else Color(0.67,0.67,0.75,1)
 		if b.visible:visible_count+=1
 	if visible_count==0:roster_filter_button.text+=" • NONE"
+func toggle_battle_zoom()->void:
+	if not is_instance_valid(field) or not battle:return
+	var enabled:bool=field.camera_zoom==1.0
+	var focus:Vector2=Vector2(selected) if selected.x>=0 else battle.hero_cell
+	field.set_camera_zoom(enabled,(focus+Vector2(0.5,0.5))/Vector2(10,8))
+	zoom_button.text="ZOOM −" if enabled else "ZOOM +"
+	zoom_button.tooltip_text="Drag to pan; tap to deploy or command. Zoom out to see the whole map." if enabled else "Zoom in on combat. Drag the battlefield to pan; tap to deploy."
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BATTLE_ZOOM ",field.camera_zoom," ",field.size," ",field.position)
 func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1,-1))->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
 	# Container minimum sizes can propagate several frames after replacing the menu.

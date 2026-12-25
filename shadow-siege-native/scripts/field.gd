@@ -267,18 +267,83 @@ func _process(_dt:float) -> void:
 		queue_redraw()
 	if OS.is_debug_build() and OS.has_feature("android"):
 		sample_render_pacing(moved)
-func _gui_input(event:InputEvent) -> void:
-	if not battle:
-		return
-	var pos:Vector2
-	if event is InputEventScreenTouch and event.pressed:
-		pos=event.position
-	elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		pos=event.position
-	else:
-		return
+# Camera view changes only the presentation geometry, never grid coordinates.
+# Render the larger field at its true pixel size rather than stretching the cache.
+var camera_zoom:float=1.0
+var camera_pointer:int=-1
+var camera_press:Vector2
+var camera_last:Vector2
+var camera_dragged:bool=false
+var camera_last_touch:int=-1000
+func camera_bounds()->Vector2:
+	return (get_parent() as Control).size
+func clamp_camera(offset:Vector2)->Vector2:
+	return offset.clamp((camera_bounds()-size).min(Vector2.ZERO),Vector2.ZERO)
+func set_camera_zoom(enabled:bool,focus:Vector2=Vector2(-1,-1))->void:
+	camera_pointer=-1
+	camera_dragged=false
+	var limits:=camera_bounds()
+	if limits.x<=0.0 or limits.y<=0.0:return
+	var anchor:=focus if focus.x>=0.0 else Vector2(0.5,0.5)
+	camera_zoom=1.35 if enabled else 1.0
+	size=limits*camera_zoom
+	position=clamp_camera(limits*0.5-size*anchor)
+	queue_redraw()
+func resize_camera()->void:
+	var limits:=camera_bounds()
+	var anchor:=((limits*0.5-position)/size).clamp(Vector2.ZERO,Vector2.ONE) if size.x>0.0 and size.y>0.0 else Vector2(0.5,0.5)
+	set_camera_zoom(camera_zoom>1.0,anchor)
+func camera_pan(delta:Vector2)->void:
+	position=clamp_camera(position+delta)
+func choose_cell(pos:Vector2)->void:
+	if not Rect2(Vector2.ZERO,size).has_point(pos):return
 	var cell:=Vector2i(floori(pos.x/(size.x/10)),floori(pos.y/(size.y/8)))
 	tile_chosen.emit(cell)
+func camera_input(event:InputEvent)->void:
+	var pointer:int=-1
+	var local:Vector2
+	var pressing:bool=false
+	var releasing:bool=false
+	var moving:bool=false
+	if event is InputEventScreenTouch:
+		camera_last_touch=Time.get_ticks_msec()
+		pointer=event.index;local=event.position
+		pressing=event.pressed;releasing=not event.pressed
+		if event.canceled:
+			if pointer==camera_pointer:camera_pointer=-1
+			accept_event()
+			return
+	elif event is InputEventScreenDrag:
+		camera_last_touch=Time.get_ticks_msec()
+		pointer=event.index;local=event.position;moving=true
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		if Time.get_ticks_msec()-camera_last_touch<350:return
+		pointer=-2;local=event.position;pressing=event.pressed;releasing=not event.pressed
+	elif event is InputEventMouseMotion:
+		pointer=-2;local=event.position;moving=true
+	else:return
+	var screen_pos:=local+position
+	if pressing and camera_pointer==-1:
+		camera_pointer=pointer;camera_press=screen_pos;camera_last=screen_pos;camera_dragged=false
+	elif pointer==camera_pointer:
+		if moving:
+			if screen_pos.distance_to(camera_press)>12.0:camera_dragged=true
+			if camera_dragged:camera_pan(screen_pos-camera_last)
+			camera_last=screen_pos
+		elif releasing:
+			camera_pointer=-1
+			if not camera_dragged and screen_pos.distance_to(camera_press)<=12.0:choose_cell(local)
+	accept_event()
+func _gui_input(event:InputEvent) -> void:
+	if not battle:return
+	if camera_zoom>1.0:
+		camera_input(event)
+		return
+	if event is InputEventScreenTouch and event.pressed:
+		choose_cell(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		choose_cell(event.position)
+	else:return
 	accept_event()
 func center(cell:Vector2)->Vector2:
 	return Vector2((cell.x+0.5)*size.x/10,(cell.y+0.5)*size.y/8)
