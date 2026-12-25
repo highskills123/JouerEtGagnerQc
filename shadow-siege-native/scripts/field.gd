@@ -377,10 +377,30 @@ func grounded_art_center(pos:Vector2,old_extent:float,new_extent:float)->Vector2
 func sprite(atlas:Texture2D,row:int,frame:int,pos:Vector2,extent:float,tint:Color=Color.WHITE) -> void:
 	if row<0:return
 	draw_texture_rect_region(atlas,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(frame*64,row*64,64,64),tint)
-func ornament_sprite(id:String,pos:Vector2,extent:float)->void:
+# Combat wears a compact emblem in the lower-left pedestal, rather than
+# full-size floating preview ornaments repeated over every placed guardian.
+# The full layered costume art stays in Collection.
+const COMBAT_CRESTS=[
+	Rect2(0,21,22,28), Rect2(0,10,24,28), Rect2(18,43,28,21),
+	Rect2(14,0,36,19), Rect2(0,19,23,40), Rect2(20,0,24,22)
+]
+func combat_crest_source(id:String)->Rect2:
 	var row:int=ORNAMENT_IDS.find(id)
-	if row<0:return
-	draw_texture_rect_region(skin_ornament,Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),Rect2(0,row*ORNAMENT_TILE,ORNAMENT_TILE,ORNAMENT_TILE))
+	if row<0:return Rect2()
+	var shape:Rect2=COMBAT_CRESTS[row]
+	var ratio:=float(ORNAMENT_TILE)/64.0
+	return Rect2(shape.position*ratio+Vector2(0,row*ORNAMENT_TILE),shape.size*ratio)
+func combat_crest_rect(id:String,base:Vector2,unit:float)->Rect2:
+	var source:=combat_crest_source(id)
+	if not source.has_area():return Rect2()
+	var dimensions:=source.size/maxf(source.size.x,source.size.y)*unit*0.34
+	var anchor:=base+Vector2(-unit*0.27,unit*0.33)
+	return Rect2(anchor-dimensions*0.5,dimensions)
+func ornament_sprite(id:String,base:Vector2,unit:float)->void:
+	var source:=combat_crest_source(id)
+	if not source.has_area():return
+	var destination:=combat_crest_rect(id,base,unit)
+	draw_texture_rect_region(skin_ornament,destination,source,Color(1,1,1,0.94))
 func enemy_display_tint(e:Dictionary)->Color:
 	if float(e.flash)>0:return Color(1,0.6,0.6)
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
@@ -1245,10 +1265,10 @@ func _draw()->void:
 			if t.type=="prism" and not prism_reported and OS.is_debug_build() and OS.has_feature("android"):
 				prism_reported=true
 				print("SS_NATIVE_PAINTED_PRISM ",PAINTED_PRISM.get_width()," ",PAINTED_PRISM.get_height())
-			ornament_sprite(battle.guardian_skin_id,paint_pos,extent*1.16)
+			ornament_sprite(battle.guardian_skin_id,base,r)
 		else:
 			sprite(atlas_guardian,row,frame,base,r,battle.guardian_tint)
-			ornament_sprite(battle.guardian_skin_id,base,r*1.18)
+			ornament_sprite(battle.guardian_skin_id,base,r)
 		if t.time_lock>0:draw_arc(base,r*0.60,-PI/2,-PI/2+TAU*t.time_lock/2.2,28,Color("#ffd191"),5,true)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
 		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
@@ -1328,10 +1348,10 @@ func _draw()->void:
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
 		else:draw_texture_rect(swing_texture,Rect2(draw_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
-		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,draw_pos,unit_size*1.054)
+		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r)
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
-		ornament_sprite(battle.hero_skin_id,hero_pos,r*1.18)
+		ornament_sprite(battle.hero_skin_id,hero_pos,r)
 	for e in battle.enemies:
 		var source:=battle.lantern_source(e)
 		if not source.is_empty():draw_line(center(battle.point(source)),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)

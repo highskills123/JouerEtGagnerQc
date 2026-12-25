@@ -2268,3 +2268,6 @@ Using the exact V790 source (f2c1cf830c4546f4e765f0055108a5897303b512), cleared 
 
 ### V800 — camera, living environments and premium visual milestone
 Signed Android milestone retains all previous genuine combat and touch checks. New checks also use original V790 preparations after five/seven completed Dawnwatch waves: zoom/pan, inset recentering, no unintended purchase or save change, full-map reset, actual wave-six Jade Scarab and wave-eight Dusk Binder gait and live binding chains, and map atmosphere. Recording-free pacing compares the immutable V790 APK to V800 on the same emulator. Real result art, manual copy score, opening deployment cue and longer real boss defeat spectacle tested at source. No live payments, ads, external music, or physical phone test claim.
+
+### V801 — readable premium costume crests in combat
+Instead of repeating each full-size collection ornament around every guardian and hero, combat now displays its unique flame, moon, lotus, crown, frost or solar crest as a compact lower-pedestal emblem, with preserved original art aspect ratio, color tint and separately illustrated hero outfits. Distinct full costume ornaments remain in Collection. This reduces visual overlap with adjacent enemies and attack trails without removing owned looks, changing combat stats or altering saves.
