@@ -3,6 +3,7 @@ signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 const WISP_FLOAT=[preload("res://assets/wisp-float-0.webp"),preload("res://assets/wisp-float-1.webp"),preload("res://assets/wisp-float-2.webp"),preload("res://assets/wisp-float-3.webp")]
+const BINDER_FLOAT=[preload("res://assets/binder-float-0.webp"),preload("res://assets/binder-float-1.webp"),preload("res://assets/binder-float-2.webp"),preload("res://assets/binder-float-3.webp")]
 const OPAL_FLOAT=[preload("res://assets/opal-float-0.webp"),preload("res://assets/opal-float-1.webp"),preload("res://assets/opal-float-2.webp"),preload("res://assets/opal-float-3.webp")]
 const SHAMAN_WALK=[preload("res://assets/shaman-walk-0.webp"),preload("res://assets/shaman-walk-1.webp"),preload("res://assets/shaman-walk-2.webp"),preload("res://assets/shaman-walk-3.webp")]
 const SHADOW_WALK=[preload("res://assets/shadow-walk-0.webp"),preload("res://assets/shadow-walk-1.webp"),preload("res://assets/shadow-walk-2.webp"),preload("res://assets/shadow-walk-3.webp")]
@@ -137,6 +138,8 @@ var sentinel_frames_reported:Dictionary={}
 var shaman_frames_reported:Dictionary={}
 var wisp_frames_reported:Dictionary={}
 var opal_frames_reported:Dictionary={}
+var binder_frames_reported:Dictionary={}
+var binder_link_reported:bool=false
 var obstacle_reported:bool=false
 var gate_labels_reported:bool=false
 var damage_reported:bool=false
@@ -372,6 +375,7 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="sphinx":return PAINTED_SPHINX
 	if kind=="swift":return WISP_FLOAT[0]
 	if kind=="opal":return OPAL_FLOAT[0]
+	if kind=="binder":return BINDER_FLOAT[0]
 	if kind=="healer":return SHAMAN_WALK[0]
 	if kind=="armor":return ONI_WALK[0]
 	if kind=="shield":return SENTINEL_WALK[0]
@@ -386,6 +390,7 @@ func enemy_walk_frame(e:Dictionary)->int:
 func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="swift":return WISP_FLOAT[enemy_walk_frame(e)]
 	if e.type=="opal":return OPAL_FLOAT[enemy_walk_frame(e)]
+	if e.type=="binder":return BINDER_FLOAT[enemy_walk_frame(e)]
 	if e.type=="healer":return SHAMAN_WALK[enemy_walk_frame(e)]
 	if e.type=="scout":return SHADOW_WALK[enemy_walk_frame(e)]
 	if e.type=="armor":return ONI_WALK[enemy_walk_frame(e)]
@@ -980,6 +985,26 @@ func draw_flame_bolt(tip:Vector2,direction:Vector2,length:float)->void:
 	draw_texture_rect(FLAME_BOLT_ART,Rect2(Vector2(-length*0.89,-height*0.5),Vector2(length,height)),false)
 	draw_set_transform(Vector2.ZERO)
 
+# The visual chain is emitted only for the real active cooldown penalty.
+# Freeze, burning, silence and a nearby Warder break the link immediately.
+func draw_binder_chain(source:Vector2,target:Vector2,unit:float)->void:
+	var ray:=target-source
+	if ray.length()<1.0:return
+	var normal:=ray.normalized().orthogonal()
+	var points:=PackedVector2Array()
+	for i in range(13):
+		var u:=float(i)/12.0
+		var wave:=sin(u*TAU*1.5-battle.elapsed*5.0)*sin(u*PI)
+		points.append(source+ray*u+normal*wave*unit*0.075)
+	draw_polyline(points,Color(0.45,0.16,0.85,0.32),maxf(4.0,unit*0.13),true)
+	draw_polyline(points,Color("#d0b0ff"),maxf(1.8,unit*0.045),true)
+	for i in range(2,12,3):
+		var point:=points[i]
+		draw_arc(point,unit*0.048,0,TAU,12,Color("#f1d9ff"),1.8,true)
+	draw_arc(target,unit*0.31,0,TAU,24,Color(0.74,0.42,1.0,0.82),2.6,true)
+	if not binder_link_reported and OS.is_debug_build() and OS.has_feature("android"):
+		binder_link_reported=true
+		print("SS_NATIVE_BINDER_CHAIN ",source," ",target)
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -1022,7 +1047,7 @@ func _draw()->void:
 	var r:=minf(dx,dy)*0.9
 	for t in battle.towers:
 		var bind:=battle.binder_source(t)
-		if not bind.is_empty():draw_line(center(battle.point(bind)),center(Vector2(t.cell)),Color("#d0b0ff"),3,true)
+		if not bind.is_empty():draw_binder_chain(center(battle.point(bind)),center(Vector2(t.cell)),r)
 		var source:=battle.sun_source(t)
 		if not source.is_empty():
 			draw_line(center(Vector2(source.cell)),center(Vector2(t.cell)),Color(1.0,0.78,0.35,0.47),3,true)
@@ -1208,7 +1233,7 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=enemy_display_tint(e)
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","armor","shield","healer","swift","opal","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
+		if e.type in ["scout","armor","shield","healer","swift","opal","binder","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
@@ -1232,7 +1257,7 @@ func _draw()->void:
 				if not void_lord_reported and OS.is_debug_build() and OS.has_feature("android"):
 					void_lord_reported=true
 					print("SS_NATIVE_PAINTED_VOID_LORD ",PAINTED_VOID_LORD.get_width()," ",PAINTED_VOID_LORD.get_height())
-			if e.type in ["scout","armor","shield","healer","swift","opal"]:
+			if e.type in ["scout","armor","shield","healer","swift","opal","binder"]:
 				var gait_frame:=enemy_walk_frame(e)
 				if e.type=="swift" and OS.is_debug_build() and OS.has_feature("android") and not wisp_frames_reported.has(gait_frame):
 					wisp_frames_reported[gait_frame]=true
@@ -1252,6 +1277,9 @@ func _draw()->void:
 				if e.type=="scout" and OS.is_debug_build() and OS.has_feature("android") and not shadow_frames_reported.has(gait_frame):
 					shadow_frames_reported[gait_frame]=true
 					print("SS_NATIVE_SHADOW_WALK_FRAME ",gait_frame)
+				if e.type=="binder" and OS.is_debug_build() and OS.has_feature("android") and not binder_frames_reported.has(gait_frame):
+					binder_frames_reported[gait_frame]=true
+					print("SS_NATIVE_BINDER_FLOAT_FRAME ",gait_frame," ",BINDER_FLOAT[0].get_width())
 				if e.type=="opal" and OS.is_debug_build() and OS.has_feature("android") and not opal_frames_reported.has(gait_frame):
 					opal_frames_reported[gait_frame]=true
 					print("SS_NATIVE_OPAL_FLOAT_FRAME ",gait_frame," ",OPAL_FLOAT[0].get_width())
@@ -1522,7 +1550,7 @@ func _draw()->void:
 		var ink:=Color(str(battle.data.enemies[ghost.type].color))
 		var fade:=Color.WHITE.lerp(ink,0.40)
 		fade.a=alpha*0.78
-		if ghost.type in ["scout","armor","shield","healer","swift","opal"]:
+		if ghost.type in ["scout","armor","shield","healer","swift","opal","binder"]:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)

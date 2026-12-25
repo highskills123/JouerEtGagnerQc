@@ -2241,3 +2241,6 @@ V790 Android source CI uses two isolated workers, each with private Godot data/c
 
 ### V791 — optional battle camera
 Zoom + enlarges the actual rendered battlefield and all combat art by 35%, with the original uncluttered overview one tap away. The clipped view supports bounded touch dragging, distinguishes a swipe from a deployment tap, and maps taps to the original tactical grid. The HUD and controls remain fixed, and no gameplay statistics or save format change.
+
+### V792 — illustrated Dusk Binder and real magical chains
+Four original transparent floating mage poses (1312×1199 source sheet) converted to 640px mobile frames from the same artwork; preserved 3840px upscaled master. Paint appears in the enemy guide, walking and defeat. A luminous braided chain and target ring connect only the actual guardian affected by the Binder's cooldown penalty; freeze, burn, silence or Warder immediately removes that relationship. No stat changes.
