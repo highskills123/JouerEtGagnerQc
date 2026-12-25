@@ -685,13 +685,19 @@ func show_options_menu()->void:
 	btn(root_box,"← Home",show_menu)
 	home_backup=btn(root_box,"CAMPAIGN & PREPARATION BACKUP",show_backup)
 	report_touch_target.call_deferred("BACKUP",home_backup)
-	root_box.add_child(text_label("Keep your progress safe between installations.",23))
+	var backup_hint:=text_label("Keep your progress safe between installations.",23)
+	backup_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	backup_hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	root_box.add_child(backup_hint)
 	effects_option=btn(root_box,"VISUAL EFFECTS • "+visual_quality.to_upper(),func():
 		visual_quality="balanced" if visual_quality=="cinematic" else "cinematic"
 		save_adventure_preferences()
 		show_options_menu())
 	effects_option.custom_minimum_size=Vector2(0,82)
-	root_box.add_child(text_label("Balanced reduces extra particles only. HD art and combat remain identical.",20))
+	var effect_hint:=text_label("Cinematic: denser terrain and extra effects. Balanced: lighter rendering, same gameplay.",20)
+	effect_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	effect_hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	root_box.add_child(effect_hint)
 	sound_option=btn(root_box,"SOUND EFFECTS • "+("ON" if sound_enabled else "OFF"),func():
 		sound_enabled=not sound_enabled
 		combat_audio.set_enabled(sound_enabled)

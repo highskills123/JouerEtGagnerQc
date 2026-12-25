@@ -2621,3 +2621,6 @@ After the actual designated daily mastery is saved, a single Copy Daily Result c
 
 ### V916 — Rift Duelist enemy
 A new original crystal-armored monster gains 35% resistance to guardian damage while fewer than two actual damaging, unlocked-in-combat guardians cover its current cell. Overlapping two guardians removes the veil immediately; hero damage is unaffected. The turquoise veil is visible, counter shown in the codex, four genuine original walking textures and portrait/defeat silhouette are used. Introduced in Survival from wave 62; no campaign wave replacement or extra rewards. Original transparent 1254×1254 master preserved, 768px game sprites.
+
+### V917 — mobile Options fits the actual screen
+The V910 real emulator screenshot revealed a long explanatory line that expanded the Options container past the right edge. Both help labels now wrap within the available portrait width; the actual volume slider remains fully visible and touchable. The copy accurately explains that Cinematic has a denser terrain cache and extras while Balanced maintains gameplay with lighter rendering. No horizontal scrolling needed.
