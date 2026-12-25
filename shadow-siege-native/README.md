@@ -2194,3 +2194,6 @@ Four original painted transparent poses from a generated 1199×1312 source sheet
 
 ### V776 — painted Lotus Pulse
 Hana now has a dedicated 768px transparent, hand-painted lotus spell ring from original 1263×1246 source, with preserved upscaled 3840px art master. The ring expands and rotates on genuine successful Lotus Pulse casts; separate petals move along the live effect radius. The real tower cooldown reduction and damage are unchanged; failed casts remain silent.
+
+### V777 — painted Riptide Step
+Mira now has a 768px transparent hand-painted water cyclone ring from original 1261×1247 source (upscaled 3840px master). Waves and droplets follow live spell radius, preserving actual damage, movement refresh and empty-cast behavior.
