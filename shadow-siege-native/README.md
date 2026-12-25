@@ -2088,3 +2088,6 @@ Original detailed volcanic obsidian court, 1920x1536 optimized runtime texture a
 
 ### V744 — Shaman enemy remastered
 Original four-frame animated goblin healer with detailed ritual mask and glowing staff, 640px alpha game textures and upscaled 4K masters. Route-synchronized walking, frozen pose, codex portrait and defeat art use the same character, actual healing unchanged.
+
+### V745 — Painted healing spell
+A genuine healing pulse now receives an original emerald runic spell effect (768px alpha and 3840px upscaled master). Rendered only for a real existing heal event, scaled to its actual radius, fades and stays within the effects budget; no simulation changes.

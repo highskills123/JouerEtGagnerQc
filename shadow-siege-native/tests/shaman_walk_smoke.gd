@@ -24,5 +24,12 @@ func run()->void:
 	var ally:Dictionary=b.enemies.back();ally.progress=e.progress;ally.hp=10
 	e.heal_cd=0.0;b.update_shaman(e,0.05)
 	assert(ally.hp>10)
+	var effects:Array[Dictionary]=b.attack_fx.filter(func(f):return f.kind=="heal")
+	assert(not effects.is_empty())
+	var art:Texture2D=scene.field.heal_art_texture(effects[-1])
+	assert(art and art.get_width()==768 and scene.field.heal_art_texture({"kind":"shot","radius":1.45})==null)
+	var pixels:=art.get_image()
+	if pixels.is_compressed():pixels.decompress()
+	assert(pixels.detect_alpha()!=Image.ALPHA_NONE)
 	print("NATIVE_SHAMAN_WALK PASS four painted gait frames, freeze, codex and genuine healing")
 	quit()

@@ -481,6 +481,20 @@ func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,
 		draw_line(tail,point,Color(tint.lightened(0.54),alpha),maxf(1.3,extent*0.024),true)
 		draw_circle(point,maxf(1.0,extent*0.034*alpha),Color.WHITE*Color(1,1,1,alpha))
 	draw_arc(at,extent*(0.18+travel*0.52),0,TAU,32,Color(tint,alpha*0.60),maxf(1.5,extent*0.045),true)
+const HEALING_SIGIL_ART=preload("res://assets/healing-sigil-hd.webp")
+var healing_sigil_drawn:=false
+func heal_art_texture(fx:Dictionary)->Texture2D:
+	if fx.get("kind","")!="heal" or float(fx.get("radius",0.0))<=0.0:return null
+	return HEALING_SIGIL_ART
+func draw_healing_sigil(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float)->void:
+	var art:=heal_art_texture(fx)
+	if not art:return
+	var radius:=float(fx.radius)*(0.65+0.35*(1.0-alpha))
+	var extent:=Vector2(dx,dy)*radius*2.0
+	draw_texture_rect(art,Rect2(at-extent*0.5,extent),false,Color(1,1,1,minf(0.72,alpha*0.85)))
+	if not healing_sigil_drawn and OS.is_debug_build() and OS.has_feature("android"):
+		healing_sigil_drawn=true
+		print("SS_NATIVE_PAINTED_HEALING_SIGIL ",art.get_width())
 const SWORD_SLASH_ART=preload("res://assets/sword-slash-hd.webp")
 var painted_slash_drawn:=false
 func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->void:
@@ -1035,6 +1049,9 @@ func _draw()->void:
 		if premium and fx.has("hero_spell"):
 			cinematic_used+=1
 			draw_hero_spell(z,fx,alpha,dx,dy,r)
+		elif premium and fx.kind=="heal":
+			cinematic_used+=1
+			draw_healing_sigil(z,fx,alpha,dx,dy)
 		elif premium and fx.kind=="sword_impact":
 			cinematic_used+=1
 			draw_sword_ribbon(a,z,r,alpha,Color("#ff9354"))
