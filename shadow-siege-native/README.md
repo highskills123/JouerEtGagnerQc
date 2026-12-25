@@ -2475,3 +2475,6 @@ The winter battlefields now replace the generic brown stone with original hand-p
 
 ### V868 — Ashen Temple and Emberglass Palace gain original volcanic paving
 The two volcanic realms have distinct original charred basalt paths with fine glowing ember seams and warm primary/violet-secondary edges. Road masks, gate badges, directional arrows, path modifiers and all supported deployment rules remain the real game's geometry. Four visual road themes now select only the active texture without introducing extra animated terrain draw work.
+
+### V869 — actual V860 ocean formation transfer and real painted effects
+The exact V860 candidate used the original campaign and preparation backup UI to export an earned 75-star campaign and legitimate Abyssal Harbor formation (Mira, Moonlight gear, four bought guardians including a level-2 Tide Keeper, an Etcher with Strong targeting, and 1014 gold). V869 restores the exact original UI exports without overwriting, starts both genuine water-map lanes and verifies real Tide Keeper, Moon Etcher and Mira events, then plays the independent Sphinx trial using the previously validated legal kit to see the actual boss defeat ghost. Existing campaign and preparation remain unchanged by independent training. Source test uses no fabricated boss damage.
