@@ -2286,3 +2286,6 @@ Animated enemies and defeat silhouettes now use precomputed per-segment facing t
 
 ### V806 — zoomed combat rendering skips safely off-camera units
 When the actual clipped camera is enlarged, guardian and enemy drawing is skipped only outside a conservative silhouette margin; bosses retain a substantially wider margin for large charge visuals. Attack trails, status links, defeat spectacle and actual simulation are still independent of the camera. Placed guardian animations warm during preparation even if outside the camera. Full overview renders every unit as before. Source tests check real clipped geometry plus near-edge silhouettes, large boss margin and unchanged battle state; Android measurement remains required.
+
+### V807 — actual animated Ember Gold Blade Guardian
+The existing individually painted red-and-gold samurai skin now has four matching original anticipation/strike/recovery poses, generated referencing the exact same character and aligned to retain sword, shield and foot placement. Generated source sheet 1339×1174; preserved upscaled 3840px master, four transparent 768px runtime textures. The equipped costume remains visible through its real normal attack, direction and existing hit timing; its own frames load only when deployed, no default-pose recolor or stat boost.

@@ -95,6 +95,8 @@ const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 var BLADE_SWING:Array[Texture2D]:
 	get:return guardian_pose_family("blade")
+var BLADE_EMBER_SWING:Array[Texture2D]:
+	get:return guardian_pose_family("blade_ember")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const FLAME_BOLT_ART=preload("res://assets/flame-bolt-hd.webp")
@@ -197,6 +199,7 @@ var damage_reported:bool=false
 var defeat_reported:bool=false
 var boss_defeat_reported:bool=false
 var blade_frames_reported:Dictionary={}
+var blade_ember_frames_reported:Dictionary={}
 var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
@@ -522,7 +525,7 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="tide":return PAINTED_TIDE
 	if kind=="thunder":return PAINTED_THUNDER
 	return atlas_guardian
-const GUARDIAN_POSE_PREFIX={"blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd"}
+const GUARDIAN_POSE_PREFIX={"blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd"}
 const GUARDIAN_POSE_IDLE={"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER}
 var guardian_pose_cache:Dictionary={}
 func guardian_pose_family(kind:String)->Array[Texture2D]:
@@ -536,8 +539,8 @@ func guardian_pose_family(kind:String)->Array[Texture2D]:
 	return frames
 func prepare_guardian_art(t:Dictionary)->void:
 	var kind:String=t.type
-	if GUARDIAN_POSE_PREFIX.has(kind) and not (kind=="blade" and battle.guardian_skin_id=="ember"):
-		guardian_pose_family(kind)
+	if kind=="blade" and battle.guardian_skin_id=="ember":kind="blade_ember"
+	if GUARDIAN_POSE_PREFIX.has(kind):guardian_pose_family(kind)
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	prepare_guardian_art(t)
 	if t.type=="prism":return PRISM_CAST[battle.prism_pose(t)]
@@ -549,7 +552,7 @@ func guardian_attack_texture(t:Dictionary)->Texture2D:
 	if t.type=="frost" and frame>=0:return FROST_CAST[frame]
 	if t.type=="flame" and frame>=0:return EMBER_CAST[frame]
 	var strike_frame:int=battle.blade_frame(t.id)
-	if t.type=="blade" and strike_frame>=0 and battle.guardian_skin_id!="ember":return BLADE_SWING[strike_frame]
+	if t.type=="blade" and strike_frame>=0:return BLADE_EMBER_SWING[strike_frame] if battle.guardian_skin_id=="ember" else BLADE_SWING[strike_frame]
 	return guardian_texture(t.type)
 func archer_facing(t:Dictionary)->float:
 	if not battle.archer_draws.has(t.id):return 1.0
@@ -1314,12 +1317,14 @@ func _draw()->void:
 				archer_frames_reported[arch_frame]=true
 				print("SS_NATIVE_ARCHER_DRAW_FRAME ",arch_frame)
 			var blade_frame:int=battle.blade_frame(t.id)
-			if t.type=="blade" and blade_frame>=0 and battle.guardian_skin_id!="ember":
-				if OS.is_debug_build() and OS.has_feature("android") and not blade_frames_reported.has(blade_frame):
-					blade_frames_reported[blade_frame]=true
-					print("SS_NATIVE_BLADE_DRAW_FRAME ",blade_frame)
+			if t.type=="blade" and blade_frame>=0:
+				var ember:bool=battle.guardian_skin_id=="ember"
+				var reported:Dictionary=blade_ember_frames_reported if ember else blade_frames_reported
+				if OS.is_debug_build() and OS.has_feature("android") and not reported.has(blade_frame):
+					reported[blade_frame]=true
+					print("SS_NATIVE_BLADE_EMBER_DRAW_FRAME " if ember else "SS_NATIVE_BLADE_DRAW_FRAME ",blade_frame)
 				draw_set_transform(paint_pos,0,Vector2(blade_facing(t),1))
-				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if ember else battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
 			elif t.type in ["spirit","frost","flame"] and battle.archer_frame(t.id)>=0:
 				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
