@@ -965,6 +965,21 @@ func move_hero(cell: Vector2i) -> bool:
 		hero_relocation_fx={"origin":origin,"target":hero_cell,"time":HERO_RELOCATION_FX_TIME}
 	return true
 
+func glacier_pulse(t:Dictionary)->Dictionary:
+	for i in range(attack_fx.size()-1,-1,-1):
+		var fx:Dictionary=attack_fx[i]
+		if fx.kind=="glacier_strike" and fx.origin==Vector2(t.cell):return fx
+	return {}
+func glacier_pose(t:Dictionary)->int:
+	var pulse:=glacier_pulse(t)
+	if not pulse.is_empty():return 2 if pulse.time>0.18 else 3
+	if phase=="wave" and t.cooldown>0.0 and t.cooldown<=0.22 and t.time_lock<=0 and not target_for(t).is_empty():return 1
+	return 0
+func glacier_direction(t:Dictionary)->float:
+	var pulse:=glacier_pulse(t)
+	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
+	var target:=target_for(t)
+	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
 func prism_pulse(t:Dictionary)->Dictionary:
 	for i in range(attack_fx.size()-1,-1,-1):
 		var fx:Dictionary=attack_fx[i]
@@ -1872,7 +1887,10 @@ func step(dt: float) -> void:
 			t.cooldown=guardian_interval(t)
 			continue
 		tower_hit(t,target,damage)
-		if t.type=="prism":
+		if t.type=="glacier":
+			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"glacier_strike",0.36)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GLACIER_STRIKE ",t.id," ",target.id)
+		elif t.type=="prism":
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"prism_beam",0.30,0.35)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRISM_BEAM ",t.id," ",target.id)
 		elif t.type=="etcher":

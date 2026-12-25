@@ -5,7 +5,7 @@ func run()->void:
 	var art:Texture2D=scene.guardian_portrait("glacier")
 	var img:Image=art.get_image()
 	if img.is_compressed():img.decompress()
-	assert(art.get_width()==384 and art.get_height()==384 and img.detect_alpha()!=Image.ALPHA_NONE)
+	assert(art.get_width()==640 and art.get_height()==640 and img.detect_alpha()!=Image.ALPHA_NONE)
 	assert(art!=scene.guardian_portrait("frost"))
 	scene.start(15,true);await process_frame
 	assert(scene.frostspire_trial and scene.roster_buttons.glacier.icon==art and scene.field.guardian_texture("glacier")==art)

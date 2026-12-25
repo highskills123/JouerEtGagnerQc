@@ -286,7 +286,7 @@ var TIDE_CAST:Array[Texture2D]:
 const PAINTED_THUNDER=preload("res://assets/thunder-hd-0.webp")
 var THUNDER_CAST:Array[Texture2D]:
 	get:return guardian_pose_family("thunder")
-const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
+const PAINTED_GLACIER=preload("res://assets/glacier-swing-0.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 var AKIRA_SWING:Array[Texture2D]=[]
 var AKIRA_EMBER_SWING:Array[Texture2D]=[]
@@ -374,6 +374,7 @@ var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
 var moon_archer_frames_reported:Dictionary={}
 var glacier_reported:bool=false
+var glacier_frames_reported:Dictionary={}
 var ember_witch_reported:bool=false
 var prism_reported:bool=false
 var crystal_terrain_reported:bool=false
@@ -777,8 +778,8 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="tide":return PAINTED_TIDE
 	if kind=="thunder":return PAINTED_THUNDER
 	return atlas_guardian
-const GUARDIAN_POSE_PREFIX={"spirit_moon":"spirit-moon-draw","blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd"}
-const GUARDIAN_POSE_IDLE={"spirit_moon":PAINTED_SPIRIT_MOON,"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER}
+const GUARDIAN_POSE_PREFIX={"spirit_moon":"spirit-moon-draw","blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd","glacier":"glacier-swing"}
+const GUARDIAN_POSE_IDLE={"spirit_moon":PAINTED_SPIRIT_MOON,"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER,"glacier":PAINTED_GLACIER}
 var guardian_pose_cache:Dictionary={}
 func guardian_pose_family(kind:String)->Array[Texture2D]:
 	if guardian_pose_cache.has(kind):return guardian_pose_cache[kind]
@@ -796,6 +797,7 @@ func prepare_guardian_art(t:Dictionary)->void:
 	if GUARDIAN_POSE_PREFIX.has(kind):guardian_pose_family(kind)
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	prepare_guardian_art(t)
+	if t.type=="glacier":return guardian_pose_family("glacier")[battle.glacier_pose(t)]
 	if t.type=="prism":return PRISM_CAST[battle.prism_pose(t)]
 	if t.type=="etcher":return ETCHER_CAST[battle.etcher_pose(t)]
 	if t.type=="tide":return TIDE_CAST[battle.tide_pose(t)]
@@ -890,7 +892,7 @@ func draw_guardian_cue(base:Vector2,unit:float,t:Dictionary)->void:
 		print("SS_NATIVE_GUARDIAN_CUE ",cue.kind," ",t.type," ",t.level)
 func guardian_visual_offset(t:Dictionary)->Vector2:
 	for fx in battle.attack_fx:
-		if fx.kind=="shot" and fx.origin==Vector2(t.cell):
+		if fx.kind in ["shot","glacier_strike"] and fx.origin==Vector2(t.cell):
 			var direction:Vector2=(center(fx.target)-center(fx.origin)).normalized()
 			return direction*sin(PI*clampf(float(fx.time)/float(fx.duration),0.0,1.0))*4.0
 	return Vector2.ZERO
@@ -2095,6 +2097,14 @@ func _draw()->void:
 				draw_set_transform(paint_pos,0,Vector2(archer_facing(t),1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="spirit" and battle.guardian_skin_id=="moon" else battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
+			elif t.type=="glacier":
+				var pose:int=battle.glacier_pose(t)
+				if OS.is_debug_build() and OS.has_feature("android") and not glacier_frames_reported.has(pose):
+					glacier_frames_reported[pose]=true
+					print("SS_NATIVE_GLACIER_DRAW_FRAME ",pose)
+				draw_set_transform(paint_pos,0,Vector2(battle.glacier_direction(t) if pose>0 else 1.0,1))
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_set_transform(Vector2.ZERO)
 			elif t.type=="prism":
 				var pose:int=battle.prism_pose(t)
 				if OS.is_debug_build() and OS.has_feature("android") and not prism_frames_reported.has(pose):
@@ -2552,7 +2562,7 @@ func _draw()->void:
 			draw_line(start,z,Color("#8af6dc",alpha),maxf(4,r*0.11),true)
 			draw_line(start,z,Color(1,1,1,alpha),2.5,true)
 			draw_circle(z,r*(0.12+0.22*(1-alpha)),Color("#d5ffed",alpha*0.7))
-		elif fx.kind in ["shot","hero"]:
+		elif fx.kind in ["shot","hero","glacier_strike"]:
 			draw_line(a,z,halo,13,true)
 			draw_line(a,z,ink,4,true)
 			draw_circle(z,5+6*(1-alpha),ink)
