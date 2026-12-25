@@ -1038,6 +1038,12 @@ func hero_visual_offset()->Vector2:
 			offset+=direction*sin(PI*clampf(float(fx.time)/float(fx.duration),0.0,1.0))*7.0
 			break
 	return offset
+const GUARDIAN_RANGE_RING=preload("res://assets/guardian-range-ring.svg")
+# The original ellipse radius maps to the vector circle's exact
+# 250-pixel centerline. Its transparent padding avoids clipped strokes.
+func selected_range_texture_rect(cell:Vector2i,radius:float)->Rect2:
+	var extent:=Vector2(size.x/10.0,size.y/8.0)*radius*(512.0/250.0)
+	return Rect2(center(Vector2(cell))-extent*.5,extent)
 func selected_range()->float:
 	if not battle or selected_cell.x<0 or selected_cell.x>=10 or selected_cell.y<0 or selected_cell.y>=8:return 0.0
 	var t:=battle.tower_at(selected_cell)
@@ -2315,9 +2321,7 @@ func _draw()->void:
 	if not battle.alternate_path.is_empty():draw_gate_badges(minf(dx,dy))
 	var radius:=selected_range()
 	if radius>0.0:
-		var points:=aim_ring_points("range",selected_cell,radius,64)
-		draw_colored_polygon(points,Color(1.0,0.77,0.44,0.12))
-		draw_polyline(points,Color(1.0,0.83,0.61,0.88),3,true)
+		draw_texture_rect(GUARDIAN_RANGE_RING,selected_range_texture_rect(selected_cell,radius),false)
 	stage_started=record_draw_stage("terrain",stage_started)
 	var r:=minf(dx,dy)*0.9
 	var clipped:=camera_zoom>1.0

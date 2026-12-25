@@ -2709,3 +2709,6 @@ The artifact inspection uses a native game-styled centered overlay rather than t
 
 ### V944 — real guardian attack pose previews
 The large Guardian artwork inspection offers an optional one-shot preview only when that guardian has a genuine four-pose combat family. The installed cosmetic selects its actual distinct attack art (Moonlight archer and Ember Blade), with lazy loading, a clear stop control and return to idle. Atlas-only guardians stay static instead of faking an animation. Actual arrow flight, sword strike and impact remain in real battles; a portrait preview does not imply live damage or simulated projectiles.
+
+### V945 — single textured guardian range indicator
+Replace the repeated selected-guardian 64-point filled polygon and outline with one original transparent vector ring texture. Its 250-pixel centerline is mapped to the exact real guardian range in either rectangular native grid dimension, preserving the existing gold palette and translucent fill, with padding for the stroke. Skill targeting and actual range calculations remain unchanged. Source verifies pixel alpha and geometry; paired installed benchmark is needed before claiming speed.
