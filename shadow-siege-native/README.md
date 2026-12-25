@@ -2520,3 +2520,6 @@ Abyssal Harbor, Coral Sanctum, Prismforge Bastion, Frostspire Citadel and Neon H
 
 ### V883 — high-quality compression extends to the gardens and peaks
 Lunarglass Observatory, Briar Crown Garden, Jade Labyrinth, Frozen Peaks and Ashen Temple keep their untouched original paintings at 1920×1536. The texture importer uses the same 0.99 setting, with a separate pixel/size parity probe using the real imported assets. This brings the number of audited high-quality compressed realms to fifteen, without changing any map geometry or source artwork.
+
+### V884 — detailed cathedral, archive and city maps keep their full native dimensions
+Opal Cathedral, Celestial Archive, Aurora Observatory, Crimson Shrine and Scarlet Skyline are now imported with the audited 0.99 high-quality setting. The originals, colors, dimensions and map design are unchanged in source; the separate pixel comparison and actual imported-byte budget validate each realm before the milestone. Twenty of the twenty-five illustrated battlefields now have this verified texture optimization.
