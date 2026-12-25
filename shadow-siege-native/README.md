@@ -2579,3 +2579,6 @@ Four genuine illustrated lightning samurai movement poses (push-off, airborne st
 
 ### V902 — original Sora relocation animation
 Four distinct newly painted jade wind-dancer movement poses, preserving the twin blades, scarf, facing and cosmetic tint. Real route relocation animates the correct destination and does not change real damage; the existing Sora windup, strike and recovery always take priority. Source master is 1254×1254 transparent and individual runtime textures 768px, not native 4K.
+
+### V903 — original Aiko relocation animation
+Four distinct newly painted lantern mage movement poses with her gold filigree and flowing cloak. Legal hero movement uses the correct actual destination, direction and cosmetic tint; existing lantern casting phases retain priority without changing real damage or skill timing. Original transparent 1254×1254 master preserved and individual 768px game textures, not native 4K.
