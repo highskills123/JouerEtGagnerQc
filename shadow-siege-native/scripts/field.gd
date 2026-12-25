@@ -32,7 +32,7 @@ var SENTINEL_WALK:Array[Texture2D]:
 const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
 var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
-const ENEMY_POSE_PREFIX={"riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge"}
+const ENEMY_POSE_PREFIX={"riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest"}
 const ENEMY_IDLE_TEXTURE={"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
@@ -66,6 +66,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if kind=="monarch" and not families.has("monarch_charge"):families.append("monarch_charge")
 		if kind=="rimedragon" and not families.has("dragon_charge"):families.append("dragon_charge")
 		if kind=="sphinx" and not families.has("sphinx_charge"):families.append("sphinx_charge")
+		if (kind=="empress" or kind=="reflection") and not families.has("mirror_charge"):families.append("mirror_charge")
 	return families
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
@@ -198,6 +199,23 @@ func draw_sphinx_charge(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
 const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
 const PAINTED_MIRROR_EMPRESS=preload("res://assets/mirror-empress-painted.webp")
 var mirror_empress_reported:bool=false
+var mirror_manifest_reported:Dictionary={}
+func mirror_manifest_pose(e:Dictionary)->int:
+	if e.get("type","")!="empress" or int(e.get("boss_phase",0))!=1:return -1
+	var remaining:=float(e.get("mirror_manifest_time",0.0))
+	return clampi(floori((1.0-clampf(remaining/.65,0.0,1.0))*4.0),0,3)
+func mirror_manifest_texture(e:Dictionary)->Texture2D:
+	var pose:=mirror_manifest_pose(e)
+	return PAINTED_MIRROR_EMPRESS if pose<0 else enemy_pose_family("mirror_charge")[pose]
+func draw_mirror_manifest(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
+	var pose:=mirror_manifest_pose(e)
+	var art:=mirror_manifest_texture(e)
+	if art==null:return
+	if pose>=0 and not mirror_manifest_reported.has(pose) and OS.is_debug_build() and OS.has_feature("android"):
+		mirror_manifest_reported[pose]=true
+		print("SS_NATIVE_MIRROR_MANIFEST_FRAME ",pose," ",art.get_width())
+	draw_texture_rect(art,Rect2(pos-Vector2.ONE*extent/2,Vector2.ONE*extent),false,tint)
+
 const PAINTED_CROWN_REFLECTION=preload("res://assets/crown-reflection-painted.webp")
 var crown_reflection_reported:bool=false
 var void_lord_reported:bool=false
@@ -2699,6 +2717,7 @@ func _draw()->void:
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="sphinx":draw_sphinx_charge(e,unit_pos,extent,hit_tint)
+			elif e.type=="empress":draw_mirror_manifest(e,unit_pos,extent,hit_tint)
 			else:draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 			if e.type=="scout" and not shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
 				shadow_reported=true
