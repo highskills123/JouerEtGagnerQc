@@ -2352,3 +2352,6 @@ The pressed skill radius and selected guardian range now reuse their exact local
 
 ### V827 — painted molten-glass gates in Ashen Temple and Emberglass Palace
 An original 1254px volcanic portal illustration, with a 3840px upscaled archival master and 768px alpha-painted mobile texture, identifies actual fiery maps. The frost entrances remain distinct and ordinary realms retain their original purple portal. Only the selected alternate prop loads. Actual dual-lane enemy spawn geometry and all previous mechanics are unchanged; the older frost portal test's ordinary comparison moves from Emberglass to Prismforge because Emberglass now intentionally receives its own original entrance.
+
+### V828 — separate render-submission and real simulation CPU measurements
+Recording-free Android debug instrumentation now emits bounded mean/p95 CPU time for the actual field draw-command submission and actual simulation/HUD work alongside the existing frame interval measurements. The separate sample buckets reset at the same active-wave window and on interruptions, and are off outside debug Android by default. These are CPU-side measurements, not GPU completion time or physical-phone FPS, and will clarify whether future work should target gameplay scripts, rendering workload or emulator/GPU behavior. No timing, damage or visual quality changes.

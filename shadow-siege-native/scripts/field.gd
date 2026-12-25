@@ -326,6 +326,19 @@ var performance_sample:float=0.0
 var performance_frame_usec:int=0
 var performance_motion_usec:int=0
 var performance_intervals:Array[float]=[]
+# Debug Android-only CPU submission/work sampling; this does not
+# purport to measure GPU rendering duration or physical-phone FPS.
+var cpu_profile_enabled:bool=OS.is_debug_build() and OS.has_feature("android")
+const CPU_SAMPLE_CAP:int=240
+var draw_cpu_samples:Array[float]=[]
+var simulation_cpu_samples:Array[float]=[]
+func record_cpu_sample(kind:String,duration_ms:float)->void:
+	if not cpu_profile_enabled or duration_ms<0.0 or duration_ms>500.0:return
+	var samples:Array[float]=draw_cpu_samples if kind=="draw" else simulation_cpu_samples
+	if samples.size()>=CPU_SAMPLE_CAP:samples.pop_front()
+	samples.append(duration_ms)
+func clear_cpu_samples()->void:
+	draw_cpu_samples.clear();simulation_cpu_samples.clear()
 func frame_interval_stats(samples:Array[float])->Vector2:
 	if samples.is_empty():return Vector2.ZERO
 	var sorted:=samples.duplicate()
@@ -341,6 +354,7 @@ func sample_render_pacing(moved:bool)->void:
 		performance_frame_usec=0
 		performance_sample=0.0
 		performance_intervals.clear()
+		clear_cpu_samples()
 		return
 	if performance_frame_usec>0:
 		var dt:=float(now-performance_frame_usec)*0.000001
@@ -350,11 +364,18 @@ func sample_render_pacing(moved:bool)->void:
 		else:
 			performance_sample=0.0
 			performance_intervals.clear()
+			clear_cpu_samples()
 	performance_frame_usec=now
 	if performance_sample>=3.0:
 		var stats:=frame_interval_stats(performance_intervals)
 		print("SS_NATIVE_RENDER_FPS ",Engine.get_frames_per_second()," MEMORY_STATIC ",int(Performance.get_monitor(Performance.MEMORY_STATIC)))
 		print("SS_NATIVE_RENDER_FRAME_MS ",snappedf(stats.x,0.01)," ",snappedf(stats.y,0.01)," ",performance_intervals.size())
+		if cpu_profile_enabled:
+			var draw_stats:=frame_interval_stats(draw_cpu_samples)
+			var sim_stats:=frame_interval_stats(simulation_cpu_samples)
+			print("SS_NATIVE_RENDER_CPU_MS ",snappedf(draw_stats.x,0.001)," ",snappedf(draw_stats.y,0.001)," ",draw_cpu_samples.size())
+			print("SS_NATIVE_SIM_CPU_MS ",snappedf(sim_stats.x,0.001)," ",snappedf(sim_stats.y,0.001)," ",simulation_cpu_samples.size())
+		clear_cpu_samples()
 		performance_sample=0.0
 		performance_intervals.clear()
 
@@ -1411,6 +1432,7 @@ func aim_ring_points(slot:String,cell:Vector2i,radius:float,segments:int)->Packe
 	return points
 func _draw()->void:
 	if not battle:return
+	var draw_started:int=Time.get_ticks_usec() if cpu_profile_enabled and battle.phase=="wave" else 0
 	var dx:=size.x/10
 	var dy:=size.y/8
 	if static_ready and is_instance_valid(static_view) and static_signature==static_cache_signature():
@@ -2050,3 +2072,4 @@ func _draw()->void:
 		draw_string(font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 	if selected_cell.x>=0:
 		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) or battle.blocked_cells.has(selected_cell) else Color("#ffdda4"),false,3)
+	if draw_started>0:record_cpu_sample("draw",float(Time.get_ticks_usec()-draw_started)*0.001)

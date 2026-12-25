@@ -2377,6 +2377,7 @@ func advance_battle_clock(dt:float)->int:
 		battle.step(frame_time)
 		return 0
 	var active_battle:=battle
+	var work_started:int=Time.get_ticks_usec() if is_instance_valid(field) and field.cpu_profile_enabled else 0
 	combat_clock_remainder+=frame_time
 	var steps:=0
 	combat_frame_advancing=true
@@ -2396,6 +2397,8 @@ func advance_battle_clock(dt:float)->int:
 	# Guard against accumulated debt if future modes change that contract.
 	if steps==COMBAT_MAX_STEPS:
 		combat_clock_remainder=minf(combat_clock_remainder,COMBAT_TICK)
+	if work_started>0 and steps>0 and battle==active_battle and is_instance_valid(field):
+		field.record_cpu_sample("simulation",float(Time.get_ticks_usec()-work_started)*0.001)
 	return steps
 # Separate UI command, residual texture preparation and actual simulation
 # start. The real next queue is computed without consuming it.
