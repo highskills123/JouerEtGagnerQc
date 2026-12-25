@@ -752,6 +752,9 @@ func next_wave_lane_pressure(intel:Array[Dictionary])->Array[Dictionary]:
 			lanes[lane].shield+=float(n)*float(spec.get("shield",0))*factor
 			if row.type in BOSS_TYPES:lanes[lane].bosses+=n
 	return lanes
+# Existing nonmonetary in-battle wave bonus; shared with the actual
+# UI toast so it never advertises a reward the model did not grant.
+func wave_clear_reward(number:int)->int:return 25+number*4
 func begin_wave() -> bool:
 	if phase != "build" or wave >= int(map.waves):
 		return false
@@ -2101,7 +2104,7 @@ func step(dt: float) -> void:
 			phase="won"
 			battle_finished.emit(true)
 		else:
-			gold+=25+wave*4
+			gold+=wave_clear_reward(wave)
 			phase="build"
 			wave_complete.emit(wave)
 	changed.emit()

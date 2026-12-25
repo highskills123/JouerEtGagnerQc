@@ -2721,3 +2721,6 @@ Painted arrows and bolts now point along the actual most recent rendered movemen
 
 ### V948 — genuine Yuki ice-shard ribbon
 Yuki's normal ice shard now retains the same bounded four actual flight samples, uses a pale ice-blue wake and follows its true latest heading against moving opponents. It shares the total Cinematic projectile ribbon cap with guardian arrows and bolts. The actual normal hit remains on impact only; Balanced retains the original artwork without extra ribbons.
+
+### V949 — satisfying real wave-clear feedback
+The true completed wave now shows a short gold-accented battlefield toast with the exact existing in-battle gold bonus (+29 G at wave one), derived from the same unchanged model formula. It fades and disappears on the next wave without intercepting touches or adding gold. This is real local battle progression, not a monetary reward, advertisement, duplicate payout or extra first-page option.

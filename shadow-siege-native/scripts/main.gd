@@ -129,6 +129,9 @@ var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
 var field_view:Control
+var wave_reward_toast:PanelContainer
+var wave_reward_label:Label
+var wave_reward_tween:Tween
 var boss_danger_edge:TextureRect
 var spell_edge:TextureRect
 var spell_edge_tween:Tween
@@ -1934,6 +1937,21 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	battle_overview.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	battle_overview.offset_left=-162; battle_overview.offset_right=-8
 	battle_overview.offset_top=8; battle_overview.offset_bottom=130
+	wave_reward_toast=PanelContainer.new()
+	wave_reward_toast.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	wave_reward_toast.add_theme_stylebox_override("panel",make_style(Color(0.12,0.075,0.15,.94),Color("#e8c27c"),12))
+	field_view.add_child(wave_reward_toast)
+	wave_reward_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	wave_reward_toast.offset_left=-182;wave_reward_toast.offset_right=182
+	wave_reward_toast.offset_top=12;wave_reward_toast.offset_bottom=66
+	wave_reward_label=text_label("",22);wave_reward_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	wave_reward_label.add_theme_color_override("font_color",Color("#ffe4ae"))
+	wave_reward_toast.add_child(wave_reward_label);wave_reward_toast.hide()
+	var toast_battle:=battle
+	battle.wave_complete.connect(func(number:int):
+		if battle==toast_battle:show_wave_reward(number))
+	battle.wave_started.connect(func(_number:int):
+		if battle==toast_battle:hide_wave_reward())
 	field.tile_chosen.connect(_tile)
 	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
 	roster_filter="all";roster_filter_key="";active_roster_kind="";roster_buttons.clear()
@@ -2250,6 +2268,19 @@ func set_compact_battle_layout(enabled:bool)->void:
 		card.tooltip_text=str(spec.name)+" • "+role+" • "+status.strip_edges()
 # One original, transparent edge texture accents a genuine skill cast;
 # never touches the world coordinates, health or touch hitboxes.
+func hide_wave_reward()->void:
+	if wave_reward_tween and wave_reward_tween.is_valid():wave_reward_tween.kill()
+	if is_instance_valid(wave_reward_toast):wave_reward_toast.hide()
+func show_wave_reward(number:int)->void:
+	if not battle or battle.phase!="build" or battle.wave!=number or not is_instance_valid(wave_reward_toast):return
+	hide_wave_reward()
+	wave_reward_label.text="WAVE %d CLEARED  •  +%d G" % [number,battle.wave_clear_reward(number)]
+	wave_reward_toast.modulate.a=1.0;wave_reward_toast.show()
+	wave_reward_tween=wave_reward_toast.create_tween()
+	wave_reward_tween.tween_interval(.8)
+	wave_reward_tween.tween_property(wave_reward_toast,"modulate:a",0.0,.55)
+	wave_reward_tween.tween_callback(wave_reward_toast.hide)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_WAVE_REWARD_TOAST ",number," ",battle.wave_clear_reward(number))
 func show_spell_edge(hero_id:String)->void:
 	if visual_quality!="cinematic" or not battle or not is_instance_valid(spell_edge) or not catalog.heroes.has(hero_id):return
 	if spell_edge_tween and spell_edge_tween.is_valid():spell_edge_tween.kill()
