@@ -2343,3 +2343,6 @@ The existing deterministic spark tails and luminous cores retain their exact pos
 
 ### V824 — softer grounded character and entrance shadows
 A tiny original radial-alpha contact-shadow texture replaces solid flattened circle geometry under the animated enemies, actual hero, portal and shrine. It follows their exact existing ground contact centers and proportions, uses the same map coordinates, and shares one texture across the field. The hero's gold identification halo, guardian colors, gate labels and shrine integrity ring stay intact. No change to unit size, movement, targeting or saves. Actual texture alpha and moving enemy shadow coordinates are tested; Android visual review remains part of the next milestone.
+
+### V825 — one current support-link snapshot per rendered frame
+Ordinary waves without a Lantern Warden avoid repeated scans for nonexistent protection links. For actual support creatures, the renderer calls the unchanged gameplay source methods once and uses the same render-local result for their links and ward rings. Live freeze, death, range and ownership are evaluated anew each draw, not cached across simulation ticks. Real spawned warden, lattice and mirror allies prove parity before and after status/range changes; no combat calculations or saves modified.

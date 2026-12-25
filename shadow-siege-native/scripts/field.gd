@@ -1371,6 +1371,26 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 	if camera_zoom<=1.0:return true
 	return combat_visible_region().grow(unit*(2.65 if large else 1.45)).has_point(local)
 var culled_art_reported:bool=false
+# One render-local snapshot of actual combat support relationships.
+# Avoid walking every foe for every ordinary foe when no warden is
+# present, and reuse mirror/lattice queries for both links and rings.
+func visual_support_links()->Dictionary:
+	var links:Dictionary={"lantern":{},"mirror":{},"lattice":{}}
+	if not battle:return links
+	var has_warden:=false
+	for e in battle.enemies:
+		if e.type=="warden":has_warden=true;break
+	for e in battle.enemies:
+		if has_warden:
+			var source:=battle.lantern_source(e)
+			if not source.is_empty():links.lantern[e.id]=source
+		if e.type=="empress":
+			var guards:=battle.mirror_guards(e)
+			if not guards.is_empty():links.mirror[e.id]=guards
+		if e.type=="lattice":
+			var source:=battle.lattice_source(e)
+			if not source.is_empty():links.lattice[e.id]=source
+	return links
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -1637,13 +1657,12 @@ func _draw()->void:
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
 		ornament_sprite(battle.hero_skin_id,hero_pos,r)
+	var support:=visual_support_links()
 	for e in battle.enemies:
-		var source:=battle.lantern_source(e)
-		if not source.is_empty():draw_line(center(battle.point(source)),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
-		for reflection in battle.mirror_guards(e):
+		if support.lantern.has(e.id):draw_line(center(battle.point(support.lantern[e.id])),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
+		for reflection in support.mirror.get(e.id,[]):
 			draw_line(center(battle.point(reflection)),center(battle.point(e)),Color("#c9ffff"),3,true)
-		var lattice_link:=battle.lattice_source(e)
-		if not lattice_link.is_empty():draw_line(center(battle.point(e)),center(battle.point(lattice_link)),Color("#98e4c7"),2,true)
+		if support.lattice.has(e.id):draw_line(center(battle.point(e)),center(battle.point(support.lattice[e.id])),Color("#98e4c7"),2,true)
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
@@ -1727,8 +1746,7 @@ func _draw()->void:
 			astral_reported=true
 			print("SS_NATIVE_ASTRAL_VISIBLE")
 			print("SS_NATIVE_PAINTED_MATRIARCH ",PAINTED_MATRIARCH.get_width()," ",PAINTED_MATRIARCH.get_height())
-		var lattice:=battle.lattice_source(e)
-		if not lattice.is_empty():
+		if support.lattice.has(e.id):
 			draw_arc(pos,enemy_size*0.68,0,TAU,26,Color("#98e4c7"),4,true)
 		if battle.dragon_frosted(e):draw_arc(pos,enemy_size*0.79,0,TAU,32,Color("#88c8ff"),3,true)
 		if battle.rime_guarded(e):
@@ -1756,7 +1774,7 @@ func _draw()->void:
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
 		if battle.hourglass_charging(e):draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*clampf((4.0-e.hour_cycle)/0.8,0,1),24,Color("#f6d398"),4,true)
 		if battle.hourglass_surging(e):draw_arc(pos,enemy_size*0.70,0,TAU,24,Color("#9de5ff"),4,true)
-		if not battle.mirror_guards(e).is_empty():draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
+		if support.mirror.has(e.id):draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
 		if e.dragon_charge>0:
 			draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.dragon_charge/3.0,36,Color("#b9deff"),5,true)
 			var breath_ring:=PackedVector2Array()
