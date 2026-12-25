@@ -2394,3 +2394,6 @@ The full installed regression remains intact. A separate isolated Android job re
 
 ### V841 — one shared ground-shadow mesh for visible illustrated enemies
 All existing soft enemy contact shadows are now submitted together beneath their actual moving sprites, with the same ellipse size, alpha, color, location and camera culling. One shared MultiMesh replaces one textured quad call per visible illustrated foe; it grows only when necessary and hides all instances when no foes remain. Hero and landmark contact shadows are unchanged, and the original battle logic, enemy art, damage and saves never depend on the visual batching. Genuine Android performance/visual comparison will determine the device-side benefit.
+
+### V842 — batched live enemy health bars above the silhouettes
+The actual post-damage HP fractions, green and dark colors, positions and four-pixel height are preserved. Visible enemies now contribute solid rectangles to one shared health-bar MultiMesh, submitted after the sprites rather than issuing two draw calls per enemy. Zero health does not add a zero-width fill, and later overlapping sprites no longer obscure earlier bars. Real damage, bar geometry, mesh expansion and reset are source-tested; Android visual layering and speed remain to be measured.

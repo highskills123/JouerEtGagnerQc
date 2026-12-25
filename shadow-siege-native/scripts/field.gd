@@ -1573,6 +1573,44 @@ func draw_enemy_shadow_batch(unit:float)->void:
 	if not enemy_shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
 		enemy_shadow_reported=true
 		print("SS_NATIVE_ENEMY_SHADOW_BATCH ",entries.size())
+# Retain exact per-enemy HP geometry but submit its solid quads in
+# one mesh after the sprites. This keeps overlapping enemies' bars
+# readable rather than letting a later sprite cover an earlier bar.
+const HEALTH_BAR_PIXEL=preload("res://assets/fx/health-bar-pixel.svg")
+var enemy_health_mesh:MultiMesh
+var enemy_health_capacity:int=0
+var enemy_health_reported:bool=false
+func enemy_health_entries(pos:Vector2,unit:float,e:Dictionary)->Array[Dictionary]:
+	var start:=pos+Vector2(-unit*0.38,-unit*0.5)
+	var width:=unit*0.76
+	var ratio:=clampf(float(e.hp)/maxf(0.001,float(e.max_hp)),0.0,1.0)
+	var entries:Array[Dictionary]=[{"rect":Rect2(start,Vector2(width,4)),"color":Color("#271e35")}]
+	if ratio>0.0:entries.append({"rect":Rect2(start,Vector2(width*ratio,4)),"color":Color("#79ebb0")})
+	return entries
+func update_enemy_health_mesh(entries:Array[Dictionary])->void:
+	if entries.is_empty():
+		if enemy_health_mesh:enemy_health_mesh.visible_instance_count=0
+		return
+	if not enemy_health_mesh or entries.size()>enemy_health_capacity:
+		var quad:=QuadMesh.new();quad.size=Vector2.ONE
+		enemy_health_mesh=MultiMesh.new()
+		enemy_health_mesh.transform_format=MultiMesh.TRANSFORM_2D
+		enemy_health_mesh.use_colors=true
+		enemy_health_mesh.mesh=quad
+		enemy_health_capacity=maxi(32,entries.size()*2)
+		enemy_health_mesh.instance_count=enemy_health_capacity
+	enemy_health_mesh.visible_instance_count=entries.size()
+	for i in range(entries.size()):
+		var rect:Rect2=entries[i].rect
+		enemy_health_mesh.set_instance_transform_2d(i,Transform2D(0.0,rect.size,0.0,rect.get_center()))
+		enemy_health_mesh.set_instance_color(i,entries[i].color)
+func draw_enemy_health_batch(entries:Array[Dictionary])->void:
+	update_enemy_health_mesh(entries)
+	if entries.is_empty():return
+	draw_multimesh(enemy_health_mesh,HEALTH_BAR_PIXEL)
+	if not enemy_health_reported and OS.is_debug_build() and OS.has_feature("android"):
+		enemy_health_reported=true
+		print("SS_NATIVE_ENEMY_HEALTH_BATCH ",entries.size())
 var culled_art_reported:bool=false
 # One render-local snapshot of actual combat support relationships.
 # Avoid walking every foe for every ordinary foe when no warden is
@@ -1887,6 +1925,7 @@ func _draw()->void:
 			draw_line(center(battle.point(reflection)),center(battle.point(e)),Color("#c9ffff"),3,true)
 		if support.lattice.has(e.id):draw_line(center(battle.point(e)),center(battle.point(support.lattice[e.id])),Color("#98e4c7"),2,true)
 	draw_enemy_shadow_batch(r)
+	var health_entries:Array[Dictionary]=[]
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
@@ -2036,8 +2075,8 @@ func _draw()->void:
 		if e.freeze>0:draw_arc(pos,r*0.48,0,TAU,24,Color("#a4e9ff"),3,true)
 		if e.storm_mark>0:draw_arc(pos,r*0.56,0,TAU,24,Color("#ffdd72"),3,true)
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
-		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76,4)),Color("#271e35"))
-		draw_rect(Rect2(pos+Vector2(-r*0.38,-r*0.5),Vector2(r*0.76*clampf(float(e.hp)/float(e.max_hp),0,1),4)),Color("#79ebb0"))
+		health_entries.append_array(enemy_health_entries(pos,r,e))
+	draw_enemy_health_batch(health_entries)
 	for arrow in battle.arrows:
 		# Arrowhead, shaft and fletching move together along the actual shot.
 		var tip:=center(arrow.position)
