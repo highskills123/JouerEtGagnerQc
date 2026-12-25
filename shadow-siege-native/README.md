@@ -2576,3 +2576,6 @@ The original V890 1080p emulator recheck proved that the actual resume touch was
 
 ### V901 — original Ren relocation animation
 Four genuine illustrated lightning samurai movement poses (push-off, airborne stride, brake, arrival) animate only a real legal relocation. The same 768px runtime sprite family preserves cosmetic tint and correct facing; normal katana windup, hit and recovery keep priority and unchanged simulation damage. Original transparent 1254×1254 master archived separately, not claimed to be native 4K.
+
+### V902 — original Sora relocation animation
+Four distinct newly painted jade wind-dancer movement poses, preserving the twin blades, scarf, facing and cosmetic tint. Real route relocation animates the correct destination and does not change real damage; the existing Sora windup, strike and recovery always take priority. Source master is 1254×1254 transparent and individual runtime textures 768px, not native 4K.
