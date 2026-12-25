@@ -5,6 +5,8 @@ var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 const SHADOW_WALK=[preload("res://assets/shadow-walk-0.webp"),preload("res://assets/shadow-walk-1.webp"),preload("res://assets/shadow-walk-2.webp"),preload("res://assets/shadow-walk-3.webp")]
 const ONI_WALK=[preload("res://assets/oni-walk-0.webp"),preload("res://assets/oni-walk-1.webp"),preload("res://assets/oni-walk-2.webp"),preload("res://assets/oni-walk-3.webp")]
 const SENTINEL_WALK=[preload("res://assets/sentinel-walk-0.webp"),preload("res://assets/sentinel-walk-1.webp"),preload("res://assets/sentinel-walk-2.webp"),preload("res://assets/sentinel-walk-3.webp")]
+const SENTINEL_UNWARDED_WALK=[preload("res://assets/sentinel-unwarded-0.webp"),preload("res://assets/sentinel-unwarded-1.webp"),preload("res://assets/sentinel-unwarded-2.webp"),preload("res://assets/sentinel-unwarded-3.webp")]
+var unwarded_frames_reported:Dictionary={}
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
@@ -180,7 +182,7 @@ func enemy_walk_frame(e:Dictionary)->int:
 func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="scout":return SHADOW_WALK[enemy_walk_frame(e)]
 	if e.type=="armor":return ONI_WALK[enemy_walk_frame(e)]
-	if e.type=="shield":return SENTINEL_WALK[enemy_walk_frame(e)]
+	if e.type=="shield":return (SENTINEL_WALK if e.shield>0.0 else SENTINEL_UNWARDED_WALK)[enemy_walk_frame(e)]
 	return enemy_texture(e.type)
 func enemy_walk_facing(e:Dictionary)->float:
 	var route:Array[Vector2]=battle.enemy_route(e)
@@ -853,6 +855,9 @@ func _draw()->void:
 				if e.type=="shield" and OS.is_debug_build() and OS.has_feature("android") and not sentinel_frames_reported.has(gait_frame):
 					sentinel_frames_reported[gait_frame]=true
 					print("SS_NATIVE_SENTINEL_WALK_FRAME ",gait_frame)
+				if e.type=="shield" and e.shield<=0.0 and OS.is_debug_build() and OS.has_feature("android") and not unwarded_frames_reported.has(gait_frame):
+					unwarded_frames_reported[gait_frame]=true
+					print("SS_NATIVE_SENTINEL_UNWARDED_FRAME ",gait_frame)
 				if e.type=="armor" and OS.is_debug_build() and OS.has_feature("android") and not oni_frames_reported.has(gait_frame):
 					oni_frames_reported[gait_frame]=true
 					print("SS_NATIVE_ONI_WALK_FRAME ",gait_frame)

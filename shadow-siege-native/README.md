@@ -2009,3 +2009,9 @@ Original map and legitimate crystal focus/interference remain intact.
 V726: original new detailed mossy bronze-and-jade Sentinel crystal ward
 construct. Four 640px authentic walk poses, 3840/4096 upscaled art
 masters, real shield exhaustion, freeze, route and stats preserved.
+
+V727: Sentinel truly loses its painted crystal ward when its real
+shield reaches zero. Four original unwarded walking poses align to
+the same body and foot anchor as warded art; freeze and neutral codex
+portrait remain unchanged. 640px mobile frames + 4096-wide upscaled
+reference master; no real combat mechanism or shield values changed.

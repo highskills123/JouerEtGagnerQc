@@ -17,6 +17,9 @@ func run()->void:
 	assert(frames.size()==4 and e.progress>0)
 	b.hit(e,e.shield+1.0)
 	assert(e.shield<=0 and e.hp>0)
+	assert(scene.field.enemy_walk_texture(e).resource_path.ends_with("sentinel-unwarded-%d.webp" % scene.field.enemy_walk_frame(e)))
+	for tex in scene.field.SENTINEL_UNWARDED_WALK:
+		assert(tex.get_width()==640)
 	e.flash=0.0
 	assert(scene.field.enemy_display_tint(e)!=Color.WHITE)
 	e.freeze=1.0
