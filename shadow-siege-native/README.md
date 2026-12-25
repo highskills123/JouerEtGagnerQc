@@ -2301,3 +2301,6 @@ The optional battle zoom now culls conservatively off-camera art; distinctive co
 
 ### V810 exact Android continuation — test-only correction
 The original installation run passed all actual-touch scenarios through the Sphinx trial, then the second Oracle sale reused a stale SELL_CONFIRM coordinate before its second confirmation dialog had appeared. The failed screen showed the correct second selected Prism Scribe and its still-open confirmation, and logcat recorded the new marker after the premature tap. The harness now waits for newly emitted SELL and SELL_CONFIRM coordinates on each sale. Exact V810 source/APK remain unchanged; the recheck pins the signed artifact SHA and continues all original installed checks from the interrupted Oracle scene through the premium-skin footage. No APK is rebuilt or replaced.
+
+### V811 — incremental preparation of the actual upcoming wave
+During build mode the next wave's genuine enemy families now warm at most one additional pose texture per idle interval, retaining partial families privately until complete. Immediate launch finishes only the still-missing textures without changing wave composition, attack timing or battle state. Survival uses the same deterministic real next queue. This reduces synchronous work at Start Wave structurally; actual latency must still be measured on Android.

@@ -3,6 +3,9 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.start(0);await process_frame
+	# Step this deterministic dissolve test ourselves; the real-time UI clock
+	# may otherwise add an unrelated tick on a busy test worker.
+	scene.set_process(false)
 	var b=scene.battle;b.begin_wave();b.queue.clear();b.hero_attack_cd=100
 	b.spawn("boss");b.spawn("scout")
 	var boss:Dictionary=b.enemies[0]

@@ -32,19 +32,52 @@ var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded"}
 const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var enemy_pose_cache:Dictionary={}
+var enemy_pose_partial:Dictionary={}
+var planned_enemy_families:Array[String]=[]
+var planned_enemy_wave:int=-1
+var prewarm_elapsed:float=0.0
+const ENEMY_PREWARM_INTERVAL:=0.075
 func enemy_pose_family(kind:String)->Array[Texture2D]:
 	if enemy_pose_cache.has(kind):return enemy_pose_cache[kind]
-	var frames:Array[Texture2D]=[]
+	var frames:Array[Texture2D]=enemy_pose_partial.get(kind,[] as Array[Texture2D])
 	if not ENEMY_POSE_PREFIX.has(kind):return frames
-	frames.append(ENEMY_IDLE_TEXTURE[kind])
-	for i in range(1,4):frames.append(load("res://assets/%s-%d.webp" % [ENEMY_POSE_PREFIX[kind],i]))
+	if frames.is_empty():frames.append(ENEMY_IDLE_TEXTURE[kind])
+	while frames.size()<4:
+		frames.append(load("res://assets/%s-%d.webp" % [ENEMY_POSE_PREFIX[kind],frames.size()]))
+	enemy_pose_partial.erase(kind)
 	enemy_pose_cache[kind]=frames
 	return frames
-func prepare_enemy_wave(queue:Array)->void:
+func needed_enemy_families(queue:Array)->Array[String]:
+	var families:Array[String]=[]
 	for kind in queue:
-		if ENEMY_POSE_PREFIX.has(kind):enemy_pose_family(kind)
-		if kind=="shield":enemy_pose_family("shield_unwarded")
+		if ENEMY_POSE_PREFIX.has(kind) and not families.has(kind):families.append(kind)
+		if kind=="shield" and not families.has("shield_unwarded"):families.append("shield_unwarded")
+	return families
+func prepare_enemy_wave(queue:Array)->void:
+	for kind in needed_enemy_families(queue):enemy_pose_family(kind)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_POSE_FAMILIES ",enemy_pose_cache.size())
+# Preparation loads at most one additional animation texture per idle
+# interval. Keep unfinished families separate from the public full-frame
+# cache; an immediate Start Wave safely completes that same partial set.
+func prewarm_enemy_step(dt:float)->void:
+	if not battle or battle.phase!="build" or battle.wave>=int(battle.map.waves):return
+	if planned_enemy_wave!=battle.wave+1:
+		planned_enemy_wave=battle.wave+1
+		planned_enemy_families=needed_enemy_families(battle.wave_queue(planned_enemy_wave))
+		prewarm_elapsed=0.0
+	prewarm_elapsed+=dt
+	if prewarm_elapsed<ENEMY_PREWARM_INTERVAL:return
+	prewarm_elapsed=0.0
+	for kind in planned_enemy_families:
+		if enemy_pose_cache.has(kind):continue
+		var frames:Array[Texture2D]=enemy_pose_partial.get(kind,[] as Array[Texture2D])
+		if frames.is_empty():frames.append(ENEMY_IDLE_TEXTURE[kind])
+		frames.append(load("res://assets/%s-%d.webp" % [ENEMY_POSE_PREFIX[kind],frames.size()]))
+		if frames.size()==4:
+			enemy_pose_cache[kind]=frames
+			enemy_pose_partial.erase(kind)
+		else:enemy_pose_partial[kind]=frames
+		break
 
 var unwarded_frames_reported:Dictionary={}
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
@@ -324,6 +357,7 @@ func visual_state_changed()->bool:
 	previous_visual_state=fresh
 	return true
 func _process(_dt:float) -> void:
+	prewarm_enemy_step(_dt)
 	ensure_static_cache()
 	var moved:=visual_state_changed()
 	if moved:
