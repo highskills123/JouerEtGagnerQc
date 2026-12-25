@@ -1,0 +1,93 @@
+name: Shadow Siege V770 exact installed recheck
+on:
+  push:
+    branches: [shadow-siege]
+    paths: ['.github/workflows/shadow-siege-v770-native-recheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d10b47599b6cfda6f85d30ed6ec98cdc4954a348
+      - name: Verify original run and retrieve exact signed V770
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d10b47599b6cfda6f85d30ed6ec98cdc4954a348"
+          gh api repos/"$GITHUB_REPOSITORY"/actions/runs/51711208119 --jq '.head_sha' | grep -Fx 'd10b47599b6cfda6f85d30ed6ec98cdc4954a348'
+          mkdir -p delivered
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/17818639012/zip" -o /tmp/exact-v770.zip
+          echo '0ee9bb50140a4c99645cac4a29e68de9914dedd2466006d97a0716cd7e534cc0  /tmp/exact-v770.zip' | sha256sum -c
+          unzip -q /tmp/exact-v770.zip -d delivered
+          (cd delivered && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V770-Test.apk$' Native-apk-verification.txt | sha256sum -c)
+          echo '633ff81eb9499cee4633e26d2f84acba6a222a66f67ebb415dde0df1644e50f4  delivered/ShadowSiege-Native-V770-Test.apk' | sha256sum -c
+          tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$tools" verify --print-certs delivered/ShadowSiege-Native-V770-Test.apk
+      - name: Correct stale test expectation for 18 training trials
+        run: |
+          set -euo pipefail
+          test "$(grep -c 'SS_NATIVE_TRAINING_FILTER all 16' shadow-siege-native/tests/android_smoke.py)" = 2
+          sed -i 's/SS_NATIVE_TRAINING_FILTER all 16/SS_NATIVE_TRAINING_FILTER all 18/g' shadow-siege-native/tests/android_smoke.py
+          git diff --check
+          test "$(git diff --name-only)" = "shadow-siege-native/tests/android_smoke.py"
+      - name: Enable KVM on isolated runner
+        run: sudo chmod a+rw /dev/kvm
+      - name: Install and touch the real native game on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          disable-animations: true
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 240
+            adb shell wm user-rotation lock 0
+            adb shell input keyevent KEYCODE_HOME
+            adb shell svc wifi disable
+            adb shell svc data disable
+            # V493 drew the menu and placed a guardian, then Android recreated
+            # the activity during delayed SIM provisioning (SIM_LOADED).
+            # Finish boot/configuration before the first cold app launch.
+            sleep 90
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+            adb shell getprop gsm.sim.state
+            adb shell dumpsys activity configurations > android-emulator-config-before.txt
+            adb shell wm size
+            adb shell wm density
+            adb install delivered/ShadowSiege-Native-V770-Test.apk
+            python -u shadow-siege-native/tests/android_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadowSiege-Native-V770-Android-exact-recheck-full
+          path: android-native-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadowSiege-Native-V770-Android-exact-recheck
+          path: |
+            android-native-evidence/verification.txt
+            android-native-evidence/visual-performance-log.txt
+            android-native-evidence/logcat.txt
+            android-native-evidence/activity.txt
+            android-native-evidence/FAILED-screen.png
+            android-native-evidence/01-menu.png
+            android-native-evidence/01c-roster-swiped.png
+            android-native-evidence/2[6-8]*
+            android-native-evidence/3[5-9]*
+            android-native-evidence/4[0-9]*
+            android-native-evidence/5[0-9]*
+            android-native-evidence/6[0-9]*
+            android-native-evidence/7[0-9]*
+            android-native-evidence/8[0-1]*
+          if-no-files-found: warn
