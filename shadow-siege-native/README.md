@@ -2091,3 +2091,6 @@ Original four-frame animated goblin healer with detailed ritual mask and glowing
 
 ### V745 — Painted healing spell
 A genuine healing pulse now receives an original emerald runic spell effect (768px alpha and 3840px upscaled master). Rendered only for a real existing heal event, scaled to its actual radius, fades and stays within the effects budget; no simulation changes.
+
+### V746 — Prismforge Bastion remastered
+Original iron-and-crystal forge courtyard in 1920x1536 optimized runtime texture and 3840x3072 upscaled master (1402x1122 generated source). Preserved tactical route, prism shield pads and all existing mechanics.

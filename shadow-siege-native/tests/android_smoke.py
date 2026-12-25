@@ -752,7 +752,7 @@ try:
     tap("MODES_HOME")
     tap("PLAY")
     wait_for("SS_NATIVE_DUAL_ROUTE 27 14 6")
-    wait_for("SS_NATIVE_PAINTED_TERRAIN 17 960 768")
+    wait_for("SS_NATIVE_PAINTED_TERRAIN 17 1920 1536")
     wait_for("SS_NATIVE_SHIELD_TERRAIN_DRAW 4")
     tap("PRISM_FOCUS")
     wait_for("SS_NATIVE_PLACED 6 3")
