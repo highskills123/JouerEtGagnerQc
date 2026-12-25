@@ -2553,3 +2553,6 @@ The simplified title screen gains three original high-resolution vector emblems:
 
 ### V894 — Akira's original armor now has genuine dash-arrival poses
 The default red-armored Akira gains four original illustrated movement/arrival frames (dash start, stride, slide, ready), following a legal actual relocation and facing the true movement direction. On short moves a restrained painted afterimage follows the existing endpoint trace; on all moves the actual hero stays at the true destination from the same gameplay tick. Actual sword attacks retain priority and unchanged timing, no false hit or delayed position. Other equipped costumes retain their existing correct visual rather than silently showing the wrong outfit. The selected movement family is loaded only on its actual first use.
+
+### V895 — the Moonlight costume keeps its own real relocation animation
+Akira's earned Moonlight outfit now has four matching original sapphire-and-silver dash/arrival poses, separate from the default red armor. The selected movement family loads only when used; actual sword attack poses take priority and the real movement endpoint/cooldown remain exact. The painted movement does not borrow the wrong costume or generate an extra attack. Other earned cosmetics still retain their correct idle/attack visuals.
