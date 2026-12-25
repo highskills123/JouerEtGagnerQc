@@ -239,6 +239,10 @@ var guardian_preview_stats:Label
 var guardian_preview_tip:Label
 var guardian_preview_kind:String=""
 var guardian_preview_skin:String=""
+var guardian_preview_motion:Button
+var guardian_preview_timer:Timer
+var guardian_preview_frames:Array[Texture2D]=[]
+var guardian_preview_frame:int=0
 var home_collection:Button
 var home_training:Array[Button]=[]
 var home_training_hall:Button
@@ -1074,6 +1078,16 @@ func show_guardian_art_preview(id:String)->void:
 	guardian_preview_art.custom_minimum_size=Vector2(0,minf(390.0,get_viewport_rect().size.y*.34))
 	guardian_preview_art.modulate=Color.WHITE if ((id=="blade" and skin=="ember") or (id=="spirit" and skin=="moon")) else campaign.skin_color(skin)
 	box.add_child(guardian_preview_art)
+	guardian_preview_frames.clear();guardian_preview_frame=0
+	var family:=guardian_preview_family(id,skin)
+	if not family.is_empty():
+		guardian_preview_motion=btn(box,"PLAY ATTACK POSES",toggle_guardian_preview_motion)
+		guardian_preview_motion.custom_minimum_size=Vector2(0,58)
+		guardian_preview_timer=Timer.new();guardian_preview_timer.wait_time=.19
+		guardian_preview_timer.timeout.connect(advance_guardian_preview_frame)
+		guardian_preview_dialog.add_child(guardian_preview_timer)
+	else:guardian_preview_motion=null;guardian_preview_timer=null
+	guardian_preview_dialog.tree_exiting.connect(func():guardian_preview_frames.clear())
 	guardian_preview_stats=text_label("COST %d G • ATK %d • RANGE %.2f • %.2fs interval" % [spec.cost,spec.damage,spec.range,spec.interval],22)
 	guardian_preview_stats.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(guardian_preview_stats)
 	guardian_preview_tip=text_label(GUARDIAN_TACTICS.get(id,"Base attack stats shown."),21)
@@ -1084,6 +1098,33 @@ func show_guardian_art_preview(id:String)->void:
 	guardian_preview_dialog.confirmed.connect(guardian_preview_dialog.queue_free);guardian_preview_dialog.canceled.connect(guardian_preview_dialog.queue_free)
 	add_child(guardian_preview_dialog);guardian_preview_dialog.popup_centered()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_ART_PREVIEW ",id," ",skin," ",guardian_preview_art.texture.get_size())
+func guardian_preview_family(id:String,skin:String)->String:
+	if id=="blade" and skin=="ember":return "blade_ember"
+	if id=="spirit" and skin=="moon":return "spirit_moon"
+	return id if FIELD.GUARDIAN_POSE_PREFIX.has(id) else ""
+func toggle_guardian_preview_motion()->void:
+	if not is_instance_valid(guardian_preview_timer) or not is_instance_valid(guardian_preview_motion):return
+	var family:=guardian_preview_family(guardian_preview_kind,guardian_preview_skin)
+	if family.is_empty():return
+	if not guardian_preview_timer.is_stopped():
+		guardian_preview_timer.stop()
+		guardian_preview_art.texture=guardian_portrait(guardian_preview_kind,guardian_preview_skin)
+		guardian_preview_motion.text="PLAY ATTACK POSES";guardian_preview_frames.clear()
+		return
+	# Exactly the runtime combat pose family and equipped visual tint.
+	# This is an artwork preview, not a fake live projectile or damage event.
+	for pose in range(4):
+		var art:Texture2D=FIELD.GUARDIAN_POSE_IDLE[family] if pose==0 and FIELD.GUARDIAN_POSE_IDLE.has(family) else load("res://assets/%s-%d.webp" % [FIELD.GUARDIAN_POSE_PREFIX[family],pose])
+		if art:guardian_preview_frames.append(art)
+	if guardian_preview_frames.size()!=4:
+		guardian_preview_frames.clear();return
+	guardian_preview_frame=0;guardian_preview_art.texture=guardian_preview_frames[0]
+	guardian_preview_motion.text="STOP PREVIEW";guardian_preview_timer.start()
+func advance_guardian_preview_frame()->void:
+	if not is_instance_valid(guardian_preview_art) or guardian_preview_frames.size()!=4:return
+	if guardian_preview_frame==3:toggle_guardian_preview_motion();return
+	guardian_preview_frame+=1;guardian_preview_art.texture=guardian_preview_frames[guardian_preview_frame]
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_PREVIEW_FRAME ",guardian_preview_kind," ",guardian_preview_skin," ",guardian_preview_frame," ",guardian_preview_art.texture.get_width())
 func filter_guardian_guide(query:String)->void:
 	var term:=query.strip_edges().to_lower()
 	var count:=0
