@@ -2715,3 +2715,6 @@ Replace the repeated selected-guardian 64-point filled polygon and outline with 
 
 ### V946 — actual arrow and elemental bolt wake
 Cinematic mode adds a short tapered luminous ribbon behind the actual flying arrow, ice bolt or fire bolt, using at most four real simulation positions of that exact projectile and the appropriate original cosmetic color. It cannot precede launch, predict a future path, persist after impact or deal damage. Twelve visible ribbons maximum per draw, no additive particles, and Balanced omits the wake. Source verifies a moving enemy, actual sample geometry and genuine impact-only damage.
+
+### V947 — real projectile heading
+Painted arrows and bolts now point along the actual most recent rendered movement between simulation positions, rather than a hypothetical line from the launch tile to a foe that moved. The zero-motion launch fallback uses its actual origin/target. This aligns the visible projectile with its genuine wake while preserving the existing shot duration, damage and impact.

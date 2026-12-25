@@ -1924,6 +1924,15 @@ const ARROW_PROJECTILE_ART=preload("res://assets/arrow-projectile-hd.webp")
 const MOON_ARROW_ART=preload("res://assets/moon-arrow-projectile.webp")
 var moon_arrow_drawn:bool=false
 var painted_arrow_drawn:=false
+# The painted arrow/bolt points along its actual latest movement,
+# not the hypothetical straight line to a foe that just changed position.
+func projectile_flight_direction(projectile:Dictionary)->Vector2:
+	var current:=center(projectile.position)
+	var previous:=center(projectile.get("previous",projectile.origin))
+	var motion:=current-previous
+	if motion.length_squared()>.0001:return motion.normalized()
+	var fallback:=center(projectile.target)-center(projectile.origin)
+	return fallback.normalized() if fallback.length_squared()>.0001 else Vector2.RIGHT
 func arrow_projectile_texture(source:Dictionary)->Texture2D:
 	return MOON_ARROW_ART if battle and source.get("type","")=="spirit" and battle.guardian_skin_id=="moon" else ARROW_PROJECTILE_ART
 # Cinematic projectile ribbon follows bounded actual simulation samples,
@@ -2741,7 +2750,7 @@ func _draw()->void:
 		if visual_quality=="cinematic" and wakes_drawn<12:
 			draw_projectile_wake(arrow,r);wakes_drawn+=1
 		var tip:=center(arrow.position)
-		var direction:Vector2=(center(arrow.target)-center(arrow.origin)).normalized()
+		var direction:=projectile_flight_direction(arrow)
 		if arrow.source.type=="flame":
 			draw_flame_bolt(tip,direction,r*0.98)
 			continue
@@ -2751,7 +2760,7 @@ func _draw()->void:
 		draw_painted_arrow(tip,direction,r*0.85,arrow_projectile_texture(arrow.source))
 	for shard in battle.ice_shards:
 		var tip:=center(shard.position)
-		var direction:Vector2=(center(shard.target)-center(shard.origin)).normalized()
+		var direction:=projectile_flight_direction(shard)
 		draw_frost_bolt(tip,direction,r*1.1)
 	for echo in battle.bell_echoes:
 		var origin:=center(echo.target)
