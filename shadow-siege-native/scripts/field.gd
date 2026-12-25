@@ -1170,11 +1170,32 @@ func draw_gate_spawn_pulse(inlet:Vector2,unit:float,lane:int)->void:
 	if not gate_pulse_reported.has(lane) and OS.is_debug_build() and OS.has_feature("android"):
 		gate_pulse_reported[lane]=true
 		print("SS_NATIVE_GATE_SPAWN_PULSE ",lane," ",realm_portal_key)
+# The painted gate and matching ground shadow never change during a
+# battle. Include them in both one-shot terrain surfaces instead of
+# redrawing the same textures on every wave frame. Rotation and actual
+# spawn pulses stay in the live layer at exactly the same entrances.
+var static_gate_art_reported:bool=false
+func static_gate_landmark_entries(unit:float)->Array[Dictionary]:
+	var entries:Array[Dictionary]=[]
+	if not battle or battle.path.is_empty():return entries
+	var gates:Array[Vector2]=[battle.path[0]]
+	if not battle.alternate_path.is_empty():gates.append(battle.alternate_path[0])
+	for cell in gates:
+		var inlet:=center(cell)
+		var r:=unit*0.43
+		entries.append({"gate":landmark_rect(inlet,unit),"shadow":contact_shadow_rect(inlet+Vector2(0,r*0.34),r,0.38)})
+	return entries
+func draw_static_gate_landmarks(canvas:CanvasItem,unit:float)->void:
+	var entries:=static_gate_landmark_entries(unit)
+	for entry in entries:
+		canvas.draw_texture_rect(GROUND_SHADOW,entry.shadow,false,Color(0.02,0.02,0.05,0.76))
+		canvas.draw_texture_rect(realm_portal_art,entry.gate,false)
+	if not static_gate_art_reported and not entries.is_empty() and OS.is_debug_build() and OS.has_feature("android"):
+		static_gate_art_reported=true
+		print("SS_NATIVE_STATIC_GATE_ART ",realm_portal_key," ",entries.size())
 func draw_portal_landmark(inlet:Vector2,unit:float,lane:int=0)->void:
 	var accent:=Color(str(battle.map.color))
 	var r:=unit*0.43
-	draw_contact_shadow(inlet+Vector2(0,r*0.34),r,0.38,Color(0.02,0.02,0.05,0.76))
-	draw_texture_rect(realm_portal_art,landmark_rect(inlet,unit),false)
 	var phase:=battle.elapsed*1.1
 	draw_arc(inlet,r*0.88,phase,phase+PI*0.72,20,Color(accent.lightened(0.6),0.52),2,true)
 	draw_gate_spawn_pulse(inlet,unit,lane)
@@ -1792,6 +1813,8 @@ func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 		var font:=ThemeDB.fallback_font
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 		canvas.draw_string(font,p+Vector2(-width*.5,dy*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
+
+	draw_static_gate_landmarks(canvas,minf(dx,dy))
 
 # The artwork travels on the existing projectile, not an independent cosmetic timer.
 var frost_bolt_drawn:=false

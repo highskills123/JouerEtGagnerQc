@@ -2532,3 +2532,6 @@ The existing one-shot logical terrain no longer needs to remain a lower-resoluti
 
 ### V887 — render real impact sparkle tips in one retained batch
 The tiny bright endpoint circles of the existing deterministic impact sparks retain their real positions, radius and alpha, but are submitted through one shared white-dot MultiMesh rather than an individual draw call for each tip. Dynamic spark lines, radius arcs, projectile/skill contacts and real combat timing are unchanged. Empty frames clear visibility and later frames reuse the retained mesh. Any CPU improvement must be measured in the signed Android milestone.
+
+### V888 — cache the permanent painted gate artwork, not the live spawn animation
+A gate's painted prop and shadow are fixed to the real entrance, so they now become part of both existing one-shot terrain surfaces (or the accurate direct-draw fallback). The live rotating rune and genuine spawn pulses keep their original phase, palette, geometry and timing; the shrine's state remains live. This removes repeated gate texture submission during battle without reducing the actual original art. The source geometry is compared for real single/dual lanes; actual Android screenshots and timing remain required.
