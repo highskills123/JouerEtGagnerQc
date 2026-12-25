@@ -1219,11 +1219,28 @@ func fx_particle_samples(count:int,seed:int=0)->Array[Vector2]:
 		samples.append(Vector2.from_angle(angle)*length)
 	return samples
 var spark_batch_reported:bool=false
+# Impact samples are deterministic for a count and seed. Cache their
+# immutable vectors and unit directions, not live origins or alpha,
+# so each real effect can reuse them throughout its short lifetime.
+const SPARK_SAMPLE_CACHE_CAP:int=32
+var spark_sample_cache:Dictionary={}
+var spark_sample_builds:int=0
+func cached_impact_sample_pairs(count:int,seed:int)->Array[Dictionary]:
+	var key:=Vector2i(count,seed)
+	if spark_sample_cache.has(key):return spark_sample_cache[key]
+	var pairs:Array[Dictionary]=[]
+	for sample in fx_particle_samples(count,seed):
+		pairs.append({"sample":sample,"direction":sample.normalized()})
+	if spark_sample_cache.size()>=SPARK_SAMPLE_CACHE_CAP:spark_sample_cache.erase(spark_sample_cache.keys()[0])
+	spark_sample_cache[key]=pairs
+	spark_sample_builds+=1
+	return pairs
 func impact_spark_segments(at:Vector2,extent:float,alpha:float,seed:int,count:int)->PackedVector2Array:
 	var travel:=1.0-alpha
 	var points:=PackedVector2Array()
-	for sample in fx_particle_samples(count,seed):
-		var direction:=sample.normalized()
+	for pair in cached_impact_sample_pairs(count,seed):
+		var sample:Vector2=pair.sample
+		var direction:Vector2=pair.direction
 		var point:=at+sample*extent*(0.15+travel*0.91)
 		var tail:=point-direction*extent*(0.12+alpha*0.18)
 		points.append(tail);points.append(point)
