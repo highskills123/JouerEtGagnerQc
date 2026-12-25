@@ -25,6 +25,6 @@ func run()->void:
 	for texture in scene.field.SENTINEL_WALK:
 		var img:Image=texture.get_image()
 		if img.is_compressed():img.decompress()
-		assert(img.get_width()==320 and img.detect_alpha()!=Image.ALPHA_NONE)
+		assert(img.get_width()==640 and img.detect_alpha()!=Image.ALPHA_NONE)
 	print("NATIVE_SENTINEL_WALK PASS four progress-linked poses, real shield exhaustion dims body, freeze and portrait")
 	quit()

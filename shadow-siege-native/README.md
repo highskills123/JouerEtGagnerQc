@@ -2005,3 +2005,7 @@ Actual armor, movement, freeze and codex identity are unchanged.
 V725: Crystal Abyss has a new original jewel-toned geode courtyard,
 1920x1536 mobile art and 3840x3072 upscaled reference master.
 Original map and legitimate crystal focus/interference remain intact.
+
+V726: original new detailed mossy bronze-and-jade Sentinel crystal ward
+construct. Four 640px authentic walk poses, 3840/4096 upscaled art
+masters, real shield exhaustion, freeze, route and stats preserved.
