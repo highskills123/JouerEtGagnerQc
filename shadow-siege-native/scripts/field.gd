@@ -1531,6 +1531,48 @@ func combat_visible_region()->Rect2:
 func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 	if camera_zoom<=1.0:return true
 	return combat_visible_region().grow(unit*(2.65 if large else 1.45)).has_point(local)
+# All illustrated enemy contact shadows share one retained mesh under
+# the actual sprites. This preserves their position, alpha and ellipse,
+# with one draw command instead of one textured quad per visible foe.
+const SHADOWED_ENEMIES=["scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]
+var enemy_shadow_mesh:MultiMesh
+var enemy_shadow_capacity:int=0
+var enemy_shadow_reported:bool=false
+func enemy_shadow_entries(unit:float)->Array[Rect2]:
+	var entries:Array[Rect2]=[]
+	if not battle:return entries
+	for e in battle.enemies:
+		if not e.type in SHADOWED_ENEMIES:continue
+		var pos:=center(battle.point(e))
+		if not unit_art_visible(pos,unit,e.type in battle.BOSS_TYPES):continue
+		entries.append(contact_shadow_rect(pos+Vector2(0,unit*0.32),unit*0.31,0.35))
+	return entries
+func update_enemy_shadow_mesh(entries:Array[Rect2])->void:
+	if entries.is_empty():
+		if enemy_shadow_mesh:enemy_shadow_mesh.visible_instance_count=0
+		return
+	if not enemy_shadow_mesh or entries.size()>enemy_shadow_capacity:
+		var quad:=QuadMesh.new()
+		quad.size=Vector2.ONE
+		enemy_shadow_mesh=MultiMesh.new()
+		enemy_shadow_mesh.transform_format=MultiMesh.TRANSFORM_2D
+		enemy_shadow_mesh.use_colors=true
+		enemy_shadow_mesh.mesh=quad
+		enemy_shadow_capacity=maxi(16,entries.size()*2)
+		enemy_shadow_mesh.instance_count=enemy_shadow_capacity
+	enemy_shadow_mesh.visible_instance_count=entries.size()
+	for i in range(entries.size()):
+		var rect:=entries[i]
+		enemy_shadow_mesh.set_instance_transform_2d(i,Transform2D(0.0,rect.size,0.0,rect.get_center()))
+		enemy_shadow_mesh.set_instance_color(i,Color(0.02,0.02,0.05,0.82))
+func draw_enemy_shadow_batch(unit:float)->void:
+	var entries:=enemy_shadow_entries(unit)
+	update_enemy_shadow_mesh(entries)
+	if entries.is_empty():return
+	draw_multimesh(enemy_shadow_mesh,GROUND_SHADOW)
+	if not enemy_shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
+		enemy_shadow_reported=true
+		print("SS_NATIVE_ENEMY_SHADOW_BATCH ",entries.size())
 var culled_art_reported:bool=false
 # One render-local snapshot of actual combat support relationships.
 # Avoid walking every foe for every ordinary foe when no warden is
@@ -1844,6 +1886,7 @@ func _draw()->void:
 		for reflection in support.mirror.get(e.id,[]):
 			draw_line(center(battle.point(reflection)),center(battle.point(e)),Color("#c9ffff"),3,true)
 		if support.lattice.has(e.id):draw_line(center(battle.point(e)),center(battle.point(support.lattice[e.id])),Color("#98e4c7"),2,true)
+	draw_enemy_shadow_batch(r)
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
@@ -1854,9 +1897,8 @@ func _draw()->void:
 			continue
 		var hit_tint:=enemy_display_tint(e)
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
+		if e.type in SHADOWED_ENEMIES:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
-			draw_contact_shadow(pos+Vector2(0,r*0.32),r*0.31,0.35,Color(0.02,0.02,0.05,0.82))
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
 			if e.type=="prismoracle":
 				var tile:=battle.point(e)
