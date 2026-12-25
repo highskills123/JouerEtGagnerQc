@@ -2143,3 +2143,6 @@ All 25 distinct original painted 1920x1536 terrain backgrounds remain full HD in
 
 ### V761 — Opal Cathedral Siege challenge
 A genuinely new second approach, six blocked pads, four tactical range modifiers, alternating entrance pressure and a 22-guardian cap. Original Story/Elite/Nightmare routes stay unchanged and old single-route Siege saves restore safely, including older unmarked saves with towers on a later blocked pad. Actual full earned-gold 44-wave strategy victory verified alongside undefended loss and genuine two-lane spawn.
+
+### V762 — Threefold Citadel Siege finale
+The last realm gains a genuine north entrance and 24-guardian cap, alternating pressure, legal positive and negative range/cooldown/shield pads, and actual faster/slower road cells. Old single Siege saves, Story/Elite/Nightmare paths remain unchanged. Full ordinary earned-gold 46-wave final Siege victory at five lives, an undefended defeat, real path speed and dual waves tested. All 25 realms now have hand-authored Siege routes, verified geometrically and shown in the native menu.

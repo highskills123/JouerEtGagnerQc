@@ -239,6 +239,19 @@ func configure_siege_layout(realm:int)->void:
 		for p in [Vector2(6,1),Vector2(6,2),Vector2(6,3),Vector2(7,3),Vector2(8,3),Vector2(8,4),Vector2(9,4)]:alternate_path.append(p)
 		for p in [Vector2i(0,1),Vector2i(2,1),Vector2i(9,3),Vector2i(9,5),Vector2i(0,5),Vector2i(4,7)]:blocked_cells[p]=true
 		terrain_ranges={Vector2i(4,2):1.15,Vector2i(6,4):1.15,Vector2i(2,3):0.85,Vector2i(6,6):0.85}
+	elif realm==24:
+		# Final citadel: the north gate uses a shorter winding approach.
+		# Three kinds of distinct tactical pads support the final gauntlet.
+		siege_realm_scale=1.10
+		guardian_capacity=24
+		alternating_pressure=true
+		for x in range(9,5,-1):alternate_path.append(Vector2(x,0))
+		for p in [Vector2(6,1),Vector2(6,2),Vector2(6,3),Vector2(6,4),Vector2(6,5),Vector2(7,5),Vector2(8,5),Vector2(8,4),Vector2(9,4),Vector2(9,3)]:alternate_path.append(p)
+		for p in [Vector2i(9,1),Vector2i(5,0),Vector2i(0,5),Vector2i(2,7),Vector2i(8,7),Vector2i(4,4)]:blocked_cells[p]=true
+		terrain_ranges={Vector2i(4,2):1.15,Vector2i(8,1):1.12,Vector2i(2,4):0.85,Vector2i(6,7):0.85}
+		terrain_intervals={Vector2i(8,3):0.90,Vector2i(4,3):0.90,Vector2i(2,5):1.20,Vector2i(6,6):1.20}
+		terrain_shield={Vector2i(8,2):1.20,Vector2i(4,5):1.20,Vector2i(0,4):0.80,Vector2i(4,7):0.80}
+		path_speed_cells={Vector2i(8,0):1.15,Vector2i(7,0):1.15,Vector2i(6,4):0.85,Vector2i(6,5):0.85}
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 func configure_crossroads_trial()->void:
 	map=map.duplicate(true)
