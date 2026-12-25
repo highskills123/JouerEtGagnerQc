@@ -2279,6 +2279,24 @@ func draw_mirror_ward(e:Dictionary,guards:Array,unit:float)->void:
 	if not cinematic_reported.has(key) and OS.is_debug_build() and OS.has_feature("android"):
 		cinematic_reported[key]=true;print("SS_NATIVE_MIRROR_WARD_PRISM ",e.id," ",art.count," ",MIRROR_WARD_PRISM.get_width())
 const MIRROR_WARD_SHATTER=preload("res://assets/mirror-ward-shatter.svg")
+var mirror_split_art:Texture2D
+func load_mirror_split_art()->Texture2D:
+	if not mirror_split_art:mirror_split_art=load("res://assets/mirror-split-painted.webp")
+	return mirror_split_art
+func mirror_split_extent(unit:float,alpha:float)->float:
+	return unit*(1.15+(1.0-clampf(alpha,0.0,1.0))*1.75)
+func draw_mirror_split(at:Vector2,unit:float,alpha:float)->void:
+	var art:=load_mirror_split_art()
+	if not art:return
+	var diameter:=mirror_split_extent(unit,alpha)
+	var opacity:=alpha*(.9 if visual_quality=="balanced" else 1.0)
+	draw_set_transform(at,(1.0-alpha)*.22)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*diameter*.5,Vector2.ONE*diameter),false,Color(1,1,1,opacity))
+	draw_set_transform(Vector2.ZERO)
+	if not cinematic_reported.has("mirror_split") and OS.is_debug_build() and OS.has_feature("android"):
+		cinematic_reported["mirror_split"]=true
+		print("SS_NATIVE_PAINTED_MIRROR_SPLIT ",art.get_width()," ",visual_quality)
+
 func mirror_ward_break_extent(unit:float,alpha:float)->float:
 	return unit*(1.5+(1.0-clampf(alpha,0.0,1.0))*2.1)
 func draw_mirror_ward_break(at:Vector2,unit:float,alpha:float)->void:
@@ -2884,6 +2902,8 @@ func _draw()->void:
 			draw_shrine_impact(z,fx,r,alpha)
 		elif fx.kind=="mirror_ward_break":
 			draw_mirror_ward_break(z,r,alpha)
+		elif fx.kind=="mirror_split":
+			draw_mirror_split(z,r,alpha)
 		elif fx.kind=="dragon_breath":
 			draw_dragon_breath(z,fx,alpha,minf(dx,dy))
 		elif fx.kind in ["sphinx_ward_raise","sphinx_riddle_break"]:

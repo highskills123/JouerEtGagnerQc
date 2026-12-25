@@ -2071,7 +2071,7 @@ func step(dt: float) -> void:
 					for offset in [0.0,0.32]:
 						spawn("splinter",e.lane)
 						enemies.back().progress=maxf(0.0,e.progress-offset)
-					add_fx(point(e),point(e),Color("#ffc7f0"),"skill",0.45,0.75)
+					add_fx(point(e),point(e),Color("#ffc7f0"),"mirror_split",0.45,0.75)
 				else:add_fx(point(e),point(e),Color("#ff9e69"),"skill",0.45,0.65)
 			if e.type=="empress":mirror_defeated+=1
 			if e.type=="monarch":monarchs_defeated+=1
