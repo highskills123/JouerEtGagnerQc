@@ -2606,3 +2606,6 @@ The signed milestone retains historical native Android regression, exact V900 pa
 
 ### V911 — actual boss entrance identity
 The first living boss now reveals its actual portrait and a brief gold arrival badge in the existing fixed-height combat header, with current HP, shield, and charge instructions intact. The portrait follows the next real boss when the first falls and hides when none remains. No modal, no pause, no touch obstruction, no altered combat.
+
+### V912 — genuine boss gate burst
+A short violet-gold portal burst appears under a real boss at its actual entrance, including the alternate siege lane. The bounded visual event expires independently of damage, never affects health, targeting, wave timing or touch controls, and Balanced uses a reduced single-ring effect.

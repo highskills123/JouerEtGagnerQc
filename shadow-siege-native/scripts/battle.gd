@@ -33,6 +33,8 @@ var damage_popups:Array[Dictionary]=[]
 var defeat_fx:Array[Dictionary]=[]
 # Visual-only, at most one current pulse per real wave entrance.
 var gate_spawn_pulses:Dictionary={}
+const BOSS_ARRIVAL_TIME:float=.78
+var boss_arrivals:Array[Dictionary]=[]
 const GATE_SPAWN_PULSE_TIME:float=0.46
 var hero_relocation_fx:Dictionary={}
 const HERO_RELOCATION_FX_TIME:float=0.42
@@ -741,6 +743,9 @@ func spawn(kind: String,lane:int=-1) -> void:
 	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
 	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
+	if phase=="wave" and kind in BOSS_TYPES:
+		if boss_arrivals.size()>=3:boss_arrivals.pop_front()
+		boss_arrivals.append({"id":next_enemy_id,"type":kind,"lane":lane,"position":point(enemies[-1]),"time":BOSS_ARRIVAL_TIME})
 	if not alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LANE_SPAWN ",lane," ",kind)
 	next_enemy_id+=1
 
@@ -1091,6 +1096,9 @@ func add_defeat_fx(e:Dictionary)->void:
 	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big})
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
+	for i in range(boss_arrivals.size()-1,-1,-1):
+		boss_arrivals[i].time-=dt
+		if boss_arrivals[i].time<=0.0:boss_arrivals.remove_at(i)
 	skill_ready_pulse=maxf(0.0,skill_ready_pulse-dt)
 	for id in guardian_cues.keys():
 		guardian_cues[id].time=maxf(0.0,float(guardian_cues[id].time)-dt)

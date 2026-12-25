@@ -532,7 +532,7 @@ func guardian_cue_clock()->float:
 	return remaining
 func visual_state_key()->Array:
 	if not battle:return []
-	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0),battle.hero_relocation_fx.get("time",0.0),battle.guardian_cues.size(),guardian_cue_clock(),battle.skill_ready_pulse]
+	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0),battle.boss_arrivals.size(),fx_clock(battle.boss_arrivals),battle.hero_relocation_fx.get("time",0.0),battle.guardian_cues.size(),guardian_cue_clock(),battle.skill_ready_pulse]
 func visual_state_changed()->bool:
 	var fresh:=visual_state_key()
 	if fresh==previous_visual_state:return false
@@ -2093,6 +2093,27 @@ func update_enemy_shadow_mesh(entries:Array[Rect2])->void:
 		var rect:=entries[i]
 		enemy_shadow_mesh.set_instance_transform_2d(i,Transform2D(0.0,rect.size,0.0,rect.get_center()))
 		enemy_shadow_mesh.set_instance_color(i,Color(0.02,0.02,0.05,0.82))
+var boss_arrival_drawn:Dictionary={}
+func draw_boss_arrivals(unit:float)->void:
+	for arrival in battle.boss_arrivals:
+		var at:=center(Vector2(arrival.position))
+		var alpha:=clampf(float(arrival.time)/battle.BOSS_ARRIVAL_TIME,0.0,1.0)
+		var age:=1.0-alpha
+		var radius:=unit*(.55+age*.80)
+		# A brief authentic gate burst, drawn under the actual enemy so
+		# it never hides its portrait, health, or the player's controls.
+		draw_circle(at,radius,Color(.28,.08,.44,alpha*.22))
+		draw_arc(at,radius,0,TAU,36,Color(1.0,.69,.32,alpha*.90),3.0,true)
+		if visual_quality!="balanced":
+			draw_arc(at,radius*.78,age*TAU,age*TAU+PI*1.6,32,Color(.75,.48,1.0,alpha*.85),2.2,true)
+			for i in range(8):
+				var angle:=TAU*float(i)/8.0+age*.6
+				var d:=Vector2.from_angle(angle)
+				var tip:=at+d*radius*(1.12+age*.14)
+				draw_line(tip-d*unit*.16,tip,Color(1.0,.86,.54,alpha*.75),2.5,true)
+		if OS.is_debug_build() and OS.has_feature("android") and not boss_arrival_drawn.has(arrival.id):
+			boss_arrival_drawn[arrival.id]=true
+			print("SS_NATIVE_BOSS_GATE_BURST ",arrival.type," ",arrival.lane," ",arrival.id)
 func draw_enemy_shadow_batch(unit:float)->void:
 	var entries:=enemy_shadow_entries(unit)
 	update_enemy_shadow_mesh(entries)
@@ -2476,6 +2497,7 @@ func _draw()->void:
 		for reflection in support.mirror.get(e.id,[]):
 			draw_line(center(battle.point(reflection)),center(battle.point(e)),Color("#c9ffff"),3,true)
 		if support.lattice.has(e.id):draw_line(center(battle.point(e)),center(battle.point(support.lattice[e.id])),Color("#98e4c7"),2,true)
+	draw_boss_arrivals(r)
 	draw_enemy_shadow_batch(r)
 	var health_entries:Array[Dictionary]=[]
 	for e in battle.enemies:
