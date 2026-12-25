@@ -22,6 +22,6 @@ func run()->void:
 	for tex in scene.field.EMBER_CAST:
 		var img:Image=tex.get_image()
 		if img.is_compressed():img.decompress()
-		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==384)
+		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==768)
 	print("NATIVE_EMBER_CAST PASS genuine four poses and actual damage and burn only on ember bolt impact")
 	quit()

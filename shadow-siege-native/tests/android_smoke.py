@@ -378,7 +378,7 @@ try:
     tap("FEATURED_TRIAL")
     wait_for("SS_NATIVE_EMBERGLASS_TRIAL_START akira 3")
     wait_for("SS_NATIVE_PAINTED_TERRAIN 16 960 768")
-    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 384 384")
+    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 768 768")
     shot("23d-emberglass-prep")
     tap("START")
     wait_for("SS_NATIVE_WAVE 1")
@@ -592,7 +592,7 @@ try:
     tap("RESUME_SAVED")
     wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 0 2 5")
     wait_for("SS_NATIVE_PAINTED_FROST 768 768")
-    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 384 384")
+    wait_for("SS_NATIVE_PAINTED_EMBER_WITCH 768 768")
     shot("36-real-caster-preparation")
     remote_video="/sdcard/shadow-siege-native-casters.mp4"
     recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","12",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

@@ -2079,3 +2079,6 @@ Training Hall now owns vertical touch drags (no accidental open of a trial while
 
 ### V741 — Frostspire Citadel remastered
 Original detailed glacial citadel texture (1920x1536 in-game, 3840x3072 upscaled master from 1402x1122 source). The Frostspire routes, warm pads and training mechanics remain unchanged.
+
+### V742 — Ember Witch remastered
+Detailed original Ember Witch with four consistent full-character cast poses, 768x768 alpha textures and upscaled 4K art masters. Actual timed cast and burning projectile behavior remain unchanged.
