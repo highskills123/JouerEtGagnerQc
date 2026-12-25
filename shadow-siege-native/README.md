@@ -2588,3 +2588,6 @@ Four original painted tide warrior movement poses preserve her trident, flowing 
 
 ### V905 — original Hana relocation animation; all seven heroes
 Four newly painted lotus priestess movement poses with correct staff, hood, tint and facing, visible only on legitimate relocation. Existing normal casting phases and battle simulation remain unchanged. All seven playable heroes now have original distinct movement art (including four Akira armor families). The original transparent source sheet is 1254×1254 and game textures 768px, not native 4K.
+
+### V906 — road-following relocation echo
+A visual afterimage now traces the existing exact road edges, including dual-lane junctions, rather than creating a straight line across walls or omitting distant relocations. A short fading ribbon follows the most recent two edges. The hero remains at the real destination immediately and existing attacks and cooldowns are unchanged; no duplicate unit or extra damage.

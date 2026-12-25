@@ -951,27 +951,38 @@ func draw_hero_relocation(unit:float)->void:
 	var origin:=center(fx.origin)
 	var target:=center(fx.target)
 	var tint:=Color(str(battle.hero.color)).lightened(0.32)
-	# Both cues mark the real endpoints. Short moves get a restrained
-	# afterimage, while long relocations do not draw a line across obstacles.
+	# Both rings mark genuine endpoints. A brief afterimage follows only
+	# the original road edges; it is not a second hero or damage source.
 	draw_arc(origin,unit*(0.18+age*0.33),0,TAU,30,Color(tint,alpha*0.50),2.0,true)
 	draw_arc(target,unit*(0.23+age*0.36),0,TAU,30,Color(tint,alpha*0.95),3.0,true)
-	var delta:=target-origin
-	if delta.length()<=unit*3.5 and delta.length()>1.0:
-		var direction:=delta.normalized()
-		var tail:=origin+delta*(age*0.72)
-		draw_line(tail,target,Color(tint,alpha*0.22),unit*0.16,true)
-		draw_line(tail,target,Color(tint,alpha*0.75),2.6,true)
-		draw_circle(target-direction*unit*0.12,maxf(1.0,unit*0.065*alpha),Color(1,1,1,alpha))
+	var route:Array=fx.get("route",[])
+	if route.size()>=2:
+		var span:=float(route.size()-1)
+		var progress:=clampf(age*span,0.0,span)
+		var segment:=mini(floori(progress),route.size()-2)
+		var from:=center(Vector2(route[segment]))
+		var to:=center(Vector2(route[segment+1]))
+		var echo:=from.lerp(to,progress-float(segment))
+		# Restrict the ribbon to its latest two legitimate route edges.
+		# No diagonal through an adjacent wall, and no long bright line
+		# that would obscure the battle on a distant move.
+		var trace:=PackedVector2Array()
+		for i in range(maxi(0,segment-1),segment+1):trace.append(center(Vector2(route[i])))
+		trace.append(echo)
+		if trace.size()>=2:
+			draw_polyline(trace,Color(tint,alpha*0.20),unit*.14,true)
+			draw_polyline(trace,Color(tint,alpha*.70),2.6,true)
 		var art:=hero_relocation_texture()
 		if art:
 			var extent:=unit*1.65
-			var echo:=origin+delta*(age*0.68)
-			draw_set_transform(grounded_art_center(echo,unit*1.30,extent),0,Vector2(hero_relocation_facing(),1))
-			draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,alpha*0.28))
+			var direction:=-1.0 if to.x<from.x else 1.0
+			draw_set_transform(grounded_art_center(echo,unit*1.30,extent),0,Vector2(direction,1))
+			draw_texture_rect(art,Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,alpha*.28))
 			draw_set_transform(Vector2.ZERO)
 	if not hero_relocation_reported and OS.is_debug_build() and OS.has_feature("android"):
 		hero_relocation_reported=true
 		print("SS_NATIVE_HERO_RELOCATION_FX ",battle.hero_id," ",fx.origin," ",fx.target)
+		print("SS_NATIVE_HERO_ROUTE_ECHO ",route.size())
 var skill_ready_reported:bool=false
 func draw_skill_ready_pulse(at:Vector2,unit:float)->void:
 	if battle.skill_ready_pulse<=0.0 or battle.skill_cd>0.0:return

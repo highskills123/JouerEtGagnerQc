@@ -953,6 +953,33 @@ func chain_lightning(t:Dictionary,first:Dictionary,damage:float)->void:
 		tower_hit(t,nearest,damage*pow(0.76,float(jump)))
 		hit_ids.append(int(nearest.id))
 		origin=target_pos
+# A visual echo follows actual route edges, including the junction of
+# dual-lane maps. It is not pathfinding for simulation: the real hero
+# still occupies the commanded legal destination immediately.
+func hero_relocation_route(origin:Vector2i,target:Vector2i)->Array[Vector2i]:
+	var graph:Dictionary={}
+	for lane in [path,alternate_path]:
+		for i in range(1,lane.size()):
+			var a:=Vector2i(lane[i-1]);var b:=Vector2i(lane[i])
+			if not graph.has(a):graph[a]=[]
+			if not graph.has(b):graph[b]=[]
+			if not graph[a].has(b):graph[a].append(b)
+			if not graph[b].has(a):graph[b].append(a)
+	if not graph.has(origin) or not graph.has(target):return []
+	var queue:Array[Vector2i]=[origin]
+	var parents:Dictionary={origin:origin}
+	var cursor:=0
+	while cursor<queue.size():
+		var cell:=queue[cursor];cursor+=1
+		if cell==target:break
+		for next:Vector2i in graph[cell]:
+			if parents.has(next):continue
+			parents[next]=cell;queue.append(next)
+	if not parents.has(target):return []
+	var result:Array[Vector2i]=[target]
+	while result[-1]!=origin:result.append(parents[result[-1]])
+	result.reverse()
+	return result
 func move_hero(cell: Vector2i) -> bool:
 	if not path_cells.has(cell) or hero_cd > 0.0:
 		return false
@@ -962,7 +989,7 @@ func move_hero(cell: Vector2i) -> bool:
 	if not origin.is_equal_approx(hero_cell):
 		# The actual destination is active immediately. The visual cue
 		# is an endpoint/afterimage, never a delayed gameplay position.
-		hero_relocation_fx={"origin":origin,"target":hero_cell,"time":HERO_RELOCATION_FX_TIME}
+		hero_relocation_fx={"origin":origin,"target":hero_cell,"time":HERO_RELOCATION_FX_TIME,"route":hero_relocation_route(Vector2i(origin),cell)}
 	return true
 
 func glacier_pulse(t:Dictionary)->Dictionary:
