@@ -2337,3 +2337,6 @@ An original 1254px source illustration is formatted with transparent margins, up
 
 ### V822 — bounded exact lane pressure counts
 Live gate badges and the dual-lane HUD now count complete alternating lane cycles algebraically and inspect at most two residual queue indices, instead of rewalking the full upcoming queue on every render/refresh. Fixed campaign waves avoid duplicating their actual queue solely for a count; procedural Survival keeps its actual generated queue. Exhaustive offset/count parity and real spawn queue tests preserve the existing Siege lane pattern exactly, without changing enemies, timing, rules or saves.
+
+### V823 — batched cinematic impact ribbons
+The existing deterministic spark tails and luminous cores retain their exact positions, direction, thickness, color, alpha and count; two multiline batches replace two separate drawing commands per spark. A typical 10-spark effect submits 2 line batches rather than 20 individual lines, preserving tip dots and expanding ring and the current balanced/cinematic budgets. The impact remains tied to the existing real combat event; no damage or simulation changes. Device-level performance improvement still requires comparable Android measurement.

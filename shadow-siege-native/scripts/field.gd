@@ -907,16 +907,26 @@ func fx_particle_samples(count:int,seed:int=0)->Array[Vector2]:
 		var length:=0.60+float((i*37+seed*13)%17)/17.0*0.65
 		samples.append(Vector2.from_angle(angle)*length)
 	return samples
-func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,count:int=10)->void:
+func impact_spark_segments(at:Vector2,extent:float,alpha:float,seed:int,count:int)->PackedVector2Array:
 	var travel:=1.0-alpha
-	var particle_count:=maxi(3,ceili(count*0.5)) if visual_quality=="balanced" else count
-	for sample in fx_particle_samples(particle_count,seed):
+	var points:=PackedVector2Array()
+	for sample in fx_particle_samples(count,seed):
 		var direction:=sample.normalized()
 		var point:=at+sample*extent*(0.15+travel*0.91)
 		var tail:=point-direction*extent*(0.12+alpha*0.18)
-		draw_line(tail,point,Color(tint,alpha*0.35),extent*0.075,true)
-		draw_line(tail,point,Color(tint.lightened(0.54),alpha),maxf(1.3,extent*0.024),true)
-		draw_circle(point,maxf(1.0,extent*0.034*alpha),Color.WHITE*Color(1,1,1,alpha))
+		points.append(tail);points.append(point)
+	return points
+func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,count:int=10)->void:
+	var travel:=1.0-alpha
+	var particle_count:=maxi(3,ceili(count*0.5)) if visual_quality=="balanced" else count
+	var points:=impact_spark_segments(at,extent,alpha,seed,particle_count)
+	if not points.is_empty():
+		# The exact same individual spark lines, in two common-color
+		# batches rather than repeating two CanvasItem calls per spark.
+		draw_multiline(points,Color(tint,alpha*0.35),extent*0.075,true)
+		draw_multiline(points,Color(tint.lightened(0.54),alpha),maxf(1.3,extent*0.024),true)
+		for i in range(1,points.size(),2):
+			draw_circle(points[i],maxf(1.0,extent*0.034*alpha),Color.WHITE*Color(1,1,1,alpha))
 	draw_arc(at,extent*(0.18+travel*0.52),0,TAU,32,Color(tint,alpha*0.60),maxf(1.5,extent*0.045),true)
 const HEALING_SIGIL_ART=preload("res://assets/healing-sigil-hd.webp")
 var healing_sigil_drawn:=false
