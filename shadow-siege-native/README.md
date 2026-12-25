@@ -2182,3 +2182,6 @@ Four original transparent, separately rendered poses from a generated 1234×1275
 
 ### V772 — Aiko Lantern Architect
 Four original transparent portrait/combat poses from a generated 1312×1199 sheet; 768px game textures, preserved upscaled 3840px master. The former atlas sprite is replaced in selection, skin preview and battle. The normal hit triggers a warm lantern beam and pulse; her existing damage, attack interval, movement and Beacon Weave mechanics are unchanged.
+
+### V773 — Mira Tide Dancer
+Four original transparent, painted trident poses from a 1536×1024 generated sheet; 768px mobile textures and preserved upscaled 3840px sheet master. Portrait, combat and actual normal hit animation now use the painted heroine. The actual attack hit generates three tidal traces and a water pulse. Existing damage, timing and Riptide Step are unchanged.

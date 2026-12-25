@@ -27,6 +27,7 @@ const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-painted.webp")
 const PAINTED_SORA=preload("res://assets/sora-hd-0.webp")
 const PAINTED_AIKO=preload("res://assets/aiko-hd-0.webp")
+const PAINTED_MIRA=preload("res://assets/mira-hd-0.webp")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -411,6 +412,7 @@ func hero_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="ren":return PAINTED_REN
 	if id=="sora":return PAINTED_SORA
 	if id=="aiko":return PAINTED_AIKO
+	if id=="mira":return PAINTED_MIRA
 	var a:=AtlasTexture.new()
 	a.atlas=HERO_ATLAS
 	a.region=Rect2(0,catalog.heroRows.find(id)*64,64,64)
