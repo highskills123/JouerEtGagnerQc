@@ -2215,3 +2215,6 @@ The field now loads one full-resolution skill texture instead of all seven. Real
 
 ### V783 — animated Moon Etcher guardian
 Original four transparent hooded mage/engraving poses generated from 1264×1244 sheet, 768px mobile textures and preserved upscaled 3840px master. Guardian guide, placement and real cast use the painted unit; real Moon Etcher attack creates a lunar mark and directional pulse on target, with unchanged 3.5s mark, actual Opal Ward strip and damage/cooldown.
+
+### V784 — animated Tide Keeper
+Four original transparent water-staff poses (1312×1199 generated sheet) converted to 768px mobile textures, upscaled 3840px master. Real water strike displays traveling cyan pulse, expanding ring at the existing area radius and droplets. Genuine clustered enemies take damage and slow; no change to combat stats or haste-clearing mechanics. Painted tower appears in guide and battlefield.

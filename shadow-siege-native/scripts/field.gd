@@ -70,6 +70,8 @@ const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
 const PRISM_CAST=[PAINTED_PRISM,preload("res://assets/prism-cast-1.webp"),preload("res://assets/prism-cast-2.webp"),preload("res://assets/prism-cast-3.webp")]
 const PAINTED_ETCHER=preload("res://assets/etcher-hd-0.webp")
 const ETCHER_CAST=[PAINTED_ETCHER,preload("res://assets/etcher-hd-1.webp"),preload("res://assets/etcher-hd-2.webp"),preload("res://assets/etcher-hd-3.webp")]
+const PAINTED_TIDE=preload("res://assets/tide-hd-0.webp")
+const TIDE_CAST=[PAINTED_TIDE,preload("res://assets/tide-hd-1.webp"),preload("res://assets/tide-hd-2.webp"),preload("res://assets/tide-hd-3.webp")]
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 var AKIRA_SWING:Array[Texture2D]=[]
@@ -147,6 +149,7 @@ var road_terrain_reported:bool=false
 var shield_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var etcher_frames_reported:Dictionary={}
+var tide_frames_reported:Dictionary={}
 var ren_frames_reported:Dictionary={}
 var sora_frames_reported:Dictionary={}
 var aiko_frames_reported:Dictionary={}
@@ -337,10 +340,12 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="flame":return PAINTED_EMBER_WITCH
 	if kind=="prism":return PAINTED_PRISM
 	if kind=="etcher":return PAINTED_ETCHER
+	if kind=="tide":return PAINTED_TIDE
 	return atlas_guardian
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	if t.type=="prism":return PRISM_CAST[battle.prism_pose(t)]
 	if t.type=="etcher":return ETCHER_CAST[battle.etcher_pose(t)]
+	if t.type=="tide":return TIDE_CAST[battle.tide_pose(t)]
 	var frame:int=battle.archer_frame(t.id)
 	if t.type=="spirit" and frame>=0:return SPIRIT_DRAW[frame]
 	if t.type=="frost" and frame>=0:return FROST_CAST[frame]
@@ -953,7 +958,7 @@ func _draw()->void:
 		var base:=center(Vector2(t.cell))
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
-		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher"]:
+		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher","tide"]:
 			var extent:=combat_art_extent(Vector2(t.cell),r)
 			var paint_pos:Vector2=grounded_art_center(base+guardian_visual_offset(t),r*1.08,extent)
 			var guardian_art:=guardian_attack_texture(t)
@@ -993,6 +998,14 @@ func _draw()->void:
 					etcher_frames_reported[pose]=true
 					print("SS_NATIVE_ETCHER_DRAW_FRAME ",pose)
 				draw_set_transform(paint_pos,0,Vector2(battle.etcher_direction(t) if pose>0 else 1.0,1))
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_set_transform(Vector2.ZERO)
+			elif t.type=="tide":
+				var pose:int=battle.tide_pose(t)
+				if OS.is_debug_build() and OS.has_feature("android") and not tide_frames_reported.has(pose):
+					tide_frames_reported[pose]=true
+					print("SS_NATIVE_TIDE_DRAW_FRAME ",pose)
+				draw_set_transform(paint_pos,0,Vector2(battle.tide_direction(t) if pose>0 else 1.0,1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
 			else:draw_texture_rect(guardian_art,Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
@@ -1362,6 +1375,19 @@ func _draw()->void:
 			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.63,0.25,alpha*0.45),12,true)
 			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.92,0.69,alpha),4,true)
 			draw_circle(z,5+7*(1-alpha),ink)
+		elif fx.kind=="tide_pulse":
+			var direction:Vector2=(z-a).normalized()
+			var start:=a+direction*r*0.40
+			draw_line(start,z,Color(0.29,0.75,0.97,alpha*0.28),r*0.20,true)
+			draw_line(start,z,Color(0.69,0.96,1.0,alpha),2.3,true)
+			var tide_radius:=float(fx.radius)*r
+			var wave:=tide_radius*(0.20+0.80*(1-alpha))
+			draw_arc(z,tide_radius,0,TAU,36,Color(0.49,0.88,1.0,alpha*0.32),2.0,true)
+			draw_arc(z,wave,0,TAU,36,Color(0.30,0.86,1.0,alpha*0.60),r*0.13,true)
+			draw_arc(z,wave,0,TAU,36,Color(0.84,1.0,1.0,alpha),2.3,true)
+			for i in range(6):
+				var p:=z+Vector2.from_angle(TAU*float(i)/6.0+alpha)*wave
+				draw_circle(p,r*0.04,Color(0.80,0.96,1.0,alpha))
 		elif fx.kind=="etcher_mark":
 			var direction:Vector2=(z-a).normalized()
 			var start:=a+direction*r*0.40
