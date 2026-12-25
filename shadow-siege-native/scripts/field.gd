@@ -609,6 +609,7 @@ func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->v
 const DRAGON_SPIRIT_VFX=preload("res://assets/dragon-spirit-vfx.webp")
 const FROST_MANDALA_VFX=preload("res://assets/frost-mandala-vfx.webp")
 const STORM_SIGIL_VFX=preload("res://assets/storm-sigil-vfx.webp")
+const HANA_LOTUS_VFX=preload("res://assets/hana-lotus-vfx.webp")
 var painted_spell_reported:Dictionary={}
 func spell_art_texture(fx:Dictionary)->Texture2D:
 	if fx.get("kind","")!="skill":return null
@@ -616,6 +617,7 @@ func spell_art_texture(fx:Dictionary)->Texture2D:
 		"akira":return DRAGON_SPIRIT_VFX
 		"yuki":return FROST_MANDALA_VFX
 		"ren":return STORM_SIGIL_VFX
+		"hana":return HANA_LOTUS_VFX
 	return null
 func draw_painted_spell(at:Vector2,fx:Dictionary,radius:float,alpha:float)->void:
 	var art:=spell_art_texture(fx)
@@ -659,6 +661,10 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 				var bolt:=PackedVector2Array([at+v*wave*0.35,p-v*unit*0.32+side*unit*0.13,p-v*unit*0.18-side*unit*0.12,p])
 				draw_polyline(bolt,Color("#ffd56b",alpha*0.45),unit*0.13,true)
 				draw_polyline(bolt,Color("#fff4c4",alpha),2,true)
+			"hana":
+				var petal:=PackedVector2Array([p+v*unit*0.22,p+side*unit*0.11,p-v*unit*0.10,p-side*unit*0.11])
+				draw_colored_polygon(petal,Color(0.70,1.0,0.56,alpha*0.82))
+				draw_line(p-v*unit*0.10,p+v*unit*0.22,Color(1.0,0.95,0.68,alpha),1.6,true)
 			_:
 				draw_arc(p,unit*0.16,theta-1.3,theta+1.3,12,Color(tint.lightened(0.55),alpha),3,true)
 	draw_impact_sparks(at,radius*0.70,alpha,tint,11,10)

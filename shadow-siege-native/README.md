@@ -2191,3 +2191,6 @@ Four original transparent lotus staff poses from a 1293×1217 generated sheet; 7
 
 ### V775 — HD Ren katana animation
 Four original painted transparent poses from a generated 1199×1312 source sheet, converted to 768px mobile textures and a preserved upscaled 3840px master. Ren now uses the matching higher-detail portrait and combat poses. Existing real windup, impact, recovery, damage, cooldown, range and storm skill timings unchanged. Original older textures remain available as archived assets.
+
+### V776 — painted Lotus Pulse
+Hana now has a dedicated 768px transparent, hand-painted lotus spell ring from original 1263×1246 source, with preserved upscaled 3840px art master. The ring expands and rotates on genuine successful Lotus Pulse casts; separate petals move along the live effect radius. The real tower cooldown reduction and damage are unchanged; failed casts remain silent.
