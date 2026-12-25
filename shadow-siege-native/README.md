@@ -2609,3 +2609,6 @@ The first living boss now reveals its actual portrait and a brief gold arrival b
 
 ### V912 — genuine boss gate burst
 A short violet-gold portal burst appears under a real boss at its actual entrance, including the alternate siege lane. The bounded visual event expires independently of damage, never affects health, targeting, wave timing or touch controls, and Balanced uses a reduced single-ring effect.
+
+### V913 — original boss arrival sound
+A distinct low, airy percussive cue announces only a genuine live boss arrival. It is an original 0.46-second synthetic effect, not music. One voice and a 400ms rate limit avoid stacking, obeying the existing mute and slider. The effect changes no gameplay, health or wave timing.

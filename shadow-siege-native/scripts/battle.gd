@@ -746,6 +746,7 @@ func spawn(kind: String,lane:int=-1) -> void:
 	if phase=="wave" and kind in BOSS_TYPES:
 		if boss_arrivals.size()>=3:boss_arrivals.pop_front()
 		boss_arrivals.append({"id":next_enemy_id,"type":kind,"lane":lane,"position":point(enemies[-1]),"time":BOSS_ARRIVAL_TIME})
+		combat_sound.emit("boss_arrival")
 	if not alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LANE_SPAWN ",lane," ",kind)
 	next_enemy_id+=1
 

@@ -26,7 +26,7 @@ func run()->void:
 	audio.last_played["shield"]=Time.get_ticks_msec()
 	audio.play_event("shield_break");assert(audio.played_total==count+1)
 	for path in audio.STREAM_PATHS.values():
-		var sample:AudioStreamWAV=load(path);assert(sample.get_length()>.08 and sample.get_length()<.4)
+		var sample:AudioStreamWAV=load(path);assert(sample.get_length()>.08 and sample.get_length()<.5)
 	audio.stop_all()
 	scene.show_menu()
 	scene.queue_free();await process_frame;await create_timer(.35).timeout
