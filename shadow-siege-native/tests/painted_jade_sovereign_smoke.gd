@@ -4,11 +4,11 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.set_process(false)
 	assert(not ResourceLoader.has_cached(scene.FIELD.JADE_SOVEREIGN_ART))
-	scene.start(0);await process_frame;scene.field.set_process(false)
+	scene.start(0);scene.field.set_process(false);await process_frame
 	scene.field.prepare_enemy_wave(scene.battle.wave_queue(1))
 	assert(not scene.field.jade_sovereign_art and not ResourceLoader.has_cached(scene.FIELD.JADE_SOVEREIGN_ART))
 	scene.show_menu();await process_frame
-	scene.start(8,true);await process_frame;scene.field.set_process(false)
+	scene.start(8,true);scene.field.set_process(false);await process_frame
 	var b=scene.battle;var f=scene.field
 	assert(scene.jade_trial and not f.jade_sovereign_art)
 	f.prewarm_enemy_step(.1)

@@ -1336,7 +1336,7 @@ func update_jade(e:Dictionary,dt:float)->void:
 			e.jade_charge=0.0;e.jade_recover=1.2
 			jade_rituals_broken+=1
 			boss_notice="Jade ritual broken!"
-			add_fx(point(e),point(e),Color("#fff1bc"),"skill",0.5,1.4)
+			add_fx(point(e),point(e),Color("#fff1bc"),"jade_ritual_break",0.5,1.4)
 		else:
 			e.jade_charge=maxf(0.0,e.jade_charge-dt)
 			if e.jade_charge<=0:

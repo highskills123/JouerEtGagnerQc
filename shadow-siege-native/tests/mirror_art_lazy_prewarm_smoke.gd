@@ -4,13 +4,13 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.set_process(false)
 	for path in scene.FIELD.MIRROR_RUNTIME_ART.values():assert(not ResourceLoader.has_cached(path))
-	scene.start(0);await process_frame;scene.field.set_process(false)
+	scene.start(0);scene.field.set_process(false);await process_frame
 	var f=scene.field;var b=scene.battle
 	assert(f.needed_mirror_art(b.wave_queue(1)).is_empty())
 	f.prepare_enemy_wave(b.wave_queue(1))
 	assert(f.mirror_art_cache.is_empty())
 	for path in scene.FIELD.MIRROR_RUNTIME_ART.values():assert(not ResourceLoader.has_cached(path))
-	scene.show_menu();await process_frame;scene.start(9,true);await process_frame;scene.field.set_process(false)
+	scene.show_menu();await process_frame;scene.start(9,true);scene.field.set_process(false);await process_frame
 	f=scene.field;b=scene.battle
 	var expected:Array[String]=f.needed_mirror_art(b.wave_queue(1))
 	assert(expected.size()==5 and f.mirror_art_cache.is_empty())

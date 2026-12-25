@@ -73,6 +73,7 @@ func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
 	if "sovereign" in queue and not jade_sovereign_art:missing+=1
 	if "sovereign" in queue and not jade_ritual_ring_art:missing+=1
+	if "sovereign" in queue and not jade_ritual_break_art:missing+=1
 	for kind in needed_mirror_art(queue):
 		if not mirror_art_cache.has(kind):missing+=1
 	for kind in needed_enemy_families(queue):
@@ -84,7 +85,7 @@ func missing_enemy_frames(queue:Array)->int:
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
 	if "sovereign" in queue:
-		load_jade_sovereign_art();load_jade_ritual_ring()
+		load_jade_sovereign_art();load_jade_ritual_ring();load_jade_ritual_break()
 	for kind in needed_mirror_art(queue):mirror_art(kind)
 	for kind in needed_enemy_families(queue):
 		enemy_pose_family(kind)
@@ -109,6 +110,8 @@ func prewarm_enemy_step(dt:float)->void:
 		load_jade_sovereign_art();return
 	if planned_jade_art and not jade_ritual_ring_art:
 		load_jade_ritual_ring();return
+	if planned_jade_art and not jade_ritual_break_art:
+		load_jade_ritual_break();return
 	for kind in planned_mirror_art:
 		if not mirror_art_cache.has(kind):
 			mirror_art(kind);return
@@ -224,6 +227,23 @@ const JADE_SOVEREIGN_ART="res://assets/jade-sovereign-painted.webp"
 var jade_sovereign_art:Texture2D
 const JADE_RITUAL_RING_ART="res://assets/jade-ritual-ring-painted.webp"
 var jade_ritual_ring_art:Texture2D
+const JADE_RITUAL_BREAK_ART="res://assets/jade-ritual-break-painted.webp"
+var jade_ritual_break_art:Texture2D
+var jade_ritual_break_reported:=false
+func load_jade_ritual_break()->Texture2D:
+	if not jade_ritual_break_art:jade_ritual_break_art=load(JADE_RITUAL_BREAK_ART)
+	return jade_ritual_break_art
+func jade_ritual_break_extent(unit:float,alpha:float)->float:
+	return unit*(1.6+1.7*(1.0-clampf(alpha,0.0,1.0)))
+func draw_jade_ritual_break(at:Vector2,unit:float,alpha:float)->void:
+	var diameter:=jade_ritual_break_extent(unit,alpha)
+	draw_set_transform(at,-(1.0-alpha)*.35)
+	draw_texture_rect(load_jade_ritual_break(),Rect2(-Vector2.ONE*diameter*.5,Vector2.ONE*diameter),false,Color(1,1,.95,alpha))
+	draw_set_transform(Vector2.ZERO)
+	if not jade_ritual_break_reported and OS.is_debug_build() and OS.has_feature("android"):
+		jade_ritual_break_reported=true
+		print("SS_NATIVE_PAINTED_JADE_RITUAL_BREAK ",jade_ritual_break_art.get_width()," ",battle.jade_rituals_broken)
+
 var jade_ring_reported:=false
 var jade_heal_reported:=false
 func load_jade_ritual_ring()->Texture2D:
@@ -3026,6 +3046,8 @@ func _draw()->void:
 			draw_mirror_split_prevented(z,r,alpha)
 		elif fx.kind=="jade_ritual_heal":
 			draw_jade_ritual_heal(z,r,alpha)
+		elif fx.kind=="jade_ritual_break":
+			draw_jade_ritual_break(z,r,alpha)
 		elif fx.kind=="dragon_breath":
 			draw_dragon_breath(z,fx,alpha,minf(dx,dy))
 		elif fx.kind in ["sphinx_ward_raise","sphinx_riddle_break"]:

@@ -3,7 +3,7 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.set_process(false);assert(not ResourceLoader.has_cached(scene.FIELD.JADE_RITUAL_RING_ART))
-	scene.start(8,true);await process_frame;scene.field.set_process(false)
+	scene.start(8,true);scene.field.set_process(false);await process_frame
 	var b=scene.battle;var f=scene.field
 	f.prewarm_enemy_step(.1);assert(f.jade_sovereign_art and not f.jade_ritual_ring_art)
 	f.prewarm_enemy_step(.1);assert(f.jade_ritual_ring_art and f.jade_ritual_ring_art.get_size()==Vector2(768,768))

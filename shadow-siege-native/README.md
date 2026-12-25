@@ -2798,3 +2798,6 @@ Four separately painted poses of the same jade emperor show the genuine 2.6-seco
 
 ### V973 — original painted jade ritual and true healing effect
 A detailed emerald-and-gold energy ring now grows and rotates under the actual Sovereign during its real 2.6-second ritual, driven by remaining charge and centered on the living boss. The original 1254px transparent image is separately preserved, with a 4096px enlarged master and 768px mobile runtime art. Only the actual completed ritual and real +12% healing trigger the expanding green resolution burst; interruption keeps its own distinct effect. The transparent center preserves combat visibility and queue prewarm loads the texture only when the real Sovereign is upcoming.
+
+### V974 — original painted jade ritual fracture
+An actual successful 8%-damage interruption now breaks the visual ritual into a distinct original jade-and-gold outward fracture, rather than sharing the generic skill effect. The original 1254×1254 transparent painting is preserved; a 4096px enlarged master and 768px runtime art use the same queue-local preparation, existing original shield-shatter sound and true half-second impact timing. The charge and heal effects remain distinct. Source verifies one real interrupt fracture and no heal, followed by one actual successful heal and no extra interruption.
