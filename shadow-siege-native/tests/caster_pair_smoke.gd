@@ -24,6 +24,10 @@ func run()->void:
 		if b.phase!="wave":break
 	assert(frames.frost.size()==4 and frames.flame.size()==4)
 	assert(launched.frost and launched.flame and impacted.frost and impacted.flame)
+	var art:Texture2D=preload("res://scripts/field.gd").FLAME_BOLT_ART
+	var pixels:=art.get_image()
+	if pixels.is_compressed():pixels.decompress()
+	assert(art.get_width()==768 and art.get_height()==256 and pixels.detect_alpha()!=Image.ALPHA_NONE)
 	assert(cp.discard())
 	print("NATIVE_CASTER_PAIR PASS exact prior preparation, four actual frames per guardian, both genuine projectile impacts")
 	quit()

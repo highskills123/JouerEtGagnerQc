@@ -2060,3 +2060,8 @@ and time-lock mechanics unchanged.
 
 ### V736 — Painted frost projectile
 Original detailed icy comet texture (768px game asset, 3840px upscaled art master). Frost Mage and Yuki’s actual moving projectiles use direction-aligned art; hits, damage, chill and timing remain unchanged.
+
+### V737 — Painted fire comet
+The real Flame Mage projectile now uses a directional hand-painted comet and gold-hot core (768px game texture, 3840px upscaled art master), without changing targeting, timing, burn or damage.
+
+Exact V730 signed artifact recheck is separate from V737 source: prior installed suite stopped on training-list scroll; direct real scrollbar touch and final imported Scarlet checks are independently re-attempted.

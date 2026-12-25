@@ -18,6 +18,7 @@ var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const BLADE_SWING=[preload("res://assets/blade-swing-0.webp"),preload("res://assets/blade-swing-1.webp"),preload("res://assets/blade-swing-2.webp"),preload("res://assets/blade-swing-3.webp")]
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
+const FLAME_BOLT_ART=preload("res://assets/flame-bolt-hd.webp")
 const FROST_BOLT_ART=preload("res://assets/frost-bolt-hd.webp")
 const FROST_CAST=[preload("res://assets/frost-cast-0.webp"),preload("res://assets/frost-cast-1.webp"),preload("res://assets/frost-cast-2.webp"),preload("res://assets/frost-cast-3.webp")]
 const EMBER_CAST=[preload("res://assets/ember-cast-0.webp"),preload("res://assets/ember-cast-1.webp"),preload("res://assets/ember-cast-2.webp"),preload("res://assets/ember-cast-3.webp")]
@@ -688,6 +689,17 @@ func draw_frost_bolt(tip:Vector2,direction:Vector2,length:float)->void:
 	draw_texture_rect(FROST_BOLT_ART,Rect2(Vector2(-length*0.89,-height*0.5),Vector2(length,height)),false)
 	draw_set_transform(Vector2.ZERO)
 
+var flame_bolt_drawn:=false
+func draw_flame_bolt(tip:Vector2,direction:Vector2,length:float)->void:
+	if not flame_bolt_drawn and OS.is_debug_build() and OS.has_feature("android"):
+		flame_bolt_drawn=true
+		print("SS_NATIVE_PAINTED_FLAME_BOLT ",FLAME_BOLT_ART.get_width()," ",FLAME_BOLT_ART.get_height())
+	var heading:=direction if direction!=Vector2.ZERO else Vector2.RIGHT
+	var height:=length*float(FLAME_BOLT_ART.get_height())/float(FLAME_BOLT_ART.get_width())
+	draw_set_transform(tip,heading.angle())
+	draw_texture_rect(FLAME_BOLT_ART,Rect2(Vector2(-length*0.89,-height*0.5),Vector2(length,height)),false)
+	draw_set_transform(Vector2.ZERO)
+
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -980,12 +992,7 @@ func _draw()->void:
 		var direction:Vector2=(center(arrow.target)-center(arrow.origin)).normalized()
 		var side:=direction.orthogonal()
 		if arrow.source.type=="flame":
-			if direction==Vector2.ZERO:direction=Vector2.RIGHT;side=direction.orthogonal()
-			var flame_size:=r*0.18
-			draw_line(tip-direction*r*0.45,tip,Color(1.0,0.35,0.06,0.4),flame_size*1.7,true)
-			draw_circle(tip,flame_size*1.3,Color(1.0,0.3,0.05,0.36))
-			draw_circle(tip,flame_size,Color("#ff8546"))
-			draw_circle(tip+direction*flame_size*0.35,flame_size*0.63,Color("#ffe8a1"))
+			draw_flame_bolt(tip,direction,r*0.98)
 			continue
 		if arrow.source.type=="frost":
 			draw_frost_bolt(tip,direction,r*0.92)
