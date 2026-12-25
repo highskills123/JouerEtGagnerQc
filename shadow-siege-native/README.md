@@ -2463,3 +2463,6 @@ A boss's actual final position now anchors an original transparent 768px hand-pa
 
 ### V864 — Tide Keeper's actual attack becomes a painted wave
 A real Tide Keeper cast still strikes and slows the real targets on its existing cooldown. Its drawn impact now uses an original transparent foamy sea-ring, expanding around that actual target, with the real radius outline preserved in field coordinates and the existing line to the casting guardian. This replaces procedural moving arcs and six individual dots, not damage or attack logic. The transparent center keeps enemies readable.
+
+### V865 — Moon Etcher's real ward-breaking strike has a lunar glyph
+An original transparent purple crescent-and-facet glyph now flares at the real struck target, replacing the temporary drawn circle and diamond while keeping the actual casting line. The existing persistent timer ring still communicates the real vulnerability duration; a transient painted mark is not an invented damage event. No effect on rates, ward mechanics or rewards.

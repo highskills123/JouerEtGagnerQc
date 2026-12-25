@@ -1283,6 +1283,24 @@ func draw_dragon_breath(at:Vector2,fx:Dictionary,alpha:float,unit:float)->void:
 	if not dragon_breath_reported and OS.is_debug_build() and OS.has_feature("android"):
 		dragon_breath_reported=true
 		print("SS_NATIVE_RIME_BREATH_ART ",art.get_width()," ",fx.affected_total)
+const MOON_ETCH_ART=preload("res://assets/moon-etch-sigil.webp")
+var etcher_art_reported:bool=false
+func etcher_mark_texture(fx:Dictionary)->Texture2D:
+	return MOON_ETCH_ART if fx.get("kind","")=="etcher_mark" else null
+func etcher_mark_rect(z:Vector2,unit:float,alpha:float)->Rect2:
+	var extent:=unit*(0.50+0.36*(1.0-clampf(alpha,0.0,1.0)))*1.32
+	return Rect2(z-Vector2.ONE*extent*0.5,Vector2.ONE*extent)
+func draw_painted_etcher_mark(a:Vector2,z:Vector2,fx:Dictionary,alpha:float,unit:float)->void:
+	var art:=etcher_mark_texture(fx)
+	if not art:return
+	var direction:Vector2=(z-a).normalized()
+	var start:=a+direction*unit*0.40
+	draw_line(start,z,Color(0.74,0.53,1.0,alpha*0.34),unit*0.24,true)
+	draw_line(start,z,Color(0.99,0.86,1.0,alpha),2.3,true)
+	draw_texture_rect(art,etcher_mark_rect(z,unit,alpha),false,Color(1,1,1,alpha*0.84))
+	if not etcher_art_reported and OS.is_debug_build() and OS.has_feature("android"):
+		etcher_art_reported=true
+		print("SS_NATIVE_PAINTED_ETCHER_MARK ",art.get_width())
 const TIDE_PULSE_ART=preload("res://assets/tide-pulse-painted.webp")
 var tide_pulse_art_reported:bool=false
 func tide_pulse_art_texture(fx:Dictionary)->Texture2D:
@@ -2507,14 +2525,7 @@ func _draw()->void:
 		elif fx.kind=="tide_pulse":
 			draw_painted_tide_pulse(a,z,fx,alpha,dx,dy,r)
 		elif fx.kind=="etcher_mark":
-			var direction:Vector2=(z-a).normalized()
-			var start:=a+direction*r*0.40
-			draw_line(start,z,Color(0.74,0.53,1.0,alpha*0.34),r*0.24,true)
-			draw_line(start,z,Color(0.99,0.86,1.0,alpha),2.3,true)
-			var extent:=r*(0.25+0.18*(1-alpha))
-			draw_arc(z,extent,0,TAU,28,Color(0.90,0.74,1.0,alpha),2.5,true)
-			var mark:=PackedVector2Array([z+Vector2(0,-extent),z+Vector2(extent,0),z+Vector2(0,extent),z+Vector2(-extent,0),z+Vector2(0,-extent)])
-			draw_polyline(mark,Color(0.98,0.83,1.0,alpha),2.4,true)
+			draw_painted_etcher_mark(a,z,fx,alpha,r)
 		elif fx.kind=="prism_beam":
 			var direction:Vector2=(z-a).normalized()
 			var start:=a+direction*r*0.40
