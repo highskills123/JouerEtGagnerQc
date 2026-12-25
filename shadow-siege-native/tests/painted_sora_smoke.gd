@@ -5,7 +5,7 @@ func run()->void:
 	var art:Texture2D=scene.hero_portrait("sora")
 	var img:Image=art.get_image()
 	if img.is_compressed():img.decompress()
-	assert(art.get_width()==384 and art.get_height()==384 and img.detect_alpha()!=Image.ALPHA_NONE)
+	assert(art.get_width()==768 and art.get_height()==768 and img.detect_alpha()!=Image.ALPHA_NONE)
 	assert(art!=scene.hero_portrait("ren"))
 	scene.show_heroes();await process_frame
 	assert(scene.hero_buttons.sora.icon==art)

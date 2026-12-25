@@ -25,7 +25,7 @@ const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
 const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-painted.webp")
-const PAINTED_SORA=preload("res://assets/sora-painted.webp")
+const PAINTED_SORA=preload("res://assets/sora-hd-0.webp")
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"

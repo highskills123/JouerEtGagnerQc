@@ -80,7 +80,8 @@ const YUKI_CAST=[preload("res://assets/yuki-cast-0.webp"),preload("res://assets/
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-painted.webp")
 const REN_STRIKE=[preload("res://assets/ren-strike-0.webp"),preload("res://assets/ren-strike-1.webp"),preload("res://assets/ren-strike-2.webp"),preload("res://assets/ren-strike-3.webp")]
-const PAINTED_SORA=preload("res://assets/sora-painted.webp")
+const PAINTED_SORA=preload("res://assets/sora-hd-0.webp")
+const SORA_STRIKE=[PAINTED_SORA,preload("res://assets/sora-hd-1.webp"),preload("res://assets/sora-hd-2.webp"),preload("res://assets/sora-hd-3.webp")]
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_TILE:int=256
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
@@ -138,6 +139,7 @@ var road_terrain_reported:bool=false
 var shield_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var ren_frames_reported:Dictionary={}
+var sora_frames_reported:Dictionary={}
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var sphinx_reported:bool=false
@@ -324,6 +326,7 @@ func hero_texture()->Texture2D:
 	return atlas_hero
 func hero_attack_texture()->Texture2D:
 	if battle.hero_id=="ren":return REN_STRIKE[battle.ren_pose()]
+	if battle.hero_id=="sora":return SORA_STRIKE[battle.sora_pose()]
 	var frame:int=battle.swing_frame()
 	if battle.hero_id=="akira" and frame>=0:
 		if battle.hero_skin_id=="default":return AKIRA_SWING[frame]
@@ -337,7 +340,7 @@ func hero_visual_offset()->Vector2:
 	if not battle:return Vector2.ZERO
 	var offset:=Vector2(0,sin(battle.elapsed*5.0)*1.8)
 	for fx in battle.attack_fx:
-		if fx.kind=="hero" and fx.origin==battle.hero_cell:
+		if fx.kind in ["hero","sora_impact"] and fx.origin==battle.hero_cell:
 			var direction:Vector2=(center(fx.target)-center(fx.origin)).normalized()
 			offset+=direction*sin(PI*clampf(float(fx.time)/float(fx.duration),0.0,1.0))*7.0
 			break
@@ -956,6 +959,14 @@ func _draw()->void:
 			draw_set_transform(draw_pos,0,Vector2(battle.ren_facing(),1))
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
+		elif battle.hero_id=="sora":
+			var pose:int=battle.sora_pose()
+			if OS.is_debug_build() and OS.has_feature("android") and not sora_frames_reported.has(pose):
+				sora_frames_reported[pose]=true
+				print("SS_NATIVE_SORA_DRAW_FRAME ",pose)
+			draw_set_transform(draw_pos,0,Vector2(battle.sora_facing(),1))
+			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,battle.hero_tint)
+			draw_set_transform(Vector2.ZERO)
 		elif battle.swing_frame()>=0 and battle.hero_id in ["akira","yuki"]:
 			draw_set_transform(draw_pos,0,Vector2(hero_swing_facing(),1))
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
@@ -1175,6 +1186,14 @@ func _draw()->void:
 				draw_colored_polygon(PackedVector2Array([at+direction*r*.13,at+side*r*.10,at-direction*r*.08,at-side*r*.10]),Color(0.64,1.0,0.90,alpha))
 				draw_line(at-direction*r*.12,at,Color(0.30,0.85,1.0,alpha*.6),2,true)
 			draw_arc(z,inner,0,TAU,36,Color(0.64,1.0,0.9,alpha*.45),3,true)
+		elif fx.kind=="sora_impact":
+			var dir:Vector2=(z-a).normalized()
+			var angle:=dir.angle()
+			var arc_radius:=maxf(r*0.50,a.distance_to(z)*0.80)
+			for offset in [-0.13,0.13]:
+				draw_arc(a,arc_radius+r*offset,angle-0.86,angle+0.86,26,Color(0.30,0.94,0.70,alpha*0.36),r*0.18,true)
+				draw_arc(a,arc_radius+r*offset,angle-0.86,angle+0.86,26,Color(0.83,1.0,0.91,alpha),2.8,true)
+			draw_circle(z,4+6*(1-alpha),ink)
 		elif fx.kind=="ren_impact":
 			var dir:Vector2=(z-a).normalized()
 			var angle:=dir.angle()
