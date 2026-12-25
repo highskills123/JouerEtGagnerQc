@@ -2647,3 +2647,6 @@ The last two waves in the final five campaign realms now replace at most two exi
 
 ### V924 — actual boss charge warning
 A new brief original nonmusical warning cue and warm portrait pulse announce the actual first living boss entering a real charge, once per transition. Repeated HUD redraws cannot replay it; actual cancellation/expiration resets the cue, and global sound mute/volume applies. Existing precise HP, charge bar and combat timing are untouched.
+
+### V925 — original build feedback
+Two subtle nonmusical original sounds accompany actual successful guardian placement and upgrades, never failed placement, insufficient gold or a preview. This uses the same optional volume/mute and bounded per-family player voices. Tests verify genuine gold deductions, level changes, invalid controls and mute; no change to prices or damage.

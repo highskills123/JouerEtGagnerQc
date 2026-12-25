@@ -520,6 +520,7 @@ func place(cell: Vector2i, kind: String) -> bool:
 	gold -= int(item.cost)
 	towers.append({"id":next_tower_id,"type":kind,"cell":cell,"level":1,"cooldown":0.0,"time_lock":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else ("etched" if kind=="opalspear" else "first"))})
 	record_guardian_cue(next_tower_id,"deploy")
+	combat_sound.emit("guardian_place")
 	next_tower_id+=1
 	changed.emit()
 	return true
@@ -576,6 +577,7 @@ func upgrade(cell: Vector2i) -> bool:
 	t.level += 1
 	t.spent += cost
 	record_guardian_cue(int(t.id),"upgrade")
+	combat_sound.emit("guardian_upgrade")
 	changed.emit()
 	return true
 

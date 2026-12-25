@@ -6,12 +6,14 @@ const STREAM_PATHS={
 	"spell":"res://assets/sfx/arcane-impact.wav",
 	"shield":"res://assets/sfx/shield-shatter.wav",
 	"boss":"res://assets/sfx/boss-arrival.wav",
-	"boss_charge":"res://assets/sfx/boss-charge.wav"
+	"boss_charge":"res://assets/sfx/boss-charge.wav",
+	"place":"res://assets/sfx/guardian-place.wav",
+	"upgrade":"res://assets/sfx/guardian-upgrade.wav"
 }
 const KINDS={
 	"hero":"blade","sword_impact":"blade","ren_impact":"blade","sora_impact":"blade","mira_impact":"blade","glacier_strike":"blade",
 	"arrow_impact":"arrow","frost_impact":"arrow","ember_impact":"arrow",
-	"ice_impact":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield","boss_arrival":"boss","boss_charge":"boss_charge"
+	"ice_impact":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield","boss_arrival":"boss","boss_charge":"boss_charge","guardian_place":"place","guardian_upgrade":"upgrade"
 }
 var enabled:bool=true
 var volume:float=0.65
@@ -41,7 +43,7 @@ func play_event(kind:String)->void:
 		var player:=AudioStreamPlayer.new()
 		player.stream=load(STREAM_PATHS[family])
 		player.volume_db=gain_db(family)
-		player.max_polyphony=1 if family in ["boss","boss_charge"] else 2
+		player.max_polyphony=1 if family in ["boss","boss_charge","place","upgrade"] else 2
 		add_child(player)
 		players[family]=player
 	last_played[family]=now
