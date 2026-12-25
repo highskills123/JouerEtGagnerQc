@@ -1220,6 +1220,12 @@ func draw_map_atmosphere()->void:
 	# Each realm has one motif texture. One mesh draw places all instances,
 	# preserving the deterministic positions, rotation and alpha budget.
 	draw_multimesh(ambient_mesh,AMBIENT_STAMPS[ambient_stamp_kind()])
+func combat_visible_region()->Rect2:
+	return Rect2(-position,camera_bounds()) if camera_zoom>1.0 else Rect2(Vector2.ZERO,size)
+func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
+	if camera_zoom<=1.0:return true
+	return combat_visible_region().grow(unit*(2.65 if large else 1.45)).has_point(local)
+var culled_art_reported:bool=false
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -1272,7 +1278,13 @@ func _draw()->void:
 		draw_colored_polygon(points,Color(1.0,0.77,0.44,0.12))
 		draw_polyline(points,Color(1.0,0.83,0.61,0.88),3,true)
 	var r:=minf(dx,dy)*0.9
+	var clipped:=camera_zoom>1.0
+	var visible_region:=combat_visible_region()
+	var normal_bounds:=visible_region.grow(r*1.45)
+	var large_bounds:=visible_region.grow(r*2.65)
+	var culled_units:int=0
 	for t in battle.towers:
+		if battle.phase=="build":prepare_guardian_art(t)
 		var bind:=battle.binder_source(t)
 		if not bind.is_empty():draw_binder_chain(center(battle.point(bind)),center(Vector2(t.cell)),r)
 		var source:=battle.sun_source(t)
@@ -1282,6 +1294,9 @@ func _draw()->void:
 		var row:int=battle.data.guardianRows.find(t.type)
 		var frame:=1 if float(t.cooldown)>0.0 and float(t.cooldown)<0.20 else 0
 		var base:=center(Vector2(t.cell))
+		if clipped and not normal_bounds.has_point(base):
+			culled_units+=1
+			continue
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
 		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher","tide","thunder"]:
@@ -1454,10 +1469,16 @@ func _draw()->void:
 		if not source.is_empty():draw_line(center(battle.point(source)),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
 		for reflection in battle.mirror_guards(e):
 			draw_line(center(battle.point(reflection)),center(battle.point(e)),Color("#c9ffff"),3,true)
+		var lattice_link:=battle.lattice_source(e)
+		if not lattice_link.is_empty():draw_line(center(battle.point(e)),center(battle.point(lattice_link)),Color("#98e4c7"),2,true)
 	for e in battle.enemies:
 		var pos:=center(battle.point(e))
 		var row:int=battle.data.enemyRows.find(e.type)
-		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
+		var big:bool=e.type in battle.BOSS_TYPES
+		var enemy_size:=r*1.35 if big else r
+		if clipped and not (large_bounds if big else normal_bounds).has_point(pos):
+			culled_units+=1
+			continue
 		var hit_tint:=enemy_display_tint(e)
 		if battle.phase_veiled(e):hit_tint.a=0.58
 		if e.type in ["scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
@@ -1537,7 +1558,6 @@ func _draw()->void:
 			print("SS_NATIVE_PAINTED_MATRIARCH ",PAINTED_MATRIARCH.get_width()," ",PAINTED_MATRIARCH.get_height())
 		var lattice:=battle.lattice_source(e)
 		if not lattice.is_empty():
-			draw_line(pos,center(battle.point(lattice)),Color("#98e4c7"),2,true)
 			draw_arc(pos,enemy_size*0.68,0,TAU,26,Color("#98e4c7"),4,true)
 		if battle.dragon_frosted(e):draw_arc(pos,enemy_size*0.79,0,TAU,32,Color("#88c8ff"),3,true)
 		if battle.rime_guarded(e):
@@ -1768,6 +1788,9 @@ func _draw()->void:
 			draw_arc(z,ring,0,TAU,36,ink,4,true)
 	# A defeated unit leaves a short shrinking, dissolving silhouette and
 	# color-matched motes at its real last position. This is never a live foe.
+	if culled_units>0 and not culled_art_reported and OS.is_debug_build() and OS.has_feature("android"):
+		culled_art_reported=true
+		print("SS_NATIVE_CAMERA_CULLED_ART ",culled_units)
 	for ghost in battle.defeat_fx:
 		if not defeat_reported and OS.is_debug_build() and OS.has_feature("android"):
 			defeat_reported=true

@@ -2283,3 +2283,6 @@ The eight painted four-pose guardian attacks are no longer eagerly loaded togeth
 
 ### V805 — cached route-facing calculation
 Animated enemies and defeat silhouettes now use precomputed per-segment facing tables for the two immutable battlefield routes rather than scanning backwards through corners on every render. Vertical segments retain exactly the previous initial/last horizontal direction. Tested against the original algorithm across all 25 Story and Siege maps, including both lanes and a vertical-first edge case. No movement, sprite or combat change.
+
+### V806 — zoomed combat rendering skips safely off-camera units
+When the actual clipped camera is enlarged, guardian and enemy drawing is skipped only outside a conservative silhouette margin; bosses retain a substantially wider margin for large charge visuals. Attack trails, status links, defeat spectacle and actual simulation are still independent of the camera. Placed guardian animations warm during preparation even if outside the camera. Full overview renders every unit as before. Source tests check real clipped geometry plus near-edge silhouettes, large boss margin and unchanged battle state; Android measurement remains required.
