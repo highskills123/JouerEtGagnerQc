@@ -2212,3 +2212,6 @@ The mobile battle field previously preloaded all eight four-frame hero pose arra
 
 ### V782 — load only the active hero spell + memory evidence
 The field now loads one full-resolution skill texture instead of all seven. Real cast source and seven-hero structural test ensure no lost effects. The same Android pacing benchmark now additionally captures Godot static allocation samples and Android total proportional-set memory after the same combat measurement; no physical phone or memory-reduction claim until actual comparable data.
+
+### V783 — animated Moon Etcher guardian
+Original four transparent hooded mage/engraving poses generated from 1264×1244 sheet, 768px mobile textures and preserved upscaled 3840px master. Guardian guide, placement and real cast use the painted unit; real Moon Etcher attack creates a lunar mark and directional pulse on target, with unchanged 3.5s mark, actual Opal Ward strip and damage/cooldown.

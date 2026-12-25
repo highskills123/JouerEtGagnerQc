@@ -14,6 +14,7 @@ const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
+const PAINTED_ETCHER=preload("res://assets/etcher-hd-0.webp")
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 const SKIN_ORNAMENT = preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_TILE:int=256
@@ -400,6 +401,7 @@ func guardian_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="glacier":return PAINTED_GLACIER
 	if id=="flame":return PAINTED_EMBER_WITCH
 	if id=="prism":return PAINTED_PRISM
+	if id=="etcher":return PAINTED_ETCHER
 	var a:=AtlasTexture.new()
 	a.atlas=GUARDIAN_ART
 	a.region=Rect2(0,catalog.guardianRows.find(id)*64,64,64)
