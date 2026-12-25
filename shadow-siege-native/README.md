@@ -2724,3 +2724,6 @@ Yuki's normal ice shard now retains the same bounded four actual flight samples,
 
 ### V949 — satisfying real wave-clear feedback
 The true completed wave now shows a short gold-accented battlefield toast with the exact existing in-battle gold bonus (+29 G at wave one), derived from the same unchanged model formula. It fades and disappears on the next wave without intercepting touches or adding gold. This is real local battle progression, not a monetary reward, advertisement, duplicate payout or extra first-page option.
+
+### V950 — original combat accents, actual projectile wakes and guardian motion
+The signed milestone keeps all previous source and actual installed historical regression, Rift Watch and new mastery/scout/Sphinx checks, independent 1080p terrain density, and recording-free paired pacing. Actual Android touch proof now includes the equipped Moonlight archer's genuine four runtime attack poses, real boss danger edges, actual Yuki shard wake synchronized with live hits, hero spell edge and actual wave-clear in-battle gold feedback. Debug touch reporting safely ignores disposed controls during fast navigation. All effects render only where actual game events occur; no new fictitious art, native-4K claim, real money, production ads or phone-performance promise.

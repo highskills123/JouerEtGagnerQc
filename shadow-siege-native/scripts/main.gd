@@ -1059,7 +1059,8 @@ func show_guardian_guide()->void:
 	guardian_search.text_changed.connect(filter_guardian_guide)
 	guardian_search.text_submitted.connect(func(_query:String):
 		guardian_search.release_focus()
-		DisplayServer.virtual_keyboard_hide())
+		DisplayServer.virtual_keyboard_hide()
+		filter_guardian_guide(guardian_search.text))
 	filter_guardian_guide("")
 # Inspect genuine art at a larger scale without changing the current
 # loadout or losing the existing search/scroll context behind the dialog.
@@ -1100,6 +1101,8 @@ func show_guardian_art_preview(id:String)->void:
 	guardian_preview_unlock.add_theme_color_override("font_color",Color("#8ee5c4") if campaign.guardian_available(id) else Color("#f9c57d"));box.add_child(guardian_preview_unlock)
 	guardian_preview_dialog.confirmed.connect(guardian_preview_dialog.queue_free);guardian_preview_dialog.canceled.connect(guardian_preview_dialog.queue_free)
 	add_child(guardian_preview_dialog);guardian_preview_dialog.popup_centered()
+	if is_instance_valid(guardian_preview_motion):report_touch_target.call_deferred("GUARDIAN_PREVIEW_MOTION",guardian_preview_motion)
+	report_touch_target.call_deferred("GUARDIAN_PREVIEW_CLOSE",guardian_preview_dialog.get_ok_button())
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_ART_PREVIEW ",id," ",skin," ",guardian_preview_art.texture.get_size())
 func guardian_preview_family(id:String,skin:String)->String:
 	if id=="blade" and skin=="ember":return "blade_ember"
@@ -1123,6 +1126,7 @@ func toggle_guardian_preview_motion()->void:
 		guardian_preview_frames.clear();return
 	guardian_preview_frame=0;guardian_preview_art.texture=guardian_preview_frames[0]
 	guardian_preview_motion.text="STOP PREVIEW";guardian_preview_timer.start()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_PREVIEW_FRAME ",guardian_preview_kind," ",guardian_preview_skin," 0 ",guardian_preview_art.texture.get_width())
 func advance_guardian_preview_frame()->void:
 	if not is_instance_valid(guardian_preview_art) or guardian_preview_frames.size()!=4:return
 	if guardian_preview_frame==3:toggle_guardian_preview_motion();return
@@ -1135,7 +1139,9 @@ func filter_guardian_guide(query:String)->void:
 		var spec:Dictionary=catalog.towers[id]
 		var visible:=term.is_empty() or term in (str(spec.name)+" "+str(GUARDIAN_TACTICS.get(id,""))).to_lower()
 		guardian_guide_cards[id].visible=visible
-		if visible:count+=1
+		if visible:
+			count+=1
+			if not term.is_empty() and id in ["spirit","blade"]:report_touch_target.call_deferred("GUARDIAN_INSPECT_"+str(id).to_upper(),guardian_inspect_buttons[id])
 	guardian_count.text="%d / %d guardians" % [count,guardian_guide_cards.size()]
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUIDE_COUNT ",count)
 func show_enemy_guide()->void:
@@ -1463,7 +1469,8 @@ func show_mastery_backup()->void:
 			mastery_backup_notice.text="Mastery copied. Keep it with your other backups."
 		else:mastery_backup_notice.text="No valid earned mastery available.")
 	mastery_copy_button.disabled=not has_data
-	btn(root_box,"PASTE MASTERY",func():mastery_backup_text.text=DisplayServer.clipboard_get())
+	var paste_button:=btn(root_box,"PASTE MASTERY",func():mastery_backup_text.text=DisplayServer.clipboard_get())
+	report_touch_target.call_deferred("MASTERY_PASTE",paste_button)
 	mastery_restore_button=btn(root_box,"RESTORE MASTERY",restore_mastery_backup)
 	report_touch_target.call_deferred("MASTERY_RESTORE",mastery_restore_button)
 	report_touch_target.call_deferred("MASTERY_TEXT",mastery_backup_text)
@@ -2334,8 +2341,8 @@ func report_combat_viewport()->void:
 	await get_tree().create_timer(0.3).timeout
 	if is_instance_valid(field) and is_instance_valid(field_view) and field.is_inside_tree():
 		print("SS_NATIVE_COMBAT_VIEWPORT ",field.camera_zoom," ",roundi(field_view.size.x)," ",roundi(field_view.size.y))
-func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1,-1))->void:
-	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
+func report_touch_target(target:String,control:Variant,cell:Vector2i=Vector2i(-1,-1))->void:
+	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control) or not control is Control:return
 	# Container minimum sizes can propagate several frames after replacing the menu.
 	# Log the settled screen point, not the obsolete geometry during the transition.
 	await get_tree().process_frame

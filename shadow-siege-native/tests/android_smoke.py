@@ -5,7 +5,7 @@ import re
 import time
 import json
 
-PACKAGE = "com.shadow.siege.nativev940test"
+PACKAGE = "com.shadow.siege.nativev950test"
 OUT = Path("android-native-evidence")
 OUT.mkdir(exist_ok=True)
 
@@ -1115,6 +1115,7 @@ try:
         wait_for("SS_NATIVE_PAINTED_OPAL_RIDDLE 768",timeout=80)
         wait_for(r"SS_NATIVE_BOSS_CHARGE_METER sphinx \d+ \d+",timeout=20)
         wait_for(r"SS_NATIVE_BOSS_CHARGE_CUE sphinx \d+",timeout=10)
+        wait_for(r"SS_NATIVE_BOSS_DANGER_EDGE sphinx \d+",timeout=10)
         wait_for(r"SS_NATIVE_SFX_PLAY boss_charge [0-9.]+ true",timeout=10)
         shot("78-sphinx-live-riddle")
         wait_for(r"SS_NATIVE_SPHINX_WARD \d+ \d+",timeout=30)
@@ -1137,6 +1138,7 @@ try:
         wait_for("SS_NATIVE_PAINTED_ORACLE_SEAL 768",timeout=90)
         wait_for(r"SS_NATIVE_BOSS_CHARGE_METER prismoracle \d+ \d+",timeout=20)
         wait_for(r"SS_NATIVE_BOSS_CHARGE_CUE prismoracle \d+",timeout=10)
+        wait_for(r"SS_NATIVE_BOSS_DANGER_EDGE prismoracle \d+",timeout=10)
         wait_for(r"SS_NATIVE_SFX_PLAY boss_charge [0-9.]+ true",timeout=10)
         shot("80-oracle-live-seal")
         wait_for(r"SS_NATIVE_ORACLE_SEAL_RELEASED \d+ 1",timeout=30)
