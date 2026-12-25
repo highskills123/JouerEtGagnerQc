@@ -2739,3 +2739,6 @@ Tap the existing Armory hero spotlight for a large original portrait with the eq
 
 ### V954 — game-styled tactical Scout panel
 The actual next-wave Scout now opens within the same dark/gold native game overlay as character inspection, with real dual-gate pressure, scrollable detailed foe intelligence and a visible Ready/Close control rather than default platform window chrome. Long assault titles wrap inside the logical portrait viewport; no double dialog opens, and scouting does not change the battle, gold or wave. Source verifies the actual regional Siege forecast and real dismissal within screen bounds.
+
+### V955 — native Android Back preserves game context
+Disable automatic system Back quit and route the genuine native notification to the current game context. Back releases search or backup text focus without losing entered text, dismisses the actual open game preview or confirmation, returns from backup subpages, or uses the existing paused battle-leave confirmation rather than abruptly exiting. An intentional Back from the simple title screen still exits. Source verifies the actual notification, preserved mastery paste, overlay dismissal, battle confirmation and safe cancellation.

@@ -2572,7 +2572,44 @@ func toggle_pause()->void:
 	paused=not paused
 	if OS.is_debug_build():print("SS_NATIVE_USER_PAUSED" if paused else "SS_NATIVE_RESUMED")
 	update_hud()
+# Android's hardware/system Back should act on the actual native UI:
+# dismiss an open confirmation/inspection, release text focus without
+# losing typed backups, or use the existing battle-leave confirmation.
+func handle_native_back()->void:
+	if not is_node_ready():return
+	var children:=get_children()
+	children.reverse()
+	for child in children:
+		if child is SiegePreviewDialog and child.visible:
+			child.canceled.emit()
+			if OS.is_debug_build():print("SS_NATIVE_SYSTEM_BACK preview")
+			return
+		if child is AcceptDialog and child.visible:
+			child.canceled.emit()
+			if OS.is_debug_build():print("SS_NATIVE_SYSTEM_BACK dialog")
+			return
+	var focused:=get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focused) and (focused is LineEdit or focused is TextEdit):
+		focused.release_focus();DisplayServer.virtual_keyboard_hide()
+		if OS.is_debug_build():print("SS_NATIVE_SYSTEM_BACK text_preserved")
+		return
+	if is_instance_valid(mastery_backup_text) and mastery_backup_text.is_inside_tree():
+		show_backup();return
+	if is_instance_valid(battle_backup_text) and battle_backup_text.is_inside_tree():
+		show_backup();return
+	if is_instance_valid(backup_text) and backup_text.is_inside_tree():
+		show_options_menu();return
+	if battle:
+		confirm_leave()
+		if OS.is_debug_build():print("SS_NATIVE_SYSTEM_BACK battle_confirmation")
+		return
+	if is_instance_valid(home_play) and home_play.is_inside_tree() and home_play.is_visible_in_tree():
+		get_tree().quit();return
+	show_menu()
 func _notification(what:int)->void:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		handle_native_back()
+		return
 	if what==NOTIFICATION_APPLICATION_PAUSED and battle and battle.phase=="wave":
 		reset_combat_clock()
 		paused=true
