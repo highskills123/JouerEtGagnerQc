@@ -2406,3 +2406,6 @@ The debug Android-only render profile now subdivides actual draw-command submiss
 
 ### V845 — the Frostspire Monarch visibly raises his crystal ward
 Four original painted charge poses preserve the silver crown, crystal staff, shield and navy armor. Source sheet 1261×1247, upscaled 3840px master and separately padded 768px runtime frames; the pose details are original, not a recolor of idle art. The actual 3.4-second crystal ward timer selects the visible stance, progressing from braced preparation through raised staff to shielded casting. Real interruption or release returns to the original idle texture immediately. Only waves containing the Monarch prewarm the new family; ordinary battles do not load it. Actual shield, escort summon, interruption, timing and saves are unchanged.
+
+### V846 — original painted crystal ward spell
+The Monarch's genuine shield ritual now rotates a crystalline cyan lattice with an open transparent center around his actual position, retaining the readable countdown arc and character silhouette. Source 1254px, upscaled 3840px master, 768px runtime. The texture is included in the actual Monarch wave's incremental prewarm and residual work count, never loaded by ordinary waves. Actual shield break or escort release removes the painted ward immediately. No extra shielding, damage or changes to ritual timing or saves.

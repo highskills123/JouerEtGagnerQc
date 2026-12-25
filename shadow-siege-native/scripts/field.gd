@@ -31,6 +31,10 @@ var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
 const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge"}
 const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+var monarch_ward_art:Texture2D
+func load_monarch_ward_art()->Texture2D:
+	if not monarch_ward_art:monarch_ward_art=load("res://assets/monarch-ward-sigil.webp")
+	return monarch_ward_art
 var enemy_pose_cache:Dictionary={}
 var enemy_pose_partial:Dictionary={}
 var planned_enemy_families:Array[String]=[]
@@ -57,12 +61,15 @@ func needed_enemy_families(queue:Array)->Array[String]:
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
 	for kind in needed_enemy_families(queue):
+		if kind=="monarch_charge" and not monarch_ward_art:missing+=1
 		if enemy_pose_cache.has(kind):continue
 		var partial:Array=enemy_pose_partial.get(kind,[])
 		missing+=4-maxi(1 if ENEMY_IDLE_TEXTURE.has(kind) else 0,partial.size())
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
-	for kind in needed_enemy_families(queue):enemy_pose_family(kind)
+	for kind in needed_enemy_families(queue):
+		enemy_pose_family(kind)
+		if kind=="monarch_charge":load_monarch_ward_art()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_POSE_FAMILIES ",enemy_pose_cache.size())
 # Preparation loads at most one additional animation texture per idle
 # interval. Keep unfinished families separate from the public full-frame
@@ -77,7 +84,10 @@ func prewarm_enemy_step(dt:float)->void:
 	if prewarm_elapsed<ENEMY_PREWARM_INTERVAL:return
 	prewarm_elapsed=0.0
 	for kind in planned_enemy_families:
-		if enemy_pose_cache.has(kind):continue
+		if enemy_pose_cache.has(kind):
+			if kind=="monarch_charge" and not monarch_ward_art:
+				load_monarch_ward_art();break
+			continue
 		var frames:Array[Texture2D]=enemy_pose_partial.get(kind,[] as Array[Texture2D])
 		if frames.is_empty() and ENEMY_IDLE_TEXTURE.has(kind):frames.append(ENEMY_IDLE_TEXTURE[kind])
 		frames.append(load("res://assets/%s-%d.webp" % [ENEMY_POSE_PREFIX[kind],frames.size()]))
@@ -133,6 +143,22 @@ var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
+var monarch_ward_reported:bool=false
+func monarch_ward_texture(e:Dictionary)->Texture2D:
+	if e.get("type","")!="monarch" or float(e.get("crystal_charge",0.0))<=0:return null
+	return load_monarch_ward_art()
+func draw_monarch_ward(at:Vector2,e:Dictionary,enemy_size:float)->void:
+	var art:=monarch_ward_texture(e)
+	if not art:return
+	var left:=clampf(float(e.crystal_charge)/3.4,0.0,1.0)
+	var extent:=enemy_size*(1.85+(1.0-left)*0.40)
+	draw_set_transform(at,(1.0-left)*0.85)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,0.47 if visual_quality=="balanced" else 0.64))
+	draw_set_transform(Vector2.ZERO)
+	draw_arc(at,enemy_size*0.78,-PI/2,-PI/2+TAU*left,36,Color("#a9fff1"),5,true)
+	if not monarch_ward_reported and OS.is_debug_build() and OS.has_feature("android"):
+		monarch_ward_reported=true
+		print("SS_NATIVE_MONARCH_WARD_ART ",art.get_width())
 var monarch_charge_reported:Dictionary={}
 func monarch_charge_pose(e:Dictionary)->int:
 	if e.get("type","")!="monarch" or float(e.get("crystal_charge",0.0))<=0.0:return -1
@@ -2144,7 +2170,7 @@ func _draw()->void:
 				var a:=TAU*float(i)/48.0
 				breath_ring.append(pos+2.2*Vector2(cos(a)*dx,sin(a)*dy))
 			draw_polyline(breath_ring,Color(0.60,0.83,1.0,0.68),3,true)
-		if e.crystal_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.crystal_charge/3.4,36,Color("#a9fff1"),5,true)
+		if e.crystal_charge>0:draw_monarch_ward(pos,e,enemy_size)
 		if e.study_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.study_charge/3.2,36,Color("#cfd4ff"),5,true)
 		if e.oracle_charge>0:draw_oracle_seal(pos,e,enemy_size)
 		elif e.oracle_surge>0:draw_arc(pos,enemy_size*0.83,0,TAU,32,Color("#ffce85"),4,true)

@@ -6,7 +6,7 @@ func run()->void:
 	scene.set_process(false);scene.start(15,true);scene.field.set_process(false);await process_frame
 	var f=scene.field
 	assert(not f.enemy_pose_cache.has("monarch_charge"))
-	assert(f.missing_enemy_frames(["monarch"])==4)
+	assert(f.missing_enemy_frames(["monarch"])==5)
 	assert(f.needed_enemy_families(["scout","monarch","monarch"]).has("monarch_charge"))
 	f.prepare_enemy_wave(["monarch"])
 	assert(f.missing_enemy_frames(["monarch"])==0 and f.enemy_pose_cache.monarch_charge.size()==4)
