@@ -1342,7 +1342,7 @@ func update_jade(e:Dictionary,dt:float)->void:
 			if e.jade_charge<=0:
 				e.hp=minf(e.max_hp,e.hp+e.max_hp*0.12);e.jade_recover=1.2
 				boss_notice="Jade ritual restored health"
-				add_fx(point(e),point(e),Color("#d7ed9d"),"heal",0.5,1.5)
+				add_fx(point(e),point(e),Color("#d7ed9d"),"jade_ritual_heal",0.5,1.5)
 	elif e.jade_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.68 if e.boss_phase==0 else 0.32):
 		e.boss_phase+=1;e.jade_charge=2.6;e.jade_damage=0.0
 		boss_notice="Deal 8% max HP to interrupt"

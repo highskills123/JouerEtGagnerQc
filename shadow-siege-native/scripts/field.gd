@@ -72,6 +72,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
 	if "sovereign" in queue and not jade_sovereign_art:missing+=1
+	if "sovereign" in queue and not jade_ritual_ring_art:missing+=1
 	for kind in needed_mirror_art(queue):
 		if not mirror_art_cache.has(kind):missing+=1
 	for kind in needed_enemy_families(queue):
@@ -82,7 +83,8 @@ func missing_enemy_frames(queue:Array)->int:
 		missing+=4-maxi(1 if ENEMY_IDLE_TEXTURE.has(kind) else 0,partial.size())
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
-	if "sovereign" in queue:load_jade_sovereign_art()
+	if "sovereign" in queue:
+		load_jade_sovereign_art();load_jade_ritual_ring()
 	for kind in needed_mirror_art(queue):mirror_art(kind)
 	for kind in needed_enemy_families(queue):
 		enemy_pose_family(kind)
@@ -105,6 +107,8 @@ func prewarm_enemy_step(dt:float)->void:
 	prewarm_elapsed=0.0
 	if planned_jade_art and not jade_sovereign_art:
 		load_jade_sovereign_art();return
+	if planned_jade_art and not jade_ritual_ring_art:
+		load_jade_ritual_ring();return
 	for kind in planned_mirror_art:
 		if not mirror_art_cache.has(kind):
 			mirror_art(kind);return
@@ -218,6 +222,37 @@ var mirror_art_cache:Dictionary={}
 var planned_mirror_art:Array[String]=[]
 const JADE_SOVEREIGN_ART="res://assets/jade-sovereign-painted.webp"
 var jade_sovereign_art:Texture2D
+const JADE_RITUAL_RING_ART="res://assets/jade-ritual-ring-painted.webp"
+var jade_ritual_ring_art:Texture2D
+var jade_ring_reported:=false
+var jade_heal_reported:=false
+func load_jade_ritual_ring()->Texture2D:
+	if not jade_ritual_ring_art:jade_ritual_ring_art=load(JADE_RITUAL_RING_ART)
+	return jade_ritual_ring_art
+func jade_ritual_ring_parameters(e:Dictionary,unit:float)->Dictionary:
+	var left:=float(e.get("jade_charge",0.0))
+	if e.type!="sovereign" or e.hp<=0 or left<=0.0:return {}
+	var progress:=1.0-clampf(left/2.6,0.0,1.0)
+	return {"position":center(battle.point(e)),"extent":unit*(2.15+.7*progress),"angle":progress*TAU*.45,"alpha":.45+.35*progress}
+func draw_jade_ritual_ring(e:Dictionary,unit:float)->void:
+	var data:=jade_ritual_ring_parameters(e,unit)
+	if data.is_empty():return
+	var art:=load_jade_ritual_ring()
+	var extent:float=data.extent
+	draw_set_transform(data.position,data.angle)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,data.alpha))
+	draw_set_transform(Vector2.ZERO)
+	if not jade_ring_reported and OS.is_debug_build() and OS.has_feature("android"):
+		jade_ring_reported=true
+		print("SS_NATIVE_PAINTED_JADE_RITUAL_RING ",art.get_width()," ",e.id)
+func draw_jade_ritual_heal(at:Vector2,unit:float,alpha:float)->void:
+	var diameter:=unit*(1.8+(1.0-alpha)*1.55)
+	draw_set_transform(at,(1.0-alpha)*.5)
+	draw_texture_rect(load_jade_ritual_ring(),Rect2(-Vector2.ONE*diameter*.5,Vector2.ONE*diameter),false,Color(1,1,1,alpha))
+	draw_set_transform(Vector2.ZERO)
+	if not jade_heal_reported and OS.is_debug_build() and OS.has_feature("android"):
+		jade_heal_reported=true
+		print("SS_NATIVE_PAINTED_JADE_RITUAL_HEAL ",jade_ritual_ring_art.get_width())
 var planned_jade_art:=false
 var jade_sovereign_reported:=false
 var jade_ritual_reported:Dictionary={}
@@ -2733,6 +2768,7 @@ func _draw()->void:
 	stage_started=record_draw_stage("guardians_hero",stage_started)
 	var support:=visual_support_links()
 	for e in battle.enemies:
+		if e.type=="sovereign" and e.jade_charge>0.0:draw_jade_ritual_ring(e,r)
 		if support.lantern.has(e.id):draw_line(center(battle.point(support.lantern[e.id])),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
 		var mirror_guardians:Array=support.mirror.get(e.id,[])
 		for reflection in mirror_guardians:
@@ -2988,6 +3024,8 @@ func _draw()->void:
 			draw_mirror_split(z,r,alpha)
 		elif fx.kind=="mirror_split_prevented":
 			draw_mirror_split_prevented(z,r,alpha)
+		elif fx.kind=="jade_ritual_heal":
+			draw_jade_ritual_heal(z,r,alpha)
 		elif fx.kind=="dragon_breath":
 			draw_dragon_breath(z,fx,alpha,minf(dx,dy))
 		elif fx.kind in ["sphinx_ward_raise","sphinx_riddle_break"]:
