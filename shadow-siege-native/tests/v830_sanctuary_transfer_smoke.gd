@@ -34,7 +34,7 @@ func run()->void:
 		assert(b.towers.size()==2 and b.towers[-1].type=="blade" and b.towers[-1].level==2)
 		assert(b.gold==(386 if realm==7 else 804))
 		assert(b.hero_cell==b.path[1] and f.realm_portal_key==theme and f.realm_shrine_key==theme)
-		assert(f.static_display.show_behind_parent and f.static_display.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+		assert(not f.has_node("CachedTerrainDisplay") and not f.static_cache_signature().is_empty())
 		assert(b.guardian_cues.is_empty() and b.hero_relocation_fx.is_empty())
 		assert(scene.checkpoint.export_checkpoint(scene.catalog,25)==snapshot)
 		scene.roster_buttons.blade.pressed.emit()
