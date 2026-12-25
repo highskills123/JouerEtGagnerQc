@@ -6,7 +6,7 @@ func run()->void:
 	var path:="user://emberglass-trial-%d.json" % Time.get_ticks_usec()
 	scene.emberglass_journal=load("res://scripts/training.gd").new(path)
 	scene.show_training_hall();await process_frame
-	assert(scene.training_hall_buttons.size()==17)
+	assert(scene.training_hall_buttons.size()==18)
 	scene.training_hall_buttons[16].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.emberglass_trial and b.hero_id=="akira" and b.towers.size()==3)

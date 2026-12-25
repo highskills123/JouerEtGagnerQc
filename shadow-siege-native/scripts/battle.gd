@@ -355,6 +355,17 @@ func configure_clockwork_trial()->void:
 	place(Vector2i(1,4),"harp")
 	place(Vector2i(1,6),"frost")
 	place(Vector2i(3,3),"rift")
+func configure_oracle_trial()->void:
+	map=map.duplicate(true)
+	map.name="Threefold Seals"
+	map.waves=1
+	map.scale=1.70
+	map.waveQueues=[["prismoracle","armor","shield","swift","wraith"]]
+	gold=2450
+	place(Vector2i(2,5),"spirit")
+	place(Vector2i(0,5),"frost")
+	place(Vector2i(2,6),"blade")
+	place(Vector2i(2,4),"prism")
 func configure_sphinx_trial()->void:
 	map=map.duplicate(true)
 	map.name="Opal Riddle"

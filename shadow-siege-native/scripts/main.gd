@@ -67,6 +67,8 @@ var realm_index:int=0
 var training:bool=false
 var training_journal:SiegeTraining
 var storm_journal:SiegeTraining
+var oracle_journal:SiegeTraining
+var oracle_trial:bool=false
 var sphinx_journal:SiegeTraining
 var sphinx_trial:bool=false
 var crossroads_journal:SiegeTraining
@@ -237,6 +239,7 @@ func _ready()->void:
 	archive_journal=TRAINING.new("user://archive-training-v1.json")
 	ink_journal=TRAINING.new("user://ink-training-v1.json")
 	hourglass_journal=TRAINING.new("user://hourglass-training-v1.json")
+	oracle_journal=TRAINING.new("user://oracle-training-v1.json")
 	sphinx_journal=TRAINING.new("user://sphinx-training-v1.json")
 	crossroads_journal=TRAINING.new("user://crossroads-training-v1.json")
 	emberglass_journal=TRAINING.new("user://emberglass-training-v1.json")
@@ -626,6 +629,7 @@ func training_catalog()->Array:
 		[15,"FROSTSPIRE COURT","Yuki • Defeat Monarch and break a crystal ward",frostspire_journal],
 		[28,"SAKURA CROSSROADS","Akira • Defend two entrances, blocked pads and 3 waves",crossroads_journal],
 		[29,"OPAL RIDDLE","Ren • Break both Sphinx riddles",sphinx_journal],
+		[30,"THREEFOLD SEALS","Akira • Interrupt all three Oracle seals",oracle_journal],
 		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal]
 	]
 func show_training_hall()->void:
@@ -659,7 +663,7 @@ func show_training_hall()->void:
 		var card:=btn(trial_cards,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
 		card.custom_minimum_size=Vector2(0,132)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else (0 if realm==28 else (23 if realm==29 else realm)))
+		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else (0 if realm==28 else (23 if realm==29 else (24 if realm==30 else realm))))
 		card.icon=load(realm_preview_path(artwork_realm))
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",126)
@@ -681,12 +685,12 @@ func show_training_hall()->void:
 		report_visible_eclipse_trial.call_deferred()
 func report_visible_eclipse_trial()->void:
 	if not is_instance_valid(training_scroll):return
-	for key in {5:"ECLIPSE_TRIAL",29:"SPHINX_TRIAL"}:
+	for key in {5:"ECLIPSE_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}:
 		if not training_hall_buttons.has(key):continue
 		var card:Button=training_hall_buttons[key]
 		if not is_instance_valid(card) or not card.is_visible_in_tree():continue
 		if training_scroll.get_global_rect().has_point(card.get_global_rect().get_center()):
-			report_touch_target.call_deferred("ECLIPSE_TRIAL" if key==5 else "SPHINX_TRIAL",card)
+			report_touch_target.call_deferred({5:"ECLIPSE_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}[key],card)
 func apply_training_filter(key:String)->void:
 	if not training_filter_buttons.has(key):return
 	training_filter=key
@@ -1207,7 +1211,7 @@ func save_battle_checkpoint()->void:
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
-	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29]:return
+	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29,30]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	sandbox_preview=sandbox
 	archive_trial=practice and realm==25
@@ -1217,6 +1221,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	emberglass_trial=practice and realm==16
 	crossroads_trial=practice and realm==28
 	sphinx_trial=practice and realm==29
+	oracle_trial=practice and realm==30
+	if oracle_trial:realm=24
 	if sphinx_trial:realm=23
 	if crossroads_trial:realm=0
 	if hourglass_trial:realm=13
@@ -1236,10 +1242,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	rune_trial=practice and realm==14 and not archive_trial and not ink_trial
 	training_saved=false
 	battle_checkpoint_saved=false
-	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial or crossroads_trial else ("ren" if archive_trial or ink_trial or sphinx_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
+	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial or crossroads_trial or oracle_trial else ("ren" if archive_trial or ink_trial or sphinx_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
 	if sandbox_preview:
 		battle.configure_solar_preview()
 		if OS.is_debug_build():print("SS_NATIVE_TEST_PREVIEW_START")
+	elif oracle_trial:
+		battle.configure_oracle_trial()
+		if OS.is_debug_build():print("SS_NATIVE_ORACLE_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif sphinx_trial:
 		battle.configure_sphinx_trial()
 		if OS.is_debug_build():print("SS_NATIVE_SPHINX_TRIAL_START ",battle.hero_id," ",battle.towers.size())
@@ -1725,6 +1734,11 @@ func _battle_finished(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if oracle_trial:
+		var success:=won and battle.oracle_seals_broken>=3
+		if success and not training_saved:training_saved=oracle_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Threefold Seals mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Interrupt all three seals" if won else "TRIAL FAILED • Try again")
+		return
 	if sphinx_trial:
 		var success:=won and battle.sphinx_rituals_broken>=2
 		if success and not training_saved:training_saved=sphinx_journal.record_success(battle.lives,battle.max_lives)
@@ -2038,6 +2052,7 @@ func training_hint()->String:
 		var incoming:Array[int]=battle.upcoming_lane_counts()
 		if battle.phase=="wave":return "Gate A %d (+%d) • Gate B %d (+%d)" % [counts[0],incoming[0],counts[1],incoming[1]]
 		return "Next: Gate A %d • Gate B %d • Scout" % [incoming[0],incoming[1]]
+	if oracle_trial:return "Interrupt all three seals (%d/3)" % mini(3,battle.oracle_seals_broken)
 	if sphinx_trial:return "Break both Opal Riddles (%d/2)" % mini(2,battle.sphinx_rituals_broken)
 	if emberglass_trial:return "Rime Dragon %d/1 • Breaths %d/2" % [mini(1,battle.rime_dragons_defeated),mini(2,battle.rime_breaths_broken)]
 	if frostspire_trial:return "Monarch %d/1 • Crystal wards %d/1" % [mini(1,battle.monarchs_defeated),mini(1,battle.crystal_wards_broken)]
