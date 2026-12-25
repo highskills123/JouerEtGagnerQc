@@ -2424,3 +2424,6 @@ The signed Android milestone retains the full installed touch regression and add
 
 ### V851 — Rime Dragon actually inhales, raises wings and braces to breathe
 Four original illustrated poses of the existing blue-silver dragon preserve armor, horns, tail and wing identity. A clean transparent source sheet, upscaled 3840px master and separately padded 768px runtime poses replace a static bob only during the real three-second rime charge. The actual timer selects all four stances, fire interruption or release returns to the original idle art, and only waves with the Dragon prewarm the pose family. No new damage, buff, foe or changed boss timing.
+
+### V852 — real Rime Dragon breath release and actual affected allies
+The released three-second breath now emits an original expanding frost-mist illustration with a clear alpha center (1254px source, 3840px upscaled master, 768px runtime). Small secondary rings mark only actual nearby non-burning escorts receiving the existing temporary frost protection; the effect does not damage them or the player. Interrupted breath never produces the release art. The real Dragon wave prewarms this texture as a separately counted step. Actual buff targets, exclusion of distant/burning foes, unchanged HP and original fire interruption are tested.

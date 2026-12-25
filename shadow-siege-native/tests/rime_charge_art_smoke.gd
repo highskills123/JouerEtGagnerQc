@@ -5,7 +5,7 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.set_process(false);scene.start(16,true);scene.field.set_process(false);await process_frame
 	var f=scene.field
-	assert(not f.enemy_pose_cache.has("dragon_charge") and f.missing_enemy_frames(["rimedragon"])==4)
+	assert(not f.enemy_pose_cache.has("dragon_charge") and f.missing_enemy_frames(["rimedragon"])==5)
 	f.prepare_enemy_wave(["rimedragon"])
 	assert(f.enemy_pose_cache.dragon_charge.size()==4 and f.missing_enemy_frames(["rimedragon"])==0)
 	var distinct:Dictionary={}

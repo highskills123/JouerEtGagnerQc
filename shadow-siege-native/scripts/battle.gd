@@ -1333,12 +1333,18 @@ func update_rime_dragon(e:Dictionary,dt:float)->void:
 		else:
 			e.dragon_charge=maxf(0.0,e.dragon_charge-dt)
 			if e.dragon_charge<=0:
+				var affected_points:=PackedVector2Array()
+				var affected_total:=0
 				for ally in enemies:
 					if ally.hp<=0 or ally.type in BOSS_TYPES or ally.burn>0 or point(ally).distance_to(point(e))>2.2:continue
 					ally.dragon_frost=maxf(ally.dragon_frost,4.0)
+					affected_total+=1
+					if affected_points.size()<8:affected_points.append(point(ally))
 				e.dragon_recover=1.2
 				boss_notice="Rime breath released! Burn escorts to expose them."
-				add_fx(point(e),point(e),Color("#b9deff"),"skill",0.65,2.2)
+				add_fx(point(e),point(e),Color("#b9deff"),"dragon_breath",0.65,2.2)
+				attack_fx[-1]["affected_total"]=affected_total
+				attack_fx[-1]["affected_points"]=affected_points
 	elif e.dragon_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
 		e.boss_phase+=1;e.dragon_charge=3.0
 		boss_notice="Ignite the Dragon!"

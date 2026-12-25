@@ -31,6 +31,10 @@ var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
 const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge"}
 const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+var dragon_breath_art:Texture2D
+func load_dragon_breath_art()->Texture2D:
+	if not dragon_breath_art:dragon_breath_art=load("res://assets/rime-breath-wave.webp")
+	return dragon_breath_art
 var monarch_ward_art:Texture2D
 func load_monarch_ward_art()->Texture2D:
 	if not monarch_ward_art:monarch_ward_art=load("res://assets/monarch-ward-sigil.webp")
@@ -63,6 +67,7 @@ func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
 	for kind in needed_enemy_families(queue):
 		if kind=="monarch_charge" and not monarch_ward_art:missing+=1
+		if kind=="dragon_charge" and not dragon_breath_art:missing+=1
 		if enemy_pose_cache.has(kind):continue
 		var partial:Array=enemy_pose_partial.get(kind,[])
 		missing+=4-maxi(1 if ENEMY_IDLE_TEXTURE.has(kind) else 0,partial.size())
@@ -71,6 +76,7 @@ func prepare_enemy_wave(queue:Array)->void:
 	for kind in needed_enemy_families(queue):
 		enemy_pose_family(kind)
 		if kind=="monarch_charge":load_monarch_ward_art()
+		if kind=="dragon_charge":load_dragon_breath_art()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_POSE_FAMILIES ",enemy_pose_cache.size())
 # Preparation loads at most one additional animation texture per idle
 # interval. Keep unfinished families separate from the public full-frame
@@ -88,6 +94,8 @@ func prewarm_enemy_step(dt:float)->void:
 		if enemy_pose_cache.has(kind):
 			if kind=="monarch_charge" and not monarch_ward_art:
 				load_monarch_ward_art();break
+			if kind=="dragon_charge" and not dragon_breath_art:
+				load_dragon_breath_art();break
 			continue
 		var frames:Array[Texture2D]=enemy_pose_partial.get(kind,[] as Array[Texture2D])
 		if frames.is_empty() and ENEMY_IDLE_TEXTURE.has(kind):frames.append(ENEMY_IDLE_TEXTURE[kind])
@@ -1195,6 +1203,24 @@ var healing_sigil_drawn:=false
 func heal_art_texture(fx:Dictionary)->Texture2D:
 	if fx.get("kind","")!="heal" or float(fx.get("radius",0.0))<=0.0:return null
 	return HEALING_SIGIL_ART
+var dragon_breath_reported:bool=false
+func dragon_breath_texture(fx:Dictionary)->Texture2D:
+	return load_dragon_breath_art() if fx.get("kind","")=="dragon_breath" else null
+func draw_dragon_breath(at:Vector2,fx:Dictionary,alpha:float,unit:float)->void:
+	var art:=dragon_breath_texture(fx)
+	if not art:return
+	var age:=1.0-alpha
+	var extent:=float(fx.radius)*unit*2.0*(0.52+age*0.48)
+	draw_set_transform(at,age*.65)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,alpha*0.72))
+	draw_set_transform(Vector2.ZERO)
+	var points:PackedVector2Array=fx.get("affected_points",PackedVector2Array())
+	for i in range(mini(points.size(),2 if visual_quality=="balanced" else 4)):
+		var target:=center(points[i])
+		draw_arc(target,unit*(0.18+age*.32),0,TAU,22,Color("#c4ebff",alpha*.85),2.5,true)
+	if not dragon_breath_reported and OS.is_debug_build() and OS.has_feature("android"):
+		dragon_breath_reported=true
+		print("SS_NATIVE_RIME_BREATH_ART ",art.get_width()," ",fx.affected_total)
 var shrine_impact_reported:bool=false
 func draw_shrine_impact(at:Vector2,fx:Dictionary,unit:float,alpha:float)->void:
 	var age:=1.0-alpha
@@ -2240,6 +2266,8 @@ func _draw()->void:
 		var premium:=fx.has("hero_spell") or cinematic_used<effect_budget()-1
 		if fx.kind=="shrine_hit":
 			draw_shrine_impact(z,fx,r,alpha)
+		elif fx.kind=="dragon_breath":
+			draw_dragon_breath(z,fx,alpha,minf(dx,dy))
 		elif premium and fx.has("hero_spell"):
 			cinematic_used+=1
 			draw_hero_spell(z,fx,alpha,dx,dy,r)
