@@ -1,0 +1,41 @@
+"""Run the exact native smoke suite with separate per-test Godot user data."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+project = Path(__file__).resolve().parents[1]
+godot = shutil.which("godot") or os.environ.get("GODOT_BIN")
+if not godot:
+    raise SystemExit("Pinned Godot executable unavailable")
+tests = sorted((project / "tests").glob("*smoke.gd"))
+log_root = Path(tempfile.mkdtemp(prefix="native-source-tests-", dir=os.environ.get("RUNNER_TEMP")))
+def run(test):
+    folder = log_root / test.stem
+    folder.mkdir()
+    env = os.environ | {key: str(folder / key) for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}
+    logfile = folder / "test.log"
+    try:
+        with logfile.open("w") as out:
+            result = subprocess.run([godot, "--headless", "--path", str(project), "--script", "res://tests/" + test.name],
+                                    stdout=out, stderr=subprocess.STDOUT, env=env, timeout=120)
+        status = result.returncode
+    except subprocess.TimeoutExpired:
+        status = 124
+    content = logfile.read_text(errors="replace")
+    error = any(marker in content for marker in ("SCRIPT ERROR", "Parse Error", "Assertion failed"))
+    return test.name, status == 0 and not error, content
+
+with ThreadPoolExecutor(max_workers=2) as workers:
+    rows = list(workers.map(run, tests))
+for name, passed, log in rows:
+    print(f"=== {name}: {'PASS' if passed else 'FAIL'} ===", flush=True)
+    print(log, end="" if log.endswith("\n") else "\n", flush=True)
+failed = [name for name, passed, _ in rows if not passed]
+print(f"Native source: {len(rows)} tests, {len(failed)} failures", flush=True)
+if failed:
+    print("Failed tests: " + ", ".join(failed), file=sys.stderr)
+    raise SystemExit(1)

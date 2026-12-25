@@ -2233,3 +2233,8 @@ Original four transparent faceted manta poses from a 1312×1199 generated sheet,
 
 ### V789 — daily tactical challenge
 A compact illustrated Today card shares the existing Training Hall header with Home. Local calendar date deterministically rotates all 18 genuine fixed-kit trials, no network requirement, no new currency, no pay-to-win reward, no altered campaign stars or save schema. Real challenge starts with its existing tactics and independent record; existing challenge filters and cards stay intact.
+
+### V790 — premium guardian/monster art and daily replayability
+Exact V780 UI export restores Opal Cathedral dual Siege, 75 stars, 1880 gold, Aiko, four guardian formation and previous skins. Actual native wave shows genuine Etcher mark, Tide area pulse, Thunder direct/chain lightning and both lanes. Hero animation/spell selection loads only active assets; new spotlight and illustrated mode cards, painted Opal Manta gait, daily rotating real training challenge. Android milestone tests actual touch paths and installed evidence, not fabricated gameplay. No real payment, ads or music.
+
+V790 Android source CI uses two isolated workers, each with private Godot data/config/cache; reports every exact smoke test and fails on assertion/script errors or timeouts. This avoids shared test data and retains readable verification output.
