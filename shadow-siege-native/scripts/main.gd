@@ -989,7 +989,10 @@ func show_enemy_guide()->void:
 	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	cards.add_theme_constant_override("separation",10)
 	scroll.add_child(cards)
-	for key in catalog.enemyRows:
+	var enemy_order:Array=catalog.enemyRows.duplicate()
+	for key in catalog.enemies:
+		if not enemy_order.has(key):enemy_order.append(key)
+	for key in enemy_order:
 		var id:=str(key)
 		if not catalog.enemies.has(id):continue # Animation states are not separate enemies.
 		var spec:Dictionary=catalog.enemies[id]
@@ -1958,6 +1961,7 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 	var screen:Vector2=control.get_screen_transform()*local
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func enemy_portrait(id:String)->Texture2D:
+	if id=="riftduelist":return FIELD.RIFT_DUELIST_IDLE
 	if id=="prismoracle":return FIELD.PAINTED_ORACLE
 	if id=="sphinx":return FIELD.PAINTED_SPHINX
 	if id=="swift":return FIELD.WISP_FLOAT_IDLE

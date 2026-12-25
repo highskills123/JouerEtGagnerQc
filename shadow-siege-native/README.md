@@ -2618,3 +2618,6 @@ Only an actual successful designated daily trial (including its specific mastery
 
 ### V915 — share a genuine daily result
 After the actual designated daily mastery is saved, a single Copy Daily Result control offers the real trial name, local calendar date, perfect/clear result, surviving shrine lives, selected hero and local streak. No score is fabricated, no campaign stars or rewards change, and no message is sent automatically. Players choose whether to paste or share it.
+
+### V916 — Rift Duelist enemy
+A new original crystal-armored monster gains 35% resistance to guardian damage while fewer than two actual damaging, unlocked-in-combat guardians cover its current cell. Overlapping two guardians removes the veil immediately; hero damage is unaffected. The turquoise veil is visible, counter shown in the codex, four genuine original walking textures and portrait/defeat silhouette are used. Introduced in Survival from wave 62; no campaign wave replacement or extra rewards. Original transparent 1254×1254 master preserved, 768px game sprites.

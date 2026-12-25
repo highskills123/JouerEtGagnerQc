@@ -612,6 +612,7 @@ func wave_queue(number:int)->Array:
 	if number>=45 and number%4==1:result[27]="lattice"
 	if number>=47 and number%5==2:result[29]="nullscribe"
 	if number>=53 and number%5==3:result[33]="opal"
+	if number>=62 and number%4==2:result[35]="riftduelist"
 	if number%5==0:
 		# Only bosses with implemented native tactics enter this rotation.
 		var rotation:=["empress","sovereign","regent","boss","tempest","matriarch","chronarch","archivist"]
@@ -622,7 +623,8 @@ func wave_queue(number:int)->Array:
 	return result
 static func enemy_tip(id:String,spec:Dictionary)->String:
 	var tip:="Focus fire"
-	if id=="tempest":tip="Boss • slow or freeze his dash"
+	if id=="riftduelist":tip="Overlap two damaging guardians to remove 35% resistance; hero damage bypasses"
+	elif id=="tempest":tip="Boss • slow or freeze his dash"
 	elif id=="regent":tip="Boss • slow or freeze to stop escort shields"
 	elif id=="matriarch":tip="Boss • move hero within 2.4 tiles to stop moth summons"
 	elif id=="chronarch":tip="Boss • hit with three distinct guardians during countdown"
@@ -812,9 +814,24 @@ func ink_veiled(e:Dictionary)->bool:
 	return e.type=="ink" and e.hp>0 and int(e.get("ink_hits",0))<2
 func cog_guarded(e:Dictionary)->bool:
 	return e.type=="cog" and e.hp>0 and bool(e.get("cog_guarded",false))
+# A Rift Duelist is guarded against a lone tower, not against
+# overlapping damaging guardians or the hero's genuine attacks.
+func rift_coverage(e:Dictionary)->int:
+	if e.type!="riftduelist" or e.hp<=0:return 0
+	var at:=point(e)
+	var count:=0
+	for t in towers:
+		if float(t.get("time_lock",0.0))>0.0 or float(data.towers[t.type].get("damage",0.0))<=0.0:continue
+		if Vector2(t.cell).distance_to(at)<=guardian_range(t):
+			count+=1
+			if count>=2:return 2
+	return count
+func rift_veiled(e:Dictionary)->bool:
+	return e.type=="riftduelist" and e.hp>0 and rift_coverage(e)<2
 func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0,shield_multiplier:float=1.0,source:int=-1)->void:
 	var multiplier:=1.15 if e.storm_mark>0.0 else 1.0
 	if ink_veiled(e):multiplier*=0.60
+	if rift_veiled(e):multiplier*=0.65
 	if e.type=="cog" and source>=0:
 		e.cog_guarded=source==e.cog_source
 		e.cog_source=source

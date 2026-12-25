@@ -2,6 +2,9 @@ extends Control
 signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
+const RIFT_DUELIST_IDLE=preload("res://assets/rift-duelist-walk-0.webp")
+var RIFT_DUELIST_WALK:Array[Texture2D]:
+	get:return enemy_pose_family("riftduelist")
 const WISP_FLOAT_IDLE=preload("res://assets/wisp-float-0.webp")
 var WISP_FLOAT:Array[Texture2D]:
 	get:return enemy_pose_family("swift")
@@ -29,8 +32,8 @@ var SENTINEL_WALK:Array[Texture2D]:
 const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
 var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
-const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge"}
-const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+const ENEMY_POSE_PREFIX={"riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge"}
+const ENEMY_IDLE_TEXTURE={"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
 	if not dragon_breath_art:dragon_breath_art=load("res://assets/rime-breath-wave.webp")
@@ -705,6 +708,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="riftduelist":return RIFT_DUELIST_IDLE
 	if kind=="prismoracle":return PAINTED_ORACLE
 	if kind=="sphinx":return PAINTED_SPHINX
 	if kind=="swift":return WISP_FLOAT_IDLE
@@ -723,6 +727,7 @@ func enemy_texture(kind:String)->Texture2D:
 func enemy_walk_frame(e:Dictionary)->int:
 	return posmod(floori(float(e.progress)*8.0),4)
 func enemy_walk_texture(e:Dictionary)->Texture2D:
+	if e.type=="riftduelist":return RIFT_DUELIST_WALK[enemy_walk_frame(e)]
 	if e.type=="swift":return WISP_FLOAT[enemy_walk_frame(e)]
 	if e.type=="opal":return OPAL_FLOAT[enemy_walk_frame(e)]
 	if e.type=="binder":return BINDER_FLOAT[enemy_walk_frame(e)]
@@ -2062,7 +2067,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]
+const SHADOWED_ENEMIES=["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2531,8 +2536,11 @@ func _draw()->void:
 				if not void_lord_reported and OS.is_debug_build() and OS.has_feature("android"):
 					void_lord_reported=true
 					print("SS_NATIVE_PAINTED_VOID_LORD ",PAINTED_VOID_LORD.get_width()," ",PAINTED_VOID_LORD.get_height())
-			if e.type in ["scout","armor","shield","healer","swift","opal","binder","scarab"]:
+			if e.type in ["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab"]:
 				var gait_frame:=enemy_walk_frame(e)
+				if e.type=="riftduelist" and OS.is_debug_build() and OS.has_feature("android") and not cinematic_reported.has("rift_gait_%d" % gait_frame):
+					cinematic_reported["rift_gait_%d" % gait_frame]=true
+					print("SS_NATIVE_RIFT_DUELIST_FRAME ",gait_frame," ",RIFT_DUELIST_WALK[0].get_width())
 				if e.type=="swift" and OS.is_debug_build() and OS.has_feature("android") and not wisp_frames_reported.has(gait_frame):
 					wisp_frames_reported[gait_frame]=true
 					print("SS_NATIVE_WISP_FLOAT_FRAME ",gait_frame," ",WISP_FLOAT[0].get_width())
@@ -2592,6 +2600,10 @@ func _draw()->void:
 			for i in range(6):
 				var a:=TAU*float(i)/6.0
 				draw_arc(pos,enemy_size*0.74,a,a+0.53,5,Color("#b7f0ff"),4,true)
+		if battle.rift_veiled(e):
+			for i in range(4):
+				var angle:=TAU*float(i)/4.0
+				draw_arc(pos,enemy_size*.74,angle,angle+.85,8,Color("#69e6d9"),3.5,true)
 		if battle.cog_guarded(e):
 			for i in range(6):
 				var angle:=TAU*float(i)/6.0
@@ -2830,7 +2842,7 @@ func _draw()->void:
 		var ink:=Color(str(battle.data.enemies[ghost.type].color))
 		var fade:=Color.WHITE.lerp(ink,0.40)
 		fade.a=alpha*0.78
-		if ghost.type in ["scout","armor","shield","healer","swift","opal","binder","scarab"]:
+		if ghost.type in ["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab"]:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)

@@ -7,7 +7,8 @@ func run()->void:
 	scene.home_armory.pressed.emit();await process_frame;scene.home_guardians.pressed.emit();await process_frame
 	scene.enemy_guide_button.pressed.emit();await process_frame
 	assert(scene.enemy_guide_cards.size()==scene.catalog.enemies.size())
-	assert(scene.enemy_guide_cards.size()==54)
+	assert(scene.enemy_guide_cards.size()==55)
+	assert(scene.enemy_guide_cards.riftduelist.portrait.texture==scene.FIELD.RIFT_DUELIST_IDLE)
 	assert(scene.enemy_guide_cards.monarch.portrait.texture==scene.PAINTED_MONARCH)
 	assert(not scene.enemy_guide_cards.has("monarch-ward"))
 	scene.enemy_filter_buttons.boss.pressed.emit();await process_frame
@@ -21,5 +22,5 @@ func run()->void:
 	scene.enemy_search.text_changed.emit("");scene.enemy_filter_buttons.support.pressed.emit();await process_frame
 	assert(scene.enemy_count.text.begins_with("12 /"))
 	assert(scene.campaign.records==before and scene.battle==null)
-	print("NATIVE_ENEMY_CODEX PASS shared tactical counter, actual portraits, 54 unique enemies, compound filters and no campaign mutation")
+	print("NATIVE_ENEMY_CODEX PASS shared tactical counter, actual portraits, 55 unique enemies, compound filters and no campaign mutation")
 	quit()
