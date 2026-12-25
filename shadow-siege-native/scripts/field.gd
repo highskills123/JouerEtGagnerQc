@@ -29,7 +29,7 @@ var SENTINEL_WALK:Array[Texture2D]:
 const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
 var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
-const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge"}
+const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge"}
 const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
@@ -62,6 +62,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if kind=="shield" and not families.has("shield_unwarded"):families.append("shield_unwarded")
 		if kind=="monarch" and not families.has("monarch_charge"):families.append("monarch_charge")
 		if kind=="rimedragon" and not families.has("dragon_charge"):families.append("dragon_charge")
+		if kind=="sphinx" and not families.has("sphinx_charge"):families.append("sphinx_charge")
 	return families
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
@@ -147,6 +148,26 @@ func draw_opal_riddle(pos:Vector2,e:Dictionary,enemy_size:float)->void:
 		opal_riddle_reported=true
 		print("SS_NATIVE_PAINTED_OPAL_RIDDLE ",art.get_width())
 const PAINTED_SPHINX=preload("res://assets/opal-sphinx-painted.webp")
+var sphinx_charge_reported:Dictionary={}
+func sphinx_charge_pose(e:Dictionary)->int:
+	if e.get("type","")!="sphinx" or float(e.get("sphinx_charge",0.0))<=0.0:return -1
+	return clampi(floori((1.0-clampf(float(e.sphinx_charge)/2.6,0.0,1.0))*4.0),0,3)
+func sphinx_charge_texture(e:Dictionary)->Texture2D:
+	var pose:=sphinx_charge_pose(e)
+	return PAINTED_SPHINX if pose<0 else enemy_pose_family("sphinx_charge")[pose]
+func draw_sphinx_charge(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
+	var pose:=sphinx_charge_pose(e)
+	var art:=sphinx_charge_texture(e)
+	var drawn_extent:=extent
+	var at:=pos
+	if pose>=0:
+		var cell:=battle.point(e)
+		drawn_extent=extent*(1.05 if cell.x<0.5 or cell.x>8.5 or cell.y<0.5 or cell.y>6.5 else 1.14)
+		at=grounded_art_center(pos,extent,drawn_extent)+Vector2(0,drawn_extent*0.042)
+		if not sphinx_charge_reported.has(pose) and OS.is_debug_build() and OS.has_feature("android"):
+			sphinx_charge_reported[pose]=true
+			print("SS_NATIVE_SPHINX_CHARGE_FRAME ",pose," ",art.get_width())
+	draw_texture_rect(art,Rect2(at-Vector2.ONE*drawn_extent/2,Vector2.ONE*drawn_extent),false,tint)
 const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
 var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
@@ -2140,6 +2161,7 @@ func _draw()->void:
 				draw_set_transform(Vector2.ZERO)
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)
+			elif e.type=="sphinx":draw_sphinx_charge(e,unit_pos,extent,hit_tint)
 			else:draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 			if e.type=="scout" and not shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
 				shadow_reported=true
