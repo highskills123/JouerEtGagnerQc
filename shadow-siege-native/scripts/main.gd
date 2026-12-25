@@ -129,6 +129,8 @@ var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
 var field_view:Control
+var spell_edge:TextureRect
+var spell_edge_tween:Tween
 var battle_overview:Control
 var zoom_button:Button
 var hud:HBoxContainer
@@ -1826,6 +1828,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
+	spell_edge=TextureRect.new()
+	spell_edge.texture=preload("res://assets/spell-edge-vignette.svg")
+	spell_edge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	spell_edge.stretch_mode=TextureRect.STRETCH_SCALE
+	spell_edge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	field_view.add_child(spell_edge);spell_edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);spell_edge.hide()
+	battle.hero_spell_cast.connect(show_spell_edge)
 	battle_overview=BATTLE_OVERVIEW.new()
 	battle_overview.field=field
 	battle_overview.visible=false
@@ -2147,6 +2156,17 @@ func set_compact_battle_layout(enabled:bool)->void:
 		card.add_theme_constant_override("icon_max_width",62 if enabled else 86)
 		card.text=str(spec.name)+"\n"+role+(" • " if enabled else "\n")+status.strip_edges()
 		card.tooltip_text=str(spec.name)+" • "+role+" • "+status.strip_edges()
+# One original, transparent edge texture accents a genuine skill cast;
+# never touches the world coordinates, health or touch hitboxes.
+func show_spell_edge(hero_id:String)->void:
+	if visual_quality!="cinematic" or not battle or not is_instance_valid(spell_edge) or not catalog.heroes.has(hero_id):return
+	if spell_edge_tween and spell_edge_tween.is_valid():spell_edge_tween.kill()
+	var color:=Color(str(catalog.heroes[hero_id].color)).lightened(.3)
+	spell_edge.modulate=Color(color,.60);spell_edge.show()
+	spell_edge_tween=spell_edge.create_tween()
+	spell_edge_tween.tween_property(spell_edge,"modulate:a",0.0,.62).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	spell_edge_tween.tween_callback(spell_edge.hide)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SPELL_EDGE ",hero_id," ",spell_edge.texture.get_width())
 func toggle_battle_zoom()->void:
 	if not is_instance_valid(field) or not battle:return
 	var enabled:bool=field.camera_zoom==1.0

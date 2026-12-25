@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#fff" stop-opacity=".76"/>
+      <stop offset=".35" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="corner" fill="none" stroke="#fff" stroke-linecap="round">
+      <path d="M14 55 V14 H55" stroke-width="3" stroke-opacity=".78"/>
+      <path d="M22 44 V22 H44 M8 60 L18 50 M50 18 L60 8" stroke-width="1.3" stroke-opacity=".9"/>
+      <path d="M28 28 L36 28 L28 36 Z" fill="#fff" stroke="none" opacity=".54"/>
+      <path d="M19 19 L13 19 L19 13 Z" fill="#fff" stroke="none" opacity=".9"/>
+    </g>
+  </defs>
+  <path d="M0 0H512V72H0Z" fill="url(#edge)"/>
+  <g transform="translate(512 512) rotate(180)"><path d="M0 0H512V72H0Z" fill="url(#edge)"/></g>
+  <g transform="translate(0 512) rotate(-90)"><path d="M0 0H512V40H0Z" fill="url(#edge)" opacity=".72"/></g>
+  <g transform="translate(512 0) rotate(90)"><path d="M0 0H512V40H0Z" fill="url(#edge)" opacity=".72"/></g>
+  <use href="#corner"/><use href="#corner" transform="translate(512 0) rotate(90)"/>
+  <use href="#corner" transform="translate(512 512) rotate(180)"/><use href="#corner" transform="translate(0 512) rotate(270)"/>
+</svg>

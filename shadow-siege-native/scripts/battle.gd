@@ -2,6 +2,7 @@ class_name SiegeBattle
 extends RefCounted
 signal changed
 signal combat_sound(kind:String)
+signal hero_spell_cast(hero_id:String)
 signal wave_started(number: int)
 signal wave_complete(number: int)
 signal battle_finished(won: bool)
@@ -1258,6 +1259,7 @@ func cast(cell: Vector2i) -> bool:
 	attack_fx[-1]["hit_total"]=affected
 	skill_cd=float(hero.cooldown)
 	skill_ready_pulse=0.0
+	hero_spell_cast.emit(hero_id)
 	return true
 
 # Match boss_status()'s first living boss so the text and graphical

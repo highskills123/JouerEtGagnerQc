@@ -2695,3 +2695,6 @@ The fixture comes from V937's actual backup UI after deterministically playing a
 
 ### V940 — genuine enemy artwork, mastery and boss focus milestone
 The fresh third backup editor is now empty until earned mastery actually exists. The native signed milestone retains corrected historical regression, real Rift victory, 1080p spell/attack/density evidence and recording-free pacing against the exact signed V930 baseline. A dedicated installed touch-check exercises enlarged original Rift/Sphinx Codex artwork and genuine pose previews, the exact earned V937 mastery export typed and restored through native UI, duplicate protection and reopen, actual dual-gate pressure, and actual boss camera focus and defeat sound using legal Sphinx battle formation. No fake 4K assets, phone-level FPS, real ads, money or publication.
+
+### V941 — true cinematic spell-edge accent
+A brief hero-colored original rune vignette now highlights the outer edges of the actual battlefield only after a successful real hero skill, synchronized with existing impact and cooldown. One transparent UI texture fades in 0.62 seconds, outside the interactive unit geometry; no extra particles or screen shake, no change to targeting, and Balanced renders the original battle unchanged. This is an original vector accent, not a 4K character asset or an unmeasured FPS claim.
