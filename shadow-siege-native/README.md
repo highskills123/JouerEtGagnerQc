@@ -2502,3 +2502,6 @@ Sakura Gate now uses original Japanese garden slate with moss and scattered cher
 
 ### V877 — the opening Sakura Gate has a hand-painted magical torii
 The first realm's actual enemy entrance now uses a distinct original lacquered red and gold Japanese torii gate with glowing pink vortex and warm lanterns. Real spawn pulses use the new blossom palette, and the same original portal appears at both genuine Siege entrances. The placement grid, enemy route and timing remain unchanged; other realms retain their own assets.
+
+### V878 — the player's first objective is a distinct Sakura reliquary
+A premium hand-painted red-and-gold shrine, with jade fox guardians and a radiant blossom crystal, now represents the actual Sakura Gate objective. It is distinct from the new torii entrance and belongs to the same original garden art theme. Existing true shrine health indicator and damage feedback remain; actual enemies from either lane can damage the same shared objective. No artificial health, geometry, or reward changes.

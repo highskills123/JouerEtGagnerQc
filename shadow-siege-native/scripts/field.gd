@@ -1129,7 +1129,7 @@ func load_realm_portal_art()->void:
 var realm_shrine_art:Texture2D=SHRINE_LANDMARK_HD
 var realm_shrine_key:String="default"
 func load_realm_shrine_art()->void:
-	realm_shrine_key="frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default"))
+	realm_shrine_key="sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default")))
 	realm_shrine_art=SHRINE_LANDMARK_HD if realm_shrine_key=="default" else load("res://assets/%s-shrine-landmark-hd.webp" % realm_shrine_key)
 	assert(realm_shrine_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
