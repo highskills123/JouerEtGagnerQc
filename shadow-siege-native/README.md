@@ -2736,3 +2736,6 @@ A distinct original mirror-fragment texture expands and fades at the real boss p
 
 ### V953 — inspect all seven genuine hero attack and move poses
 Tap the existing Armory hero spotlight for a large original portrait with the equipped cosmetic, actual hero attributes and skill details. Opt-in attack and movement previews use the exact four runtime frames of that hero and supported cosmetic, including genuinely distinct Moonlight, Ember and Solar Akira art. Unsupported movement variants do not pretend to animate. The view loads only the chosen pose family, returns to idle, frees its timer and frames, and never changes loadout or battle data. The real attack and relocation mechanics remain in actual combat.
+
+### V954 — game-styled tactical Scout panel
+The actual next-wave Scout now opens within the same dark/gold native game overlay as character inspection, with real dual-gate pressure, scrollable detailed foe intelligence and a visible Ready/Close control rather than default platform window chrome. Long assault titles wrap inside the logical portrait viewport; no double dialog opens, and scouting does not change the battle, gold or wave. Source verifies the actual regional Siege forecast and real dismissal within screen bounds.

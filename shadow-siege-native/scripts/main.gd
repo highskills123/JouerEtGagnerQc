@@ -156,7 +156,7 @@ const HUD_ART={"WAVE":preload("res://assets/hud-wave.svg"),"GOLD":preload("res:/
 var battle_menu_button:Button
 var launch:Button
 var scout_button:Button
-var scout_dialog:AcceptDialog
+var scout_dialog:SiegePreviewDialog
 var scout_cards:Dictionary={}
 var scout_lane_cards:Array[Dictionary]=[]
 const ENEMY_ART=preload("res://assets/td-enemy-atlas.svg")
@@ -2459,10 +2459,10 @@ func enemy_portrait(id:String)->Texture2D:
 	a.region=Rect2(0,catalog.enemyRows.find(id)*64,64,64)
 	return a
 func show_wave_intel()->void:
-	if not battle or battle.phase!="build" or paused:return
+	if not battle or battle.phase!="build" or paused or is_instance_valid(scout_dialog):return
 	var intel:=battle.next_wave_intel()
 	if intel.is_empty():return
-	scout_dialog=AcceptDialog.new()
+	scout_dialog=SiegePreviewDialog.new()
 	scout_dialog.title="Scout wave %d" % (battle.wave+1)
 	if battle.alternating_pressure and battle.wave+1>=4:scout_dialog.title+=" • Assault Gate "+("B" if (battle.wave+1)%2==1 else "A")
 	if battle.siege_realm_scale>1.0:scout_dialog.title+=" • Regional HP +%d%%" % roundi((battle.siege_realm_scale-1.0)*100.0)
@@ -2531,11 +2531,12 @@ func show_wave_intel()->void:
 		tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(tip)
 		scout_cards[row.type]={"panel":card,"portrait":portrait,"heading":heading,"stats":stat,"tip":tip}
-	scout_dialog.add_child(scroll)
+	scout_dialog.set_content(scroll)
 	scout_dialog.confirmed.connect(scout_dialog.queue_free)
 	scout_dialog.canceled.connect(scout_dialog.queue_free)
 	add_child(scout_dialog)
 	scout_dialog.popup_centered()
+	report_touch_target.call_deferred("SCOUT_READY",scout_dialog.get_ok_button())
 func confirm_sale()->void:
 	if not battle or battle.sell_value(selected)<=0 or battle.phase not in ["build","wave"]:return
 	var cell:=selected
