@@ -1562,10 +1562,35 @@ var reserve_signature:String=""
 var reserve_ready:bool=false
 var reserve_generation:int=0
 var reserve_requested_at:int=0
+# Canvas-items stretch renders units/UI at device pixel density. The
+# cached terrain should not remain a lower-resolution bitmap on a denser
+# screen in Cinematic mode. Keep Balanced at the established 1x budget.
+const TERRAIN_CACHE_PIXEL_BUDGET:float=2000000.0
+func terrain_cache_pixels_for(logical:Vector2,screen_scale:float,quality:String)->Vector2i:
+	if logical.x<1.0 or logical.y<1.0:return Vector2i(1,1)
+	var factor:=1.0
+	if quality=="cinematic":
+		var area_cap:=sqrt(TERRAIN_CACHE_PIXEL_BUDGET/(logical.x*logical.y))
+		factor=clampf(minf(screen_scale,area_cap),1.0,1.5)
+	return Vector2i(ceili(logical.x*factor),ceili(logical.y*factor))
+func terrain_cache_pixels()->Vector2i:
+	var device_scale:=get_screen_transform().get_scale()
+	return terrain_cache_pixels_for(size,maxf(absf(device_scale.x),absf(device_scale.y)),visual_quality)
+func configure_terrain_surface(view:SubViewport,canvas:Node2D,build_mode:bool)->void:
+	view.size=terrain_cache_pixels()
+	# draw_static_layer uses the unchanged logical field coordinates;
+	# the viewport canvas maps the same geometry onto actual pixels.
+	canvas.scale=Vector2(view.size)/size
+	canvas.set_meta("build_mode",build_mode)
+	canvas.queue_redraw()
+	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+func report_terrain_cache_density()->void:
+	if OS.is_debug_build() and OS.has_feature("android") and is_instance_valid(static_view):
+		print("SS_NATIVE_TERRAIN_CACHE_RESOLUTION ",roundi(size.x)," ",roundi(size.y)," ",static_view.size.x," ",static_view.size.y," ",visual_quality)
 func static_cache_signature(build_override:int=-1)->String:
 	if not battle:return ""
 	var build_mode:bool=(battle.phase=="build") if build_override<0 else build_override==1
-	return "%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,realm_index,build_mode,battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size()]
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,terrain_cache_pixels(),realm_index,build_mode,battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size()]
 func make_terrain_surface()->Array:
 	var view:=SubViewport.new()
 	view.disable_3d=true
@@ -1603,6 +1628,7 @@ func swap_static_cache(key:String)->bool:
 	queue_redraw()
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
+		report_terrain_cache_density()
 		print("SS_NATIVE_STATIC_LAYER_SWAP ",battle.phase)
 	return true
 func prepare_wave_terrain_cache()->void:
@@ -1612,10 +1638,7 @@ func prepare_wave_terrain_cache()->void:
 		var surface:=make_terrain_surface()
 		reserve_view=surface[0];reserve_canvas=surface[1]
 	reserve_signature=key;reserve_ready=false;reserve_generation+=1;reserve_requested_at=Time.get_ticks_msec()
-	reserve_view.size=Vector2i(ceili(size.x),ceili(size.y))
-	reserve_canvas.set_meta("build_mode",false)
-	reserve_canvas.queue_redraw()
-	reserve_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	configure_terrain_surface(reserve_view,reserve_canvas,false)
 	finish_reserve_cache(reserve_generation)
 func finish_reserve_cache(generation:int)->void:
 	await RenderingServer.frame_post_draw
@@ -1642,10 +1665,7 @@ func ensure_static_cache()->void:
 	static_signature=key
 	static_ready=false
 	static_generation+=1
-	static_view.size=Vector2i(ceili(size.x),ceili(size.y))
-	static_canvas.set_meta("build_mode",battle.phase=="build")
-	static_canvas.queue_redraw()
-	static_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	configure_terrain_surface(static_view,static_canvas,battle.phase=="build")
 	finish_static_cache(static_generation)
 func finish_static_cache(generation:int)->void:
 	await RenderingServer.frame_post_draw
@@ -1655,6 +1675,7 @@ func finish_static_cache(generation:int)->void:
 	queue_redraw()
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
+		report_terrain_cache_density()
 func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 	if not battle or not backdrop:return
 	static_draw_count+=1
