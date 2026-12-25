@@ -2457,3 +2457,6 @@ Abyssal Harbor and Coral Sanctum now use a distinct transparent painted turquois
 
 ### V862 — a coral Heartstone sanctuary the player actually defends
 The two ocean realms now have their own original illustrated sanctuary with a luminous aquamarine heart-gem. It retains the distinct source portal and a real health arc keyed to actual shrine damage from either lane. The art is lazy-selected for the active realm; other environments retain their existing sanctuary and mechanics.
+
+### V863 — original cinematic boss defeat shockwaves
+A boss's actual final position now anchors an original transparent 768px hand-painted crystal-energy shockwave, tinted to that enemy and expanding during the existing real defeat event. The dying sprite remains visible through a transparent center. Balanced uses one texture; cinematic adds a delayed echo. This replaces repeated procedural shock arcs and shards rather than adding to their draw count; no combat timing, rewards, spawn or ordinary-enemy dissolve changes. Verify visuals and CPU timing on the signed milestone before asserting better performance.

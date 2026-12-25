@@ -1721,26 +1721,29 @@ func draw_scarab_recharge(e:Dictionary,at:Vector2,unit:float)->void:
 		print("SS_NATIVE_SCARAB_RECHARGE ",fill)
 func defeat_opacity(ghost:Dictionary)->float:
 	return clampf(float(ghost.time)/float(ghost.get("duration",battle.DEFEAT_FX_TIME)),0.0,1.0)
+const BOSS_DEFEAT_SHOCKWAVE=preload("res://assets/boss-defeat-shockwave.webp")
+func boss_defeat_shockwave_rect(at:Vector2,unit:float,alpha:float,delayed:bool=false)->Rect2:
+	var age:=1.0-clampf(alpha,0.0,1.0)
+	var radius:=unit*(0.35+age*1.58)
+	if delayed:radius=unit*(0.2+maxf(0.0,age-0.20)*1.35)
+	# The painted shock front sits inside the transparent texture;
+	# match the original expanding ring with room for crystal shards.
+	var extent:=radius*2.62
+	return Rect2(at-Vector2.ONE*extent*0.5,Vector2.ONE*extent)
 func boss_defeat_burst(at:Vector2,unit:float,ghost:Dictionary,alpha:float)->void:
 	var ink:=Color(str(battle.data.enemies[ghost.type].color))
 	var age:=1.0-alpha
-	var radius:=unit*(0.35+age*1.58)
-	# Two expanding shock rings and diamond shards at the actual death point.
-	draw_arc(at,radius,0,TAU,44,Color(ink,alpha*0.34),unit*0.14,true)
-	draw_arc(at,radius,0,TAU,44,Color(ink.lightened(0.64),alpha*0.90),2.8,true)
-	if age>0.20:
-		var delayed:=unit*(0.2+(age-0.20)*1.35)
-		draw_arc(at,delayed,0,TAU,32,Color(ink,alpha*0.75),2.7,true)
-	var count:=6 if visual_quality=="balanced" else 12
-	for i in range(count):
-		var ray:=Vector2.from_angle(TAU*i/float(count)+float(int(ghost.id)%7)*0.09)
-		var side:=ray.orthogonal()
-		var tip:=at+ray*unit*(0.30+age*(1.2+0.1*(i%3)))
-		var length:=unit*(0.08+0.10*alpha)
-		draw_colored_polygon(PackedVector2Array([tip+ray*length,tip+side*length*0.35,tip-ray*length,tip-side*length*0.35]),Color(ink.lightened(0.72),alpha))
+	# The original neutral hand-painted shockwave is tinted by the
+	# actual defeated boss, expanding about its genuine final position.
+	# One quad on balanced settings; cinematic adds a delayed echo.
+	draw_texture_rect(BOSS_DEFEAT_SHOCKWAVE,boss_defeat_shockwave_rect(at,unit,alpha),false,Color(ink.lightened(0.64),alpha))
+	if visual_quality!="balanced" and age>0.20:
+		draw_texture_rect(BOSS_DEFEAT_SHOCKWAVE,boss_defeat_shockwave_rect(at,unit,alpha,true),false,Color(ink,alpha*0.36))
 	if not boss_defeat_reported and OS.is_debug_build() and OS.has_feature("android"):
 		boss_defeat_reported=true
 		print("SS_NATIVE_BOSS_DEFEAT_BURST ",ghost.type," ",ghost.id)
+		print("SS_NATIVE_PAINTED_BOSS_DEFEAT ",ghost.type," ",BOSS_DEFEAT_SHOCKWAVE.get_width()," ",visual_quality)
+
 var atmosphere_reported:bool=false
 var ambient_batch_reported:bool=false
 const AMBIENT_STAMPS={
