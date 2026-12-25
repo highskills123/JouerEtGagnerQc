@@ -93,6 +93,8 @@ var oracle_trial:bool=false
 var sphinx_journal:SiegeTraining
 var sphinx_trial:bool=false
 var crossroads_journal:SiegeTraining
+var rift_journal:SiegeTraining
+var rift_trial:bool=false
 var crossroads_trial:bool=false
 var emberglass_journal:SiegeTraining
 var emberglass_trial:bool=false
@@ -291,6 +293,7 @@ func _ready()->void:
 	oracle_journal=TRAINING.new("user://oracle-training-v1.json")
 	sphinx_journal=TRAINING.new("user://sphinx-training-v1.json")
 	crossroads_journal=TRAINING.new("user://crossroads-training-v1.json")
+	rift_journal=TRAINING.new("user://rift-training-v1.json")
 	emberglass_journal=TRAINING.new("user://emberglass-training-v1.json")
 	frostspire_journal=TRAINING.new("user://frostspire-training-v1.json")
 	theme=make_game_theme()
@@ -606,7 +609,7 @@ func show_mode_menu()->void:
 	trials.add_theme_constant_override("separation",10)
 	root_box.add_child(trials)
 	home_training.clear()
-	var featured:Array=trials_data[-1]
+	var featured:Array=daily_rotation_catalog()[-1]
 	var latest_journal:SiegeTraining=featured[3]
 	home_training_hall.icon=load(realm_preview_path(int(featured[0])))
 	home_training_hall.expand_icon=true
@@ -776,17 +779,21 @@ func training_catalog()->Array:
 		[28,"SAKURA CROSSROADS","Akira • Defend two entrances, blocked pads and 3 waves",crossroads_journal],
 		[29,"OPAL RIDDLE","Ren • Break both Sphinx riddles",sphinx_journal],
 		[30,"THREEFOLD SEALS","Akira • Interrupt all three Oracle seals",oracle_journal],
-		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal]
+		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal],
+		[31,"RIFT WATCH","Ren • Expose four Duelists with overlapping guardians",rift_journal]
 	]
+func daily_rotation_catalog()->Array:
+	# Preserve the original 18-day cycle and earned dates when a training trial is added.
+	return training_catalog().filter(func(row):return int(row[0])!=31)
 func daily_trial_for_day(day:int)->Array:
-	var trials:=training_catalog()
+	var trials:=daily_rotation_catalog()
 	return trials[posmod(day,trials.size())]
 func current_daily_day()->int:
 	var date:=Time.get_date_dict_from_system()
 	date["hour"]=0;date["minute"]=0;date["second"]=0
 	return floori(float(Time.get_unix_time_from_datetime_dict(date))/86400.0)
 func daily_trial_realm(trial:int)->int:
-	return {25:14,26:14,27:13,28:0,29:23,30:24}.get(trial,trial)
+	return {25:14,26:14,27:13,28:0,29:23,30:24,31:0}.get(trial,trial)
 func start_daily_trial(day:int)->void:
 	var selected_daily:=daily_trial_for_day(day)
 	var trial:=int(selected_daily[0])
@@ -844,7 +851,7 @@ func show_training_hall()->void:
 		var card:=btn(trial_cards,"%s\n%s\n%d clears • %d perfect" % [trial[1],trial[2],journal.clears,journal.perfect],func():start(realm,true))
 		card.custom_minimum_size=Vector2(0,132)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else (0 if realm==28 else (23 if realm==29 else (24 if realm==30 else realm))))
+		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else (0 if realm in [28,31] else (23 if realm==29 else (24 if realm==30 else realm))))
 		card.icon=load(realm_preview_path(artwork_realm))
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",126)
@@ -866,12 +873,12 @@ func show_training_hall()->void:
 		report_visible_eclipse_trial.call_deferred()
 func report_visible_eclipse_trial()->void:
 	if not is_instance_valid(training_scroll):return
-	for key in {5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}:
+	for key in {5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL"}:
 		if not training_hall_buttons.has(key):continue
 		var card:Button=training_hall_buttons[key]
 		if not is_instance_valid(card) or not card.is_visible_in_tree():continue
 		if training_scroll.get_global_rect().has_point(card.get_global_rect().get_center()):
-			report_touch_target.call_deferred({5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL"}[key],card)
+			report_touch_target.call_deferred({5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL"}[key],card)
 func apply_training_filter(key:String)->void:
 	if not training_filter_buttons.has(key):return
 	training_filter=key
@@ -1433,7 +1440,7 @@ func save_battle_checkpoint()->void:
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
 	daily_run_day=-1;daily_run_trial=-1
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
-	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29,30]:return
+	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29,30,31]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	sandbox_preview=sandbox
 	archive_trial=practice and realm==25
@@ -1441,12 +1448,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	hourglass_trial=practice and realm==27
 	frostspire_trial=practice and realm==15
 	emberglass_trial=practice and realm==16
+	rift_trial=practice and realm==31
 	crossroads_trial=practice and realm==28
 	sphinx_trial=practice and realm==29
 	oracle_trial=practice and realm==30
 	if oracle_trial:realm=24
 	if sphinx_trial:realm=23
-	if crossroads_trial:realm=0
+	if crossroads_trial or rift_trial:realm=0
 	if hourglass_trial:realm=13
 	if archive_trial or ink_trial:realm=14
 	realm_index=realm
@@ -1464,7 +1472,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	rune_trial=practice and realm==14 and not archive_trial and not ink_trial
 	training_saved=false
 	battle_checkpoint_saved=false
-	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial or crossroads_trial or oracle_trial else ("ren" if archive_trial or ink_trial or sphinx_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
+	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial or crossroads_trial or oracle_trial else ("ren" if archive_trial or ink_trial or sphinx_trial or rift_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
 	if sandbox_preview:
 		battle.configure_solar_preview()
 		if OS.is_debug_build():print("SS_NATIVE_TEST_PREVIEW_START")
@@ -1477,6 +1485,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	elif crossroads_trial:
 		battle.configure_crossroads_trial()
 		if OS.is_debug_build():print("SS_NATIVE_CROSSROADS_START ",battle.hero_id," ",battle.alternate_path.size())
+	elif rift_trial:
+		battle.configure_rift_trial()
+		if OS.is_debug_build():print("SS_NATIVE_RIFT_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif emberglass_trial:
 		battle.configure_emberglass_trial()
 		if OS.is_debug_build():print("SS_NATIVE_EMBERGLASS_TRIAL_START ",battle.hero_id," ",battle.towers.size())
@@ -2141,6 +2152,11 @@ func finish_battle_result(won:bool)->void:
 		if won:survival_record.record_wave(200)
 		title_label.text="SURVIVAL COMPLETE • 200 waves" if won else "SURVIVAL • Reached wave %d • Best clear %d" % [battle.wave,survival_record.best]
 		return
+	if rift_trial:
+		var success:=won and battle.rift_exposed_ids.size()>=4
+		if success and not training_saved:training_saved=rift_journal.record_success(battle.lives,battle.max_lives)
+		title_label.text=("TRIAL COMPLETE • Rift Watch mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Expose four Duelists" if won else "TRIAL FAILED • Try again")
+		return
 	if oracle_trial:
 		var success:=won and battle.oracle_seals_broken>=3
 		if success and not training_saved:training_saved=oracle_journal.record_success(battle.lives,battle.max_lives)
@@ -2539,6 +2555,7 @@ func update_hud()->void:
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
 func training_hint()->String:
+	if rift_trial:return "Overlap guardians • Exposed %d/4" % mini(4,battle.rift_exposed_ids.size())
 	if sandbox_preview:return "SANDBOX • Costume preview only"
 	if not battle.alternate_path.is_empty():
 		var counts:Array[int]=battle.active_lane_counts()

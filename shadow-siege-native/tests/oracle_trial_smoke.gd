@@ -5,9 +5,9 @@ func run()->void:
 	scene.set_process(false)
 	var campaign_before:String=scene.campaign.export_backup()
 	scene.home_modes.pressed.emit();await process_frame
-	assert("18 TRIALS" in scene.home_training_hall.text)
+	assert("19 TRIALS" in scene.home_training_hall.text)
 	scene.home_training_hall.pressed.emit();await process_frame
-	assert(scene.training_hall_buttons.size()==18 and scene.training_hall_buttons[30].icon.resource_path.ends_with("threefold-citadel-painted.webp"))
+	assert(scene.training_hall_buttons.size()==19 and scene.training_hall_buttons[30].icon.resource_path.ends_with("threefold-citadel-painted.webp"))
 	scene.training_hall_buttons[30].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.training and scene.oracle_trial and not scene.sphinx_trial and b.hero_id=="akira" and b.towers.size()==4)

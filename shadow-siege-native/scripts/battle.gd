@@ -92,6 +92,7 @@ var sphinx_wards_raised:int=0
 var oracle_seals_broken:int=0
 var oracle_seals_released:int=0
 var tempest_grounded:int=0
+var rift_exposed_ids:Dictionary={}
 var mirror_defeated:int=0
 var reflections_defeated:int=0
 var reflections_escaped:int=0
@@ -450,6 +451,15 @@ func configure_hourglass_trial()->void:
 	gold=1700
 	place(Vector2i(1,4),"frost")
 	place(Vector2i(1,6),"netter")
+func configure_rift_trial()->void:
+	map=map.duplicate(true)
+	map.name="Rift Watch"
+	map.waves=2
+	map.scale=1.8
+	map.waveQueues=[["riftduelist","scout","riftduelist","swift"],["riftduelist","shield","riftduelist","armor","riftduelist"]]
+	gold=1500
+	place(Vector2i(0,3),"frost")
+	place(Vector2i(2,3),"spirit")
 func configure_ink_trial()->void:
 	map=map.duplicate(true)
 	map.name="Inkbreaker"
@@ -832,6 +842,7 @@ func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0,shield_multiplier:f
 	var multiplier:=1.15 if e.storm_mark>0.0 else 1.0
 	if ink_veiled(e):multiplier*=0.60
 	if rift_veiled(e):multiplier*=0.65
+	elif e.type=="riftduelist" and e.hp>0 and damage>0.0:rift_exposed_ids[e.id]=true
 	if e.type=="cog" and source>=0:
 		e.cog_guarded=source==e.cog_source
 		e.cog_source=source

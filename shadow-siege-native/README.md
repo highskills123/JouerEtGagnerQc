@@ -2624,3 +2624,6 @@ A new original crystal-armored monster gains 35% resistance to guardian damage w
 
 ### V917 — mobile Options fits the actual screen
 The V910 real emulator screenshot revealed a long explanatory line that expanded the Options container past the right edge. Both help labels now wrap within the available portrait width; the actual volume slider remains fully visible and touchable. The copy accurately explains that Cinematic has a denser terrain cache and extras while Balanced maintains gameplay with lighter rendering. No horizontal scrolling needed.
+
+### V918 — Rift Watch training trial
+A new independent two-wave tactical challenge introduces the original Rift Duelist before Survival wave 62. Ren and a small fixed kit defend Sakura; at least four distinct actual Duelists must take damage while covered by two damaging guardians plus the shrine must survive. The Training Hall now has 19 challengers; the original 18-day daily rotation and existing local dates remain unchanged. No campaign or daily record mutation from ordinary Rift Watch.

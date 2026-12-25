@@ -6,7 +6,7 @@ func run()->void:
 	var path:="user://hourglass-trial-%d.json" % Time.get_ticks_usec()
 	scene.hourglass_journal=load("res://scripts/training.gd").new(path)
 	scene.show_training_hall();await process_frame
-	assert(scene.training_hall_buttons.size()==18)
+	assert(scene.training_hall_buttons.size()==19)
 	scene.training_hall_buttons[27].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.hourglass_trial and not scene.clockwork_trial and b.hero_id=="yuki" and b.towers.size()==2)
