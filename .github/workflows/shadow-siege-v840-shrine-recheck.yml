@@ -1,0 +1,57 @@
+name: Shadow Siege V840 exact signed shrine recheck
+on:
+  push:
+    branches: [shadow-siege]
+    paths:
+      - '.github/workflows/shadow-siege-v840-shrine-recheck.yml'
+      - 'shadow-siege-native/tests/android_v840_shrine_recheck.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact_shrine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify the original immutable V840 ZIP and APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/"$GITHUB_REPOSITORY"/actions/runs/51773859751 --jq '.head_sha' | grep -Fx 'a6f1107d2591754cedd5350e057121cfcd25458d'
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/17843817225/zip" -o exact-v840.zip
+          echo 'a1cf93473417a63b6a433f150516760ff314d9040d49059a09c68b47e11ca7c0  exact-v840.zip' | sha256sum -c
+          mkdir exact-v840
+          unzip -q exact-v840.zip -d exact-v840
+          (cd exact-v840 && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V840-Test.apk$' Native-apk-verification.txt | sha256sum -c)
+          (cd exact-v840 && echo '386137d64612c5269de68440f4e86c65ced94a7e0b6ed6b24e45966015011ab2  ShadowSiege-Native-V840-Test.apk' | sha256sum -c)
+      - name: Enable KVM
+        run: sudo chmod a+rw /dev/kvm
+      - name: Exact signed APK real shrine damage on the original Frostspire preparation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          disable-animations: true
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 240
+            adb shell wm user-rotation lock 0
+            adb shell input keyevent KEYCODE_HOME
+            adb shell svc wifi disable
+            adb shell svc data disable
+            sleep 90
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+            adb install exact-v840/ShadowSiege-Native-V840-Test.apk
+            python -u shadow-siege-native/tests/android_v840_shrine_recheck.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadowSiege-V840-Exact-shrine-evidence
+          path: android-v840-shrine-recheck/
+          if-no-files-found: warn
