@@ -19,5 +19,9 @@ func run()->void:
 		var img:Image=t.get_image()
 		if img.is_compressed():img.decompress()
 		assert(t.get_width()==384 and t.get_height()==384 and img.detect_alpha()!=Image.ALPHA_NONE)
+	var art:Texture2D=scene.field.ARROW_PROJECTILE_ART
+	var pixels:=art.get_image()
+	if pixels.is_compressed():pixels.decompress()
+	assert(art.get_width()==768 and art.get_height()==256 and pixels.detect_alpha()!=Image.ALPHA_NONE)
 	print("NATIVE_SPIRIT_ARCHER_DRAW PASS four genuine bow poses, release spawns arrow and hit only on arrival")
 	quit()

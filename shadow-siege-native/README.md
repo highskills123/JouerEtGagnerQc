@@ -2094,3 +2094,6 @@ A genuine healing pulse now receives an original emerald runic spell effect (768
 
 ### V746 — Prismforge Bastion remastered
 Original iron-and-crystal forge courtyard in 1920x1536 optimized runtime texture and 3840x3072 upscaled master (1402x1122 generated source). Preserved tactical route, prism shield pads and all existing mechanics.
+
+### V747 — Painted archer projectile
+The actual arrow flight now uses a gold-and-violet fletched shaft and visible arrowhead, 768x256 transparent texture and 3840px upscaled reference. The effect follows the genuine projectile target and flight duration, preserving damage timing.

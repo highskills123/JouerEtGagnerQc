@@ -694,6 +694,17 @@ func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 
 # The artwork travels on the existing projectile, not an independent cosmetic timer.
 var frost_bolt_drawn:=false
+const ARROW_PROJECTILE_ART=preload("res://assets/arrow-projectile-hd.webp")
+var painted_arrow_drawn:=false
+func draw_painted_arrow(tip:Vector2,direction:Vector2,length:float)->void:
+	var heading:=direction if direction!=Vector2.ZERO else Vector2.RIGHT
+	var height:=length*float(ARROW_PROJECTILE_ART.get_height())/float(ARROW_PROJECTILE_ART.get_width())
+	draw_set_transform(tip,heading.angle())
+	draw_texture_rect(ARROW_PROJECTILE_ART,Rect2(Vector2(-length*0.94,-height*0.5),Vector2(length,height)),false)
+	draw_set_transform(Vector2.ZERO)
+	if not painted_arrow_drawn and OS.is_debug_build() and OS.has_feature("android"):
+		painted_arrow_drawn=true
+		print("SS_NATIVE_PAINTED_ARROW_PROJECTILE ",ARROW_PROJECTILE_ART.get_width()," ",ARROW_PROJECTILE_ART.get_height())
 func draw_frost_bolt(tip:Vector2,direction:Vector2,length:float)->void:
 	if not frost_bolt_drawn and OS.is_debug_build() and OS.has_feature("android"):
 		frost_bolt_drawn=true
@@ -1008,20 +1019,13 @@ func _draw()->void:
 		# Arrowhead, shaft and fletching move together along the actual shot.
 		var tip:=center(arrow.position)
 		var direction:Vector2=(center(arrow.target)-center(arrow.origin)).normalized()
-		var side:=direction.orthogonal()
 		if arrow.source.type=="flame":
 			draw_flame_bolt(tip,direction,r*0.98)
 			continue
 		if arrow.source.type=="frost":
 			draw_frost_bolt(tip,direction,r*0.92)
 			continue
-		var length:=r*0.44
-		var tail:=tip-direction*length
-		draw_line(tail,tip,Color(1.0,0.65,0.85,0.20),8,true)
-		draw_line(tail,tip,Color("#fce6ca"),3,true)
-		draw_colored_polygon(PackedVector2Array([tip+direction*5,tip-direction*10+side*5,tip-direction*10-side*5]),Color("#fff0d3"))
-		draw_line(tail,tail+direction*8+side*5,Color("#f8a8db"),3,true)
-		draw_line(tail,tail+direction*8-side*5,Color("#f8a8db"),3,true)
+		draw_painted_arrow(tip,direction,r*0.85)
 	for shard in battle.ice_shards:
 		var tip:=center(shard.position)
 		var direction:Vector2=(center(shard.target)-center(shard.origin)).normalized()
