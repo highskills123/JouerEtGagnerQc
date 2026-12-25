@@ -1195,6 +1195,7 @@ func resume_checkpoint()->void:
 	chosen_difficulty=checkpoint.last_difficulty;chosen_hero=restored.hero_id
 	save_adventure_preferences()
 	start(checkpoint.last_realm,false,false,restored)
+	if OS.is_debug_build() and restored.checkpoint_layout_marker=="single":print("SS_NATIVE_LEGACY_SIEGE_LAYOUT single")
 func request_campaign_start(realm:int)->void:
 	if not checkpoint.exists():start(realm);return
 	if is_instance_valid(replace_dialog):return
@@ -1487,6 +1488,12 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
 	report_touch_target.call_deferred("ROSTER_FROST",roster_buttons.frost)
 	if crossroads_trial:report_touch_target.call_deferred("CROSSROADS_HEAL_PAD",field,Vector2i(6,0))
+	if sphinx_trial:
+		report_touch_target.call_deferred("SPHINX_ETCHER_PAD",field,Vector2i(2,2))
+		report_touch_target.call_deferred("SPHINX_SPIRIT_PAD",field,Vector2i(2,4))
+	if oracle_trial:
+		report_touch_target.call_deferred("ORACLE_BLADE_PAD",field,Vector2i(2,6))
+		report_touch_target.call_deferred("ORACLE_PRISM_PAD",field,Vector2i(2,4))
 	report_touch_target.call_deferred("ANIMATION_HERO_DEST",field,Vector2i(battle.path[1]))
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)
@@ -1689,7 +1696,7 @@ func confirm_sale()->void:
 	sell_dialog.title="Sell guardian?"
 	sell_dialog.dialog_text="Refund %d battle gold (60%% of investment)." % battle.sell_value(cell)
 	sell_dialog.confirmed.connect(func():
-		battle.sell(cell)
+		if battle.sell(cell) and OS.is_debug_build():print("SS_NATIVE_GUARDIAN_SOLD ",cell.x," ",cell.y)
 		reset_combat_clock()
 		paused=previous_pause
 		update_hud()
@@ -1701,6 +1708,7 @@ func confirm_sale()->void:
 		sell_dialog.queue_free())
 	add_child(sell_dialog)
 	sell_dialog.popup_centered()
+	report_touch_target.call_deferred("SELL_CONFIRM",sell_dialog.get_ok_button())
 func cycle_priority()->void:
 	if not battle:return
 	var t:=battle.tower_at(selected)
@@ -1919,6 +1927,7 @@ func _tile(cell:Vector2i)->void:
 		var placed:=battle.place(cell,battle.selected_type)
 		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
 	update_hud()
+	if mode=="build" and not battle.tower_at(selected).is_empty():report_touch_target.call_deferred("SELL",sell_button)
 func add_hud_stat(key:String,color:Color)->void:
 	var panel:=PanelContainer.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL

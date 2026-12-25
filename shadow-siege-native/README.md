@@ -2173,3 +2173,6 @@ Eighteenth independent tactical trial, fixed Akira/Spirit/Frost/Blade/Prism kit 
 
 ### V769 — Graphical live boss health and charge meters
 Compact fixed-height native HUD slot displays real boss health and charging countdown for the same living boss named in the status; hides the charge when genuinely interrupted and hides the meter if no boss remains, without shifting the touch field. The new gauges reflect actual simulation state, no dummy animation.
+
+### V770 — Finale boss milestone and exact legacy Siege transfer
+The previous V760 source UI exports a 75-star campaign and 2368 gold single-route final Siege preparation with Ren moon, lotus guardians and four existing towers (two cells become blocked/road in the expanded modern challenge). Restore retains its exact old layout and towers; a new battle uses the new dual approach. Real training Hall boss charges are tested by visible scroll, legal sales and placements, genuine spawned boss and live health/charge HUD. Dedicated Android footage captures the actual Sphinx riddle and Oracle seal, rather than concept animations.
