@@ -2379,3 +2379,6 @@ A successful move to a different legal road cell now displays a short hero-color
 
 ### V836 — genuine guardian deployment and upgrade feedback
 Successful paid-with-game-gold placement now emits a short guardian-colored materialization ring; a real purchased upgrade shows a restrained rising gold-chevron pulse. The selected guardian remains immediately usable, no new stats or delay. Occupied/blocked/unaffordable actions yield no cue or extra charge, and selling removes that guardian's cue. At most eight active timers expire independently of attacks and do not enter save data.
+
+### V837 — a real skill-ready rune and HUD pulse
+When actual ability recovery crosses from positive cooldown to ready, a brief gold-and-hero-color ring identifies the hero and the existing skill readiness meter momentarily glows gold. Initial free skills, sealed cooldowns and invalid casts do not invent a readiness event; a successful cast clears the cue. The ability is not activated automatically, game timing is unchanged, and the subtle signal expires without adding a new button or saved field.

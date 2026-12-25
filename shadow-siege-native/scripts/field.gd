@@ -390,7 +390,7 @@ func guardian_cue_clock()->float:
 	return remaining
 func visual_state_key()->Array:
 	if not battle:return []
-	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0),battle.hero_relocation_fx.get("time",0.0),battle.guardian_cues.size(),guardian_cue_clock()]
+	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0),battle.hero_relocation_fx.get("time",0.0),battle.guardian_cues.size(),guardian_cue_clock(),battle.skill_ready_pulse]
 func visual_state_changed()->bool:
 	var fresh:=visual_state_key()
 	if fresh==previous_visual_state:return false
@@ -719,6 +719,17 @@ func draw_hero_relocation(unit:float)->void:
 	if not hero_relocation_reported and OS.is_debug_build() and OS.has_feature("android"):
 		hero_relocation_reported=true
 		print("SS_NATIVE_HERO_RELOCATION_FX ",battle.hero_id," ",fx.origin," ",fx.target)
+var skill_ready_reported:bool=false
+func draw_skill_ready_pulse(at:Vector2,unit:float)->void:
+	if battle.skill_ready_pulse<=0.0 or battle.skill_cd>0.0:return
+	var alpha:=clampf(battle.skill_ready_pulse/battle.SKILL_READY_PULSE_TIME,0.0,1.0)
+	var age:=1.0-alpha
+	var radius:=unit*(0.43+age*0.37)
+	draw_arc(at,radius,0,TAU,32,Color("#ffe5a2",alpha*0.90),3.0,true)
+	draw_arc(at,radius*0.76,0,TAU,24,Color(str(battle.hero.color),alpha*0.55),2.2,true)
+	if not skill_ready_reported and OS.is_debug_build() and OS.has_feature("android"):
+		skill_ready_reported=true
+		print("SS_NATIVE_SKILL_READY_PULSE ",battle.hero_id)
 func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="akira":
 		if battle.hero_skin_id=="solar":return PAINTED_AKIRA_SOLAR
@@ -1720,6 +1731,7 @@ func _draw()->void:
 	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
 	draw_hero_relocation(r)
 	var hero_pos:=center(battle.hero_cell)
+	draw_skill_ready_pulse(hero_pos,r)
 	if battle.hero_id in ["akira","yuki","ren","sora","aiko","mira","hana"]:
 		var unit_size:=combat_art_extent(battle.hero_cell,r,true)
 		hero_pos+=hero_visual_offset()

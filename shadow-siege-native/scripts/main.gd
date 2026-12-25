@@ -2313,6 +2313,8 @@ func update_hud()->void:
 	skill_meter.value=clampf(1.0-battle.skill_cd/float(battle.hero.cooldown),0.0,1.0) if battle.phase=="wave" or battle.skill_cd>0 else 0.0
 	var skill_fill:StyleBoxFlat=skill_meter.get_theme_stylebox("fill")
 	skill_fill.bg_color=Color("#cfd4ff") if battle.hero_seal_time>0 else Color("#cc98ff") if not battle.hero_leech_source().is_empty() else Color(str(battle.hero.color))
+	if battle.phase=="wave" and battle.skill_cd<=0 and battle.skill_ready_pulse>0.0:
+		skill_fill.bg_color=skill_fill.bg_color.lerp(Color("#ffe5a2"),clampf(battle.skill_ready_pulse/battle.SKILL_READY_PULSE_TIME,0.0,1.0))
 	skill_button.text="CANCEL SKILL" if mode=="skill" else ("%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill))
 	pause_button.text="RESUME" if paused else "PAUSE"
 	pause_button.icon=ACTION_ART["march" if paused else "pause"]

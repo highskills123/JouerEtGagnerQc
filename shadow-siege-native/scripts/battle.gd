@@ -35,6 +35,8 @@ var gate_spawn_pulses:Dictionary={}
 const GATE_SPAWN_PULSE_TIME:float=0.46
 var hero_relocation_fx:Dictionary={}
 const HERO_RELOCATION_FX_TIME:float=0.42
+var skill_ready_pulse:float=0.0
+const SKILL_READY_PULSE_TIME:float=0.65
 var guardian_cues:Dictionary={}
 const GUARDIAN_CUE_TIME:float=0.50
 const GUARDIAN_CUE_CAP:int=8
@@ -1045,6 +1047,7 @@ func add_defeat_fx(e:Dictionary)->void:
 	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big})
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
+	skill_ready_pulse=maxf(0.0,skill_ready_pulse-dt)
 	for id in guardian_cues.keys():
 		guardian_cues[id].time=maxf(0.0,float(guardian_cues[id].time)-dt)
 		if guardian_cues[id].time<=0.0:guardian_cues.erase(id)
@@ -1138,6 +1141,7 @@ func cast(cell: Vector2i) -> bool:
 	attack_fx[-1]["hit_points"]=impact_points
 	attack_fx[-1]["hit_total"]=affected
 	skill_cd=float(hero.cooldown)
+	skill_ready_pulse=0.0
 	return true
 
 # Match boss_status()'s first living boss so the text and graphical
@@ -1816,7 +1820,10 @@ func step(dt: float) -> void:
 	var free_time:=dt-sealed
 	var recovery:=hero_skill_recovery()
 	if skill_cd>0 and recovery>0 and not hero_weaver_source().is_empty() and hero_leech_source().is_empty():weaver_recovery_time+=minf(free_time,skill_cd/recovery)
+	var skill_before:=skill_cd
 	skill_cd=maxf(0.0,skill_cd-free_time*recovery)
+	if skill_before>0.0 and skill_cd<=0.0:
+		skill_ready_pulse=SKILL_READY_PULSE_TIME
 	spawn_timer -= dt
 	while not queue.is_empty() and spawn_timer <= 0.0:
 		spawn(str(queue.pop_front()))
