@@ -1,0 +1,50 @@
+name: Shadow Siege V890 exact density recheck
+on:
+  push:
+    branches: [shadow-siege]
+    paths:
+      - '.github/workflows/shadow-siege-v890-density-recheck.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact_density:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify original immutable signed V890
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p delivered
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/17854223245/zip" -o /tmp/exact-v890.zip
+          echo '1f374ed1942e0542a9632778295ccac7f10683c2695ef96628e1d213ccd8229f  /tmp/exact-v890.zip' | sha256sum -c
+          unzip -q /tmp/exact-v890.zip -d delivered
+          echo '90262f98d5155300cb423f2e2b6d5a84d6d014680388d7f889a5bb10b0186829  delivered/ShadowSiege-Native-V890-Test.apk' | sha256sum -c
+      - run: sudo chmod a+rw /dev/kvm
+      - name: Real 1080p emulator touch, cache density and combat
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          disable-animations: true
+          script: |
+            adb shell wm size 1080x1920
+            adb shell wm density 360
+            adb shell wm user-rotation lock 0
+            adb shell input keyevent KEYCODE_HOME
+            adb shell svc wifi disable
+            adb shell svc data disable
+            sleep 90
+            adb install delivered/ShadowSiege-Native-V890-Test.apk
+            python -u shadow-siege-native/tests/android_v890_density_recheck.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadowSiege-Native-V890-Exact-density-recheck-evidence
+          path: android-v890-density-recheck-evidence/
+          if-no-files-found: error
