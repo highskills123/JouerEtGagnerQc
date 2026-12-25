@@ -48,4 +48,4 @@ func play_event(kind:String)->void:
 	played_total+=1
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has(family):
 		reported[family]=true
-		print("SS_NATIVE_SFX_PLAY ",family," ",voice.stream.get_length())
+		print("SS_NATIVE_SFX_PLAY ",family," ",voice.stream.get_length()," ",voice.playing)

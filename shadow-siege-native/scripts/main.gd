@@ -698,6 +698,7 @@ func show_options_menu()->void:
 	sound_slider.custom_minimum_size=Vector2(0,56)
 	sound_slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	volume_row.add_child(sound_slider)
+	report_touch_target.call_deferred("SOUND_VOLUME",sound_slider)
 	sound_slider.value_changed.connect(func(value:float):
 		sound_volume=value/100.0
 		combat_audio.set_volume(sound_volume)

@@ -2600,3 +2600,6 @@ A touch-size Options volume control changes existing combat audio players immedi
 
 ### V909 — exact V900 campaign and five movement formations
 Actual V900 collection, hero selection, roster, preparation and backup UI exported five separate earned Moonlight-tinted Ren/Sora/Aiko/Mira/Hana preparations, each with a 75-star campaign, three legally purchased guardians and 31 gold. The new version restores each independently, refuses overwrite, resumes the exact formation and then exercises a genuine legal wave move with all four correct new frames and a verified road echo. Campaign and preparation save remain stable.
+
+### V910 — all seven heroes, road echoes and optional real combat sound
+The signed milestone retains historical native Android regression, exact V900 pacing baseline and actual 1080p terrain density proof. The additional live Android focus exercises five separate exact V900 earned Moonlight formations, requires all four new movement poses for each, road-following echoes, original sound player dispatch from real wave effects, actual touch volume and mute controls with restart persistence. Sound effects are optional nonmelodic original samples; emulator proof does not claim audible playback on a physical phone.
