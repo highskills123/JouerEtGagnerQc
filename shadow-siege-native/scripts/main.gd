@@ -2454,6 +2454,7 @@ func enemy_portrait(id:String)->Texture2D:
 	if id=="empress":return FIELD.PAINTED_MIRROR_EMPRESS
 	if id=="reflection":return FIELD.PAINTED_CROWN_REFLECTION
 	if id=="husk":return FIELD.PAINTED_MIRROR_HUSK
+	if id=="splinter":return FIELD.PAINTED_MIRROR_SPLINTER
 	if id=="riftduelist":return FIELD.RIFT_DUELIST_IDLE
 	if id=="prismoracle":return FIELD.PAINTED_ORACLE
 	if id=="sphinx":return FIELD.PAINTED_SPHINX

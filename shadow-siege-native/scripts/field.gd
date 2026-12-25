@@ -220,6 +220,8 @@ const PAINTED_CROWN_REFLECTION=preload("res://assets/crown-reflection-painted.we
 var crown_reflection_reported:bool=false
 const PAINTED_MIRROR_HUSK=preload("res://assets/mirror-husk-painted.webp")
 var mirror_husk_reported:bool=false
+const PAINTED_MIRROR_SPLINTER=preload("res://assets/mirror-splinter-painted.webp")
+var mirror_splinter_reported:bool=false
 var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
@@ -739,6 +741,7 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="empress":return PAINTED_MIRROR_EMPRESS
 	if kind=="reflection":return PAINTED_CROWN_REFLECTION
 	if kind=="husk":return PAINTED_MIRROR_HUSK
+	if kind=="splinter":return PAINTED_MIRROR_SPLINTER
 	if kind=="riftduelist":return RIFT_DUELIST_IDLE
 	if kind=="prismoracle":return PAINTED_ORACLE
 	if kind=="sphinx":return PAINTED_SPHINX
@@ -802,6 +805,7 @@ func enemy_walk_facing(e:Dictionary)->float:
 	if table.is_empty():return 1.0
 	return table[clampi(floori(float(e.progress)),0,table.size()-1)]
 func enemy_visual_offset(e:Dictionary)->Vector2:
+	if e.type=="splinter":return Vector2(0,-3.5+sin(float(e.progress)*TAU*1.6)*4.0)
 	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
@@ -2153,7 +2157,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle"]
+const SHADOWED_ENEMIES=["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2725,6 +2729,14 @@ func _draw()->void:
 					print("SS_NATIVE_OPAL_FLOAT_FRAME ",gait_frame," ",OPAL_FLOAT[0].get_width())
 				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
 				draw_texture_rect(enemy_walk_texture(e),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
+				draw_set_transform(Vector2.ZERO)
+			elif e.type=="splinter":
+				if not mirror_splinter_reported and OS.is_debug_build() and OS.has_feature("android"):
+					mirror_splinter_reported=true
+					print("SS_NATIVE_PAINTED_MIRROR_SPLINTER ",PAINTED_MIRROR_SPLINTER.get_width()," ",PAINTED_MIRROR_SPLINTER.get_height())
+				var shard_extent:=enemy_size*.94
+				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
+				draw_texture_rect(PAINTED_MIRROR_SPLINTER,Rect2(-Vector2.ONE*shard_extent/2,Vector2.ONE*shard_extent),false,hit_tint)
 				draw_set_transform(Vector2.ZERO)
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)

@@ -1,0 +1,33 @@
+{
+  "original": {
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "521ed7c8b634f1bf32b2f600cb3efda81f7d1e4740dd3e218772ca8e3328e6aa",
+    "alpha_bounds": [
+      130,
+      71,
+      1203,
+      898
+    ],
+    "transparent_ratio": 0.8303902943929037,
+    "opaque_ratio": 0.15827178955078125
+  },
+  "runtime": {
+    "dimensions": [
+      640,
+      640
+    ],
+    "bytes": 116048,
+    "sha256": "a9c391b73d8f3d98c555918957168fd951be85bb50a0df59cefa52c39f6ae89f"
+  },
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4096
+    ],
+    "bytes": 1548240,
+    "sha256": "325b5a5e844aa4386769163199b005ba56e63380d18b1f8972d89f05a26ac114"
+  }
+}
