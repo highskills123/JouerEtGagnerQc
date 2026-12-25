@@ -2085,3 +2085,6 @@ Detailed original Ember Witch with four consistent full-character cast poses, 76
 
 ### V743 — Emberglass Palace remastered
 Original detailed volcanic obsidian court, 1920x1536 optimized runtime texture and 3840x3072 upscaled reference master (source 1402x1122), preserved paths and real road-speed modifiers.
+
+### V744 — Shaman enemy remastered
+Original four-frame animated goblin healer with detailed ritual mask and glowing staff, 640px alpha game textures and upscaled 4K masters. Route-synchronized walking, frozen pose, codex portrait and defeat art use the same character, actual healing unchanged.

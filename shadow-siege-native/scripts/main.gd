@@ -1540,6 +1540,7 @@ func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1
 	var screen:Vector2=control.get_screen_transform()*local
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func enemy_portrait(id:String)->Texture2D:
+	if id=="healer":return FIELD.SHAMAN_WALK[0]
 	if id=="scout":return PAINTED_SHADOW
 	if id=="armor":return PAINTED_ONI
 	if id=="shield":return PAINTED_SENTINEL
