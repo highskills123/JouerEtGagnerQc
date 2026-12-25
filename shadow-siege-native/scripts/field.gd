@@ -839,11 +839,15 @@ func landmark_rect(center_point:Vector2,unit:float)->Rect2:
 # One small reusable contact-shadow texture replaces solid flattened
 # circle meshes and their transform changes beneath moving battlefield art.
 const GROUND_SHADOW=preload("res://assets/fx/ground-shadow.svg")
+var contact_shadow_reported:bool=false
 func contact_shadow_rect(at:Vector2,radius:float,flatten:float)->Rect2:
 	var half:=Vector2(radius,radius*flatten)
 	return Rect2(at-half,half*2.0)
 func draw_contact_shadow(at:Vector2,radius:float,flatten:float,tint:Color)->void:
 	draw_texture_rect(GROUND_SHADOW,contact_shadow_rect(at,radius,flatten),false,tint)
+	if not contact_shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
+		contact_shadow_reported=true
+		print("SS_NATIVE_CONTACT_SHADOW ",GROUND_SHADOW.get_width()," ",GROUND_SHADOW.get_height())
 func draw_portal_landmark(inlet:Vector2,unit:float)->void:
 	var accent:=Color(str(battle.map.color))
 	var r:=unit*0.43
@@ -932,6 +936,7 @@ func fx_particle_samples(count:int,seed:int=0)->Array[Vector2]:
 		var length:=0.60+float((i*37+seed*13)%17)/17.0*0.65
 		samples.append(Vector2.from_angle(angle)*length)
 	return samples
+var spark_batch_reported:bool=false
 func impact_spark_segments(at:Vector2,extent:float,alpha:float,seed:int,count:int)->PackedVector2Array:
 	var travel:=1.0-alpha
 	var points:=PackedVector2Array()
@@ -950,6 +955,9 @@ func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,
 		# batches rather than repeating two CanvasItem calls per spark.
 		draw_multiline(points,Color(tint,alpha*0.35),extent*0.075,true)
 		draw_multiline(points,Color(tint.lightened(0.54),alpha),maxf(1.3,extent*0.024),true)
+		if not spark_batch_reported and OS.is_debug_build() and OS.has_feature("android"):
+			spark_batch_reported=true
+			print("SS_NATIVE_SPARK_BATCH ",points.size()/2," 2")
 		for i in range(1,points.size(),2):
 			draw_circle(points[i],maxf(1.0,extent*0.034*alpha),Color.WHITE*Color(1,1,1,alpha))
 	draw_arc(at,extent*(0.18+travel*0.52),0,TAU,32,Color(tint,alpha*0.60),maxf(1.5,extent*0.045),true)
