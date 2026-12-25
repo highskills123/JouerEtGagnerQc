@@ -32,7 +32,7 @@ var SENTINEL_WALK:Array[Texture2D]:
 const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
 var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
-const ENEMY_POSE_PREFIX={"riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest"}
+const ENEMY_POSE_PREFIX={"riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk"}
 const ENEMY_IDLE_TEXTURE={"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
@@ -220,6 +220,7 @@ const PAINTED_CROWN_REFLECTION=preload("res://assets/crown-reflection-painted.we
 var crown_reflection_reported:bool=false
 const PAINTED_MIRROR_HUSK=preload("res://assets/mirror-husk-painted.webp")
 var mirror_husk_reported:bool=false
+var mirror_husk_walk_reported:Dictionary={}
 const PAINTED_MIRROR_SPLINTER=preload("res://assets/mirror-splinter-painted.webp")
 var mirror_splinter_reported:bool=false
 var void_lord_reported:bool=false
@@ -759,8 +760,9 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="rimedragon":return PAINTED_RIME_DRAGON
 	return PAINTED_SHADOW if kind=="scout" else atlas_enemy
 func enemy_walk_frame(e:Dictionary)->int:
-	return posmod(floori(float(e.progress)*8.0),4)
+	return posmod(floori(float(e.progress)*(4.0 if e.type=="husk" else 8.0)),4)
 func enemy_walk_texture(e:Dictionary)->Texture2D:
+	if e.type=="husk":return enemy_pose_family("husk")[enemy_walk_frame(e)]
 	if e.type=="riftduelist":return RIFT_DUELIST_WALK[enemy_walk_frame(e)]
 	if e.type=="swift":return WISP_FLOAT[enemy_walk_frame(e)]
 	if e.type=="opal":return OPAL_FLOAT[enemy_walk_frame(e)]
@@ -2695,8 +2697,11 @@ func _draw()->void:
 				if not void_lord_reported and OS.is_debug_build() and OS.has_feature("android"):
 					void_lord_reported=true
 					print("SS_NATIVE_PAINTED_VOID_LORD ",PAINTED_VOID_LORD.get_width()," ",PAINTED_VOID_LORD.get_height())
-			if e.type in ["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab"]:
+			if e.type in ["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","husk"]:
 				var gait_frame:=enemy_walk_frame(e)
+				if e.type=="husk" and not mirror_husk_walk_reported.has(gait_frame) and OS.is_debug_build() and OS.has_feature("android"):
+					mirror_husk_walk_reported[gait_frame]=true
+					print("SS_NATIVE_MIRROR_HUSK_WALK_FRAME ",gait_frame," ",enemy_walk_texture(e).get_width())
 				if e.type=="riftduelist" and OS.is_debug_build() and OS.has_feature("android") and not cinematic_reported.has("rift_gait_%d" % gait_frame):
 					cinematic_reported["rift_gait_%d" % gait_frame]=true
 					print("SS_NATIVE_RIFT_DUELIST_FRAME ",gait_frame," ",RIFT_DUELIST_WALK[0].get_width())

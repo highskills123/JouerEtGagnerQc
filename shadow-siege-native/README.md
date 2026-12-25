@@ -2765,3 +2765,6 @@ The V950 actual Android evidence exposed a real edge case: when the final early 
 
 ### V962 — original moving Mirror Splinters
 Two real fragments released by an unburned Mirror Husk now use a unique original painted crystalline flying shard silhouette, with a purple-black core, cyan reflections and angular fins. Its source is 1536×1024 RGBA; preserve a 4096px enlarged master and compact 640px transparent runtime. Actual creature path movement drives a small hover and route-facing direction, never a separate fake combat movement. The genuine two-fragment spawn, progress, zero bounty and fire counter remain unchanged.
+
+### V963 — real original Mirror Husk gait
+Four original separately painted heavy walk poses show its enormous crystal limbs and weight shifts during true route progression. The 1536×1024 original transparent sheet is preserved; each equal 768×512 source cell is prepared on a 768px mobile canvas and the 4096×2731 sheet master is explicitly enlarged. The actual four-frame heavy gait derives from traveled distance and existing route facing, with preparation-only texture prewarming and the same genuine motion family in Codex. All four are observed from the real Mirror Trial spawn, not a fake motion timer.
