@@ -2310,6 +2310,21 @@ func load_mirror_split_art()->Texture2D:
 	return mirror_split_art
 func mirror_split_extent(unit:float,alpha:float)->float:
 	return unit*(1.15+(1.0-clampf(alpha,0.0,1.0))*1.75)
+func mirror_husk_counter_active(e:Dictionary)->bool:
+	return e.get("type","")=="husk" and e.hp>0 and (e.burn>0 or bool(e.get("charred",false)))
+func draw_mirror_husk_counter(at:Vector2,unit:float)->void:
+	var radius:=unit*.13
+	var base:=at+Vector2(unit*.42,-unit*.34)
+	draw_circle(base,radius,Color("#381e21"))
+	draw_arc(base,radius,0,TAU,18,Color("#ffb45d"),2,true)
+	var points:=PackedVector2Array([base+Vector2(-radius*.36,radius*.28),base+Vector2(0,-radius*.57),base+Vector2(radius*.36,radius*.28)])
+	draw_colored_polygon(points,Color("#ffcf80"))
+func draw_mirror_split_prevented(at:Vector2,unit:float,alpha:float)->void:
+	var diameter:=unit*(1.4-.55*(1.0-alpha))
+	draw_texture_rect(MIRROR_WARD_SHATTER,Rect2(at-Vector2.ONE*diameter*.5,Vector2.ONE*diameter),false,Color(1,.46,.14,alpha))
+	if not cinematic_reported.has("mirror_split_prevented") and OS.is_debug_build() and OS.has_feature("android"):
+		cinematic_reported["mirror_split_prevented"]=true
+		print("SS_NATIVE_MIRROR_SPLIT_PREVENTED ",battle.husk_splits_prevented)
 func draw_mirror_split(at:Vector2,unit:float,alpha:float)->void:
 	var art:=load_mirror_split_art()
 	if not art:return
@@ -2880,6 +2895,7 @@ func _draw()->void:
 		if e.freeze>0:draw_arc(pos,r*0.48,0,TAU,24,Color("#a4e9ff"),3,true)
 		if e.storm_mark>0:draw_arc(pos,r*0.56,0,TAU,24,Color("#ffdd72"),3,true)
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
+		if mirror_husk_counter_active(e):draw_mirror_husk_counter(pos,r)
 		health_entries.append_array(enemy_health_entries(pos,r,e))
 	draw_enemy_health_batch(health_entries)
 	stage_started=record_draw_stage("enemies",stage_started)
@@ -2929,6 +2945,8 @@ func _draw()->void:
 			draw_mirror_ward_break(z,r,alpha)
 		elif fx.kind=="mirror_split":
 			draw_mirror_split(z,r,alpha)
+		elif fx.kind=="mirror_split_prevented":
+			draw_mirror_split_prevented(z,r,alpha)
 		elif fx.kind=="dragon_breath":
 			draw_dragon_breath(z,fx,alpha,minf(dx,dy))
 		elif fx.kind in ["sphinx_ward_raise","sphinx_riddle_break"]:

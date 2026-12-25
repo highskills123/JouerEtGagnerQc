@@ -2777,3 +2777,6 @@ Two distinct premium painted Gothic landmarks complete the actual Mirror Court m
 
 ### V966 — premium mirror art without global startup texture cost
 Remove the four premium mirror monster textures from the global preload list. The real field loads only those needed by the actual next wave, including both summoned guard and split fragments/FX; incremental preparation loads at most one texture per interval and immediate Start completes the exact same cache. The Codex uses the exact same runtime artwork, requested when its rows are built. Fresh Home and Sakura are verified not to retain any of the five premium mirror textures. Real image sizes and visual quality are unchanged; actual Android pacing still requires the next paired verification.
+
+### V967 — readable real Mirror Husk fire counter
+A live burning Husk now has a small amber indicator showing that its two-fragment split can be prevented while fire remains active. The Mirror Trial hint explains the real counter before the boss arrives. An actual successful fire counter has a separate collapsing amber fracture instead of the violet expanding two-fragment burst, and increments only the new in-battle diagnostic counter, without changing trial scoring, drops, damage, difficulty or saved progression. The source test uses actual Dragon Slash on a real unburned Husk and proves no fragments spawn.

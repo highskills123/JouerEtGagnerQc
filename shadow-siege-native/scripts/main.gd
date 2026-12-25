@@ -3143,7 +3143,12 @@ func training_hint()->String:
 	if astral_trial:return "Break both constellations (%d/2)" % battle.constellations_broken
 	if moonwatch_trial:return "Reveal Phase Stalkers (%d/3)" % mini(battle.stalkers_revealed,3)
 	if mist_trial:return "Disperse both Mist veils (%d/2)" % battle.mist_veils_broken
-	if mirror_trial:return "Defeat both Reflections (%d/2)" % battle.reflections_defeated
+	if mirror_trial:
+		if battle.phase=="wave":
+			for e in battle.enemies:
+				if e.type=="husk" and e.hp>0:
+					return "Husk burning • Defeat before fire fades" if e.burn>0 else "Burn Mirror Husk to prevent two fragments"
+		return "Defeat both Reflections (%d/2)" % battle.reflections_defeated
 	if jade_trial:return "Break both Jade rituals (%d/2)" % battle.jade_rituals_broken
 	if storm_trial:return "Stop both Tempest charges (%d/2)" % battle.tempest_grounded
 	return "Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"

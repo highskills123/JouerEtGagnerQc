@@ -98,6 +98,7 @@ var rift_exposed_ids:Dictionary={}
 var mirror_defeated:int=0
 var reflections_defeated:int=0
 var reflections_escaped:int=0
+var husk_splits_prevented:int=0
 var mist_veils_broken:int=0
 var stalkers_revealed:int=0
 var constellations_broken:int=0
@@ -2072,7 +2073,9 @@ func step(dt: float) -> void:
 						spawn("splinter",e.lane)
 						enemies.back().progress=maxf(0.0,e.progress-offset)
 					add_fx(point(e),point(e),Color("#ffc7f0"),"mirror_split",0.45,0.75)
-				else:add_fx(point(e),point(e),Color("#ff9e69"),"skill",0.45,0.65)
+				else:
+					husk_splits_prevented+=1
+					add_fx(point(e),point(e),Color("#ff9e69"),"mirror_split_prevented",0.45,0.65)
 			if e.type=="empress":mirror_defeated+=1
 			if e.type=="monarch":monarchs_defeated+=1
 			if e.type=="rimedragon":rime_dragons_defeated+=1
