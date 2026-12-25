@@ -1329,7 +1329,7 @@ func filter_enemy_guide(query:String)->void:
 		card.panel.visible=matches_kind and matches_term
 		if card.panel.visible:
 			count+=1
-			if not term.is_empty() and id in ["riftduelist","sphinx"]:report_touch_target.call_deferred("ENEMY_INSPECT_"+str(id).to_upper(),card.inspect)
+			if not term.is_empty() and id in ["riftduelist","sphinx","empress","reflection"]:report_touch_target.call_deferred("ENEMY_INSPECT_"+str(id).to_upper(),card.inspect)
 	enemy_count.text="%d / %d enemies" % [count,enemy_guide_cards.size()]
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_GUIDE_COUNT ",enemy_filter," ",count)
 func update_hero_spotlight()->void:
@@ -2044,7 +2044,12 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	wave_reward_toast.add_child(wave_reward_label);wave_reward_toast.hide()
 	var toast_battle:=battle
 	battle.wave_complete.connect(func(number:int):
-		if battle==toast_battle:show_wave_reward(number))
+		if battle!=toast_battle:return
+		if mode=="skill":
+			mode="build"
+			field.interaction_mode="build"
+			update_hud()
+		show_wave_reward(number))
 	battle.wave_started.connect(func(_number:int):
 		if battle==toast_battle:hide_wave_reward())
 	field.tile_chosen.connect(_tile)
@@ -2183,6 +2188,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		report_touch_target.call_deferred("RIFT_ROSTER_BLADE",roster_buttons.blade)
 		for label in [["RIFT_PAD_A",Vector2i(1,3)],["RIFT_PAD_B",Vector2i(4,3)],["RIFT_PAD_C",Vector2i(5,3)],["RIFT_PAD_D",Vector2i(5,2)],["RIFT_PAD_E",Vector2i(7,2)]]:
 			report_touch_target.call_deferred(label[0],field,label[1])
+	if mirror_trial:
+		for cell in [Vector2i(1,3),Vector2i(2,2),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4),Vector2i(7,3)]:
+			report_touch_target.call_deferred("MIRROR_PAD_%d_%d" % [cell.x,cell.y],field,cell)
 	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
 	report_touch_target.call_deferred("ROSTER_FROST",roster_buttons.frost)
 	if emberglass_trial:
@@ -2205,6 +2213,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
+	if guided_opening:report_touch_target.call_deferred("OPENING_LATE_PAD",field,Vector2i(8,2))
 	# Debug-only coordinates for a genuinely legal unoccupied placement.
 	# The real touchscreen still has to select and pay for the guardian.
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -2755,6 +2764,7 @@ func finish_battle_result(won:bool)->void:
 		var success:=won and battle.mirror_defeated>=1 and battle.reflections_defeated>=2 and battle.reflections_escaped==0
 		if success and not training_saved:training_saved=mirror_journal.record_success(battle.lives,battle.max_lives)
 		title_label.text=("TRIAL COMPLETE • Reflections defeated" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Defeat both reflections" if won else "TRIAL FAILED • Try again")
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MIRROR_TRIAL_RESULT ",success," ",battle.lives," ",battle.reflections_defeated," ",battle.reflections_escaped," ",battle.mirror_defeated," ",training_saved)
 		return
 	if jade_trial:
 		var success:=won and battle.jade_rituals_broken>=2
