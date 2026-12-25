@@ -2262,3 +2262,6 @@ Victory/defeat uses actual realm artwork and the equipped hero illustration, plu
 
 ### V798 — genuine boss defeat spectacle
 Real boss kills now produce a 0.96-second color-matched shockwave, two expanding rings, flying luminous shards and the existing dissolving original creature silhouette at its exact last position. Normal foes retain their original 0.52-second dissolve; balanced quality caps the burst at six shards rather than twelve. Effects are triggered by actual defeat bookkeeping, never shrine leaks or fabricated damage, with no change to rewards or stats.
+
+### V799 — exact V790 save compatibility and two live creature encounters
+Using the exact V790 source (f2c1cf830c4546f4e765f0055108a5897303b512), cleared Dawnwatch Keep's first five and first seven Story waves genuinely with 15/15 shrine, then exported both preparations through V790's backup UI: 75 stars, Ember Akira, Moonlight guardians, 429/735 gold respectively. New native tests restore fresh isolated saves, refuse overwrite, resume both preparations, use the new camera without altering backups, and observe actual wave-six Jade Scarab and wave-eight Dusk Binder including its genuine guardian binding. No schema change.
