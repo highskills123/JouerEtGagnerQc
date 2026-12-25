@@ -2033,3 +2033,7 @@ Three more worlds redrawn in HD, 4K upscaled masters excluded from
 mobile. Exact V720 UI Scarlet Skyline transfer, 72 stars 453 gold
 Yuki with Ember guardians, actual two gate wave. New Android
 acceptance includes real shield-loss and real Void Lord spawn.
+
+V731: the Eclipse Throne gets a completely new premium dark-gold lunar
+ceremonial courtyard, 1920x1536 mobile art and 3840x3072 upscaled
+reference master. Genuine path, blockers and alternating lane pressure intact.
