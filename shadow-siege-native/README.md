@@ -2349,3 +2349,6 @@ Ordinary waves without a Lantern Warden avoid repeated scans for nonexistent pro
 
 ### V826 — reuse stable targeting geometry without stale aim counts
 The pressed skill radius and selected guardian range now reuse their exact local ellipse points until the relevant tile, field size, radius or resolution changes. Panning does not rebuild the geometry; zoom resizing and real range changes do. The held target label reads the same fresh target-count dictionary as the heatmap in each draw, avoiding a redundant enemy scan without caching damage targets. The actual release validation and combat are unchanged, with exact geometry, invalidation and live count tests.
+
+### V827 — painted molten-glass gates in Ashen Temple and Emberglass Palace
+An original 1254px volcanic portal illustration, with a 3840px upscaled archival master and 768px alpha-painted mobile texture, identifies actual fiery maps. The frost entrances remain distinct and ordinary realms retain their original purple portal. Only the selected alternate prop loads. Actual dual-lane enemy spawn geometry and all previous mechanics are unchanged; the older frost portal test's ordinary comparison moves from Emberglass to Prismforge because Emberglass now intentionally receives its own original entrance.

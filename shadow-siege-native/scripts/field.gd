@@ -802,12 +802,12 @@ func shrine_glow()->Color:
 const PORTAL_LANDMARK_HD=preload("res://assets/portal-landmark-hd.webp")
 const SHRINE_LANDMARK_HD=preload("res://assets/shrine-landmark-hd.webp")
 # Keep the default portal resident; only snowy battlefields load the
-# additional painted texture, never the entire realm-art collection.
+# appropriate painted texture, never the entire realm-art collection.
 var realm_portal_art:Texture2D=PORTAL_LANDMARK_HD
 var realm_portal_key:String="default"
 func load_realm_portal_art()->void:
-	realm_portal_key="frost" if realm_index in [3,15] else "default"
-	realm_portal_art=load("res://assets/frost-portal-landmark-hd.webp") if realm_portal_key=="frost" else PORTAL_LANDMARK_HD
+	realm_portal_key="frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else "default")
+	realm_portal_art=PORTAL_LANDMARK_HD if realm_portal_key=="default" else load("res://assets/%s-portal-landmark-hd.webp" % realm_portal_key)
 	assert(realm_portal_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_REALM_PORTAL ",realm_index," ",realm_portal_key," ",realm_portal_art.get_width())

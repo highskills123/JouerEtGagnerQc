@@ -4,7 +4,7 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.set_process(false)
 	scene.campaign.unlocked=25
-	for realm in [0,3,15,16]:
+	for realm in [0,3,15,17]:
 		scene.chosen_difficulty="siege"
 		scene.start(realm);await process_frame
 		var field=scene.field
