@@ -457,6 +457,30 @@ func tower_at(cell: Vector2i) -> Dictionary:
 
 func guardian_available(kind:String)->bool:
 	return data.towers.has(kind) and (guardian_access.is_empty() or guardian_access.has(kind))
+# An optional opening suggestion uses real range and route geometry.
+# It never places a unit, changes gold, or prevents alternate placements.
+func opening_recommended_pad()->Vector2i:
+	if phase!="build" or wave!=0 or not towers.is_empty() or not guardian_available(selected_type):return Vector2i(-1,-1)
+	var spec:Dictionary=data.towers[selected_type]
+	if gold<int(spec.cost):return Vector2i(-1,-1)
+	var best:=Vector2i(-1,-1)
+	var best_score:float=-INF
+	for x in range(10):
+		for y in range(8):
+			var cell:=Vector2i(x,y)
+			if path_cells.has(cell) or blocked_cells.has(cell):continue
+			var reach:=float(spec.range)*terrain_range_multiplier(cell)
+			var score:float=0
+			# Maximize total covered route cells; favor contact before the shrine.
+			for i in range(path.size()):
+				if Vector2(cell).distance_to(path[i])<=reach:
+					score+=1.0+float(path.size()-i)*0.001
+			for i in range(alternate_path.size()):
+				if Vector2(cell).distance_to(alternate_path[i])<=reach:
+					score+=1.0+float(alternate_path.size()-i)*0.001
+			if score>best_score:
+				best_score=score;best=cell
+	return best if best_score>0.0 else Vector2i(-1,-1)
 func place(cell: Vector2i, kind: String) -> bool:
 	if towers.size()>=guardian_capacity or phase not in ["build", "wave"] or not guardian_available(kind) or cell.x < 0 or cell.x >= 10 or cell.y < 0 or cell.y >= 8 or path_cells.has(cell) or blocked_cells.has(cell) or not tower_at(cell).is_empty():
 		return false

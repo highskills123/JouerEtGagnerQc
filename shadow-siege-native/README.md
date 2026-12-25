@@ -2253,3 +2253,6 @@ All 25 existing HD maps now have their own subtle animated atmosphere during act
 
 ### V795 — painted Jade Scarab and readable shield recovery
 Four original detailed jade-and-bronze insect poses (1536×1024 generated sheet) converted to 640px mobile frames with preserved upscaled 3840×2560 master. Movement drives the gait, same art in codex and defeat. Six luminous segments accurately represent actual shield refill; the recharge indicator is absent when full or when the existing burn, hit-delay or Obsidian repair block suppresses regeneration. No balance change.
+
+### V796 — first-battle tactical guidance
+For an uncompleted first campaign map and its initial deployment only, a gold corner marker recommends a genuinely legal affordable tile maximizing coverage of the real route with the currently selected guardian and terrain range modifiers. Every other legal tile remains available; no automatic placement or costs. The cue disappears after deployment, when moving the hero, when paused, or in Survival/training.

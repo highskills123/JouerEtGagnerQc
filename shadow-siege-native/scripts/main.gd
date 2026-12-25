@@ -2212,6 +2212,7 @@ func update_hud()->void:
 		elif not battle.warder_source(t).is_empty():tower_info.text+=" • WARD"
 	skill_button.tooltip_text=("%d%% skill recovery • Rune Leech" % roundi(battle.hero_skill_recovery()*100.0)) if not battle.hero_leech_source().is_empty() else ("Star Weaver • Skill recovery +20%" if not battle.hero_weaver_source().is_empty() else "")
 	field.interaction_mode="build" if paused else mode
+	field.opening_pad=battle.opening_recommended_pad() if guided_opening and not paused and mode=="build" else Vector2i(-1,-1)
 	move_button.disabled=paused or battle.phase not in ["build","wave"] or (battle.hero_cd>0 and mode!="move")
 	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
 	skill_button.disabled=battle.phase!="wave" or (battle.skill_cd>0 and mode!="skill") or paused
@@ -2262,7 +2263,8 @@ func battle_hint()->String:
 	if battle.hero_seal_time>0:return "Archive seal • Skill recovery halted %.1fs" % battle.hero_seal_time
 	if not battle.hero_leech_source().is_empty():return "Rune Leech • Skill recovery %d%% • Move or freeze" % roundi(battle.hero_skill_recovery()*100.0)
 	if guided_opening:
-		if battle.wave<=1 and battle.towers.is_empty():return "1 • Choose a guardian and tap a free pad"
+		if battle.wave<=1 and battle.towers.is_empty():
+			return "1 • Tap the gold pad or deploy anywhere free" if field.opening_pad.x>=0 else "1 • Choose a guardian and tap a free pad"
 		if battle.wave==0:return "2 • Build more or tap START WAVE"
 		if battle.wave==1 and battle.phase=="wave":return "3 • Tap the hero skill, then enemies"
 		if battle.wave==1 and battle.phase=="build":return "4 • Upgrade a guardian or deploy another"

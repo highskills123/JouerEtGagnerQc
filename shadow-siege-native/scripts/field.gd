@@ -109,6 +109,11 @@ const OBSTACLE_ICE=preload("res://assets/obstacle-ice.webp")
 const OBSTACLE_STUMP=preload("res://assets/obstacle-stump.webp")
 const OBSTACLE_OBELISK=preload("res://assets/obstacle-obelisk.webp")
 const PAINTED_REALMS={0:"res://assets/sakura-gate-painted.webp",1:"res://assets/moon-district-painted.webp",2:"res://assets/crimson-shrine-painted.webp",3:"res://assets/frozen-peaks-painted.webp",4:"res://assets/spirit-forest-painted.webp",5:"res://assets/void-citadel-painted.webp",6:"res://assets/neon-harbor-painted.webp",7:"res://assets/ashen-temple-painted.webp",8:"res://assets/jade-labyrinth-painted.webp",9:"res://assets/crystal-abyss-painted.webp",10:"res://assets/scarlet-skyline-painted.webp",11:"res://assets/eclipse-throne-painted.webp",12:"res://assets/aurora-observatory-painted.webp",13:"res://assets/clockwork-bastion-painted.webp",14:"res://assets/celestial-archive-painted.webp",15:"res://assets/frostspire-citadel-painted.webp",16:"res://assets/emberglass-palace-painted.webp",17:"res://assets/prismforge-bastion-painted.webp",18:"res://assets/dawnwatch-keep-painted.webp",19:"res://assets/lunarglass-observatory-painted.webp",20:"res://assets/briar-crown-garden-painted.webp",21:"res://assets/abyssal-harbor-painted.webp",22:"res://assets/coral-sanctum-painted.webp",23:"res://assets/opal-cathedral-painted.webp",24:"res://assets/threefold-citadel-painted.webp"}
+var opening_pad:=Vector2i(-1,-1):
+	set(value):
+		if opening_pad==value:return
+		opening_pad=value
+		queue_redraw()
 var selected_cell:=Vector2i(-1,-1):
 	set(value):
 		if selected_cell==value:return
@@ -1073,6 +1078,17 @@ func _draw()->void:
 		draw_texture_rect(static_view.get_texture(),Rect2(Vector2.ZERO,size),false)
 	else:draw_static_layer(self,battle.phase=="build")
 	draw_map_atmosphere()
+	if opening_pad.x>=0 and interaction_mode=="build":
+		var pad_center:=center(Vector2(opening_pad))
+		var half:=Vector2(dx,dy)*0.43
+		var gold:=Color("#ffe5a2")
+		draw_rect(Rect2(pad_center-half,half*2.0),Color(0.99,0.79,0.28,0.18))
+		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+			var p:Vector2=pad_center+half*corner
+			draw_line(p,p-Vector2(corner.x*half.x*0.45,0),gold,4.0,true)
+			draw_line(p,p-Vector2(0,corner.y*half.y*0.45),gold,4.0,true)
+		var arrow:=pad_center-Vector2(0,dy*0.38)
+		draw_colored_polygon(PackedVector2Array([arrow,arrow-Vector2(dx*0.13,dy*0.14),arrow-Vector2(-dx*0.13,dy*0.14)]),gold)
 	if battle.phase!="build" and selected_cell.x>=0 and not battle.path_cells.has(selected_cell) and not battle.blocked_cells.has(selected_cell):
 		var p:=center(Vector2(selected_cell))
 		var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
