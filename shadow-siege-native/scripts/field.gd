@@ -2221,6 +2221,32 @@ func aim_ring_points(slot:String,cell:Vector2i,radius:float,segments:int)->Packe
 	aim_ring_cache[slot]={"key":key,"points":points}
 	aim_ring_builds+=1
 	return points
+# Damage amounts and font geometry do not change while one popup
+# rises unless actual coalesced damage updates the amount. Cache only
+# immutable label/width/color, never the position or live fade.
+const DAMAGE_LABEL_CACHE_CAP:int=96
+var damage_label_cache:Dictionary={}
+var damage_label_font_id:int=-1
+var damage_label_builds:int=0
+func damage_popup_presentation(popup:Dictionary,font:Font)->Dictionary:
+	var font_id:=font.get_instance_id()
+	if font_id!=damage_label_font_id:
+		damage_label_cache.clear()
+		damage_label_font_id=font_id
+	var hp:=roundi(popup.hp) if popup.hp>=.5 else -1
+	var shield:=roundi(popup.shield) if popup.shield>=.5 else -1
+	var key:=Vector2i(hp,shield)
+	if damage_label_cache.has(key):return damage_label_cache[key]
+	var label:=""
+	if hp>=0:label="−%d" % hp
+	if shield>=0:
+		if not label.is_empty():label+="  "
+		label+="◇%d" % shield
+	var data:Dictionary={"label":label,"width":font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x,"color":Color("#fbe3af") if hp>=0 else Color("#9ee9ff")}
+	if damage_label_cache.size()>=DAMAGE_LABEL_CACHE_CAP:damage_label_cache.erase(damage_label_cache.keys()[0])
+	damage_label_cache[key]=data
+	damage_label_builds+=1
+	return data
 func _draw()->void:
 	if not battle:return
 	reset_impact_dot_batch()
@@ -2873,26 +2899,23 @@ func _draw()->void:
 			draw_circle(mote,maxf(1.0,r*0.052*alpha),ink)
 	# Actual post-armor health loss and shield absorption, with a small,
 	# bounded, rising readout instead of decorative fake numbers.
+	var popup_font:=get_theme_default_font()
 	for popup in battle.damage_popups:
 		if not damage_reported and OS.is_debug_build() and OS.has_feature("android"):
 			damage_reported=true
 			print("SS_NATIVE_DAMAGE_DRAW ",popup.hp," ",popup.shield)
 		var alpha:=clampf(float(popup.time)/battle.DAMAGE_POPUP_TIME,0.0,1.0)
-		var label:=""
-		if popup.hp>=0.5:label="−%d" % roundi(popup.hp)
-		if popup.shield>=0.5:
-			if not label.is_empty():label+="  "
-			label+="◇%d" % roundi(popup.shield)
-		var font:=get_theme_default_font()
+		var presentation:=damage_popup_presentation(popup,popup_font)
+		var label:String=presentation.label
 		var font_size:=18
-		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+		var width:float=presentation.width
 		var position:Vector2=center(popup.position)+Vector2(-width/2.0,-r*0.57-(1.0-alpha)*r*0.55)
 		position.x=clampf(position.x,4.0,maxf(4.0,size.x-width-4.0))
 		position.y=maxf(float(font_size),position.y)
-		var tint:=Color("#fbe3af") if popup.hp>=0.5 else Color("#9ee9ff")
+		var tint:Color=presentation.color
 		tint.a=minf(1.0,alpha*2.3)
-		draw_string_outline(font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,3,Color(0.07,0.05,0.10,tint.a))
-		draw_string(font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
+		draw_string_outline(popup_font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,3,Color(0.07,0.05,0.10,tint.a))
+		draw_string(popup_font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 	if selected_cell.x>=0:
 		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) or battle.blocked_cells.has(selected_cell) else Color("#ffdda4"),false,3)
 	record_draw_stage("effects",stage_started)

@@ -2653,3 +2653,6 @@ Two subtle nonmusical original sounds accompany actual successful guardian place
 
 ### V926 — first-wave contextual skill coaching
 The first campaign battle now says to wait while no enemies are present, highlights the actual special button only with a live target and genuine ready cooldown, and displays the real recharge after a successful cast. It does not force a tutorial popup, advance simulation, add rewards or affect later battles.
+
+### V927 — bounded damage label cache
+Actual post-armor damage and shield absorption popups reuse immutable formatted glyphs, font width and color per amount. Positions, rising animation and fade are still calculated live, and real coalesced damage immediately selects a new label. The cache is capped at 96 and resets if font identity changes. Source verifies exact numeric text and widths on genuine hits, mixed/shield styles and bounded reuse; paired Android pacing is required to quantify speed.
