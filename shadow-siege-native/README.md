@@ -2565,3 +2565,6 @@ Four new original Solar Ascendant movement/arrival poses complete the default, M
 
 ### V898 — Yuki moves with her own graceful staff animation
 The frost mage Yuki now has four original illustrated movement/arrival poses with her actual crystal staff and flowing lavender mage robe. Her existing equipped tint/ornament remain correct, her real location is unchanged, and actual casting frames override cosmetic movement. The selected hero movement family never borrows Akira's costume or sword and the same legal movement cooldown and existing endpoint trace remain.
+
+### V899 — real V890 cosmetic and hero choices survive the new movement animation
+The exact V890 candidate's actual collection and hero-selection buttons equipped the default and Moonlight Akira outfits and then Moonlight-tinted Yuki, created legal three-guardian Siege formations in Sakura Gate (31 gold), and exported three campaign/preparation backups via its actual UI. V899 restores each independently without overwriting. The new title artwork remains present, and a real movement command during a genuine wave moves to a legal route destination and produces all four appropriate frames at the actual fixed tick. The stable saved preparation and earned cosmetic selection remain unchanged; movement adds no damage. The actual Android scenario will exercise the original source-tested preparations.
