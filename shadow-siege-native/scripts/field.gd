@@ -1381,6 +1381,24 @@ func draw_spell_contacts(at:Vector2,fx:Dictionary,unit:float,alpha:float,tint:Co
 		draw_circle(impact,radius,Color(tint,0.29*flare))
 		draw_arc(impact,radius,0,TAU,17,Color(tint.lightened(0.60),flare),2.3,true)
 	if rays.size()>0:draw_multiline(rays,Color(tint.lightened(0.3),flare*0.36),2.1,true)
+const DRAGON_RING_ART={
+	"cinematic":preload("res://assets/fx/dragon-ring-cinematic.svg"),
+	"balanced":preload("res://assets/fx/dragon-ring-balanced.svg")
+}
+var dragon_ring_reported:bool=false
+func dragon_spell_ring_texture(fx:Dictionary)->Texture2D:
+	if fx.get("kind","")!="skill" or fx.get("hero_spell","")!="akira":return null
+	return DRAGON_RING_ART["balanced" if visual_quality=="balanced" else "cinematic"]
+func draw_dragon_spell_ring(at:Vector2,fx:Dictionary,radius:float,alpha:float,travel:float)->void:
+	var art:=dragon_spell_ring_texture(fx)
+	if not art:return
+	var extent:=radius*2.0*1.28
+	draw_set_transform(at,travel*1.1)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,alpha))
+	draw_set_transform(Vector2.ZERO)
+	if not dragon_ring_reported and OS.is_debug_build() and OS.has_feature("android"):
+		dragon_ring_reported=true
+		print("SS_NATIVE_DRAGON_RING_TEXTURE ",art.get_width()," ",visual_quality)
 func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
 	var style:String=fx.get("hero_spell","")
 	var tint:Color=fx.color
@@ -1391,41 +1409,43 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 	draw_circle(at,radius,Color(tint,alpha*0.095))
 	draw_painted_spell(at,fx,radius,alpha)
 	draw_arc(at,radius,0,TAU,64,Color(tint,alpha*0.36),2.0,true)
-	draw_arc(at,wave,0,TAU,52,Color(tint,alpha*0.42),maxf(4.0,unit*0.19),true)
-	draw_arc(at,wave,0,TAU,52,Color(tint.lightened(0.60),alpha),maxf(2.0,unit*0.045),true)
-	var motifs:=5 if visual_quality=="balanced" else 10
-	for i in range(motifs):
-		var theta:=TAU*float(i)/float(motifs)+travel*1.1
-		var v:=Vector2.from_angle(theta)
-		var side:=v.orthogonal()
-		var p:=at+v*wave
-		match style:
-			"akira":
-				draw_arc(at,wave*(0.86+0.07*float(i%3)),theta-0.35,theta+0.23,9,Color("#ff7a3c",alpha*0.55),unit*0.14,true)
-				draw_colored_polygon(PackedVector2Array([p+v*unit*0.15,p+side*unit*0.09,p-v*unit*0.20,p-side*unit*0.09]),Color("#ffe7a2",alpha))
-			"yuki":
-				draw_colored_polygon(PackedVector2Array([p+v*unit*0.30,p+side*unit*0.11,p-v*unit*0.12,p-side*unit*0.11]),Color("#b9f1ff",alpha*0.95))
-				draw_line(p-v*unit*0.12,p+v*unit*0.30,Color.WHITE*Color(1,1,1,alpha),2,true)
-			"ren":
-				var bolt:=PackedVector2Array([at+v*wave*0.35,p-v*unit*0.32+side*unit*0.13,p-v*unit*0.18-side*unit*0.12,p])
-				draw_polyline(bolt,Color("#ffd56b",alpha*0.45),unit*0.13,true)
-				draw_polyline(bolt,Color("#fff4c4",alpha),2,true)
-			"hana":
-				var petal:=PackedVector2Array([p+v*unit*0.22,p+side*unit*0.11,p-v*unit*0.10,p-side*unit*0.11])
-				draw_colored_polygon(petal,Color(0.70,1.0,0.56,alpha*0.82))
-				draw_line(p-v*unit*0.10,p+v*unit*0.22,Color(1.0,0.95,0.68,alpha),1.6,true)
-			"mira":
-				draw_arc(at,wave*(0.83+0.07*float(i%3)),theta-0.37,theta+0.17,12,Color(0.42,0.85,1.0,alpha*0.69),unit*0.10,true)
-				draw_circle(p+v*unit*0.12,unit*0.052,Color(0.83,0.98,1.0,alpha))
-			"aiko":
-				var diamond:=PackedVector2Array([p+v*unit*0.17,p+side*unit*0.08,p-v*unit*0.17,p-side*unit*0.08])
-				draw_colored_polygon(diamond,Color(1.0,0.82,0.43,alpha*0.85))
-				draw_arc(at,wave*1.04,theta-0.19,theta+0.19,9,Color(1.0,0.91,0.64,alpha*0.80),2.4,true)
-			"sora":
-				draw_arc(at,wave*(0.79+0.10*float(i%3)),theta-0.50,theta+0.14,12,Color(0.39,0.94,0.71,alpha*0.58),unit*0.12,true)
-				draw_line(p-side*unit*0.20,p+v*unit*0.12,Color(0.84,1.0,0.94,alpha),2.2,true)
-			_:
-				draw_arc(p,unit*0.16,theta-1.3,theta+1.3,12,Color(tint.lightened(0.55),alpha),3,true)
+	if style=="akira":
+		# Original main painted dragon + exact radius remain; one small
+		# ring quad replaces repeated procedural flame geometry.
+		draw_dragon_spell_ring(at,fx,wave,alpha,travel)
+	else:
+		draw_arc(at,wave,0,TAU,52,Color(tint,alpha*0.42),maxf(4.0,unit*0.19),true)
+		draw_arc(at,wave,0,TAU,52,Color(tint.lightened(0.60),alpha),maxf(2.0,unit*0.045),true)
+		var motifs:=5 if visual_quality=="balanced" else 10
+		for i in range(motifs):
+			var theta:=TAU*float(i)/float(motifs)+travel*1.1
+			var v:=Vector2.from_angle(theta)
+			var side:=v.orthogonal()
+			var p:=at+v*wave
+			match style:
+				"yuki":
+					draw_colored_polygon(PackedVector2Array([p+v*unit*0.30,p+side*unit*0.11,p-v*unit*0.12,p-side*unit*0.11]),Color("#b9f1ff",alpha*0.95))
+					draw_line(p-v*unit*0.12,p+v*unit*0.30,Color.WHITE*Color(1,1,1,alpha),2,true)
+				"ren":
+					var bolt:=PackedVector2Array([at+v*wave*0.35,p-v*unit*0.32+side*unit*0.13,p-v*unit*0.18-side*unit*0.12,p])
+					draw_polyline(bolt,Color("#ffd56b",alpha*0.45),unit*0.13,true)
+					draw_polyline(bolt,Color("#fff4c4",alpha),2,true)
+				"hana":
+					var petal:=PackedVector2Array([p+v*unit*0.22,p+side*unit*0.11,p-v*unit*0.10,p-side*unit*0.11])
+					draw_colored_polygon(petal,Color(0.70,1.0,0.56,alpha*0.82))
+					draw_line(p-v*unit*0.10,p+v*unit*0.22,Color(1.0,0.95,0.68,alpha),1.6,true)
+				"mira":
+					draw_arc(at,wave*(0.83+0.07*float(i%3)),theta-0.37,theta+0.17,12,Color(0.42,0.85,1.0,alpha*0.69),unit*0.10,true)
+					draw_circle(p+v*unit*0.12,unit*0.052,Color(0.83,0.98,1.0,alpha))
+				"aiko":
+					var diamond:=PackedVector2Array([p+v*unit*0.17,p+side*unit*0.08,p-v*unit*0.17,p-side*unit*0.08])
+					draw_colored_polygon(diamond,Color(1.0,0.82,0.43,alpha*0.85))
+					draw_arc(at,wave*1.04,theta-0.19,theta+0.19,9,Color(1.0,0.91,0.64,alpha*0.80),2.4,true)
+				"sora":
+					draw_arc(at,wave*(0.79+0.10*float(i%3)),theta-0.50,theta+0.14,12,Color(0.39,0.94,0.71,alpha*0.58),unit*0.12,true)
+					draw_line(p-side*unit*0.20,p+v*unit*0.12,Color(0.84,1.0,0.94,alpha),2.2,true)
+				_:
+					draw_arc(p,unit*0.16,theta-1.3,theta+1.3,12,Color(tint.lightened(0.55),alpha),3,true)
 	draw_impact_sparks(at,radius*0.70,alpha,tint,11,10)
 	draw_spell_contacts(at,fx,unit,alpha,tint)
 	if not cinematic_reported.has(style) and OS.is_debug_build() and OS.has_feature("android"):
