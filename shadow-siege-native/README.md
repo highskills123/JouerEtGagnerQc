@@ -2689,3 +2689,6 @@ The existing Campaign Backup screen now has a separate Training / Daily / Surviv
 
 ### V938 — actual boss defeat impact sound
 A short original nonmusical rubble-and-impact sound plays when a real living boss is defeated and removed, synchronized with the existing painted defeat shockwave. Ordinary monsters do not trigger it, and mute, volume, voice bounds and cooldown remain enforced. No external recording, copied music or production-network dependency.
+
+### V939 — exact earned V937 mastery transfer
+The fixture comes from V937's actual backup UI after deterministically playing and winning the genuine two-wave Rift Watch, a perfect three-wave daily Sakura Crossroads and Survival wave one. V939 restores that exact exported text, rejects corrupt overwrite, replays and wins a real Rift battle to advance the clear/perfect record, then reloads to confirm every independent record and untouched campaign/formation.
