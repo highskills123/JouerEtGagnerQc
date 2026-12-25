@@ -2641,3 +2641,6 @@ The A/B gate identities now use two small original vector stamps with the exact 
 
 ### V922 — cache the real shrine base
 The actual painted shrine image, contact shadow and dark circular outline now render into the existing one-shot terrain surface, alongside the painted gates. Only the current HP arc stays live. A low-health threshold bit invalidates both terrain signatures when the shrine tint genuinely changes, not on every lost life. The source test verifies identical geometry, tint, stable cache within each health band and invalidation at the threshold/phase. No unmeasured FPS claim.
+
+### V923 — late Nightmare Rift pressure
+The last two waves in the final five campaign realms now replace at most two existing shield escorts with the genuine Rift Duelist, only on Nightmare. Original boss positions and wave lengths are unchanged; Story, Elite and Siege queues and all earlier waves remain exactly as before. A source simulation verifies the actual spawn and the untouched original queue data. No claim every new Nightmare wave has been cleared.

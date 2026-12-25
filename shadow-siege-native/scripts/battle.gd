@@ -12,6 +12,7 @@ const SUPPORT_TYPES=["healer","warden","binder","courier","leech","glassmender",
 const BOSS_TYPES=["boss","empress","tempest","sovereign","regent","matriarch","chronarch","archivist","monarch","rimedragon","glassharbinger","solar","lunar","briarqueen","leviathan","reefking","sphinx","prismoracle"]
 var data: Dictionary
 var map: Dictionary
+var campaign_realm:int=0
 var path: Array[Vector2] = []
 var path_cells: Dictionary = {}
 var alternate_path:Array[Vector2]=[]
@@ -118,6 +119,7 @@ var guardian_tint:Color=Color.WHITE
 
 func _init(catalog: Dictionary, realm: int = 0, diff: String = "normal", chosen: String = "akira", legacy_siege:bool=false) -> void:
 	data = catalog
+	campaign_realm=realm
 	map = data.maps[realm]
 	difficulty = data.difficulties[diff]
 	gold = roundi(float(map.gold) * float(difficulty.gold))
@@ -596,7 +598,18 @@ func configure_survival()->void:
 	map.scale=1.0
 	gold=420
 func wave_queue(number:int)->Array:
-	if not survival:return map.waveQueues[number-1].duplicate()
+	if not survival:
+		var campaign_queue:Array=map.waveQueues[number-1].duplicate()
+		# The final Nightmare realms receive optional late Rift pressure.
+		# Replace at most two existing shield escorts, never a boss, never
+		# add extra spawn count, and leave Story/Elite/Siege queues intact.
+		if difficulty.name=="Nightmare" and campaign_realm>=20 and number>=int(map.waves)-1:
+			var replaced:=0
+			for i in range(campaign_queue.size()):
+				if campaign_queue[i]!="shield":continue
+				campaign_queue[i]="riftduelist";replaced+=1
+				if replaced>=2:break
+		return campaign_queue
 	var result:Array=[]
 	for i in range(mini(70,8+number*2)):
 		var kind:="scout"
