@@ -196,6 +196,8 @@ func draw_sphinx_charge(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
 			print("SS_NATIVE_SPHINX_CHARGE_FRAME ",pose," ",art.get_width())
 	draw_texture_rect(art,Rect2(at-Vector2.ONE*drawn_extent/2,Vector2.ONE*drawn_extent),false,tint)
 const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
+const PAINTED_MIRROR_EMPRESS=preload("res://assets/mirror-empress-painted.webp")
+var mirror_empress_reported:bool=false
 var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
@@ -708,6 +710,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="empress":return PAINTED_MIRROR_EMPRESS
 	if kind=="riftduelist":return RIFT_DUELIST_IDLE
 	if kind=="prismoracle":return PAINTED_ORACLE
 	if kind=="sphinx":return PAINTED_SPHINX
@@ -771,7 +774,7 @@ func enemy_walk_facing(e:Dictionary)->float:
 	if table.is_empty():return 1.0
 	return table[clampi(floori(float(e.progress)),0,table.size()-1)]
 func enemy_visual_offset(e:Dictionary)->Vector2:
-	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"] else 2.2))
+	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","sphinx","prismoracle"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
@@ -2122,7 +2125,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]
+const SHADOWED_ENEMIES=["riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","sphinx","prismoracle"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2638,6 +2641,12 @@ func _draw()->void:
 				if not sphinx_reported and OS.is_debug_build() and OS.has_feature("android"):
 					sphinx_reported=true
 					print("SS_NATIVE_PAINTED_SPHINX ",PAINTED_SPHINX.get_width()," ",PAINTED_SPHINX.get_height())
+			if e.type=="empress":
+				var tile:=battle.point(e)
+				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.42)
+				if not mirror_empress_reported and OS.is_debug_build() and OS.has_feature("android"):
+					mirror_empress_reported=true
+					print("SS_NATIVE_PAINTED_EMPRESS ",PAINTED_MIRROR_EMPRESS.get_width()," ",PAINTED_MIRROR_EMPRESS.get_height())
 			if e.type=="boss":
 				var tile:=battle.point(e)
 				extent=enemy_size*(1.25 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.42)
@@ -2961,7 +2970,7 @@ func _draw()->void:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)
-		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
+		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","sphinx","prismoracle"]:
 			draw_texture_rect(enemy_texture(ghost.type),Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 		else:sprite(atlas_enemy,battle.data.enemyRows.find(ghost.type),0,pos,extent,fade)
 		ink.a=alpha*0.85

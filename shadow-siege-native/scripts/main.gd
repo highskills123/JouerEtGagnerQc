@@ -2439,6 +2439,7 @@ func report_touch_target(target:String,control:Variant,cell:Vector2i=Vector2i(-1
 	var screen:Vector2=control.get_screen_transform()*local
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func enemy_portrait(id:String)->Texture2D:
+	if id=="empress":return FIELD.PAINTED_MIRROR_EMPRESS
 	if id=="riftduelist":return FIELD.RIFT_DUELIST_IDLE
 	if id=="prismoracle":return FIELD.PAINTED_ORACLE
 	if id=="sphinx":return FIELD.PAINTED_SPHINX
