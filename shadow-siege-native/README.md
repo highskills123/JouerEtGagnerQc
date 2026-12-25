@@ -2562,3 +2562,6 @@ The earned Ember Gold costume receives four original painted movement frames wit
 
 ### V897 — Solar Ascendant moves in its matching white-and-gold outfit
 Four new original Solar Ascendant movement/arrival poses complete the default, Moonlight, Ember Gold and Solar Akira relocation families. The renderer selects only the actual equipped outfit supported by these families; earnable cosmetics remain purely visual and old backup formats are unchanged. Correct real destination and genuine sword attack priority are tested independently for the four costumes.
+
+### V898 — Yuki moves with her own graceful staff animation
+The frost mage Yuki now has four original illustrated movement/arrival poses with her actual crystal staff and flowing lavender mage robe. Her existing equipped tint/ornament remain correct, her real location is unchanged, and actual casting frames override cosmetic movement. The selected hero movement family never borrows Akira's costume or sword and the same legal movement cooldown and existing endpoint trace remain.

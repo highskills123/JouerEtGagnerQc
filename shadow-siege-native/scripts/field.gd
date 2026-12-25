@@ -917,16 +917,23 @@ var hero_relocation_reported:bool=false
 var hero_relocation_frames:Array[Texture2D]=[]
 var hero_relocation_skin:String=""
 var hero_relocation_poses_reported:Dictionary={}
+func hero_relocation_family()->String:
+	if not battle:return ""
+	if battle.hero_id=="yuki":return "yuki"
+	if battle.hero_id=="akira" and battle.hero_skin_id in ["default","moon","ember","solar"]:return battle.hero_skin_id
+	return ""
 func hero_relocation_pose()->int:
-	if not battle or battle.hero_id!="akira" or battle.hero_skin_id not in ["default","moon","ember","solar"] or battle.hero_relocation_fx.is_empty() or battle.swing_frame()>=0:return -1
+	if not battle or hero_relocation_family().is_empty() or battle.hero_relocation_fx.is_empty() or battle.swing_frame()>=0:return -1
 	var age:=1.0-clampf(float(battle.hero_relocation_fx.time)/battle.HERO_RELOCATION_FX_TIME,0.0,1.0)
 	return clampi(floori(age*4.0),0,3)
 func hero_relocation_texture()->Texture2D:
 	var pose:=hero_relocation_pose()
 	if pose<0:return null
-	if hero_relocation_frames.is_empty() or hero_relocation_skin!=battle.hero_skin_id:
-		hero_relocation_skin=battle.hero_skin_id
-		hero_relocation_frames=load_pose_frames("akira-relocate" if hero_relocation_skin=="default" else "akira-%s-relocate" % hero_relocation_skin)
+	var family:=hero_relocation_family()
+	if hero_relocation_frames.is_empty() or hero_relocation_skin!=family:
+		hero_relocation_skin=family
+		var prefix:="yuki-relocate" if family=="yuki" else ("akira-relocate" if family=="default" else "akira-%s-relocate" % family)
+		hero_relocation_frames=load_pose_frames(prefix)
 	return hero_relocation_frames[pose]
 func hero_relocation_facing()->float:
 	if not battle or battle.hero_relocation_fx.is_empty():return 1.0
@@ -2407,12 +2414,13 @@ func _draw()->void:
 			var pose:=hero_relocation_pose()
 			var art:=hero_relocation_texture()
 			draw_set_transform(draw_pos,0,Vector2(hero_relocation_facing(),1))
-			draw_texture_rect(art,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_skin_id in ["moon","ember","solar"] else battle.hero_tint)
+			draw_texture_rect(art,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["moon","ember","solar"] else battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
-			var pose_key:="%s:%d" % [battle.hero_skin_id,pose]
+			var pose_key:="%s:%d" % [hero_relocation_family(),pose]
 			if OS.is_debug_build() and OS.has_feature("android") and not hero_relocation_poses_reported.has(pose_key):
 				hero_relocation_poses_reported[pose_key]=true
-				print("SS_NATIVE_AKIRA_RELOCATION_FRAME " if battle.hero_skin_id=="default" else "SS_NATIVE_AKIRA_%s_RELOCATION_FRAME " % battle.hero_skin_id.to_upper(),pose," ",art.get_width())
+				var marker:="SS_NATIVE_YUKI_RELOCATION_FRAME " if battle.hero_id=="yuki" else ("SS_NATIVE_AKIRA_RELOCATION_FRAME " if battle.hero_skin_id=="default" else "SS_NATIVE_AKIRA_%s_RELOCATION_FRAME " % battle.hero_skin_id.to_upper())
+				print(marker,pose," ",art.get_width())
 		else:draw_texture_rect(swing_texture,Rect2(draw_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r)
 	else:
