@@ -213,6 +213,10 @@ var skill_button:Button
 var skill_meter:ProgressBar
 var tower_info:Label
 var boss_label:Label
+var boss_meter_row:HBoxContainer
+var boss_health_meter:ProgressBar
+var boss_charge_meter:ProgressBar
+var boss_meter_drawn:=false
 var backup_text:TextEdit
 var backup_notice:Label
 var battle_backup_text:TextEdit
@@ -1335,6 +1339,18 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	boss_label.add_theme_color_override("font_color",Color("#e6baff"))
 	boss_label.custom_minimum_size=Vector2(0,44)
 	root_box.add_child(boss_label)
+	# Fixed-height slot prevents a jump in the touch field when a boss arrives.
+	boss_meter_row=HBoxContainer.new()
+	boss_meter_row.custom_minimum_size=Vector2(0,9)
+	boss_meter_row.add_theme_constant_override("separation",6)
+	root_box.add_child(boss_meter_row)
+	boss_health_meter=make_boss_meter(Color("#de7d82"))
+	boss_health_meter.size_flags_stretch_ratio=2.0
+	boss_meter_row.add_child(boss_health_meter)
+	boss_charge_meter=make_boss_meter(Color("#e7bcff"))
+	boss_meter_row.add_child(boss_charge_meter)
+	boss_meter_row.modulate.a=0.0
+	boss_meter_drawn=false
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
 	launch=btn(controls,"START WAVE",func():
 		if battle.begin_wave():
@@ -1957,6 +1973,29 @@ func request_hud_update()->void:
 	if not battle or not is_instance_valid(hud):return
 	if hud_state_key()!=hud_snapshot or battle.phase!="wave" or battle.elapsed-hud_last_elapsed>=HUD_REFRESH_INTERVAL:
 		update_hud()
+func make_boss_meter(ink:Color)->ProgressBar:
+	var bar:=ProgressBar.new()
+	bar.show_percentage=false;bar.max_value=1.0;bar.step=0.001
+	bar.custom_minimum_size=Vector2(0,9)
+	bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var bg:=make_style(Color("#191327"),Color.TRANSPARENT,3)
+	bg.set_border_width_all(0)
+	var fill:=make_style(ink,Color.TRANSPARENT,3)
+	fill.set_border_width_all(0)
+	bar.add_theme_stylebox_override("background",bg)
+	bar.add_theme_stylebox_override("fill",fill)
+	return bar
+func update_boss_meters()->void:
+	if not battle or not is_instance_valid(boss_meter_row):return
+	var info:=battle.boss_meter_data()
+	boss_meter_row.modulate.a=0.0 if info.is_empty() else 1.0
+	boss_health_meter.value=float(info.get("hp",0.0))
+	boss_charge_meter.value=float(info.get("charge",0.0))
+	boss_charge_meter.modulate.a=1.0 if info.get("charging",false) else 0.0
+	if OS.is_debug_build() and OS.has_feature("android") and not info.is_empty() and info.charging and not boss_meter_drawn:
+		boss_meter_drawn=true
+		print("SS_NATIVE_BOSS_CHARGE_METER ",info.type," ",roundi(float(info.hp)*100)," ",roundi(float(info.charge)*100))
 func update_hud()->void:
 	if not is_instance_valid(hud) or not battle:return
 	hud_snapshot=hud_state_key()
@@ -1979,6 +2018,7 @@ func update_hud()->void:
 	hud_values.KO.text=str(battle.kills)
 	var status:=battle.boss_status()
 	boss_label.text=status if not status.is_empty() else training_hint()
+	update_boss_meters()
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
 	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"

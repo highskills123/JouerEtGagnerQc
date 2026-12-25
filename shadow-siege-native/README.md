@@ -2170,3 +2170,6 @@ The recording-free same-emulator V750/V760 comparison produced complete measured
 
 ### V768 — Threefold Seals Training Hall challenge
 Eighteenth independent tactical trial, fixed Akira/Spirit/Frost/Blade/Prism kit and the newly painted final citadel. Use multiple distinct guardians or the hero skill to break all three genuine final boss seals. The actual one-wave strategy clears 15/15 with three interrupts and no completed seals, separately recorded with no campaign rewards, saves or other trial records modified.
+
+### V769 — Graphical live boss health and charge meters
+Compact fixed-height native HUD slot displays real boss health and charging countdown for the same living boss named in the status; hides the charge when genuinely interrupted and hides the meter if no boss remains, without shifting the touch field. The new gauges reflect actual simulation state, no dummy animation.

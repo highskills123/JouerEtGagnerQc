@@ -1005,6 +1005,19 @@ func cast(cell: Vector2i) -> bool:
 	skill_cd=float(hero.cooldown)
 	return true
 
+# Match boss_status()'s first living boss so the text and graphical
+# meter always refer to the same actual enemy.
+func boss_meter_data()->Dictionary:
+	for e in enemies:
+		if e.type not in BOSS_TYPES or e.hp<=0:continue
+		var left:=0.0
+		var duration:=1.0
+		for timing in [["oracle_charge",2.8],["sphinx_charge",2.6],["dragon_charge",3.0],["crystal_charge",3.4],["study_charge",3.2],["chrono_charge",2.8],["astral_charge",2.6],["mist_charge",2.0],["jade_charge",2.6],["tempest_charge",1.2],["eclipse_charge",3.0]]:
+			var value:float=float(e.get(timing[0],0.0))
+			if value>0.0:
+				left=value;duration=float(timing[1]);break
+		return {"type":e.type,"hp":clampf(float(e.hp)/float(e.max_hp),0.0,1.0),"shield":e.shield,"charge":clampf(left/duration,0.0,1.0),"charging":left>0.0}
+	return {}
 func boss_status()->String:
 	for e in enemies:
 		if e.type in BOSS_TYPES and e.hp>0:
