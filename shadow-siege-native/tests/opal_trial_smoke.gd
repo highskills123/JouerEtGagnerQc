@@ -7,7 +7,7 @@ func run()->void:
 	var path:="user://opal-trial-%d.json" % Time.get_ticks_usec()
 	scene.opal_journal=load("res://scripts/training.gd").new(path)
 	scene.home_modes.pressed.emit();await process_frame;scene.home_training_hall.pressed.emit();await process_frame
-	assert(scene.training_hall_buttons.size()==16)
+	assert(scene.training_hall_buttons.size()==17)
 	scene.training_hall_buttons[23].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.opal_trial and b.hero_id=="aiko" and b.towers.size()==2)
