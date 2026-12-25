@@ -2116,3 +2116,6 @@ Reproducible headless diagnostic (without video recording): `godot --headless --
 During catch-up, HUD updates are coalesced to at most one refresh per rendered frame; authoritative campaign/checkpoint and battle signals remain unchanged. debug Android records actual monotonic frame-interval mean and p95 in milliseconds for active combat, as well as FPS/memory. Long gaps and sustained no-motion intervals are discarded; benchmark comparisons are performed without pausing or recording.
 
 An optional recording-free emulator benchmark is provided in tests/android_pacing_benchmark.py. It uses actual touch controls, the second normal sword impact and first real Dragon Slash draw in a fresh Sakura wave, in cinematic and balanced modes. It resets only disposable versioned test packages on a detected emulator. Compare the same script and emulator configuration against an immutable V750 baseline and a later verified signed APK; no physical handset FPS claim. The script is not part of this source-only test pass.
+
+### V753 — Lunarglass Observatory remastered
+Original moonlit observatory courtyard detailed 1920x1536 game terrain and 3840x3072 upscaled master from 1402x1122 source. Preserved alternating lane pressure and all existing campaign paths.
