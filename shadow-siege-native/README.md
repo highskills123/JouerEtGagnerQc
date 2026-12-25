@@ -2472,3 +2472,6 @@ A distinct original 1024px dark turquoise underwater paving texture now runs con
 
 ### V867 — Frozen Peaks and Frostspire Citadel use original frozen slate
 The winter battlefields now replace the generic brown stone with original hand-painted frosted blue-slate paving. Both routes have subtly differentiated icy edge and surface colors; real terrain bonuses, arrow direction, touch coordinates and geometry are unchanged. This completes the winter visual theme alongside the existing original portal and sanctuary. Other artwork remains isolated per active realm.
+
+### V868 — Ashen Temple and Emberglass Palace gain original volcanic paving
+The two volcanic realms have distinct original charred basalt paths with fine glowing ember seams and warm primary/violet-secondary edges. Road masks, gate badges, directional arrows, path modifiers and all supported deployment rules remain the real game's geometry. Four visual road themes now select only the active texture without introducing extra animated terrain draw work.
