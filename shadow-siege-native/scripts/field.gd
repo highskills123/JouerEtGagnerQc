@@ -1660,9 +1660,36 @@ func terrain_cache_pixels_for(logical:Vector2,screen_scale:float,quality:String)
 		var area_cap:=sqrt(TERRAIN_CACHE_PIXEL_BUDGET/(logical.x*logical.y))
 		factor=clampf(minf(screen_scale,area_cap),1.0,1.5)
 	return Vector2i(ceili(logical.x*factor),ceili(logical.y*factor))
+# On Android, get_screen_transform() can describe the logical canvas
+# rather than the physical fullscreen surface (observed on the actual
+# 1080x1920 V890 emulator). Compare the actual device dimensions with
+# the root's logical viewport; never enlarge simulation or touch geometry.
+var android_density_ratio:float=1.0
+var android_density_measured_at:int=-100000
+func physical_viewport_density(logical:Vector2,window_pixels:Vector2,screen_pixels:Vector2,transform_scale:float)->float:
+	var ratio:=maxf(1.0,transform_scale)
+	if logical.x<1.0 or logical.y<1.0:return ratio
+	for pixels:Vector2 in [window_pixels,screen_pixels]:
+		if pixels.x>0.0 and pixels.y>0.0:
+			ratio=maxf(ratio,minf(pixels.x/logical.x,pixels.y/logical.y))
+	return ratio
 func terrain_cache_pixels()->Vector2i:
-	var device_scale:=get_screen_transform().get_scale()
-	return terrain_cache_pixels_for(size,maxf(absf(device_scale.x),absf(device_scale.y)),visual_quality)
+	var transform:=get_screen_transform().get_scale()
+	var device_scale:=maxf(absf(transform.x),absf(transform.y))
+	if visual_quality=="cinematic" and OS.has_feature("android"):
+		var now:=Time.get_ticks_msec()
+		if now-android_density_measured_at>=500:
+			android_density_measured_at=now
+			var logical:=get_viewport().get_visible_rect().size
+			var window_pixels:=Vector2(DisplayServer.window_get_size())
+			var screen_pixels:=Vector2(DisplayServer.screen_get_size())
+			var old_ratio:=android_density_ratio
+			android_density_ratio=physical_viewport_density(logical,window_pixels,screen_pixels,device_scale)
+			if OS.is_debug_build() and (android_density_measured_at==now and (not is_equal_approx(old_ratio,android_density_ratio) or not has_meta("reported_android_density"))):
+				set_meta("reported_android_density",true)
+				print("SS_NATIVE_DEVICE_PIXEL_METRICS ",logical," ",window_pixels," ",screen_pixels," ",device_scale," ",android_density_ratio)
+		device_scale=android_density_ratio
+	return terrain_cache_pixels_for(size,device_scale,visual_quality)
 func configure_terrain_surface(view:SubViewport,canvas:Node2D,build_mode:bool)->void:
 	view.size=terrain_cache_pixels()
 	# draw_static_layer uses the unchanged logical field coordinates;

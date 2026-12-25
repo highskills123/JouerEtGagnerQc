@@ -478,6 +478,7 @@ func show_menu()->void:
 	home_logo.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	home_logo.tooltip_text="Shadow Siege"
 	root_box.add_child(home_logo)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HOME_WORDMARK ",home_logo.texture.get_width()," ",home_logo.texture.get_height())
 	var edition:=text_label("✦   A S C E N S I O N   ✦",23)
 	edition.add_theme_color_override("font_color",Color("#e9c78d"))
 	root_box.add_child(edition)
@@ -1701,6 +1702,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("MOVE",move_button)
 	report_touch_target.call_deferred("SKILL",skill_button)
 	report_touch_target.call_deferred("MOVE_DEST",field,Vector2i(battle.path[3]))
+	if battle.path.size()>=8:
+		report_touch_target.call_deferred("V900_RELOCATION_PAD",field,Vector2i(battle.path[battle.path.size()-3]))
+		report_touch_target.call_deferred("V900_RELOCATION_PAD_ALT",field,Vector2i(battle.path[battle.path.size()-6]))
 # Optional battle focus drawer: no new mode and no extra row.
 # The current guardian and filter stay selected, and wave/skill/upgrade
 # controls remain visible. Never capture finger gestures over hidden cards.
