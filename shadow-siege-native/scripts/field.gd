@@ -2241,6 +2241,16 @@ func draw_mirror_ward(e:Dictionary,guards:Array,unit:float)->void:
 	var key:="mirror_ward_%d" % int(art.count)
 	if not cinematic_reported.has(key) and OS.is_debug_build() and OS.has_feature("android"):
 		cinematic_reported[key]=true;print("SS_NATIVE_MIRROR_WARD_PRISM ",e.id," ",art.count," ",MIRROR_WARD_PRISM.get_width())
+const MIRROR_WARD_SHATTER=preload("res://assets/mirror-ward-shatter.svg")
+func mirror_ward_break_extent(unit:float,alpha:float)->float:
+	return unit*(1.5+(1.0-clampf(alpha,0.0,1.0))*2.1)
+func draw_mirror_ward_break(at:Vector2,unit:float,alpha:float)->void:
+	var diameter:=mirror_ward_break_extent(unit,alpha)
+	draw_set_transform(at,(1.0-alpha)*.42)
+	draw_texture_rect(MIRROR_WARD_SHATTER,Rect2(-Vector2.ONE*diameter*.5,Vector2.ONE*diameter),false,Color(1,1,1,alpha))
+	draw_set_transform(Vector2.ZERO)
+	if not cinematic_reported.has("mirror_ward_break") and OS.is_debug_build() and OS.has_feature("android"):
+		cinematic_reported["mirror_ward_break"]=true;print("SS_NATIVE_MIRROR_WARD_SHATTER ",MIRROR_WARD_SHATTER.get_width())
 func visual_support_links()->Dictionary:
 	var links:Dictionary={"lantern":{},"mirror":{},"lattice":{}}
 	if not battle:return links
@@ -2807,6 +2817,8 @@ func _draw()->void:
 		var premium:=fx.has("hero_spell") or cinematic_used<effect_budget()-1
 		if fx.kind=="shrine_hit":
 			draw_shrine_impact(z,fx,r,alpha)
+		elif fx.kind=="mirror_ward_break":
+			draw_mirror_ward_break(z,r,alpha)
 		elif fx.kind=="dragon_breath":
 			draw_dragon_breath(z,fx,alpha,minf(dx,dy))
 		elif fx.kind in ["sphinx_ward_raise","sphinx_riddle_break"]:

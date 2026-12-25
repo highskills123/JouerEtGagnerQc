@@ -2730,3 +2730,6 @@ The signed milestone keeps all previous source and actual installed historical r
 
 ### V951 — genuine Mirror Empress reflection ward visual
 An original luminous mirror-glass vector prism surrounds the actual guarded Mirror Empress, its brightness matching the remaining real Crown Reflections. It uses the already computed real support snapshot and a transparent center, with one rotating texture quad and the existing genuine support links. When the final reflection is defeated, the visual immediately vanishes. No new armor or change to the actual 45% ward reduction, and no fabricated extra enemies.
+
+### V952 — actual Mirror Empress ward shatter
+A distinct original mirror-fragment texture expands and fades at the real boss position only when the final owned Crown Reflection is destroyed and the genuine ward ends. It never fires for the first remaining reflection or repeated phase updates. The effect uses the live phase transition and existing combat FX timing; damage, ward reduction, and reward rules are unchanged.

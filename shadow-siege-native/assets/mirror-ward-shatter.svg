@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0" stop-color="#f6ffff" stop-opacity=".96"/>
+   <stop offset=".5" stop-color="#abf0ff" stop-opacity=".72"/>
+   <stop offset="1" stop-color="#a78cf1" stop-opacity=".22"/>
+  </linearGradient>
+  <g id="f" stroke-linejoin="round">
+   <path d="M245 36 L278 15 L275 59 L253 89 L231 65 Z" fill="url(#g)" stroke="#defaff" stroke-width="2.4"/>
+   <path d="M246 39 L275 59 M253 89 L253 45" fill="none" stroke="#f3ffff" stroke-width="1.2" opacity=".75"/>
+   <path d="M218 91 L233 80 L236 109 Z" fill="#cefbff" opacity=".68"/>
+   <path d="M282 94 L291 65 L303 100 Z" fill="#bfaaff" opacity=".65"/>
+   <path d="M239 115 L267 105 L261 130 Z" fill="#b3e8ff" opacity=".45"/>
+   <path d="M274 31 L293 12 L287 41" fill="#e8ffff" opacity=".37"/>
+  </g>
+ </defs>
+ <use href="#f"/><use href="#f" transform="rotate(45 256 256) scale(1 1)"/>
+ <use href="#f" transform="rotate(90 256 256)"/><use href="#f" transform="rotate(135 256 256)"/>
+ <use href="#f" transform="rotate(180 256 256)"/><use href="#f" transform="rotate(225 256 256)"/>
+ <use href="#f" transform="rotate(270 256 256)"/><use href="#f" transform="rotate(315 256 256)"/>
+ <circle cx="256" cy="256" r="166" fill="none" stroke="#c4efff" stroke-width="2.5" stroke-dasharray="25 26 6 19" opacity=".38"/>
+</svg>

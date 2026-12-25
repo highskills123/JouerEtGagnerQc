@@ -1590,6 +1590,7 @@ func update_boss(e:Dictionary,dt:float)->void:
 		elif e.boss_phase==1 and mirror_guards(e).is_empty():
 			e.boss_phase=2
 			boss_notice="Reflection ward broken!"
+			add_fx(point(e),point(e),Color("#b8f9ff"),"mirror_ward_break",.56,1.5)
 		return
 	if e.type=="sovereign":
 		update_jade(e,dt)
