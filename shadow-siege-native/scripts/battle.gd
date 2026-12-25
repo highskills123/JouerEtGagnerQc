@@ -842,7 +842,9 @@ func guardian_hit(e:Dictionary,damage:float,pierce:float=0.0,shield_multiplier:f
 	var multiplier:=1.15 if e.storm_mark>0.0 else 1.0
 	if ink_veiled(e):multiplier*=0.60
 	if rift_veiled(e):multiplier*=0.65
-	elif e.type=="riftduelist" and e.hp>0 and damage>0.0:rift_exposed_ids[e.id]=true
+	elif e.type=="riftduelist" and e.hp>0 and damage>0.0:
+		if not rift_exposed_ids.has(e.id) and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_RIFT_EXPOSED ",e.id)
+		rift_exposed_ids[e.id]=true
 	if e.type=="cog" and source>=0:
 		e.cog_guarded=source==e.cog_source
 		e.cog_source=source

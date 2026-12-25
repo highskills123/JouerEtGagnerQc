@@ -17,6 +17,7 @@ func run()->void:
 		var img:Image=art.get_image()
 		if img.is_compressed():img.decompress()
 		assert(img.detect_alpha()!=Image.ALPHA_NONE and img.get_used_rect().size.y>350)
+		if i==1:assert(img.get_used_rect().end.y<=675)
 		hashes[hash(img.get_data())]=true
 		assert(b.hero_cell==b.path[0] and b.attack_fx.is_empty())
 		b.tick_fx(.11)

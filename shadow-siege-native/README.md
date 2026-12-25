@@ -2630,3 +2630,8 @@ A new independent two-wave tactical challenge introduces the original Rift Dueli
 
 ### V919 — actual V910 source UI export compatibility
 The exact V910 collection, hero, formation and backup UI exported a 75-star campaign, genuine Moonlight Ren with three legally purchased guardians and 31 gold, plus the separate existing Options preference file (sound muted at 50%). V919 restores the two backups without overwriting, reads the old preferences on startup, resumes a real wave and lawful road relocation, and verifies actual game effects remain muted. New daily and Rift Watch journals stay empty. These settings are separate from the campaign/preparation backup; no fabricated transfer or automatic overwriting.
+
+### V920 — Rift Watch, genuine boss presentation and mobile UI
+This signed milestone retains the complete historical Android regression, the actual 1080p terrain proof and recording-free comparison to exact signed V910. Focused real Android touches must reveal the new Rift Watch card by genuine scroll, buy five legal guardians, render all four original Rift Duelist gait frames, expose at least four actual foes, and win two waves. In an independent genuine Eclipse Trial, the living boss must produce its actual portrait, gate burst and original sound player event. Options must fit the viewport; the daily streak UI is visible. Source also verifies a real daily clear, idempotent streak and explicit share control. No physical phone, production ads, payment or online ranking.
+
+The actual Yuki airborne texture also had a tiny detached sprite-sheet spill beneath the feet. The V920 asset preparation removes only that isolated transparent-border spill without altering the genuine airborne pose; source pixel bounds verify it is gone.

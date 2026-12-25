@@ -24,5 +24,6 @@ func run()->void:
 	assert(scene.introduced_boss_id!=info.id and scene.boss_label.text.begins_with("BOSS • "))
 	b.hit(b.enemies[1],100000.0,1.0,true);scene.update_hud()
 	assert(not scene.boss_portrait.visible)
+	scene.combat_audio.stop_all();scene.queue_free();await process_frame;await create_timer(.5).timeout
 	print("NATIVE_BOSS_ENTRANCE PASS first genuine living boss, illustrated portrait, bounded arrival badge and next boss identity with no pause or damage interference")
 	quit()

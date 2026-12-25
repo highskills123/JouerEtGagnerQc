@@ -721,6 +721,7 @@ func show_options_menu()->void:
 	sound_slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	volume_row.add_child(sound_slider)
 	report_touch_target.call_deferred("SOUND_VOLUME",sound_slider)
+	report_options_bounds.call_deferred()
 	sound_slider.value_changed.connect(func(value:float):
 		sound_volume=value/100.0
 		combat_audio.set_volume(sound_volume)
@@ -733,6 +734,12 @@ func show_options_menu()->void:
 	art.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	root_box.add_child(art)
 
+func report_options_bounds()->void:
+	if not OS.is_debug_build() or not OS.has_feature("android"):return
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(sound_slider) or not is_instance_valid(root_box):return
+	var edge:float=maxf(root_box.get_global_rect().end.x,sound_slider.get_global_rect().end.x)
+	print("SS_NATIVE_OPTIONS_BOUNDS ",roundi(size.x)," ",roundi(edge))
 const GUARDIAN_TACTICS={
 	"blade":"Fast close-range damage",
 	"frost":"Slows enemies for 2s; interrupts Tempest and Mist",
@@ -1759,6 +1766,10 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	if not battle.alternate_path.is_empty():
 		report_touch_target.call_deferred("SIEGE_PLACE",field,Vector2i(4,2))
 		report_touch_target.call_deferred("SIEGE_SCOUT",scout_button)
+	if rift_trial:
+		report_touch_target.call_deferred("RIFT_ROSTER_BLADE",roster_buttons.blade)
+		for label in [["RIFT_PAD_A",Vector2i(1,3)],["RIFT_PAD_B",Vector2i(4,3)],["RIFT_PAD_C",Vector2i(5,3)],["RIFT_PAD_D",Vector2i(5,2)],["RIFT_PAD_E",Vector2i(7,2)]]:
+			report_touch_target.call_deferred(label[0],field,label[1])
 	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
 	report_touch_target.call_deferred("ROSTER_FROST",roster_buttons.frost)
 	if emberglass_trial:
@@ -2156,6 +2167,7 @@ func finish_battle_result(won:bool)->void:
 		var success:=won and battle.rift_exposed_ids.size()>=4
 		if success and not training_saved:training_saved=rift_journal.record_success(battle.lives,battle.max_lives)
 		title_label.text=("TRIAL COMPLETE • Rift Watch mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Expose four Duelists" if won else "TRIAL FAILED • Try again")
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_RIFT_TRIAL_RESULT ",success," ",battle.lives," ",battle.rift_exposed_ids.size())
 		return
 	if oracle_trial:
 		var success:=won and battle.oracle_seals_broken>=3
