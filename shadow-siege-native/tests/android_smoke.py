@@ -74,6 +74,31 @@ def shot(name):
     time.sleep(0.6)
     (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
+def touch_count(name):
+    return len(re.findall(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",logs()))
+
+def tap_fresh(name,previous,timeout=30):
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        matches=list(re.finditer(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",logs()))
+        if len(matches)>previous:
+            x,y=matches[-1].groups()
+            print("TAP FRESH",name,x,y,flush=True)
+            adb("shell","input","tap",x,y)
+            return
+        time.sleep(0.2)
+    raise AssertionError("Missing newly settled control "+name)
+
+def sell_at(pad,expected):
+    # Count prior markers before requesting the next sale. In V810 the
+    # second dialog appeared only after the stale-coordinate tap.
+    old_sell=touch_count("SELL")
+    old_confirm=touch_count("SELL_CONFIRM")
+    tap(pad)
+    tap_fresh("SELL",old_sell)
+    tap_fresh("SELL_CONFIRM",old_confirm)
+    wait_for(expected)
+
 try:
     adb("logcat", "-c")
     launch()
@@ -1090,14 +1115,8 @@ try:
     # first charge complete rather than breaking instantly.
     open_late_trial("ORACLE_TRIAL")
     wait_for("SS_NATIVE_ORACLE_TRIAL_START akira 4")
-    tap("ORACLE_BLADE_PAD")
-    tap("SELL")
-    tap("SELL_CONFIRM")
-    wait_for("SS_NATIVE_GUARDIAN_SOLD 2 6")
-    tap("ORACLE_PRISM_PAD")
-    tap("SELL")
-    tap("SELL_CONFIRM")
-    wait_for("SS_NATIVE_GUARDIAN_SOLD 2 4")
+    sell_at("ORACLE_BLADE_PAD","SS_NATIVE_GUARDIAN_SOLD 2 6")
+    sell_at("ORACLE_PRISM_PAD","SS_NATIVE_GUARDIAN_SOLD 2 4")
     remote_video="/sdcard/shadow-siege-native-oracle-seal.mp4"
     recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3000000","--time-limit","55",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:

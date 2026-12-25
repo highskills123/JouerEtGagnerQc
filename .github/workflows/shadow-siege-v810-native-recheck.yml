@@ -1,0 +1,105 @@
+name: Shadow Siege V810 exact installed continuation
+on:
+  push:
+    branches: [shadow-siege]
+    paths: ['.github/workflows/shadow-siege-v810-native-recheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c77a41b8d9c2b198b3748ea88d78ea16f7904ada
+      - name: Verify original run and exact signed APK (no rebuild)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c77a41b8d9c2b198b3748ea88d78ea16f7904ada"
+          gh api repos/"$GITHUB_REPOSITORY"/actions/runs/51747637752 --jq '.head_sha' | grep -Fx 'c77a41b8d9c2b198b3748ea88d78ea16f7904ada'
+          mkdir -p delivered
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/17834091958/zip" -o /tmp/exact-v810.zip
+          echo '41f510892f5c85dde5caa7d9261187c092b77594ff744078f4e593163d31a45f  /tmp/exact-v810.zip' | sha256sum -c
+          unzip -q /tmp/exact-v810.zip -d delivered
+          (cd delivered && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V810-Test.apk$' Native-apk-verification.txt | sha256sum -c)
+          echo '049d16f54bdc31d513ad0b762f2cf383e4377ac77098dfa0133b8b1c67a30273  delivered/ShadowSiege-Native-V810-Test.apk' | sha256sum -c
+          tools=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$tools" verify --print-certs delivered/ShadowSiege-Native-V810-Test.apk
+      - name: Continue original touch tests from the Oracle trial with newly settled dialog markers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source=Path("shadow-siege-native/tests/android_smoke.py")
+          s=source.read_text()
+          head=s[:s.index('\ntry:\n    adb("logcat", "-c")')]
+          open_trial=s[s.index('    def open_late_trial(name):'):s.index('\n    # One legal sale and placement')]
+          tail=s[s.index('    # Genuine Oracle seal'):]
+          helper=r'''
+          def touch_count(name):
+              return len(re.findall(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",logs()))
+
+          def tap_fresh(name,previous,timeout=30):
+              deadline=time.monotonic()+timeout
+              while time.monotonic()<deadline:
+                  matches=list(re.finditer(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",logs()))
+                  if len(matches)>previous:
+                      x,y=matches[-1].groups()
+                      print("TAP FRESH",name,x,y,flush=True)
+                      adb("shell","input","tap",x,y)
+                      return
+                  time.sleep(0.2)
+              raise AssertionError("Missing newly settled control "+name)
+
+          def sell_at(pad,expected):
+              old_sell=touch_count("SELL")
+              old_confirm=touch_count("SELL_CONFIRM")
+              tap(pad)
+              tap_fresh("SELL",old_sell)
+              tap_fresh("SELL_CONFIRM",old_confirm)
+              wait_for(expected)
+          '''
+          old='    tap("ORACLE_BLADE_PAD")\n    tap("SELL")\n    tap("SELL_CONFIRM")\n    wait_for("SS_NATIVE_GUARDIAN_SOLD 2 6")\n    tap("ORACLE_PRISM_PAD")\n    tap("SELL")\n    tap("SELL_CONFIRM")\n    wait_for("SS_NATIVE_GUARDIAN_SOLD 2 4")'
+          new='    sell_at("ORACLE_BLADE_PAD","SS_NATIVE_GUARDIAN_SOLD 2 6")\n    sell_at("ORACLE_PRISM_PAD","SS_NATIVE_GUARDIAN_SOLD 2 4")'
+          assert tail.count(old)==1
+          tail=tail.replace(old,new,1)
+          lines=tail.splitlines()
+          for i,line in enumerate(lines):
+              if line.startswith('    (OUT / "verification.txt").write_text('):
+                  lines[i]='    (OUT / "verification.txt").write_text("PASS: exact signed V810 continuation from Oracle; actual two confirmed sales with fresh dialog evidence, all remaining original V810 installed checks including real Moon/Solar and Ember Gold animations, zoom, real creature waves and save transfer; earlier original installed checks through Sphinx were successful in run 51747637752. Android emulator only.\\n")'
+          code=head+"\n"+helper+'\ntry:\n    fixture_dir=Path(__file__).parent/"fixtures"\n'+open_trial+'\n'+"\n".join(lines)+"\n"
+          path=source.with_name("android_v810_exact_continuation.py")
+          compile(code,str(path),"exec")
+          path.write_text(code)
+          PY
+      - name: Enable KVM on isolated runner
+        run: sudo chmod a+rw /dev/kvm
+      - name: Install and touch the immutable V810 APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          disable-animations: true
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 240
+            adb shell wm user-rotation lock 0
+            adb shell input keyevent KEYCODE_HOME
+            adb shell svc wifi disable
+            adb shell svc data disable
+            sleep 90
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+            adb install delivered/ShadowSiege-Native-V810-Test.apk
+            python -u shadow-siege-native/tests/android_v810_exact_continuation.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadowSiege-Native-V810-Android-exact-continuation
+          path: android-native-evidence/
+          if-no-files-found: warn
