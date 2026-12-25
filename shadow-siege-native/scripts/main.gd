@@ -1624,6 +1624,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	save_battle_checkpoint()
 	if restored and OS.is_debug_build():print("SS_NATIVE_CHECKPOINT_RESUMED ",realm_index," ",battle.wave," ",battle.towers.size()," ",battle.gold)
 	report_touch_target.call_deferred("START",launch)
+	report_combat_viewport.call_deferred()
 	if not battle.alternate_path.is_empty():
 		report_touch_target.call_deferred("SIEGE_PLACE",field,Vector2i(4,2))
 		report_touch_target.call_deferred("SIEGE_SCOUT",scout_button)
@@ -1773,9 +1774,17 @@ func toggle_battle_zoom()->void:
 		battle_overview.queue_redraw()
 		report_touch_target.call_deferred("BATTLE_OVERVIEW",battle_overview)
 		report_touch_target.call_deferred("BATTLE_AREA",field_view)
+	report_combat_viewport.call_deferred()
 	zoom_button.text="ZOOM −" if enabled else "ZOOM +"
 	zoom_button.tooltip_text="Drag to pan; tap to deploy or command. Zoom out to see the whole map." if enabled else "Zoom in on combat. Drag the battlefield to pan; tap to deploy."
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BATTLE_ZOOM ",field.camera_zoom," ",field.size," ",field.position)
+func report_combat_viewport()->void:
+	if not OS.is_debug_build() or not OS.has_feature("android"):return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	if is_instance_valid(field) and is_instance_valid(field_view) and field.is_inside_tree():
+		print("SS_NATIVE_COMBAT_VIEWPORT ",field.camera_zoom," ",roundi(field_view.size.x)," ",roundi(field_view.size.y))
 func report_touch_target(target:String,control:Control,cell:Vector2i=Vector2i(-1,-1))->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
 	# Container minimum sizes can propagate several frames after replacing the menu.

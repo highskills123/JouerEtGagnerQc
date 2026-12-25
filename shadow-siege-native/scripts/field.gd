@@ -426,6 +426,8 @@ var skill_preview_cell:=Vector2i(-1,-1)
 func set_skill_preview(cell:Vector2i)->void:
 	if skill_preview_cell==cell:return
 	skill_preview_cell=cell
+	if cell.x>=0 and OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_SKILL_PREVIEW ",cell.x," ",cell.y," ",skill_preview_count())
 	queue_redraw()
 func local_cell(pos:Vector2)->Vector2i:
 	if not Rect2(Vector2.ZERO,size).has_point(pos):return Vector2i(-1,-1)

@@ -99,12 +99,20 @@ for quality,zoomed in [("cinematic",False), ("balanced",False), ("cinematic",Tru
         wait(r"SS_NATIVE_TOUCH START (\d+) (\d+)")
         battle_ready_seconds=round(time.monotonic()-battle_started,3)
         if zoomed:
+            old_start=len(matches(r"SS_NATIVE_TOUCH START (\d+) (\d+)"))
             tap("BATTLE_ZOOM")
             wait(r"SS_NATIVE_BATTLE_ZOOM 1\.35")
+            # V820 focus changes layout. V810 uses the same old START
+            # coordinate without recapturing it because its viewport did not resize.
+            if int(re.search(r"nativev(\d+)",PACKAGE).group(1))>=820:
+                wait(r"SS_NATIVE_TOUCH START (\d+) (\d+)",old_start+1)
+                wait(r"SS_NATIVE_COMBAT_VIEWPORT 1\.35 \d+ \d+")
         prep_meminfo=adb("shell","dumpsys","meminfo",PACKAGE)
         prep_pss=re.search(r"TOTAL PSS:\s*([\d,]+)",prep_meminfo)
+        tap_started=time.monotonic()
         tap("START")
         began, _ = wait(r"SS_NATIVE_WAVE 1\b")[0]
+        tap_to_wave_seen=round(time.monotonic()-tap_started,3)
         # Same actual normal-hit milestone before tapping the very first
         # Dragon Slash. No injected foes, damage, timing or recording.
         second, _ = wait(r"SS_NATIVE_SWORD_IMPACT \d+", count=2, timeout=90)[1]
@@ -120,7 +128,19 @@ for quality,zoomed in [("cinematic",False), ("balanced",False), ("cinematic",Tru
         (args.out / f"{sample_name}-meminfo.txt").write_text(meminfo, encoding="utf-8")
         pss = re.search(r"TOTAL PSS:\s*([\d,]+)", meminfo)
         total_pss_kib = int(pss.group(1).replace(",", "")) if pss else None
+        launch_metrics=matches(r"SS_NATIVE_WAVE_LAUNCH (\d+) (\d+) ([\d.]+) ([\d.]+) ([\d.]+)",content)
+        launch_diag=None
+        if launch_metrics:
+            m=launch_metrics[0][1]
+            launch_diag={"remaining_frames":int(m.group(2)),"warmup_ms":float(m.group(3)),"command_ms":float(m.group(4)),"simulation_elapsed":float(m.group(5))}
+        sim_hits=[float(m.group(2)) for _,m in matches(r"SS_NATIVE_SWORD_SIM_TIME (\d+) ([\d.]+)",content)]
+        spell_sim=[float(m.group(1)) for _,m in matches(r"SS_NATIVE_SPELL_SIM_TIME akira ([\d.]+)",content)]
         results[sample_name] = {
+            "tap_start_to_wave_marker_seen_seconds":tap_to_wave_seen,
+            "tap_measurement_includes_harness_polling": True,
+            "wave_launch_diagnostic":launch_diag,
+            "actual_sword_impact_sim_times":sim_hits,
+            "actual_spell_draw_sim_times":spell_sim,
             "quality": quality, "zoomed": zoomed,
             "launch_to_menu_ready_seconds":menu_ready_seconds,
             "tap_play_to_battle_ready_seconds":battle_ready_seconds,
