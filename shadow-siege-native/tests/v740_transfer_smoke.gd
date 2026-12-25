@@ -28,7 +28,7 @@ func run()->void:
 	assert(scene.battle.towers.size()==3 and scene.battle.tower_at(Vector2i(6,3)).priority=="support")
 	assert(scene.battle.tower_at(Vector2i(3,4)).type=="blade" and scene.battle.tower_at(Vector2i(4,3)).type=="frost")
 	assert(scene.battle.hero_skin_id=="moon" and scene.battle.guardian_skin_id=="lotus")
-	assert(scene.field.hero_texture()==scene.hero_portrait("ren","moon") and scene.field.hero_texture().get_width()==384)
+	assert(scene.field.hero_texture()==scene.hero_portrait("ren","moon") and scene.field.hero_texture().get_width()==768)
 	assert(scene.field.backdrop_path.ends_with("dawnwatch-keep-painted.webp") and scene.field.backdrop.get_width()==1920)
 	assert(scene.battle.difficulty.name=="Siege" and scene.battle.alternate_path.size()==13 and scene.battle.blocked_cells.size()==6)
 	assert(scene.battle.checkpoint_layout_marker=="dual" and scene.field.gate_badges().size()==2)

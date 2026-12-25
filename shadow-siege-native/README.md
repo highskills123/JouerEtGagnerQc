@@ -2188,3 +2188,6 @@ Four original transparent, painted trident poses from a 1536×1024 generated she
 
 ### V774 — Hana Lotus Conductor
 Four original transparent lotus staff poses from a 1293×1217 generated sheet; 768px mobile textures and upscaled 3840px sheet master. Selection, collection and battle now show the painted Lotus Conductor. A real normal attack creates a green lotus beam and five-petal impact ring, while damage, attack interval and Lotus Pulse remain unchanged. The seven heroes now all have painted combat art.
+
+### V775 — HD Ren katana animation
+Four original painted transparent poses from a generated 1199×1312 source sheet, converted to 768px mobile textures and a preserved upscaled 3840px master. Ren now uses the matching higher-detail portrait and combat poses. Existing real windup, impact, recovery, damage, cooldown, range and storm skill timings unchanged. Original older textures remain available as archived assets.
