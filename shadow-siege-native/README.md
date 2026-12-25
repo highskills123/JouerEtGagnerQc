@@ -2131,3 +2131,6 @@ Original drowned fortress dock detailed 1920x1536 game terrain and 3840x3072 ups
 
 ### V757 — Coral Sanctum remastered
 Original luminous coral sanctuary with 1920x1536 mobile terrain and a 3840x3072 upscaled 4K reference master (1402x1122 generated source). Preserves alternating lane pressure and tactical movement modifiers.
+
+### V758 — Original Opal Cathedral battlefield
+New hand-painted opalescent gothic cathedral replaces the generic field fallback in realm 24 and Opal Vanguard training. 1920x1536 runtime texture, 3840x3072 upscaled master (1402x1122 original source), actual campaign gallery/field and training use the same artwork. The existing path, winning conditions and 44-wave Nightmare challenge remain unchanged.
