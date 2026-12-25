@@ -1268,22 +1268,29 @@ func gate_badges()->Array[Dictionary]:
 	badges.append({"label":"A","cell":battle.path[0],"color":Color("#f4c780")})
 	badges.append({"label":"B","cell":battle.alternate_path[0],"color":Color("#9edcff")})
 	return badges
+# Gate identity is a fixed, original vector stamp; only actual queue
+# pressure is dynamic. Preserve the previous center, hit-independent
+# outline radius, colors and layering, but replace repeated text and
+# circle submission with one texture quad for each visible gate.
+const GATE_BADGE_ART={"A":preload("res://assets/gate-badge-a.svg"),"B":preload("res://assets/gate-badge-b.svg")}
+func gate_badge_position(cell:Vector2,unit:float)->Vector2:
+	return center(cell)+Vector2(unit*0.24,unit*0.28)
+func gate_badge_rect(cell:Vector2,unit:float)->Rect2:
+	var extent:=unit*.20+2.0
+	return Rect2(gate_badge_position(cell,unit)-Vector2.ONE*extent,Vector2.ONE*extent*2.0)
 func draw_gate_badges(unit:float)->void:
 	var upcoming:Array[int]=battle.upcoming_lane_counts()
-	if not gate_labels_reported and not gate_badges().is_empty() and OS.is_debug_build() and OS.has_feature("android"):
+	var badges:=gate_badges()
+	if not gate_labels_reported and not badges.is_empty() and OS.is_debug_build() and OS.has_feature("android"):
 		gate_labels_reported=true
 		print("SS_NATIVE_GATE_BADGES A B")
-	for badge in gate_badges():
-		var position:=center(badge.cell)+Vector2(unit*0.24,unit*0.28)
+		print("SS_NATIVE_GATE_BADGE_STAMPS ",badges.size())
+	for badge in badges:
+		var position:=gate_badge_position(badge.cell,unit)
 		var radius:=unit*0.20
 		if upcoming[0]!=upcoming[1] and (badge.label=="A" if upcoming[0]>upcoming[1] else badge.label=="B"):
 			draw_arc(position,radius+4.0,0,TAU,24,Color("#ffe8a4"),3,true)
-		draw_circle(position,radius+2.0,Color("#171226"))
-		draw_circle(position,radius,badge.color)
-		var font:=get_theme_default_font()
-		var font_size:=maxi(12,roundi(radius*1.25))
-		var width:=font.get_string_size(badge.label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
-		draw_string(font,position+Vector2(-width/2,font.get_ascent(font_size)/2.0-1.0),badge.label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("#191526"))
+		draw_texture_rect(GATE_BADGE_ART[badge.label],gate_badge_rect(badge.cell,unit),false)
 func highlighted_cells()->Array[Vector2i]:
 	var targets:Array[Vector2i]=[]
 	if not battle or battle.phase not in ["build","wave"]:return targets
