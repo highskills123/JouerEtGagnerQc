@@ -1286,6 +1286,42 @@ func impact_spark_segments(at:Vector2,extent:float,alpha:float,seed:int,count:in
 		var tail:=point-direction*extent*(0.12+alpha*0.18)
 		points.append(tail);points.append(point)
 	return points
+const IMPACT_DOT_ART=preload("res://assets/fx/impact-dot.svg")
+var impact_dot_positions:PackedVector2Array=PackedVector2Array()
+var impact_dot_radii:PackedFloat32Array=PackedFloat32Array()
+var impact_dot_alphas:PackedFloat32Array=PackedFloat32Array()
+var impact_dot_mesh:MultiMesh
+var impact_dot_capacity:int=0
+var impact_dot_reported:bool=false
+func reset_impact_dot_batch()->void:
+	impact_dot_positions.clear();impact_dot_radii.clear();impact_dot_alphas.clear()
+func collect_impact_dots(points:PackedVector2Array,extent:float,alpha:float)->void:
+	# Retain exactly the former circle centers, radius and opacity.
+	var radius:=maxf(1.0,extent*0.034*alpha)
+	for i in range(1,points.size(),2):
+		impact_dot_positions.append(points[i]);impact_dot_radii.append(radius);impact_dot_alphas.append(alpha)
+func update_impact_dot_mesh()->void:
+	var count:=impact_dot_positions.size()
+	if count==0:
+		if impact_dot_mesh:impact_dot_mesh.visible_instance_count=0
+		return
+	if not impact_dot_mesh or count>impact_dot_capacity:
+		var quad:=QuadMesh.new();quad.size=Vector2.ONE
+		impact_dot_mesh=MultiMesh.new();impact_dot_mesh.transform_format=MultiMesh.TRANSFORM_2D
+		impact_dot_mesh.use_colors=true;impact_dot_mesh.mesh=quad
+		impact_dot_capacity=maxi(16,count*2);impact_dot_mesh.instance_count=impact_dot_capacity
+	impact_dot_mesh.visible_instance_count=count
+	for i in range(count):
+		var diameter:=impact_dot_radii[i]*2.0
+		impact_dot_mesh.set_instance_transform_2d(i,Transform2D(0.0,Vector2.ONE*diameter,0.0,impact_dot_positions[i]))
+		impact_dot_mesh.set_instance_color(i,Color(1,1,1,impact_dot_alphas[i]))
+func draw_impact_dot_batch()->void:
+	update_impact_dot_mesh()
+	if impact_dot_positions.is_empty():return
+	draw_multimesh(impact_dot_mesh,IMPACT_DOT_ART)
+	if not impact_dot_reported and OS.is_debug_build() and OS.has_feature("android"):
+		impact_dot_reported=true
+		print("SS_NATIVE_IMPACT_DOT_BATCH ",impact_dot_positions.size())
 func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,count:int=10)->void:
 	var travel:=1.0-alpha
 	var particle_count:=maxi(3,ceili(count*0.5)) if visual_quality=="balanced" else count
@@ -1298,8 +1334,7 @@ func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,
 		if not spark_batch_reported and OS.is_debug_build() and OS.has_feature("android"):
 			spark_batch_reported=true
 			print("SS_NATIVE_SPARK_BATCH ",points.size()/2," 2")
-		for i in range(1,points.size(),2):
-			draw_circle(points[i],maxf(1.0,extent*0.034*alpha),Color.WHITE*Color(1,1,1,alpha))
+		collect_impact_dots(points,extent,alpha)
 	draw_arc(at,extent*(0.18+travel*0.52),0,TAU,32,Color(tint,alpha*0.60),maxf(1.5,extent*0.045),true)
 const HEALING_SIGIL_ART=preload("res://assets/healing-sigil-hd.webp")
 var healing_sigil_drawn:=false
@@ -2048,6 +2083,7 @@ func aim_ring_points(slot:String,cell:Vector2i,radius:float,segments:int)->Packe
 	return points
 func _draw()->void:
 	if not battle:return
+	reset_impact_dot_batch()
 	var draw_started:int=Time.get_ticks_usec() if cpu_profile_enabled and battle.phase=="wave" else 0
 	var stage_started:=draw_started
 	var dx:=size.x/10
@@ -2645,6 +2681,7 @@ func _draw()->void:
 			var ring:=float(fx.radius)*minf(dx,dy)*(0.35+0.65*(1-alpha))
 			draw_circle(z,ring,halo)
 			draw_arc(z,ring,0,TAU,36,ink,4,true)
+	draw_impact_dot_batch()
 	# A defeated unit leaves a short shrinking, dissolving silhouette and
 	# color-matched motes at its real last position. This is never a live foe.
 	if culled_units>0 and not culled_art_reported and OS.is_debug_build() and OS.has_feature("android"):

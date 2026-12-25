@@ -2529,3 +2529,6 @@ Clockwork Bastion, Crystal Abyss, Void Citadel, Moon District and Eclipse Throne
 
 ### V886 — cinematic terrain cache follows device pixel density
 The existing one-shot logical terrain no longer needs to remain a lower-resolution texture on a denser display. Cinematic mode can render the same unchanged logical coordinates into a physically denser SubViewport (up to 1.5×, with a 2-million-pixel cap for added scaling); Balanced retains the established 1× behavior. The cache key includes the actual pixel size and camera/layout changes invalidate it. This is actual higher-resolution drawing from the original terrain and route art, not an invented 4K claim. Android evidence should verify a real 1080×1920 emulator alongside the usual 720×1280 comparison before claiming phone quality or performance.
+
+### V887 — render real impact sparkle tips in one retained batch
+The tiny bright endpoint circles of the existing deterministic impact sparks retain their real positions, radius and alpha, but are submitted through one shared white-dot MultiMesh rather than an individual draw call for each tip. Dynamic spark lines, radius arcs, projectile/skill contacts and real combat timing are unchanged. Empty frames clear visibility and later frames reuse the retained mesh. Any CPU improvement must be measured in the signed Android milestone.
