@@ -2469,3 +2469,6 @@ An original transparent purple crescent-and-facet glyph now flares at the real s
 
 ### V866 — ocean roads are finally part of the painted environment
 A distinct original 1024px dark turquoise underwater paving texture now runs continuously through the genuine masked roads in Abyssal Harbor and Coral Sanctum. Primary and secondary routes retain different edge colors and subtle surface tint, with both lane arrows, terrain modifiers, entrance/exit coordinates and blocked placement intact. The current realm loads the texture; other maps retain the original stone rather than pulling all variations into memory.
+
+### V867 — Frozen Peaks and Frostspire Citadel use original frozen slate
+The winter battlefields now replace the generic brown stone with original hand-painted frosted blue-slate paving. Both routes have subtly differentiated icy edge and surface colors; real terrain bonuses, arrow direction, touch coordinates and geometry are unchanged. This completes the winter visual theme alongside the existing original portal and sanctuary. Other artwork remains isolated per active realm.

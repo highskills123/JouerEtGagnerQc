@@ -1012,16 +1012,18 @@ const ROAD_STONE_HD=preload("res://assets/road-stone-hd.webp")
 var realm_road_art:Texture2D=ROAD_STONE_HD
 var realm_road_key:String="default"
 func load_realm_road_art()->void:
-	realm_road_key="tide" if realm_index in [21,22] else "default"
-	realm_road_art=ROAD_STONE_HD if realm_road_key=="default" else load("res://assets/tide-road-stone-hd.webp")
+	realm_road_key="tide" if realm_index in [21,22] else ("frost" if realm_index in [3,15] else "default")
+	realm_road_art=ROAD_STONE_HD if realm_road_key=="default" else load("res://assets/%s-road-stone-hd.webp" % realm_road_key)
 	assert(realm_road_art!=null)
 func route_edge_color(alternate:bool)->Color:
 	if realm_road_key=="tide":return Color("#438fb6") if alternate else Color("#49a39f")
+	if realm_road_key=="frost":return Color("#6385c6") if alternate else Color("#7fbbcf")
 	if alternate:return Color("#718ca5")
 	var road:=Color(str(battle.map.road))
 	return road.lerp(Color(str(battle.map.ground)),0.20) if PAINTED_REALMS.has(realm_index) else road
 func route_surface_tint(road:Color,alternate:bool)->Color:
 	if realm_road_key=="tide":return Color("#c7e8ff") if alternate else Color("#e4fff5")
+	if realm_road_key=="frost":return Color("#adc7f9") if alternate else Color("#d7f4ff")
 	return road.lerp(Color.WHITE,0.35 if alternate else 0.62)
 var road_hd_reported:bool=false
 func road_uv(poly:PackedVector2Array)->PackedVector2Array:
