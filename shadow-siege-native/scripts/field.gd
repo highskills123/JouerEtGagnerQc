@@ -305,6 +305,7 @@ func load_selected_hero_frames()->void:
 func active_pose_count()->int:
 	return AKIRA_SWING.size()+AKIRA_EMBER_SWING.size()+AKIRA_MOON_SWING.size()+AKIRA_SOLAR_SWING.size()+YUKI_CAST.size()+REN_STRIKE.size()+SORA_STRIKE.size()+AIKO_CAST.size()+MIRA_STRIKE.size()+HANA_CAST.size()
 func _ready() -> void:
+	make_static_display()
 	load_selected_hero_frames()
 	load_selected_spell_art()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_SPELL ",loaded_spell_hero," ",active_spell_count())
@@ -1219,6 +1220,30 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 # in the normal field drawing pipeline with the original coordinates.
 var static_view:SubViewport
 var static_canvas:Node2D
+# Retain the cached backdrop as a noninteractive CanvasItem behind
+# this field instead of submitting its large textured quad again on
+# every moving-unit redraw. The underlying texture and geometry match.
+var static_display:TextureRect
+func make_static_display()->void:
+	if is_instance_valid(static_display):return
+	static_display=TextureRect.new()
+	static_display.name="CachedTerrainDisplay"
+	static_display.show_behind_parent=true
+	static_display.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	static_display.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	static_display.stretch_mode=TextureRect.STRETCH_SCALE
+	static_display.hide()
+	add_child(static_display)
+	static_display.position=Vector2.ZERO
+	static_display.size=size
+func retained_terrain_ready()->bool:
+	return static_ready and is_instance_valid(static_display) and static_display.visible and static_signature==static_cache_signature()
+func set_retained_terrain_texture(texture:Texture2D)->void:
+	make_static_display()
+	static_display.texture=texture
+	static_display.position=Vector2.ZERO
+	static_display.size=size
+	static_display.visible=texture!=null
 var static_signature:String=""
 var static_ready:bool=false
 var static_generation:int=0
@@ -1243,6 +1268,7 @@ func ensure_static_cache()->void:
 		static_canvas.draw.connect(func():draw_static_layer(static_canvas,battle.phase=="build"))
 	static_signature=key
 	static_ready=false
+	if is_instance_valid(static_display):static_display.hide()
 	static_generation+=1
 	static_view.size=Vector2i(ceili(size.x),ceili(size.y))
 	static_canvas.queue_redraw()
@@ -1252,8 +1278,11 @@ func finish_static_cache(generation:int)->void:
 	await RenderingServer.frame_post_draw
 	if not is_inside_tree() or generation!=static_generation or not is_instance_valid(static_view):return
 	static_ready=true
+	set_retained_terrain_texture(static_view.get_texture())
 	queue_redraw()
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
+		print("SS_NATIVE_RETAINED_TERRAIN ",static_display.size.x," ",static_display.size.y," ",static_display.show_behind_parent)
 func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 	if not battle or not backdrop:return
 	static_draw_count+=1
@@ -1546,9 +1575,10 @@ func _draw()->void:
 	var draw_started:int=Time.get_ticks_usec() if cpu_profile_enabled and battle.phase=="wave" else 0
 	var dx:=size.x/10
 	var dy:=size.y/8
-	if static_ready and is_instance_valid(static_view) and static_signature==static_cache_signature():
-		draw_texture_rect(static_view.get_texture(),Rect2(Vector2.ZERO,size),false)
-	else:draw_static_layer(self,battle.phase=="build")
+	if not retained_terrain_ready():
+		# During the one-frame cache rebuild the original direct
+		# terrain rendering guarantees no blank or misplaced frame.
+		draw_static_layer(self,battle.phase=="build")
 	draw_map_atmosphere()
 	if opening_pad.x>=0 and interaction_mode=="build":
 		var pad_center:=center(Vector2(opening_pad))

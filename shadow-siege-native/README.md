@@ -2382,3 +2382,6 @@ Successful paid-with-game-gold placement now emits a short guardian-colored mate
 
 ### V837 — a real skill-ready rune and HUD pulse
 When actual ability recovery crosses from positive cooldown to ready, a brief gold-and-hero-color ring identifies the hero and the existing skill readiness meter momentarily glows gold. Initial free skills, sealed cooldowns and invalid casts do not invent a readiness event; a successful cast clears the cue. The ability is not activated automatically, game timing is unchanged, and the subtle signal expires without adding a new button or saved field.
+
+### V838 — retain the cached battlefield quad instead of resubmitting it
+V830's real Android draw-submission CPU samples dwarfed simulation work. The already existing one-shot terrain SubViewport is now presented by a noninteractive retained TextureRect behind the dynamic field, so repeated hero/monster/effect redraws no longer resubmit its large quad from script. Phase and resize changes hide the stale layer and preserve the direct-render fallback until the exact new cache is ready. The visible map coordinates and texture are identical; actual device-level improvement and layering must be verified at V840. This does not change combat, difficulty or saves.
