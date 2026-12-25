@@ -128,8 +128,15 @@ for quality,zoomed in [("cinematic",False), ("balanced",False), ("cinematic",Tru
                     for _,m in matches(marker+r" ([\d.]+) ([\d.]+) (\d+)",content)]
         draw_cpu=cpu_samples("SS_NATIVE_RENDER_CPU_MS")
         sim_cpu=cpu_samples("SS_NATIVE_SIM_CPU_MS")
-        if int(re.search(r"nativev(\d+)",PACKAGE).group(1))>=830:
+        version=int(re.search(r"nativev(\d+)",PACKAGE).group(1))
+        if version>=830:
             assert draw_cpu and sim_cpu and all(row["n"]>0 for row in draw_cpu+sim_cpu)
+        stage_cpu={}
+        for _,m in matches(r"SS_NATIVE_DRAW_STAGE_MS (terrain|guardians_hero|enemies|effects) ([\d.]+) ([\d.]+) (\d+)",content):
+            stage_cpu.setdefault(m.group(1),[]).append({"mean":float(m.group(2)),"p95":float(m.group(3)),"n":int(m.group(4))})
+        if version>=850:
+            assert set(stage_cpu)=={"terrain","guardians_hero","enemies","effects"}
+            assert all(row["n"]>0 for rows in stage_cpu.values() for row in rows)
         static_memory = [int(m.group(1)) for _, m in matches(r"MEMORY_STATIC (\d+)", content)]
         meminfo = adb("shell", "dumpsys", "meminfo", PACKAGE)
         (args.out / f"{sample_name}-meminfo.txt").write_text(meminfo, encoding="utf-8")
@@ -159,6 +166,7 @@ for quality,zoomed in [("cinematic",False), ("balanced",False), ("cinematic",Tru
             "measured_frame_intervals_ms": frame_ms,
             "render_submission_cpu_ms":draw_cpu,
             "simulation_and_hud_cpu_ms":sim_cpu,
+            "render_stage_cpu_ms":stage_cpu,
             "godot_static_memory_bytes_samples": static_memory,
             "android_total_pss_kib_after_same_combat_sample": total_pss_kib,
             "recording": False,
