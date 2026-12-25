@@ -2015,3 +2015,7 @@ shield reaches zero. Four original unwarded walking poses align to
 the same body and foot anchor as warded art; freeze and neutral codex
 portrait remain unchanged. 640px mobile frames + 4096-wide upscaled
 reference master; no real combat mechanism or shield values changed.
+
+V728: remastered Scarlet Skyline rooftop sanctuary, red-and-gold
+architectural detail and dark slate courtyard. 1920x1536 texture
+and 3840x3072 upscaled master; both original roads and blockers intact.
