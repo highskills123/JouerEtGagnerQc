@@ -1641,6 +1641,17 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)
 	report_touch_target.call_deferred("PLACE",field,Vector2i(1,1))
+	# Debug-only coordinates for a genuinely legal unoccupied placement.
+	# The real touchscreen still has to select and pay for the guardian.
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var legal:=Vector2i(-1,-1)
+		for y in range(8):
+			for x in range(10):
+				var cell:=Vector2i(x,y)
+				if not battle.path_cells.has(cell) and not battle.blocked_cells.has(cell) and battle.tower_at(cell).is_empty():
+					legal=cell;break
+			if legal.x>=0:break
+		if legal.x>=0:report_touch_target.call_deferred("V840_FREE_PAD",field,legal)
 	if battle.terrain_ranges.has(Vector2i(4,3)):report_touch_target.call_deferred("CRYSTAL_FOCUS",field,Vector2i(4,3))
 	if battle.terrain_intervals.has(Vector2i(7,2)):report_touch_target.call_deferred("FROST_WARM",field,Vector2i(7,2))
 	if battle.terrain_shield.has(Vector2i(6,3)):report_touch_target.call_deferred("PRISM_FOCUS",field,Vector2i(6,3))
@@ -2152,7 +2163,9 @@ func _tile(cell:Vector2i)->void:
 		var placed:=battle.place(cell,battle.selected_type)
 		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
 	update_hud()
-	if mode=="build" and not battle.tower_at(selected).is_empty():report_touch_target.call_deferred("SELL",sell_button)
+	if mode=="build" and not battle.tower_at(selected).is_empty():
+		report_touch_target.call_deferred("SELL",sell_button)
+		report_touch_target.call_deferred("UPGRADE",upgrade_button)
 func add_hud_stat(key:String,color:Color)->void:
 	var panel:=PanelContainer.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
