@@ -2097,3 +2097,6 @@ Original iron-and-crystal forge courtyard in 1920x1536 optimized runtime texture
 
 ### V747 — Painted archer projectile
 The actual arrow flight now uses a gold-and-violet fletched shaft and visible arrowhead, 768x256 transparent texture and 3840px upscaled reference. The effect follows the genuine projectile target and flight duration, preserving damage timing.
+
+### V748 — Dawnwatch Keep remastered
+Original golden dawn citadel detailed 1920x1536 game terrain and 3840x3072 upscaled reference master from 1402x1122 source. Preserved dual-path campaign geometry and 34-wave challenge.
