@@ -32,6 +32,7 @@ var damage_popups:Array[Dictionary]=[]
 var defeat_fx:Array[Dictionary]=[]
 const DEFEAT_FX_CAP:int=40
 const DEFEAT_FX_TIME:float=0.52
+const BOSS_DEFEAT_FX_TIME:float=0.96
 const DAMAGE_POPUP_TIME:float=0.64
 const DAMAGE_POPUP_CAP:int=48
 var arrows:Array[Dictionary]=[]
@@ -991,7 +992,9 @@ func add_fx(origin:Vector2,target:Vector2,color:Color,kind:String,duration:float
 	attack_fx.append({"origin":origin,"target":target,"color":color,"kind":kind,"time":duration,"duration":duration,"radius":radius})
 func add_defeat_fx(e:Dictionary)->void:
 	if defeat_fx.size()>=DEFEAT_FX_CAP:defeat_fx.pop_front()
-	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":DEFEAT_FX_TIME,"boss":e.type in BOSS_TYPES})
+	var big:bool=e.type in BOSS_TYPES
+	var duration:=BOSS_DEFEAT_FX_TIME if big else DEFEAT_FX_TIME
+	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big})
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
 	for i in range(defeat_fx.size()-1,-1,-1):

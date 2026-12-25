@@ -2259,3 +2259,6 @@ For an uncompleted first campaign map and its initial deployment only, a gold co
 
 ### V797 — illustrated campaign result and shareable score
 Victory/defeat uses actual realm artwork and the equipped hero illustration, plus difficulty and real lives/waves/KO. On victory, a local Copy Result action copies the actual score to the clipboard for manual sharing, marking unsaved campaign progress honestly. It does not send anything, publish posts or access contacts. Existing retry, next realm, unlocks and return actions remain intact; defeat has no misleading victory share button.
+
+### V798 — genuine boss defeat spectacle
+Real boss kills now produce a 0.96-second color-matched shockwave, two expanding rings, flying luminous shards and the existing dissolving original creature silhouette at its exact last position. Normal foes retain their original 0.52-second dissolve; balanced quality caps the burst at six shards rather than twelve. Effects are triggered by actual defeat bookkeeping, never shrine leaks or fabricated damage, with no change to rewards or stats.

@@ -152,6 +152,7 @@ var obstacle_reported:bool=false
 var gate_labels_reported:bool=false
 var damage_reported:bool=false
 var defeat_reported:bool=false
+var boss_defeat_reported:bool=false
 var blade_frames_reported:Dictionary={}
 var ice_frames_reported:Dictionary={}
 var archer_frames_reported:Dictionary={}
@@ -1050,6 +1051,28 @@ func draw_scarab_recharge(e:Dictionary,at:Vector2,unit:float)->void:
 	if not scarab_recharge_reported and OS.is_debug_build() and OS.has_feature("android"):
 		scarab_recharge_reported=true
 		print("SS_NATIVE_SCARAB_RECHARGE ",fill)
+func defeat_opacity(ghost:Dictionary)->float:
+	return clampf(float(ghost.time)/float(ghost.get("duration",battle.DEFEAT_FX_TIME)),0.0,1.0)
+func boss_defeat_burst(at:Vector2,unit:float,ghost:Dictionary,alpha:float)->void:
+	var ink:=Color(str(battle.data.enemies[ghost.type].color))
+	var age:=1.0-alpha
+	var radius:=unit*(0.35+age*1.58)
+	# Two expanding shock rings and diamond shards at the actual death point.
+	draw_arc(at,radius,0,TAU,44,Color(ink,alpha*0.34),unit*0.14,true)
+	draw_arc(at,radius,0,TAU,44,Color(ink.lightened(0.64),alpha*0.90),2.8,true)
+	if age>0.20:
+		var delayed:=unit*(0.2+(age-0.20)*1.35)
+		draw_arc(at,delayed,0,TAU,32,Color(ink,alpha*0.75),2.7,true)
+	var count:=6 if visual_quality=="balanced" else 12
+	for i in range(count):
+		var ray:=Vector2.from_angle(TAU*i/float(count)+float(int(ghost.id)%7)*0.09)
+		var side:=ray.orthogonal()
+		var tip:=at+ray*unit*(0.30+age*(1.2+0.1*(i%3)))
+		var length:=unit*(0.08+0.10*alpha)
+		draw_colored_polygon(PackedVector2Array([tip+ray*length,tip+side*length*0.35,tip-ray*length,tip-side*length*0.35]),Color(ink.lightened(0.72),alpha))
+	if not boss_defeat_reported and OS.is_debug_build() and OS.has_feature("android"):
+		boss_defeat_reported=true
+		print("SS_NATIVE_BOSS_DEFEAT_BURST ",ghost.type," ",ghost.id)
 func draw_map_atmosphere()->void:
 	if battle.phase!="wave":return
 	var unit:=minf(size.x/10,size.y/8)
@@ -1622,9 +1645,10 @@ func _draw()->void:
 		if not defeat_reported and OS.is_debug_build() and OS.has_feature("android"):
 			defeat_reported=true
 			print("SS_NATIVE_DEFEAT_DRAW ",ghost.type)
-		var alpha:=clampf(float(ghost.time)/battle.DEFEAT_FX_TIME,0.0,1.0)
+		var alpha:=defeat_opacity(ghost)
 		var base:=center(ghost.position)
 		var rise:=1.0-alpha
+		if ghost.boss:boss_defeat_burst(base,r,ghost,alpha)
 		var extent:=r*(1.4 if ghost.boss else 1.03)*(0.55+0.45*alpha)
 		var pos:=base+Vector2(0,-r*rise*0.45)
 		var ink:=Color(str(battle.data.enemies[ghost.type].color))
