@@ -2499,3 +2499,6 @@ The larger Tide Keeper, Moon Etcher and Glacier Ronin impact artworks are select
 
 ### V876 — the first map has its own petal-covered garden path
 Sakura Gate now uses original Japanese garden slate with moss and scattered cherry blossom petals instead of the generic stone. Its pale rose primary edges and cooler alternate edges retain the true route distinction; all lane entrance/exit geometry, terrain bonuses and placement rules remain intact. The road is clipped to the actual map, not a painted fake path. Other themes still load only the corresponding active texture.
+
+### V877 — the opening Sakura Gate has a hand-painted magical torii
+The first realm's actual enemy entrance now uses a distinct original lacquered red and gold Japanese torii gate with glowing pink vortex and warm lanterns. Real spawn pulses use the new blossom palette, and the same original portal appears at both genuine Siege entrances. The placement grid, enemy route and timing remain unchanged; other realms retain their own assets.

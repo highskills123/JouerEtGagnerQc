@@ -20,10 +20,10 @@ func run()->void:
 	assert(not b.gate_spawn_pulses.has(0))
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.set_process(false);scene.campaign.unlocked=25
-	for realm in [0,3,16]:
+	for realm in [0,1,3,16]:
 		scene.start(realm);await process_frame
 		var f=scene.field
-		assert(f.gate_pulse_color()==(Color("#b6efff") if realm==3 else (Color("#ffbf6b") if realm==16 else Color("#d5afff"))))
+		assert(f.gate_pulse_color()==(Color("#b6efff") if realm==3 else (Color("#ffbf6b") if realm==16 else (Color("#ffd0ef") if realm==0 else Color("#d5afff")))))
 		assert(scene.battle.begin_wave())
 		scene.battle.step(.11)
 		var before:Array=f.visual_state_key()
