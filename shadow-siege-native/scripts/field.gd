@@ -1283,6 +1283,29 @@ func draw_dragon_breath(at:Vector2,fx:Dictionary,alpha:float,unit:float)->void:
 	if not dragon_breath_reported and OS.is_debug_build() and OS.has_feature("android"):
 		dragon_breath_reported=true
 		print("SS_NATIVE_RIME_BREATH_ART ",art.get_width()," ",fx.affected_total)
+const TIDE_PULSE_ART=preload("res://assets/tide-pulse-painted.webp")
+var tide_pulse_art_reported:bool=false
+func tide_pulse_art_texture(fx:Dictionary)->Texture2D:
+	return TIDE_PULSE_ART if fx.get("kind","")=="tide_pulse" and float(fx.get("radius",0.0))>0 else null
+func tide_pulse_extent(fx:Dictionary,alpha:float,dx:float,dy:float)->Vector2:
+	return Vector2(dx,dy)*float(fx.radius)*2.0*(0.20+0.80*(1.0-clampf(alpha,0.0,1.0)))
+func draw_painted_tide_pulse(a:Vector2,z:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
+	var art:=tide_pulse_art_texture(fx)
+	if not art:return
+	var direction:Vector2=(z-a).normalized()
+	var start:=a+direction*unit*0.40
+	draw_line(start,z,Color(0.29,0.75,0.97,alpha*0.28),unit*0.20,true)
+	draw_line(start,z,Color(0.69,0.96,1.0,alpha),2.3,true)
+	var extent:=tide_pulse_extent(fx,alpha,dx,dy)
+	draw_texture_rect(art,Rect2(z-extent*0.5,extent),false,Color(1,1,1,alpha*0.76))
+	var outline:=PackedVector2Array()
+	for i in range(37):
+		var angle:=TAU*float(i)/36.0
+		outline.append(z+Vector2(cos(angle)*dx,sin(angle)*dy)*float(fx.radius))
+	draw_polyline(outline,Color(0.49,0.88,1.0,alpha*0.32),2.0,true)
+	if not tide_pulse_art_reported and OS.is_debug_build() and OS.has_feature("android"):
+		tide_pulse_art_reported=true
+		print("SS_NATIVE_PAINTED_TIDE_PULSE ",art.get_width()," ",fx.radius)
 var shrine_impact_reported:bool=false
 func draw_shrine_impact(at:Vector2,fx:Dictionary,unit:float,alpha:float)->void:
 	var age:=1.0-alpha
@@ -2482,18 +2505,7 @@ func _draw()->void:
 			draw_polyline(bolt,Color(1.0,0.99,0.82,alpha),1.7,true)
 			draw_circle(z,r*0.06+2.0*alpha,Color(1.0,0.95,0.54,alpha))
 		elif fx.kind=="tide_pulse":
-			var direction:Vector2=(z-a).normalized()
-			var start:=a+direction*r*0.40
-			draw_line(start,z,Color(0.29,0.75,0.97,alpha*0.28),r*0.20,true)
-			draw_line(start,z,Color(0.69,0.96,1.0,alpha),2.3,true)
-			var tide_radius:=float(fx.radius)*r
-			var wave:=tide_radius*(0.20+0.80*(1-alpha))
-			draw_arc(z,tide_radius,0,TAU,36,Color(0.49,0.88,1.0,alpha*0.32),2.0,true)
-			draw_arc(z,wave,0,TAU,36,Color(0.30,0.86,1.0,alpha*0.60),r*0.13,true)
-			draw_arc(z,wave,0,TAU,36,Color(0.84,1.0,1.0,alpha),2.3,true)
-			for i in range(6):
-				var p:=z+Vector2.from_angle(TAU*float(i)/6.0+alpha)*wave
-				draw_circle(p,r*0.04,Color(0.80,0.96,1.0,alpha))
+			draw_painted_tide_pulse(a,z,fx,alpha,dx,dy,r)
 		elif fx.kind=="etcher_mark":
 			var direction:Vector2=(z-a).normalized()
 			var start:=a+direction*r*0.40

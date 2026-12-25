@@ -2460,3 +2460,6 @@ The two ocean realms now have their own original illustrated sanctuary with a lu
 
 ### V863 — original cinematic boss defeat shockwaves
 A boss's actual final position now anchors an original transparent 768px hand-painted crystal-energy shockwave, tinted to that enemy and expanding during the existing real defeat event. The dying sprite remains visible through a transparent center. Balanced uses one texture; cinematic adds a delayed echo. This replaces repeated procedural shock arcs and shards rather than adding to their draw count; no combat timing, rewards, spawn or ordinary-enemy dissolve changes. Verify visuals and CPU timing on the signed milestone before asserting better performance.
+
+### V864 — Tide Keeper's actual attack becomes a painted wave
+A real Tide Keeper cast still strikes and slows the real targets on its existing cooldown. Its drawn impact now uses an original transparent foamy sea-ring, expanding around that actual target, with the real radius outline preserved in field coordinates and the existing line to the casting guardian. This replaces procedural moving arcs and six individual dots, not damage or attack logic. The transparent center keeps enemies readable.
