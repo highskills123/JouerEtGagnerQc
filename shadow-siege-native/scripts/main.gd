@@ -988,12 +988,12 @@ func show_training_hall()->void:
 		report_visible_eclipse_trial.call_deferred()
 func report_visible_eclipse_trial()->void:
 	if not is_instance_valid(training_scroll):return
-	for key in {5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL"}:
+	for key in {8:"JADE_TRIAL",5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL"}:
 		if not training_hall_buttons.has(key):continue
 		var card:Button=training_hall_buttons[key]
 		if not is_instance_valid(card) or not card.is_visible_in_tree():continue
 		if training_scroll.get_global_rect().has_point(card.get_global_rect().get_center()):
-			report_touch_target.call_deferred({5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL"}[key],card)
+			report_touch_target.call_deferred({8:"JADE_TRIAL",5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL"}[key],card)
 func apply_training_filter(key:String)->void:
 	if not training_filter_buttons.has(key):return
 	training_filter=key
@@ -1335,7 +1335,7 @@ func filter_enemy_guide(query:String)->void:
 		card.panel.visible=matches_kind and matches_term
 		if card.panel.visible:
 			count+=1
-			if not term.is_empty() and id in ["riftduelist","sphinx","empress","reflection"]:report_touch_target.call_deferred("ENEMY_INSPECT_"+str(id).to_upper(),card.inspect)
+			if not term.is_empty() and id in ["riftduelist","sphinx","empress","reflection","sovereign"]:report_touch_target.call_deferred("ENEMY_INSPECT_"+str(id).to_upper(),card.inspect)
 	enemy_count.text="%d / %d enemies" % [count,enemy_guide_cards.size()]
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_GUIDE_COUNT ",enemy_filter," ",count)
 func update_hero_spotlight()->void:
@@ -1920,7 +1920,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	elif mirror_trial:
 		battle.configure_mirror_trial()
 		if OS.is_debug_build():print("SS_NATIVE_MIRROR_TRIAL_START ",battle.hero_id," ",battle.towers.size())
-	elif jade_trial:battle.configure_jade_trial()
+	elif jade_trial:
+		battle.configure_jade_trial()
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_JADE_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif storm_trial:battle.configure_tempest_trial()
 	elif training:battle.configure_eclipse_trial()
 	elif survival_mode:
@@ -2211,6 +2213,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		report_touch_target.call_deferred("RIFT_ROSTER_BLADE",roster_buttons.blade)
 		for label in [["RIFT_PAD_A",Vector2i(1,3)],["RIFT_PAD_B",Vector2i(4,3)],["RIFT_PAD_C",Vector2i(5,3)],["RIFT_PAD_D",Vector2i(5,2)],["RIFT_PAD_E",Vector2i(7,2)]]:
 			report_touch_target.call_deferred(label[0],field,label[1])
+	if jade_trial:
+		for cell in [Vector2i(2,4),Vector2i(2,5),Vector2i(3,5),Vector2i(3,4),Vector2i(3,3),Vector2i(5,3),Vector2i(0,4)]:
+			report_touch_target.call_deferred("JADE_PAD_%d_%d" % [cell.x,cell.y],field,cell)
 	if mirror_trial:
 		for cell in [Vector2i(1,3),Vector2i(2,2),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4),Vector2i(7,3),Vector2i(3,5)]:
 			report_touch_target.call_deferred("MIRROR_PAD_%d_%d" % [cell.x,cell.y],field,cell)
@@ -2806,6 +2811,7 @@ func finish_battle_result(won:bool)->void:
 		var success:=won and battle.jade_rituals_broken>=2
 		if success and not training_saved:training_saved=jade_journal.record_success(battle.lives,battle.max_lives)
 		title_label.text=("TRIAL COMPLETE • Both rituals broken" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Break both rituals" if won else "TRIAL FAILED • Try again")
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_JADE_TRIAL_RESULT ",success," ",battle.lives," ",battle.jade_rituals_broken," ",training_saved)
 		return
 	if storm_trial:
 		var success:=won and battle.tempest_grounded>=2
@@ -2932,6 +2938,8 @@ func _tile(cell:Vector2i)->void:
 		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
 		if placed and mirror_trial and OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_MIRROR_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
+		if placed and jade_trial and OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_JADE_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
 	update_hud()
 	if mode=="build" and not battle.tower_at(selected).is_empty():
 		report_touch_target.call_deferred("SELL",sell_button)
