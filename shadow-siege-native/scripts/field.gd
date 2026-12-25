@@ -1320,6 +1320,12 @@ var AIKO_BEACON_VFX:Texture2D
 var SORA_GALE_VFX:Texture2D
 var painted_spell_reported:Dictionary={}
 var loaded_spell_hero:String=""
+var spell_ring_textures:Dictionary={}
+func load_selected_spell_ring_art()->void:
+	spell_ring_textures.clear()
+	var prefix:="dragon" if loaded_spell_hero=="akira" else loaded_spell_hero
+	for quality in ["balanced","cinematic"]:
+		spell_ring_textures[quality]=load("res://assets/fx/%s-ring-%s.svg" % [prefix,quality])
 func load_selected_spell_art()->void:
 	if not battle or loaded_spell_hero==battle.hero_id:return
 	DRAGON_SPIRIT_VFX=null;FROST_MANDALA_VFX=null;STORM_SIGIL_VFX=null
@@ -1333,6 +1339,9 @@ func load_selected_spell_art()->void:
 		"mira":MIRA_TIDE_VFX=load("res://assets/mira-tide-vfx.webp")
 		"aiko":AIKO_BEACON_VFX=load("res://assets/aiko-beacon-vfx.webp")
 		"sora":SORA_GALE_VFX=load("res://assets/sora-gale-vfx.webp")
+	load_selected_spell_ring_art()
+func active_spell_ring_count()->int:
+	return spell_ring_textures.size()
 func active_spell_count()->int:
 	var count:=0
 	for art in [DRAGON_SPIRIT_VFX,FROST_MANDALA_VFX,STORM_SIGIL_VFX,HANA_LOTUS_VFX,MIRA_TIDE_VFX,AIKO_BEACON_VFX,SORA_GALE_VFX]:
@@ -1381,24 +1390,24 @@ func draw_spell_contacts(at:Vector2,fx:Dictionary,unit:float,alpha:float,tint:Co
 		draw_circle(impact,radius,Color(tint,0.29*flare))
 		draw_arc(impact,radius,0,TAU,17,Color(tint.lightened(0.60),flare),2.3,true)
 	if rays.size()>0:draw_multiline(rays,Color(tint.lightened(0.3),flare*0.36),2.1,true)
-const DRAGON_RING_ART={
-	"cinematic":preload("res://assets/fx/dragon-ring-cinematic.svg"),
-	"balanced":preload("res://assets/fx/dragon-ring-balanced.svg")
-}
-var dragon_ring_reported:bool=false
+var hero_ring_reported:Dictionary={}
+func hero_spell_ring_texture(fx:Dictionary)->Texture2D:
+	if not battle or fx.get("kind","")!="skill" or fx.get("hero_spell","")!=battle.hero_id:return null
+	load_selected_spell_art()
+	return spell_ring_textures.get("balanced" if visual_quality=="balanced" else "cinematic")
 func dragon_spell_ring_texture(fx:Dictionary)->Texture2D:
-	if fx.get("kind","")!="skill" or fx.get("hero_spell","")!="akira":return null
-	return DRAGON_RING_ART["balanced" if visual_quality=="balanced" else "cinematic"]
-func draw_dragon_spell_ring(at:Vector2,fx:Dictionary,radius:float,alpha:float,travel:float)->void:
-	var art:=dragon_spell_ring_texture(fx)
+	return hero_spell_ring_texture(fx) if fx.get("hero_spell","")=="akira" else null
+func draw_hero_spell_ring(at:Vector2,fx:Dictionary,radius:float,alpha:float,travel:float)->void:
+	var art:=hero_spell_ring_texture(fx)
 	if not art:return
 	var extent:=radius*2.0*1.28
 	draw_set_transform(at,travel*1.1)
 	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,alpha))
 	draw_set_transform(Vector2.ZERO)
-	if not dragon_ring_reported and OS.is_debug_build() and OS.has_feature("android"):
-		dragon_ring_reported=true
-		print("SS_NATIVE_DRAGON_RING_TEXTURE ",art.get_width()," ",visual_quality)
+	if not hero_ring_reported.has(fx.hero_spell) and OS.is_debug_build() and OS.has_feature("android"):
+		hero_ring_reported[fx.hero_spell]=true
+		print("SS_NATIVE_HERO_RING_TEXTURE ",fx.hero_spell," ",art.get_width()," ",visual_quality)
+		if fx.hero_spell=="akira":print("SS_NATIVE_DRAGON_RING_TEXTURE ",art.get_width()," ",visual_quality)
 func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
 	var style:String=fx.get("hero_spell","")
 	var tint:Color=fx.color
@@ -1409,43 +1418,9 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 	draw_circle(at,radius,Color(tint,alpha*0.095))
 	draw_painted_spell(at,fx,radius,alpha)
 	draw_arc(at,radius,0,TAU,64,Color(tint,alpha*0.36),2.0,true)
-	if style=="akira":
-		# Original main painted dragon + exact radius remain; one small
-		# ring quad replaces repeated procedural flame geometry.
-		draw_dragon_spell_ring(at,fx,wave,alpha,travel)
-	else:
-		draw_arc(at,wave,0,TAU,52,Color(tint,alpha*0.42),maxf(4.0,unit*0.19),true)
-		draw_arc(at,wave,0,TAU,52,Color(tint.lightened(0.60),alpha),maxf(2.0,unit*0.045),true)
-		var motifs:=5 if visual_quality=="balanced" else 10
-		for i in range(motifs):
-			var theta:=TAU*float(i)/float(motifs)+travel*1.1
-			var v:=Vector2.from_angle(theta)
-			var side:=v.orthogonal()
-			var p:=at+v*wave
-			match style:
-				"yuki":
-					draw_colored_polygon(PackedVector2Array([p+v*unit*0.30,p+side*unit*0.11,p-v*unit*0.12,p-side*unit*0.11]),Color("#b9f1ff",alpha*0.95))
-					draw_line(p-v*unit*0.12,p+v*unit*0.30,Color.WHITE*Color(1,1,1,alpha),2,true)
-				"ren":
-					var bolt:=PackedVector2Array([at+v*wave*0.35,p-v*unit*0.32+side*unit*0.13,p-v*unit*0.18-side*unit*0.12,p])
-					draw_polyline(bolt,Color("#ffd56b",alpha*0.45),unit*0.13,true)
-					draw_polyline(bolt,Color("#fff4c4",alpha),2,true)
-				"hana":
-					var petal:=PackedVector2Array([p+v*unit*0.22,p+side*unit*0.11,p-v*unit*0.10,p-side*unit*0.11])
-					draw_colored_polygon(petal,Color(0.70,1.0,0.56,alpha*0.82))
-					draw_line(p-v*unit*0.10,p+v*unit*0.22,Color(1.0,0.95,0.68,alpha),1.6,true)
-				"mira":
-					draw_arc(at,wave*(0.83+0.07*float(i%3)),theta-0.37,theta+0.17,12,Color(0.42,0.85,1.0,alpha*0.69),unit*0.10,true)
-					draw_circle(p+v*unit*0.12,unit*0.052,Color(0.83,0.98,1.0,alpha))
-				"aiko":
-					var diamond:=PackedVector2Array([p+v*unit*0.17,p+side*unit*0.08,p-v*unit*0.17,p-side*unit*0.08])
-					draw_colored_polygon(diamond,Color(1.0,0.82,0.43,alpha*0.85))
-					draw_arc(at,wave*1.04,theta-0.19,theta+0.19,9,Color(1.0,0.91,0.64,alpha*0.80),2.4,true)
-				"sora":
-					draw_arc(at,wave*(0.79+0.10*float(i%3)),theta-0.50,theta+0.14,12,Color(0.39,0.94,0.71,alpha*0.58),unit*0.12,true)
-					draw_line(p-side*unit*0.20,p+v*unit*0.12,Color(0.84,1.0,0.94,alpha),2.2,true)
-				_:
-					draw_arc(p,unit*0.16,theta-1.3,theta+1.3,12,Color(tint.lightened(0.55),alpha),3,true)
+	# The selected painted spell, actual radius and real hit contacts
+	# remain. The moving style-specific motif ring is one texture draw.
+	draw_hero_spell_ring(at,fx,wave,alpha,travel)
 	draw_impact_sparks(at,radius*0.70,alpha,tint,11,10)
 	draw_spell_contacts(at,fx,unit,alpha,tint)
 	if not cinematic_reported.has(style) and OS.is_debug_build() and OS.has_feature("android"):
