@@ -2523,3 +2523,6 @@ Lunarglass Observatory, Briar Crown Garden, Jade Labyrinth, Frozen Peaks and Ash
 
 ### V884 — detailed cathedral, archive and city maps keep their full native dimensions
 Opal Cathedral, Celestial Archive, Aurora Observatory, Crimson Shrine and Scarlet Skyline are now imported with the audited 0.99 high-quality setting. The originals, colors, dimensions and map design are unchanged in source; the separate pixel comparison and actual imported-byte budget validate each realm before the milestone. Twenty of the twenty-five illustrated battlefields now have this verified texture optimization.
+
+### V885 — all twenty-five painted realm backgrounds retain native dimensions while reducing texture payload
+Clockwork Bastion, Crystal Abyss, Void Citadel, Moon District and Eclipse Throne finish the per-realm high-quality 0.99 import pass. Each group's source comparison is independently testable, and this final source test also opens all 25 actual battlefields, checking their true backdrop dimensions and import configuration. The original source art has not been recompressed or replaced; only Godot's imported payload is different. Signed Android APK footprint, visible quality, load timing and frame pacing remain milestone measurements, not an assumed benefit.
