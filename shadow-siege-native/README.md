@@ -2505,3 +2505,6 @@ The first realm's actual enemy entrance now uses a distinct original lacquered r
 
 ### V878 — the player's first objective is a distinct Sakura reliquary
 A premium hand-painted red-and-gold shrine, with jade fox guardians and a radiant blossom crystal, now represents the actual Sakura Gate objective. It is distinct from the new torii entrance and belongs to the same original garden art theme. Existing true shrine health indicator and damage feedback remain; actual enemies from either lane can damage the same shared objective. No artificial health, geometry, or reward changes.
+
+### V879 — actual V870 preparation in the new Sakura battlefield
+The original V870 candidate's live backup UI exported a legal earned 75-star two-lane Sakura formation (Yuki, Moonlight cosmetic choices, Frost Mage, Glacier Ronin, Blade Guardian, 11 remaining gold, original hero relocation). V879 restores those exact exports, refuses overwrite, folds the optional guardian drawer without spending or changing selection, then starts a genuine wave with both lane entrances and actual Glacier Ronin poses, cold slash and Yuki cast. Source verification checks real attacks, no artificially created damage, and preserves the saved preparation.
