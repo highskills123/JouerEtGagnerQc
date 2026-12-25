@@ -20,5 +20,9 @@ func run()->void:
 		var img:Image=t.get_image()
 		if img.is_compressed():img.decompress()
 		assert(t.get_width()==768 and t.get_height()==768 and img.detect_alpha()!=Image.ALPHA_NONE)
+	var bolt:Texture2D=scene.field.FROST_BOLT_ART
+	var pixels:=bolt.get_image()
+	if pixels.is_compressed():pixels.decompress()
+	assert(bolt.get_width()==768 and bolt.get_height()==256 and pixels.detect_alpha()!=Image.ALPHA_NONE)
 	print("NATIVE_YUKI_CAST PASS four painted cast poses, real moving crystal and damage on arrival")
 	quit()

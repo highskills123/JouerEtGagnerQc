@@ -18,6 +18,7 @@ var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 const BLADE_SWING=[preload("res://assets/blade-swing-0.webp"),preload("res://assets/blade-swing-1.webp"),preload("res://assets/blade-swing-2.webp"),preload("res://assets/blade-swing-3.webp")]
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
+const FROST_BOLT_ART=preload("res://assets/frost-bolt-hd.webp")
 const FROST_CAST=[preload("res://assets/frost-cast-0.webp"),preload("res://assets/frost-cast-1.webp"),preload("res://assets/frost-cast-2.webp"),preload("res://assets/frost-cast-3.webp")]
 const EMBER_CAST=[preload("res://assets/ember-cast-0.webp"),preload("res://assets/ember-cast-1.webp"),preload("res://assets/ember-cast-2.webp"),preload("res://assets/ember-cast-3.webp")]
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
@@ -675,6 +676,18 @@ func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 		canvas.draw_string(font,p+Vector2(-width*.5,dy*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 
+# The artwork travels on the existing projectile, not an independent cosmetic timer.
+var frost_bolt_drawn:=false
+func draw_frost_bolt(tip:Vector2,direction:Vector2,length:float)->void:
+	if not frost_bolt_drawn and OS.is_debug_build() and OS.has_feature("android"):
+		frost_bolt_drawn=true
+		print("SS_NATIVE_PAINTED_FROST_BOLT ",FROST_BOLT_ART.get_width()," ",FROST_BOLT_ART.get_height())
+	var heading:=direction if direction!=Vector2.ZERO else Vector2.RIGHT
+	var height:=length*float(FROST_BOLT_ART.get_height())/float(FROST_BOLT_ART.get_width())
+	draw_set_transform(tip,heading.angle())
+	draw_texture_rect(FROST_BOLT_ART,Rect2(Vector2(-length*0.89,-height*0.5),Vector2(length,height)),false)
+	draw_set_transform(Vector2.ZERO)
+
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -975,11 +988,7 @@ func _draw()->void:
 			draw_circle(tip+direction*flame_size*0.35,flame_size*0.63,Color("#ffe8a1"))
 			continue
 		if arrow.source.type=="frost":
-			if direction==Vector2.ZERO:direction=Vector2.RIGHT;side=direction.orthogonal()
-			var shard_size:=r*0.32
-			draw_line(tip-direction*shard_size,tip,Color(0.38,0.80,1,0.28),9,true)
-			draw_colored_polygon(PackedVector2Array([tip+direction*shard_size*0.65,tip+side*shard_size*0.25,tip-direction*shard_size*0.6,tip-side*shard_size*0.25]),Color("#adf0ff"))
-			draw_colored_polygon(PackedVector2Array([tip+direction*shard_size*0.65,tip,tip+side*shard_size*0.25]),Color.WHITE)
+			draw_frost_bolt(tip,direction,r*0.92)
 			continue
 		var length:=r*0.44
 		var tail:=tip-direction*length
@@ -991,12 +1000,7 @@ func _draw()->void:
 	for shard in battle.ice_shards:
 		var tip:=center(shard.position)
 		var direction:Vector2=(center(shard.target)-center(shard.origin)).normalized()
-		if direction==Vector2.ZERO:direction=Vector2.RIGHT
-		var side:=direction.orthogonal()
-		var length:=r*0.40
-		draw_line(tip-direction*length*1.3,tip,Color(0.38,0.80,1,0.25),12,true)
-		draw_colored_polygon(PackedVector2Array([tip+direction*length*0.6,tip+side*length*0.22,tip-direction*length*0.6,tip-side*length*0.22]),Color("#a0e8ff"))
-		draw_colored_polygon(PackedVector2Array([tip+direction*length*0.6,tip,tip+side*length*0.22]),Color("#ffffff"))
+		draw_frost_bolt(tip,direction,r*1.1)
 	for echo in battle.bell_echoes:
 		var origin:=center(echo.target)
 		var outline:=PackedVector2Array()

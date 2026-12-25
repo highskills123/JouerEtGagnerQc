@@ -538,6 +538,7 @@ try:
         time.sleep(1)
         tap("START")
         wait_for("SS_NATIVE_ICE_LAUNCHED",timeout=30)
+        wait_for("SS_NATIVE_PAINTED_FROST_BOLT 768 256",timeout=30)
         wait_for(r"SS_NATIVE_ICE_IMPACT \d+ true",timeout=30)
         wait_for("SS_NATIVE_BLADE_IMPACT",timeout=30)
         wait_for("SS_NATIVE_DAMAGE_DRAW",timeout=30)

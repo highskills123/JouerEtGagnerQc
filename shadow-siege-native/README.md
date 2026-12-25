@@ -2057,3 +2057,6 @@ V735: remastered Clockwork Bastion with detailed brass machinery,
 copper and carved stone. 1920x1536 mobile terrain and 3840x3072
 upscaled reference master. Authentic Clockwork Trial, campaign roads
 and time-lock mechanics unchanged.
+
+### V736 — Painted frost projectile
+Original detailed icy comet texture (768px game asset, 3840px upscaled art master). Frost Mage and Yuki’s actual moving projectiles use direction-aligned art; hits, damage, chill and timing remain unchanged.
