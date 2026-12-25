@@ -1423,6 +1423,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		report_touch_target.call_deferred("SIEGE_PLACE",field,Vector2i(4,2))
 		report_touch_target.call_deferred("SIEGE_SCOUT",scout_button)
 	report_touch_target.call_deferred("ROSTER_SPIRIT",roster_buttons.spirit)
+	report_touch_target.call_deferred("ROSTER_FROST",roster_buttons.frost)
+	if crossroads_trial:report_touch_target.call_deferred("CROSSROADS_HEAL_PAD",field,Vector2i(6,0))
 	report_touch_target.call_deferred("ANIMATION_HERO_DEST",field,Vector2i(battle.path[1]))
 	report_touch_target.call_deferred("SPEED",speed_button)
 	report_touch_target.call_deferred("PAUSE",pause_button)

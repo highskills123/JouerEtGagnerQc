@@ -2103,3 +2103,6 @@ Original golden dawn citadel detailed 1920x1536 game terrain and 3840x3072 upsca
 
 ### V749 — Spirit Archer remastered
 Original detailed Spirit Archer, 768px alpha idle and four bow-draw/release poses with matching art masters upscaled to 3840px. On release the real painted projectile moves toward the live target; armor piercing and impact timing unchanged.
+
+### V750 — Premium combat milestone
+Exact V740 source UI campaign and independent Dawnwatch Siege preparation export (75 stars, Ren moon, lotus guardians, three towers, 1010 gold and move to second lane) re-imported safely. Real Crossroads trial test spawns an actual Shaman and triggers genuine healing with legal Frost placement, proving all four painted gait frames and the new healing effect without injected damage or enemies. Android verification also checks genuine painted archery projectile and remastered terrain.
