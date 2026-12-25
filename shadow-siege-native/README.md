@@ -2638,3 +2638,6 @@ The actual Yuki airborne texture also had a tiny detached sprite-sheet spill ben
 
 ### V921 — gate badge render stamps
 The A/B gate identities now use two small original vector stamps with the exact existing positions, approximate inset circle radius, gold/cyan palette and dark outline. They still overlay the real gates, with the actual dynamic lane pressure ring drawn separately. Replaces repeated two-circle plus text layout/draw submissions per gate with one texture quad. Source verifies colors, geometry and actual gate identities; no faster-FPS claim until a paired installed test.
+
+### V922 — cache the real shrine base
+The actual painted shrine image, contact shadow and dark circular outline now render into the existing one-shot terrain surface, alongside the painted gates. Only the current HP arc stays live. A low-health threshold bit invalidates both terrain signatures when the shrine tint genuinely changes, not on every lost life. The source test verifies identical geometry, tint, stable cache within each health band and invalidation at the threshold/phase. No unmeasured FPS claim.

@@ -1251,13 +1251,22 @@ func draw_portal_landmark(inlet:Vector2,unit:float,lane:int=0)->void:
 	var phase:=battle.elapsed*1.1
 	draw_arc(inlet,r*0.88,phase,phase+PI*0.72,20,Color(accent.lightened(0.6),0.52),2,true)
 	draw_gate_spawn_pulse(inlet,unit,lane)
+# The shrine shadow, actual image and dark outline only change when
+# the shrine enters/leaves its low-health tint band. Bake them beside
+# the painted entrance; keep the exact live HP arc above this surface.
+func shrine_low_health_band()->bool:return shrine_health_ratio()<=0.35
+func static_shrine_entry(unit:float)->Dictionary:
+	var at:=center(battle.path[-1])
+	var r:=unit*.46
+	return {"at":at,"radius":r,"shadow":contact_shadow_rect(at+Vector2(0,r*.34),r,.38),"image":landmark_rect(at,unit),"tint":Color("#ffc1c1") if shrine_low_health_band() else Color.WHITE}
+func draw_static_shrine_base(canvas:CanvasItem,unit:float)->void:
+	var entry:=static_shrine_entry(unit)
+	canvas.draw_texture_rect(GROUND_SHADOW,entry.shadow,false,Color(0.01,0.04,0.08,0.76))
+	canvas.draw_texture_rect(realm_shrine_art,entry.image,false,entry.tint)
+	canvas.draw_arc(entry.at,entry.radius,0,TAU,36,Color("#192833"),4,true)
 func draw_shrine_landmark(shrine:Vector2,unit:float)->void:
 	var glow:=shrine_glow()
 	var r:=unit*0.46
-	draw_contact_shadow(shrine+Vector2(0,r*0.34),r,0.38,Color(0.01,0.04,0.08,0.76))
-	var tint:=Color.WHITE if shrine_health_ratio()>0.35 else Color("#ffc1c1")
-	draw_texture_rect(realm_shrine_art,landmark_rect(shrine,unit),false,tint)
-	draw_arc(shrine,r,0,TAU,36,Color("#192833"),4,true)
 	draw_arc(shrine,r,-PI*0.5,-PI*0.5+TAU*shrine_health_ratio(),36,glow,3,true)
 	if not landmark_hd_reported and OS.is_debug_build() and OS.has_feature("android"):
 		landmark_hd_reported=true
@@ -1732,7 +1741,7 @@ func report_terrain_cache_density()->void:
 func static_cache_signature(build_override:int=-1)->String:
 	if not battle:return ""
 	var build_mode:bool=(battle.phase=="build") if build_override<0 else build_override==1
-	return "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,terrain_cache_pixels(),realm_index,build_mode,battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size()]
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,terrain_cache_pixels(),realm_index,build_mode,battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size(),shrine_low_health_band()]
 func make_terrain_surface()->Array:
 	var view:=SubViewport.new()
 	view.disable_3d=true
@@ -1901,6 +1910,7 @@ func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 		canvas.draw_string(font,p+Vector2(-width*.5,dy*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,tint)
 
 	draw_static_gate_landmarks(canvas,minf(dx,dy))
+	draw_static_shrine_base(canvas,minf(dx,dy))
 
 # The artwork travels on the existing projectile, not an independent cosmetic timer.
 var frost_bolt_drawn:=false
