@@ -2656,3 +2656,6 @@ The first campaign battle now says to wait while no enemies are present, highlig
 
 ### V927 — bounded damage label cache
 Actual post-armor damage and shield absorption popups reuse immutable formatted glyphs, font width and color per amount. Positions, rising animation and fade are still calculated live, and real coalesced damage immediately selects a new label. The cache is capped at 96 and resets if font identity changes. Source verifies exact numeric text and widths on genuine hits, mixed/shield styles and bounded reuse; paired Android pacing is required to quantify speed.
+
+### V928 — historical Android catalog contract
+The V920 installed regression stopped on the obsolete 54-enemy assertion: its actual native log showed all 55 enemy cards; focused installed evidence also showed 19 training trials. Update those exact historical count assertions (not the player-facing data), preserve the distinct original 18-day daily sequence, and add a source contract comparing the actual visible catalog against the Android harness before another APK is built. The V920 candidate is deliberately withheld pending the complete corrected installed regression.
