@@ -2644,3 +2644,6 @@ The actual painted shrine image, contact shadow and dark circular outline now re
 
 ### V923 — late Nightmare Rift pressure
 The last two waves in the final five campaign realms now replace at most two existing shield escorts with the genuine Rift Duelist, only on Nightmare. Original boss positions and wave lengths are unchanged; Story, Elite and Siege queues and all earlier waves remain exactly as before. A source simulation verifies the actual spawn and the untouched original queue data. No claim every new Nightmare wave has been cleared.
+
+### V924 — actual boss charge warning
+A new brief original nonmusical warning cue and warm portrait pulse announce the actual first living boss entering a real charge, once per transition. Repeated HUD redraws cannot replay it; actual cancellation/expiration resets the cue, and global sound mute/volume applies. Existing precise HP, charge bar and combat timing are untouched.

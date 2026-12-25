@@ -257,6 +257,8 @@ var tower_info:Label
 var boss_label:Label
 var boss_portrait:TextureRect
 var introduced_boss_id:int=-1
+var charge_cue_boss_id:int=-1
+var charge_cue_active:bool=false
 var boss_intro_until:float=0.0
 var boss_meter_row:HBoxContainer
 var boss_health_meter:ProgressBar
@@ -1588,7 +1590,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	boss_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	boss_portrait.hide()
 	boss_header.add_child(boss_portrait)
-	introduced_boss_id=-1;boss_intro_until=0.0
+	introduced_boss_id=-1;boss_intro_until=0.0;charge_cue_boss_id=-1;charge_cue_active=false
 	boss_label=text_label("",20)
 	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	boss_label.add_theme_color_override("font_color",Color("#e6baff"))
@@ -2463,9 +2465,28 @@ func update_boss_intro(status:String)->String:
 	var entering:=battle.elapsed<boss_intro_until
 	boss_label.add_theme_color_override("font_color",Color("#ffca8b") if entering else Color("#e6baff"))
 	return ("BOSS • "+status) if entering else status
+# The exact current living boss's charge transition announces a real
+# danger once. Repeated HUD refreshes cannot repeat the cue, and
+# interruption/expiration resets it for a later genuine charge.
+func update_boss_charge_cue(info:Dictionary)->void:
+	if info.is_empty():
+		charge_cue_boss_id=-1;charge_cue_active=false
+		if is_instance_valid(boss_portrait):boss_portrait.modulate=Color.WHITE
+		return
+	var id:=int(info.id)
+	if id!=charge_cue_boss_id:charge_cue_boss_id=id;charge_cue_active=false
+	var charging:bool=info.charging
+	if charging and not charge_cue_active:
+		combat_audio.play_event("boss_charge")
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BOSS_CHARGE_CUE ",info.type," ",id)
+	charge_cue_active=charging
+	if is_instance_valid(boss_portrait):
+		var pulse:=.45+.4*sin(battle.elapsed*8.0)
+		boss_portrait.modulate=Color.WHITE.lerp(Color("#ffbc86"),pulse) if charging else Color.WHITE
 func update_boss_meters()->void:
 	if not battle or not is_instance_valid(boss_meter_row):return
 	var info:=battle.boss_meter_data()
+	update_boss_charge_cue(info)
 	boss_meter_row.modulate.a=0.0 if info.is_empty() else 1.0
 	boss_health_meter.value=float(info.get("hp",0.0))
 	boss_charge_meter.value=float(info.get("charge",0.0))
