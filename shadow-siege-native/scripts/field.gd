@@ -1926,6 +1926,27 @@ var moon_arrow_drawn:bool=false
 var painted_arrow_drawn:=false
 func arrow_projectile_texture(source:Dictionary)->Texture2D:
 	return MOON_ARROW_ART if battle and source.get("type","")=="spirit" and battle.guardian_skin_id=="moon" else ARROW_PROJECTILE_ART
+# Cinematic projectile ribbon follows bounded actual simulation samples,
+# never predicts a future path or creates independent damage.
+func projectile_wake_points(arrow:Dictionary)->PackedVector2Array:
+	var points:=PackedVector2Array()
+	if visual_quality=="balanced":return points
+	for point in arrow.get("trace",PackedVector2Array()):points.append(center(point))
+	return points
+func projectile_wake_color(source:Dictionary)->Color:
+	if source.type=="frost":return Color("#9de9ff")
+	if source.type=="flame":return Color("#ffaf59")
+	return Color("#b6dfff") if battle.guardian_skin_id=="moon" and source.type=="spirit" else Color("#f9d6a3")
+func draw_projectile_wake(arrow:Dictionary,unit:float)->void:
+	var points:=projectile_wake_points(arrow)
+	if points.size()<2:return
+	var colors:=PackedColorArray()
+	var ink:=projectile_wake_color(arrow.source)
+	for i in range(points.size()):colors.append(Color(ink,lerpf(.04,.58,float(i)/float(points.size()-1))))
+	draw_polyline_colors(points,colors,maxf(2.0,unit*.075),true)
+	if not cinematic_reported.has("projectile_wake") and OS.is_debug_build() and OS.has_feature("android"):
+		cinematic_reported["projectile_wake"]=true
+		print("SS_NATIVE_PROJECTILE_WAKE ",arrow.source.type," ",points.size())
 func draw_painted_arrow(tip:Vector2,direction:Vector2,length:float,art:Texture2D=ARROW_PROJECTILE_ART)->void:
 	var heading:=direction if direction!=Vector2.ZERO else Vector2.RIGHT
 	var height:=length*float(art.get_height())/float(art.get_width())
@@ -2714,8 +2735,11 @@ func _draw()->void:
 		health_entries.append_array(enemy_health_entries(pos,r,e))
 	draw_enemy_health_batch(health_entries)
 	stage_started=record_draw_stage("enemies",stage_started)
+	var wakes_drawn:=0
 	for arrow in battle.arrows:
 		# Arrowhead, shaft and fletching move together along the actual shot.
+		if visual_quality=="cinematic" and wakes_drawn<12:
+			draw_projectile_wake(arrow,r);wakes_drawn+=1
 		var tip:=center(arrow.position)
 		var direction:Vector2=(center(arrow.target)-center(arrow.origin)).normalized()
 		if arrow.source.type=="flame":

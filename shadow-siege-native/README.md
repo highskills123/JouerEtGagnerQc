@@ -2712,3 +2712,6 @@ The large Guardian artwork inspection offers an optional one-shot preview only w
 
 ### V945 — single textured guardian range indicator
 Replace the repeated selected-guardian 64-point filled polygon and outline with one original transparent vector ring texture. Its 250-pixel centerline is mapped to the exact real guardian range in either rectangular native grid dimension, preserving the existing gold palette and translucent fill, with padding for the stroke. Skill targeting and actual range calculations remain unchanged. Source verifies pixel alpha and geometry; paired installed benchmark is needed before claiming speed.
+
+### V946 — actual arrow and elemental bolt wake
+Cinematic mode adds a short tapered luminous ribbon behind the actual flying arrow, ice bolt or fire bolt, using at most four real simulation positions of that exact projectile and the appropriate original cosmetic color. It cannot precede launch, predict a future path, persist after impact or deal damage. Twelve visible ribbons maximum per draw, no additive particles, and Balanced omits the wake. Source verifies a moving enemy, actual sample geometry and genuine impact-only damage.

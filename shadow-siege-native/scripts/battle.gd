@@ -1740,7 +1740,7 @@ func launch_arrow(t:Dictionary,e:Dictionary,damage:float)->void:
 	var origin:=Vector2(t.cell)
 	var target:=point(e)
 	var duration:=clampf(origin.distance_to(target)/10.0,0.10,0.22) if t.type in ["frost","flame"] else clampf(origin.distance_to(target)/7.0,0.18,0.42)
-	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"enemy_id":e.id,"source":t.duplicate(true),"damage":damage,"duration":duration,"time":duration})
+	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"trace":PackedVector2Array([origin]),"enemy_id":e.id,"source":t.duplicate(true),"damage":damage,"duration":duration,"time":duration})
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_EMBER_BOLT_LAUNCHED " if t.type=="flame" else ("SS_NATIVE_FROST_BOLT_LAUNCHED " if t.type=="frost" else "SS_NATIVE_ARROW_LAUNCHED "),t.id," ",e.id)
 func update_arrows(dt:float)->void:
 	for i in range(arrows.size()-1,-1,-1):
@@ -1753,6 +1753,10 @@ func update_arrows(dt:float)->void:
 		arrow.time=maxf(0.0,arrow.time-dt)
 		arrow.previous=arrow.position
 		arrow.position=Vector2(arrow.origin).lerp(Vector2(arrow.target),1.0-float(arrow.time)/float(arrow.duration))
+		var trace:PackedVector2Array=arrow.get("trace",PackedVector2Array([arrow.previous]))
+		if trace.is_empty() or not trace[-1].is_equal_approx(arrow.position):trace.append(arrow.position)
+		if trace.size()>4:trace=trace.slice(trace.size()-4)
+		arrow.trace=trace
 		if arrow.time<=0.000001:
 			if not target.is_empty():tower_hit(arrow.source,target,arrow.damage)
 			var frost:bool=arrow.source.type=="frost"
