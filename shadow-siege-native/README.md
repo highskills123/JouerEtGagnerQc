@@ -2128,3 +2128,6 @@ Original enchanted rose-and-thorn garden, detailed 1920x1536 game texture and 38
 
 ### V756 — Abyssal Harbor remastered
 Original drowned fortress dock detailed 1920x1536 game terrain and 3840x3072 upscaled reference master from 1402x1122 generated source. Preserved dual routes, wave pressure and gameplay.
+
+### V757 — Coral Sanctum remastered
+Original luminous coral sanctuary with 1920x1536 mobile terrain and a 3840x3072 upscaled 4K reference master (1402x1122 generated source). Preserves alternating lane pressure and tactical movement modifiers.

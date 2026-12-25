@@ -10,7 +10,7 @@ func run()->void:
 	assert(scene.field.backdrop_path.ends_with("coral-sanctum-painted.webp") and scene.battle.map.name=="Coral Sanctum")
 	var img:Image=scene.field.backdrop.get_image()
 	if img.is_compressed():img.decompress()
-	assert(img.get_width()==960 and img.get_height()==768 and img.get_pixel(25,25)!=img.get_pixel(480,380))
+	assert(img.get_width()==1920 and img.get_height()==1536 and img.get_pixel(25,25)!=img.get_pixel(960,760))
 	assert(scene.battle.alternate_path.size()==16 and scene.battle.map.waves==42)
 	assert(scene.battle.begin_wave())
 	print("NATIVE_PAINTED_CORAL PASS painted campaign preview, dual-route 42-wave field and start")
