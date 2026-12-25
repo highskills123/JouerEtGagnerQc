@@ -2277,3 +2277,6 @@ The five original subtle weather motifs now use tiny purpose-built transparent v
 
 ### V803 — enemy animation assets loaded on demand
 Codex and idle art use the original first-frame textures; the remaining three full painted gait textures per enemy are loaded only when that family is needed in a real wave. The Start Wave action prewarms the actual queued enemy species (including both Sentinel shield states), and summoned or otherwise unexpected types populate the same per-battle cache on demand. Leaving a battle releases the cache; no frame, enemy behavior, save, or art quality is removed. Actual startup, PSS and frame pacing need Android measurement.
+
+### V804 — on-demand guardian attack frames
+The eight painted four-pose guardian attacks are no longer eagerly loaded together. Actual deployed guardian species warm their complete frame set while visible in preparation (before attacking); restored formations warm the same way. Collection portraits keep their original lightweight art, and battle replacement releases the pose cache. Every original attack frame and hit timing remains unchanged. This is a structural memory/initialization improvement pending on-device measurement.

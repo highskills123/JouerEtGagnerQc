@@ -93,25 +93,33 @@ const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
-const BLADE_SWING=[preload("res://assets/blade-swing-0.webp"),preload("res://assets/blade-swing-1.webp"),preload("res://assets/blade-swing-2.webp"),preload("res://assets/blade-swing-3.webp")]
+var BLADE_SWING:Array[Texture2D]:
+	get:return guardian_pose_family("blade")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
 const PAINTED_BLADE_EMBER=preload("res://assets/blade-guardian-ember.webp")
 const FLAME_BOLT_ART=preload("res://assets/flame-bolt-hd.webp")
 const FROST_BOLT_ART=preload("res://assets/frost-bolt-hd.webp")
-const FROST_CAST=[preload("res://assets/frost-cast-0.webp"),preload("res://assets/frost-cast-1.webp"),preload("res://assets/frost-cast-2.webp"),preload("res://assets/frost-cast-3.webp")]
-const EMBER_CAST=[preload("res://assets/ember-cast-0.webp"),preload("res://assets/ember-cast-1.webp"),preload("res://assets/ember-cast-2.webp"),preload("res://assets/ember-cast-3.webp")]
+var FROST_CAST:Array[Texture2D]:
+	get:return guardian_pose_family("frost")
+var EMBER_CAST:Array[Texture2D]:
+	get:return guardian_pose_family("flame")
 const PAINTED_FROST=preload("res://assets/frost-mage-painted.webp")
-const SPIRIT_DRAW=[preload("res://assets/spirit-draw-0.webp"),preload("res://assets/spirit-draw-1.webp"),preload("res://assets/spirit-draw-2.webp"),preload("res://assets/spirit-draw-3.webp")]
+var SPIRIT_DRAW:Array[Texture2D]:
+	get:return guardian_pose_family("spirit")
 const PAINTED_SPIRIT=preload("res://assets/spirit-archer-painted.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
-const PRISM_CAST=[PAINTED_PRISM,preload("res://assets/prism-cast-1.webp"),preload("res://assets/prism-cast-2.webp"),preload("res://assets/prism-cast-3.webp")]
+var PRISM_CAST:Array[Texture2D]:
+	get:return guardian_pose_family("prism")
 const PAINTED_ETCHER=preload("res://assets/etcher-hd-0.webp")
-const ETCHER_CAST=[PAINTED_ETCHER,preload("res://assets/etcher-hd-1.webp"),preload("res://assets/etcher-hd-2.webp"),preload("res://assets/etcher-hd-3.webp")]
+var ETCHER_CAST:Array[Texture2D]:
+	get:return guardian_pose_family("etcher")
 const PAINTED_TIDE=preload("res://assets/tide-hd-0.webp")
-const TIDE_CAST=[PAINTED_TIDE,preload("res://assets/tide-hd-1.webp"),preload("res://assets/tide-hd-2.webp"),preload("res://assets/tide-hd-3.webp")]
+var TIDE_CAST:Array[Texture2D]:
+	get:return guardian_pose_family("tide")
 const PAINTED_THUNDER=preload("res://assets/thunder-hd-0.webp")
-const THUNDER_CAST=[PAINTED_THUNDER,preload("res://assets/thunder-hd-1.webp"),preload("res://assets/thunder-hd-2.webp"),preload("res://assets/thunder-hd-3.webp")]
+var THUNDER_CAST:Array[Texture2D]:
+	get:return guardian_pose_family("thunder")
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 var AKIRA_SWING:Array[Texture2D]=[]
@@ -492,7 +500,24 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="tide":return PAINTED_TIDE
 	if kind=="thunder":return PAINTED_THUNDER
 	return atlas_guardian
+const GUARDIAN_POSE_PREFIX={"blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd"}
+const GUARDIAN_POSE_IDLE={"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER}
+var guardian_pose_cache:Dictionary={}
+func guardian_pose_family(kind:String)->Array[Texture2D]:
+	if guardian_pose_cache.has(kind):return guardian_pose_cache[kind]
+	var frames:Array[Texture2D]=[]
+	if not GUARDIAN_POSE_PREFIX.has(kind):return frames
+	for i in range(4):
+		if i==0 and GUARDIAN_POSE_IDLE.has(kind):frames.append(GUARDIAN_POSE_IDLE[kind])
+		else:frames.append(load("res://assets/%s-%d.webp" % [GUARDIAN_POSE_PREFIX[kind],i]))
+	guardian_pose_cache[kind]=frames
+	return frames
+func prepare_guardian_art(t:Dictionary)->void:
+	var kind:String=t.type
+	if GUARDIAN_POSE_PREFIX.has(kind) and not (kind=="blade" and battle.guardian_skin_id=="ember"):
+		guardian_pose_family(kind)
 func guardian_attack_texture(t:Dictionary)->Texture2D:
+	prepare_guardian_art(t)
 	if t.type=="prism":return PRISM_CAST[battle.prism_pose(t)]
 	if t.type=="etcher":return ETCHER_CAST[battle.etcher_pose(t)]
 	if t.type=="tide":return TIDE_CAST[battle.tide_pose(t)]
