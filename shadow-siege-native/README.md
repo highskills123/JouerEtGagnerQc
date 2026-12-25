@@ -2627,3 +2627,6 @@ The V910 real emulator screenshot revealed a long explanatory line that expanded
 
 ### V918 — Rift Watch training trial
 A new independent two-wave tactical challenge introduces the original Rift Duelist before Survival wave 62. Ren and a small fixed kit defend Sakura; at least four distinct actual Duelists must take damage while covered by two damaging guardians plus the shrine must survive. The Training Hall now has 19 challengers; the original 18-day daily rotation and existing local dates remain unchanged. No campaign or daily record mutation from ordinary Rift Watch.
+
+### V919 — actual V910 source UI export compatibility
+The exact V910 collection, hero, formation and backup UI exported a 75-star campaign, genuine Moonlight Ren with three legally purchased guardians and 31 gold, plus the separate existing Options preference file (sound muted at 50%). V919 restores the two backups without overwriting, reads the old preferences on startup, resumes a real wave and lawful road relocation, and verifies actual game effects remain muted. New daily and Rift Watch journals stay empty. These settings are separate from the campaign/preparation backup; no fabricated transfer or automatic overwriting.
