@@ -2727,3 +2727,6 @@ The true completed wave now shows a short gold-accented battlefield toast with t
 
 ### V950 — original combat accents, actual projectile wakes and guardian motion
 The signed milestone keeps all previous source and actual installed historical regression, Rift Watch and new mastery/scout/Sphinx checks, independent 1080p terrain density, and recording-free paired pacing. Actual Android touch proof now includes the equipped Moonlight archer's genuine four runtime attack poses, real boss danger edges, actual Yuki shard wake synchronized with live hits, hero spell edge and actual wave-clear in-battle gold feedback. Debug touch reporting safely ignores disposed controls during fast navigation. All effects render only where actual game events occur; no new fictitious art, native-4K claim, real money, production ads or phone-performance promise.
+
+### V951 — genuine Mirror Empress reflection ward visual
+An original luminous mirror-glass vector prism surrounds the actual guarded Mirror Empress, its brightness matching the remaining real Crown Reflections. It uses the already computed real support snapshot and a transparent center, with one rotating texture quad and the existing genuine support links. When the final reflection is defeated, the visual immediately vanishes. No new armor or change to the actual 45% ward reduction, and no fabricated extra enemies.

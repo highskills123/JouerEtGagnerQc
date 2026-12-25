@@ -2224,6 +2224,23 @@ var culled_art_reported:bool=false
 # One render-local snapshot of actual combat support relationships.
 # Avoid walking every foe for every ordinary foe when no warden is
 # present, and reuse mirror/lattice queries for both links and rings.
+const MIRROR_WARD_PRISM=preload("res://assets/mirror-ward-prism.svg")
+func mirror_ward_visual(e:Dictionary,guards:Array,unit:float)->Dictionary:
+	if e.type!="empress" or e.hp<=0 or guards.is_empty():return {}
+	var extent:=unit*2.45
+	var at:=center(battle.point(e))
+	return {"position":at,"extent":extent,"alpha":.65 if guards.size()>=2 else .39,"angle":battle.elapsed*.42,"count":guards.size()}
+func draw_mirror_ward(e:Dictionary,guards:Array,unit:float)->void:
+	var art:=mirror_ward_visual(e,guards,unit)
+	if art.is_empty():return
+	var tint:=Color(1,1,1,float(art.alpha))
+	if visual_quality=="balanced":tint.a*=.7
+	draw_set_transform(art.position,float(art.angle))
+	draw_texture_rect(MIRROR_WARD_PRISM,Rect2(-Vector2.ONE*float(art.extent)*.5,Vector2.ONE*float(art.extent)),false,tint)
+	draw_set_transform(Vector2.ZERO)
+	var key:="mirror_ward_%d" % int(art.count)
+	if not cinematic_reported.has(key) and OS.is_debug_build() and OS.has_feature("android"):
+		cinematic_reported[key]=true;print("SS_NATIVE_MIRROR_WARD_PRISM ",e.id," ",art.count," ",MIRROR_WARD_PRISM.get_width())
 func visual_support_links()->Dictionary:
 	var links:Dictionary={"lantern":{},"mirror":{},"lattice":{}}
 	if not battle:return links
@@ -2578,8 +2595,10 @@ func _draw()->void:
 	var support:=visual_support_links()
 	for e in battle.enemies:
 		if support.lantern.has(e.id):draw_line(center(battle.point(support.lantern[e.id])),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
-		for reflection in support.mirror.get(e.id,[]):
+		var mirror_guardians:Array=support.mirror.get(e.id,[])
+		for reflection in mirror_guardians:
 			draw_line(center(battle.point(reflection)),center(battle.point(e)),Color("#c9ffff"),3,true)
+		if not mirror_guardians.is_empty():draw_mirror_ward(e,mirror_guardians,r)
 		if support.lattice.has(e.id):draw_line(center(battle.point(e)),center(battle.point(support.lattice[e.id])),Color("#98e4c7"),2,true)
 	draw_boss_arrivals(r)
 	draw_enemy_shadow_batch(r)
