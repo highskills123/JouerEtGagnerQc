@@ -29,7 +29,7 @@ var SENTINEL_WALK:Array[Texture2D]:
 const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
 var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
-const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded"}
+const ENEMY_POSE_PREFIX={"swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge"}
 const ENEMY_IDLE_TEXTURE={"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var enemy_pose_cache:Dictionary={}
 var enemy_pose_partial:Dictionary={}
@@ -41,7 +41,7 @@ func enemy_pose_family(kind:String)->Array[Texture2D]:
 	if enemy_pose_cache.has(kind):return enemy_pose_cache[kind]
 	var frames:Array[Texture2D]=enemy_pose_partial.get(kind,[] as Array[Texture2D])
 	if not ENEMY_POSE_PREFIX.has(kind):return frames
-	if frames.is_empty():frames.append(ENEMY_IDLE_TEXTURE[kind])
+	if frames.is_empty() and ENEMY_IDLE_TEXTURE.has(kind):frames.append(ENEMY_IDLE_TEXTURE[kind])
 	while frames.size()<4:
 		frames.append(load("res://assets/%s-%d.webp" % [ENEMY_POSE_PREFIX[kind],frames.size()]))
 	enemy_pose_partial.erase(kind)
@@ -52,13 +52,14 @@ func needed_enemy_families(queue:Array)->Array[String]:
 	for kind in queue:
 		if ENEMY_POSE_PREFIX.has(kind) and not families.has(kind):families.append(kind)
 		if kind=="shield" and not families.has("shield_unwarded"):families.append("shield_unwarded")
+		if kind=="monarch" and not families.has("monarch_charge"):families.append("monarch_charge")
 	return families
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
 	for kind in needed_enemy_families(queue):
 		if enemy_pose_cache.has(kind):continue
 		var partial:Array=enemy_pose_partial.get(kind,[])
-		missing+=4-maxi(1,partial.size())
+		missing+=4-maxi(1 if ENEMY_IDLE_TEXTURE.has(kind) else 0,partial.size())
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
 	for kind in needed_enemy_families(queue):enemy_pose_family(kind)
@@ -78,7 +79,7 @@ func prewarm_enemy_step(dt:float)->void:
 	for kind in planned_enemy_families:
 		if enemy_pose_cache.has(kind):continue
 		var frames:Array[Texture2D]=enemy_pose_partial.get(kind,[] as Array[Texture2D])
-		if frames.is_empty():frames.append(ENEMY_IDLE_TEXTURE[kind])
+		if frames.is_empty() and ENEMY_IDLE_TEXTURE.has(kind):frames.append(ENEMY_IDLE_TEXTURE[kind])
 		frames.append(load("res://assets/%s-%d.webp" % [ENEMY_POSE_PREFIX[kind],frames.size()]))
 		if frames.size()==4:
 			enemy_pose_cache[kind]=frames
@@ -132,6 +133,26 @@ var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
+var monarch_charge_reported:Dictionary={}
+func monarch_charge_pose(e:Dictionary)->int:
+	if e.get("type","")!="monarch" or float(e.get("crystal_charge",0.0))<=0.0:return -1
+	return clampi(floori((1.0-clampf(float(e.crystal_charge)/3.4,0.0,1.0))*4.0),0,3)
+func monarch_charge_texture(e:Dictionary)->Texture2D:
+	var pose:=monarch_charge_pose(e)
+	return PAINTED_MONARCH if pose<0 else enemy_pose_family("monarch_charge")[pose]
+func draw_monarch_charge(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
+	var pose:=monarch_charge_pose(e)
+	var art:=monarch_charge_texture(e)
+	var drawn_extent:=extent
+	var at:=pos
+	if pose>=0:
+		var cell:=battle.point(e)
+		drawn_extent=extent*(1.15 if cell.x<0.5 or cell.x>8.5 or cell.y<0.5 or cell.y>6.5 else 1.30)
+		at=grounded_art_center(pos,extent,drawn_extent)+Vector2(0,drawn_extent*0.042)
+		if not monarch_charge_reported.has(pose) and OS.is_debug_build() and OS.has_feature("android"):
+			monarch_charge_reported[pose]=true
+			print("SS_NATIVE_MONARCH_CHARGE_FRAME ",pose," ",art.get_width())
+	draw_texture_rect(art,Rect2(at-Vector2.ONE*drawn_extent/2,Vector2.ONE*drawn_extent),false,tint)
 var atlas_guardian: Texture2D = preload("res://assets/td-guardian-atlas.svg")
 var BLADE_SWING:Array[Texture2D]:
 	get:return guardian_pose_family("blade")
@@ -2067,6 +2088,7 @@ func _draw()->void:
 				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
 				draw_texture_rect(enemy_walk_texture(e),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 				draw_set_transform(Vector2.ZERO)
+			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			else:draw_texture_rect(enemy_texture(e.type),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 			if e.type=="scout" and not shadow_reported and OS.is_debug_build() and OS.has_feature("android"):
 				shadow_reported=true
