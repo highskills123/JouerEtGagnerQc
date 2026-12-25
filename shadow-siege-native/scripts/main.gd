@@ -306,6 +306,8 @@ var boss_meter_row:HBoxContainer
 var boss_mirror_ward:HBoxContainer
 var boss_mirror_segments:Array[ProgressBar]=[]
 var boss_mirror_reported:int=-1
+var boss_special_meter_mode:String=""
+var boss_jade_meter_reported:bool=false
 var boss_health_meter:ProgressBar
 var boss_charge_meter:ProgressBar
 var boss_meter_drawn:=false
@@ -2010,7 +2012,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		boss_mirror_segments.append(segment)
 		boss_mirror_ward.add_child(segment)
 	boss_meter_row.add_child(boss_mirror_ward)
-	boss_mirror_ward.hide();boss_mirror_reported=-1
+	boss_mirror_ward.hide();boss_mirror_reported=-1;boss_special_meter_mode="";boss_jade_meter_reported=false
 	boss_meter_row.modulate.a=0.0
 	boss_meter_drawn=false
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
@@ -3058,9 +3060,25 @@ func update_boss_meters()->void:
 	boss_charge_meter.value=float(info.get("charge",0.0))
 	boss_charge_meter.modulate.a=1.0 if info.get("charging",false) else 0.0
 	var guards:=clampi(int(info.get("mirror_guards",0)),0,2)
-	boss_charge_meter.visible=guards==0
-	boss_mirror_ward.visible=guards>0
-	for i in range(boss_mirror_segments.size()):boss_mirror_segments[i].value=1.0 if i<guards else 0.0
+	var jade_ritual:bool=bool(info.get("jade_ritual",false))
+	var special_mode:="jade" if jade_ritual else ("mirror" if guards>0 else "")
+	boss_charge_meter.visible=special_mode.is_empty()
+	boss_mirror_ward.visible=not special_mode.is_empty()
+	if special_mode!=boss_special_meter_mode:
+		boss_special_meter_mode=special_mode
+		for i in range(boss_mirror_segments.size()):
+			var fill:=boss_mirror_segments[i].get_theme_stylebox("fill") as StyleBoxFlat
+			if fill:fill.bg_color=Color("#b6f4bc") if jade_ritual and i==0 else (Color("#ffc578") if jade_ritual else Color("#c3f8ff"))
+		boss_mirror_ward.tooltip_text="Ritual time / damage to interrupt" if jade_ritual else "Owned Crown Reflections"
+	if jade_ritual:
+		boss_mirror_segments[0].value=float(info.charge)
+		boss_mirror_segments[1].value=float(info.jade_interrupt_ratio)
+		if OS.is_debug_build() and OS.has_feature("android") and not boss_jade_meter_reported:
+			boss_jade_meter_reported=true
+			print("SS_NATIVE_JADE_RITUAL_HUD ",roundi(float(info.charge)*100)," ",roundi(float(info.jade_interrupt_ratio)*100))
+	else:
+		boss_jade_meter_reported=false
+		for i in range(boss_mirror_segments.size()):boss_mirror_segments[i].value=1.0 if i<guards else 0.0
 	if guards!=boss_mirror_reported:
 		if OS.is_debug_build() and OS.has_feature("android") and (guards>0 or boss_mirror_reported>0):
 			print("SS_NATIVE_MIRROR_WARD_HUD ",guards)

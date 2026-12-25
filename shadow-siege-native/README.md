@@ -2810,3 +2810,6 @@ The actual Jade Trial entrance now uses an ornate emerald-gold imperial vortex g
 
 ### V977 — original jade paving on true playable routes
 The Jade Labyrinth and Jade Throne Trial now use an original subtle celadon stone paving texture with natural jade veining and bronze seams, sampled on real route polygons and cached at terrain resolution. Jade Siege's two genuine lanes retain distinct pale jade and blue-emerald edge/surface treatments so the player can distinguish entry pressure. The original 1254px painting is preserved and the 4096px master enlarged, with a 1024px runtime matching the other road themes. Route geometry, blocked pads, placement, wave and save compatibility remain unchanged.
+
+### V978 — readable genuine Jade ritual race
+During the actual Sovereign's ritual, two bars replace the existing compact charge slot without enlarging the HUD: green remaining time and gold real progress toward the 8%-max-HP interrupt condition. The normal charge bar returns immediately when the actual ritual resolves. Mirror Empress guard segments and other bosses keep their previous behaviors. Source checks both half-time and half-interrupt progress before a real successful break, unchanged field height and no new screenshots or artificial damage during normal gameplay.
