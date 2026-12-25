@@ -2559,3 +2559,6 @@ Akira's earned Moonlight outfit now has four matching original sapphire-and-silv
 
 ### V896 — Ember Gold moves in its own original phoenix armor
 The earned Ember Gold costume receives four original painted movement frames with its warm gold and black phoenix armor and glowing katana. The animation family stays separate from Moonlight and the default outfit, correct facing follows actual movement, and the existing actual attack frames retain priority. No extra damage, movement speed, economy or cosmetic purchase changes.
+
+### V897 — Solar Ascendant moves in its matching white-and-gold outfit
+Four new original Solar Ascendant movement/arrival poses complete the default, Moonlight, Ember Gold and Solar Akira relocation families. The renderer selects only the actual equipped outfit supported by these families; earnable cosmetics remain purely visual and old backup formats are unchanged. Correct real destination and genuine sword attack priority are tested independently for the four costumes.
