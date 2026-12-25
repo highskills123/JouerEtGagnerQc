@@ -53,6 +53,13 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if ENEMY_POSE_PREFIX.has(kind) and not families.has(kind):families.append(kind)
 		if kind=="shield" and not families.has("shield_unwarded"):families.append("shield_unwarded")
 	return families
+func missing_enemy_frames(queue:Array)->int:
+	var missing:=0
+	for kind in needed_enemy_families(queue):
+		if enemy_pose_cache.has(kind):continue
+		var partial:Array=enemy_pose_partial.get(kind,[])
+		missing+=4-maxi(1,partial.size())
+	return missing
 func prepare_enemy_wave(queue:Array)->void:
 	for kind in needed_enemy_families(queue):enemy_pose_family(kind)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_POSE_FAMILIES ",enemy_pose_cache.size())
@@ -943,6 +950,7 @@ func draw_painted_spell(at:Vector2,fx:Dictionary,radius:float,alpha:float)->void
 	if not painted_spell_reported.has(id) and OS.is_debug_build() and OS.has_feature("android"):
 		painted_spell_reported[id]=true
 		print("SS_NATIVE_PAINTED_SPELL ",id," ",art.get_width())
+		print("SS_NATIVE_SPELL_SIM_TIME ",id," ",battle.elapsed)
 func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
 	var style:String=fx.get("hero_spell","")
 	var tint:Color=fx.color

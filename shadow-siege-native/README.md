@@ -2304,3 +2304,6 @@ The original installation run passed all actual-touch scenarios through the Sphi
 
 ### V811 — incremental preparation of the actual upcoming wave
 During build mode the next wave's genuine enemy families now warm at most one additional pose texture per idle interval, retaining partial families privately until complete. Immediate launch finishes only the still-missing textures without changing wave composition, attack timing or battle state. Survival uses the same deterministic real next queue. This reduces synchronous work at Start Wave structurally; actual latency must still be measured on Android.
+
+### V812 — separate wave command timing from real impact simulation
+The actual Start Wave action completes residual animation prewarming before switching into the wave and resetting the monotonic simulation clock. Logs distinguish input-to-start duration, missing texture count and warmup cost, and record actual simulation time for normal Akira impacts and painted spells. No attack cadence, simulation tick, wave queue, gold or save change. Warm and cold start source tests prove the same genuine queue and unchanged starting simulation time.

@@ -1414,6 +1414,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	battle.guardian_tint=campaign.skin_color(battle.guardian_skin_id)
 	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",battle.hero_skin_id," ",battle.guardian_skin_id)
 	reset_combat_clock()
+	last_wave_launch.clear()
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	root_box.add_theme_constant_override("separation",7)
@@ -1461,12 +1462,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	boss_meter_row.modulate.a=0.0
 	boss_meter_drawn=false
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
-	launch=btn(controls,"START WAVE",func():
-		if battle.begin_wave():
-			field.prepare_enemy_wave(battle.queue)
-			reset_combat_clock()
-			if OS.is_debug_build():print("SS_NATIVE_WAVE ",battle.wave)
-		update_hud())
+	launch=btn(controls,"START WAVE",launch_battle_wave)
 	launch.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),14))
 	launch.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),14))
 	pause_button=btn(controls,"PAUSE",toggle_pause)
@@ -2345,6 +2341,23 @@ func advance_battle_clock(dt:float)->int:
 	if steps==COMBAT_MAX_STEPS:
 		combat_clock_remainder=minf(combat_clock_remainder,COMBAT_TICK)
 	return steps
+# Separate UI command, residual texture preparation and actual simulation
+# start. The real next queue is computed without consuming it.
+var last_wave_launch:Dictionary={}
+func launch_battle_wave()->void:
+	if not battle or paused or battle.phase!="build" or battle.wave>=int(battle.map.waves):return
+	var began:=Time.get_ticks_usec()
+	var queue:Array=battle.wave_queue(battle.wave+1)
+	var remaining:int=field.missing_enemy_frames(queue)
+	field.prepare_enemy_wave(queue)
+	var prepared:=Time.get_ticks_usec()
+	if battle.begin_wave():
+		reset_combat_clock()
+		last_wave_launch={"wave":battle.wave,"remaining_frames":remaining,"warm_ms":float(prepared-began)*0.001,"command_ms":float(Time.get_ticks_usec()-began)*0.001,"sim_elapsed":battle.elapsed}
+		if OS.is_debug_build():
+			print("SS_NATIVE_WAVE ",battle.wave)
+			if OS.has_feature("android"):print("SS_NATIVE_WAVE_LAUNCH ",battle.wave," ",remaining," ",last_wave_launch.warm_ms," ",last_wave_launch.command_ms," ",battle.elapsed)
+	update_hud()
 func reset_combat_clock()->void:
 	combat_clock_remainder=0.0
 	combat_last_tick_usec=Time.get_ticks_usec()

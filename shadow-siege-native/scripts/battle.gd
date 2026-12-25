@@ -1724,7 +1724,9 @@ func update_hero_swing(dt:float)->void:
 				if hero_id=="yuki":launch_ice_shard(e)
 				else:
 					hero_normal_hit(e,"sword_impact")
-					if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SWORD_IMPACT ",e.id)
+					if OS.is_debug_build() and OS.has_feature("android"):
+						print("SS_NATIVE_SWORD_IMPACT ",e.id)
+						print("SS_NATIVE_SWORD_SIM_TIME ",e.id," ",elapsed)
 			break
 	if hero_swing.elapsed>=HERO_SWING_TIME:hero_swing.clear()
 func update_bell_echoes(dt:float)->void:
