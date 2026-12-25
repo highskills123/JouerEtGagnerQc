@@ -2218,3 +2218,6 @@ Original four transparent hooded mage/engraving poses generated from 1264×1244 
 
 ### V784 — animated Tide Keeper
 Four original transparent water-staff poses (1312×1199 generated sheet) converted to 768px mobile textures, upscaled 3840px master. Real water strike displays traveling cyan pulse, expanding ring at the existing area radius and droplets. Genuine clustered enemies take damage and slow; no change to combat stats or haste-clearing mechanics. Painted tower appears in guide and battlefield.
+
+### V785 — painted Thunder Monk and true chain lightning
+Four original transparent martial-arts poses (1312×1199 generated sheet), 768px runtime with upscaled 3840px master. New gold jagged bolts follow the real primary hit and each actual chained target, unchanged three-target cap and 0.76 decaying damage. Real cast drives pose animation; painted guide and battlefield.

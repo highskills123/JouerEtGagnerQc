@@ -891,7 +891,7 @@ func chain_lightning(t:Dictionary,first:Dictionary,damage:float)->void:
 				dist=gap;nearest=e
 		if nearest.is_empty():break
 		var target_pos:=point(nearest)
-		add_fx(origin,target_pos,Color(str(data.towers.thunder.color)),"shot",0.28)
+		add_fx(origin,target_pos,Color(str(data.towers.thunder.color)),"thunder_jump",0.28)
 		tower_hit(t,nearest,damage*pow(0.76,float(jump)))
 		hit_ids.append(int(nearest.id))
 		origin=target_pos
@@ -944,6 +944,21 @@ func tide_pose(t:Dictionary)->int:
 	return 0
 func tide_direction(t:Dictionary)->float:
 	var pulse:=tide_pulse(t)
+	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
+	var target:=target_for(t)
+	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
+func thunder_pulse(t:Dictionary)->Dictionary:
+	for i in range(attack_fx.size()-1,-1,-1):
+		var fx:Dictionary=attack_fx[i]
+		if fx.kind=="thunder_cast" and fx.origin==Vector2(t.cell):return fx
+	return {}
+func thunder_pose(t:Dictionary)->int:
+	var pulse:=thunder_pulse(t)
+	if not pulse.is_empty():return 2 if pulse.time>0.17 else 3
+	if phase=="wave" and t.cooldown>0.0 and t.cooldown<=0.22 and t.time_lock<=0 and not target_for(t).is_empty():return 1
+	return 0
+func thunder_direction(t:Dictionary)->float:
+	var pulse:=thunder_pulse(t)
 	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
 	var target:=target_for(t)
 	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
@@ -1754,6 +1769,9 @@ func step(dt: float) -> void:
 		elif t.type=="tide":
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"tide_pulse",0.42,float(spec.tideRadius))
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TIDE_PULSE ",t.id," ",target.id)
+		elif t.type=="thunder":
+			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"thunder_cast",0.30,0.0)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_THUNDER_CAST ",t.id," ",target.id)
 		else:add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"area" if t.type in ["nova","tide","phoenix"] else "shot",0.24,1.0 if t.type in ["nova","tide","phoenix"] else 0.0)
 		if t.type=="thunder":chain_lightning(t,target,damage)
 		if t.type in ["nova","tide","phoenix"]:

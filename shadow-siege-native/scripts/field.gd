@@ -72,6 +72,8 @@ const PAINTED_ETCHER=preload("res://assets/etcher-hd-0.webp")
 const ETCHER_CAST=[PAINTED_ETCHER,preload("res://assets/etcher-hd-1.webp"),preload("res://assets/etcher-hd-2.webp"),preload("res://assets/etcher-hd-3.webp")]
 const PAINTED_TIDE=preload("res://assets/tide-hd-0.webp")
 const TIDE_CAST=[PAINTED_TIDE,preload("res://assets/tide-hd-1.webp"),preload("res://assets/tide-hd-2.webp"),preload("res://assets/tide-hd-3.webp")]
+const PAINTED_THUNDER=preload("res://assets/thunder-hd-0.webp")
+const THUNDER_CAST=[PAINTED_THUNDER,preload("res://assets/thunder-hd-1.webp"),preload("res://assets/thunder-hd-2.webp"),preload("res://assets/thunder-hd-3.webp")]
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 var AKIRA_SWING:Array[Texture2D]=[]
@@ -150,6 +152,7 @@ var shield_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var etcher_frames_reported:Dictionary={}
 var tide_frames_reported:Dictionary={}
+var thunder_frames_reported:Dictionary={}
 var ren_frames_reported:Dictionary={}
 var sora_frames_reported:Dictionary={}
 var aiko_frames_reported:Dictionary={}
@@ -341,11 +344,13 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="prism":return PAINTED_PRISM
 	if kind=="etcher":return PAINTED_ETCHER
 	if kind=="tide":return PAINTED_TIDE
+	if kind=="thunder":return PAINTED_THUNDER
 	return atlas_guardian
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	if t.type=="prism":return PRISM_CAST[battle.prism_pose(t)]
 	if t.type=="etcher":return ETCHER_CAST[battle.etcher_pose(t)]
 	if t.type=="tide":return TIDE_CAST[battle.tide_pose(t)]
+	if t.type=="thunder":return THUNDER_CAST[battle.thunder_pose(t)]
 	var frame:int=battle.archer_frame(t.id)
 	if t.type=="spirit" and frame>=0:return SPIRIT_DRAW[frame]
 	if t.type=="frost" and frame>=0:return FROST_CAST[frame]
@@ -958,7 +963,7 @@ func _draw()->void:
 		var base:=center(Vector2(t.cell))
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
-		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher","tide"]:
+		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher","tide","thunder"]:
 			var extent:=combat_art_extent(Vector2(t.cell),r)
 			var paint_pos:Vector2=grounded_art_center(base+guardian_visual_offset(t),r*1.08,extent)
 			var guardian_art:=guardian_attack_texture(t)
@@ -1006,6 +1011,14 @@ func _draw()->void:
 					tide_frames_reported[pose]=true
 					print("SS_NATIVE_TIDE_DRAW_FRAME ",pose)
 				draw_set_transform(paint_pos,0,Vector2(battle.tide_direction(t) if pose>0 else 1.0,1))
+				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
+				draw_set_transform(Vector2.ZERO)
+			elif t.type=="thunder":
+				var pose:int=battle.thunder_pose(t)
+				if OS.is_debug_build() and OS.has_feature("android") and not thunder_frames_reported.has(pose):
+					thunder_frames_reported[pose]=true
+					print("SS_NATIVE_THUNDER_DRAW_FRAME ",pose)
+				draw_set_transform(paint_pos,0,Vector2(battle.thunder_direction(t) if pose>0 else 1.0,1))
 				draw_texture_rect(guardian_art,Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,battle.guardian_tint)
 				draw_set_transform(Vector2.ZERO)
 			else:draw_texture_rect(guardian_art,Rect2(paint_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,Color.WHITE if t.type=="blade" and battle.guardian_skin_id=="ember" else battle.guardian_tint)
@@ -1375,6 +1388,15 @@ func _draw()->void:
 			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.63,0.25,alpha*0.45),12,true)
 			draw_arc(a,arc_radius,angle-0.85,angle+0.85,24,Color(1.0,0.92,0.69,alpha),4,true)
 			draw_circle(z,5+7*(1-alpha),ink)
+		elif fx.kind in ["thunder_cast","thunder_jump"]:
+			var vector:Vector2=z-a
+			var side:Vector2=vector.normalized().orthogonal()
+			var strength:=r*(0.11+0.08*alpha)
+			var bolt:=PackedVector2Array([a,a+vector*0.23+side*strength,a+vector*0.42-side*strength,a+vector*0.66+side*strength*0.72,a+vector*0.82-side*strength*0.50,z])
+			draw_polyline(bolt,Color(1.0,0.65,0.17,alpha*0.35),r*0.22,true)
+			draw_polyline(bolt,Color(1.0,0.87,0.34,alpha),4.0,true)
+			draw_polyline(bolt,Color(1.0,0.99,0.82,alpha),1.7,true)
+			draw_circle(z,r*0.06+2.0*alpha,Color(1.0,0.95,0.54,alpha))
 		elif fx.kind=="tide_pulse":
 			var direction:Vector2=(z-a).normalized()
 			var start:=a+direction*r*0.40
