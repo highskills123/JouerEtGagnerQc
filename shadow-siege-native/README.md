@@ -2364,3 +2364,6 @@ The exact new Android package retains the full installed regression suite and ad
 
 ### V831 — matching winter sanctuary, not just a different entrance
 Frozen Peaks and Frostspire Citadel now defend an original illustrated icy crystal sanctuary, distinct from their entrance portal. Source 1254px, 3840px upscaled archival master and 768px alpha runtime prop, with the default shrine retained in other realms. The real common route endpoint, live integrity ratio, critical tint and health ring remain separate and untouched; a genuine enemy leak proves that the new art still represents the actual defended shrine. Only the selected alternate shrine loads.
+
+### V832 — matching Emberglass and Ashen sanctuaries
+Two fiery battlefields now have their own original defended molten crystal shrine (1254px source, upscaled 3840px master and 768px alpha runtime) complementing the lava entrance, not reusing the default violet prop. Winter and ordinary maps retain their separate shrine art. Both real Siege routes converge on the actual shrine; authentic leaks from both routes reduce the unchanged health meter and critical glow. This is a distinct environment illustration, not a colorized frost asset or altered gameplay.
