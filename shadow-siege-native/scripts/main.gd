@@ -129,6 +129,7 @@ var training_saved:bool=false
 var battle:SiegeBattle
 var field:Control
 var field_view:Control
+var boss_danger_edge:TextureRect
 var spell_edge:TextureRect
 var spell_edge_tween:Tween
 var battle_overview:Control
@@ -1828,6 +1829,12 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
+	boss_danger_edge=TextureRect.new()
+	boss_danger_edge.texture=preload("res://assets/spell-edge-vignette.svg")
+	boss_danger_edge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	boss_danger_edge.stretch_mode=TextureRect.STRETCH_SCALE
+	boss_danger_edge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	field_view.add_child(boss_danger_edge);boss_danger_edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);boss_danger_edge.hide()
 	spell_edge=TextureRect.new()
 	spell_edge.texture=preload("res://assets/spell-edge-vignette.svg")
 	spell_edge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -2722,6 +2729,15 @@ func update_boss_intro(status:String)->String:
 # danger once. Repeated HUD refreshes cannot repeat the cue, and
 # interruption/expiration resets it for a later genuine charge.
 func update_boss_charge_cue(info:Dictionary)->void:
+	if is_instance_valid(boss_danger_edge):
+		var warning:bool=visual_quality=="cinematic" and not info.is_empty() and info.get("charging",false)
+		boss_danger_edge.visible=warning
+		if warning:
+			# Actual remaining charge controls the warning intensity. Never
+			# cover the center of the field or change the simulation clock.
+			var urgency:=1.0-clampf(float(info.charge),0.0,1.0)
+			boss_danger_edge.modulate=Color(1.0,.46,.22,.16+.26*urgency)
+			if not charge_cue_active and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BOSS_DANGER_EDGE ",info.type," ",info.id)
 	if info.is_empty():
 		charge_cue_boss_id=-1;charge_cue_active=false
 		if is_instance_valid(boss_portrait):boss_portrait.modulate=Color.WHITE

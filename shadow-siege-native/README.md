@@ -2698,3 +2698,6 @@ The fresh third backup editor is now empty until earned mastery actually exists.
 
 ### V941 — true cinematic spell-edge accent
 A brief hero-colored original rune vignette now highlights the outer edges of the actual battlefield only after a successful real hero skill, synchronized with existing impact and cooldown. One transparent UI texture fades in 0.62 seconds, outside the interactive unit geometry; no extra particles or screen shake, no change to targeting, and Balanced renders the original battle unchanged. This is an original vector accent, not a 4K character asset or an unmeasured FPS claim.
+
+### V942 — visible cinematic danger at genuine boss charge
+The actual first living boss charge now colors the transparent outer battlefield edges with an amber warning whose intensity uses the real remaining charge. It disappears immediately when interrupted or resolved, leaving the center, touch controls and gameplay timing untouched. The existing boss portrait and charge bar remain, and Balanced mode keeps the original lighter rendering. Source demonstrates the real Tempest threshold, increasing urgency and actual Frost interruption.
