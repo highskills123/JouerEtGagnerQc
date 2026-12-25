@@ -178,6 +178,11 @@ var training_hall_buttons:Dictionary={}
 var training_filter_buttons:Dictionary={}
 var training_filter:String="all"
 var training_scroll:ScrollContainer
+var training_touch_index:int=-1
+var training_touch_start:Vector2
+var training_scroll_start:int
+var training_dragged:bool=false
+var training_touch_candidate:Button
 var training_empty:Label
 var home_survival:Button
 var home_crossroads:Button
@@ -336,6 +341,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
+	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
 	for child in get_children():
@@ -1434,7 +1440,44 @@ func page_roster(direction:int)->void:
 func report_roster_position()->void:
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_ROSTER_SCROLL ",roster_scroll.scroll_horizontal," ",battle.selected_type)
+# Own vertical finger gestures over training cards just like the battle roster.
+# Child buttons should receive a tap, never an accidental release after dragging.
+func handle_training_touch(event:InputEvent)->bool:
+	if not is_instance_valid(training_scroll) or not training_scroll.is_inside_tree() or not training_scroll.is_visible_in_tree():return false
+	var bounds:=training_scroll.get_global_rect()
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if training_touch_index!=-1 or not bounds.has_point(event.position):return false
+			training_touch_index=event.index
+			training_touch_start=event.position
+			training_scroll_start=training_scroll.scroll_vertical
+			training_dragged=false
+			training_touch_candidate=null
+			for card in training_hall_buttons.values():
+				if card.visible and not card.disabled and card.get_global_rect().has_point(event.position):
+					training_touch_candidate=card;break
+			return true
+		if event.index==training_touch_index:
+			var selected:=training_touch_candidate
+			var should_open:=not training_dragged and is_instance_valid(selected) and bounds.has_point(event.position) and selected.get_global_rect().has_point(event.position)
+			training_touch_index=-1;training_touch_candidate=null
+			if should_open:selected.pressed.emit()
+			elif OS.is_debug_build() and OS.has_feature("android"):
+				print("SS_NATIVE_TRAINING_SCROLL ",training_scroll.scroll_vertical)
+				report_visible_eclipse_trial.call_deferred()
+			return true
+	elif event is InputEventScreenDrag and event.index==training_touch_index:
+		var delta:Vector2=event.position-training_touch_start
+		if absf(delta.x)>12 or absf(delta.y)>12:training_dragged=true
+		if training_dragged:training_scroll.scroll_vertical=training_scroll_start-roundi(delta.y)
+		return true
+	elif event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION and (training_touch_index!=-1 or bounds.has_point(event.position)):
+		return true
+	return false
+
 func _input(event:InputEvent)->void:
+	if handle_training_touch(event):
+		get_viewport().set_input_as_handled();return
 	if not battle or not is_instance_valid(roster_scroll) or not roster_scroll.is_visible_in_tree():return
 	# Own finger gestures over the row, so a child Button cannot swallow
 	# a horizontal drag or select a tower accidentally on release.

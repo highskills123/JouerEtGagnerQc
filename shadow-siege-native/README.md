@@ -2071,3 +2071,8 @@ Original high-detail library courtyard in 1920x1536 optimized game texture and 3
 
 ### V739 — Painted sword impact
 Real melee hit effects now use an original high-detail directional painted flame crescent (768px alpha texture, 3840px upscaled art master), replacing many individually drawn polygons for premium attacks; impacts remain strictly synchronized to the attack and budgeted.
+
+### V740 — Premium combat artwork milestone
+Exact V730 campaign and separate three-tower Eclipse Throne preparation exported through the previous UI (75 stars, moon guardian cosmetics, Akira, 527 gold). Imports validate before replacing data and confirm the new HD map and painted combat assets on genuine battle start. Android validation checks actual painted projectile and melee effects and dual-lane restoration.
+
+Training Hall now owns vertical touch drags (no accidental open of a trial while scrolling); tested scrolling and actual Eclipse selection, with the same explicit touch technique as the horizontal tower roster.
