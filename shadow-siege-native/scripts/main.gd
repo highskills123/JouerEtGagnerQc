@@ -171,6 +171,9 @@ var roster_filter_key:String=""
 var active_roster_kind:String=""
 var speed_button:Button
 var roster_filter_button:Button
+var roster_toggle_button:Button
+var roster_collapsed:bool=false
+var roster_saved_scroll:int=0
 const CONTROL_GUARDIANS=["frost","gale","tide","rift","dial","obsidian","flame","phoenix"]
 var title_label:Label
 var result_overlay:ColorRect
@@ -1506,7 +1509,13 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field.tile_chosen.connect(_tile)
 	var filter_row:=HBoxContainer.new();root_box.add_child(filter_row)
 	roster_filter="all";roster_filter_key="";active_roster_kind="";roster_buttons.clear()
-	filter_row.add_child(text_label("DEPLOY GUARDIANS",20))
+	roster_collapsed=false;roster_saved_scroll=0
+	roster_toggle_button=btn(filter_row,"GUARDIANS ▾",toggle_roster_drawer)
+	roster_toggle_button.custom_minimum_size=Vector2(0,48)
+	roster_toggle_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	roster_toggle_button.add_theme_font_size_override("font_size",20)
+	roster_toggle_button.tooltip_text="Hide guardian cards for a larger battle view, or show them again."
+	report_touch_target.call_deferred("ROSTER_TOGGLE",roster_toggle_button)
 	roster_filter_button=btn(filter_row,"SHOW: ALL",cycle_roster_filter)
 	roster_filter_button.custom_minimum_size=Vector2(0,48)
 	roster_previous=btn(filter_row,"‹",func():page_roster(-1))
@@ -1667,6 +1676,31 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("MOVE",move_button)
 	report_touch_target.call_deferred("SKILL",skill_button)
 	report_touch_target.call_deferred("MOVE_DEST",field,Vector2i(battle.path[3]))
+# Optional battle focus drawer: no new mode and no extra row.
+# The current guardian and filter stay selected, and wave/skill/upgrade
+# controls remain visible. Never capture finger gestures over hidden cards.
+func toggle_roster_drawer()->void:
+	if not battle or not is_instance_valid(roster_scroll) or not is_instance_valid(roster_toggle_button):return
+	roster_collapsed=not roster_collapsed
+	roster_touch_index=-1;roster_touch_candidate=null;roster_dragged=false
+	if roster_collapsed:roster_saved_scroll=roster_scroll.scroll_horizontal
+	roster_scroll.visible=not roster_collapsed
+	roster_filter_button.visible=not roster_collapsed
+	roster_previous.visible=not roster_collapsed
+	roster_next.visible=not roster_collapsed
+	roster_toggle_button.text="SHOW GUARDIANS  ▸" if roster_collapsed else "GUARDIANS ▾"
+	roster_toggle_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL if roster_collapsed else Control.SIZE_SHRINK_BEGIN
+	if not roster_collapsed:restore_roster_drawer_scroll.call_deferred(roster_scroll,roster_saved_scroll)
+	# Container resize reuses the existing camera geometry and terrain cache
+	# invalidation; controls are reported after their real layout settles.
+	var controls={"ROSTER_TOGGLE":roster_toggle_button,"START":launch,"PAUSE":pause_button,"SPEED":speed_button,"MOVE":move_button,"SKILL":skill_button,"ROSTER_NEXT":roster_next,"ROSTER_PREVIOUS":roster_previous,"ROSTER_CENTER":roster_scroll,"SELL":sell_button,"UPGRADE":upgrade_button}
+	for target in controls:report_touch_target.call_deferred(target,controls[target])
+	report_combat_viewport.call_deferred()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ROSTER_DRAWER ","closed" if roster_collapsed else "open")
+func restore_roster_drawer_scroll(expected:ScrollContainer,offset:int)->void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not roster_collapsed and is_instance_valid(expected) and expected==roster_scroll and expected.is_visible_in_tree():expected.scroll_horizontal=offset
 func page_roster(direction:int)->void:
 	if not is_instance_valid(roster_scroll):return
 	roster_scroll.scroll_horizontal+=direction*maxi(200,int(roster_scroll.size.x)-80)

@@ -2481,3 +2481,6 @@ The exact V860 candidate used the original campaign and preparation backup UI to
 
 ### V870 — ocean, frozen and volcanic art themes with real painted combat impacts
 This milestone retains all existing full installed Android tests and adds an independent focused scenario with actual V860 preparation restoration, real dual-lane wave starts, painted Tide Keeper and Moon Etcher attacks, Mira's actual spell and a genuine Sphinx defeat with the new painted shockwave. The three new route themes and ocean landmarks are selected on actual maps. Recording-free pacing compares exact signed milestone APKs, not marketing mockups. No production ads or payment.
+
+### V871 — one-tap battle focus without losing deployment
+The existing guardian row heading becomes a real reversible drawer button. Hide the horizontal roster to enlarge the live battlefield, then reopen at the prior scroll position and filter without losing the selected guardian, purchased towers, or available gold. It does not hide pause, skill, movement, upgrade, or targeting. The default remains open and the existing roster and zoom work unchanged. Hidden card gestures cannot consume battle taps.
