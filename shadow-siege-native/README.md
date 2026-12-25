@@ -2493,3 +2493,6 @@ A distinct hand-painted transparent 768px ice slash appears along the direction 
 
 ### V874 — avoid rendering the same pending terrain twice at launch
 When the exact live-wave terrain surface has been requested but its graphical frame is not finished, wait for that already scheduled surface rather than requesting a second identical SubViewport render. The existing direct field draw remains the correct temporary fallback. Resize/key mismatches and a 500 ms recovery guard still allow normal rendering. This is a targeted correction for V860's mixed first-window frame pacing, not a claimed speedup until measured on Android.
+
+### V875 — lazy-load painted attacks only for guardians used in the current battle
+The larger Tide Keeper, Moon Etcher and Glacier Ronin impact artworks are selected when the corresponding actual guardian is prepared for drawing, reused thereafter and scoped to the field. A fresh map without those guardians no longer eagerly retains all three textures. Legitimate attack rendering has a safe exact-kind fallback load, ordinary effects cannot trigger them, and the real sprites, attack events and cooldowns are unchanged. Memory savings must be confirmed on Android, not presumed from source.

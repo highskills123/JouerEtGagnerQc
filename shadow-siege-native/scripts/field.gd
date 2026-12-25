@@ -781,6 +781,22 @@ func guardian_texture(kind:String)->Texture2D:
 const GUARDIAN_POSE_PREFIX={"spirit_moon":"spirit-moon-draw","blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd","glacier":"glacier-swing"}
 const GUARDIAN_POSE_IDLE={"spirit_moon":PAINTED_SPIRIT_MOON,"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER,"glacier":PAINTED_GLACIER}
 var guardian_pose_cache:Dictionary={}
+# These large painted impact textures belong to actual placed guardians,
+# just like their animation frames. Do not load every effect at startup.
+const GUARDIAN_IMPACT_PATHS={
+	"tide":"res://assets/tide-pulse-painted.webp",
+	"etcher":"res://assets/moon-etch-sigil.webp",
+	"glacier":"res://assets/glacier-slash-vfx.webp"
+}
+var guardian_impact_cache:Dictionary={}
+func guardian_impact_art(kind:String)->Texture2D:
+	if not GUARDIAN_IMPACT_PATHS.has(kind):return null
+	if not guardian_impact_cache.has(kind):
+		var art:Texture2D=load(GUARDIAN_IMPACT_PATHS[kind])
+		assert(art!=null)
+		guardian_impact_cache[kind]=art
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_IMPACT_LOADED ",kind," ",guardian_impact_cache.size())
+	return guardian_impact_cache[kind]
 func guardian_pose_family(kind:String)->Array[Texture2D]:
 	if guardian_pose_cache.has(kind):return guardian_pose_cache[kind]
 	var frames:Array[Texture2D]=[]
@@ -795,6 +811,7 @@ func prepare_guardian_art(t:Dictionary)->void:
 	if kind=="blade" and battle.guardian_skin_id=="ember":kind="blade_ember"
 	if kind=="spirit" and battle.guardian_skin_id=="moon":kind="spirit_moon"
 	if GUARDIAN_POSE_PREFIX.has(kind):guardian_pose_family(kind)
+	if GUARDIAN_IMPACT_PATHS.has(t.type):guardian_impact_art(t.type)
 func guardian_attack_texture(t:Dictionary)->Texture2D:
 	prepare_guardian_art(t)
 	if t.type=="glacier":return guardian_pose_family("glacier")[battle.glacier_pose(t)]
@@ -1304,10 +1321,9 @@ func draw_dragon_breath(at:Vector2,fx:Dictionary,alpha:float,unit:float)->void:
 	if not dragon_breath_reported and OS.is_debug_build() and OS.has_feature("android"):
 		dragon_breath_reported=true
 		print("SS_NATIVE_RIME_BREATH_ART ",art.get_width()," ",fx.affected_total)
-const MOON_ETCH_ART=preload("res://assets/moon-etch-sigil.webp")
 var etcher_art_reported:bool=false
 func etcher_mark_texture(fx:Dictionary)->Texture2D:
-	return MOON_ETCH_ART if fx.get("kind","")=="etcher_mark" else null
+	return guardian_impact_art("etcher") if fx.get("kind","")=="etcher_mark" else null
 func etcher_mark_rect(z:Vector2,unit:float,alpha:float)->Rect2:
 	var extent:=unit*(0.50+0.36*(1.0-clampf(alpha,0.0,1.0)))*1.32
 	return Rect2(z-Vector2.ONE*extent*0.5,Vector2.ONE*extent)
@@ -1322,10 +1338,9 @@ func draw_painted_etcher_mark(a:Vector2,z:Vector2,fx:Dictionary,alpha:float,unit
 	if not etcher_art_reported and OS.is_debug_build() and OS.has_feature("android"):
 		etcher_art_reported=true
 		print("SS_NATIVE_PAINTED_ETCHER_MARK ",art.get_width())
-const TIDE_PULSE_ART=preload("res://assets/tide-pulse-painted.webp")
 var tide_pulse_art_reported:bool=false
 func tide_pulse_art_texture(fx:Dictionary)->Texture2D:
-	return TIDE_PULSE_ART if fx.get("kind","")=="tide_pulse" and float(fx.get("radius",0.0))>0 else null
+	return guardian_impact_art("tide") if fx.get("kind","")=="tide_pulse" and float(fx.get("radius",0.0))>0 else null
 func tide_pulse_extent(fx:Dictionary,alpha:float,dx:float,dy:float)->Vector2:
 	return Vector2(dx,dy)*float(fx.radius)*2.0*(0.20+0.80*(1.0-clampf(alpha,0.0,1.0)))
 func draw_painted_tide_pulse(a:Vector2,z:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
@@ -1375,10 +1390,9 @@ func draw_healing_sigil(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float)-
 	if not healing_sigil_drawn and OS.is_debug_build() and OS.has_feature("android"):
 		healing_sigil_drawn=true
 		print("SS_NATIVE_PAINTED_HEALING_SIGIL ",art.get_width())
-const GLACIER_SLASH_ART=preload("res://assets/glacier-slash-vfx.webp")
 var glacier_slash_reported:bool=false
 func glacier_slash_texture(fx:Dictionary)->Texture2D:
-	return GLACIER_SLASH_ART if fx.get("kind","")=="glacier_strike" else null
+	return guardian_impact_art("glacier") if fx.get("kind","")=="glacier_strike" else null
 func glacier_slash_geometry(a:Vector2,z:Vector2,unit:float,alpha:float)->Dictionary:
 	var direction:Vector2=(z-a).normalized()
 	if direction==Vector2.ZERO:direction=Vector2.RIGHT
