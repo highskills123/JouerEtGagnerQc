@@ -2157,3 +2157,8 @@ Detailed armored crystalline final Oracle, 896px alpha runtime texture and 3840p
 Two actual 2.6-second ward rituals at 68% and 32% HP. A live Moon Etcher mark or hero skill interrupts; missing the riddle raises a 12%-max-HP shield. Charge visibly slows the boss and triggers a dedicated 768px painted opal sigil, shrinking countdown arc and status prompt. Original master upscaled to 3840px, no change to base stats or saved preparation format.
 
 The old final Threefold Siege reference strategy still wins all 46 waves, but now finishes with 1/10 lives when it allows the two actual Sphinx wards in wave 36 (previously 5/10). This verifies the new ward matters, and the final challenge remains winnable. The Opal Siege reference remains a genuine 44-wave 10/10 win.
+
+### V766 — Prism Oracle threefold boss seals
+At 75%, 50% and 25% HP the final boss telegraphs three different real seals: ward, lock up to two nearby guardians, and an escort/boss surge. Each 2.8-second cast can be broken by a genuine hero skill or 2/3/4 distinct damaging guardians (repeated hits from one do not count). Unique painted tri-prismatic 768px sigil, colored countdowns and readable boss status; 3840px upscaled art master. Base boss stats and save schema unchanged.
+
+With the three new final-boss seals active, the genuine 46-wave Threefold Siege reference strategy now finishes with 1/10 shrine life and all three seals interrupted (previous V762 5/10). This is a deliberately tougher but verified winnable finale, not a guaranteed player outcome.

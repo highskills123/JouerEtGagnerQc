@@ -12,6 +12,25 @@ var unwarded_frames_reported:Dictionary={}
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
 const PAINTED_ORACLE=preload("res://assets/prism-oracle-painted.webp")
+const ORACLE_SEAL_ART=preload("res://assets/threefold-seal-sigil.webp")
+var oracle_seal_reported:bool=false
+func oracle_seal_texture(e:Dictionary)->Texture2D:
+	if e.get("type","")!="prismoracle" or float(e.get("oracle_charge",0.0))<=0:return null
+	return ORACLE_SEAL_ART
+func draw_oracle_seal(pos:Vector2,e:Dictionary,enemy_size:float)->void:
+	var art:=oracle_seal_texture(e)
+	if not art:return
+	var left:=clampf(float(e.oracle_charge)/2.8,0.0,1.0)
+	var extent:=enemy_size*(1.7+(1.0-left)*0.55)
+	var colors:=[Color("#edc6ff"),Color("#a8eaff"),Color("#ffdc91")]
+	var ink:Color=colors[clampi(int(e.boss_phase)-1,0,2)]
+	draw_set_transform(pos,(1.0-left)*0.80)
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,0.58))
+	draw_set_transform(Vector2.ZERO)
+	draw_arc(pos,extent*0.49,-PI/2,-PI/2+TAU*left,36,ink,5,true)
+	if not oracle_seal_reported and OS.is_debug_build() and OS.has_feature("android"):
+		oracle_seal_reported=true
+		print("SS_NATIVE_PAINTED_ORACLE_SEAL ",art.get_width())
 const OPAL_RIDDLE_ART=preload("res://assets/opal-riddle-sigil.webp")
 var opal_riddle_reported:bool=false
 func opal_riddle_texture(e:Dictionary)->Texture2D:
@@ -1061,6 +1080,8 @@ func _draw()->void:
 			draw_polyline(breath_ring,Color(0.60,0.83,1.0,0.68),3,true)
 		if e.crystal_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.crystal_charge/3.4,36,Color("#a9fff1"),5,true)
 		if e.study_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.study_charge/3.2,36,Color("#cfd4ff"),5,true)
+		if e.oracle_charge>0:draw_oracle_seal(pos,e,enemy_size)
+		elif e.oracle_surge>0:draw_arc(pos,enemy_size*0.83,0,TAU,32,Color("#ffce85"),4,true)
 		if e.sphinx_charge>0:draw_opal_riddle(pos,e,enemy_size)
 		if e.chrono_charge>0:draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.chrono_charge/2.8,36,Color("#ffd191"),5,true)
 		if e.astral_charge>0:

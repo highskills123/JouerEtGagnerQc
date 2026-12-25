@@ -71,6 +71,8 @@ var boss_notice:String=""
 var wards_interrupted:int=0
 var sphinx_rituals_broken:int=0
 var sphinx_wards_raised:int=0
+var oracle_seals_broken:int=0
+var oracle_seals_released:int=0
 var tempest_grounded:int=0
 var mirror_defeated:int=0
 var reflections_defeated:int=0
@@ -564,6 +566,7 @@ static func enemy_tip(id:String,spec:Dictionary)->String:
 	elif id=="empress":tip="Boss • defeat both reflections to break ward"
 	elif id=="sovereign":tip="Boss • deal 8% max HP during ritual"
 	elif id=="sphinx":tip="Boss • interrupt Opal Riddle with Moon Etcher or hero skill"
+	elif id=="prismoracle":tip="Final boss • break three seals with different guardians or hero skill"
 	elif id in BOSS_TYPES:tip="Boss • reserve your hero skill"
 	elif id=="healer":tip="Heals nearby foes • target Support"
 	elif id=="scarab":tip="Recharges shields • burn or Obsidian"
@@ -657,7 +660,7 @@ func spawn(kind: String,lane:int=-1) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0})
+	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
 	if not alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LANE_SPAWN ",lane," ",kind)
 	next_enemy_id+=1
 
@@ -815,7 +818,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	if e.burn>0:damage*=float(spec.get("burnBonus",1))
 	if e.burn>0 and (e.slow>0 or e.freeze>0):damage*=float(spec.get("twilightBonus",1))
 	if e.progress>=enemy_route(e).size()-4:damage*=float(spec.get("gateBonus",1))
-	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0 or e.dragon_charge>0 or e.sphinx_charge>0:damage*=float(spec.get("bossChargeBonus",1))
+	if e.eclipse_charge>0 or e.tempest_charge>0 or e.jade_charge>0 or e.chrono_charge>0 or e.crystal_charge>0 or e.dragon_charge>0 or e.sphinx_charge>0 or e.oracle_charge>0:damage*=float(spec.get("bossChargeBonus",1))
 	if e.type in SUPPORT_TYPES and e.type not in BOSS_TYPES:damage*=float(spec.get("supportBonus",1))
 	var opal_bonus:bool=t.type=="opalspear" and e.etcher_time>0
 	if opal_bonus:damage*=float(spec.etcherBonus)
@@ -827,6 +830,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 		if not e.opal_mark_hit:opal_marked_hits+=1;e.opal_mark_hit=true
 		add_fx(point(e),point(e),Color("#dccbff"),"skill",0.35,0.45)
 	if e.type=="chronarch" and e.chrono_charge>0 and source>=0 and (e.hp<hp_before or e.shield<shield_before) and source not in e.chrono_sources:e.chrono_sources.append(source)
+	if e.type=="prismoracle" and e.oracle_charge>0 and source>=0 and (e.hp<hp_before or e.shield<shield_before) and source not in e.oracle_sources:e.oracle_sources.append(source)
 	if e.hp<=0:
 		if e.type=="husk" and t.type in ["flame","phoenix"]:e.charred=true
 		return
@@ -945,6 +949,7 @@ func cast(cell: Vector2i) -> bool:
 			if e.type=="husk" and e.hp<=0 and hero_id=="akira":e.charred=true
 			affected += 1
 			if e.sphinx_charge>0:break_sphinx_riddle(e)
+			if e.oracle_charge>0:break_oracle_seal(e)
 			if e.eclipse_charge>0:
 				e.eclipse_charge=0.0
 				wards_interrupted+=1
@@ -984,6 +989,8 @@ func boss_status()->String:
 		if e.type in BOSS_TYPES and e.hp>0:
 			var info:="%s • HP %d%% • Shield %d" % [data.enemies[e.type].name,ceili(100.0*e.hp/e.max_hp),ceili(e.shield)]
 			if not mirror_guards(e).is_empty():info+=" • REFLECTION WARD • %d remaining" % mirror_guards(e).size()
+			elif e.oracle_charge>0:info+=" • %s %.1fs • %d/%d guardians or skill" % [oracle_seal_name(e),e.oracle_charge,e.oracle_sources.size(),int(e.boss_phase)+1]
+			elif e.oracle_surge>0:info+=" • PRISM SURGE %.1fs" % e.oracle_surge
 			elif e.sphinx_charge>0:info+=" • OPAL RIDDLE %.1fs — MARK OR SKILL!" % e.sphinx_charge
 			elif e.dragon_charge>0:info+=" • RIME BREATH %.1fs — IGNITE!" % e.dragon_charge
 			elif e.crystal_charge>0:info+=" • CRYSTAL WARD %.1fs — BREAK SHIELD!" % e.crystal_charge
@@ -1193,10 +1200,62 @@ func update_sphinx(e:Dictionary,dt:float)->void:
 		e.boss_phase+=1;e.sphinx_charge=2.6
 		boss_notice="Interrupt Opal Riddle • Moon Etcher or hero skill"
 		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SPHINX_RIDDLE ",e.id," ",e.boss_phase)
+func oracle_seal_name(e:Dictionary)->String:
+	return ["PRISM WARD","TIME REFRACTION","PRISM SURGE"][clampi(int(e.boss_phase)-1,0,2)]
+func break_oracle_seal(e:Dictionary)->void:
+	if e.type!="prismoracle" or e.oracle_charge<=0:return
+	e.oracle_charge=0.0;e.oracle_recover=1.2
+	oracle_seals_broken+=1
+	boss_notice="Oracle seal interrupted!"
+	add_fx(point(e),point(e),Color("#ebd6ff"),"skill",0.55,1.6)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ORACLE_SEAL_BROKEN ",e.id," ",e.boss_phase)
+func resolve_oracle_seal(e:Dictionary)->void:
+	oracle_seals_released+=1
+	e.oracle_recover=1.2
+	match int(e.boss_phase):
+		1:
+			var ward:=maxf(1.0,roundf(e.max_hp*0.10))
+			e.shield=maxf(e.shield,ward);e.max_shield=maxf(e.max_shield,e.shield)
+			boss_notice="Prism Ward raised"
+		2:
+			var nearby:Array[Dictionary]=[]
+			for t in towers:
+				var distance:=Vector2(t.cell).distance_to(point(e))
+				if distance<=2.6:nearby.append({"tower":t,"distance":distance,"id":int(t.id)})
+			nearby.sort_custom(func(a,b):return a.id<b.id if is_equal_approx(a.distance,b.distance) else a.distance<b.distance)
+			for i in range(mini(2,nearby.size())):
+				var t:Dictionary=nearby[i].tower
+				t.time_lock=maxf(t.time_lock,2.8)
+			boss_notice="Time Refraction • nearby guardians locked"
+		3:
+			e.oracle_surge=2.7
+			for ally in enemies:
+				if ally.hp>0 and ally.type not in BOSS_TYPES and point(ally).distance_to(point(e))<=2.4:
+					ally.courier_haste=maxf(ally.courier_haste,3.0)
+			boss_notice="Prism Surge • stop the final assault"
+	add_fx(point(e),point(e),Color("#e5bbfa"),"skill",0.60,2.4)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ORACLE_SEAL_RELEASED ",e.id," ",e.boss_phase)
+func update_oracle(e:Dictionary,dt:float)->void:
+	if e.hp<=0:return
+	e.oracle_surge=maxf(0.0,e.oracle_surge-dt)
+	e.oracle_recover=maxf(0.0,e.oracle_recover-dt)
+	if e.oracle_charge>0:
+		if e.oracle_sources.size()>=int(e.boss_phase)+1:
+			break_oracle_seal(e)
+			return
+		e.oracle_charge=maxf(0.0,e.oracle_charge-dt)
+		if e.oracle_charge<=0:resolve_oracle_seal(e)
+	elif e.oracle_recover<=0 and e.boss_phase<3 and e.hp<=e.max_hp*[0.75,0.50,0.25][e.boss_phase]:
+		e.boss_phase+=1;e.oracle_charge=2.8;e.oracle_sources.clear()
+		boss_notice="%s • %d guardians or hero skill" % [oracle_seal_name(e),int(e.boss_phase)+1]
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ORACLE_SEAL ",e.id," ",e.boss_phase)
 func update_boss(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
 	if e.type=="sphinx":
 		update_sphinx(e,dt)
+		return
+	if e.type=="prismoracle":
+		update_oracle(e,dt)
 		return
 	if e.type=="rimedragon":
 		update_rime_dragon(e,dt)
@@ -1620,7 +1679,7 @@ func step(dt: float) -> void:
 		e.ember=maxf(0.0,float(e.ember)-dt)
 		e.push_guard=maxf(0.0,float(e.push_guard)-dt)
 		e.slow=maxf(0.0,float(e.slow)-dt)
-		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 or e.sphinx_charge>0 else 1.0)*(1.25 if e.courier_haste>0 else 1.0)
+		e.progress+=speed*dt*(3.0 if e.tempest_dash>0 else 1.0)*(0.55 if e.jade_charge>0 or e.sphinx_charge>0 or e.oracle_charge>0 else 1.0)*(1.25 if e.courier_haste>0 else 1.0)*(1.40 if e.oracle_surge>0 else 1.0)
 		e.courier_haste=maxf(0.0,e.courier_haste-dt)
 		if e.progress>=enemy_route(e).size()-1:
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_escaped+=1
