@@ -2594,3 +2594,6 @@ A visual afterimage now traces the existing exact road edges, including dual-lan
 
 ### V907 — original short combat sound effects
 Optional original, nonmelodic percussive effects for actual blade strikes, arrows, spells and shield shatters. The event is emitted by the live combat model, not by drawing or collecting a reward. Per-family 95ms rate limit, two-voice cap and subdued volume. Sound effects can be turned off in Options; compatible preferences keep the choice. No music, samples from other games, production ads or network.
+
+### V908 — real optional sound volume
+A touch-size Options volume control changes existing combat audio players immediately, with 0 genuinely silent. Turning sound off also disables the slider while preserving its chosen volume. Compatible old preferences default to a subdued 65%; both mute and volume survive reopening. No music or external audio.

@@ -12,6 +12,7 @@ const KINDS={
 	"ice_impact":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield"
 }
 var enabled:bool=true
+var volume:float=0.65
 var players:Dictionary={}
 var last_played:Dictionary={}
 var played_total:int=0
@@ -23,15 +24,21 @@ func set_enabled(value:bool)->void:
 func stop_all()->void:
 	for player in players.values():player.stop()
 	last_played.clear()
+func gain_db(family:String)->float:
+	return (-7.25 if family=="shield" else -9.25)+linear_to_db(maxf(.001,volume))
+func set_volume(value:float)->void:
+	volume=clampf(value,0.0,1.0)
+	for family in players:players[family].volume_db=gain_db(family)
+	if volume<=0.0:stop_all()
 func play_event(kind:String)->void:
-	if not enabled or not KINDS.has(kind):return
+	if not enabled or volume<=0.0 or not KINDS.has(kind):return
 	var family:String=KINDS[kind]
 	var now:=Time.get_ticks_msec()
 	if now-int(last_played.get(family,-100000))<95:return
 	if not players.has(family):
 		var player:=AudioStreamPlayer.new()
 		player.stream=load(STREAM_PATHS[family])
-		player.volume_db=-13.0 if family!="shield" else -11.0
+		player.volume_db=gain_db(family)
 		player.max_polyphony=2
 		add_child(player)
 		players[family]=player

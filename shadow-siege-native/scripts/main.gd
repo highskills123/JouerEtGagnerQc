@@ -40,6 +40,8 @@ var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
 var visual_quality:String="cinematic"
 var sound_enabled:bool=true
+var sound_volume:float=0.65
+var sound_slider:HSlider
 var sound_option:Button
 var combat_audio:Node
 var effects_option:Button
@@ -257,7 +259,7 @@ var battle_backup_button:Button
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	load_adventure_preferences()
-	combat_audio=COMBAT_AUDIO.new();add_child(combat_audio);combat_audio.set_enabled(sound_enabled)
+	combat_audio=COMBAT_AUDIO.new();add_child(combat_audio);combat_audio.set_enabled(sound_enabled);combat_audio.set_volume(sound_volume)
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	checkpoint=CHECKPOINT.new()
 	training_journal=TRAINING.new()
@@ -295,6 +297,8 @@ func load_adventure_preferences()->void:
 	var fx_mode=raw.get("visual_quality","cinematic")
 	var saved_sound=raw.get("sound_enabled",true)
 	if saved_sound is bool:sound_enabled=saved_sound
+	var saved_volume=raw.get("sound_volume",0.65)
+	if saved_volume is float or saved_volume is int:sound_volume=clampf(float(saved_volume),0.0,1.0)
 	if fx_mode is String and fx_mode in ["cinematic","balanced"]:visual_quality=fx_mode
 	if hero is String and catalog.heroes.has(hero):chosen_hero=hero
 	if mode_id is String and catalog.difficulties.has(mode_id):chosen_difficulty=mode_id
@@ -302,7 +306,7 @@ func load_adventure_preferences()->void:
 func save_adventure_preferences()->void:
 	var f:=FileAccess.open(ADVENTURE_PREFS+".tmp",FileAccess.WRITE)
 	if not f:return
-	f.store_string(JSON.stringify({"schema":1,"hero":chosen_hero,"difficulty":chosen_difficulty,"visual_quality":visual_quality,"sound_enabled":sound_enabled}))
+	f.store_string(JSON.stringify({"schema":1,"hero":chosen_hero,"difficulty":chosen_difficulty,"visual_quality":visual_quality,"sound_enabled":sound_enabled,"sound_volume":sound_volume}))
 	f.close()
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(ADVENTURE_PREFS+".tmp"),ProjectSettings.globalize_path(ADVENTURE_PREFS))
 
@@ -682,6 +686,23 @@ func show_options_menu()->void:
 		show_options_menu())
 	sound_option.custom_minimum_size=Vector2(0,72)
 	report_touch_target.call_deferred("SOUND_EFFECTS",sound_option)
+	var volume_row:=HBoxContainer.new()
+	root_box.add_child(volume_row)
+	var volume_label:=text_label("VOLUME %d%%" % roundi(sound_volume*100),20)
+	volume_label.custom_minimum_size.x=160
+	volume_row.add_child(volume_label)
+	sound_slider=HSlider.new()
+	sound_slider.min_value=0;sound_slider.max_value=100;sound_slider.step=5
+	sound_slider.value=roundi(sound_volume*100)
+	sound_slider.editable=sound_enabled
+	sound_slider.custom_minimum_size=Vector2(0,56)
+	sound_slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	volume_row.add_child(sound_slider)
+	sound_slider.value_changed.connect(func(value:float):
+		sound_volume=value/100.0
+		combat_audio.set_volume(sound_volume)
+		volume_label.text="VOLUME %d%%" % roundi(value)
+		save_adventure_preferences())
 	var art:=TextureRect.new()
 	art.texture=HERO_ART
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
