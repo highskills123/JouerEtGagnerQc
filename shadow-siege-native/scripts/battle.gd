@@ -30,6 +30,9 @@ var enemies: Array[Dictionary] = []
 var attack_fx:Array[Dictionary]=[]
 var damage_popups:Array[Dictionary]=[]
 var defeat_fx:Array[Dictionary]=[]
+# Visual-only, at most one current pulse per real wave entrance.
+var gate_spawn_pulses:Dictionary={}
+const GATE_SPAWN_PULSE_TIME:float=0.46
 const DEFEAT_FX_CAP:int=40
 const DEFEAT_FX_TIME:float=0.52
 const BOSS_DEFEAT_FX_TIME:float=0.96
@@ -1025,6 +1028,9 @@ func add_defeat_fx(e:Dictionary)->void:
 	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big})
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
+	for lane in gate_spawn_pulses.keys():
+		gate_spawn_pulses[lane]=maxf(0.0,float(gate_spawn_pulses[lane])-dt)
+		if gate_spawn_pulses[lane]<=0.0:gate_spawn_pulses.erase(lane)
 	for i in range(defeat_fx.size()-1,-1,-1):
 		defeat_fx[i].time-=dt
 		if defeat_fx[i].time<=0: defeat_fx.remove_at(i)
@@ -1791,6 +1797,9 @@ func step(dt: float) -> void:
 	spawn_timer -= dt
 	while not queue.is_empty() and spawn_timer <= 0.0:
 		spawn(str(queue.pop_front()))
+		# Only queued wave spawns activate a gate. Boss summons may use
+		# spawn() and immediately appear elsewhere; they never pulse it.
+		gate_spawn_pulses[int(enemies[-1].lane)]=GATE_SPAWN_PULSE_TIME
 		spawn_timer += maxf(0.30,0.84-float(wave)*0.038)
 	update_bell_echoes(dt)
 	update_arrows(dt)

@@ -2370,3 +2370,6 @@ Two fiery battlefields now have their own original defended molten crystal shrin
 
 ### V833 — real shrine damage impact and readable loss feedback
 A genuine enemy leak now produces a bounded red-orange shock ring and batched sparks at the actual shared shrine endpoint, with a rising label for the exact lives lost. Same-step and near-simultaneous leaks coalesce without restarting their animation; killed foes never trigger the effect, and the final loss is clamped to the remaining integrity. Existing defeat/wave flow, tower damage, lives, campaign and backup rules are unchanged. The short effect remains distinct from normal enemy HP readouts.
+
+### V834 — real animated entry pulses on each live gate
+When the actual wave queue releases a foe, its specific gate flashes with an original palette-matched expanding pulse and batched particles: icy cyan, molten amber or arcane violet. In Siege, each lane animates independently; idle gates and generic boss summons do not pretend an enemy entered there. Two bounded visual timers expire naturally and drive redraw only while active. No additional enemies, altered wave timing, route changes, damage or save fields.
