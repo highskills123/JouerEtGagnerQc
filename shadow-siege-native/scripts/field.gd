@@ -432,6 +432,7 @@ func _ready() -> void:
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_POSES ",loaded_pose_hero," ",active_pose_count())
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
+	load_realm_road_art()
 	load_realm_portal_art()
 	load_realm_shrine_art()
 	if battle and not battle.alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DUAL_ROUTE ",battle.path.size()," ",battle.alternate_path.size()," ",battle.blocked_cells.size())
@@ -1008,6 +1009,20 @@ func prepare_route_cache(width:float)->void:
 # Original painted road surface sampled in field-space, so bends share
 # continuous texture coordinates and never paint outside road geometry.
 const ROAD_STONE_HD=preload("res://assets/road-stone-hd.webp")
+var realm_road_art:Texture2D=ROAD_STONE_HD
+var realm_road_key:String="default"
+func load_realm_road_art()->void:
+	realm_road_key="tide" if realm_index in [21,22] else "default"
+	realm_road_art=ROAD_STONE_HD if realm_road_key=="default" else load("res://assets/tide-road-stone-hd.webp")
+	assert(realm_road_art!=null)
+func route_edge_color(alternate:bool)->Color:
+	if realm_road_key=="tide":return Color("#438fb6") if alternate else Color("#49a39f")
+	if alternate:return Color("#718ca5")
+	var road:=Color(str(battle.map.road))
+	return road.lerp(Color(str(battle.map.ground)),0.20) if PAINTED_REALMS.has(realm_index) else road
+func route_surface_tint(road:Color,alternate:bool)->Color:
+	if realm_road_key=="tide":return Color("#c7e8ff") if alternate else Color("#e4fff5")
+	return road.lerp(Color.WHITE,0.35 if alternate else 0.62)
 var road_hd_reported:bool=false
 func road_uv(poly:PackedVector2Array)->PackedVector2Array:
 	var uv:=PackedVector2Array()
@@ -1018,21 +1033,21 @@ func draw_road_surface(points:PackedVector2Array,width:float,tint:Color,canvas:C
 	for i in range(points.size()-1):
 		var side:Vector2=(points[i+1]-points[i]).normalized().orthogonal()*width*0.5
 		var poly:=PackedVector2Array([points[i]-side,points[i+1]-side,points[i+1]+side,points[i]+side])
-		canvas.draw_polygon(poly,PackedColorArray([tint]),road_uv(poly),ROAD_STONE_HD)
+		canvas.draw_polygon(poly,PackedColorArray([tint]),road_uv(poly),realm_road_art)
 	for pos in points:
 		var contour:=PackedVector2Array()
 		for j in range(24):contour.append(pos+Vector2.from_angle(TAU*j/24.0)*width*0.5)
-		canvas.draw_polygon(contour,PackedColorArray([tint]),road_uv(contour),ROAD_STONE_HD)
+		canvas.draw_polygon(contour,PackedColorArray([tint]),road_uv(contour),realm_road_art)
 	if not road_hd_reported and OS.is_debug_build() and OS.has_feature("android"):
 		road_hd_reported=true
-		print("SS_NATIVE_ROAD_HD ",ROAD_STONE_HD.get_width()," ",ROAD_STONE_HD.get_height())
+		print("SS_NATIVE_ROAD_HD ",realm_road_art.get_width()," ",realm_road_art.get_height())
+		print("SS_NATIVE_REALM_ROAD ",realm_index," ",realm_road_key)
 func draw_route(dx:float,dy:float,canvas:CanvasItem)->void:
 	var width:=minf(dx,dy)*0.72
 	prepare_route_cache(width)
 	var points:=cached_route_points
 	if points.size()<2:return
-	var road:=Color(str(battle.map.road))
-	if PAINTED_REALMS.has(realm_index):road=road.lerp(Color(str(battle.map.ground)),0.20)
+	var road:=route_edge_color(false)
 	var accent:=Color(str(battle.map.color))
 	# Continuous rounded road, not a chain of flat opaque rectangles.
 	for i in range(points.size()-1):
@@ -1042,7 +1057,7 @@ func draw_route(dx:float,dy:float,canvas:CanvasItem)->void:
 	for i in range(points.size()-1):
 		canvas.draw_line(points[i],points[i+1],road.lightened(0.18),width+1,true)
 	for pos in points:canvas.draw_circle(pos,width*0.5,road.lightened(0.18))
-	draw_road_surface(points,width*0.94,road.lerp(Color.WHITE,0.62),canvas)
+	draw_road_surface(points,width*0.94,route_surface_tint(road,false),canvas)
 	for i in range(1,points.size()-1,2):
 		var forward:Vector2=(points[i+1]-points[i]).normalized()
 		var side:=Vector2(-forward.y,forward.x)
@@ -1052,7 +1067,7 @@ func draw_route(dx:float,dy:float,canvas:CanvasItem)->void:
 func draw_alternate_route(dx:float,dy:float,canvas:CanvasItem)->void:
 	if battle.alternate_path.is_empty():return
 	var width:=minf(dx,dy)*0.72
-	var road:=Color("#718ca5")
+	var road:=route_edge_color(true)
 	var points:=PackedVector2Array()
 	for cell in battle.alternate_path:points.append(center(cell))
 	for i in range(points.size()-1):
@@ -1061,7 +1076,7 @@ func draw_alternate_route(dx:float,dy:float,canvas:CanvasItem)->void:
 	for i in range(points.size()-1):
 		canvas.draw_line(points[i],points[i+1],road.lightened(0.27),width,true)
 	for pos in points:canvas.draw_circle(pos,width*0.5,road.lightened(0.27))
-	draw_road_surface(points,width*0.92,road.lerp(Color.WHITE,0.35),canvas)
+	draw_road_surface(points,width*0.92,route_surface_tint(road,true),canvas)
 	for i in range(points.size()-1):
 		var forward:Vector2=(points[i+1]-points[i]).normalized()
 		var side:=forward.orthogonal()

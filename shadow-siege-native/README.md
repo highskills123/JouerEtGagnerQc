@@ -2466,3 +2466,6 @@ A real Tide Keeper cast still strikes and slows the real targets on its existing
 
 ### V865 — Moon Etcher's real ward-breaking strike has a lunar glyph
 An original transparent purple crescent-and-facet glyph now flares at the real struck target, replacing the temporary drawn circle and diamond while keeping the actual casting line. The existing persistent timer ring still communicates the real vulnerability duration; a transient painted mark is not an invented damage event. No effect on rates, ward mechanics or rewards.
+
+### V866 — ocean roads are finally part of the painted environment
+A distinct original 1024px dark turquoise underwater paving texture now runs continuously through the genuine masked roads in Abyssal Harbor and Coral Sanctum. Primary and secondary routes retain different edge colors and subtle surface tint, with both lane arrows, terrain modifiers, entrance/exit coordinates and blocked placement intact. The current realm loads the texture; other maps retain the original stone rather than pulling all variations into memory.
