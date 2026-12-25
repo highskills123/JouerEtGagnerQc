@@ -8,7 +8,7 @@ func run()->void:
 	assert(scene.mirror_trial and scene.field.backdrop_path.ends_with("crystal-abyss-painted.webp"))
 	var image:Image=scene.field.backdrop.get_image()
 	if image.is_compressed():image.decompress()
-	assert(image.get_width()>=900 and image.get_height()>=700 and image.get_pixel(20,20)!=image.get_pixel(400,300))
+	assert(image.get_width()==1920 and image.get_height()==1536 and image.get_pixel(20,20)!=image.get_pixel(400,300))
 	assert(scene.field.route_geometry().size()==scene.catalog.maps[9].path.size())
 	assert(scene.battle.towers.size()==2 and scene.battle.begin_wave())
 	scene.show_menu();await process_frame

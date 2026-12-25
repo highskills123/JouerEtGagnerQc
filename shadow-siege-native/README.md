@@ -2001,3 +2001,7 @@ V724: armored Oni has a newly painted high-detail copper-trimmed armor
 and four true walking poses. 640px mobile frames from the new 1217x1293
 transparent source, 3840px character and 4096px sheet upscaled masters.
 Actual armor, movement, freeze and codex identity are unchanged.
+
+V725: Crystal Abyss has a new original jewel-toned geode courtyard,
+1920x1536 mobile art and 3840x3072 upscaled reference master.
+Original map and legitimate crystal focus/interference remain intact.
