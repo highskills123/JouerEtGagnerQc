@@ -2582,3 +2582,6 @@ Four distinct newly painted jade wind-dancer movement poses, preserving the twin
 
 ### V903 — original Aiko relocation animation
 Four distinct newly painted lantern mage movement poses with her gold filigree and flowing cloak. Legal hero movement uses the correct actual destination, direction and cosmetic tint; existing lantern casting phases retain priority without changing real damage or skill timing. Original transparent 1254×1254 master preserved and individual 768px game textures, not native 4K.
+
+### V904 — original Mira relocation animation
+Four original painted tide warrior movement poses preserve her trident, flowing blue hair and costume tint. Actual legal relocation, correct facing, and real attack priority are retained. No changes to damage or gameplay. The transparent sheet is 1254×1254 with 768px runtime sprites; original master archived.
