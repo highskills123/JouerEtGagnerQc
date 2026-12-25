@@ -2804,3 +2804,6 @@ An actual successful 8%-damage interruption now breaks the visual ritual into a 
 
 ### V975 — original Jade Throne dedicated arena
 Jade Trial now displays a distinct premium original imperial throne hall, with carved jade and gold edge architecture, warm dragon lanterns and a restrained dark green playable floor. The original 1402×1122 painting is separately preserved, the 4096×3277 master enlarged honestly, the 1920×1536 runtime and 480px gallery thumbnail mobile-appropriate. The real Trial route, fixed two-tower preparation, enemies and rules are unchanged; normal Jade Labyrinth campaign keeps its earlier art. Actual training gallery and genuine Sovereign spawn are source-tested.
+
+### V976 — original Jade Throne portal and defended lotus shrine
+The actual Jade Trial entrance now uses an ornate emerald-gold imperial vortex gate and the defended route endpoint uses a visually distinct luminous jade crystal lotus shrine. The 1774×887 transparent original sheet is preserved, each 887px source cell is prepared as a 768px mobile landmark, and the 4096×2048 sheet master is an enlarged derivative. Both images are baked into the existing cached static terrain; actual entrance pulse, health ring, route and gameplay remain unchanged. Other Jade campaign landmarks remain unchanged.

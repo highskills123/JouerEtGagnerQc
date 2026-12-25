@@ -1333,7 +1333,7 @@ const SHRINE_LANDMARK_HD=preload("res://assets/shrine-landmark-hd.webp")
 var realm_portal_art:Texture2D=PORTAL_LANDMARK_HD
 var realm_portal_key:String="default"
 func load_realm_portal_art()->void:
-	realm_portal_key="mirror" if mirror_court else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default"))))
+	realm_portal_key="mirror" if mirror_court else ("jade" if jade_throne else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default")))))
 	realm_portal_art=PORTAL_LANDMARK_HD if realm_portal_key=="default" else load("res://assets/%s-portal-landmark-hd.webp" % realm_portal_key)
 	assert(realm_portal_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -1341,7 +1341,7 @@ func load_realm_portal_art()->void:
 var realm_shrine_art:Texture2D=SHRINE_LANDMARK_HD
 var realm_shrine_key:String="default"
 func load_realm_shrine_art()->void:
-	realm_shrine_key="mirror" if mirror_court else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default"))))
+	realm_shrine_key="mirror" if mirror_court else ("jade" if jade_throne else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default")))))
 	realm_shrine_art=SHRINE_LANDMARK_HD if realm_shrine_key=="default" else load("res://assets/%s-shrine-landmark-hd.webp" % realm_shrine_key)
 	assert(realm_shrine_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -1370,6 +1370,7 @@ func gate_pulse_rect(inlet:Vector2,unit:float,alpha:float)->Rect2:
 func gate_pulse_color()->Color:
 	if realm_portal_key=="sakura":return Color("#ffd0ef")
 	if realm_portal_key=="mirror":return Color("#c4aeff")
+	if realm_portal_key=="jade":return Color("#b7f6c0")
 	return Color("#b6efff") if realm_portal_key=="frost" else (Color("#ffbf6b") if realm_portal_key=="ember" else (Color("#8dfdec") if realm_portal_key=="tide" else Color("#d5afff")))
 func draw_gate_spawn_pulse(inlet:Vector2,unit:float,lane:int)->void:
 	var remaining:float=float(battle.gate_spawn_pulses.get(lane,0.0))
