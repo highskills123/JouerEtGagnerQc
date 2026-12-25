@@ -70,24 +70,24 @@ const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
 const PRISM_CAST=[PAINTED_PRISM,preload("res://assets/prism-cast-1.webp"),preload("res://assets/prism-cast-2.webp"),preload("res://assets/prism-cast-3.webp")]
 const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
-const AKIRA_SWING=[preload("res://assets/akira-swing-0.webp"),preload("res://assets/akira-swing-1.webp"),preload("res://assets/akira-swing-2.webp"),preload("res://assets/akira-swing-3.webp")]
-const AKIRA_EMBER_SWING=[preload("res://assets/akira-ember-swing-0.webp"),preload("res://assets/akira-ember-swing-1.webp"),preload("res://assets/akira-ember-swing-2.webp"),preload("res://assets/akira-ember-swing-3.webp")]
+var AKIRA_SWING:Array[Texture2D]=[]
+var AKIRA_EMBER_SWING:Array[Texture2D]=[]
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_EMBER=preload("res://assets/akira-ember.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
 const PAINTED_AKIRA_SOLAR=preload("res://assets/akira-solar.webp")
-const YUKI_CAST=[preload("res://assets/yuki-cast-0.webp"),preload("res://assets/yuki-cast-1.webp"),preload("res://assets/yuki-cast-2.webp"),preload("res://assets/yuki-cast-3.webp")]
+var YUKI_CAST:Array[Texture2D]=[]
 const PAINTED_YUKI=preload("res://assets/yuki-painted.webp")
 const PAINTED_REN=preload("res://assets/ren-hd-0.webp")
-const REN_STRIKE=[preload("res://assets/ren-hd-0.webp"),preload("res://assets/ren-hd-1.webp"),preload("res://assets/ren-hd-2.webp"),preload("res://assets/ren-hd-3.webp")]
+var REN_STRIKE:Array[Texture2D]=[]
 const PAINTED_SORA=preload("res://assets/sora-hd-0.webp")
-const SORA_STRIKE=[PAINTED_SORA,preload("res://assets/sora-hd-1.webp"),preload("res://assets/sora-hd-2.webp"),preload("res://assets/sora-hd-3.webp")]
+var SORA_STRIKE:Array[Texture2D]=[]
 const PAINTED_AIKO=preload("res://assets/aiko-hd-0.webp")
-const AIKO_CAST=[PAINTED_AIKO,preload("res://assets/aiko-hd-1.webp"),preload("res://assets/aiko-hd-2.webp"),preload("res://assets/aiko-hd-3.webp")]
+var AIKO_CAST:Array[Texture2D]=[]
 const PAINTED_MIRA=preload("res://assets/mira-hd-0.webp")
-const MIRA_STRIKE=[PAINTED_MIRA,preload("res://assets/mira-hd-1.webp"),preload("res://assets/mira-hd-2.webp"),preload("res://assets/mira-hd-3.webp")]
+var MIRA_STRIKE:Array[Texture2D]=[]
 const PAINTED_HANA=preload("res://assets/hana-hd-0.webp")
-const HANA_CAST=[PAINTED_HANA,preload("res://assets/hana-hd-1.webp"),preload("res://assets/hana-hd-2.webp"),preload("res://assets/hana-hd-3.webp")]
+var HANA_CAST:Array[Texture2D]=[]
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_TILE:int=256
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
@@ -156,7 +156,36 @@ var oracle_reported:bool=false
 var archivist_reported:bool=false
 var monarch_reported:bool=false
 var rime_dragon_reported:bool=false
+var loaded_pose_hero:String=""
+var loaded_pose_skin:String=""
+func load_pose_frames(prefix:String)->Array[Texture2D]:
+	var poses:Array[Texture2D]=[]
+	for i in range(4):
+		var art:Texture2D=load("res://assets/%s-%d.webp" % [prefix,i])
+		assert(art!=null)
+		poses.append(art)
+	return poses
+func load_selected_hero_frames()->void:
+	if not battle:return
+	if loaded_pose_hero==battle.hero_id and loaded_pose_skin==battle.hero_skin_id:return
+	AKIRA_SWING.clear();AKIRA_EMBER_SWING.clear();YUKI_CAST.clear();REN_STRIKE.clear()
+	SORA_STRIKE.clear();AIKO_CAST.clear();MIRA_STRIKE.clear();HANA_CAST.clear()
+	loaded_pose_hero=battle.hero_id;loaded_pose_skin=battle.hero_skin_id
+	match loaded_pose_hero:
+		"akira":
+			if loaded_pose_skin=="default":AKIRA_SWING=load_pose_frames("akira-swing")
+			elif loaded_pose_skin=="ember":AKIRA_EMBER_SWING=load_pose_frames("akira-ember-swing")
+		"yuki":YUKI_CAST=load_pose_frames("yuki-cast")
+		"ren":REN_STRIKE=load_pose_frames("ren-hd")
+		"sora":SORA_STRIKE=load_pose_frames("sora-hd")
+		"aiko":AIKO_CAST=load_pose_frames("aiko-hd")
+		"mira":MIRA_STRIKE=load_pose_frames("mira-hd")
+		"hana":HANA_CAST=load_pose_frames("hana-hd")
+func active_pose_count()->int:
+	return AKIRA_SWING.size()+AKIRA_EMBER_SWING.size()+YUKI_CAST.size()+REN_STRIKE.size()+SORA_STRIKE.size()+AIKO_CAST.size()+MIRA_STRIKE.size()+HANA_CAST.size()
 func _ready() -> void:
+	load_selected_hero_frames()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_POSES ",loaded_pose_hero," ",active_pose_count())
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
 	if battle and not battle.alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DUAL_ROUTE ",battle.path.size()," ",battle.alternate_path.size()," ",battle.blocked_cells.size())
@@ -337,6 +366,7 @@ func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="hana":return PAINTED_HANA
 	return atlas_hero
 func hero_attack_texture()->Texture2D:
+	load_selected_hero_frames()
 	if battle.hero_id=="ren":return REN_STRIKE[battle.ren_pose()]
 	if battle.hero_id=="sora":return SORA_STRIKE[battle.sora_pose()]
 	if battle.hero_id=="aiko":return AIKO_CAST[battle.aiko_pose()]

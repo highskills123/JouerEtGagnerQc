@@ -2206,3 +2206,6 @@ Original 1269×1240 transparent gale ring converted to 768px mobile texture with
 
 ### V780 — seven fully painted heroes and native spell proof
 Promoted exact signed Android milestone. All seven original heroes now use painted combat art, with high-detail poses for Sora, Aiko, Mira, Hana and upgraded Ren. Four new painted skill-ring effects are triggered only by genuine casts. Exact V770 UI export with Hana at Threefold Citadel dual Siege restores unchanged 75 stars, four-tower formation, 2368 gold and cosmetics; both lanes spawn. Android test corrects the previous stale 16/18 challenge count and portrait-size assertions, adds actual touch-cast and attack evidence for four new heroes. No production ads, payments or music added.
+
+### V781 — load only the selected hero animation set
+The mobile battle field previously preloaded all eight four-frame hero pose arrays. Now it loads only the selected hero/costume's four frames before combat, keeps idle portraits for selection, and retains the same full-resolution 768px art. Actual asset memory consumption still needs Android measurement; structural test verifies one selected four-frame set instead of all 32. No gameplay or portrait changes.
