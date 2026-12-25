@@ -10,7 +10,7 @@ func run()->void:
 	assert(scene.guardian_portrait("nova") is AtlasTexture)
 	scene.show_guardian_guide();await process_frame
 	var row:HBoxContainer=scene.guardian_guide_cards.frost.get_child(0)
-	assert(row.get_child(0).texture==art)
+	assert(row.get_child(0)==scene.guardian_inspect_buttons.frost and row.get_child(0).get_child(0).texture==art)
 	scene.skin_slot="guardian";scene.preview_guardian="frost";scene.show_collection();await process_frame
 	assert(scene.collection_previews.ember.texture==art and scene.collection_ornaments.size()==6)
 	scene.show_menu();await process_frame

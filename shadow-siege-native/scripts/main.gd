@@ -217,7 +217,7 @@ var enemy_guide_button:Button
 var enemy_search:LineEdit
 var enemy_count:Label
 var enemy_guide_cards:Dictionary={}
-var enemy_preview_dialog:AcceptDialog
+var enemy_preview_dialog:SiegePreviewDialog
 var enemy_preview_art:TextureRect
 var enemy_preview_stats:Label
 var enemy_preview_tip:Label
@@ -231,6 +231,14 @@ var enemy_filter:String="all"
 var guardian_search:LineEdit
 var guardian_count:Label
 var guardian_guide_cards:Dictionary={}
+var guardian_inspect_buttons:Dictionary={}
+var guardian_preview_dialog:SiegePreviewDialog
+var guardian_preview_art:TextureRect
+var guardian_preview_unlock:Label
+var guardian_preview_stats:Label
+var guardian_preview_tip:Label
+var guardian_preview_kind:String=""
+var guardian_preview_skin:String=""
 var home_collection:Button
 var home_training:Array[Button]=[]
 var home_training_hall:Button
@@ -978,9 +986,9 @@ func apply_training_filter(key:String)->void:
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TRAINING_FILTER ",key," ",count)
 func show_guardian_guide()->void:
 	clear_ui()
-	guardian_guide_cards.clear()
+	guardian_guide_cards.clear();guardian_inspect_buttons.clear()
 	root_box.add_child(text_label("GUARDIAN CODEX",40))
-	root_box.add_child(text_label("%d/%d campaign guardians • All in training" % [campaign.available_guardians(catalog).size(),catalog.towers.size()],22))
+	root_box.add_child(text_label("%d/%d campaign guardians • Tap art to inspect" % [campaign.available_guardians(catalog).size(),catalog.towers.size()],22))
 	var guide_nav:=HBoxContainer.new()
 	root_box.add_child(guide_nav)
 	var guide_home:=btn(guide_nav,"← Home",show_menu)
@@ -1011,12 +1019,18 @@ func show_guardian_guide()->void:
 		cards.add_child(panel)
 		var row:=HBoxContainer.new()
 		panel.add_child(row)
+		var inspect:=Button.new()
+		inspect.flat=true;inspect.custom_minimum_size=Vector2(92,92)
+		inspect.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		inspect.tooltip_text="Inspect "+str(spec.name)
+		inspect.pressed.connect(func():show_guardian_art_preview(id))
+		row.add_child(inspect);guardian_inspect_buttons[id]=inspect
 		var picture:=TextureRect.new()
 		picture.texture=guardian_portrait(id)
-		picture.custom_minimum_size=Vector2(92,92)
 		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(picture)
+		picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		inspect.add_child(picture);picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var details:=VBoxContainer.new()
 		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(details)
@@ -1040,6 +1054,36 @@ func show_guardian_guide()->void:
 		guardian_search.release_focus()
 		DisplayServer.virtual_keyboard_hide())
 	filter_guardian_guide("")
+# Inspect genuine art at a larger scale without changing the current
+# loadout or losing the existing search/scroll context behind the dialog.
+func show_guardian_art_preview(id:String)->void:
+	if not catalog.towers.has(id) or is_instance_valid(guardian_preview_dialog):return
+	var spec:Dictionary=catalog.towers[id]
+	var skin:String=campaign.guardian_skin
+	guardian_preview_kind=id;guardian_preview_skin=skin
+	guardian_preview_dialog=SiegePreviewDialog.new();guardian_preview_dialog.title=str(spec.name)
+	guardian_preview_dialog.ok_button_text="BACK TO CODEX"
+	var box:=VBoxContainer.new();box.custom_minimum_size.x=minf(580.0,get_viewport_rect().size.x-96.0)
+	box.add_theme_constant_override("separation",12);guardian_preview_dialog.set_content(box)
+	var role:=text_label(str(catalog.roles.get(id,"damage")).to_upper()+" • "+str(CAMPAIGN.SKINS[skin].name),23)
+	role.add_theme_color_override("font_color",guardian_role_color(id));box.add_child(role)
+	guardian_preview_art=TextureRect.new()
+	guardian_preview_art.texture=guardian_portrait(id,skin)
+	guardian_preview_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	guardian_preview_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	guardian_preview_art.custom_minimum_size=Vector2(0,minf(390.0,get_viewport_rect().size.y*.34))
+	guardian_preview_art.modulate=Color.WHITE if ((id=="blade" and skin=="ember") or (id=="spirit" and skin=="moon")) else campaign.skin_color(skin)
+	box.add_child(guardian_preview_art)
+	guardian_preview_stats=text_label("COST %d G • ATK %d • RANGE %.2f • %.2fs interval" % [spec.cost,spec.damage,spec.range,spec.interval],22)
+	guardian_preview_stats.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(guardian_preview_stats)
+	guardian_preview_tip=text_label(GUARDIAN_TACTICS.get(id,"Base attack stats shown."),21)
+	guardian_preview_tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(guardian_preview_tip)
+	guardian_preview_unlock=text_label("CAMPAIGN READY • Also available in training" if campaign.guardian_available(id) else "EARN %d STARS • Free in training" % campaign.guardian_unlock_stars(id),20)
+	guardian_preview_unlock.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	guardian_preview_unlock.add_theme_color_override("font_color",Color("#8ee5c4") if campaign.guardian_available(id) else Color("#f9c57d"));box.add_child(guardian_preview_unlock)
+	guardian_preview_dialog.confirmed.connect(guardian_preview_dialog.queue_free);guardian_preview_dialog.canceled.connect(guardian_preview_dialog.queue_free)
+	add_child(guardian_preview_dialog);guardian_preview_dialog.popup_centered()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_ART_PREVIEW ",id," ",skin," ",guardian_preview_art.texture.get_size())
 func filter_guardian_guide(query:String)->void:
 	var term:=query.strip_edges().to_lower()
 	var count:=0
@@ -1141,13 +1185,13 @@ func show_enemy_guide()->void:
 func show_enemy_preview(id:String)->void:
 	if not catalog.enemies.has(id) or is_instance_valid(enemy_preview_dialog):return
 	var spec:Dictionary=catalog.enemies[id]
-	enemy_preview_dialog=AcceptDialog.new()
+	enemy_preview_dialog=SiegePreviewDialog.new()
 	enemy_preview_dialog.title=str(spec.name)
 	enemy_preview_dialog.ok_button_text="BACK TO CODEX"
 	var box:=VBoxContainer.new()
 	box.custom_minimum_size.x=minf(580.0,get_viewport_rect().size.x-96.0)
 	box.add_theme_constant_override("separation",12)
-	enemy_preview_dialog.add_child(box)
+	enemy_preview_dialog.set_content(box)
 	var kind:="BOSS" if id in DATA.BOSS_TYPES else ("SUPPORT" if id in DATA.SUPPORT_TYPES else "ENEMY")
 	var category:=text_label(kind,25);category.add_theme_color_override("font_color",Color("#e8c27c") if kind=="BOSS" else Color("#b8c8ff"));box.add_child(category)
 	enemy_preview_art=TextureRect.new()

@@ -2701,3 +2701,8 @@ A brief hero-colored original rune vignette now highlights the outer edges of th
 
 ### V942 — visible cinematic danger at genuine boss charge
 The actual first living boss charge now colors the transparent outer battlefield edges with an amber warning whose intensity uses the real remaining charge. It disappears immediately when interrupted or resolved, leaving the center, touch controls and gameplay timing untouched. The existing boss portrait and charge bar remain, and Balanced mode keeps the original lighter rendering. Source demonstrates the real Tempest threshold, increasing urgency and actual Frost interruption.
+
+### V943 — original guardian artwork and equipped cosmetic inspection
+The Guardian Codex now opens a large portrait detail when its art is tapped. It accurately uses the currently equipped cosmetic, including genuinely distinct Moonlight Spirit Archer and Ember Blade Guardian textures, with normal skin tint for other guardians. Real role, gold cost, base damage, range, interval, tactical tip and earned-star unlock status remain visible; locked guardians remain freely inspectable and playable in training. No purchase, artificial stat bonus or change to loadout.
+
+The artifact inspection uses a native game-styled centered overlay rather than the default platform popup. The real V940 Android screenshot showed the platform popup's footer at an offscreen coordinate; this shared overlay bounds both the artwork and its actual Back/Close controls inside the logical viewport, with the game's original dark/gold palette. The source contract exercises genuine dismissal of the enemy and guardian views, while their original card art remains verified through the nested touch button.
