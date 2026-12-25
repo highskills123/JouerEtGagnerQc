@@ -1,6 +1,7 @@
 class_name SiegeBattle
 extends RefCounted
 signal changed
+signal combat_sound(kind:String)
 signal wave_started(number: int)
 signal wave_complete(number: int)
 signal battle_finished(won: bool)
@@ -1070,6 +1071,7 @@ func thunder_direction(t:Dictionary)->float:
 func add_fx(origin:Vector2,target:Vector2,color:Color,kind:String,duration:float,radius:float=0.0)->void:
 	if attack_fx.size()>=96:attack_fx.pop_front()
 	attack_fx.append({"origin":origin,"target":target,"color":color,"kind":kind,"time":duration,"duration":duration,"radius":radius})
+	if phase=="wave":combat_sound.emit(kind)
 # Only actual shrine lives lost create this bounded visual event.
 # Coalesce near-simultaneous leaks without extending the animation.
 const SHRINE_IMPACT_TIME:float=0.64

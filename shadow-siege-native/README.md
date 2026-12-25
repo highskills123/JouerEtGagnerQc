@@ -2591,3 +2591,6 @@ Four newly painted lotus priestess movement poses with correct staff, hood, tint
 
 ### V906 — road-following relocation echo
 A visual afterimage now traces the existing exact road edges, including dual-lane junctions, rather than creating a straight line across walls or omitting distant relocations. A short fading ribbon follows the most recent two edges. The hero remains at the real destination immediately and existing attacks and cooldowns are unchanged; no duplicate unit or extra damage.
+
+### V907 — original short combat sound effects
+Optional original, nonmelodic percussive effects for actual blade strikes, arrows, spells and shield shatters. The event is emitted by the live combat model, not by drawing or collecting a reward. Per-family 95ms rate limit, two-voice cap and subdued volume. Sound effects can be turned off in Options; compatible preferences keep the choice. No music, samples from other games, production ads or network.

@@ -1,5 +1,6 @@
 extends Control
 const DATA = preload("res://scripts/battle.gd")
+const COMBAT_AUDIO=preload("res://scripts/combat_audio.gd")
 const FIELD = preload("res://scripts/field.gd")
 const BATTLE_OVERVIEW = preload("res://scripts/battle_overview.gd")
 const CAMPAIGN = preload("res://scripts/campaign.gd")
@@ -38,6 +39,9 @@ var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
 var visual_quality:String="cinematic"
+var sound_enabled:bool=true
+var sound_option:Button
+var combat_audio:Node
 var effects_option:Button
 const ADVENTURE_PREFS="user://adventure-preferences-v1.json"
 var difficulty_button:Button
@@ -253,6 +257,7 @@ var battle_backup_button:Button
 func _ready()->void:
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	load_adventure_preferences()
+	combat_audio=COMBAT_AUDIO.new();add_child(combat_audio);combat_audio.set_enabled(sound_enabled)
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	checkpoint=CHECKPOINT.new()
 	training_journal=TRAINING.new()
@@ -288,6 +293,8 @@ func load_adventure_preferences()->void:
 	var hero=raw.get("hero","")
 	var mode_id=raw.get("difficulty","")
 	var fx_mode=raw.get("visual_quality","cinematic")
+	var saved_sound=raw.get("sound_enabled",true)
+	if saved_sound is bool:sound_enabled=saved_sound
 	if fx_mode is String and fx_mode in ["cinematic","balanced"]:visual_quality=fx_mode
 	if hero is String and catalog.heroes.has(hero):chosen_hero=hero
 	if mode_id is String and catalog.difficulties.has(mode_id):chosen_difficulty=mode_id
@@ -295,7 +302,7 @@ func load_adventure_preferences()->void:
 func save_adventure_preferences()->void:
 	var f:=FileAccess.open(ADVENTURE_PREFS+".tmp",FileAccess.WRITE)
 	if not f:return
-	f.store_string(JSON.stringify({"schema":1,"hero":chosen_hero,"difficulty":chosen_difficulty,"visual_quality":visual_quality}))
+	f.store_string(JSON.stringify({"schema":1,"hero":chosen_hero,"difficulty":chosen_difficulty,"visual_quality":visual_quality,"sound_enabled":sound_enabled}))
 	f.close()
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(ADVENTURE_PREFS+".tmp"),ProjectSettings.globalize_path(ADVENTURE_PREFS))
 
@@ -407,6 +414,7 @@ func clear_ui()->void:
 	result_copy=null
 	result_share_text=""
 	for child in get_children():
+		if child==combat_audio:continue
 		remove_child(child)
 		child.queue_free()
 	root_box=VBoxContainer.new()
@@ -463,6 +471,7 @@ func hero_portrait(id:String,skin:String="default")->Texture2D:
 	a.region=Rect2(0,catalog.heroRows.find(id)*64,64,64)
 	return a
 func show_menu()->void:
+	if is_instance_valid(combat_audio):combat_audio.stop_all()
 	reset_combat_clock()
 	battle=null
 	clear_ui()
@@ -666,6 +675,13 @@ func show_options_menu()->void:
 		show_options_menu())
 	effects_option.custom_minimum_size=Vector2(0,82)
 	root_box.add_child(text_label("Balanced reduces extra particles only. HD art and combat remain identical.",20))
+	sound_option=btn(root_box,"SOUND EFFECTS • "+("ON" if sound_enabled else "OFF"),func():
+		sound_enabled=not sound_enabled
+		combat_audio.set_enabled(sound_enabled)
+		save_adventure_preferences()
+		show_options_menu())
+	sound_option.custom_minimum_size=Vector2(0,72)
+	report_touch_target.call_deferred("SOUND_EFFECTS",sound_option)
 	var art:=TextureRect.new()
 	art.texture=HERO_ART
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -1650,6 +1666,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	if not training and not survival_mode:battle.changed.connect(save_battle_checkpoint)
 	battle.changed.connect(request_hud_update)
 	battle.battle_finished.connect(_battle_finished)
+	battle.combat_sound.connect(combat_audio.play_event)
 	if survival_mode:battle.wave_complete.connect(_survival_completed)
 	if OS.is_debug_build() and OS.has_feature("android"):battle.wave_complete.connect(func(number:int):print("SS_NATIVE_WAVE_COMPLETE ",number))
 	title_label=text_label("Select a guardian and tap a tile.",20)

@@ -1,0 +1,44 @@
+extends Node
+# Original percussive SFX only; no music, external recordings, or network.
+const STREAM_PATHS={
+	"blade":"res://assets/sfx/blade-impact.wav",
+	"arrow":"res://assets/sfx/arrow-contact.wav",
+	"spell":"res://assets/sfx/arcane-impact.wav",
+	"shield":"res://assets/sfx/shield-shatter.wav"
+}
+const KINDS={
+	"hero":"blade","sword_impact":"blade","ren_impact":"blade","sora_impact":"blade","mira_impact":"blade","glacier_strike":"blade",
+	"arrow_impact":"arrow","frost_impact":"arrow","ember_impact":"arrow",
+	"ice_impact":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield"
+}
+var enabled:bool=true
+var players:Dictionary={}
+var last_played:Dictionary={}
+var played_total:int=0
+var reported:Dictionary={}
+func _exit_tree()->void:stop_all()
+func set_enabled(value:bool)->void:
+	enabled=value
+	if not enabled:stop_all()
+func stop_all()->void:
+	for player in players.values():player.stop()
+	last_played.clear()
+func play_event(kind:String)->void:
+	if not enabled or not KINDS.has(kind):return
+	var family:String=KINDS[kind]
+	var now:=Time.get_ticks_msec()
+	if now-int(last_played.get(family,-100000))<95:return
+	if not players.has(family):
+		var player:=AudioStreamPlayer.new()
+		player.stream=load(STREAM_PATHS[family])
+		player.volume_db=-13.0 if family!="shield" else -11.0
+		player.max_polyphony=2
+		add_child(player)
+		players[family]=player
+	last_played[family]=now
+	var voice:AudioStreamPlayer=players[family]
+	voice.play()
+	played_total+=1
+	if OS.is_debug_build() and OS.has_feature("android") and not reported.has(family):
+		reported[family]=true
+		print("SS_NATIVE_SFX_PLAY ",family," ",voice.stream.get_length())
