@@ -384,9 +384,13 @@ var previous_visual_state:Array=[]
 var visual_dynamic_repaints:int=0
 func fx_clock(events:Array)->float:
 	return float(events[0].get("time",0.0)) if not events.is_empty() else -1.0
+func guardian_cue_clock()->float:
+	var remaining:=0.0
+	for cue in battle.guardian_cues.values():remaining=maxf(remaining,float(cue.time))
+	return remaining
 func visual_state_key()->Array:
 	if not battle:return []
-	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0),battle.hero_relocation_fx.get("time",0.0)]
+	return [battle.elapsed,battle.phase,battle.attack_fx.size(),fx_clock(battle.attack_fx),battle.damage_popups.size(),fx_clock(battle.damage_popups),battle.defeat_fx.size(),fx_clock(battle.defeat_fx),battle.gate_spawn_pulses.get(0,0.0),battle.gate_spawn_pulses.get(1,0.0),battle.hero_relocation_fx.get("time",0.0),battle.guardian_cues.size(),guardian_cue_clock()]
 func visual_state_changed()->bool:
 	var fresh:=visual_state_key()
 	if fresh==previous_visual_state:return false
@@ -668,6 +672,24 @@ func archer_facing(t:Dictionary)->float:
 func blade_facing(t:Dictionary)->float:
 	if not battle.blade_strikes.has(t.id):return 1.0
 	return -1.0 if float(battle.blade_strikes[t.id].target.x)<float(t.cell.x) else 1.0
+var guardian_cue_reported:Dictionary={}
+func draw_guardian_cue(base:Vector2,unit:float,t:Dictionary)->void:
+	var cue:Dictionary=battle.guardian_cues.get(t.id,{})
+	if cue.is_empty():return
+	var alpha:=clampf(float(cue.time)/battle.GUARDIAN_CUE_TIME,0.0,1.0)
+	var age:=1.0-alpha
+	var ink:=Color("#ffe09b") if cue.kind=="upgrade" else Color(str(battle.data.towers[t.type].color)).lightened(0.44)
+	var radius:=unit*(0.25+age*0.50)
+	draw_arc(base,radius,0,TAU,28,Color(ink,alpha*0.9),3,true)
+	draw_arc(base,radius*0.65,0,TAU,24,Color(ink,alpha*0.42),unit*0.065,true)
+	if cue.kind=="upgrade":
+		for i in range(3):
+			var at:=base+Vector2((i-1)*unit*0.17,-unit*(0.28+age*0.50))
+			draw_line(at+Vector2(-unit*0.08,unit*0.08),at,Color(ink,alpha),2.3,true)
+			draw_line(at,at+Vector2(unit*0.08,unit*0.08),Color(ink,alpha),2.3,true)
+	if not guardian_cue_reported.has(cue.kind) and OS.is_debug_build() and OS.has_feature("android"):
+		guardian_cue_reported[cue.kind]=true
+		print("SS_NATIVE_GUARDIAN_CUE ",cue.kind," ",t.type," ",t.level)
 func guardian_visual_offset(t:Dictionary)->Vector2:
 	for fx in battle.attack_fx:
 		if fx.kind=="shot" and fx.origin==Vector2(t.cell):
@@ -1594,6 +1616,7 @@ func _draw()->void:
 		if clipped and not normal_bounds.has_point(base):
 			culled_units+=1
 			continue
+		draw_guardian_cue(base,r,t)
 		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
 		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
 		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher","tide","thunder"]:

@@ -2376,3 +2376,6 @@ When the actual wave queue releases a foe, its specific gate flashes with an ori
 
 ### V835 — responsive hero relocation effects
 A successful move to a different legal road cell now displays a short hero-color departure/arrival trace, with a small directional afterimage for nearby moves. The hero's actual destination remains active immediately, so attack targeting and movement cooldown stay exact; no visual implies walking across blocked cells on long relocations. Invalid/cooldown-limited and same-cell commands create no effect, and the bounded visual state expires independently of damage events and save data.
+
+### V836 — genuine guardian deployment and upgrade feedback
+Successful paid-with-game-gold placement now emits a short guardian-colored materialization ring; a real purchased upgrade shows a restrained rising gold-chevron pulse. The selected guardian remains immediately usable, no new stats or delay. Occupied/blocked/unaffordable actions yield no cue or extra charge, and selling removes that guardian's cue. At most eight active timers expire independently of attacks and do not enter save data.

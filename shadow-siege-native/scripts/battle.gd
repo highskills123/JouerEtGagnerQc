@@ -35,6 +35,13 @@ var gate_spawn_pulses:Dictionary={}
 const GATE_SPAWN_PULSE_TIME:float=0.46
 var hero_relocation_fx:Dictionary={}
 const HERO_RELOCATION_FX_TIME:float=0.42
+var guardian_cues:Dictionary={}
+const GUARDIAN_CUE_TIME:float=0.50
+const GUARDIAN_CUE_CAP:int=8
+func record_guardian_cue(id:int,kind:String)->void:
+	if not guardian_cues.has(id) and guardian_cues.size()>=GUARDIAN_CUE_CAP:
+		guardian_cues.erase(guardian_cues.keys()[0])
+	guardian_cues[id]={"kind":kind,"time":GUARDIAN_CUE_TIME}
 const DEFEAT_FX_CAP:int=40
 const DEFEAT_FX_TIME:float=0.52
 const BOSS_DEFEAT_FX_TIME:float=0.96
@@ -495,6 +502,7 @@ func place(cell: Vector2i, kind: String) -> bool:
 		return false
 	gold -= int(item.cost)
 	towers.append({"id":next_tower_id,"type":kind,"cell":cell,"level":1,"cooldown":0.0,"time_lock":0.0,"spent":int(item.cost),"weave":0.0,"moon_target":-1,"moon_hits":0,"priority":"boss" if kind=="oath" else ("support" if kind=="hunter" else ("etched" if kind=="opalspear" else "first"))})
+	record_guardian_cue(next_tower_id,"deploy")
 	next_tower_id+=1
 	changed.emit()
 	return true
@@ -550,6 +558,7 @@ func upgrade(cell: Vector2i) -> bool:
 	gold -= cost
 	t.level += 1
 	t.spent += cost
+	record_guardian_cue(int(t.id),"upgrade")
 	changed.emit()
 	return true
 
@@ -560,6 +569,7 @@ func sell(cell:Vector2i)->bool:
 	var t:=tower_at(cell)
 	if t.is_empty() or phase not in ["build","wave"]:return false
 	gold+=sell_value(cell)
+	guardian_cues.erase(t.id)
 	towers.erase(t)
 	changed.emit()
 	return true
@@ -1035,6 +1045,9 @@ func add_defeat_fx(e:Dictionary)->void:
 	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big})
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
+	for id in guardian_cues.keys():
+		guardian_cues[id].time=maxf(0.0,float(guardian_cues[id].time)-dt)
+		if guardian_cues[id].time<=0.0:guardian_cues.erase(id)
 	if not hero_relocation_fx.is_empty():
 		hero_relocation_fx.time=maxf(0.0,float(hero_relocation_fx.time)-dt)
 		if hero_relocation_fx.time<=0.0:hero_relocation_fx.clear()
