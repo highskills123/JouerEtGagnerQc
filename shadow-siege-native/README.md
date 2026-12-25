@@ -2119,3 +2119,6 @@ An optional recording-free emulator benchmark is provided in tests/android_pacin
 
 ### V753 — Lunarglass Observatory remastered
 Original moonlit observatory courtyard detailed 1920x1536 game terrain and 3840x3072 upscaled master from 1402x1122 source. Preserved alternating lane pressure and all existing campaign paths.
+
+### V754 — Wisp creature remastered
+Original spectral fox-like Wisp with four route-synchronized hovering silhouettes, 640px alpha texture set and upscaled 4K art masters. The actual swift enemy retains its speed, freeze behavior, HP and other mechanics. Shared codex, live and defeated creature art.

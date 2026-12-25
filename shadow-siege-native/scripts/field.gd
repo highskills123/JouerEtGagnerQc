@@ -2,6 +2,7 @@ extends Control
 signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
+const WISP_FLOAT=[preload("res://assets/wisp-float-0.webp"),preload("res://assets/wisp-float-1.webp"),preload("res://assets/wisp-float-2.webp"),preload("res://assets/wisp-float-3.webp")]
 const SHAMAN_WALK=[preload("res://assets/shaman-walk-0.webp"),preload("res://assets/shaman-walk-1.webp"),preload("res://assets/shaman-walk-2.webp"),preload("res://assets/shaman-walk-3.webp")]
 const SHADOW_WALK=[preload("res://assets/shadow-walk-0.webp"),preload("res://assets/shadow-walk-1.webp"),preload("res://assets/shadow-walk-2.webp"),preload("res://assets/shadow-walk-3.webp")]
 const ONI_WALK=[preload("res://assets/oni-walk-0.webp"),preload("res://assets/oni-walk-1.webp"),preload("res://assets/oni-walk-2.webp"),preload("res://assets/oni-walk-3.webp")]
@@ -82,6 +83,7 @@ var shadow_frames_reported:Dictionary={}
 var oni_frames_reported:Dictionary={}
 var sentinel_frames_reported:Dictionary={}
 var shaman_frames_reported:Dictionary={}
+var wisp_frames_reported:Dictionary={}
 var obstacle_reported:bool=false
 var gate_labels_reported:bool=false
 var damage_reported:bool=false
@@ -208,6 +210,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="swift":return WISP_FLOAT[0]
 	if kind=="healer":return SHAMAN_WALK[0]
 	if kind=="armor":return ONI_WALK[0]
 	if kind=="shield":return SENTINEL_WALK[0]
@@ -220,6 +223,7 @@ func enemy_texture(kind:String)->Texture2D:
 func enemy_walk_frame(e:Dictionary)->int:
 	return posmod(floori(float(e.progress)*8.0),4)
 func enemy_walk_texture(e:Dictionary)->Texture2D:
+	if e.type=="swift":return WISP_FLOAT[enemy_walk_frame(e)]
 	if e.type=="healer":return SHAMAN_WALK[enemy_walk_frame(e)]
 	if e.type=="scout":return SHADOW_WALK[enemy_walk_frame(e)]
 	if e.type=="armor":return ONI_WALK[enemy_walk_frame(e)]
@@ -930,7 +934,7 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=enemy_display_tint(e)
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","armor","shield","healer","matriarch","archivist","monarch","rimedragon","boss"]:
+		if e.type in ["scout","armor","shield","healer","swift","matriarch","archivist","monarch","rimedragon","boss"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
@@ -942,8 +946,11 @@ func _draw()->void:
 				if not void_lord_reported and OS.is_debug_build() and OS.has_feature("android"):
 					void_lord_reported=true
 					print("SS_NATIVE_PAINTED_VOID_LORD ",PAINTED_VOID_LORD.get_width()," ",PAINTED_VOID_LORD.get_height())
-			if e.type in ["scout","armor","shield","healer"]:
+			if e.type in ["scout","armor","shield","healer","swift"]:
 				var gait_frame:=enemy_walk_frame(e)
+				if e.type=="swift" and OS.is_debug_build() and OS.has_feature("android") and not wisp_frames_reported.has(gait_frame):
+					wisp_frames_reported[gait_frame]=true
+					print("SS_NATIVE_WISP_FLOAT_FRAME ",gait_frame," ",WISP_FLOAT[0].get_width())
 				if e.type=="healer" and OS.is_debug_build() and OS.has_feature("android") and not shaman_frames_reported.has(gait_frame):
 					shaman_frames_reported[gait_frame]=true
 					print("SS_NATIVE_SHAMAN_WALK_FRAME ",gait_frame," ",SHAMAN_WALK[0].get_width())
@@ -1154,7 +1161,7 @@ func _draw()->void:
 		var ink:=Color(str(battle.data.enemies[ghost.type].color))
 		var fade:=Color.WHITE.lerp(ink,0.40)
 		fade.a=alpha*0.78
-		if ghost.type in ["scout","armor","shield","healer"]:
+		if ghost.type in ["scout","armor","shield","healer","swift"]:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)
