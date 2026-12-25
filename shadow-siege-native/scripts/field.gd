@@ -339,6 +339,8 @@ const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
 var realm_index:int=0
 var backdrop:Texture2D
 var backdrop_path:String
+var mirror_court:bool=false
+const MIRROR_COURT_PATH="res://assets/mirror-court-painted.webp"
 const OBSTACLE_CARGO=preload("res://assets/obstacle-cargo.webp")
 const OBSTACLE_ROCK=preload("res://assets/obstacle-rock.webp")
 const OBSTACLE_ICE=preload("res://assets/obstacle-ice.webp")
@@ -456,8 +458,10 @@ func _ready() -> void:
 	load_selected_spell_art()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_SPELL ",loaded_spell_hero," ",active_spell_count())
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_POSES ",loaded_pose_hero," ",active_pose_count())
-	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
+	backdrop_path=MIRROR_COURT_PATH if mirror_court else PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
+	if mirror_court and OS.is_debug_build() and OS.has_feature("android") and backdrop:
+		print("SS_NATIVE_MIRROR_COURT ",backdrop.get_width()," ",backdrop.get_height())
 	load_realm_road_art()
 	load_realm_portal_art()
 	load_realm_shrine_art()

@@ -5,7 +5,7 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene)
 	await process_frame
 	scene.home_modes.pressed.emit();await process_frame;scene.home_training[1].pressed.emit();await process_frame
-	assert(scene.mirror_trial and scene.field.backdrop_path.ends_with("crystal-abyss-painted.webp"))
+	assert(scene.mirror_trial and scene.field.backdrop_path.ends_with("mirror-court-painted.webp"))
 	var image:Image=scene.field.backdrop.get_image()
 	if image.is_compressed():image.decompress()
 	assert(image.get_width()==1920 and image.get_height()==1536 and image.get_pixel(20,20)!=image.get_pixel(400,300))
@@ -18,5 +18,5 @@ func run()->void:
 	scene.show_menu();await process_frame
 	scene.start(0);await process_frame
 	assert(scene.field.backdrop_path.ends_with("sakura-gate-painted.webp"))
-	print("NATIVE_PAINTED_CRYSTAL PASS generated Crystal Abyss terrain in actual Mirror Trial and campaign scene; Sakura unaffected")
+	print("NATIVE_PAINTED_CRYSTAL PASS distinct Mirror Court and Crystal Abyss campaign terrain; Sakura unaffected")
 	quit()

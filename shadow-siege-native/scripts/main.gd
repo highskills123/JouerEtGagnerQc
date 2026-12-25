@@ -720,7 +720,7 @@ func show_mode_menu()->void:
 	home_training.append(btn(trials,"FEATURED • %s\n%d clears / %d perfect" % [featured[1],latest_journal.clears,latest_journal.perfect],func():start(int(featured[0]),true)))
 	home_training.append(btn(trials,"MIRROR TRIAL\n%d clears / %d perfect" % [mirror_journal.clears,mirror_journal.perfect],func():start(9,true)))
 	home_training[0].icon=load(realm_preview_path(int(featured[0])))
-	home_training[1].icon=load(realm_preview_path(9))
+	home_training[1].icon=load(trial_preview_path(9,9))
 	for button in home_training:
 		button.expand_icon=true
 		button.add_theme_constant_override("icon_max_width",62)
@@ -926,7 +926,7 @@ func show_training_hall()->void:
 	daily_trial_id=int(daily[0])
 	daily_trial_button=btn(daily_row,("TODAY ✓ • " if daily_record.completed(today) else "TODAY • ")+str(daily[1]),func():start_daily_trial(current_daily_day()))
 	daily_trial_button.add_theme_font_size_override("font_size",19)
-	daily_trial_button.icon=load(realm_preview_path(daily_trial_realm(daily_trial_id)))
+	daily_trial_button.icon=load(trial_preview_path(daily_trial_id,daily_trial_realm(daily_trial_id)))
 	daily_trial_button.expand_icon=true
 	daily_trial_button.add_theme_constant_override("icon_max_width",72)
 	daily_trial_button.add_theme_stylebox_override("normal",make_style(Color("#4a3528"),Color("#f4c780"),12))
@@ -962,7 +962,7 @@ func show_training_hall()->void:
 		card.custom_minimum_size=Vector2(0,132)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else (0 if realm in [28,31] else (23 if realm==29 else (24 if realm==30 else realm))))
-		card.icon=load(realm_preview_path(artwork_realm))
+		card.icon=load(trial_preview_path(realm,artwork_realm))
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",126)
 		training_hall_buttons[realm]=card
@@ -1757,6 +1757,8 @@ func realm_preview_path(realm:int)->String:
 		var thumb:="res://assets/realm-thumbnails/"+full.get_file()
 		if ResourceLoader.exists(thumb):return thumb
 	return full
+func trial_preview_path(trial:int,realm:int)->String:
+	return "res://assets/realm-thumbnails/mirror-court-painted.webp" if trial==9 else realm_preview_path(realm)
 func show_realms()->void:
 	clear_ui()
 	realm_buttons.clear()
@@ -2007,7 +2009,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	field_view.clip_contents=true
 	root_box.add_child(field_view)
-	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.visual_quality=visual_quality;field_view.add_child(field)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
 	boss_danger_edge=TextureRect.new()
@@ -2807,7 +2809,7 @@ func show_campaign_result(won:bool,saved:bool,previous_stars:int,previous_total:
 	banner.add_theme_constant_override("separation",10)
 	content.add_child(banner)
 	result_realm_art=TextureRect.new()
-	result_realm_art.texture=load(realm_preview_path(current_realm))
+	result_realm_art.texture=load(trial_preview_path(9,current_realm) if mirror_trial else realm_preview_path(current_realm))
 	result_realm_art.custom_minimum_size=Vector2(142,108)
 	result_realm_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	result_realm_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
