@@ -7,7 +7,7 @@ func run()->void:
 	var art:Texture2D=scene.guardian_portrait("blade")
 	var img:Image=art.get_image()
 	if img.is_compressed():img.decompress()
-	assert(art.get_width()==384 and art.get_height()==384 and img.detect_alpha()!=Image.ALPHA_NONE)
+	assert(art.get_width()==768 and art.get_height()==768 and img.detect_alpha()!=Image.ALPHA_NONE)
 	assert(scene.guardian_portrait("nova") is AtlasTexture)
 	scene.show_guardian_guide();await process_frame
 	var row:HBoxContainer=scene.guardian_guide_cards.blade.get_child(0)

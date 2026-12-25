@@ -111,7 +111,7 @@ try:
 
     tap("PLACE")
     wait_for(r"SS_NATIVE_PLACED 1 1")
-    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    wait_for("SS_NATIVE_PAINTED_BLADE 768 768")
     shot("02-placement")
     tap("START")
     wait_for(r"SS_NATIVE_WAVE 1")
@@ -308,7 +308,7 @@ try:
     wait_for("SS_NATIVE_PAINTED_HERO akira moon 384 384")
     wait_for("SS_NATIVE_BATTLE_SKINS moon ember")
     tap("PLACE")
-    wait_for("SS_NATIVE_PAINTED_BLADE 384 384")
+    wait_for("SS_NATIVE_PAINTED_BLADE 768 768")
     wait_for("SS_NATIVE_PAINTED_BLADE_EMBER 384 384")
     shot("17-moonlight-field")
     tap("START")

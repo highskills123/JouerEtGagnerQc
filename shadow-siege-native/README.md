@@ -2037,3 +2037,9 @@ acceptance includes real shield-loss and real Void Lord spawn.
 V731: the Eclipse Throne gets a completely new premium dark-gold lunar
 ceremonial courtyard, 1920x1536 mobile art and 3840x3072 upscaled
 reference master. Genuine path, blockers and alternating lane pressure intact.
+
+V732: the first deployable Blade Guardian gets a completely redrawn
+mature armored sentinel with detailed gold and scarlet trim, original
+1312x1199 alpha sheet and four 768px combat poses, width-4K upscaled
+character and sheet masters. Actual hit timing, cost and custom Ember
+outfit remain unchanged.

@@ -17,7 +17,7 @@ func run()->void:
 	for tex in scene.field.BLADE_SWING:
 		var img:Image=tex.get_image()
 		if img.is_compressed():img.decompress()
-		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==384)
+		assert(img.detect_alpha()!=Image.ALPHA_NONE and tex.get_width()==768)
 	b.step(0.25);assert(b.blade_frame(t.id)==0)
 	var hp:float=e.hp
 	assert(b.sell(t.cell))
