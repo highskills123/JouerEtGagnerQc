@@ -2289,3 +2289,6 @@ When the actual clipped camera is enlarged, guardian and enemy drawing is skippe
 
 ### V807 — actual animated Ember Gold Blade Guardian
 The existing individually painted red-and-gold samurai skin now has four matching original anticipation/strike/recovery poses, generated referencing the exact same character and aligned to retain sword, shield and foot placement. Generated source sheet 1339×1174; preserved upscaled 3840px master, four transparent 768px runtime textures. The equipped costume remains visible through its real normal attack, direction and existing hit timing; its own frames load only when deployed, no default-pose recolor or stat boost.
+
+### V808 — full Akira Moonlight and Solar Ascendant combat animation
+Both individually illustrated costumes now retain their exact moonlit blue/silver and ivory/gold identity during real sword anticipation, impact and recovery: four new original 768px alpha poses each from the corresponding reference character, with 1254×1254 and 1312×1199 generated sources and preserved upscaled 3840px masters. Other tinted (non-individually-painted) Akira skins now also use the underlying original sword poses with their existing tint instead of becoming static. The actual hit timing, stats and one-selected-four-frame memory budget stay intact.

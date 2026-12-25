@@ -126,6 +126,8 @@ const PAINTED_GLACIER=preload("res://assets/glacier-ronin-painted.webp")
 var atlas_hero: Texture2D = preload("res://assets/td-hero-atlas.svg")
 var AKIRA_SWING:Array[Texture2D]=[]
 var AKIRA_EMBER_SWING:Array[Texture2D]=[]
+var AKIRA_MOON_SWING:Array[Texture2D]=[]
+var AKIRA_SOLAR_SWING:Array[Texture2D]=[]
 const PAINTED_AKIRA=preload("res://assets/akira-painted.webp")
 const PAINTED_AKIRA_EMBER=preload("res://assets/akira-ember.webp")
 const PAINTED_AKIRA_MOON=preload("res://assets/akira-moonlight.webp")
@@ -181,6 +183,8 @@ var frost_reported:bool=false
 var spirit_reported:bool=false
 var sword_frames_reported:Dictionary={}
 var ember_sword_frames_reported:Dictionary={}
+var moon_sword_frames_reported:Dictionary={}
+var solar_sword_frames_reported:Dictionary={}
 var frost_frames_reported:Dictionary={}
 var ember_frames_reported:Dictionary={}
 var shadow_frames_reported:Dictionary={}
@@ -237,13 +241,15 @@ func load_pose_frames(prefix:String)->Array[Texture2D]:
 func load_selected_hero_frames()->void:
 	if not battle:return
 	if loaded_pose_hero==battle.hero_id and loaded_pose_skin==battle.hero_skin_id:return
-	AKIRA_SWING.clear();AKIRA_EMBER_SWING.clear();YUKI_CAST.clear();REN_STRIKE.clear()
+	AKIRA_SWING.clear();AKIRA_EMBER_SWING.clear();AKIRA_MOON_SWING.clear();AKIRA_SOLAR_SWING.clear();YUKI_CAST.clear();REN_STRIKE.clear()
 	SORA_STRIKE.clear();AIKO_CAST.clear();MIRA_STRIKE.clear();HANA_CAST.clear()
 	loaded_pose_hero=battle.hero_id;loaded_pose_skin=battle.hero_skin_id
 	match loaded_pose_hero:
 		"akira":
-			if loaded_pose_skin=="default":AKIRA_SWING=load_pose_frames("akira-swing")
-			elif loaded_pose_skin=="ember":AKIRA_EMBER_SWING=load_pose_frames("akira-ember-swing")
+			if loaded_pose_skin=="ember":AKIRA_EMBER_SWING=load_pose_frames("akira-ember-swing")
+			elif loaded_pose_skin=="moon":AKIRA_MOON_SWING=load_pose_frames("akira-moon-swing")
+			elif loaded_pose_skin=="solar":AKIRA_SOLAR_SWING=load_pose_frames("akira-solar-swing")
+			else:AKIRA_SWING=load_pose_frames("akira-swing")
 		"yuki":YUKI_CAST=load_pose_frames("yuki-cast")
 		"ren":REN_STRIKE=load_pose_frames("ren-hd")
 		"sora":SORA_STRIKE=load_pose_frames("sora-hd")
@@ -251,7 +257,7 @@ func load_selected_hero_frames()->void:
 		"mira":MIRA_STRIKE=load_pose_frames("mira-hd")
 		"hana":HANA_CAST=load_pose_frames("hana-hd")
 func active_pose_count()->int:
-	return AKIRA_SWING.size()+AKIRA_EMBER_SWING.size()+YUKI_CAST.size()+REN_STRIKE.size()+SORA_STRIKE.size()+AIKO_CAST.size()+MIRA_STRIKE.size()+HANA_CAST.size()
+	return AKIRA_SWING.size()+AKIRA_EMBER_SWING.size()+AKIRA_MOON_SWING.size()+AKIRA_SOLAR_SWING.size()+YUKI_CAST.size()+REN_STRIKE.size()+SORA_STRIKE.size()+AIKO_CAST.size()+MIRA_STRIKE.size()+HANA_CAST.size()
 func _ready() -> void:
 	load_selected_hero_frames()
 	load_selected_spell_art()
@@ -587,8 +593,10 @@ func hero_attack_texture()->Texture2D:
 	if battle.hero_id=="hana":return HANA_CAST[battle.hana_pose()]
 	var frame:int=battle.swing_frame()
 	if battle.hero_id=="akira" and frame>=0:
-		if battle.hero_skin_id=="default":return AKIRA_SWING[frame]
 		if battle.hero_skin_id=="ember":return AKIRA_EMBER_SWING[frame]
+		if battle.hero_skin_id=="moon":return AKIRA_MOON_SWING[frame]
+		if battle.hero_skin_id=="solar":return AKIRA_SOLAR_SWING[frame]
+		return AKIRA_SWING[frame]
 	if battle.hero_id=="yuki" and frame>=0:return YUKI_CAST[frame]
 	return hero_texture()
 func hero_swing_facing()->float:
@@ -1414,6 +1422,12 @@ func _draw()->void:
 		if battle.hero_id=="akira" and battle.hero_skin_id=="ember" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not ember_sword_frames_reported.has(swing_frame):
 			ember_sword_frames_reported[swing_frame]=true
 			print("SS_NATIVE_EMBER_SWORD_DRAW_FRAME ",swing_frame)
+		if battle.hero_id=="akira" and battle.hero_skin_id in ["moon","solar"] and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android"):
+			var moon:bool=battle.hero_skin_id=="moon"
+			var seen:Dictionary=moon_sword_frames_reported if moon else solar_sword_frames_reported
+			if not seen.has(swing_frame):
+				seen[swing_frame]=true
+				print("SS_NATIVE_MOON_SWORD_DRAW_FRAME " if moon else "SS_NATIVE_SOLAR_SWORD_DRAW_FRAME ",swing_frame)
 		if battle.hero_id=="akira" and battle.hero_skin_id=="default" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not sword_frames_reported.has(swing_frame):
 			sword_frames_reported[swing_frame]=true
 			print("SS_NATIVE_SWORD_DRAW_FRAME ",swing_frame)
