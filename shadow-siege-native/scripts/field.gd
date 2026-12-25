@@ -334,13 +334,29 @@ var cpu_profile_enabled:bool=OS.is_debug_build() and OS.has_feature("android")
 const CPU_SAMPLE_CAP:int=240
 var draw_cpu_samples:Array[float]=[]
 var simulation_cpu_samples:Array[float]=[]
+const DRAW_STAGES=["terrain","guardians_hero","enemies","effects"]
+var stage_cpu_samples:Dictionary={}
+func record_draw_stage(stage:String,began:int)->int:
+	if began<=0 or not cpu_profile_enabled:return 0
+	var now:=Time.get_ticks_usec()
+	var duration:=float(now-began)*0.001
+	if stage in DRAW_STAGES and duration>=0.0 and duration<=500.0:
+		if not stage_cpu_samples.has(stage):stage_cpu_samples[stage]=[]
+		var samples:Array=stage_cpu_samples[stage]
+		if samples.size()>=CPU_SAMPLE_CAP:samples.pop_front()
+		samples.append(duration)
+	return now
+func stage_stats(stage:String)->Vector2:
+	var samples:Array[float]=[]
+	samples.assign(stage_cpu_samples.get(stage,[]))
+	return frame_interval_stats(samples)
 func record_cpu_sample(kind:String,duration_ms:float)->void:
 	if not cpu_profile_enabled or duration_ms<0.0 or duration_ms>500.0:return
 	var samples:Array[float]=draw_cpu_samples if kind=="draw" else simulation_cpu_samples
 	if samples.size()>=CPU_SAMPLE_CAP:samples.pop_front()
 	samples.append(duration_ms)
 func clear_cpu_samples()->void:
-	draw_cpu_samples.clear();simulation_cpu_samples.clear()
+	draw_cpu_samples.clear();simulation_cpu_samples.clear();stage_cpu_samples.clear()
 func frame_interval_stats(samples:Array[float])->Vector2:
 	if samples.is_empty():return Vector2.ZERO
 	var sorted:=samples.duplicate()
@@ -377,6 +393,9 @@ func sample_render_pacing(moved:bool)->void:
 			var sim_stats:=frame_interval_stats(simulation_cpu_samples)
 			print("SS_NATIVE_RENDER_CPU_MS ",snappedf(draw_stats.x,0.001)," ",snappedf(draw_stats.y,0.001)," ",draw_cpu_samples.size())
 			print("SS_NATIVE_SIM_CPU_MS ",snappedf(sim_stats.x,0.001)," ",snappedf(sim_stats.y,0.001)," ",simulation_cpu_samples.size())
+			for stage in DRAW_STAGES:
+				var stage_stat:=stage_stats(stage)
+				print("SS_NATIVE_DRAW_STAGE_MS ",stage," ",snappedf(stage_stat.x,0.001)," ",snappedf(stage_stat.y,0.001)," ",stage_cpu_samples.get(stage,[]).size())
 		clear_cpu_samples()
 		performance_sample=0.0
 		performance_intervals.clear()
@@ -1710,6 +1729,7 @@ func aim_ring_points(slot:String,cell:Vector2i,radius:float,segments:int)->Packe
 func _draw()->void:
 	if not battle:return
 	var draw_started:int=Time.get_ticks_usec() if cpu_profile_enabled and battle.phase=="wave" else 0
+	var stage_started:=draw_started
 	var dx:=size.x/10
 	var dy:=size.y/8
 	if not retained_terrain_ready():
@@ -1774,6 +1794,7 @@ func _draw()->void:
 		var points:=aim_ring_points("range",selected_cell,radius,64)
 		draw_colored_polygon(points,Color(1.0,0.77,0.44,0.12))
 		draw_polyline(points,Color(1.0,0.83,0.61,0.88),3,true)
+	stage_started=record_draw_stage("terrain",stage_started)
 	var r:=minf(dx,dy)*0.9
 	var clipped:=camera_zoom>1.0
 	var visible_region:=combat_visible_region()
@@ -1974,6 +1995,7 @@ func _draw()->void:
 	else:
 		sprite(atlas_hero,battle.data.heroRows.find(battle.hero_id),int(battle.elapsed*3)%2,hero_pos,r,battle.hero_tint)
 		ornament_sprite(battle.hero_skin_id,hero_pos,r)
+	stage_started=record_draw_stage("guardians_hero",stage_started)
 	var support:=visual_support_links()
 	for e in battle.enemies:
 		if support.lantern.has(e.id):draw_line(center(battle.point(support.lantern[e.id])),center(battle.point(e)),Color(1.0,0.78,0.45,0.68),3,true)
@@ -2133,6 +2155,7 @@ func _draw()->void:
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
 		health_entries.append_array(enemy_health_entries(pos,r,e))
 	draw_enemy_health_batch(health_entries)
+	stage_started=record_draw_stage("enemies",stage_started)
 	for arrow in battle.arrows:
 		# Arrowhead, shaft and fletching move together along the actual shot.
 		var tip:=center(arrow.position)
@@ -2355,4 +2378,5 @@ func _draw()->void:
 		draw_string(font,position,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 	if selected_cell.x>=0:
 		draw_rect(Rect2(Vector2(selected_cell.x*dx,selected_cell.y*dy),Vector2(dx,dy)).grow(-2),Color("#ed849c") if battle.path_cells.has(selected_cell) or battle.blocked_cells.has(selected_cell) else Color("#ffdda4"),false,3)
+	record_draw_stage("effects",stage_started)
 	if draw_started>0:record_cpu_sample("draw",float(Time.get_ticks_usec()-draw_started)*0.001)

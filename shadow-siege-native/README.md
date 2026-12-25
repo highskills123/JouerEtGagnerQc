@@ -2400,3 +2400,6 @@ The actual post-damage HP fractions, green and dark colors, positions and four-p
 
 ### V843 — retained illustrated guardian foundations
 The existing guardian-colored ground indicators gain an original tiny ornamental ring and soft contact shadow while retaining their real tower anchors and distinct role colors. Two shared meshes replace the per-tower circle/arc commands, and their instance transforms/colors are reused until actual visible formation or geometry changes. Placement/upgrade flashes, levels and selected range still draw independently. Real placement, colors, stable reuse, resize and sale are source-tested; actual Android layering and speed remain milestone checks.
+
+### V844 — separate terrain, character, enemy and effect CPU submission costs
+The debug Android-only render profile now subdivides actual draw-command submission into terrain/targeting, guardian/hero, enemy/status, and projectile/effect sections. Bounded samples share the existing active-wave timing window and reset behavior. This can distinguish whether a large map, many illustrated units or the effects themselves cause slower frame submission instead of guessing or reducing art blindly. These remain CPU-side measurements, not GPU completion or physical-phone FPS. Actual gameplay and visuals do not change.
