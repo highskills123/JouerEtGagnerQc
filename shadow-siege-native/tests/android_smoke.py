@@ -476,6 +476,7 @@ try:
         wait_for("SS_NATIVE_SWORD_IMPACT",timeout=30)
         wait_for("SS_NATIVE_ARROW_IMPACT",timeout=30)
         wait_for("SS_NATIVE_CINEMATIC_IMPACT sword",timeout=30)
+        wait_for("SS_NATIVE_PAINTED_SWORD_SLASH 768",timeout=30)
         wait_for("SS_NATIVE_CINEMATIC_IMPACT arrow_impact",timeout=30)
         for frame in range(4):
             wait_for(r"SS_NATIVE_SWORD_DRAW_FRAME "+str(frame)+r"(?:\n|$)",timeout=30)

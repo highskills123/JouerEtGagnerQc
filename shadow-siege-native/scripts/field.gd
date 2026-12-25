@@ -477,24 +477,21 @@ func draw_impact_sparks(at:Vector2,extent:float,alpha:float,tint:Color,seed:int,
 		draw_line(tail,point,Color(tint.lightened(0.54),alpha),maxf(1.3,extent*0.024),true)
 		draw_circle(point,maxf(1.0,extent*0.034*alpha),Color.WHITE*Color(1,1,1,alpha))
 	draw_arc(at,extent*(0.18+travel*0.52),0,TAU,32,Color(tint,alpha*0.60),maxf(1.5,extent*0.045),true)
+const SWORD_SLASH_ART=preload("res://assets/sword-slash-hd.webp")
+var painted_slash_drawn:=false
 func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->void:
-	var angle:=(z-a).angle()
-	var radius:=maxf(unit*0.65,a.distance_to(z)*0.77)
-	var half:=1.18
-	var width:=unit*0.34*(0.4+alpha*0.6)
-	var segments:=9 if visual_quality=="balanced" else 18
-	for i in range(segments):
-		var t0:=float(i)/float(segments)
-		var t1:=float(i+1)/float(segments)
-		var v0:=Vector2.from_angle(angle-half+2.0*half*t0)
-		var v1:=Vector2.from_angle(angle-half+2.0*half*t1)
-		var w0:=width*pow(sin(PI*t0),0.75)
-		var w1:=width*pow(sin(PI*t1),0.75)
-		var poly:=PackedVector2Array([a+v0*(radius+w0),a+v1*(radius+w1),a+v1*(radius-w1*0.45),a+v0*(radius-w0*0.45)])
-		draw_polygon(poly,PackedColorArray([Color(tint,0.08*alpha),Color(tint,0.08*alpha),Color(tint.lightened(0.58),0.95*alpha),Color(tint.lightened(0.58),0.95*alpha)]))
-	draw_arc(a,radius,angle-half,angle+half,32,Color(tint,alpha*0.80),maxf(2.0,unit*0.085),true)
-	draw_arc(a,radius,angle-half*0.8,angle+half*0.8,28,Color.WHITE*Color(1,1,1,alpha),maxf(1.5,unit*0.03),true)
-	draw_impact_sparks(z,unit*0.78,alpha,tint,7,8)
+	var direction:Vector2=(z-a).normalized()
+	if direction==Vector2.ZERO:direction=Vector2.RIGHT
+	var extent:=maxf(unit*1.6,a.distance_to(z)*1.7)*(1.0+(1.0-alpha)*0.23)
+	var anchor:=z-direction*extent*0.20
+	# Sprite crescent faces northwest in source, then rotates toward the actual hit.
+	draw_set_transform(anchor,direction.angle()+PI*0.75)
+	draw_texture_rect(SWORD_SLASH_ART,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,alpha))
+	draw_set_transform(Vector2.ZERO)
+	draw_impact_sparks(z,unit*0.65,alpha,tint,7,5)
+	if not painted_slash_drawn and OS.is_debug_build() and OS.has_feature("android"):
+		painted_slash_drawn=true
+		print("SS_NATIVE_PAINTED_SWORD_SLASH ",SWORD_SLASH_ART.get_width())
 const DRAGON_SPIRIT_VFX=preload("res://assets/dragon-spirit-vfx.webp")
 const FROST_MANDALA_VFX=preload("res://assets/frost-mandala-vfx.webp")
 const STORM_SIGIL_VFX=preload("res://assets/storm-sigil-vfx.webp")

@@ -2068,3 +2068,6 @@ Exact V730 signed artifact recheck is separate from V737 source: prior installed
 
 ### V738 — Celestial Archive remastered
 Original high-detail library courtyard in 1920x1536 optimized game texture and 3840x3072 upscaled master (generated source 1402x1122); route, pads and Archive Trial mechanics remain unchanged.
+
+### V739 — Painted sword impact
+Real melee hit effects now use an original high-detail directional painted flame crescent (768px alpha texture, 3840px upscaled art master), replacing many individually drawn polygons for premium attacks; impacts remain strictly synchronized to the attack and budgeted.

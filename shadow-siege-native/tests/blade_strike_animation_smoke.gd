@@ -22,5 +22,9 @@ func run()->void:
 	var hp:float=e.hp
 	assert(b.sell(t.cell))
 	b.step(0.2);assert(e.hp==hp and b.blade_strikes.is_empty())
+	var art:Texture2D=scene.field.SWORD_SLASH_ART
+	var pixels:=art.get_image()
+	if pixels.is_compressed():pixels.decompress()
+	assert(art.get_width()==768 and art.get_height()==768 and pixels.detect_alpha()!=Image.ALPHA_NONE)
 	print("NATIVE_BLADE_STRIKE PASS four painted sword frames, timed real hit and sold-tower cancellation")
 	quit()
