@@ -2197,3 +2197,6 @@ Hana now has a dedicated 768px transparent, hand-painted lotus spell ring from o
 
 ### V777 — painted Riptide Step
 Mira now has a 768px transparent hand-painted water cyclone ring from original 1261×1247 source (upscaled 3840px master). Waves and droplets follow live spell radius, preserving actual damage, movement refresh and empty-cast behavior.
+
+### V778 — painted Beacon Weave
+Original 1263×1246 lantern mandala transparently rendered as a 768px mobile texture, with an upscaled 3840px master. Aiko's authentic successful cast produces a luminous woven ring, moving gold diamonds and lantern motifs; the actual range buff, damage and cooldown logic are unmodified.

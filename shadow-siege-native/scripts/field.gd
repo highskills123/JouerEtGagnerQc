@@ -611,6 +611,7 @@ const FROST_MANDALA_VFX=preload("res://assets/frost-mandala-vfx.webp")
 const STORM_SIGIL_VFX=preload("res://assets/storm-sigil-vfx.webp")
 const HANA_LOTUS_VFX=preload("res://assets/hana-lotus-vfx.webp")
 const MIRA_TIDE_VFX=preload("res://assets/mira-tide-vfx.webp")
+const AIKO_BEACON_VFX=preload("res://assets/aiko-beacon-vfx.webp")
 var painted_spell_reported:Dictionary={}
 func spell_art_texture(fx:Dictionary)->Texture2D:
 	if fx.get("kind","")!="skill":return null
@@ -620,6 +621,7 @@ func spell_art_texture(fx:Dictionary)->Texture2D:
 		"ren":return STORM_SIGIL_VFX
 		"hana":return HANA_LOTUS_VFX
 		"mira":return MIRA_TIDE_VFX
+		"aiko":return AIKO_BEACON_VFX
 	return null
 func draw_painted_spell(at:Vector2,fx:Dictionary,radius:float,alpha:float)->void:
 	var art:=spell_art_texture(fx)
@@ -670,6 +672,10 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 			"mira":
 				draw_arc(at,wave*(0.83+0.07*float(i%3)),theta-0.37,theta+0.17,12,Color(0.42,0.85,1.0,alpha*0.69),unit*0.10,true)
 				draw_circle(p+v*unit*0.12,unit*0.052,Color(0.83,0.98,1.0,alpha))
+			"aiko":
+				var diamond:=PackedVector2Array([p+v*unit*0.17,p+side*unit*0.08,p-v*unit*0.17,p-side*unit*0.08])
+				draw_colored_polygon(diamond,Color(1.0,0.82,0.43,alpha*0.85))
+				draw_arc(at,wave*1.04,theta-0.19,theta+0.19,9,Color(1.0,0.91,0.64,alpha*0.80),2.4,true)
 			_:
 				draw_arc(p,unit*0.16,theta-1.3,theta+1.3,12,Color(tint.lightened(0.55),alpha),3,true)
 	draw_impact_sparks(at,radius*0.70,alpha,tint,11,10)
