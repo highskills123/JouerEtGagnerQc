@@ -2454,3 +2454,6 @@ This signed milestone keeps the complete installed Android regression and adds a
 
 ### V861 — an original tidal gateway for the ocean realms
 Abyssal Harbor and Coral Sanctum now use a distinct transparent painted turquoise portal with nacre, coral, gold filigree and a bright tidal vortex; the genuine wave spawn pulses take the same turquoise palette. Other realm themes are isolated and the underlying lane entrance coordinates, gameplay and real spawn times are unchanged. The field chooses only the current realm's asset, not a collection of all landmark textures.
+
+### V862 — a coral Heartstone sanctuary the player actually defends
+The two ocean realms now have their own original illustrated sanctuary with a luminous aquamarine heart-gem. It retains the distinct source portal and a real health arc keyed to actual shrine damage from either lane. The art is lazy-selected for the active realm; other environments retain their existing sanctuary and mechanics.
