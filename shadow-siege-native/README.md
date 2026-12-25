@@ -2082,3 +2082,6 @@ Original detailed glacial citadel texture (1920x1536 in-game, 3840x3072 upscaled
 
 ### V742 — Ember Witch remastered
 Detailed original Ember Witch with four consistent full-character cast poses, 768x768 alpha textures and upscaled 4K art masters. Actual timed cast and burning projectile behavior remain unchanged.
+
+### V743 — Emberglass Palace remastered
+Original detailed volcanic obsidian court, 1920x1536 optimized runtime texture and 3840x3072 upscaled reference master (source 1402x1122), preserved paths and real road-speed modifiers.
