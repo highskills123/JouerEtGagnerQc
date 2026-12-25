@@ -2310,3 +2310,6 @@ The actual Start Wave action completes residual animation prewarming before swit
 
 ### V813 — more battlefield in the existing zoom mode
 Zoom now also tightens battle-only spacing, the reserved goal row and the guardian strip, preserving all 33 cards, readable actual role/price/unlock text, fixed large Start/Move/Skill controls and sell/upgrade/target actions. The expanded viewport reveals more of the same proportional +35% map rather than stretching its artwork. Camera resize preserves the previous view anchor and normal mode restores its original layout. Tested actual deployment and coordinate mapping with the larger clipped viewport, no new menu or save changes.
+
+### V814 — native battle action iconography
+Eight original small fantasy-vector emblems identify the actual march, pause/resume, speed, scout, hero move, upgrade, targeting and sale controls alongside their labels; resume uses the actual play glyph and the hero-skill button retains the equipped portrait. All controls keep their established touch sizes/actions; both overview and focus preserve the existing menu and pause state. No new buttons, assets at heavyweight sizes, or game-state changes.

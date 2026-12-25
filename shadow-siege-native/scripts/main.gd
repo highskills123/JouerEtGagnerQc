@@ -364,6 +364,20 @@ func ornate_battle_frame(tint:Color=Color.WHITE)->StyleBoxTexture:
 	style.content_margin_bottom=3
 	style.modulate_color=tint
 	return style
+const ACTION_ART={
+	"march":preload("res://assets/actions/march.svg"),"pause":preload("res://assets/actions/pause.svg"),
+	"speed":preload("res://assets/actions/speed.svg"),"scout":preload("res://assets/actions/scout.svg"),
+	"move":preload("res://assets/actions/move.svg"),"upgrade":preload("res://assets/actions/upgrade.svg"),
+	"target":preload("res://assets/actions/target.svg"),"sell":preload("res://assets/actions/sell.svg")
+}
+func battle_action_icon(button:Button,kind:String,font_size:int=18)->void:
+	button.icon=ACTION_ART[kind]
+	button.expand_icon=false
+	button.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
+	button.vertical_icon_alignment=VERTICAL_ALIGNMENT_CENTER
+	button.add_theme_constant_override("icon_max_width",22)
+	button.add_theme_constant_override("h_separation",5)
+	button.add_theme_font_size_override("font_size",font_size)
 func style_battle_control(button:Button)->void:
 	button.add_theme_stylebox_override("normal",ornate_battle_frame())
 	button.add_theme_stylebox_override("hover",ornate_battle_frame(Color(1.13,1.08,1.0)))
@@ -1469,6 +1483,10 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	speed_button=btn(controls,"1× SPEED",func():speed=1.0 if speed>=3.0 else speed+1.0;update_hud())
 	scout_button=btn(controls,"SCOUT",show_wave_intel)
 	for control in [pause_button,speed_button,scout_button]:style_battle_control(control)
+	battle_action_icon(launch,"march",17)
+	battle_action_icon(pause_button,"pause")
+	battle_action_icon(speed_button,"speed")
+	battle_action_icon(scout_button,"scout")
 	field_view=Control.new()
 	field_view.custom_minimum_size=Vector2(0,500)
 	field_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -1544,6 +1562,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	sell_button=btn(tactical,"SELL",confirm_sale)
 	style_battle_control(sell_button)
 	sell_button.custom_minimum_size=Vector2(120,62)
+	battle_action_icon(priority_button,"target",17)
+	battle_action_icon(sell_button,"sell",17)
 	var tools:=HBoxContainer.new();tools.custom_minimum_size=Vector2(0,72);root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
 	upgrade_button.custom_minimum_size=Vector2(210,72)
@@ -1572,6 +1592,8 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 			print("SS_NATIVE_SKILL_TARGETS ",best)
 			if best>0:report_touch_target.call_deferred("SKILL_BEST",field,best_cell))
 	for control in [move_button,skill_button,upgrade_button]:style_battle_control(control)
+	battle_action_icon(move_button,"move",19)
+	battle_action_icon(upgrade_button,"upgrade",19)
 	move_button.custom_minimum_size=Vector2(210,72)
 	skill_button.custom_minimum_size=Vector2(210,72)
 	skill_button.icon=hero_portrait(battle.hero_id,battle.hero_skin_id)
@@ -2283,6 +2305,7 @@ func update_hud()->void:
 	skill_fill.bg_color=Color("#cfd4ff") if battle.hero_seal_time>0 else Color("#cc98ff") if not battle.hero_leech_source().is_empty() else Color(str(battle.hero.color))
 	skill_button.text="CANCEL SKILL" if mode=="skill" else ("%s %.0fs" % [battle.hero.skill,ceilf(battle.skill_cd)] if battle.skill_cd>0 else str(battle.hero.skill))
 	pause_button.text="RESUME" if paused else "PAUSE"
+	pause_button.icon=ACTION_ART["march" if paused else "pause"]
 	launch.disabled=battle.phase!="build" or paused
 	scout_button.disabled=launch.disabled
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()
