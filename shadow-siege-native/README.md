@@ -2134,3 +2134,6 @@ Original luminous coral sanctuary with 1920x1536 mobile terrain and a 3840x3072 
 
 ### V758 — Original Opal Cathedral battlefield
 New hand-painted opalescent gothic cathedral replaces the generic field fallback in realm 24 and Opal Vanguard training. 1920x1536 runtime texture, 3840x3072 upscaled master (1402x1122 original source), actual campaign gallery/field and training use the same artwork. The existing path, winning conditions and 44-wave Nightmare challenge remain unchanged.
+
+### V759 — Original Threefold Citadel finale
+New original final fortress battlefield replaces the generic field fallback in the 25th realm. 1920x1536 mobile runtime texture and 3840x3072 upscaled master (1402x1122 source). Actual 46-wave Nightmare finale, route and legal deployment remain unchanged. All 25 campaign terrain backgrounds now have distinct original HD artwork.
