@@ -2550,3 +2550,6 @@ The first screen now uses a high-detail original transparent engraved-steel Shad
 
 ### V893 — four home actions look like game controls
 The simplified title screen gains three original high-resolution vector emblems: map/waypoint for Adventure, a shield for Armory, and a gear-and-gem for Options. The existing gold Play/Resume uses its familiar real march arrow. These are the same four real actions, no new menu clutter; original wordmark, hero artwork and save/resume logic remain. Icons have transparent backgrounds and scale cleanly; Options retains its descriptive tooltip.
+
+### V894 — Akira's original armor now has genuine dash-arrival poses
+The default red-armored Akira gains four original illustrated movement/arrival frames (dash start, stride, slide, ready), following a legal actual relocation and facing the true movement direction. On short moves a restrained painted afterimage follows the existing endpoint trace; on all moves the actual hero stays at the true destination from the same gameplay tick. Actual sword attacks retain priority and unchanged timing, no false hit or delayed position. Other equipped costumes retain their existing correct visual rather than silently showing the wrong outfit. The selected movement family is loaded only on its actual first use.

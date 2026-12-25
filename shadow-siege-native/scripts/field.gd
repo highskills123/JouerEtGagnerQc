@@ -914,6 +914,20 @@ func guardian_visual_offset(t:Dictionary)->Vector2:
 			return direction*sin(PI*clampf(float(fx.time)/float(fx.duration),0.0,1.0))*4.0
 	return Vector2.ZERO
 var hero_relocation_reported:bool=false
+var hero_relocation_frames:Array[Texture2D]=[]
+var hero_relocation_poses_reported:Dictionary={}
+func hero_relocation_pose()->int:
+	if not battle or battle.hero_id!="akira" or battle.hero_skin_id!="default" or battle.hero_relocation_fx.is_empty() or battle.swing_frame()>=0:return -1
+	var age:=1.0-clampf(float(battle.hero_relocation_fx.time)/battle.HERO_RELOCATION_FX_TIME,0.0,1.0)
+	return clampi(floori(age*4.0),0,3)
+func hero_relocation_texture()->Texture2D:
+	var pose:=hero_relocation_pose()
+	if pose<0:return null
+	if hero_relocation_frames.is_empty():hero_relocation_frames=load_pose_frames("akira-relocate")
+	return hero_relocation_frames[pose]
+func hero_relocation_facing()->float:
+	if not battle or battle.hero_relocation_fx.is_empty():return 1.0
+	return -1.0 if battle.hero_relocation_fx.target.x<battle.hero_relocation_fx.origin.x else 1.0
 func draw_hero_relocation(unit:float)->void:
 	if battle.hero_relocation_fx.is_empty():return
 	var fx:Dictionary=battle.hero_relocation_fx
@@ -933,6 +947,13 @@ func draw_hero_relocation(unit:float)->void:
 		draw_line(tail,target,Color(tint,alpha*0.22),unit*0.16,true)
 		draw_line(tail,target,Color(tint,alpha*0.75),2.6,true)
 		draw_circle(target-direction*unit*0.12,maxf(1.0,unit*0.065*alpha),Color(1,1,1,alpha))
+		var art:=hero_relocation_texture()
+		if art:
+			var extent:=unit*1.65
+			var echo:=origin+delta*(age*0.68)
+			draw_set_transform(grounded_art_center(echo,unit*1.30,extent),0,Vector2(hero_relocation_facing(),1))
+			draw_texture_rect(art,Rect2(-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,Color(1,1,1,alpha*0.28))
+			draw_set_transform(Vector2.ZERO)
 	if not hero_relocation_reported and OS.is_debug_build() and OS.has_feature("android"):
 		hero_relocation_reported=true
 		print("SS_NATIVE_HERO_RELOCATION_FX ",battle.hero_id," ",fx.origin," ",fx.target)
@@ -2379,6 +2400,15 @@ func _draw()->void:
 			draw_set_transform(draw_pos,0,Vector2(hero_swing_facing(),1))
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
+		elif hero_relocation_pose()>=0:
+			var pose:=hero_relocation_pose()
+			var art:=hero_relocation_texture()
+			draw_set_transform(draw_pos,0,Vector2(hero_relocation_facing(),1))
+			draw_texture_rect(art,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,battle.hero_tint)
+			draw_set_transform(Vector2.ZERO)
+			if OS.is_debug_build() and OS.has_feature("android") and not hero_relocation_poses_reported.has(pose):
+				hero_relocation_poses_reported[pose]=true
+				print("SS_NATIVE_AKIRA_RELOCATION_FRAME ",pose," ",art.get_width())
 		else:draw_texture_rect(swing_texture,Rect2(draw_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r)
 	else:
