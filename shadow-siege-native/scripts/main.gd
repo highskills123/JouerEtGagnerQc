@@ -1762,7 +1762,9 @@ func realm_preview_path(realm:int)->String:
 		if ResourceLoader.exists(thumb):return thumb
 	return full
 func trial_preview_path(trial:int,realm:int)->String:
-	return "res://assets/realm-thumbnails/mirror-court-painted.webp" if trial==9 else realm_preview_path(realm)
+	if trial==9:return "res://assets/realm-thumbnails/mirror-court-painted.webp"
+	if trial==8:return "res://assets/realm-thumbnails/jade-throne-painted.webp"
+	return realm_preview_path(realm)
 func show_realms()->void:
 	clear_ui()
 	realm_buttons.clear()
@@ -2028,7 +2030,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	field_view.clip_contents=true
 	root_box.add_child(field_view)
-	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.visual_quality=visual_quality;field_view.add_child(field)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.jade_throne=jade_trial;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
 	boss_danger_edge=TextureRect.new()
@@ -2851,7 +2853,7 @@ func show_campaign_result(won:bool,saved:bool,previous_stars:int,previous_total:
 	banner.add_theme_constant_override("separation",10)
 	content.add_child(banner)
 	result_realm_art=TextureRect.new()
-	result_realm_art.texture=load(trial_preview_path(9,current_realm) if mirror_trial else realm_preview_path(current_realm))
+	result_realm_art.texture=load(trial_preview_path(9,current_realm) if mirror_trial else (trial_preview_path(8,current_realm) if jade_trial else realm_preview_path(current_realm)))
 	result_realm_art.custom_minimum_size=Vector2(142,108)
 	result_realm_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	result_realm_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED

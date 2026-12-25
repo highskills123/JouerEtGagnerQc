@@ -2801,3 +2801,6 @@ A detailed emerald-and-gold energy ring now grows and rotates under the actual S
 
 ### V974 — original painted jade ritual fracture
 An actual successful 8%-damage interruption now breaks the visual ritual into a distinct original jade-and-gold outward fracture, rather than sharing the generic skill effect. The original 1254×1254 transparent painting is preserved; a 4096px enlarged master and 768px runtime art use the same queue-local preparation, existing original shield-shatter sound and true half-second impact timing. The charge and heal effects remain distinct. Source verifies one real interrupt fracture and no heal, followed by one actual successful heal and no extra interruption.
+
+### V975 — original Jade Throne dedicated arena
+Jade Trial now displays a distinct premium original imperial throne hall, with carved jade and gold edge architecture, warm dragon lanterns and a restrained dark green playable floor. The original 1402×1122 painting is separately preserved, the 4096×3277 master enlarged honestly, the 1920×1536 runtime and 480px gallery thumbnail mobile-appropriate. The real Trial route, fixed two-tower preparation, enemies and rules are unchanged; normal Jade Labyrinth campaign keeps its earlier art. Actual training gallery and genuine Sovereign spawn are source-tested.
