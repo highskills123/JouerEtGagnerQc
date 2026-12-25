@@ -1439,30 +1439,85 @@ var static_view:SubViewport
 var static_canvas:Node2D
 var static_signature:String=""
 var static_ready:bool=false
+var static_ready_at:int=0
 var static_generation:int=0
 var static_draw_count:int=0
-func static_cache_signature()->String:
+# While the user is preparing, build the exact non-deployment terrain
+# once as well. The first live wave can exchange its ready cache instead
+# of drawing the full board during the transition. At most two surfaces.
+var reserve_view:SubViewport
+var reserve_canvas:Node2D
+var reserve_signature:String=""
+var reserve_ready:bool=false
+var reserve_generation:int=0
+func static_cache_signature(build_override:int=-1)->String:
 	if not battle:return ""
-	return "%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,realm_index,battle.phase=="build",battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size()]
+	var build_mode:bool=(battle.phase=="build") if build_override<0 else build_override==1
+	return "%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,realm_index,build_mode,battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size()]
+func make_terrain_surface()->Array:
+	var view:=SubViewport.new()
+	view.disable_3d=true
+	view.transparent_bg=false
+	view.gui_disable_input=true
+	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	add_child(view)
+	var canvas:=Node2D.new()
+	view.add_child(canvas)
+	canvas.draw.connect(func():draw_static_layer(canvas,bool(canvas.get_meta("build_mode",false))))
+	return [view,canvas]
+func can_swap_static_cache(key:String)->bool:
+	return reserve_ready and key==reserve_signature and is_instance_valid(reserve_view) and is_instance_valid(reserve_canvas)
+func swap_static_cache(key:String)->bool:
+	if not can_swap_static_cache(key):return false
+	var old_view:=static_view
+	var old_canvas:=static_canvas
+	var old_key:=static_signature
+	var old_ready:=static_ready
+	static_view=reserve_view;static_canvas=reserve_canvas
+	static_signature=key;static_ready=true;static_ready_at=Time.get_ticks_msec();static_generation+=1
+	reserve_view=old_view;reserve_canvas=old_canvas
+	reserve_signature=old_key;reserve_ready=old_ready;reserve_generation+=1
+	queue_redraw()
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)
+		print("SS_NATIVE_STATIC_LAYER_SWAP ",battle.phase)
+	return true
+func prepare_wave_terrain_cache()->void:
+	var key:=static_cache_signature(0)
+	if key==reserve_signature and is_instance_valid(reserve_view):return
+	if not is_instance_valid(reserve_view):
+		var surface:=make_terrain_surface()
+		reserve_view=surface[0];reserve_canvas=surface[1]
+	reserve_signature=key;reserve_ready=false;reserve_generation+=1
+	reserve_view.size=Vector2i(ceili(size.x),ceili(size.y))
+	reserve_canvas.set_meta("build_mode",false)
+	reserve_canvas.queue_redraw()
+	reserve_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	finish_reserve_cache(reserve_generation)
+func finish_reserve_cache(generation:int)->void:
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree() or generation!=reserve_generation or not is_instance_valid(reserve_view):return
+	reserve_ready=true
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_STATIC_WAVE_PREPARED ",reserve_view.size.x," ",reserve_view.size.y)
 func ensure_static_cache()->void:
 	if DisplayServer.get_name()=="headless" or not battle or size.x<2 or size.y<2:return
 	var key:=static_cache_signature()
-	if static_ready and key==static_signature:return
+	if static_ready and key==static_signature:
+		# Do not compete with the initial battle UI settling or an
+		# immediate Start tap. A player who pauses to plan prewarms it.
+		if battle.phase=="build" and Time.get_ticks_msec()-static_ready_at>=180:prepare_wave_terrain_cache()
+		return
+	if swap_static_cache(key):return
 	if key==static_signature and is_instance_valid(static_view):return
 	if not is_instance_valid(static_view):
-		static_view=SubViewport.new()
-		static_view.disable_3d=true
-		static_view.transparent_bg=false
-		static_view.gui_disable_input=true
-		static_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
-		add_child(static_view)
-		static_canvas=Node2D.new()
-		static_view.add_child(static_canvas)
-		static_canvas.draw.connect(func():draw_static_layer(static_canvas,battle.phase=="build"))
+		var surface:=make_terrain_surface()
+		static_view=surface[0];static_canvas=surface[1]
 	static_signature=key
 	static_ready=false
 	static_generation+=1
 	static_view.size=Vector2i(ceili(size.x),ceili(size.y))
+	static_canvas.set_meta("build_mode",battle.phase=="build")
 	static_canvas.queue_redraw()
 	static_view.render_target_update_mode=SubViewport.UPDATE_ONCE
 	finish_static_cache(static_generation)
@@ -1470,6 +1525,7 @@ func finish_static_cache(generation:int)->void:
 	await RenderingServer.frame_post_draw
 	if not is_inside_tree() or generation!=static_generation or not is_instance_valid(static_view):return
 	static_ready=true
+	static_ready_at=Time.get_ticks_msec()
 	queue_redraw()
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_STATIC_LAYER_CACHED ",static_view.size.x," ",static_view.size.y," ",static_generation)

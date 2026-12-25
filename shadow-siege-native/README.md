@@ -2433,3 +2433,6 @@ Four new original painted poses preserve the regal opal sphinx, pearlescent wing
 
 ### V854 — truthful Opal Riddle completion and interruption feedback
 A completed Sphinx ritual now uses the existing original opal sigil as an expanding violet ward effect instead of the generic healing effect. The label shows only the actual positive shield gained; it never claims health healing or invents a gain when a larger shield already exists. A genuine skill/mark interruption instead produces a short gold-violet shattered-riddle pulse. Both outcomes are visual only and reuse the existing art, with real ward and interruption mechanics unchanged.
+
+### V855 — prepare the live-wave terrain while the player is building
+V850 stage profiling identified terrain and effects as the largest CPU-side submission categories. The existing one-shot terrain cache now prepares its alternate no-build-pad surface during the preparation phase. At wave start and return to building, a ready exact phase/geometry cache can be exchanged immediately, instead of redrawing the entire field in the transition frame. Pending or stale size/geometry surfaces are refused and the direct draw fallback stays intact. At most two surfaces exist, so memory and real timing must still be measured on Android before claiming a speedup.
