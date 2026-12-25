@@ -1996,3 +1996,8 @@ No gameplay code or V720 APK binary is changed for this recheck.
 V723: redesigned Jade Labyrinth, luminous jade pavilion and carved
 verdant stone environment. Detailed 1920x1536 game texture, 3840x3072
 upscaled art master; genuine campaign and dual Siege path preserved.
+
+V724: armored Oni has a newly painted high-detail copper-trimmed armor
+and four true walking poses. 640px mobile frames from the new 1217x1293
+transparent source, 3840px character and 4096px sheet upscaled masters.
+Actual armor, movement, freeze and codex identity are unchanged.

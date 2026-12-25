@@ -22,6 +22,6 @@ func run()->void:
 	for texture in scene.field.ONI_WALK:
 		var img:Image=texture.get_image()
 		if img.is_compressed():img.decompress()
-		assert(img.get_width()==320 and img.detect_alpha()!=Image.ALPHA_NONE)
+		assert(img.get_width()==640 and img.detect_alpha()!=Image.ALPHA_NONE)
 	print("NATIVE_ONI_WALK PASS four genuine progress-linked heavy armored Oni poses, freeze stops gait, actual enemy portrait")
 	quit()
