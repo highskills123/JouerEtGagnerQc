@@ -2250,3 +2250,6 @@ The enlarged battle view now includes a compact interactive inset of the actual 
 
 ### V794 — living battle environments
 All 25 existing HD maps now have their own subtle animated atmosphere during actual combat: drifting petals, ice motes, embers, spectral lights or water bubbles. Motifs remain below units and tactile overlays, follow battle time (therefore freeze when paused), avoid covering silhouettes and use a strictly capped 12-mote cinematic or 4-mote balanced budget. The original map artwork and layout, progression and mechanics are unchanged.
+
+### V795 — painted Jade Scarab and readable shield recovery
+Four original detailed jade-and-bronze insect poses (1536×1024 generated sheet) converted to 640px mobile frames with preserved upscaled 3840×2560 master. Movement drives the gait, same art in codex and defeat. Six luminous segments accurately represent actual shield refill; the recharge indicator is absent when full or when the existing burn, hit-delay or Obsidian repair block suppresses regeneration. No balance change.

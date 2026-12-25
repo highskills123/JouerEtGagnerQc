@@ -3,6 +3,7 @@ signal tile_chosen(cell: Vector2i)
 var battle: SiegeBattle
 var atlas_enemy: Texture2D = preload("res://assets/td-enemy-atlas.svg")
 const WISP_FLOAT=[preload("res://assets/wisp-float-0.webp"),preload("res://assets/wisp-float-1.webp"),preload("res://assets/wisp-float-2.webp"),preload("res://assets/wisp-float-3.webp")]
+const SCARAB_WALK=[preload("res://assets/scarab-walk-0.webp"),preload("res://assets/scarab-walk-1.webp"),preload("res://assets/scarab-walk-2.webp"),preload("res://assets/scarab-walk-3.webp")]
 const BINDER_FLOAT=[preload("res://assets/binder-float-0.webp"),preload("res://assets/binder-float-1.webp"),preload("res://assets/binder-float-2.webp"),preload("res://assets/binder-float-3.webp")]
 const OPAL_FLOAT=[preload("res://assets/opal-float-0.webp"),preload("res://assets/opal-float-1.webp"),preload("res://assets/opal-float-2.webp"),preload("res://assets/opal-float-3.webp")]
 const SHAMAN_WALK=[preload("res://assets/shaman-walk-0.webp"),preload("res://assets/shaman-walk-1.webp"),preload("res://assets/shaman-walk-2.webp"),preload("res://assets/shaman-walk-3.webp")]
@@ -139,6 +140,8 @@ var shaman_frames_reported:Dictionary={}
 var wisp_frames_reported:Dictionary={}
 var opal_frames_reported:Dictionary={}
 var binder_frames_reported:Dictionary={}
+var scarab_frames_reported:Dictionary={}
+var scarab_recharge_reported:bool=false
 var binder_link_reported:bool=false
 var obstacle_reported:bool=false
 var gate_labels_reported:bool=false
@@ -376,6 +379,7 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="swift":return WISP_FLOAT[0]
 	if kind=="opal":return OPAL_FLOAT[0]
 	if kind=="binder":return BINDER_FLOAT[0]
+	if kind=="scarab":return SCARAB_WALK[0]
 	if kind=="healer":return SHAMAN_WALK[0]
 	if kind=="armor":return ONI_WALK[0]
 	if kind=="shield":return SENTINEL_WALK[0]
@@ -391,6 +395,7 @@ func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="swift":return WISP_FLOAT[enemy_walk_frame(e)]
 	if e.type=="opal":return OPAL_FLOAT[enemy_walk_frame(e)]
 	if e.type=="binder":return BINDER_FLOAT[enemy_walk_frame(e)]
+	if e.type=="scarab":return SCARAB_WALK[enemy_walk_frame(e)]
 	if e.type=="healer":return SHAMAN_WALK[enemy_walk_frame(e)]
 	if e.type=="scout":return SHADOW_WALK[enemy_walk_frame(e)]
 	if e.type=="armor":return ONI_WALK[enemy_walk_frame(e)]
@@ -1023,6 +1028,23 @@ func ambient_mote(index:int,t:float)->Dictionary:
 	if theme[0] in ["ember","bubble"]:phase=1.0-phase
 	var fade:=sin(phase*PI)*sin(drift*PI)
 	return {"kind":theme[0],"position":Vector2(drift,phase)*size,"angle":seed+t*(0.40+fposmod(seed,3.0)*0.10),"color":Color(theme[1],0.22*fade),"scale":0.65+fposmod(seed*0.33,0.7)}
+func scarab_recharge_fraction(e:Dictionary)->float:
+	if e.type!="scarab" or e.hp<=0 or e.shell_delay>0 or e.repair_block>0 or e.burn>0 or e.max_shield<=0 or e.shield>=e.max_shield:return -1.0
+	return clampf(float(e.shield)/float(e.max_shield),0,1)
+func draw_scarab_recharge(e:Dictionary,at:Vector2,unit:float)->void:
+	var fill:=scarab_recharge_fraction(e)
+	if fill<0:return
+	var ring:=unit*0.66
+	for i in range(6):
+		var a:=-PI/2+TAU*i/6.0
+		var part:=clampf(fill*6.0-i,0.0,1.0)
+		draw_arc(at,ring,a+0.07,a+TAU/6.0-0.07,10,Color(0.19,0.64,0.47,0.30),maxf(2.0,unit*0.05),true)
+		if part>0:draw_arc(at,ring,a+0.07,a+0.07+(TAU/6.0-0.14)*part,10,Color("#a4f8ce"),maxf(2.0,unit*0.05),true)
+	var swirl:=Vector2.from_angle(battle.elapsed*4.0)*ring
+	draw_circle(at+swirl,maxf(2.0,unit*0.055),Color("#d4ffe4"))
+	if not scarab_recharge_reported and OS.is_debug_build() and OS.has_feature("android"):
+		scarab_recharge_reported=true
+		print("SS_NATIVE_SCARAB_RECHARGE ",fill)
 func draw_map_atmosphere()->void:
 	if battle.phase!="wave":return
 	var unit:=minf(size.x/10,size.y/8)
@@ -1272,7 +1294,7 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=enemy_display_tint(e)
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","armor","shield","healer","swift","opal","binder","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
+		if e.type in ["scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
@@ -1296,7 +1318,7 @@ func _draw()->void:
 				if not void_lord_reported and OS.is_debug_build() and OS.has_feature("android"):
 					void_lord_reported=true
 					print("SS_NATIVE_PAINTED_VOID_LORD ",PAINTED_VOID_LORD.get_width()," ",PAINTED_VOID_LORD.get_height())
-			if e.type in ["scout","armor","shield","healer","swift","opal","binder"]:
+			if e.type in ["scout","armor","shield","healer","swift","opal","binder","scarab"]:
 				var gait_frame:=enemy_walk_frame(e)
 				if e.type=="swift" and OS.is_debug_build() and OS.has_feature("android") and not wisp_frames_reported.has(gait_frame):
 					wisp_frames_reported[gait_frame]=true
@@ -1316,6 +1338,9 @@ func _draw()->void:
 				if e.type=="scout" and OS.is_debug_build() and OS.has_feature("android") and not shadow_frames_reported.has(gait_frame):
 					shadow_frames_reported[gait_frame]=true
 					print("SS_NATIVE_SHADOW_WALK_FRAME ",gait_frame)
+				if e.type=="scarab" and OS.is_debug_build() and OS.has_feature("android") and not scarab_frames_reported.has(gait_frame):
+					scarab_frames_reported[gait_frame]=true
+					print("SS_NATIVE_SCARAB_WALK_FRAME ",gait_frame," ",SCARAB_WALK[0].get_width())
 				if e.type=="binder" and OS.is_debug_build() and OS.has_feature("android") and not binder_frames_reported.has(gait_frame):
 					binder_frames_reported[gait_frame]=true
 					print("SS_NATIVE_BINDER_FLOAT_FRAME ",gait_frame," ",BINDER_FLOAT[0].get_width())
@@ -1409,7 +1434,7 @@ func _draw()->void:
 		if e.shield>0:
 			draw_arc(pos,r*0.53,0,TAU,24,Color("#8bbaf0"),2,true)
 		if e.repair_block>0:draw_arc(pos,r*0.60,0,TAU,24,Color("#e7a3d9"),3,true)
-		if e.type=="scarab" and e.shell_delay<=0 and e.repair_block<=0 and e.burn<=0 and e.shield<e.max_shield:draw_arc(pos,r*0.65,0,TAU,24,Color("#91e9af"),3,true)
+		if e.type=="scarab":draw_scarab_recharge(e,pos,r)
 		if e.freeze>0:draw_arc(pos,r*0.48,0,TAU,24,Color("#a4e9ff"),3,true)
 		if e.storm_mark>0:draw_arc(pos,r*0.56,0,TAU,24,Color("#ffdd72"),3,true)
 		if e.burn>0:draw_arc(pos,r*0.62,0,PI,16,Color("#fb895f"),3,true)
@@ -1589,7 +1614,7 @@ func _draw()->void:
 		var ink:=Color(str(battle.data.enemies[ghost.type].color))
 		var fade:=Color.WHITE.lerp(ink,0.40)
 		fade.a=alpha*0.78
-		if ghost.type in ["scout","armor","shield","healer","swift","opal","binder"]:
+		if ghost.type in ["scout","armor","shield","healer","swift","opal","binder","scarab"]:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)
