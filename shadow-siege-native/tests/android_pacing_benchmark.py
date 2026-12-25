@@ -78,7 +78,7 @@ results = {}
 for quality in ["cinematic", "balanced"]:
     adb("shell", "am", "force-stop", PACKAGE)
     assert "Success" in adb("shell", "pm", "clear", PACKAGE)
-    prefs = json.dumps({"schema": 1, "hero": "akira", "difficulty": "story",
+    prefs = json.dumps({"schema": 1, "hero": "akira", "difficulty": "normal",
                         "visual_quality": quality})
     cmd = f"run-as {PACKAGE} sh -c 'mkdir -p files && cat > files/adventure-preferences-v1.json'"
     subprocess.run(["adb", "shell", cmd], input=prefs.encode(), check=True)

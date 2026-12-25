@@ -1,4 +1,4 @@
-name: Shadow Siege native Android V750
+name: Shadow Siege native Android V760
 on:
   push:
     branches: [shadow-siege]
@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   apk:
     runs-on: ubuntu-24.04
@@ -60,18 +61,18 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/ss-native/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V750-Test.apk"
+          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V760-Test.apk"
       - name: Verify signed APK, identity, Godot libraries and packaged resources
         run: |
           set -euo pipefail
-          apk=ShadowSiege-Native-V750-Test.apk
+          apk=ShadowSiege-Native-V760-Test.apk
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee Native-apk-verification.txt
           "$tools/aapt" dump badging "$apk" | tee -a Native-apk-verification.txt
-          grep -F "package: name='com.shadow.siege.nativev750test' versionCode='750'" Native-apk-verification.txt
+          grep -F "package: name='com.shadow.siege.nativev760test' versionCode='760'" Native-apk-verification.txt
           python - <<'PY'
           import zipfile
-          with zipfile.ZipFile('ShadowSiege-Native-V750-Test.apk') as z:
+          with zipfile.ZipFile('ShadowSiege-Native-V760-Test.apk') as z:
               entries=z.namelist()
               for arch in ('arm64-v8a','x86_64'):
                   assert any(x.startswith('lib/'+arch+'/') and 'godot' in x and x.endswith('.so') for x in entries), arch
@@ -82,9 +83,9 @@ jobs:
           sha256sum "$apk" >> Native-apk-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-Native-V750-Test
+          name: ShadowSiege-Native-V760-Test
           path: |
-            ShadowSiege-Native-V750-Test.apk
+            ShadowSiege-Native-V760-Test.apk
             Native-source-verification.txt
             Native-apk-verification.txt
           if-no-files-found: error
@@ -96,12 +97,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V750-Test
+          name: ShadowSiege-Native-V760-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V750-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V760-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Install and touch the real native game on Android 14
@@ -128,18 +129,18 @@ jobs:
             adb shell dumpsys activity configurations > android-emulator-config-before.txt
             adb shell wm size
             adb shell wm density
-            adb install delivered/ShadowSiege-Native-V750-Test.apk
+            adb install delivered/ShadowSiege-Native-V760-Test.apk
             python -u shadow-siege-native/tests/android_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V750-Android-full-evidence
+          name: ShadowSiege-Native-V760-Android-full-evidence
           path: android-native-evidence/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V750-Android-evidence
+          name: ShadowSiege-Native-V760-Android-evidence
           path: |
             android-native-evidence/verification.txt
             android-native-evidence/visual-performance-log.txt
@@ -153,5 +154,65 @@ jobs:
             android-native-evidence/4[0-9]*
             android-native-evidence/5[0-9]*
             android-native-evidence/6[0-9]*
-            android-native-evidence/7[0-2]*
+            android-native-evidence/7[0-5]*
+          if-no-files-found: warn
+  pacing:
+    name: Recording-free emulator pacing comparison
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ShadowSiege-Native-V760-Test
+          path: delivered
+      - name: Download immutable signed V750 baseline
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p baseline
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/17815149603/zip" -o /tmp/exact-v750.zip
+          echo '3ab594e9ee9c63f6635d028fe7b9d8e52c8c34f12557d98ab04a596f22bb3019  /tmp/exact-v750.zip' | sha256sum -c
+          unzip -q /tmp/exact-v750.zip -d baseline
+          (cd baseline && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V750-Test.apk$' Native-apk-verification.txt | sha256sum -c)
+          (cd delivered && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V760-Test.apk$' Native-apk-verification.txt | sha256sum -c)
+      - name: Enable KVM on isolated runner
+        run: sudo chmod a+rw /dev/kvm
+      - name: Compare the exact APKs on the same emulator without recording
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          disable-animations: true
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 240
+            adb shell wm user-rotation lock 0
+            adb shell input keyevent KEYCODE_HOME
+            adb shell svc wifi disable
+            adb shell svc data disable
+            sleep 90
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+            adb install baseline/ShadowSiege-Native-V750-Test.apk
+            adb install delivered/ShadowSiege-Native-V760-Test.apk
+            mkdir -p pacing-evidence
+            baseline_status=0
+            candidate_status=0
+            python -u shadow-siege-native/tests/android_pacing_benchmark.py --package com.shadow.siege.nativev750test --out pacing-evidence/v750 || baseline_status=$?
+            adb shell am force-stop com.shadow.siege.nativev750test
+            sleep 3
+            python -u shadow-siege-native/tests/android_pacing_benchmark.py --package com.shadow.siege.nativev760test --out pacing-evidence/v760 || candidate_status=$?
+            printf 'baseline_exit=%s\ncandidate_exit=%s\n' "$baseline_status" "$candidate_status" > pacing-evidence/status.txt
+            test "$baseline_status" = 0 -a "$candidate_status" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadowSiege-V750-V760-pacing-evidence
+          path: pacing-evidence/
           if-no-files-found: warn

@@ -462,7 +462,7 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("MODES_HOME",mode_home)
 	home_browse=btn(root_box,"CAMPAIGN • %d/%d realms" % [campaign.unlocked,catalog.maps.size()],show_realms)
 	home_browse.custom_minimum_size=Vector2(0,92)
-	home_browse.icon=load(FIELD.PAINTED_REALMS.get(campaign.unlocked-1,"res://assets/td-realm-%d.svg" % (campaign.unlocked-1)))
+	home_browse.icon=load(realm_preview_path(campaign.unlocked-1))
 	home_browse.expand_icon=true
 	home_browse.add_theme_constant_override("icon_max_width",130)
 	report_touch_target.call_deferred("BROWSE",home_browse)
@@ -506,7 +506,7 @@ func show_mode_menu()->void:
 	home_crossroads.custom_minimum_size=Vector2(0,92)
 	home_crossroads.add_theme_font_size_override("font_size",22)
 	home_crossroads.add_theme_stylebox_override("normal",make_style(Color("#382e55"),Color("#a5b6ed"),14))
-	home_crossroads.icon=load(FIELD.PAINTED_REALMS[0])
+	home_crossroads.icon=load(realm_preview_path(0))
 	home_crossroads.expand_icon=true
 	home_crossroads.add_theme_constant_override("icon_max_width",112)
 	report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
@@ -656,7 +656,7 @@ func show_training_hall()->void:
 		card.custom_minimum_size=Vector2(0,132)
 		card.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		var artwork_realm:=14 if realm in [25,26] else (13 if realm==27 else (0 if realm==28 else realm))
-		card.icon=load(FIELD.PAINTED_REALMS.get(artwork_realm,"res://assets/td-realm-%d.svg" % artwork_realm))
+		card.icon=load(realm_preview_path(artwork_realm))
 		card.expand_icon=true
 		card.add_theme_constant_override("icon_max_width",126)
 		training_hall_buttons[realm]=card
@@ -1125,6 +1125,14 @@ func cycle_skin_preview(direction:int)->void:
 	if skin_slot=="hero":preview_hero=next
 	else:preview_guardian=next
 	show_collection()
+# The full HD terrain stays in the battle field; menus use dedicated
+# thumbnails so scrolling all 25 realms does not hold 25 full textures.
+func realm_preview_path(realm:int)->String:
+	var full:String=FIELD.PAINTED_REALMS.get(realm,"res://assets/td-realm-%d.svg" % realm)
+	if FIELD.PAINTED_REALMS.has(realm):
+		var thumb:="res://assets/realm-thumbnails/"+full.get_file()
+		if ResourceLoader.exists(thumb):return thumb
+	return full
 func show_realms()->void:
 	clear_ui()
 	realm_buttons.clear()
@@ -1145,7 +1153,7 @@ func show_realms()->void:
 		var b:=btn(items, "%02d • %s\n%s • %d waves • %s" % [i+1,m.name,m.subtitle,int(m.waves),state],func():request_campaign_start(idx))
 		b.custom_minimum_size=Vector2(0,108)
 		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		b.icon=load(FIELD.PAINTED_REALMS.get(i,"res://assets/td-realm-%d.svg" % i))
+		b.icon=load(realm_preview_path(i))
 		b.expand_icon=true
 		b.add_theme_constant_override("icon_max_width",126)
 		b.add_theme_font_size_override("font_size",20)
@@ -1155,6 +1163,11 @@ func show_realms()->void:
 		realm_buttons[i]=b
 		if i==0:report_touch_target.call_deferred("REALM_ZERO",b)
 		if i==2:report_touch_target.call_deferred("REALM_TWO",b)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var small:=0
+		for b in realm_buttons.values():
+			if b.icon and b.icon.get_width()==480 and b.icon.get_height()==384:small+=1
+		print("SS_NATIVE_REALM_GALLERY_TEXTURES ",small," 480 384")
 func cycle_difficulty()->void:
 	var modes:=["normal","hard","nightmare","siege"]
 	chosen_difficulty=modes[(modes.find(chosen_difficulty)+1)%modes.size()]

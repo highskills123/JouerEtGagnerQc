@@ -2137,3 +2137,6 @@ New hand-painted opalescent gothic cathedral replaces the generic field fallback
 
 ### V759 — Original Threefold Citadel finale
 New original final fortress battlefield replaces the generic field fallback in the 25th realm. 1920x1536 mobile runtime texture and 3840x3072 upscaled master (1402x1122 source). Actual 46-wave Nightmare finale, route and legal deployment remain unchanged. All 25 campaign terrain backgrounds now have distinct original HD artwork.
+
+### V760 — 25 HD realms, lighter gallery and combat pacing benchmark
+All 25 distinct original painted 1920x1536 terrain backgrounds remain full HD in the battlefield. Menu and training thumbnails are separate 480x384 versions, 16× fewer pixels per thumbnail than loading the full terrain texture; this is a pixel-count reduction, not a measured device RAM claim. Exact V750 UI campaign and separate final-realm Nightmare preparation (Solar Akira, Frostspire guardian cosmetics, 4 towers, 1527 gold) safely restore into the newly painted Threefold Citadel. Real Android verification covers gallery textures, live Opal trial, new Wisp, Shaman healing and restored finale. Optional separate emulator pacing job compares V750 immutable signed artifact and V760 candidate in recording-free cinematic/balanced settings using real first-wave combat markers. Retain actual Android/physical-device distinction.
