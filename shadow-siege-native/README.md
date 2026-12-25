@@ -2331,3 +2331,6 @@ The immutable V810 source (c77a41b8d9c2b198b3748ea88d78ea16f7904ada) restored a 
 
 ### V820 — cinematic focus, lunar archer and measured response milestone
 The signed Android milestone adds true pre-wave asset preparation, proportional expanded zoom with preserved roster and action targets, iconographic battle controls, original matching Moonlight Archer pose/projectile/impact art, held skill radius/count and actual spell contact rings. Exact V810 Moonlight saves are restored in genuine Android combat and the new hold/release gestures, larger viewport and real arrow are captured. Recording-free V810/V820 pacing compares overview/zoom and cinematic/balanced modes, including residual load and actual simulation-time diagnostic without changing hit mechanics. No real phone test, music, payment, ads or store deployment.
+
+### V821 — bespoke Frostspire and Frozen Peaks entrance
+An original 1254px source illustration is formatted with transparent margins, upscaled to a 3840px archival master, and imported as a 768px alpha-painted mobile prop. Both actual winter realms select the frozen silver-and-cyan entrance; other battlefields retain the original portal. The selected asset alone loads for the frost field, with untouched route geometry, dual-lane badges, spawn behavior, health and save data.

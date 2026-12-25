@@ -311,6 +311,7 @@ func _ready() -> void:
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_POSES ",loaded_pose_hero," ",active_pose_count())
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
+	load_realm_portal_art()
 	if battle and not battle.alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DUAL_ROUTE ",battle.path.size()," ",battle.alternate_path.size()," ",battle.blocked_cells.size())
 	if OS.is_debug_build() and OS.has_feature("android") and PAINTED_REALMS.has(realm_index) and backdrop:
 		print("SS_NATIVE_PAINTED_TERRAIN ",realm_index," ",backdrop.get_width()," ",backdrop.get_height())
@@ -800,6 +801,16 @@ func shrine_glow()->Color:
 # independent health ring. Both gate badges remain above their entrances.
 const PORTAL_LANDMARK_HD=preload("res://assets/portal-landmark-hd.webp")
 const SHRINE_LANDMARK_HD=preload("res://assets/shrine-landmark-hd.webp")
+# Keep the default portal resident; only snowy battlefields load the
+# additional painted texture, never the entire realm-art collection.
+var realm_portal_art:Texture2D=PORTAL_LANDMARK_HD
+var realm_portal_key:String="default"
+func load_realm_portal_art()->void:
+	realm_portal_key="frost" if realm_index in [3,15] else "default"
+	realm_portal_art=load("res://assets/frost-portal-landmark-hd.webp") if realm_portal_key=="frost" else PORTAL_LANDMARK_HD
+	assert(realm_portal_art!=null)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_REALM_PORTAL ",realm_index," ",realm_portal_key," ",realm_portal_art.get_width())
 var landmark_hd_reported:bool=false
 func landmark_rect(center_point:Vector2,unit:float)->Rect2:
 	var extent:=unit*1.02
@@ -810,7 +821,7 @@ func draw_portal_landmark(inlet:Vector2,unit:float)->void:
 	draw_set_transform(inlet+Vector2(0,r*0.34),0,Vector2(1.0,0.38))
 	draw_circle(Vector2.ZERO,r,Color(0.02,0.02,0.05,0.54))
 	draw_set_transform(Vector2.ZERO)
-	draw_texture_rect(PORTAL_LANDMARK_HD,landmark_rect(inlet,unit),false)
+	draw_texture_rect(realm_portal_art,landmark_rect(inlet,unit),false)
 	var phase:=battle.elapsed*1.1
 	draw_arc(inlet,r*0.88,phase,phase+PI*0.72,20,Color(accent.lightened(0.6),0.52),2,true)
 func draw_shrine_landmark(shrine:Vector2,unit:float)->void:
