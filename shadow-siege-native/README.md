@@ -2585,3 +2585,6 @@ Four distinct newly painted lantern mage movement poses with her gold filigree a
 
 ### V904 — original Mira relocation animation
 Four original painted tide warrior movement poses preserve her trident, flowing blue hair and costume tint. Actual legal relocation, correct facing, and real attack priority are retained. No changes to damage or gameplay. The transparent sheet is 1254×1254 with 768px runtime sprites; original master archived.
+
+### V905 — original Hana relocation animation; all seven heroes
+Four newly painted lotus priestess movement poses with correct staff, hood, tint and facing, visible only on legitimate relocation. Existing normal casting phases and battle simulation remain unchanged. All seven playable heroes now have original distinct movement art (including four Akira armor families). The original transparent source sheet is 1254×1254 and game textures 768px, not native 4K.
