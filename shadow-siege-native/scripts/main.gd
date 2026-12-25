@@ -1679,6 +1679,7 @@ func enemy_portrait(id:String)->Texture2D:
 	if id=="prismoracle":return FIELD.PAINTED_ORACLE
 	if id=="sphinx":return FIELD.PAINTED_SPHINX
 	if id=="swift":return FIELD.WISP_FLOAT[0]
+	if id=="opal":return FIELD.OPAL_FLOAT[0]
 	if id=="healer":return FIELD.SHAMAN_WALK[0]
 	if id=="scout":return PAINTED_SHADOW
 	if id=="armor":return PAINTED_ONI

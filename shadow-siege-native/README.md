@@ -2227,3 +2227,6 @@ The native hero screen now highlights the actual selected full painted hero in a
 
 ### V787 — illustrated Adventure mode cards
 Campaign, Survival, Training Hall, featured and Mirror challenges, Crossroads now each show actual original realm artwork rather than text-only buttons. Uses existing lightweight 480×384 gallery thumbnails (including featured preview) instead of loading full map textures for this small screen. Existing mode layout and launch controls remain unchanged.
+
+### V788 — Opal Manta crystal wing animation
+Original four transparent faceted manta poses from a 1312×1199 generated sheet, 640px mobile textures and upscaled 3840px master. Actual movement progress drives wings and tail, frozen targets hold their pose, defeat uses the same creature, guide uses the matching art. Genuine Moon Etcher strip removes the live Opal Ward ring and leaves the same manta; no change to enemy HP, speed or ward balance.
