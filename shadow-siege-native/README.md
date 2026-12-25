@@ -2733,3 +2733,6 @@ An original luminous mirror-glass vector prism surrounds the actual guarded Mirr
 
 ### V952 — actual Mirror Empress ward shatter
 A distinct original mirror-fragment texture expands and fades at the real boss position only when the final owned Crown Reflection is destroyed and the genuine ward ends. It never fires for the first remaining reflection or repeated phase updates. The effect uses the live phase transition and existing combat FX timing; damage, ward reduction, and reward rules are unchanged.
+
+### V953 — inspect all seven genuine hero attack and move poses
+Tap the existing Armory hero spotlight for a large original portrait with the equipped cosmetic, actual hero attributes and skill details. Opt-in attack and movement previews use the exact four runtime frames of that hero and supported cosmetic, including genuinely distinct Moonlight, Ember and Solar Akira art. Unsupported movement variants do not pretend to animate. The view loads only the chosen pose family, returns to idle, frees its timer and frames, and never changes loadout or battle data. The real attack and relocation mechanics remain in actual combat.

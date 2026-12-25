@@ -58,6 +58,17 @@ var hero_spotlight_name:Label
 var hero_spotlight_stats:Label
 var hero_spotlight_skill:Label
 var hero_spotlight_panel:PanelContainer
+var hero_spotlight_button:Button
+var hero_art_dialog:SiegePreviewDialog
+var hero_art_image:TextureRect
+var hero_art_attack:Button
+var hero_art_move:Button
+var hero_art_timer:Timer
+var hero_art_frames:Array[Texture2D]=[]
+var hero_art_index:int=0
+var hero_art_kind:String=""
+var hero_art_skin:String=""
+var hero_art_mode:String=""
 
 var collection_buttons:Dictionary={}
 var collection_ornaments:Dictionary={}
@@ -1336,12 +1347,19 @@ func build_hero_spotlight()->void:
 	var row:=HBoxContainer.new()
 	row.add_theme_constant_override("separation",14)
 	hero_spotlight_panel.add_child(row)
+	hero_spotlight_button=Button.new();hero_spotlight_button.flat=true
+	hero_spotlight_button.custom_minimum_size=Vector2(210,210)
+	hero_spotlight_button.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	hero_spotlight_button.tooltip_text="Inspect selected hero artwork and real poses"
+	hero_spotlight_button.pressed.connect(show_hero_art_preview)
+	row.add_child(hero_spotlight_button)
 	hero_spotlight=TextureRect.new()
-	hero_spotlight.custom_minimum_size=Vector2(210,210)
 	hero_spotlight.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	hero_spotlight.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hero_spotlight.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	row.add_child(hero_spotlight)
+	hero_spotlight_button.add_child(hero_spotlight)
+	hero_spotlight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	report_touch_target.call_deferred("HERO_ART_PREVIEW",hero_spotlight_button)
 	var detail:=VBoxContainer.new()
 	detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	detail.alignment=BoxContainer.ALIGNMENT_CENTER
@@ -1354,6 +1372,73 @@ func build_hero_spotlight()->void:
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		detail.add_child(label)
 	update_hero_spotlight()
+func hero_art_prefix(id:String,skin:String,preview_mode:String)->String:
+	if preview_mode=="move":
+		if id!="akira":return id+"-relocate" if id in ["yuki","ren","sora","aiko","mira","hana"] else ""
+		if skin=="default":return "akira-relocate"
+		return "akira-"+skin+"-relocate" if skin in ["ember","moon","solar"] else ""
+	if id=="akira":return "akira-"+skin+"-swing" if skin in ["ember","moon","solar"] else "akira-swing"
+	if id=="yuki":return "yuki-cast"
+	return id+"-hd" if id in ["ren","sora","aiko","mira","hana"] else ""
+func show_hero_art_preview()->void:
+	if is_instance_valid(hero_art_dialog) or not catalog.heroes.has(chosen_hero):return
+	hero_art_kind=chosen_hero;hero_art_skin=campaign.hero_skin
+	hero_art_dialog=SiegePreviewDialog.new();hero_art_dialog.title=str(catalog.heroes[hero_art_kind].name)
+	hero_art_dialog.ok_button_text="BACK TO HEROES"
+	var box:=VBoxContainer.new();box.custom_minimum_size.x=minf(580.0,get_viewport_rect().size.x-96.0)
+	box.add_theme_constant_override("separation",10);hero_art_dialog.set_content(box)
+	var h:Dictionary=catalog.heroes[hero_art_kind]
+	var subtitle:=text_label("%s • %s" % [h.title,CAMPAIGN.SKINS[hero_art_skin].name],23)
+	subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;subtitle.add_theme_color_override("font_color",Color(str(h.color)));box.add_child(subtitle)
+	hero_art_image=TextureRect.new();hero_art_image.texture=hero_portrait(hero_art_kind,hero_art_skin)
+	hero_art_image.custom_minimum_size=Vector2(0,minf(390.0,get_viewport_rect().size.y*.34))
+	hero_art_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;hero_art_image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hero_art_image.modulate=Color.WHITE if hero_art_kind=="akira" and hero_art_skin in ["ember","moon","solar"] else campaign.skin_color(hero_art_skin)
+	box.add_child(hero_art_image)
+	var actions:=HBoxContainer.new();box.add_child(actions)
+	hero_art_attack=btn(actions,"ATTACK POSES",func():play_hero_art("attack"));hero_art_attack.custom_minimum_size=Vector2(0,58)
+	hero_art_move=btn(actions,"MOVE POSES",func():play_hero_art("move"));hero_art_move.custom_minimum_size=Vector2(0,58)
+	hero_art_move.visible=not hero_art_prefix(hero_art_kind,hero_art_skin,"move").is_empty()
+	hero_art_timer=Timer.new();hero_art_timer.wait_time=.20;hero_art_timer.timeout.connect(advance_hero_art)
+	hero_art_dialog.add_child(hero_art_timer);hero_art_frames.clear();hero_art_index=0;hero_art_mode=""
+	var stats:=text_label("ATK %d • RANGE %.2f • SKILL %d" % [h.damage,h.range,h.skillDamage],22)
+	box.add_child(stats)
+	var tip:=text_label("%s • %.0fs cooldown
+%s" % [h.skill,h.cooldown,h.desc],20)
+	tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(tip)
+	var note:=text_label("All heroes free • Cosmetic artwork changes no stats",18);note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(note)
+	hero_art_dialog.confirmed.connect(hero_art_dialog.queue_free);hero_art_dialog.canceled.connect(hero_art_dialog.queue_free)
+	hero_art_dialog.tree_exiting.connect(func():hero_art_frames.clear())
+	add_child(hero_art_dialog);hero_art_dialog.popup_centered()
+	report_touch_target.call_deferred("HERO_ART_ATTACK",hero_art_attack)
+	if hero_art_move.visible:report_touch_target.call_deferred("HERO_ART_MOVE",hero_art_move)
+	report_touch_target.call_deferred("HERO_ART_CLOSE",hero_art_dialog.get_ok_button())
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_ART_PREVIEW ",hero_art_kind," ",hero_art_skin," ",hero_art_image.texture.get_width())
+func stop_hero_art()->void:
+	if not is_instance_valid(hero_art_timer):return
+	hero_art_timer.stop();hero_art_frames.clear();hero_art_mode=""
+	hero_art_image.texture=hero_portrait(hero_art_kind,hero_art_skin)
+	hero_art_attack.text="ATTACK POSES";hero_art_move.text="MOVE POSES"
+func play_hero_art(preview_mode:String)->void:
+	if not is_instance_valid(hero_art_timer):return
+	if hero_art_mode==preview_mode and not hero_art_timer.is_stopped():stop_hero_art();return
+	stop_hero_art()
+	var prefix:=hero_art_prefix(hero_art_kind,hero_art_skin,preview_mode)
+	if prefix.is_empty():return
+	for i in range(4):
+		var art:Texture2D=load("res://assets/%s-%d.webp" % [prefix,i])
+		if art:hero_art_frames.append(art)
+	if hero_art_frames.size()!=4:hero_art_frames.clear();return
+	hero_art_mode=preview_mode;hero_art_index=0;hero_art_image.texture=hero_art_frames[0]
+	if preview_mode=="attack":hero_art_attack.text="STOP ATTACK"
+	else:hero_art_move.text="STOP MOVE"
+	hero_art_timer.start()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_ART_FRAME ",hero_art_kind," ",hero_art_skin," ",hero_art_mode," 0 ",hero_art_image.texture.get_width())
+func advance_hero_art()->void:
+	if not is_instance_valid(hero_art_image) or hero_art_frames.size()!=4:return
+	if hero_art_index==3:stop_hero_art();return
+	hero_art_index+=1;hero_art_image.texture=hero_art_frames[hero_art_index]
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_ART_FRAME ",hero_art_kind," ",hero_art_skin," ",hero_art_mode," ",hero_art_index," ",hero_art_image.texture.get_width())
 func show_heroes()->void:
 	clear_ui()
 	hero_buttons.clear()

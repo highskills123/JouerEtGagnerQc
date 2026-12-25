@@ -3,7 +3,7 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.show_heroes();await process_frame
-	assert(scene.hero_spotlight.custom_minimum_size.x>=210 and scene.hero_spotlight.texture==scene.hero_portrait("akira"))
+	assert(scene.hero_spotlight_button.custom_minimum_size.x>=210 and scene.hero_spotlight.size.x>=210 and scene.hero_spotlight.texture==scene.hero_portrait("akira"))
 	for id in scene.catalog.heroRows:
 		scene.hero_buttons[id].pressed.emit();await process_frame
 		var h:Dictionary=scene.catalog.heroes[id]
