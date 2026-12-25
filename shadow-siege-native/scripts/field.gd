@@ -82,6 +82,8 @@ const PAINTED_REN=preload("res://assets/ren-painted.webp")
 const REN_STRIKE=[preload("res://assets/ren-strike-0.webp"),preload("res://assets/ren-strike-1.webp"),preload("res://assets/ren-strike-2.webp"),preload("res://assets/ren-strike-3.webp")]
 const PAINTED_SORA=preload("res://assets/sora-hd-0.webp")
 const SORA_STRIKE=[PAINTED_SORA,preload("res://assets/sora-hd-1.webp"),preload("res://assets/sora-hd-2.webp"),preload("res://assets/sora-hd-3.webp")]
+const PAINTED_AIKO=preload("res://assets/aiko-hd-0.webp")
+const AIKO_CAST=[PAINTED_AIKO,preload("res://assets/aiko-hd-1.webp"),preload("res://assets/aiko-hd-2.webp"),preload("res://assets/aiko-hd-3.webp")]
 var skin_ornament:Texture2D=preload("res://assets/skin-ornaments.svg")
 const ORNAMENT_TILE:int=256
 const ORNAMENT_IDS=["ember","moon","lotus","royal","frostspire","solar"]
@@ -140,6 +142,7 @@ var shield_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var ren_frames_reported:Dictionary={}
 var sora_frames_reported:Dictionary={}
+var aiko_frames_reported:Dictionary={}
 var astral_reported:bool=false
 var shadow_reported:bool=false
 var sphinx_reported:bool=false
@@ -153,7 +156,7 @@ func _ready() -> void:
 	if battle and not battle.alternate_path.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DUAL_ROUTE ",battle.path.size()," ",battle.alternate_path.size()," ",battle.blocked_cells.size())
 	if OS.is_debug_build() and OS.has_feature("android") and PAINTED_REALMS.has(realm_index) and backdrop:
 		print("SS_NATIVE_PAINTED_TERRAIN ",realm_index," ",backdrop.get_width()," ",backdrop.get_height())
-	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.hero_id in ["akira","yuki","ren","sora"]:
+	if OS.is_debug_build() and OS.has_feature("android") and battle and battle.hero_id in ["akira","yuki","ren","sora","aiko"]:
 		var hero_art:=hero_texture()
 		print("SS_NATIVE_PAINTED_HERO ",battle.hero_id," ",battle.hero_skin_id," ",hero_art.get_width()," ",hero_art.get_height())
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -323,10 +326,12 @@ func hero_texture()->Texture2D:
 	if battle and battle.hero_id=="yuki":return PAINTED_YUKI
 	if battle and battle.hero_id=="ren":return PAINTED_REN
 	if battle and battle.hero_id=="sora":return PAINTED_SORA
+	if battle and battle.hero_id=="aiko":return PAINTED_AIKO
 	return atlas_hero
 func hero_attack_texture()->Texture2D:
 	if battle.hero_id=="ren":return REN_STRIKE[battle.ren_pose()]
 	if battle.hero_id=="sora":return SORA_STRIKE[battle.sora_pose()]
+	if battle.hero_id=="aiko":return AIKO_CAST[battle.aiko_pose()]
 	var frame:int=battle.swing_frame()
 	if battle.hero_id=="akira" and frame>=0:
 		if battle.hero_skin_id=="default":return AKIRA_SWING[frame]
@@ -930,7 +935,7 @@ func _draw()->void:
 		draw_arc(center(battle.hero_cell),r*0.62,0,TAU,28,Color("#b4a7ef"),3,true)
 	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
 	var hero_pos:=center(battle.hero_cell)
-	if battle.hero_id in ["akira","yuki","ren","sora"]:
+	if battle.hero_id in ["akira","yuki","ren","sora","aiko"]:
 		var unit_size:=combat_art_extent(battle.hero_cell,r,true)
 		hero_pos+=hero_visual_offset()
 		draw_set_transform(hero_pos+Vector2(0,r*0.32),0,Vector2(1,0.38))
@@ -965,6 +970,14 @@ func _draw()->void:
 				sora_frames_reported[pose]=true
 				print("SS_NATIVE_SORA_DRAW_FRAME ",pose)
 			draw_set_transform(draw_pos,0,Vector2(battle.sora_facing(),1))
+			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,battle.hero_tint)
+			draw_set_transform(Vector2.ZERO)
+		elif battle.hero_id=="aiko":
+			var pose:int=battle.aiko_pose()
+			if OS.is_debug_build() and OS.has_feature("android") and not aiko_frames_reported.has(pose):
+				aiko_frames_reported[pose]=true
+				print("SS_NATIVE_AIKO_DRAW_FRAME ",pose)
+			draw_set_transform(draw_pos,0,Vector2(battle.aiko_facing(),1))
 			draw_texture_rect(swing_texture,Rect2(-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,battle.hero_tint)
 			draw_set_transform(Vector2.ZERO)
 		elif battle.swing_frame()>=0 and battle.hero_id in ["akira","yuki"]:
@@ -1186,6 +1199,15 @@ func _draw()->void:
 				draw_colored_polygon(PackedVector2Array([at+direction*r*.13,at+side*r*.10,at-direction*r*.08,at-side*r*.10]),Color(0.64,1.0,0.90,alpha))
 				draw_line(at-direction*r*.12,at,Color(0.30,0.85,1.0,alpha*.6),2,true)
 			draw_arc(z,inner,0,TAU,36,Color(0.64,1.0,0.9,alpha*.45),3,true)
+		elif fx.kind=="aiko_impact":
+			var direction:Vector2=(z-a).normalized()
+			var start:=a+direction*r*0.40
+			draw_line(start,z,Color(0.99,0.73,0.34,alpha*0.25),r*0.27,true)
+			draw_line(start,z,Color(1.0,0.90,0.65,alpha),3.0,true)
+			draw_arc(z,r*(0.2+0.46*(1-alpha)),0,TAU,32,Color(1.0,0.84,0.51,alpha),2.4,true)
+			for i in range(4):
+				var v:=Vector2.from_angle(PI*.5*i+alpha)*r*(0.18+0.38*(1-alpha))
+				draw_circle(z+v,2.5,Color(1.0,0.95,0.72,alpha))
 		elif fx.kind=="sora_impact":
 			var dir:Vector2=(z-a).normalized()
 			var angle:=dir.angle()

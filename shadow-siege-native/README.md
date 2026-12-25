@@ -2179,3 +2179,6 @@ The previous V760 source UI exports a 75-star campaign and 2368 gold single-rout
 
 ### V771 — Sora dual-dagger animation
 Four original transparent, separately rendered poses from a generated 1234×1275 sheet, sliced and converted to 768px mobile textures; the preserved 3840px master is an upscale, not native 4K. Real normal attack timing and damage remain unchanged. Wind-up, double blade impact and recovery follow live attack cooldown and impact state.
+
+### V772 — Aiko Lantern Architect
+Four original transparent portrait/combat poses from a generated 1312×1199 sheet; 768px game textures, preserved upscaled 3840px master. The former atlas sprite is replaced in selection, skin preview and battle. The normal hit triggers a warm lantern beam and pulse; her existing damage, attack interval, movement and Beacon Weave mechanics are unchanged.
