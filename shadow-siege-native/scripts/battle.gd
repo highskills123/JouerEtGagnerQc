@@ -734,6 +734,23 @@ func next_wave_intel()->Array[Dictionary]:
 		var tip:=enemy_tip(id,spec)
 		result.append({"type":id,"name":spec.name,"count":counts[id],"hp":roundi(float(spec.hp)*scale_value),"shield":roundi(float(spec.get("shield",0))*scale_value),"tip":tip,"lanes":lane_counts.get(id,[])})
 	return result
+# Only evaluated when the player opens Scout. Summarize real queued
+# unit HP and shields by planned entrance, not total damage required
+# after armor, summons, healing or status effects.
+func next_wave_lane_pressure(intel:Array[Dictionary])->Array[Dictionary]:
+	var lanes:Array[Dictionary]=[]
+	if phase!="build" or alternate_path.is_empty() or wave>=int(map.waves):return lanes
+	lanes=[{"count":0,"hp":0.0,"shield":0.0,"bosses":0},{"count":0,"hp":0.0,"shield":0.0,"bosses":0}]
+	var factor:=float(map.scale)*float(difficulty.hp)*siege_realm_scale*(1.0+0.05*float(wave))
+	for row in intel:
+		var spec:Dictionary=data.enemies[row.type]
+		for lane in range(2):
+			var n:int=row.lanes[lane]
+			lanes[lane].count+=n
+			lanes[lane].hp+=float(n)*maxf(1.0,float(spec.hp)*factor)
+			lanes[lane].shield+=float(n)*float(spec.get("shield",0))*factor
+			if row.type in BOSS_TYPES:lanes[lane].bosses+=n
+	return lanes
 func begin_wave() -> bool:
 	if phase != "build" or wave >= int(map.waves):
 		return false

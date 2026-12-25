@@ -2665,3 +2665,6 @@ Fixtures were exported by the actual V920 source UI after restoring the prior te
 
 ### V930 — combat polish and corrected installed regression
 This milestone builds a distinct signed Android APK, with the correcting catalog contract, full historical installed regression, Rift Watch actual two-wave victory, boss portrait/burst and real Sphinx/Oracle charge warnings, actual paid guardian upgrade and placement sound, and real first-wave ready/cast/recharge coaching. The 1080p Cinematic/Balanced density proof remains independent, and recording-free pacing compares against the exact signed V920 candidate, whose historical check had a stale catalog count. Gate/shrine caching and bounded damage labels are evaluated without promising phone FPS. No production advertising, payments, store publication or physical phone claims.
+
+### V931 — real Siege gate pressure forecast
+The native Scout now shows side-by-side illustrated-color gate pressure cards with actual foe and boss counts plus exact total queued HP and shields, calculated using the same wave scaling and planned lanes as real spawns. The proportional bars are a raw durability estimate before armor, summons, healing or other mechanics; no difficulty or combat state changes. The pressure summary is evaluated only when scouting, not in the live frame loop.

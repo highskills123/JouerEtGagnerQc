@@ -139,6 +139,7 @@ var launch:Button
 var scout_button:Button
 var scout_dialog:AcceptDialog
 var scout_cards:Dictionary={}
+var scout_lane_cards:Array[Dictionary]=[]
 const ENEMY_ART=preload("res://assets/td-enemy-atlas.svg")
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_ONI=preload("res://assets/oni-walk-0.webp")
@@ -2021,7 +2022,7 @@ func show_wave_intel()->void:
 	if battle.alternating_pressure and battle.wave+1>=4:scout_dialog.title+=" • Assault Gate "+("B" if (battle.wave+1)%2==1 else "A")
 	if battle.siege_realm_scale>1.0:scout_dialog.title+=" • Regional HP +%d%%" % roundi((battle.siege_realm_scale-1.0)*100.0)
 	scout_dialog.ok_button_text="READY"
-	scout_cards.clear()
+	scout_cards.clear();scout_lane_cards.clear()
 	var scroll:=ScrollContainer.new()
 	scroll.custom_minimum_size=Vector2(580,460)
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -2029,6 +2030,25 @@ func show_wave_intel()->void:
 	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	cards.add_theme_constant_override("separation",10)
 	scroll.add_child(cards)
+	var lanes:=battle.next_wave_lane_pressure(intel)
+	if not lanes.is_empty():
+		var caption:=text_label("GATE PRESSURE • HP + SHIELD BEFORE ARMOR",20)
+		caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		cards.add_child(caption)
+		var lane_row:=HBoxContainer.new();lane_row.add_theme_constant_override("separation",8);cards.add_child(lane_row)
+		var maximum:=maxf(1.0,maxf(lanes[0].hp+lanes[0].shield,lanes[1].hp+lanes[1].shield))
+		for lane in range(2):
+			var info:Dictionary=lanes[lane]
+			var hue:=Color("#f5cc8a") if lane==0 else Color("#9fe8f0")
+			var lane_panel:=PanelContainer.new();lane_panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			lane_panel.add_theme_stylebox_override("panel",make_style(Color("#211d32"),hue,10));lane_row.add_child(lane_panel)
+			var lane_box:=VBoxContainer.new();lane_panel.add_child(lane_box)
+			var header:=text_label("GATE "+("A" if lane==0 else "B"),23);header.add_theme_color_override("font_color",hue);lane_box.add_child(header)
+			var counts:=text_label("%d foes • %d boss" % [info.count,info.bosses],18);lane_box.add_child(counts)
+			var hp:=text_label("%d durability" % roundi(info.hp+info.shield),20);lane_box.add_child(hp)
+			var bar:=make_boss_meter(hue);bar.custom_minimum_size=Vector2(0,7);bar.value=(info.hp+info.shield)/maximum;lane_box.add_child(bar)
+			scout_lane_cards.append({"panel":lane_panel,"counts":counts,"hp":hp,"bar":bar})
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SCOUT_LANE_PRESSURE ",lanes[0].count," ",roundi(lanes[0].hp+lanes[0].shield)," ",lanes[1].count," ",roundi(lanes[1].hp+lanes[1].shield))
 	if not battle.terrain_intervals.is_empty():cards.add_child(text_label("Warm pads: -10% attack interval. Frozen pads: +25% interval.",20))
 	if not battle.path_speed_cells.is_empty():
 		var road_text:="Coral current: enemies +20% speed. Sheltered reef: enemies -10% speed." if battle.map.name=="Coral Sanctum" else "Lava road: enemies +25% speed. Cooling road: enemies -15% speed."
