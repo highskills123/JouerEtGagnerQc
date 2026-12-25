@@ -216,6 +216,11 @@ var enemy_preview_dialog:AcceptDialog
 var enemy_preview_art:TextureRect
 var enemy_preview_stats:Label
 var enemy_preview_tip:Label
+var enemy_preview_motion:Button
+var enemy_preview_timer:Timer
+var enemy_preview_frames:Array[Texture2D]=[]
+var enemy_preview_frame:int=0
+var enemy_preview_kind:String=""
 var enemy_filter_buttons:Dictionary={}
 var enemy_filter:String="all"
 var guardian_search:LineEdit
@@ -1086,6 +1091,16 @@ func show_enemy_preview(id:String)->void:
 	enemy_preview_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	enemy_preview_art.custom_minimum_size=Vector2(0,minf(390.0,get_viewport_rect().size.y*.34))
 	box.add_child(enemy_preview_art)
+	enemy_preview_kind=id;enemy_preview_frames.clear();enemy_preview_frame=0
+	var family:=enemy_preview_family(id)
+	if not family.is_empty():
+		enemy_preview_motion=btn(box,"PLAY "+("CHARGE" if family.ends_with("_charge") else "MOVEMENT"),toggle_enemy_preview_motion)
+		enemy_preview_motion.custom_minimum_size=Vector2(0,58)
+		enemy_preview_timer=Timer.new();enemy_preview_timer.wait_time=.18
+		enemy_preview_timer.timeout.connect(advance_enemy_preview_frame)
+		enemy_preview_dialog.add_child(enemy_preview_timer)
+	else:enemy_preview_motion=null;enemy_preview_timer=null
+	enemy_preview_dialog.tree_exiting.connect(func():enemy_preview_frames.clear())
 	enemy_preview_stats=text_label("HP %d • Shield %d • Armor %d%%" % [spec.hp,spec.get("shield",0),roundi(float(spec.get("armor",0))*100)],23)
 	enemy_preview_stats.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(enemy_preview_stats)
 	enemy_preview_tip=text_label(DATA.enemy_tip(id,spec),22)
@@ -1096,6 +1111,39 @@ func show_enemy_preview(id:String)->void:
 	enemy_preview_dialog.canceled.connect(enemy_preview_dialog.queue_free)
 	add_child(enemy_preview_dialog);enemy_preview_dialog.popup_centered()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_ART_PREVIEW ",id," ",enemy_preview_art.texture.get_size())
+func enemy_preview_family(id:String)->String:
+	if id=="monarch":return "monarch_charge"
+	if id=="rimedragon":return "dragon_charge"
+	if id=="sphinx":return "sphinx_charge"
+	return id if FIELD.ENEMY_POSE_PREFIX.has(id) else ""
+func toggle_enemy_preview_motion()->void:
+	if not is_instance_valid(enemy_preview_timer) or not is_instance_valid(enemy_preview_motion):return
+	var family:=enemy_preview_family(enemy_preview_kind)
+	if family.is_empty():return
+	if not enemy_preview_timer.is_stopped():
+		enemy_preview_timer.stop();enemy_preview_art.texture=enemy_portrait(enemy_preview_kind)
+		enemy_preview_motion.text="PLAY "+("CHARGE" if family.ends_with("_charge") else "MOVEMENT")
+		enemy_preview_frames.clear()
+		return
+	# Reuse the exact combat asset family; only load its other three
+	# poses on explicit preview, never when opening the Codex list.
+	for pose in range(4):
+		var art:Texture2D=load("res://assets/%s-%d.webp" % [FIELD.ENEMY_POSE_PREFIX[family],pose])
+		if art:enemy_preview_frames.append(art)
+	if enemy_preview_frames.size()!=4:
+		enemy_preview_frames.clear();return
+	enemy_preview_frame=0;enemy_preview_art.texture=enemy_preview_frames[0]
+	enemy_preview_motion.text="STOP PREVIEW"
+	enemy_preview_timer.wait_time=float({"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65}.get(family,.18))
+	enemy_preview_timer.start()
+func advance_enemy_preview_frame()->void:
+	if not is_instance_valid(enemy_preview_art) or enemy_preview_frames.size()!=4:return
+	var family:=enemy_preview_family(enemy_preview_kind)
+	if family.ends_with("_charge") and enemy_preview_frame==3:
+		toggle_enemy_preview_motion();return
+	enemy_preview_frame=(enemy_preview_frame+1)%4
+	enemy_preview_art.texture=enemy_preview_frames[enemy_preview_frame]
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_PREVIEW_FRAME ",enemy_preview_kind," ",enemy_preview_frame," ",enemy_preview_art.texture.get_width())
 func filter_enemy_guide(query:String)->void:
 	var term:=query.strip_edges().to_lower()
 	var count:=0

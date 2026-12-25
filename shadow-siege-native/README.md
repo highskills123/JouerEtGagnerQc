@@ -2671,3 +2671,6 @@ The native Scout now shows side-by-side illustrated-color gate pressure cards wi
 
 ### V932 — large original enemy artwork inspection
 Tap the actual enemy portrait in the Codex to reveal a much larger inspection of its genuine runtime artwork, real base attributes and tactical counter, with a clear distinction between base and scaled wave stats. The dialog preserves the previous search, filter and scroll underneath, and does not change campaign state or claim that low-resolution legacy atlas art is native 4K. The Rift Duelist and Opal Sphinx source tests inspect the actual high-detail textures.
+
+### V933 — play genuine monster movement and boss charge previews
+The detail view now offers an explicit motion button only for enemy types with real combat pose families. It lazily loads the four exact runtime frames on demand; movement loops until stopped, while Monarch, Rime Dragon and Sphinx charge previews play once at their actual per-pose durations and return to the original idle portrait. The timer and frame references are released on closing, and the viewer never mutates combat or runs in the background.
