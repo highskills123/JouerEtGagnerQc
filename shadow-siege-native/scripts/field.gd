@@ -673,6 +673,63 @@ func archer_facing(t:Dictionary)->float:
 func blade_facing(t:Dictionary)->float:
 	if not battle.blade_strikes.has(t.id):return 1.0
 	return -1.0 if float(battle.blade_strikes[t.id].target.x)<float(t.cell.x) else 1.0
+# Placed guardians have fixed ground anchors. Retain their two shared
+# meshes until the visible formation or field geometry actually changes.
+const GUARDIAN_BASE_RING=preload("res://assets/fx/guardian-base-ring.svg")
+var guardian_base_shadow_mesh:MultiMesh
+var guardian_base_ring_mesh:MultiMesh
+var guardian_base_capacity:int=0
+var guardian_base_previous:Array[Dictionary]=[]
+var guardian_base_updates:int=0
+var guardian_base_reported:bool=false
+func guardian_base_entries(unit:float)->Array[Dictionary]:
+	var entries:Array[Dictionary]=[]
+	if not battle:return entries
+	for t in battle.towers:
+		var pos:=center(Vector2(t.cell))
+		if not unit_art_visible(pos,unit):continue
+		var anchor:=pos+Vector2(0,unit*0.24)
+		var rect:=contact_shadow_rect(anchor,unit*0.38,1.0)
+		entries.append({"rect":rect,"color":Color(str(battle.data.towers[t.type].color),0.82)})
+	return entries
+func make_guardian_base_mesh(capacity:int,quad:QuadMesh)->MultiMesh:
+	var mesh:=MultiMesh.new()
+	mesh.transform_format=MultiMesh.TRANSFORM_2D
+	mesh.use_colors=true
+	mesh.mesh=quad
+	mesh.instance_count=capacity
+	return mesh
+func update_guardian_base_meshes(entries:Array[Dictionary])->void:
+	if entries==guardian_base_previous:return
+	guardian_base_previous=entries
+	guardian_base_updates+=1
+	if entries.is_empty():
+		if guardian_base_shadow_mesh:guardian_base_shadow_mesh.visible_instance_count=0
+		if guardian_base_ring_mesh:guardian_base_ring_mesh.visible_instance_count=0
+		return
+	if not guardian_base_shadow_mesh or entries.size()>guardian_base_capacity:
+		var quad:=QuadMesh.new();quad.size=Vector2.ONE
+		guardian_base_capacity=maxi(16,entries.size()*2)
+		guardian_base_shadow_mesh=make_guardian_base_mesh(guardian_base_capacity,quad)
+		guardian_base_ring_mesh=make_guardian_base_mesh(guardian_base_capacity,quad)
+	guardian_base_shadow_mesh.visible_instance_count=entries.size()
+	guardian_base_ring_mesh.visible_instance_count=entries.size()
+	for i in range(entries.size()):
+		var rect:Rect2=entries[i].rect
+		var transform:=Transform2D(0.0,rect.size,0.0,rect.get_center())
+		guardian_base_shadow_mesh.set_instance_transform_2d(i,transform)
+		guardian_base_shadow_mesh.set_instance_color(i,Color(0.035,0.03,0.08,0.92))
+		guardian_base_ring_mesh.set_instance_transform_2d(i,transform)
+		guardian_base_ring_mesh.set_instance_color(i,entries[i].color)
+func draw_guardian_base_batch(unit:float)->void:
+	var entries:=guardian_base_entries(unit)
+	update_guardian_base_meshes(entries)
+	if entries.is_empty():return
+	draw_multimesh(guardian_base_shadow_mesh,GROUND_SHADOW)
+	draw_multimesh(guardian_base_ring_mesh,GUARDIAN_BASE_RING)
+	if not guardian_base_reported and OS.is_debug_build() and OS.has_feature("android"):
+		guardian_base_reported=true
+		print("SS_NATIVE_GUARDIAN_BASE_BATCH ",entries.size())
 var guardian_cue_reported:Dictionary={}
 func draw_guardian_cue(base:Vector2,unit:float,t:Dictionary)->void:
 	var cue:Dictionary=battle.guardian_cues.get(t.id,{})
@@ -1730,6 +1787,7 @@ func _draw()->void:
 		var source:=battle.sun_source(t)
 		if not source.is_empty():
 			draw_line(center(Vector2(source.cell)),center(Vector2(t.cell)),Color(1.0,0.78,0.35,0.47),3,true)
+	draw_guardian_base_batch(r)
 	for t in battle.towers:
 		var row:int=battle.data.guardianRows.find(t.type)
 		var frame:=1 if float(t.cooldown)>0.0 and float(t.cooldown)<0.20 else 0
@@ -1738,8 +1796,6 @@ func _draw()->void:
 			culled_units+=1
 			continue
 		draw_guardian_cue(base,r,t)
-		draw_circle(base+Vector2(0,r*0.24),r*0.38,Color(0.035,0.03,0.08,0.8))
-		draw_arc(base+Vector2(0,r*0.24),r*0.36,0,TAU,24,Color(str(battle.data.towers[t.type].color),0.82),2,true)
 		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher","tide","thunder"]:
 			var extent:=combat_art_extent(Vector2(t.cell),r)
 			var paint_pos:Vector2=grounded_art_center(base+guardian_visual_offset(t),r*1.08,extent)

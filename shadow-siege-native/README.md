@@ -2397,3 +2397,6 @@ All existing soft enemy contact shadows are now submitted together beneath their
 
 ### V842 — batched live enemy health bars above the silhouettes
 The actual post-damage HP fractions, green and dark colors, positions and four-pixel height are preserved. Visible enemies now contribute solid rectangles to one shared health-bar MultiMesh, submitted after the sprites rather than issuing two draw calls per enemy. Zero health does not add a zero-width fill, and later overlapping sprites no longer obscure earlier bars. Real damage, bar geometry, mesh expansion and reset are source-tested; Android visual layering and speed remain to be measured.
+
+### V843 — retained illustrated guardian foundations
+The existing guardian-colored ground indicators gain an original tiny ornamental ring and soft contact shadow while retaining their real tower anchors and distinct role colors. Two shared meshes replace the per-tower circle/arc commands, and their instance transforms/colors are reused until actual visible formation or geometry changes. Placement/upgrade flashes, levels and selected range still draw independently. Real placement, colors, stable reuse, resize and sale are source-tested; actual Android layering and speed remain milestone checks.
