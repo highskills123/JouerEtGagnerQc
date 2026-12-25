@@ -2597,3 +2597,6 @@ Optional original, nonmelodic percussive effects for actual blade strikes, arrow
 
 ### V908 — real optional sound volume
 A touch-size Options volume control changes existing combat audio players immediately, with 0 genuinely silent. Turning sound off also disables the slider while preserving its chosen volume. Compatible old preferences default to a subdued 65%; both mute and volume survive reopening. No music or external audio.
+
+### V909 — exact V900 campaign and five movement formations
+Actual V900 collection, hero selection, roster, preparation and backup UI exported five separate earned Moonlight-tinted Ren/Sora/Aiko/Mira/Hana preparations, each with a 75-star campaign, three legally purchased guardians and 31 gold. The new version restores each independently, refuses overwrite, resumes the exact formation and then exercises a genuine legal wave move with all four correct new frames and a verified road echo. Campaign and preparation save remain stable.
