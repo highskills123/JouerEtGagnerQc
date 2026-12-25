@@ -2517,3 +2517,6 @@ Five of the largest existing 1920×1536 painted realms retain their exact origin
 
 ### V882 — keep the five next largest maps detailed while reducing packaged texture bytes
 Abyssal Harbor, Coral Sanctum, Prismforge Bastion, Frostspire Citadel and Neon Harbor retain their untouched originals and 1920×1536 decoded dimensions, now with the same high-quality 0.99 Godot import setting. A shared source-only pixel/size probe checks both groups individually against the original decoded WebPs. Any image below 44 dB sampled PSNR or failing the size budget blocks the version; signed APK size and Android load/visual quality still require real milestone verification.
+
+### V883 — high-quality compression extends to the gardens and peaks
+Lunarglass Observatory, Briar Crown Garden, Jade Labyrinth, Frozen Peaks and Ashen Temple keep their untouched original paintings at 1920×1536. The texture importer uses the same 0.99 setting, with a separate pixel/size parity probe using the real imported assets. This brings the number of audited high-quality compressed realms to fifteen, without changing any map geometry or source artwork.
