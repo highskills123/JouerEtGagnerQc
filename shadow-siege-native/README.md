@@ -2650,3 +2650,6 @@ A new brief original nonmusical warning cue and warm portrait pulse announce the
 
 ### V925 — original build feedback
 Two subtle nonmusical original sounds accompany actual successful guardian placement and upgrades, never failed placement, insufficient gold or a preview. This uses the same optional volume/mute and bounded per-family player voices. Tests verify genuine gold deductions, level changes, invalid controls and mute; no change to prices or damage.
+
+### V926 — first-wave contextual skill coaching
+The first campaign battle now says to wait while no enemies are present, highlights the actual special button only with a live target and genuine ready cooldown, and displays the real recharge after a successful cast. It does not force a tutorial popup, advance simulation, add rewards or affect later battles.

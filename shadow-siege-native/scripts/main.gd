@@ -2574,6 +2574,7 @@ func update_hud()->void:
 	move_button.disabled=paused or battle.phase not in ["build","wave"] or (battle.hero_cd>0 and mode!="move")
 	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
 	skill_button.disabled=battle.phase!="wave" or (battle.skill_cd>0 and mode!="skill") or paused
+	skill_button.self_modulate=Color(1.16,1.09,.77) if opening_skill_ready() else Color.WHITE
 	skill_meter.value=clampf(1.0-battle.skill_cd/float(battle.hero.cooldown),0.0,1.0) if battle.phase=="wave" or battle.skill_cd>0 else 0.0
 	var skill_fill:StyleBoxFlat=skill_meter.get_theme_stylebox("fill")
 	skill_fill.bg_color=Color("#cfd4ff") if battle.hero_seal_time>0 else Color("#cc98ff") if not battle.hero_leech_source().is_empty() else Color(str(battle.hero.color))
@@ -2612,6 +2613,14 @@ func training_hint()->String:
 	if jade_trial:return "Break both Jade rituals (%d/2)" % battle.jade_rituals_broken
 	if storm_trial:return "Stop both Tempest charges (%d/2)" % battle.tempest_grounded
 	return "Interrupt the Eclipse Ward with Yuki" if training else "DEFEND THE SHRINE"
+# First-wave coaching highlights a usable special only when there
+# are live targets and the cooldown is actually ready. Never force
+# the player into a modal or change combat timing.
+func opening_skill_ready()->bool:
+	if not guided_opening or not battle or paused or mode!="build" or battle.phase!="wave" or battle.wave!=1 or battle.skill_cd>0.0:return false
+	for e in battle.enemies:
+		if e.hp>0:return true
+	return false
 func battle_hint()->String:
 	if paused:return "Battle paused • Tap RESUME to continue"
 	if not training and not survival_mode and not battle_checkpoint_saved and not checkpoint.warning.is_empty():return checkpoint.warning
@@ -2628,7 +2637,10 @@ func battle_hint()->String:
 		if battle.wave<=1 and battle.towers.is_empty():
 			return "1 • Tap the gold pad or deploy anywhere free" if field.opening_pad.x>=0 else "1 • Choose a guardian and tap a free pad"
 		if battle.wave==0:return "2 • Build more or tap START WAVE"
-		if battle.wave==1 and battle.phase=="wave":return "3 • Tap the hero skill, then enemies"
+		if battle.wave==1 and battle.phase=="wave":
+			if battle.skill_cd>0.0:return "3 • Skill recharging • %.0fs" % ceilf(battle.skill_cd)
+			if opening_skill_ready():return "3 • Skill ready — tap "+str(battle.hero.skill)
+			return "3 • Wait for foes, then tap the hero skill"
 		if battle.wave==1 and battle.phase=="build":return "4 • Upgrade a guardian or deploy another"
 	return "Selected: "+str(catalog.towers[battle.selected_type].name)+"  •  "+str(speed)+"×"
 # Return the number of actual simulation ticks for regression tests.
