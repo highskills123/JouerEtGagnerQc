@@ -2544,3 +2544,6 @@ The native signed milestone keeps the full historical Android regression and add
 
 ### V891 — source regression now uses the real Android Sphinx combat clock
 The exact signed V870 visual validation revealed that a formation which survived at an artificial 0.025-second source test step could leak the boss at the game's actual fixed 1/30-second simulation tick. A stronger legal formation was proven on the original immutable APK with 15/15 shrine and actual defeated-boss effect. This new independent source regression now uses the actual engine tick and exactly that lawful Android-tested formation, with no gameplay change or artificial damage. It prevents the same harness mismatch in future visual verification.
+
+### V892 — original game wordmark for the simplified title screen
+The first screen now uses a high-detail original transparent engraved-steel Shadow Siege wordmark instead of a plain text application heading. The existing original hero illustration, progress line, dominant Play/Resume, Adventure, Armory and Options remain in place; no new menu choices or screen detours. The game identity art is separate from unrelated app branding and its transparent mobile export preserves the generated original master. Verify first-screen readability on signed Android before shipping.

@@ -188,6 +188,7 @@ var result_copy:Button
 var result_share_text:String=""
 var result_unlocks:Label
 var frame_margin:=14.0
+var home_logo:TextureRect
 var portrait_art:TextureRect
 var home_play:Button
 var home_modes:Button
@@ -467,7 +468,16 @@ func show_menu()->void:
 	clear_ui()
 	home_training.clear()
 	home_browse=null;home_guardians=null;home_collection=null;home_survival=null;home_training_hall=null;home_backup=null;home_crossroads=null
-	root_box.add_child(text_label("SHADOW SIEGE",60))
+	# Original game identity, not a plain application heading.
+	home_logo=TextureRect.new()
+	home_logo.name="ShadowSiegeLogo"
+	home_logo.texture=load("res://assets/shadow-siege-wordmark.webp")
+	home_logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	home_logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	home_logo.custom_minimum_size=Vector2(0,100)
+	home_logo.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	home_logo.tooltip_text="Shadow Siege"
+	root_box.add_child(home_logo)
 	var edition:=text_label("✦   A S C E N S I O N   ✦",23)
 	edition.add_theme_color_override("font_color",Color("#e9c78d"))
 	root_box.add_child(edition)
