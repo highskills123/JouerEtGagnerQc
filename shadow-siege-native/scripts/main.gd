@@ -8,6 +8,7 @@ const CHECKPOINT=preload("res://scripts/battle_checkpoint.gd")
 const TEST_STORE = preload("res://scripts/test_store.gd")
 const SURVIVAL_RECORD = preload("res://scripts/survival_record.gd")
 const TRAINING = preload("res://scripts/training.gd")
+const DAILY_RECORD=preload("res://scripts/daily_record.gd")
 const HERO_ART = preload("res://assets/ss-dawnwatch-keyart.webp")
 const GUARDIAN_ART = preload("res://assets/td-guardian-atlas.svg")
 const PAINTED_BLADE=preload("res://assets/blade-guardian-painted.webp")
@@ -221,6 +222,10 @@ var home_guardian_goal:Label
 var training_hall_buttons:Dictionary={}
 var daily_trial_button:Button
 var daily_trial_id:int=-1
+var daily_record:RefCounted
+var daily_run_day:int=-1
+var daily_run_trial:int=-1
+var daily_status:Label
 var training_filter_buttons:Dictionary={}
 var training_filter:String="all"
 var training_scroll:ScrollContainer
@@ -266,6 +271,7 @@ func _ready()->void:
 	campaign=CAMPAIGN.new(catalog.maps.size())
 	checkpoint=CHECKPOINT.new()
 	training_journal=TRAINING.new()
+	daily_record=DAILY_RECORD.new()
 	survival_record=SURVIVAL_RECORD.new()
 	test_store=TEST_STORE.new()
 	storm_journal=TRAINING.new("user://storm-training-v1.json")
@@ -478,6 +484,7 @@ func hero_portrait(id:String,skin:String="default")->Texture2D:
 	a.region=Rect2(0,catalog.heroRows.find(id)*64,64,64)
 	return a
 func show_menu()->void:
+	daily_run_day=-1;daily_run_trial=-1
 	if is_instance_valid(combat_audio):combat_audio.stop_all()
 	reset_combat_clock()
 	battle=null
@@ -771,6 +778,12 @@ func current_daily_day()->int:
 	return floori(float(Time.get_unix_time_from_datetime_dict(date))/86400.0)
 func daily_trial_realm(trial:int)->int:
 	return {25:14,26:14,27:13,28:0,29:23,30:24}.get(trial,trial)
+func start_daily_trial(day:int)->void:
+	var selected_daily:=daily_trial_for_day(day)
+	var trial:=int(selected_daily[0])
+	start(trial,true)
+	if training and battle and realm_index==daily_trial_realm(trial):
+		daily_run_day=day;daily_run_trial=trial
 func show_training_hall()->void:
 	clear_ui()
 	training_hall_buttons.clear()
@@ -782,16 +795,21 @@ func show_training_hall()->void:
 	var daily_home:=btn(daily_row,"← Home",show_menu)
 	daily_home.custom_minimum_size=Vector2(140,72)
 	daily_home.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	var daily:=daily_trial_for_day(current_daily_day())
+	var today:=current_daily_day()
+	var daily:=daily_trial_for_day(today)
 	daily_trial_id=int(daily[0])
-	var chosen_daily:int=daily_trial_id
-	daily_trial_button=btn(daily_row,"TODAY • "+str(daily[1]),func():start(chosen_daily,true))
+	daily_trial_button=btn(daily_row,("TODAY ✓ • " if daily_record.completed(today) else "TODAY • ")+str(daily[1]),func():start_daily_trial(current_daily_day()))
 	daily_trial_button.add_theme_font_size_override("font_size",19)
 	daily_trial_button.icon=load(realm_preview_path(daily_trial_realm(daily_trial_id)))
 	daily_trial_button.expand_icon=true
 	daily_trial_button.add_theme_constant_override("icon_max_width",72)
 	daily_trial_button.add_theme_stylebox_override("normal",make_style(Color("#4a3528"),Color("#f4c780"),12))
 	report_touch_target.call_deferred("DAILY_TRIAL",daily_trial_button)
+	daily_status=text_label("LOCAL STREAK • %d day%s" % [daily_record.streak(today),"" if daily_record.streak(today)==1 else "s"],20)
+	daily_status.add_theme_color_override("font_color",Color("#f4c780"))
+	root_box.add_child(daily_status)
+	if not daily_record.warning.is_empty():daily_status.text=daily_record.warning
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DAILY_STREAK ",daily_record.streak(today)," ",daily_record.completed(today))
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DAILY_TRIAL ",daily_trial_id)
 	var filters:=HBoxContainer.new()
 	root_box.add_child(filters)
@@ -1401,6 +1419,7 @@ func save_battle_checkpoint()->void:
 	if not battle or training or survival_mode or battle.phase!="build":return
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
+	daily_run_day=-1;daily_run_trial=-1
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
 	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29,30]:return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
@@ -2079,6 +2098,14 @@ func confirm_leave()->void:
 func _survival_completed(number:int)->void:
 	if survival_mode:survival_record.record_wave(number)
 func _battle_finished(won:bool)->void:
+	finish_battle_result(won)
+	if daily_run_day>=0 and daily_run_trial>=0 and training and training_saved and won and battle.phase=="won":
+		var saved:bool=daily_record.record_success(daily_run_day,daily_run_trial,battle.lives,battle.max_lives)
+		if saved:
+			title_label.text+=" • DAILY ✓"
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DAILY_CLEAR ",daily_run_day," ",daily_run_trial)
+		daily_run_day=-1;daily_run_trial=-1
+func finish_battle_result(won:bool)->void:
 	if sandbox_preview:
 		title_label.text="SANDBOX PREVIEW COMPLETE • No campaign rewards"
 		return

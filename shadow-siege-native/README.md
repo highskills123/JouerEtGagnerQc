@@ -2612,3 +2612,6 @@ A short violet-gold portal burst appears under a real boss at its actual entranc
 
 ### V913 — original boss arrival sound
 A distinct low, airy percussive cue announces only a genuine live boss arrival. It is an original 0.46-second synthetic effect, not music. One voice and a 400ms rate limit avoid stacking, obeying the existing mute and slider. The effect changes no gameplay, health or wave timing.
+
+### V914 — local daily challenge mastery streak
+Only an actual successful designated daily trial (including its specific mastery objective) records a day. The local journal is idempotent per day, improves a perfect clear without duplicating it, maintains a consecutive local-day streak, preserves unreadable records, and does not touch campaign stars or grant cash, paid currency or online ranks. Training Hall shows today checked and the local streak; ordinary training does not count.
