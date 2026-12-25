@@ -243,6 +243,7 @@ var home_survival:Button
 var home_crossroads:Button
 var survival_mode:bool=false
 var guided_opening:bool=false
+var opening_coach_report:String=""
 var move_button:Button
 var survival_record:RefCounted
 var pause_button:Button
@@ -1469,6 +1470,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	realm_index=realm
 	survival_mode=survival and not practice
 	guided_opening=realm==0 and not practice and not survival and campaign.stars(0)==0
+	opening_coach_report=""
 	training=practice
 	storm_trial=practice and realm==10
 	jade_trial=practice and realm==8
@@ -2588,6 +2590,11 @@ func update_hud()->void:
 	launch.text="START WAVE "+str(battle.wave+1) if battle.phase=="build" else battle.phase.to_upper()
 	if is_instance_valid(title_label) and battle.phase in ["build","wave"]:
 		title_label.text=battle_hint()
+		if OS.is_debug_build() and OS.has_feature("android") and guided_opening and battle.wave==1 and battle.phase=="wave":
+			var coach_state:="ready" if title_label.text.begins_with("3 • Skill ready") else ("recharging" if title_label.text.begins_with("3 • Skill recharging") else "")
+			if coach_state!=opening_coach_report:
+				opening_coach_report=coach_state
+				if not coach_state.is_empty():print("SS_NATIVE_OPENING_COACH ",coach_state)
 func training_hint()->String:
 	if rift_trial:return "Overlap guardians • Exposed %d/4" % mini(4,battle.rift_exposed_ids.size())
 	if sandbox_preview:return "SANDBOX • Costume preview only"
