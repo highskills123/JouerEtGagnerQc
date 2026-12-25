@@ -2200,3 +2200,6 @@ Mira now has a 768px transparent hand-painted water cyclone ring from original 1
 
 ### V778 — painted Beacon Weave
 Original 1263×1246 lantern mandala transparently rendered as a 768px mobile texture, with an upscaled 3840px master. Aiko's authentic successful cast produces a luminous woven ring, moving gold diamonds and lantern motifs; the actual range buff, damage and cooldown logic are unmodified.
+
+### V779 — painted Wind Dancer Gale
+Original 1269×1240 transparent gale ring converted to 768px mobile texture with an upscaled 3840px master. Sora's true successful push/slow cast now renders expanding jade winds with moving crescent trails. All seven native heroes now have dedicated painted skill effects.
