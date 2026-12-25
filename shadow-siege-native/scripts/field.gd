@@ -1391,6 +1391,24 @@ func visual_support_links()->Dictionary:
 			var source:=battle.lattice_source(e)
 			if not source.is_empty():links.lattice[e.id]=source
 	return links
+# The two aim rings are in local battlefield coordinates. Reuse their
+# immutable geometry while the same tile, scale and radius remain active.
+# Camera panning needs no rebuild; zoom resize or selection change does.
+var aim_ring_cache:Dictionary={}
+var aim_ring_builds:int=0
+func aim_ring_points(slot:String,cell:Vector2i,radius:float,segments:int)->PackedVector2Array:
+	var key:=[cell,size,radius,segments]
+	var entry:Dictionary=aim_ring_cache.get(slot,{})
+	if entry.get("key",[])==key:return entry.points
+	var at:=center(Vector2(cell))
+	var scale:=Vector2(size.x/10,size.y/8)*radius
+	var points:=PackedVector2Array()
+	for i in range(segments+1):
+		var angle:=TAU*float(i)/float(segments)
+		points.append(at+Vector2(cos(angle)*scale.x,sin(angle)*scale.y))
+	aim_ring_cache[slot]={"key":key,"points":points}
+	aim_ring_builds+=1
+	return points
 func _draw()->void:
 	if not battle:return
 	var dx:=size.x/10
@@ -1415,8 +1433,9 @@ func _draw()->void:
 		var pad:=Rect2(p-Vector2(dx,dy)*0.39,Vector2(dx,dy)*0.78)
 		draw_rect(pad,Color(0.78,0.77,0.85,0.24),false,1.5)
 
+	var counts:Dictionary={}
 	if interaction_mode!="build":
-		var counts:Dictionary=battle.skill_target_counts() if interaction_mode=="skill" else {}
+		counts=battle.skill_target_counts() if interaction_mode=="skill" else {}
 		var best:int=0
 		for n in counts.values():best=maxi(best,int(n))
 		var tiles:Array=counts.keys() if interaction_mode=="skill" else highlighted_cells()
@@ -1429,11 +1448,10 @@ func _draw()->void:
 			draw_rect(rect,Color(glow,0.95 if strong else 0.86),false,4.0 if strong else 3.0)
 	if interaction_mode=="skill" and skill_preview_cell.x>=0:
 		var at:=center(Vector2(skill_preview_cell))
-		var ring:=PackedVector2Array()
-		for i in range(41):
-			var a:=TAU*float(i)/40.0
-			ring.append(at+Vector2(cos(a)*dx,sin(a)*dy)*battle.SKILL_RADIUS)
-		var count:=skill_preview_count()
+		var ring:=aim_ring_points("skill",skill_preview_cell,battle.SKILL_RADIUS,40)
+		# Both the heatmap and held reticle use one exact fresh set of
+		# target counts from this same draw, never an earlier frame.
+		var count:int=int(counts.get(skill_preview_cell,0))
 		var ink:=Color("#ffe29a") if count>0 else Color("#e8bdff")
 		draw_colored_polygon(ring.slice(0,40),Color(ink,0.10))
 		draw_polyline(ring,Color(ink,0.95),3.0,true)
@@ -1453,10 +1471,7 @@ func _draw()->void:
 	if not battle.alternate_path.is_empty():draw_gate_badges(minf(dx,dy))
 	var radius:=selected_range()
 	if radius>0.0:
-		var points:=PackedVector2Array()
-		for i in range(65):
-			var a:=TAU*float(i)/64.0
-			points.append(center(Vector2(selected_cell))+Vector2(cos(a)*dx,sin(a)*dy)*radius)
+		var points:=aim_ring_points("range",selected_cell,radius,64)
 		draw_colored_polygon(points,Color(1.0,0.77,0.44,0.12))
 		draw_polyline(points,Color(1.0,0.83,0.61,0.88),3,true)
 	var r:=minf(dx,dy)*0.9

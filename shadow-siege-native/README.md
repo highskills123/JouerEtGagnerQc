@@ -2346,3 +2346,6 @@ A tiny original radial-alpha contact-shadow texture replaces solid flattened cir
 
 ### V825 — one current support-link snapshot per rendered frame
 Ordinary waves without a Lantern Warden avoid repeated scans for nonexistent protection links. For actual support creatures, the renderer calls the unchanged gameplay source methods once and uses the same render-local result for their links and ward rings. Live freeze, death, range and ownership are evaluated anew each draw, not cached across simulation ticks. Real spawned warden, lattice and mirror allies prove parity before and after status/range changes; no combat calculations or saves modified.
+
+### V826 — reuse stable targeting geometry without stale aim counts
+The pressed skill radius and selected guardian range now reuse their exact local ellipse points until the relevant tile, field size, radius or resolution changes. Panning does not rebuild the geometry; zoom resizing and real range changes do. The held target label reads the same fresh target-count dictionary as the heatmap in each draw, avoiding a redundant enemy scan without caching damage targets. The actual release validation and combat are unchanged, with exact geometry, invalidation and live count tests.
