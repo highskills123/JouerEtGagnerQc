@@ -114,6 +114,7 @@ const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_ONI=preload("res://assets/oni-walk-0.webp")
 const PAINTED_SENTINEL=preload("res://assets/sentinel-walk-0.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
+const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
@@ -1489,6 +1490,7 @@ func enemy_portrait(id:String)->Texture2D:
 	if id=="armor":return PAINTED_ONI
 	if id=="shield":return PAINTED_SENTINEL
 	if id=="matriarch":return PAINTED_MATRIARCH
+	if id=="boss":return PAINTED_VOID_LORD
 	if id=="archivist":return PAINTED_ARCHIVIST
 	if id=="monarch":return PAINTED_MONARCH
 	if id=="rimedragon":return PAINTED_RIME_DRAGON

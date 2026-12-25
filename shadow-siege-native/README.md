@@ -2019,3 +2019,9 @@ reference master; no real combat mechanism or shield values changed.
 V728: remastered Scarlet Skyline rooftop sanctuary, red-and-gold
 architectural detail and dark slate courtyard. 1920x1536 texture
 and 3840x3072 upscaled master; both original roads and blockers intact.
+
+V729: original premium full-figure Void Lord ceremonial monarch
+illustration, 896px alpha game art and 3840px upscaled master. True
+spawn, codex and defeat silhouette share it; large interior boss
+visual and edge-safe extent, route-synced movement and existing
+Eclipse Ward charge and HP mechanics untouched.

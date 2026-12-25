@@ -9,6 +9,8 @@ const SENTINEL_UNWARDED_WALK=[preload("res://assets/sentinel-unwarded-0.webp"),p
 var unwarded_frames_reported:Dictionary={}
 const PAINTED_SHADOW=preload("res://assets/shadow-painted.webp")
 const PAINTED_MATRIARCH=preload("res://assets/astral-matriarch-painted.webp")
+const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
+var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 const PAINTED_MONARCH=preload("res://assets/monarch-painted.webp")
@@ -173,6 +175,7 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="armor":return ONI_WALK[0]
 	if kind=="shield":return SENTINEL_WALK[0]
 	if kind=="matriarch":return PAINTED_MATRIARCH
+	if kind=="boss":return PAINTED_VOID_LORD
 	if kind=="archivist":return PAINTED_ARCHIVIST
 	if kind=="monarch":return PAINTED_MONARCH
 	if kind=="rimedragon":return PAINTED_RIME_DRAGON
@@ -196,7 +199,7 @@ func enemy_walk_facing(e:Dictionary)->float:
 		if not is_zero_approx(delta):return signf(delta)
 	return 1.0
 func enemy_visual_offset(e:Dictionary)->Vector2:
-	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon"] else 2.2))
+	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
@@ -844,12 +847,18 @@ func _draw()->void:
 		var enemy_size:=r*1.35 if e.type in battle.BOSS_TYPES else r
 		var hit_tint:=enemy_display_tint(e)
 		if battle.phase_veiled(e):hit_tint.a=0.58
-		if e.type in ["scout","armor","shield","matriarch","archivist","monarch","rimedragon"]:
+		if e.type in ["scout","armor","shield","matriarch","archivist","monarch","rimedragon","boss"]:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			draw_set_transform(pos+Vector2(0,r*0.32),0,Vector2(1,0.35))
 			draw_circle(Vector2.ZERO,r*0.31,Color(0.02,0.02,0.05,0.6))
 			draw_set_transform(Vector2.ZERO)
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
+			if e.type=="boss":
+				var tile:=battle.point(e)
+				extent=enemy_size*(1.25 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.42)
+				if not void_lord_reported and OS.is_debug_build() and OS.has_feature("android"):
+					void_lord_reported=true
+					print("SS_NATIVE_PAINTED_VOID_LORD ",PAINTED_VOID_LORD.get_width()," ",PAINTED_VOID_LORD.get_height())
 			if e.type in ["scout","armor","shield"]:
 				var gait_frame:=enemy_walk_frame(e)
 				if e.type=="shield" and OS.is_debug_build() and OS.has_feature("android") and not sentinel_frames_reported.has(gait_frame):
@@ -1081,7 +1090,7 @@ func _draw()->void:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)
-		elif ghost.type in ["matriarch","archivist","monarch","rimedragon"]:
+		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss"]:
 			draw_texture_rect(enemy_texture(ghost.type),Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 		else:sprite(atlas_enemy,battle.data.enemyRows.find(ghost.type),0,pos,extent,fade)
 		ink.a=alpha*0.85
