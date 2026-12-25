@@ -476,17 +476,39 @@ func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="armor":return ONI_WALK[enemy_walk_frame(e)]
 	if e.type=="shield":return (SENTINEL_WALK if e.shield>0.0 else SENTINEL_UNWARDED_WALK)[enemy_walk_frame(e)]
 	return enemy_texture(e.type)
+# Route geometry is immutable during an actual battle. Build a facing
+# lookup once per route rather than scanning backwards through many
+# corners for every animated creature on every rendered frame.
+var facing_cache_battle:SiegeBattle
+var facing_main:=PackedFloat32Array()
+var facing_alternate:=PackedFloat32Array()
+var facing_cache_builds:int=0
+func route_facing_table(route:Array[Vector2])->PackedFloat32Array:
+	var count:=maxi(0,route.size()-1)
+	var table:=PackedFloat32Array()
+	table.resize(count)
+	var facing:=1.0
+	for i in range(count):
+		var delta:=route[i+1].x-route[i].x
+		if not is_zero_approx(delta):
+			facing=signf(delta)
+			break
+	for i in range(count):
+		var delta:=route[i+1].x-route[i].x
+		if not is_zero_approx(delta):facing=signf(delta)
+		table[i]=facing
+	return table
+func ensure_facing_cache()->void:
+	if is_same(facing_cache_battle,battle) and facing_main.size()==maxi(0,battle.path.size()-1) and facing_alternate.size()==maxi(0,battle.alternate_path.size()-1):return
+	facing_cache_battle=battle
+	facing_main=route_facing_table(battle.path)
+	facing_alternate=route_facing_table(battle.alternate_path)
+	facing_cache_builds+=1
 func enemy_walk_facing(e:Dictionary)->float:
-	var route:Array[Vector2]=battle.enemy_route(e)
-	var index:=clampi(floori(float(e.progress)),0,route.size()-2)
-	# Preserve the most recent horizontal facing on vertical segments.
-	for i in range(index,-1,-1):
-		var delta:float=route[i+1].x-route[i].x
-		if not is_zero_approx(delta):return signf(delta)
-	for i in range(index+1,route.size()-1):
-		var delta:float=route[i+1].x-route[i].x
-		if not is_zero_approx(delta):return signf(delta)
-	return 1.0
+	ensure_facing_cache()
+	var table:=facing_alternate if not facing_alternate.is_empty() and int(e.get("lane",0))==1 else facing_main
+	if table.is_empty():return 1.0
+	return table[clampi(floori(float(e.progress)),0,table.size()-1)]
 func enemy_visual_offset(e:Dictionary)->Vector2:
 	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","sphinx","prismoracle"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:

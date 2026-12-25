@@ -2280,3 +2280,6 @@ Codex and idle art use the original first-frame textures; the remaining three fu
 
 ### V804 — on-demand guardian attack frames
 The eight painted four-pose guardian attacks are no longer eagerly loaded together. Actual deployed guardian species warm their complete frame set while visible in preparation (before attacking); restored formations warm the same way. Collection portraits keep their original lightweight art, and battle replacement releases the pose cache. Every original attack frame and hit timing remains unchanged. This is a structural memory/initialization improvement pending on-device measurement.
+
+### V805 — cached route-facing calculation
+Animated enemies and defeat silhouettes now use precomputed per-segment facing tables for the two immutable battlefield routes rather than scanning backwards through corners on every render. Vertical segments retain exactly the previous initial/last horizontal direction. Tested against the original algorithm across all 25 Story and Siege maps, including both lanes and a vertical-first edge case. No movement, sprite or combat change.
