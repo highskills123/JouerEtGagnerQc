@@ -103,12 +103,19 @@ for quality in ["cinematic", "balanced"]:
         fps = [int(m.group(1)) for _, m in matches(r"SS_NATIVE_RENDER_FPS (\d+)", content)]
         frame_ms = [{"mean": float(m.group(1)), "p95": float(m.group(2)), "n":int(m.group(3))}
                     for _, m in matches(r"SS_NATIVE_RENDER_FRAME_MS ([\d.]+) ([\d.]+) (\d+)", content)]
+        static_memory = [int(m.group(1)) for _, m in matches(r"MEMORY_STATIC (\d+)", content)]
+        meminfo = adb("shell", "dumpsys", "meminfo", PACKAGE)
+        (args.out / f"{quality}-meminfo.txt").write_text(meminfo, encoding="utf-8")
+        pss = re.search(r"TOTAL PSS:\s*([\d,]+)", meminfo)
+        total_pss_kib = int(pss.group(1).replace(",", "")) if pss else None
         results[quality] = {
             "wave_to_second_normal_impact_seconds": round(second-began,3),
             "wave_to_first_dragon_slash_draw_seconds": round(spell-began,3),
             "fps_samples": fps,
             "fps_estimated_frame_period_ms": round(1000/statistics.median(fps),2) if fps and statistics.median(fps)>0 else None,
             "measured_frame_intervals_ms": frame_ms,
+            "godot_static_memory_bytes_samples": static_memory,
+            "android_total_pss_kib_after_same_combat_sample": total_pss_kib,
             "recording": False,
         }
         print(quality, results[quality], flush=True)

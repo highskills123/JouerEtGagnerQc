@@ -2209,3 +2209,6 @@ Promoted exact signed Android milestone. All seven original heroes now use paint
 
 ### V781 — load only the selected hero animation set
 The mobile battle field previously preloaded all eight four-frame hero pose arrays. Now it loads only the selected hero/costume's four frames before combat, keeps idle portraits for selection, and retains the same full-resolution 768px art. Actual asset memory consumption still needs Android measurement; structural test verifies one selected four-frame set instead of all 32. No gameplay or portrait changes.
+
+### V782 — load only the active hero spell + memory evidence
+The field now loads one full-resolution skill texture instead of all seven. Real cast source and seven-hero structural test ensure no lost effects. The same Android pacing benchmark now additionally captures Godot static allocation samples and Android total proportional-set memory after the same combat measurement; no physical phone or memory-reduction claim until actual comparable data.

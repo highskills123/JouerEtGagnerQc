@@ -185,6 +185,8 @@ func active_pose_count()->int:
 	return AKIRA_SWING.size()+AKIRA_EMBER_SWING.size()+YUKI_CAST.size()+REN_STRIKE.size()+SORA_STRIKE.size()+AIKO_CAST.size()+MIRA_STRIKE.size()+HANA_CAST.size()
 func _ready() -> void:
 	load_selected_hero_frames()
+	load_selected_spell_art()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_SPELL ",loaded_spell_hero," ",active_spell_count())
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_POSES ",loaded_pose_hero," ",active_pose_count())
 	backdrop_path=PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index)
 	backdrop=load(backdrop_path)
@@ -636,17 +638,37 @@ func draw_sword_ribbon(a:Vector2,z:Vector2,unit:float,alpha:float,tint:Color)->v
 	if not painted_slash_drawn and OS.is_debug_build() and OS.has_feature("android"):
 		painted_slash_drawn=true
 		print("SS_NATIVE_PAINTED_SWORD_SLASH ",SWORD_SLASH_ART.get_width())
-const DRAGON_SPIRIT_VFX=preload("res://assets/dragon-spirit-vfx.webp")
-const FROST_MANDALA_VFX=preload("res://assets/frost-mandala-vfx.webp")
-const STORM_SIGIL_VFX=preload("res://assets/storm-sigil-vfx.webp")
-const HANA_LOTUS_VFX=preload("res://assets/hana-lotus-vfx.webp")
-const MIRA_TIDE_VFX=preload("res://assets/mira-tide-vfx.webp")
-const AIKO_BEACON_VFX=preload("res://assets/aiko-beacon-vfx.webp")
-const SORA_GALE_VFX=preload("res://assets/sora-gale-vfx.webp")
+var DRAGON_SPIRIT_VFX:Texture2D
+var FROST_MANDALA_VFX:Texture2D
+var STORM_SIGIL_VFX:Texture2D
+var HANA_LOTUS_VFX:Texture2D
+var MIRA_TIDE_VFX:Texture2D
+var AIKO_BEACON_VFX:Texture2D
+var SORA_GALE_VFX:Texture2D
 var painted_spell_reported:Dictionary={}
+var loaded_spell_hero:String=""
+func load_selected_spell_art()->void:
+	if not battle or loaded_spell_hero==battle.hero_id:return
+	DRAGON_SPIRIT_VFX=null;FROST_MANDALA_VFX=null;STORM_SIGIL_VFX=null
+	HANA_LOTUS_VFX=null;MIRA_TIDE_VFX=null;AIKO_BEACON_VFX=null;SORA_GALE_VFX=null
+	loaded_spell_hero=battle.hero_id
+	match loaded_spell_hero:
+		"akira":DRAGON_SPIRIT_VFX=load("res://assets/dragon-spirit-vfx.webp")
+		"yuki":FROST_MANDALA_VFX=load("res://assets/frost-mandala-vfx.webp")
+		"ren":STORM_SIGIL_VFX=load("res://assets/storm-sigil-vfx.webp")
+		"hana":HANA_LOTUS_VFX=load("res://assets/hana-lotus-vfx.webp")
+		"mira":MIRA_TIDE_VFX=load("res://assets/mira-tide-vfx.webp")
+		"aiko":AIKO_BEACON_VFX=load("res://assets/aiko-beacon-vfx.webp")
+		"sora":SORA_GALE_VFX=load("res://assets/sora-gale-vfx.webp")
+func active_spell_count()->int:
+	var count:=0
+	for art in [DRAGON_SPIRIT_VFX,FROST_MANDALA_VFX,STORM_SIGIL_VFX,HANA_LOTUS_VFX,MIRA_TIDE_VFX,AIKO_BEACON_VFX,SORA_GALE_VFX]:
+		if art!=null:count+=1
+	return count
 func spell_art_texture(fx:Dictionary)->Texture2D:
-	if fx.get("kind","")!="skill":return null
-	match fx.get("hero_spell",""):
+	if fx.get("kind","")!="skill" or not battle or fx.get("hero_spell","")!=battle.hero_id:return null
+	load_selected_spell_art()
+	match fx.hero_spell:
 		"akira":return DRAGON_SPIRIT_VFX
 		"yuki":return FROST_MANDALA_VFX
 		"ren":return STORM_SIGIL_VFX
