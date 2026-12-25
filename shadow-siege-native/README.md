@@ -2556,3 +2556,6 @@ The default red-armored Akira gains four original illustrated movement/arrival f
 
 ### V895 — the Moonlight costume keeps its own real relocation animation
 Akira's earned Moonlight outfit now has four matching original sapphire-and-silver dash/arrival poses, separate from the default red armor. The selected movement family loads only when used; actual sword attack poses take priority and the real movement endpoint/cooldown remain exact. The painted movement does not borrow the wrong costume or generate an extra attack. Other earned cosmetics still retain their correct idle/attack visuals.
+
+### V896 — Ember Gold moves in its own original phoenix armor
+The earned Ember Gold costume receives four original painted movement frames with its warm gold and black phoenix armor and glowing katana. The animation family stays separate from Moonlight and the default outfit, correct facing follows actual movement, and the existing actual attack frames retain priority. No extra damage, movement speed, economy or cosmetic purchase changes.
