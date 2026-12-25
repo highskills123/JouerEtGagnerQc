@@ -2807,3 +2807,6 @@ Jade Trial now displays a distinct premium original imperial throne hall, with c
 
 ### V976 — original Jade Throne portal and defended lotus shrine
 The actual Jade Trial entrance now uses an ornate emerald-gold imperial vortex gate and the defended route endpoint uses a visually distinct luminous jade crystal lotus shrine. The 1774×887 transparent original sheet is preserved, each 887px source cell is prepared as a 768px mobile landmark, and the 4096×2048 sheet master is an enlarged derivative. Both images are baked into the existing cached static terrain; actual entrance pulse, health ring, route and gameplay remain unchanged. Other Jade campaign landmarks remain unchanged.
+
+### V977 — original jade paving on true playable routes
+The Jade Labyrinth and Jade Throne Trial now use an original subtle celadon stone paving texture with natural jade veining and bronze seams, sampled on real route polygons and cached at terrain resolution. Jade Siege's two genuine lanes retain distinct pale jade and blue-emerald edge/surface treatments so the player can distinguish entry pressure. The original 1254px painting is preserved and the 4096px master enlarged, with a 1024px runtime matching the other road themes. Route geometry, blocked pads, placement, wave and save compatibility remain unchanged.
