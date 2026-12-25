@@ -226,6 +226,8 @@ var daily_record:RefCounted
 var daily_run_day:int=-1
 var daily_run_trial:int=-1
 var daily_status:Label
+var daily_result_copy:Button
+var daily_share_text:String=""
 var training_filter_buttons:Dictionary={}
 var training_filter:String="all"
 var training_scroll:ScrollContainer
@@ -426,6 +428,7 @@ func clear_ui()->void:
 	result_next=null
 	result_copy=null
 	result_share_text=""
+	daily_share_text="";daily_result_copy=null
 	for child in get_children():
 		if child==combat_audio:continue
 		remove_child(child)
@@ -2103,8 +2106,23 @@ func _battle_finished(won:bool)->void:
 		var saved:bool=daily_record.record_success(daily_run_day,daily_run_trial,battle.lives,battle.max_lives)
 		if saved:
 			title_label.text+=" • DAILY ✓"
+			show_daily_result_share(daily_run_day,daily_run_trial)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DAILY_CLEAR ",daily_run_day," ",daily_run_trial)
 		daily_run_day=-1;daily_run_trial=-1
+func show_daily_result_share(day:int,trial:int)->void:
+	if is_instance_valid(daily_result_copy) or not daily_record.completed(day):return
+	var daily:=daily_trial_for_day(day)
+	if int(daily[0])!=trial:return
+	var date:=Time.get_date_string_from_unix_time(day*86400)
+	var mastery:="PERFECT" if battle.lives==battle.max_lives else "CLEARED"
+	var streak_count:int=daily_record.streak(day)
+	daily_share_text="Shadow Siege • Daily Challenge "+date+"\n"+str(daily[1])+" • "+mastery+"\n"+str(battle.hero.name)+" • Shrine %d/%d • Local streak %d day%s" % [battle.lives,battle.max_lives,streak_count,"" if streak_count==1 else "s"]
+	daily_result_copy=btn(root_box,"COPY DAILY RESULT",func():
+		DisplayServer.clipboard_set(daily_share_text)
+		daily_result_copy.text="COPIED ✓")
+	daily_result_copy.custom_minimum_size=Vector2(0,58)
+	report_touch_target.call_deferred("COPY_DAILY_RESULT",daily_result_copy)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DAILY_SHARE_READY ",trial," ",battle.lives," ",streak_count)
 func finish_battle_result(won:bool)->void:
 	if sandbox_preview:
 		title_label.text="SANDBOX PREVIEW COMPLETE • No campaign rewards"

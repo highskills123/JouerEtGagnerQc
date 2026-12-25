@@ -2615,3 +2615,6 @@ A distinct low, airy percussive cue announces only a genuine live boss arrival. 
 
 ### V914 — local daily challenge mastery streak
 Only an actual successful designated daily trial (including its specific mastery objective) records a day. The local journal is idempotent per day, improves a perfect clear without duplicating it, maintains a consecutive local-day streak, preserves unreadable records, and does not touch campaign stars or grant cash, paid currency or online ranks. Training Hall shows today checked and the local streak; ordinary training does not count.
+
+### V915 — share a genuine daily result
+After the actual designated daily mastery is saved, a single Copy Daily Result control offers the real trial name, local calendar date, perfect/clear result, surviving shrine lives, selected hero and local streak. No score is fabricated, no campaign stars or rewards change, and no message is sent automatically. Players choose whether to paste or share it.
