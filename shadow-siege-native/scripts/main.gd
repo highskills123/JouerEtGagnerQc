@@ -246,6 +246,9 @@ var skill_button:Button
 var skill_meter:ProgressBar
 var tower_info:Label
 var boss_label:Label
+var boss_portrait:TextureRect
+var introduced_boss_id:int=-1
+var boss_intro_until:float=0.0
 var boss_meter_row:HBoxContainer
 var boss_health_meter:ProgressBar
 var boss_charge_meter:ProgressBar
@@ -1526,11 +1529,23 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	add_hud_stat("SHRINE",Color("#8ee5c4"))
 	add_hud_stat("KO",Color("#f3a4b8"))
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HUD_GRAPHICS ",hud_icons.size()," ",hud_meters.size())
+	var boss_header:=HBoxContainer.new()
+	boss_header.add_theme_constant_override("separation",7)
+	root_box.add_child(boss_header)
+	boss_portrait=TextureRect.new()
+	boss_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	boss_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	boss_portrait.custom_minimum_size=Vector2(48,44)
+	boss_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	boss_portrait.hide()
+	boss_header.add_child(boss_portrait)
+	introduced_boss_id=-1;boss_intro_until=0.0
 	boss_label=text_label("",20)
 	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	boss_label.add_theme_color_override("font_color",Color("#e6baff"))
 	boss_label.custom_minimum_size=Vector2(0,44)
-	root_box.add_child(boss_label)
+	boss_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	boss_header.add_child(boss_label)
 	# Fixed-height slot prevents a jump in the touch field when a boss arrives.
 	boss_meter_row=HBoxContainer.new()
 	boss_meter_row.custom_minimum_size=Vector2(0,9)
@@ -1868,6 +1883,7 @@ func update_roster_filter()->void:
 func set_compact_battle_layout(enabled:bool)->void:
 	root_box.add_theme_constant_override("separation",3 if enabled else 7)
 	boss_label.custom_minimum_size.y=28 if enabled else 44
+	if is_instance_valid(boss_portrait):boss_portrait.custom_minimum_size.y=boss_label.custom_minimum_size.y
 	roster_scroll.custom_minimum_size.y=104 if enabled else 120
 	for kind in roster_buttons:
 		var card:Button=roster_buttons[kind]
@@ -2344,6 +2360,26 @@ func make_boss_meter(ink:Color)->ProgressBar:
 	bar.add_theme_stylebox_override("background",bg)
 	bar.add_theme_stylebox_override("fill",fill)
 	return bar
+# The actual first living boss drives the portrait and a brief arrival
+# badge. The portrait occupies the existing header row; no popup,
+# camera interruption, gameplay delay or touch-field height change.
+func update_boss_intro(status:String)->String:
+	if not is_instance_valid(boss_portrait) or not battle:return status
+	var info:=battle.boss_meter_data()
+	if info.is_empty():
+		boss_portrait.hide()
+		boss_label.add_theme_color_override("font_color",Color("#e6baff"))
+		return status
+	var id:=int(info.id)
+	if id!=introduced_boss_id:
+		introduced_boss_id=id
+		boss_intro_until=battle.elapsed+1.8
+		boss_portrait.texture=enemy_portrait(str(info.type))
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_BOSS_ENTRANCE ",info.type," ",id," ",boss_portrait.texture.get_size())
+	boss_portrait.show()
+	var entering:=battle.elapsed<boss_intro_until
+	boss_label.add_theme_color_override("font_color",Color("#ffca8b") if entering else Color("#e6baff"))
+	return ("BOSS • "+status) if entering else status
 func update_boss_meters()->void:
 	if not battle or not is_instance_valid(boss_meter_row):return
 	var info:=battle.boss_meter_data()
@@ -2375,7 +2411,7 @@ func update_hud()->void:
 	shrine_fill.bg_color=Color("#ff777f") if battle.lives<=3 else Color("#8ee5c4")
 	hud_values.KO.text=str(battle.kills)
 	var status:=battle.boss_status()
-	boss_label.text=status if not status.is_empty() else training_hint()
+	boss_label.text=update_boss_intro(status) if not status.is_empty() else update_boss_intro(training_hint())
 	update_boss_meters()
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]

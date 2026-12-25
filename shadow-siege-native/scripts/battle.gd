@@ -1199,7 +1199,7 @@ func boss_meter_data()->Dictionary:
 			var value:float=float(e.get(timing[0],0.0))
 			if value>0.0:
 				left=value;duration=float(timing[1]);break
-		return {"type":e.type,"hp":clampf(float(e.hp)/float(e.max_hp),0.0,1.0),"shield":e.shield,"charge":clampf(left/duration,0.0,1.0),"charging":left>0.0}
+		return {"id":e.id,"type":e.type,"hp":clampf(float(e.hp)/float(e.max_hp),0.0,1.0),"shield":e.shield,"charge":clampf(left/duration,0.0,1.0),"charging":left>0.0}
 	return {}
 func boss_status()->String:
 	for e in enemies:

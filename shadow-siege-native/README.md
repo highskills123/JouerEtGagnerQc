@@ -2603,3 +2603,6 @@ Actual V900 collection, hero selection, roster, preparation and backup UI export
 
 ### V910 — all seven heroes, road echoes and optional real combat sound
 The signed milestone retains historical native Android regression, exact V900 pacing baseline and actual 1080p terrain density proof. The additional live Android focus exercises five separate exact V900 earned Moonlight formations, requires all four new movement poses for each, road-following echoes, original sound player dispatch from real wave effects, actual touch volume and mute controls with restart persistence. Sound effects are optional nonmelodic original samples; emulator proof does not claim audible playback on a physical phone.
+
+### V911 — actual boss entrance identity
+The first living boss now reveals its actual portrait and a brief gold arrival badge in the existing fixed-height combat header, with current HP, shield, and charge instructions intact. The portrait follows the next real boss when the first falls and hides when none remains. No modal, no pause, no touch obstruction, no altered combat.
