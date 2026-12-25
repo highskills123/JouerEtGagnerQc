@@ -1032,8 +1032,12 @@ func cast(cell: Vector2i) -> bool:
 	if phase!="wave" or skill_cd>0.0:
 		return false
 	var affected := 0
+	# Snapshot real target positions before status/push mutations. This
+	# small bounded visual payload has no influence on target resolution.
+	var impact_points:=PackedVector2Array()
 	for e in enemies:
 		if float(e.hp)>0.0 and point(e).distance_to(Vector2(cell))<=SKILL_RADIUS:
+			if impact_points.size()<8:impact_points.append(point(e))
 			var marked:bool=e.etcher_time>0
 			hit(e,float(hero.skillDamage)*(float(data.towers.etcher.skillBonus) if marked else 1.0)*(0.4 if opal_warded(e) else 1.0),1.0,hero_id=="ren")
 			if marked:
@@ -1074,6 +1078,8 @@ func cast(cell: Vector2i) -> bool:
 				else:t.weave=4.0
 	add_fx(Vector2(cell),Vector2(cell),Color(str(hero.color)),"skill",0.65,SKILL_RADIUS)
 	attack_fx[-1]["hero_spell"]=hero_id
+	attack_fx[-1]["hit_points"]=impact_points
+	attack_fx[-1]["hit_total"]=affected
 	skill_cd=float(hero.cooldown)
 	return true
 

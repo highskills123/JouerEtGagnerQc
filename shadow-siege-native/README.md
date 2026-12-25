@@ -2322,3 +2322,6 @@ An original silver/navy/cyan enchanted arrow (2172×724 generated artwork, upsca
 
 ### V817 — held skill targeting preview with exact real radius
 In both overview and zoom, pressing a skill target shows its genuine circular affected area and live target count, with a clear gold reticle when foes are actually in range. Damage still occurs only on a valid released tap; dragging cancels the cast (and pans when zoomed), mode changes or camera resize clear pending previews. Regular placement and movement retain their original controls. Tests verify live counts, drag cancellation, release-only skill activation and no premature cooldown.
+
+### V818 — skill contacts tied to actual affected enemies
+Each real hero cast now records its exact affected target count and up to eight pre-status/pre-push target positions in the existing visual-only spell event. During the initial spell flash, a bounded set of gold/hero-colored contact rings and grouped rays connects the central effect to genuine hit locations (six cinematic, three balanced). No invented enemies, extra damage, or new save data; target selection, shield/health calculations and cooldown remain exact.

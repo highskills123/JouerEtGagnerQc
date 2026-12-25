@@ -987,6 +987,23 @@ func draw_painted_spell(at:Vector2,fx:Dictionary,radius:float,alpha:float)->void
 		painted_spell_reported[id]=true
 		print("SS_NATIVE_PAINTED_SPELL ",id," ",art.get_width())
 		print("SS_NATIVE_SPELL_SIM_TIME ",id," ",battle.elapsed)
+func draw_spell_contacts(at:Vector2,fx:Dictionary,unit:float,alpha:float,tint:Color)->void:
+	if alpha<=0.3:return
+	var points:PackedVector2Array=fx.get("hit_points",PackedVector2Array())
+	var count:=mini(points.size(),3 if visual_quality=="balanced" else 6)
+	if count==0:return
+	var flare:=clampf((alpha-0.3)/0.7,0.0,1.0)
+	var rays:=PackedVector2Array()
+	for i in range(count):
+		var impact:=center(points[i])
+		var direction:=(impact-at).normalized()
+		if direction!=Vector2.ZERO:
+			rays.append(at+direction*unit*0.12)
+			rays.append(impact)
+		var radius:=unit*(0.11+(1.0-alpha)*0.26)
+		draw_circle(impact,radius,Color(tint,0.29*flare))
+		draw_arc(impact,radius,0,TAU,17,Color(tint.lightened(0.60),flare),2.3,true)
+	if rays.size()>0:draw_multiline(rays,Color(tint.lightened(0.3),flare*0.36),2.1,true)
 func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit:float)->void:
 	var style:String=fx.get("hero_spell","")
 	var tint:Color=fx.color
@@ -1033,6 +1050,7 @@ func draw_hero_spell(at:Vector2,fx:Dictionary,alpha:float,dx:float,dy:float,unit
 			_:
 				draw_arc(p,unit*0.16,theta-1.3,theta+1.3,12,Color(tint.lightened(0.55),alpha),3,true)
 	draw_impact_sparks(at,radius*0.70,alpha,tint,11,10)
+	draw_spell_contacts(at,fx,unit,alpha,tint)
 	if not cinematic_reported.has(style) and OS.is_debug_build() and OS.has_feature("android"):
 		cinematic_reported[style]=true
 		print("SS_NATIVE_CINEMATIC_SPELL ",style)
@@ -1370,7 +1388,7 @@ func _draw()->void:
 			ring.append(at+Vector2(cos(a)*dx,sin(a)*dy)*battle.SKILL_RADIUS)
 		var count:=skill_preview_count()
 		var ink:=Color("#ffe29a") if count>0 else Color("#e8bdff")
-		draw_colored_polygon(ring,Color(ink,0.10))
+		draw_colored_polygon(ring.slice(0,40),Color(ink,0.10))
 		draw_polyline(ring,Color(ink,0.95),3.0,true)
 		draw_arc(at,minf(dx,dy)*0.16,0,TAU,24,ink,2,true)
 		var title:="%d target%s" % [count,"" if count==1 else "s"]
