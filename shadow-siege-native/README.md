@@ -2106,3 +2106,8 @@ Original detailed Spirit Archer, 768px alpha idle and four bow-draw/release pose
 
 ### V750 — Premium combat milestone
 Exact V740 source UI campaign and independent Dawnwatch Siege preparation export (75 stars, Ren moon, lotus guardians, three towers, 1010 gold and move to second lane) re-imported safely. Real Crossroads trial test spawns an actual Shaman and triggers genuine healing with legal Frost placement, proving all four painted gait frames and the new healing effect without injected damage or enemies. Android verification also checks genuine painted archery projectile and remastered terrain.
+
+### V751 — Combat clock independent of rendering cadence
+The native battle advances at a bounded fixed 30 Hz using monotonic elapsed time rather than the engine's capped render delta. At 4–6 FPS normal elapsed time still advances combat; pauses, background transitions, replaced battles and wave boundaries discard pending debt. A stall longer than 250 ms is deliberately capped to avoid unbounded catch-up. Regression checks compare the genuine first-wave Dragon Slash and resulting battle state at 60/6/4 FPS, 3× speed, pause/resume and wave completion. This is not a physical phone FPS guarantee.
+
+Reproducible headless diagnostic (without video recording): `godot --headless --path shadow-siege-native --script res://tests/clock_pacing_benchmark.gd -- 6 cinematic` (also run with `4`, `60`, and `balanced`). In the same capped headless scene, an actual first-wave Dragon Slash after two simulated seconds occurred at approximately 3.33s before and 2.32s after at 6 FPS, 4.99s before and 2.50s after at 4 FPS, in both effects settings. At 60 FPS approximately 2s. These are clock-cadence tests, not rendered Android or physical-phone benchmarks.

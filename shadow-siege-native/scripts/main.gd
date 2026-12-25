@@ -123,6 +123,13 @@ var selected:Vector2i=Vector2i(-1,-1)
 var terrain_hud_marker:String=""
 var interval_hud_marker:String=""
 var shield_hud_marker:String=""
+# Combat advances at a bounded 30 Hz, independently of rendering.
+# At 4 FPS a normal frame can still repay its 250 ms of simulation.
+const COMBAT_TICK:=1.0/30.0
+const COMBAT_MAX_FRAME:=0.25
+const COMBAT_MAX_STEPS:=24
+var combat_clock_remainder:float=0.0
+var combat_last_tick_usec:int=0
 var paused:bool=false
 var speed:float=1.0
 var root_box:VBoxContainer
@@ -395,6 +402,7 @@ func hero_portrait(id:String,skin:String="default")->Texture2D:
 	a.region=Rect2(0,catalog.heroRows.find(id)*64,64,64)
 	return a
 func show_menu()->void:
+	reset_combat_clock()
 	battle=null
 	clear_ui()
 	home_training.clear()
@@ -1264,6 +1272,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	battle.hero_tint=campaign.skin_color(battle.hero_skin_id)
 	battle.guardian_tint=campaign.skin_color(battle.guardian_skin_id)
 	if OS.is_debug_build():print("SS_NATIVE_BATTLE_SKINS ",battle.hero_skin_id," ",battle.guardian_skin_id)
+	reset_combat_clock()
 	paused=false;speed=1.0;mode="build";selected=Vector2i(-1,-1)
 	clear_ui()
 	root_box.add_theme_constant_override("separation",7)
@@ -1293,7 +1302,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	root_box.add_child(boss_label)
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
 	launch=btn(controls,"START WAVE",func():
-		if battle.begin_wave() and OS.is_debug_build():print("SS_NATIVE_WAVE ",battle.wave)
+		if battle.begin_wave():
+			reset_combat_clock()
+			if OS.is_debug_build():print("SS_NATIVE_WAVE ",battle.wave)
 		update_hud())
 	launch.add_theme_stylebox_override("normal",make_style(Color("#67432d"),Color("#f4c780"),14))
 	launch.add_theme_stylebox_override("pressed",make_style(Color("#9a6638"),Color("#ffdfaa"),14))
@@ -1617,6 +1628,7 @@ func confirm_sale()->void:
 	if not battle or battle.sell_value(selected)<=0 or battle.phase not in ["build","wave"]:return
 	var cell:=selected
 	var previous_pause:=paused
+	reset_combat_clock()
 	paused=true
 	update_hud()
 	sell_dialog=ConfirmationDialog.new()
@@ -1624,10 +1636,12 @@ func confirm_sale()->void:
 	sell_dialog.dialog_text="Refund %d battle gold (60%% of investment)." % battle.sell_value(cell)
 	sell_dialog.confirmed.connect(func():
 		battle.sell(cell)
+		reset_combat_clock()
 		paused=previous_pause
 		update_hud()
 		sell_dialog.queue_free())
 	sell_dialog.canceled.connect(func():
+		reset_combat_clock()
 		paused=previous_pause
 		update_hud()
 		sell_dialog.queue_free())
@@ -1640,15 +1654,18 @@ func cycle_priority()->void:
 	var idx:=DATA.PRIORITIES.find(t.priority)
 	battle.set_priority(selected,DATA.PRIORITIES[(idx+1)%DATA.PRIORITIES.size()])
 func toggle_pause()->void:
+	reset_combat_clock()
 	paused=not paused
 	if OS.is_debug_build() and not paused:print("SS_NATIVE_RESUMED")
 	update_hud()
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED and battle and battle.phase=="wave":
+		reset_combat_clock()
 		paused=true
 		update_hud()
 		if OS.is_debug_build():print("SS_NATIVE_BACKGROUND_PAUSED")
 	elif what==NOTIFICATION_APPLICATION_RESUMED and battle:
+		reset_combat_clock()
 		# Foreground is not permission to advance combat. Refresh the existing
 		# HUD/field after the Android surface returns, preserving manual pause.
 		update_hud()
@@ -1660,12 +1677,13 @@ func confirm_leave()->void:
 		show_menu()
 		return
 	var prior_pause:=paused
+	reset_combat_clock()
 	paused=true
 	var dialog:=ConfirmationDialog.new()
 	dialog.title="Leave this battle?"
 	dialog.dialog_text="Your last build-phase formation is saved. Any active wave restarts when you resume." if not training and not survival_mode and battle_checkpoint_saved else "Current battle progress may be lost. Completed campaign stars stay saved."
 	dialog.confirmed.connect(func():dialog.queue_free();show_menu())
-	dialog.canceled.connect(func():paused=prior_pause;update_hud();dialog.queue_free())
+	dialog.canceled.connect(func():reset_combat_clock();paused=prior_pause;update_hud();dialog.queue_free())
 	add_child(dialog)
 	dialog.popup_centered()
 func _survival_completed(number:int)->void:
@@ -2016,6 +2034,44 @@ func battle_hint()->String:
 		if battle.wave==1 and battle.phase=="wave":return "3 • Tap the hero skill, then enemies"
 		if battle.wave==1 and battle.phase=="build":return "4 • Upgrade a guardian or deploy another"
 	return "Selected: "+str(catalog.towers[battle.selected_type].name)+"  •  "+str(speed)+"×"
+# Return the number of actual simulation ticks for regression tests.
+# A long interruption is deliberately discarded beyond a quarter second;
+# a pause, wave end or replacement never advances a different battle.
+func advance_battle_clock(dt:float)->int:
+	if not battle or paused:
+		combat_clock_remainder=0.0
+		return 0
+	var frame_time:=clampf(dt,0.0,COMBAT_MAX_FRAME)*speed
+	if battle.phase!="wave":
+		combat_clock_remainder=0.0
+		battle.step(frame_time)
+		return 0
+	var active_battle:=battle
+	combat_clock_remainder+=frame_time
+	var steps:=0
+	while combat_clock_remainder+0.000001>=COMBAT_TICK and steps<COMBAT_MAX_STEPS:
+		combat_clock_remainder=maxf(0.0,combat_clock_remainder-COMBAT_TICK)
+		active_battle.step(COMBAT_TICK)
+		steps+=1
+		if battle!=active_battle or paused or active_battle.phase!="wave":
+			combat_clock_remainder=0.0
+			break
+	# The bounded interval and supported 3× speed fit in 24 steps.
+	# Guard against accumulated debt if future modes change that contract.
+	if steps==COMBAT_MAX_STEPS:
+		combat_clock_remainder=minf(combat_clock_remainder,COMBAT_TICK)
+	return steps
+func reset_combat_clock()->void:
+	combat_clock_remainder=0.0
+	combat_last_tick_usec=Time.get_ticks_usec()
+
 func _process(dt:float)->void:
-	if battle and not paused:
-		battle.step(minf(dt,0.1)*speed)
+	# Some engine configurations also clamp the idle delta under a stall.
+	# Monotonic elapsed time is independent of render FPS; the bounded
+	# simulation clock still drops time beyond 250 ms and all pause debt.
+	var now:=Time.get_ticks_usec()
+	var real_dt:=dt
+	if combat_last_tick_usec>0:
+		real_dt=float(now-combat_last_tick_usec)*0.000001
+	combat_last_tick_usec=now
+	advance_battle_clock(real_dt)
