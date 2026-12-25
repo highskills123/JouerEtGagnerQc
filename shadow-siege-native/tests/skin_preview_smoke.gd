@@ -16,7 +16,7 @@ func run()->void:
 	scene.collection_preview_next.pressed.emit();await process_frame
 	assert(scene.preview_hero=="sora" and scene.collection_previews.ember.texture==scene.hero_portrait("sora","ember"))
 	scene.collection_preview_next.pressed.emit();await process_frame
-	assert(scene.collection_previews.ember.texture is AtlasTexture and scene.collection_previews.ember.texture.region.position.y==scene.catalog.heroRows.find(scene.preview_hero)*64)
+	assert(scene.preview_hero=="hana" and scene.collection_previews.ember.texture==scene.hero_portrait("hana","ember") and scene.collection_previews.ember.texture.get_width()==768)
 	scene.skin_slot="guardian";scene.show_collection();await process_frame
 	assert(scene.collection_preview_label.text=="Blade Guardian")
 	scene.collection_preview_prev.pressed.emit();await process_frame

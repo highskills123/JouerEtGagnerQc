@@ -1565,6 +1565,22 @@ func mira_facing()->float:
 	if not fx.is_empty():return -1.0 if fx.target.x<hero_cell.x else 1.0
 	var target:=normal_hero_target()
 	return -1.0 if not target.is_empty() and point(target).x<hero_cell.x else 1.0
+func hana_strike_fx()->Dictionary:
+	for i in range(attack_fx.size()-1,-1,-1):
+		var fx:Dictionary=attack_fx[i]
+		if fx.kind=="hana_impact" and fx.origin==hero_cell:return fx
+	return {}
+func hana_pose()->int:
+	if hero_id!="hana":return 0
+	var fx:=hana_strike_fx()
+	if not fx.is_empty():return 2 if fx.time>0.15 else 3
+	if phase=="wave" and hero_attack_cd>0.0 and hero_attack_cd<=0.22 and not normal_hero_target().is_empty():return 1
+	return 0
+func hana_facing()->float:
+	var fx:=hana_strike_fx()
+	if not fx.is_empty():return -1.0 if fx.target.x<hero_cell.x else 1.0
+	var target:=normal_hero_target()
+	return -1.0 if not target.is_empty() and point(target).x<hero_cell.x else 1.0
 func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
 	var normal_damage:=float(hero.damage)
 	if target.quill_time>0:
@@ -1589,6 +1605,9 @@ func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
 	elif hero_id=="mira" and kind=="hero":
 		add_fx(hero_cell,point(target),Color("#a5eaff"),"mira_impact",0.28,0.55)
 		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MIRA_IMPACT ",target.id)
+	elif hero_id=="hana" and kind=="hero":
+		add_fx(hero_cell,point(target),Color("#cafaac"),"hana_impact",0.28,0.55)
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HANA_IMPACT ",target.id)
 	else:add_fx(hero_cell,point(target),Color(str(hero.color)),kind,0.22,0.55)
 func start_hero_swing(target:Dictionary)->void:
 	hero_swing={"enemy_id":target.id,"origin":hero_cell,"target":point(target),"elapsed":0.0,"hit":false}

@@ -8,7 +8,7 @@ func run()->void:
 	var img:Image=yuki.get_image()
 	if img.is_compressed():img.decompress()
 	assert(yuki.get_width()==768 and yuki.get_height()==768 and img.detect_alpha()!=Image.ALPHA_NONE)
-	assert(yuki!=scene.hero_portrait("akira") and scene.hero_portrait("hana") is AtlasTexture)
+	assert(yuki!=scene.hero_portrait("akira") and scene.hero_portrait("hana").get_width()==768 and scene.hero_portrait("hana")!=yuki)
 	scene.show_heroes();await process_frame;assert(scene.hero_buttons.yuki.icon==yuki)
 	scene.hero_buttons.yuki.pressed.emit();scene.show_collection();await process_frame
 	assert(scene.collection_previews.ember.texture==yuki and scene.collection_ornaments.size()==6)

@@ -2185,3 +2185,6 @@ Four original transparent portrait/combat poses from a generated 1312×1199 shee
 
 ### V773 — Mira Tide Dancer
 Four original transparent, painted trident poses from a 1536×1024 generated sheet; 768px mobile textures and preserved upscaled 3840px sheet master. Portrait, combat and actual normal hit animation now use the painted heroine. The actual attack hit generates three tidal traces and a water pulse. Existing damage, timing and Riptide Step are unchanged.
+
+### V774 — Hana Lotus Conductor
+Four original transparent lotus staff poses from a 1293×1217 generated sheet; 768px mobile textures and upscaled 3840px sheet master. Selection, collection and battle now show the painted Lotus Conductor. A real normal attack creates a green lotus beam and five-petal impact ring, while damage, attack interval and Lotus Pulse remain unchanged. The seven heroes now all have painted combat art.
