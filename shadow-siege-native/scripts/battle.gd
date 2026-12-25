@@ -1564,7 +1564,8 @@ func update_arrows(dt:float)->void:
 			if not target.is_empty():tower_hit(arrow.source,target,arrow.damage)
 			var frost:bool=arrow.source.type=="frost"
 			var flame:bool=arrow.source.type=="flame"
-			add_fx(arrow.target,arrow.target,Color("#ffaf59") if flame else (Color("#9de9ff") if frost else Color("#ffc6e1")),"ember_impact" if flame else ("frost_impact" if frost else "arrow_impact"),0.24,0.28)
+			var moon:bool=arrow.source.type=="spirit" and guardian_skin_id=="moon"
+			add_fx(arrow.target,arrow.target,Color("#ffaf59") if flame else (Color("#9de9ff") if frost else (Color("#b6dfff") if moon else Color("#ffc6e1"))),"ember_impact" if flame else ("frost_impact" if frost else "arrow_impact"),0.24,0.28)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_EMBER_BOLT_IMPACT " if flame else ("SS_NATIVE_FROST_BOLT_IMPACT " if frost else "SS_NATIVE_ARROW_IMPACT "),arrow.enemy_id," ",not target.is_empty())
 			arrows.remove_at(i)
 func normal_hero_target()->Dictionary:

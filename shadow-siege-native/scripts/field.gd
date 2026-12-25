@@ -1141,13 +1141,20 @@ func draw_static_layer(canvas:CanvasItem,build_mode:bool)->void:
 # The artwork travels on the existing projectile, not an independent cosmetic timer.
 var frost_bolt_drawn:=false
 const ARROW_PROJECTILE_ART=preload("res://assets/arrow-projectile-hd.webp")
+const MOON_ARROW_ART=preload("res://assets/moon-arrow-projectile.webp")
+var moon_arrow_drawn:bool=false
 var painted_arrow_drawn:=false
-func draw_painted_arrow(tip:Vector2,direction:Vector2,length:float)->void:
+func arrow_projectile_texture(source:Dictionary)->Texture2D:
+	return MOON_ARROW_ART if battle and source.get("type","")=="spirit" and battle.guardian_skin_id=="moon" else ARROW_PROJECTILE_ART
+func draw_painted_arrow(tip:Vector2,direction:Vector2,length:float,art:Texture2D=ARROW_PROJECTILE_ART)->void:
 	var heading:=direction if direction!=Vector2.ZERO else Vector2.RIGHT
-	var height:=length*float(ARROW_PROJECTILE_ART.get_height())/float(ARROW_PROJECTILE_ART.get_width())
+	var height:=length*float(art.get_height())/float(art.get_width())
 	draw_set_transform(tip,heading.angle())
-	draw_texture_rect(ARROW_PROJECTILE_ART,Rect2(Vector2(-length*0.94,-height*0.5),Vector2(length,height)),false)
+	draw_texture_rect(art,Rect2(Vector2(-length*0.94,-height*0.5),Vector2(length,height)),false)
 	draw_set_transform(Vector2.ZERO)
+	if art==MOON_ARROW_ART and not moon_arrow_drawn and OS.is_debug_build() and OS.has_feature("android"):
+		moon_arrow_drawn=true
+		print("SS_NATIVE_MOON_ARROW_PROJECTILE ",art.get_width()," ",art.get_height())
 	if not painted_arrow_drawn and OS.is_debug_build() and OS.has_feature("android"):
 		painted_arrow_drawn=true
 		print("SS_NATIVE_PAINTED_ARROW_PROJECTILE ",ARROW_PROJECTILE_ART.get_width()," ",ARROW_PROJECTILE_ART.get_height())
@@ -1719,7 +1726,7 @@ func _draw()->void:
 		if arrow.source.type=="frost":
 			draw_frost_bolt(tip,direction,r*0.92)
 			continue
-		draw_painted_arrow(tip,direction,r*0.85)
+		draw_painted_arrow(tip,direction,r*0.85,arrow_projectile_texture(arrow.source))
 	for shard in battle.ice_shards:
 		var tip:=center(shard.position)
 		var direction:Vector2=(center(shard.target)-center(shard.origin)).normalized()
@@ -1759,6 +1766,12 @@ func _draw()->void:
 		elif premium and fx.kind in ["arrow_impact","ember_impact","frost_impact","ice_impact"]:
 			cinematic_used+=1
 			draw_impact_sparks(z,r*0.72,alpha,ink,roundi(z.x+z.y),8)
+			if fx.kind=="arrow_impact" and fx.color==Color("#b6dfff"):
+				var sweep:=r*(0.26+(1.0-alpha)*0.48)
+				draw_arc(z,sweep,-PI*0.85,PI*0.68,24,Color("#d9f5ff",alpha),3,true)
+				if not cinematic_reported.has("moon_arrow") and OS.is_debug_build() and OS.has_feature("android"):
+					cinematic_reported["moon_arrow"]=true
+					print("SS_NATIVE_MOON_ARROW_IMPACT")
 			if not cinematic_reported.has(fx.kind) and OS.is_debug_build() and OS.has_feature("android"):
 				cinematic_reported[fx.kind]=true
 				print("SS_NATIVE_CINEMATIC_IMPACT ",fx.kind)

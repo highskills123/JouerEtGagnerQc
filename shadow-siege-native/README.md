@@ -2316,3 +2316,6 @@ Eight original small fantasy-vector emblems identify the actual march, pause/res
 
 ### V815 — individually painted Moonlight Spirit Archer
 The existing earned Moonlight guardian outfit now gives Spirit Archer a distinct silver/navy lunar costume and recurve bow with four original ready/draw/release/recover poses. Based on the exact current character and actual bow timing, the generated 1254×1254 source sheet has a preserved upscaled 3840px master and four transparent 768px game frames. Collection, portrait and combat use the same outfit; the real arrow still flies separately and damages only on arrival. Unlocks, attack stats and existing saves are unchanged.
+
+### V816 — matching Moonlight Spirit Archer projectile and lunar impact
+An original silver/navy/cyan enchanted arrow (2172×724 generated artwork, upscaled 3840×1280 master and transparent 768×256 game texture) belongs to the equipped Moonlight Spirit Archer costume. The live moving projectile selects that art from the real source guardian, and its actual collision produces a matching cyan impact and budgeted lunar sweep. Other arrows retain the original art. The real arrow path, arrival-only damage, stats and saves are unchanged.
