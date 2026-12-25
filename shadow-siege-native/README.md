@@ -2025,3 +2025,11 @@ illustration, 896px alpha game art and 3840px upscaled master. True
 spawn, codex and defeat silhouette share it; large interior boss
 visual and edge-safe extent, route-synced movement and existing
 Eclipse Ward charge and HP mechanics untouched.
+
+V730: complete premium enemy-art milestone with remastered Shadow,
+Oni and Sentinel 640px walk sprites; genuine unwarded Sentinel
+texture after shield is depleted, original painted Void Lord boss.
+Three more worlds redrawn in HD, 4K upscaled masters excluded from
+mobile. Exact V720 UI Scarlet Skyline transfer, 72 stars 453 gold
+Yuki with Ember guardians, actual two gate wave. New Android
+acceptance includes real shield-loss and real Void Lord spawn.

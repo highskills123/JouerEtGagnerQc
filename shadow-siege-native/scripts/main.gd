@@ -654,6 +654,17 @@ func show_training_hall()->void:
 	training_empty=text_label("No trials in this category yet.",24)
 	trial_cards.add_child(training_empty)
 	apply_training_filter("all")
+	# On debug Android, expose the actual touch coordinate only after the
+	# Eclipse card has been revealed by a real scroll.
+	if OS.is_debug_build() and OS.has_feature("android"):
+		training_scroll.get_v_scroll_bar().value_changed.connect(func(_value):report_visible_eclipse_trial.call_deferred())
+		report_visible_eclipse_trial.call_deferred()
+func report_visible_eclipse_trial()->void:
+	if not is_instance_valid(training_scroll) or not training_hall_buttons.has(5):return
+	var card:Button=training_hall_buttons[5]
+	if not is_instance_valid(card) or not card.is_visible_in_tree():return
+	if training_scroll.get_global_rect().has_point(card.get_global_rect().get_center()):
+		report_touch_target.call_deferred("ECLIPSE_TRIAL",card)
 func apply_training_filter(key:String)->void:
 	if not training_filter_buttons.has(key):return
 	training_filter=key
