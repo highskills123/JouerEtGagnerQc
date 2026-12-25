@@ -2783,3 +2783,6 @@ A live burning Husk now has a small amber indicator showing that its two-fragmen
 
 ### V968 — harder Crystal Abyss Nightmare has its own mirror finale
 The existing optional Nightmare campaign's final three waves now replace two ordinary scouts per wave with real Mirror Husks and one healer with a Lantern Warden, preserving total scheduled enemy count and route geometry. The last generic boss becomes the actual Mirror Empress with her original painted art, genuine summoned guards and ward mechanics. Story, Elite, Siege, the first thirteen Nightmare waves and dedicated Mirror Trial remain unchanged. An earned-gold 16-wave source playthrough with Yuki, mixed Nova/Thunder/Spirit/Frost/Flame guardians, real upgrades and real skill casts wins 3/10 shrine lives and defeats the final Empress plus four total linked guards; difficult but proven beatable.
+
+### V969 — compact actual reflection ward HUD
+The Mirror Empress's two live linked Crown Reflections now appear as two cyan segments in the existing boss charge slot. One segment empties when a genuine owned reflection dies; the entire ward meter disappears when the last guard is defeated. The existing boss health bar, regular charge bar, touch field height and actual ward/damage rules remain unchanged. The source test triggers a real ward in Mirror Trial and checks the complete two-to-one-to-zero transition.

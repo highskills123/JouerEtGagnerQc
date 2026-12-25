@@ -303,6 +303,9 @@ var charge_cue_boss_id:int=-1
 var charge_cue_active:bool=false
 var boss_intro_until:float=0.0
 var boss_meter_row:HBoxContainer
+var boss_mirror_ward:HBoxContainer
+var boss_mirror_segments:Array[ProgressBar]=[]
+var boss_mirror_reported:int=-1
 var boss_health_meter:ProgressBar
 var boss_charge_meter:ProgressBar
 var boss_meter_drawn:=false
@@ -1990,6 +1993,21 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	boss_meter_row.add_child(boss_health_meter)
 	boss_charge_meter=make_boss_meter(Color("#e7bcff"))
 	boss_meter_row.add_child(boss_charge_meter)
+	# Replace (rather than add to) the fixed charge slot while the
+	# actual Mirror Empress ward has live linked reflections.
+	boss_mirror_ward=HBoxContainer.new()
+	boss_mirror_ward.custom_minimum_size=Vector2(0,9)
+	boss_mirror_ward.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	boss_mirror_ward.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	boss_mirror_ward.add_theme_constant_override("separation",3)
+	boss_mirror_segments.clear()
+	for i in range(2):
+		var segment:=make_boss_meter(Color("#c3f8ff"))
+		segment.value=0.0
+		boss_mirror_segments.append(segment)
+		boss_mirror_ward.add_child(segment)
+	boss_meter_row.add_child(boss_mirror_ward)
+	boss_mirror_ward.hide();boss_mirror_reported=-1
 	boss_meter_row.modulate.a=0.0
 	boss_meter_drawn=false
 	var controls:=HBoxContainer.new();root_box.add_child(controls)
@@ -3020,6 +3038,14 @@ func update_boss_meters()->void:
 	boss_health_meter.value=float(info.get("hp",0.0))
 	boss_charge_meter.value=float(info.get("charge",0.0))
 	boss_charge_meter.modulate.a=1.0 if info.get("charging",false) else 0.0
+	var guards:=clampi(int(info.get("mirror_guards",0)),0,2)
+	boss_charge_meter.visible=guards==0
+	boss_mirror_ward.visible=guards>0
+	for i in range(boss_mirror_segments.size()):boss_mirror_segments[i].value=1.0 if i<guards else 0.0
+	if guards!=boss_mirror_reported:
+		if OS.is_debug_build() and OS.has_feature("android") and (guards>0 or boss_mirror_reported>0):
+			print("SS_NATIVE_MIRROR_WARD_HUD ",guards)
+		boss_mirror_reported=guards
 	if OS.is_debug_build() and OS.has_feature("android") and not info.is_empty() and info.charging and not boss_meter_drawn:
 		boss_meter_drawn=true
 		print("SS_NATIVE_BOSS_CHARGE_METER ",info.type," ",roundi(float(info.hp)*100)," ",roundi(float(info.charge)*100))
