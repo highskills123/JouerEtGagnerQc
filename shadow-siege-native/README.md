@@ -2100,3 +2100,6 @@ The actual arrow flight now uses a gold-and-violet fletched shaft and visible ar
 
 ### V748 — Dawnwatch Keep remastered
 Original golden dawn citadel detailed 1920x1536 game terrain and 3840x3072 upscaled reference master from 1402x1122 source. Preserved dual-path campaign geometry and 34-wave challenge.
+
+### V749 — Spirit Archer remastered
+Original detailed Spirit Archer, 768px alpha idle and four bow-draw/release poses with matching art masters upscaled to 3840px. On release the real painted projectile moves toward the live target; armor piercing and impact timing unchanged.

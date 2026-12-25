@@ -18,7 +18,7 @@ func run()->void:
 	for t in scene.field.SPIRIT_DRAW:
 		var img:Image=t.get_image()
 		if img.is_compressed():img.decompress()
-		assert(t.get_width()==384 and t.get_height()==384 and img.detect_alpha()!=Image.ALPHA_NONE)
+		assert(t.get_width()==768 and t.get_height()==768 and img.detect_alpha()!=Image.ALPHA_NONE)
 	var art:Texture2D=scene.field.ARROW_PROJECTILE_ART
 	var pixels:=art.get_image()
 	if pixels.is_compressed():pixels.decompress()

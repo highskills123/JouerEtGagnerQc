@@ -336,7 +336,7 @@ try:
     tap("ASTRAL_TRIAL")
     wait_for("SS_NATIVE_ASTRAL_TRIAL_START yuki 2")
     wait_for("SS_NATIVE_PAINTED_TERRAIN 12 1920 1536")
-    wait_for("SS_NATIVE_PAINTED_SPIRIT 384 384")
+    wait_for("SS_NATIVE_PAINTED_SPIRIT 768 768")
     wait_for(r"SS_NATIVE_TOUCH MOVE (\d+) (\d+)")
     shot("20-astral-trial")
     tap("MOVE")
