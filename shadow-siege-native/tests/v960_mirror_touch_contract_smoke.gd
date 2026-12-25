@@ -5,7 +5,7 @@ func run()->void:
 	scene.set_process(false)
 	scene.show_enemy_guide();await process_frame
 	scene.show_enemy_preview("empress");await process_frame
-	assert(scene.enemy_preview_art.texture==scene.FIELD.PAINTED_MIRROR_EMPRESS)
+	assert(scene.enemy_preview_art.texture==scene.FIELD.mirror_portrait("empress"))
 	assert(scene.enemy_preview_motion!=null and scene.enemy_preview_motion.text.contains("CHARGE"))
 	scene.toggle_enemy_preview_motion()
 	assert(scene.enemy_preview_frames.size()==4)

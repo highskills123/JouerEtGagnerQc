@@ -2774,3 +2774,6 @@ The actual unburned Husk defeat and two Splinter spawn now trigger a 0.45-second
 
 ### V965 — original Mirror Court entrance and crystal shrine
 Two distinct premium painted Gothic landmarks complete the actual Mirror Court map: a violet mirror vortex for the enemy entrance and a faceted crystal obelisk for the defended shrine. The true original 1774×887 RGBA sheet has two 887px cells, preserved independently; the 4096×2048 master is enlarged and each mobile landmark is 768px. Both props use the existing cached static terrain layer at the exact real route endpoints and retain the actual live spawn pulse and shrine health arc. Normal Crystal Abyss campaign landmarks remain unchanged.
+
+### V966 — premium mirror art without global startup texture cost
+Remove the four premium mirror monster textures from the global preload list. The real field loads only those needed by the actual next wave, including both summoned guard and split fragments/FX; incremental preparation loads at most one texture per interval and immediate Start completes the exact same cache. The Codex uses the exact same runtime artwork, requested when its rows are built. Fresh Home and Sakura are verified not to retain any of the five premium mirror textures. Real image sizes and visual quality are unchanged; actual Android pacing still requires the next paired verification.

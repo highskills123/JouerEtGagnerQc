@@ -70,6 +70,8 @@ func needed_enemy_families(queue:Array)->Array[String]:
 	return families
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
+	for kind in needed_mirror_art(queue):
+		if not mirror_art_cache.has(kind):missing+=1
 	for kind in needed_enemy_families(queue):
 		if kind=="monarch_charge" and not monarch_ward_art:missing+=1
 		if kind=="dragon_charge" and not dragon_breath_art:missing+=1
@@ -78,6 +80,7 @@ func missing_enemy_frames(queue:Array)->int:
 		missing+=4-maxi(1 if ENEMY_IDLE_TEXTURE.has(kind) else 0,partial.size())
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
+	for kind in needed_mirror_art(queue):mirror_art(kind)
 	for kind in needed_enemy_families(queue):
 		enemy_pose_family(kind)
 		if kind=="monarch_charge":load_monarch_ward_art()
@@ -91,10 +94,14 @@ func prewarm_enemy_step(dt:float)->void:
 	if planned_enemy_wave!=battle.wave+1:
 		planned_enemy_wave=battle.wave+1
 		planned_enemy_families=needed_enemy_families(battle.wave_queue(planned_enemy_wave))
+		planned_mirror_art=needed_mirror_art(battle.wave_queue(planned_enemy_wave))
 		prewarm_elapsed=0.0
 	prewarm_elapsed+=dt
 	if prewarm_elapsed<ENEMY_PREWARM_INTERVAL:return
 	prewarm_elapsed=0.0
+	for kind in planned_mirror_art:
+		if not mirror_art_cache.has(kind):
+			mirror_art(kind);return
 	for kind in planned_enemy_families:
 		if enemy_pose_cache.has(kind):
 			if kind=="monarch_charge" and not monarch_ward_art:
@@ -197,7 +204,27 @@ func draw_sphinx_charge(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
 			print("SS_NATIVE_SPHINX_CHARGE_FRAME ",pose," ",art.get_width())
 	draw_texture_rect(art,Rect2(at-Vector2.ONE*drawn_extent/2,Vector2.ONE*drawn_extent),false,tint)
 const PAINTED_VOID_LORD=preload("res://assets/void-lord-painted.webp")
-const PAINTED_MIRROR_EMPRESS=preload("res://assets/mirror-empress-painted.webp")
+# Premium mirror art stays off the global preload list. Actual Codex
+# rows request it only when the guide is built, and the battle retains just the
+# textures needed by its real queue (including genuine summoned foes).
+const MIRROR_RUNTIME_ART={"empress":"res://assets/mirror-empress-painted.webp","reflection":"res://assets/crown-reflection-painted.webp","husk":"res://assets/mirror-husk-painted.webp","splinter":"res://assets/mirror-splinter-painted.webp","mirror_split":"res://assets/mirror-split-painted.webp"}
+var mirror_art_cache:Dictionary={}
+var planned_mirror_art:Array[String]=[]
+static func mirror_portrait(kind:String)->Texture2D:
+	return load(MIRROR_RUNTIME_ART[kind]) if MIRROR_RUNTIME_ART.has(kind) else null
+func mirror_art(kind:String)->Texture2D:
+	if not mirror_art_cache.has(kind):mirror_art_cache[kind]=mirror_portrait(kind)
+	return mirror_art_cache[kind]
+func needed_mirror_art(queue:Array)->Array[String]:
+	var result:Array[String]=[]
+	for kind in queue:
+		if MIRROR_RUNTIME_ART.has(kind) and not result.has(kind):result.append(kind)
+		if kind=="empress" and not result.has("reflection"):result.append("reflection")
+		if kind=="husk":
+			if not result.has("splinter"):result.append("splinter")
+			if not result.has("mirror_split"):result.append("mirror_split")
+	return result
+
 var mirror_empress_reported:bool=false
 var mirror_manifest_reported:Dictionary={}
 func mirror_manifest_pose(e:Dictionary)->int:
@@ -206,7 +233,7 @@ func mirror_manifest_pose(e:Dictionary)->int:
 	return clampi(floori((1.0-clampf(remaining/.65,0.0,1.0))*4.0),0,3)
 func mirror_manifest_texture(e:Dictionary)->Texture2D:
 	var pose:=mirror_manifest_pose(e)
-	return PAINTED_MIRROR_EMPRESS if pose<0 else enemy_pose_family("mirror_charge")[pose]
+	return mirror_art("empress") if pose<0 else enemy_pose_family("mirror_charge")[pose]
 func draw_mirror_manifest(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
 	var pose:=mirror_manifest_pose(e)
 	var art:=mirror_manifest_texture(e)
@@ -216,12 +243,9 @@ func draw_mirror_manifest(e:Dictionary,pos:Vector2,extent:float,tint:Color)->voi
 		print("SS_NATIVE_MIRROR_MANIFEST_FRAME ",pose," ",art.get_width())
 	draw_texture_rect(art,Rect2(pos-Vector2.ONE*extent/2,Vector2.ONE*extent),false,tint)
 
-const PAINTED_CROWN_REFLECTION=preload("res://assets/crown-reflection-painted.webp")
 var crown_reflection_reported:bool=false
-const PAINTED_MIRROR_HUSK=preload("res://assets/mirror-husk-painted.webp")
 var mirror_husk_reported:bool=false
 var mirror_husk_walk_reported:Dictionary={}
-const PAINTED_MIRROR_SPLINTER=preload("res://assets/mirror-splinter-painted.webp")
 var mirror_splinter_reported:bool=false
 var void_lord_reported:bool=false
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
@@ -739,10 +763,10 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
-	if kind=="empress":return PAINTED_MIRROR_EMPRESS
-	if kind=="reflection":return PAINTED_CROWN_REFLECTION
-	if kind=="husk":return PAINTED_MIRROR_HUSK
-	if kind=="splinter":return PAINTED_MIRROR_SPLINTER
+	if kind=="empress":return mirror_art("empress")
+	if kind=="reflection":return mirror_art("reflection")
+	if kind=="husk":return mirror_art("husk")
+	if kind=="splinter":return mirror_art("splinter")
 	if kind=="riftduelist":return RIFT_DUELIST_IDLE
 	if kind=="prismoracle":return PAINTED_ORACLE
 	if kind=="sphinx":return PAINTED_SPHINX
@@ -2282,7 +2306,7 @@ func draw_mirror_ward(e:Dictionary,guards:Array,unit:float)->void:
 const MIRROR_WARD_SHATTER=preload("res://assets/mirror-ward-shatter.svg")
 var mirror_split_art:Texture2D
 func load_mirror_split_art()->Texture2D:
-	if not mirror_split_art:mirror_split_art=load("res://assets/mirror-split-painted.webp")
+	if not mirror_split_art:mirror_split_art=mirror_art("mirror_split")
 	return mirror_split_art
 func mirror_split_extent(unit:float,alpha:float)->float:
 	return unit*(1.15+(1.0-clampf(alpha,0.0,1.0))*1.75)
@@ -2699,17 +2723,17 @@ func _draw()->void:
 				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.42)
 				if not mirror_empress_reported and OS.is_debug_build() and OS.has_feature("android"):
 					mirror_empress_reported=true
-					print("SS_NATIVE_PAINTED_EMPRESS ",PAINTED_MIRROR_EMPRESS.get_width()," ",PAINTED_MIRROR_EMPRESS.get_height())
+					print("SS_NATIVE_PAINTED_EMPRESS ",mirror_art("empress").get_width()," ",mirror_art("empress").get_height())
 			if e.type=="husk":
 				extent=enemy_size*1.20
 				if not mirror_husk_reported and OS.is_debug_build() and OS.has_feature("android"):
 					mirror_husk_reported=true
-					print("SS_NATIVE_PAINTED_MIRROR_HUSK ",PAINTED_MIRROR_HUSK.get_width()," ",PAINTED_MIRROR_HUSK.get_height())
+					print("SS_NATIVE_PAINTED_MIRROR_HUSK ",mirror_art("husk").get_width()," ",mirror_art("husk").get_height())
 			if e.type=="reflection":
 				extent=enemy_size*1.10
 				if not crown_reflection_reported and OS.is_debug_build() and OS.has_feature("android"):
 					crown_reflection_reported=true
-					print("SS_NATIVE_PAINTED_REFLECTION ",PAINTED_CROWN_REFLECTION.get_width()," ",PAINTED_CROWN_REFLECTION.get_height())
+					print("SS_NATIVE_PAINTED_REFLECTION ",mirror_art("reflection").get_width()," ",mirror_art("reflection").get_height())
 			if e.type=="boss":
 				var tile:=battle.point(e)
 				extent=enemy_size*(1.25 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.42)
@@ -2757,10 +2781,10 @@ func _draw()->void:
 			elif e.type=="splinter":
 				if not mirror_splinter_reported and OS.is_debug_build() and OS.has_feature("android"):
 					mirror_splinter_reported=true
-					print("SS_NATIVE_PAINTED_MIRROR_SPLINTER ",PAINTED_MIRROR_SPLINTER.get_width()," ",PAINTED_MIRROR_SPLINTER.get_height())
+					print("SS_NATIVE_PAINTED_MIRROR_SPLINTER ",mirror_art("splinter").get_width()," ",mirror_art("splinter").get_height())
 				var shard_extent:=enemy_size*.94
 				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
-				draw_texture_rect(PAINTED_MIRROR_SPLINTER,Rect2(-Vector2.ONE*shard_extent/2,Vector2.ONE*shard_extent),false,hit_tint)
+				draw_texture_rect(mirror_art("splinter"),Rect2(-Vector2.ONE*shard_extent/2,Vector2.ONE*shard_extent),false,hit_tint)
 				draw_set_transform(Vector2.ZERO)
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)

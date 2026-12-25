@@ -13,7 +13,7 @@ func run()->void:
 	for e in b.enemies:
 		if e.type=="empress":empress=e;break
 	assert(not empress.is_empty() and f.mirror_manifest_pose(empress)==-1)
-	assert(f.mirror_manifest_texture(empress)==f.PAINTED_MIRROR_EMPRESS)
+	assert(f.mirror_manifest_texture(empress)==f.enemy_texture("empress"))
 	b.hit(empress,empress.max_hp*.45,1.0,true);b.update_boss(empress,.01)
 	assert(b.mirror_guards(empress).size()==2 and empress.mirror_manifest_time==.65)
 	var textures:Array[Texture2D]=[]
