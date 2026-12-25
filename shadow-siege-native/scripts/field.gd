@@ -919,11 +919,12 @@ var hero_relocation_skin:String=""
 var hero_relocation_poses_reported:Dictionary={}
 func hero_relocation_family()->String:
 	if not battle:return ""
-	if battle.hero_id=="yuki":return "yuki"
+	if battle.hero_id in ["yuki","ren"]:return battle.hero_id
 	if battle.hero_id=="akira" and battle.hero_skin_id in ["default","moon","ember","solar"]:return battle.hero_skin_id
 	return ""
 func hero_relocation_pose()->int:
 	if not battle or hero_relocation_family().is_empty() or battle.hero_relocation_fx.is_empty() or battle.swing_frame()>=0:return -1
+	if battle.hero_id=="ren" and battle.ren_pose()>0:return -1
 	var age:=1.0-clampf(float(battle.hero_relocation_fx.time)/battle.HERO_RELOCATION_FX_TIME,0.0,1.0)
 	return clampi(floori(age*4.0),0,3)
 func hero_relocation_texture()->Texture2D:
@@ -932,7 +933,7 @@ func hero_relocation_texture()->Texture2D:
 	var family:=hero_relocation_family()
 	if hero_relocation_frames.is_empty() or hero_relocation_skin!=family:
 		hero_relocation_skin=family
-		var prefix:="yuki-relocate" if family=="yuki" else ("akira-relocate" if family=="default" else "akira-%s-relocate" % family)
+		var prefix:="%s-relocate" % family if family in ["yuki","ren"] else ("akira-relocate" if family=="default" else "akira-%s-relocate" % family)
 		hero_relocation_frames=load_pose_frames(prefix)
 	return hero_relocation_frames[pose]
 func hero_relocation_facing()->float:
@@ -2393,7 +2394,7 @@ func _draw()->void:
 		if battle.hero_id=="yuki" and swing_frame>=0 and OS.is_debug_build() and OS.has_feature("android") and not ice_frames_reported.has(swing_frame):
 			ice_frames_reported[swing_frame]=true
 			print("SS_NATIVE_ICE_DRAW_FRAME ",swing_frame)
-		if battle.hero_id=="ren":
+		if battle.hero_id=="ren" and hero_relocation_pose()<0:
 			var pose:int=battle.ren_pose()
 			if OS.is_debug_build() and OS.has_feature("android") and not ren_frames_reported.has(pose):
 				ren_frames_reported[pose]=true
@@ -2446,7 +2447,7 @@ func _draw()->void:
 			var pose_key:="%s:%d" % [hero_relocation_family(),pose]
 			if OS.is_debug_build() and OS.has_feature("android") and not hero_relocation_poses_reported.has(pose_key):
 				hero_relocation_poses_reported[pose_key]=true
-				var marker:="SS_NATIVE_YUKI_RELOCATION_FRAME " if battle.hero_id=="yuki" else ("SS_NATIVE_AKIRA_RELOCATION_FRAME " if battle.hero_skin_id=="default" else "SS_NATIVE_AKIRA_%s_RELOCATION_FRAME " % battle.hero_skin_id.to_upper())
+				var marker:="SS_NATIVE_%s_RELOCATION_FRAME " % battle.hero_id.to_upper() if battle.hero_id in ["yuki","ren"] else ("SS_NATIVE_AKIRA_RELOCATION_FRAME " if battle.hero_skin_id=="default" else "SS_NATIVE_AKIRA_%s_RELOCATION_FRAME " % battle.hero_skin_id.to_upper())
 				print(marker,pose," ",art.get_width())
 		else:draw_texture_rect(swing_texture,Rect2(draw_pos-Vector2(unit_size,unit_size)/2,Vector2(unit_size,unit_size)),false,Color.WHITE if battle.hero_id=="akira" and battle.hero_skin_id in ["ember","moon","solar"] else battle.hero_tint)
 		if battle.hero_id!="akira" or battle.hero_skin_id!="ember":ornament_sprite(battle.hero_skin_id,hero_pos,r)
