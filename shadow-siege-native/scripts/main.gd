@@ -508,6 +508,9 @@ func show_mode_menu()->void:
 	select_adventure_difficulty(chosen_difficulty)
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
+	home_survival.icon=load(realm_preview_path(0))
+	home_survival.expand_icon=true
+	home_survival.add_theme_constant_override("icon_max_width",104)
 	report_touch_target.call_deferred("SURVIVAL",home_survival)
 	var trials_data:=training_catalog()
 	var cleared:=0
@@ -523,8 +526,16 @@ func show_mode_menu()->void:
 	home_training.clear()
 	var featured:Array=trials_data[-1]
 	var latest_journal:SiegeTraining=featured[3]
+	home_training_hall.icon=load(realm_preview_path(int(featured[0])))
+	home_training_hall.expand_icon=true
+	home_training_hall.add_theme_constant_override("icon_max_width",100)
 	home_training.append(btn(trials,"FEATURED • %s\n%d clears / %d perfect" % [featured[1],latest_journal.clears,latest_journal.perfect],func():start(int(featured[0]),true)))
 	home_training.append(btn(trials,"MIRROR TRIAL\n%d clears / %d perfect" % [mirror_journal.clears,mirror_journal.perfect],func():start(9,true)))
+	home_training[0].icon=load(realm_preview_path(int(featured[0])))
+	home_training[1].icon=load(realm_preview_path(9))
+	for button in home_training:
+		button.expand_icon=true
+		button.add_theme_constant_override("icon_max_width",62)
 	report_touch_target.call_deferred("MIRROR_TRIAL",home_training[1])
 	report_touch_target.call_deferred("FEATURED_TRIAL",home_training[0])
 	for b in home_training:
@@ -539,7 +550,7 @@ func show_mode_menu()->void:
 	home_crossroads.add_theme_constant_override("icon_max_width",112)
 	report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
 	var preview:=TextureRect.new()
-	preview.texture=load(FIELD.PAINTED_REALMS.get(int(featured[0]),"res://assets/td-realm-16.svg"))
+	preview.texture=load(realm_preview_path(int(featured[0])))
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	preview.size_flags_vertical=Control.SIZE_EXPAND_FILL
