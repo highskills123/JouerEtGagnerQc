@@ -2659,3 +2659,6 @@ Actual post-armor damage and shield absorption popups reuse immutable formatted 
 
 ### V928 — historical Android catalog contract
 The V920 installed regression stopped on the obsolete 54-enemy assertion: its actual native log showed all 55 enemy cards; focused installed evidence also showed 19 training trials. Update those exact historical count assertions (not the player-facing data), preserve the distinct original 18-day daily sequence, and add a source contract comparing the actual visible catalog against the Android harness before another APK is built. The V920 candidate is deliberately withheld pending the complete corrected installed regression.
+
+### V929 — exact V920 late Nightmare transfer
+Fixtures were exported by the actual V920 source UI after restoring the prior test campaign, choosing Yuki/Nightmare, toggling Balanced, setting sound to 35%, and legally purchasing the Frost and Blade guardians on realm 25 with a changed target priority. V929 restores the exact distinct campaign and preparation text through the real backup controls, checks the separately saved preferences loader, refuses a corrupt overwrite, then resumes genuine combat and validates a paid upgrade plus its real sound. No claim that the campaign-only backup contains separate daily/training journals or phone preferences.
