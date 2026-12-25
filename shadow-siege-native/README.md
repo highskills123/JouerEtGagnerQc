@@ -2692,3 +2692,6 @@ A short original nonmusical rubble-and-impact sound plays when a real living bos
 
 ### V939 — exact earned V937 mastery transfer
 The fixture comes from V937's actual backup UI after deterministically playing and winning the genuine two-wave Rift Watch, a perfect three-wave daily Sakura Crossroads and Survival wave one. V939 restores that exact exported text, rejects corrupt overwrite, replays and wins a real Rift battle to advance the clear/perfect record, then reloads to confirm every independent record and untouched campaign/formation.
+
+### V940 — genuine enemy artwork, mastery and boss focus milestone
+The fresh third backup editor is now empty until earned mastery actually exists. The native signed milestone retains corrected historical regression, real Rift victory, 1080p spell/attack/density evidence and recording-free pacing against the exact signed V930 baseline. A dedicated installed touch-check exercises enlarged original Rift/Sphinx Codex artwork and genuine pose previews, the exact earned V937 mastery export typed and restored through native UI, duplicate protection and reopen, actual dual-gate pressure, and actual boss camera focus and defeat sound using legal Sphinx battle formation. No fake 4K assets, phone-level FPS, real ads, money or publication.

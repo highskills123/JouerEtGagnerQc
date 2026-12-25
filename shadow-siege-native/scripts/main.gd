@@ -1129,7 +1129,8 @@ func show_enemy_guide()->void:
 	enemy_search.text_changed.connect(filter_enemy_guide)
 	enemy_search.text_submitted.connect(func(_query:String):
 		enemy_search.release_focus()
-		DisplayServer.virtual_keyboard_hide())
+		DisplayServer.virtual_keyboard_hide()
+		filter_enemy_guide(enemy_search.text))
 	enemy_filter="all"
 	filter_enemy_guide("")
 # A modal character inspection reuses the actual combat portrait,
@@ -1171,6 +1172,8 @@ func show_enemy_preview(id:String)->void:
 	enemy_preview_dialog.confirmed.connect(enemy_preview_dialog.queue_free)
 	enemy_preview_dialog.canceled.connect(enemy_preview_dialog.queue_free)
 	add_child(enemy_preview_dialog);enemy_preview_dialog.popup_centered()
+	if is_instance_valid(enemy_preview_motion):report_touch_target.call_deferred("ENEMY_PREVIEW_MOTION",enemy_preview_motion)
+	report_touch_target.call_deferred("ENEMY_PREVIEW_CLOSE",enemy_preview_dialog.get_ok_button())
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_ART_PREVIEW ",id," ",enemy_preview_art.texture.get_size())
 func enemy_preview_family(id:String)->String:
 	if id=="monarch":return "monarch_charge"
@@ -1215,7 +1218,9 @@ func filter_enemy_guide(query:String)->void:
 		var matches_kind:bool=enemy_filter=="all" or (enemy_filter=="boss" and id in DATA.BOSS_TYPES) or (enemy_filter=="support" and id in DATA.SUPPORT_TYPES)
 		var matches_term:bool=term.is_empty() or term in (str(spec.name)+" "+card.tip.text).to_lower()
 		card.panel.visible=matches_kind and matches_term
-		if card.panel.visible:count+=1
+		if card.panel.visible:
+			count+=1
+			if not term.is_empty() and id in ["riftduelist","sphinx"]:report_touch_target.call_deferred("ENEMY_INSPECT_"+str(id).to_upper(),card.inspect)
 	enemy_count.text="%d / %d enemies" % [count,enemy_guide_cards.size()]
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_GUIDE_COUNT ",enemy_filter," ",count)
 func update_hero_spotlight()->void:
@@ -1351,13 +1356,14 @@ func show_mastery_backup()->void:
 	var description:=text_label("Training mastery, daily streak and Survival best only. Keep this separate from campaign stars and battle preparation.",22)
 	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(description)
 	mastery_backup_text=TextEdit.new()
-	mastery_backup_text.text=export_mastery()
+	var current_backup:=export_mastery()
+	var has_data:=MASTERY_BACKUP.has_progress(decode_mastery(current_backup))
+	mastery_backup_text.text=current_backup if has_data else ""
 	mastery_backup_text.custom_minimum_size=Vector2(0,220)
 	mastery_backup_text.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	mastery_backup_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
 	root_box.add_child(mastery_backup_text)
-	var has_data:=MASTERY_BACKUP.has_progress(decode_mastery(mastery_backup_text.text))
-	var initial:="Local mastery ready to copy. Restore only into a fresh installation." if has_data else ("Local mastery unreadable; existing data preserved." if mastery_backup_text.text.is_empty() else "No local mastery earned yet. Paste a previous backup to restore.")
+	var initial:="Local mastery ready to copy. Restore only into a fresh installation." if has_data else ("Local mastery unreadable; existing data preserved." if current_backup.is_empty() else "No local mastery earned yet. Paste a previous backup to restore.")
 	mastery_backup_notice=text_label(initial,20);mastery_backup_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(mastery_backup_notice)
 	mastery_copy_button=btn(root_box,"COPY MASTERY",func():
 		var text:=export_mastery()
@@ -1369,10 +1375,12 @@ func show_mastery_backup()->void:
 	btn(root_box,"PASTE MASTERY",func():mastery_backup_text.text=DisplayServer.clipboard_get())
 	mastery_restore_button=btn(root_box,"RESTORE MASTERY",restore_mastery_backup)
 	report_touch_target.call_deferred("MASTERY_RESTORE",mastery_restore_button)
+	report_touch_target.call_deferred("MASTERY_TEXT",mastery_backup_text)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MASTERY_BACKUP_READY ",has_data)
 func restore_mastery_backup()->void:
 	var outcome:=import_mastery(mastery_backup_text.text)
 	mastery_backup_notice.text=outcome if not outcome.is_empty() else "Local mastery restored and saved."
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MASTERY_RESTORE ",outcome.is_empty()," ",mastery_backup_text.text.length())
 	if outcome.is_empty():
 		mastery_backup_text.text=export_mastery();mastery_copy_button.disabled=false
 func show_collection()->void:
@@ -2326,7 +2334,7 @@ func cycle_priority()->void:
 func toggle_pause()->void:
 	reset_combat_clock()
 	paused=not paused
-	if OS.is_debug_build() and not paused:print("SS_NATIVE_RESUMED")
+	if OS.is_debug_build():print("SS_NATIVE_USER_PAUSED" if paused else "SS_NATIVE_RESUMED")
 	update_hud()
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED and battle and battle.phase=="wave":
