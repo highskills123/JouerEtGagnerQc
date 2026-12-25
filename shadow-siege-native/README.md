@@ -2146,3 +2146,6 @@ A genuinely new second approach, six blocked pads, four tactical range modifiers
 
 ### V762 — Threefold Citadel Siege finale
 The last realm gains a genuine north entrance and 24-guardian cap, alternating pressure, legal positive and negative range/cooldown/shield pads, and actual faster/slower road cells. Old single Siege saves, Story/Elite/Nightmare paths remain unchanged. Full ordinary earned-gold 46-wave final Siege victory at five lives, an undefended defeat, real path speed and dual waves tested. All 25 realms now have hand-authored Siege routes, verified geometrically and shown in the native menu.
+
+### V763 — Original Opal Sphinx boss illustration
+Detailed opalescent winged Sphinx, 896px transparent runtime boss sprite and 3840px upscaled art master. Live boss, codex and defeated silhouette share original artwork, with a more prominent battlefield silhouette; preserves existing HP, armor, speed, bounty and finale challenge.
