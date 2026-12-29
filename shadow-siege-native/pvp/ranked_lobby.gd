@@ -4,6 +4,7 @@ signal exit_requested
 signal practice_requested
 signal moonbridge_practice_requested
 signal thunderforge_practice_requested
+signal clockwork_practice_requested
 var catalog:Dictionary={}
 var client:SiegeRankedClient
 var audio_bus:Node
@@ -49,7 +50,8 @@ var friend_button:Button
 var practice_button:Button
 var moonbridge_practice_button:Button
 var thunderforge_practice_button:Button
-var practice_row:HBoxContainer
+var clockwork_practice_button:Button
+var practice_row:GridContainer
 var friend_panel:VBoxContainer
 var friend_code_field:LineEdit
 var friend_invite_label:Label
@@ -107,7 +109,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -248,12 +250,13 @@ func show_lobby()->void:
 	mixed_queue_button.tooltip_text="Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	style_ranked_primary(queue_button);style_ranked_action(mixed_queue_button)
 	mixed_queue_button.add_theme_font_size_override("font_size",21)
-	practice_row=HBoxContainer.new();practice_row.add_theme_constant_override("separation",8);layout.add_child(practice_row)
+	practice_row=GridContainer.new();practice_row.columns=2;practice_row.add_theme_constant_override("h_separation",8);practice_row.add_theme_constant_override("v_separation",4);layout.add_child(practice_row)
 	practice_button=button(practice_row,"SAKURA\nPRACTICE • NO RP",func():practice_requested.emit())
 	moonbridge_practice_button=button(practice_row,"MOONBRIDGE\nPRACTICE • NO RP",func():moonbridge_practice_requested.emit())
 	thunderforge_practice_button=button(practice_row,"THUNDERFORGE\nBOSS • NO RP",func():thunderforge_practice_requested.emit())
-	for b in [practice_button,moonbridge_practice_button,thunderforge_practice_button]:
-		b.custom_minimum_size.y=54;b.add_theme_font_size_override("font_size",16)
+	clockwork_practice_button=button(practice_row,"CLOCKWORK\nBOSS • NO RP",func():clockwork_practice_requested.emit())
+	for b in [practice_button,moonbridge_practice_button,thunderforge_practice_button,clockwork_practice_button]:
+		b.custom_minimum_size.y=48;b.add_theme_font_size_override("font_size",16)
 		style_ranked_action(b)
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
 	friend_button=button(layout,"PLAY WITH A FRIEND",func():
@@ -392,8 +395,8 @@ func refresh_lobby()->void:
 	mixed_queue_button.text="MIXED • 3 ARENAS" if client.ranked_forge_available else "RANKED MIXED"
 	mixed_queue_button.tooltip_text="Thunderforge, Moonbridge and Sakura rotate when both rivals opt in. Otherwise compatible two-map or Sakura fallback. Same seasonal rating." if client.ranked_forge_available else "Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	practice_row.visible=not friend_open
-	practice_button.visible=not friend_open;moonbridge_practice_button.visible=not friend_open;thunderforge_practice_button.visible=not friend_open
-	practice_button.disabled=waiting or hosting;moonbridge_practice_button.disabled=waiting or hosting;thunderforge_practice_button.disabled=waiting or hosting
+	practice_button.visible=not friend_open;moonbridge_practice_button.visible=not friend_open;thunderforge_practice_button.visible=not friend_open;clockwork_practice_button.visible=not friend_open
+	practice_button.disabled=waiting or hosting;moonbridge_practice_button.disabled=waiting or hosting;thunderforge_practice_button.disabled=waiting or hosting;clockwork_practice_button.disabled=waiting or hosting
 	cancel_queue_button.visible=waiting
 	ladder_button.visible=not friend_open
 	ladder_button.disabled=not client.authenticated

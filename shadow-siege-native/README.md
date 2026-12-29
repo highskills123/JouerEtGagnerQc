@@ -3053,3 +3053,6 @@ V1075: four distinct original Chronarch ritual action poses now follow the genui
 
 ### V1076 — Chronarch's real ritual response
 Shared arena/campaign clock face with the actual 2.4-tile lock radius, three sockets reflecting distinct damaging guardian sources, and contrasting burst effects emitted only when the real ritual interrupts or expires. The existing timings and rules are unchanged. Five focused source scenarios passed, including two actual independent perfect Clockwork fights, previous native Chronarch/Clockwork Trial and ranked Forge.
+
+### V1077 — Fourth offline training arena
+Native two-row practice selector with standalone Clockwork Gauntlet; identical painted arena, 900 gold, 10 shrine lives and fixed eight-guardian competitive kit. No server/rating requirement. Actual perfect 30-enemy victory interrupts both Chronarch time locks, previous Clockwork Trial remains separate, campaign/formation/mastery unchanged. Six distinct focused source scenarios passed, with all four practice buttons checked for nonoverlapping in-viewport bounds; installed Android check remains pending.
