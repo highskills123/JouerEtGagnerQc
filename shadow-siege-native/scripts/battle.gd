@@ -853,7 +853,7 @@ func spawn(kind: String,lane:int=-1) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mirror_manifest_time":0.0,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
+	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"tempest_ground_fx":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mirror_manifest_time":0.0,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
 	if phase=="wave" and kind in BOSS_TYPES:
 		if boss_arrivals.size()>=3:boss_arrivals.pop_front()
 		boss_arrivals.append({"id":next_enemy_id,"type":kind,"lane":lane,"position":point(enemies[-1]),"time":BOSS_ARRIVAL_TIME})
@@ -1370,10 +1370,13 @@ static func tempest_action_pose(e:Dictionary)->int:
 	if float(e.get("tempest_recovery",0.0))>0.0:return 3
 	return -1
 func update_tempest(e:Dictionary,dt:float)->void:
+	e["tempest_ground_fx"]=maxf(0.0,float(e.get("tempest_ground_fx",0.0))-dt)
 	e.tempest_recovery=maxf(0.0,e.tempest_recovery-dt)
 	if (e.tempest_charge>0 or e.tempest_dash>0) and (e.slow>0 or e.freeze>0):
 		e.tempest_charge=0.0;e.tempest_dash=0.0;e.tempest_recovery=1.1
 		tempest_grounded+=1
+		e["tempest_ground_fx"]=.55
+		combat_sound.emit("shield_break")
 		boss_notice="Tempest grounded!"
 	elif e.tempest_charge>0:
 		e.tempest_charge=maxf(0.0,e.tempest_charge-dt)
@@ -1385,6 +1388,7 @@ func update_tempest(e:Dictionary,dt:float)->void:
 		if e.tempest_dash<=0:e.tempest_recovery=0.8
 	elif e.tempest_recovery<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
 		e.boss_phase+=1;e.tempest_charge=1.2
+		combat_sound.emit("boss_charge")
 		boss_notice="Slow or freeze Tempest"
 func update_jade(e:Dictionary,dt:float)->void:
 	e.jade_recover=maxf(0.0,e.jade_recover-dt)

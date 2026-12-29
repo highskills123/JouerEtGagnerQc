@@ -3041,7 +3041,9 @@ func _draw()->void:
 				mist_ring.append(pos+2.25*Vector2(cos(a)*dx,sin(a)*dy))
 			draw_polyline(mist_ring,Color(0.73,0.88,0.93,0.58),2,true)
 		if e.jade_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.jade_charge/2.6,36,Color("#d7ed9d"),5,true)
-		if e.tempest_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.tempest_charge/1.2,36,Color("#eecc78"),5,true)
+		if e.type=="tempest":
+			var heading:=SiegeTempestFX.route_direction(battle.enemy_route(e),float(e.progress),Vector2(dx,dy))
+			SiegeTempestFX.draw(self,pos,enemy_size,heading,float(e.tempest_charge),float(e.tempest_dash),float(e.get("tempest_ground_fx",0.0)))
 		if e.tempest_dash>0:draw_arc(pos,enemy_size*0.66,0,TAU,24,Color("#92f6d1"),5,true)
 		if e.eclipse_charge>0:draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*e.eclipse_charge/3.0,36,Color("#e9befd"),5,true)
 		if e.shield>0:

@@ -27,6 +27,7 @@ func run()->void:
 	assert(d.submit(0,{"op":"ready","seq":d.next_seq[0]}).ok)
 	var observed:Dictionary={}
 	var dash_ticks:=0
+	var fx_phases:Dictionary={}
 	for i in range(SiegeRankedDuel.MAX_TICKS):
 		var b:=d.boards[0]
 		if b.phase=="build" and b.wave>started:
@@ -42,12 +43,17 @@ func run()->void:
 			if pose<0:continue
 			assert(f.tempest_action_texture(e)==frames[pose])
 			for row in snap.enemies:
-				if row.id==e.id:assert(row.tempest_pose==pose and a.enemy_art(row.kind,row.progress,row.shield,row.tempest_pose)==frames[pose])
+				if row.id==e.id:
+					assert(row.tempest_pose==pose and a.enemy_art(row.kind,row.progress,row.shield,row.tempest_pose)==frames[pose])
+					var fx:Array=row.tempest_fx
+					var kind:=SiegeTempestFX.phase(float(fx[0]),float(fx[1]),float(fx[2]))
+					if not kind.is_empty():fx_phases[kind]=true
 			observed[pose]=true
 			if pose==2:dash_ticks+=1
 		if b.phase in ["won","lost"]:break
 	print("ACTUAL TEMPEST POSES ",observed.keys()," dash ticks ",dash_ticks)
-	assert(observed.size()==4 and dash_ticks>0)
+	assert(observed.size()==4 and dash_ticks>0 and fx_phases.has("charge") and fx_phases.has("dash"))
+	assert(SiegeTempestFX.route_direction([Vector2(1,1),Vector2(1,2)],0.2,Vector2(50,60))==Vector2.DOWN)
 	f.free();a.queue_free();scene.queue_free();await process_frame
 	print("NATIVE_TEMPEST_ACTION_ART PASS four distinct transparent original poses, actual charge/dash/recovery on legal competitive battle, identical rendered authoritative pose and Codex family")
 	quit()

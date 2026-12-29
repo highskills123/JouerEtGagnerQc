@@ -361,6 +361,12 @@ func _draw()->void:
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
 		draw_actor(enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",-1))),Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
+		if e.kind=="tempest":
+			var fx:Array=e.get("tempest_fx",[])
+			if fx.size()==3:
+				var lane:=clampi(int(e.lane),0,routes.size()-1)
+				var heading:=SiegeTempestFX.route_direction(routes[lane],float(e.progress),tile)
+				SiegeTempestFX.draw(self,at,extent*.72,heading,float(fx[0]),float(fx[1]),float(fx[2]))
 		var bar:=enemy_bar_rect(at,extent,unit)
 		if e.kind=="titan" and float(e.shield)>0.0:
 			var ward:=Rect2(bar.position+Vector2(0,bar.size.y+1.0),bar.size)
