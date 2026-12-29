@@ -26,6 +26,9 @@ var sound_events:Array[Array]=[[],[]]
 var sound_serial:Array[int]=[0,0]
 var scout_wave:Array[int]=[-1,-1]
 var scout_data:Array[Array]=[[],[]]
+var titan_seen:Array[Dictionary]=[{},{}]
+var titan_arrival_events:Array[Array]=[[],[]]
+const TITAN_ARRIVAL_TICKS:int=27
 
 func _init(catalog:Dictionary,arena_ruleset:String=RULESET)->void:
 	# Only a trusted server/isolated practice constructor may select this.
@@ -51,6 +54,22 @@ func recent_sounds(seat:int)->Array:
 	var recent:Array=[]
 	for event in sound_events[seat]:
 		if tick-int(event.tick)<=18:recent.append(event)
+	return recent
+func observe_titan_arrivals(seat:int,b:SiegeBattle)->void:
+	# The arrival is observed only after the actual server simulation spawns
+	# the heavy foe. This does not affect its hp, path, speed or scoring.
+	if b.wave<3:return
+	for e in b.enemies:
+		if e.type!="titan" or e.hp<=0.0 or titan_seen[seat].has(int(e.id)):continue
+		titan_seen[seat][int(e.id)]=true
+		var at:=b.point(e)
+		titan_arrival_events[seat].append({"id":int(e.id),"tick":tick,"lane":int(e.lane),"x":at.x,"y":at.y})
+		if titan_arrival_events[seat].size()>3:titan_arrival_events[seat].pop_front()
+		capture_sound("boss_arrival",seat)
+func recent_titan_arrivals(seat:int)->Array:
+	var recent:Array=[]
+	for event in titan_arrival_events[seat]:
+		if tick-int(event.tick)<TITAN_ARRIVAL_TICKS:recent.append(event)
 	return recent
 func exact_int(value:Variant,lo:int,hi:int)->bool:
 	if value is int:return value>=lo and value<=hi
@@ -144,7 +163,8 @@ func state_for(seat:int)->Dictionary:
 		if e.type=="warden" and e.hp>0.0:has_warden=true;break
 	for e in b.enemies:
 		var pos:=b.point(e)
-		var row:Dictionary={"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"max_shield":e.max_shield,"progress":e.progress,"lane":e.lane}
+		var row:Dictionary={"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress,"lane":e.lane}
+		if e.type=="titan":row["max_shield"]=e.max_shield
 		if e.type=="warden":
 			row["ward_state"]="frozen" if e.freeze>0.0 else ("muted" if e.ward_muted>0.0 else "active")
 		own_enemies.append(row)
@@ -166,7 +186,10 @@ func state_for(seat:int)->Dictionary:
 				contacts.append([p.x,p.y])
 			visual["hero_spell"]="akira";visual["contacts"]=contacts;visual["hit_total"]=fx.get("hit_total",0)
 		effects.append(visual)
-	return {"ruleset":ruleset,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	var snapshot:Dictionary={"ruleset":ruleset,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	var arrivals:=recent_titan_arrivals(seat)
+	if not arrivals.is_empty():snapshot["titan_arrivals"]=arrivals
+	return snapshot
 # Called only by the authoritative session server after the reconnect grace.
 # No network command can invoke this operation.
 func forfeit(seat:int)->void:
@@ -186,6 +209,7 @@ func advance_tick()->void:
 		elif b.phase=="wave":
 			combat_ticks[seat]+=1
 			b.step(1.0/TICK_RATE)
+			observe_titan_arrivals(seat,b)
 			if b.phase=="build":build_left[seat]=BUILD_TICKS
 	var terminal:=boards[0].phase in ["won","lost"] and boards[1].phase in ["won","lost"]
 	if terminal or tick>=MAX_TICKS:

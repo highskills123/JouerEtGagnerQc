@@ -24,6 +24,7 @@ var titan_shield_memory:Dictionary={}
 var ward_source_counts:Dictionary={}
 var ward_reported:Dictionary={}
 var titan_reported:Dictionary={}
+var arrival_reported:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -94,6 +95,36 @@ func update_titan_shatters(snapshot:Dictionary)->void:
 			titan_shatters.append({"id":id,"tick":tick,"at":Vector2(e.x,e.y)})
 	titan_shield_memory=next
 	titan_shatters=titan_shatters.filter(func(f):return tick-int(f.tick)<TITAN_SHATTER_TICKS)
+func active_titan_arrivals()->Array:
+	var result:Array=[]
+	var tick:=int(state.get("tick",0))
+	for entry in state.get("titan_arrivals",[]):
+		if entry is Dictionary and tick-int(entry.tick)>=0 and tick-int(entry.tick)<SiegeRankedDuel.TITAN_ARRIVAL_TICKS:result.append(entry)
+	return result
+func draw_titan_arrivals(unit:float)->void:
+	var tick:=int(state.get("tick",0))
+	var arrivals:=active_titan_arrivals()
+	for entry in arrivals:
+		var age:=clampf(float(tick-int(entry.tick))/SiegeRankedDuel.TITAN_ARRIVAL_TICKS,0.0,1.0)
+		var at:=point(Vector2(entry.x,entry.y))
+		var radius:=unit*(.27+age*.90)
+		draw_circle(at,radius,Color(1.0,.48,.16,(1.0-age)*.18))
+		draw_arc(at,radius,0,TAU,40,Color(1.0,.75,.35,1.0-age),3.0,true)
+		for i in range(8):
+			var dir:=Vector2.from_angle(float(i)*TAU/8.0)
+			draw_line(at+dir*radius*.72,at+dir*radius,Color(1.0,.90,.62,(1.0-age)*.9),2.0,true)
+		if OS.is_debug_build() and OS.has_feature("android") and not arrival_reported.has(int(entry.id)):
+			arrival_reported[int(entry.id)]=true;print("SS_NATIVE_PVP_TITAN_ARRIVAL_DRAW ",int(entry.lane)," ",int(entry.id))
+	if not arrivals.is_empty():
+		var latest=arrivals[-1]
+		var text:="TITAN • GATE "+("A" if int(latest.lane)==0 else "B")
+		var font:=ThemeDB.fallback_font
+		var pixels:=maxi(14,roundi(unit*.25))
+		var width:=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x+unit*.38
+		var badge:=Rect2(Vector2((size.x-width)*.5,unit*.06),Vector2(width,unit*.48))
+		draw_rect(badge,Color(.08,.045,.07,.88))
+		draw_rect(badge,Color(.99,.65,.29,.9),false,1.5)
+		draw_string(font,Vector2(badge.position.x+unit*.19,badge.position.y+unit*.33),text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,Color("#ffe1a0"))
 func titan_shield_fraction(e:Dictionary)->float:
 	var shield:=float(e.get("shield",0.0))
 	return clampf(shield/maxf(1.0,float(e.get("max_shield",shield))),0.0,1.0)
@@ -333,6 +364,7 @@ func _draw()->void:
 		draw_rect(bar,Color("#391b2c"))
 		bar.size.x*=clampf(float(e.hp)/maxf(1.0,float(e.max_hp)),0.0,1.0);draw_rect(bar,Color("#f2999f"))
 	draw_titan_shatters(unit)
+	draw_titan_arrivals(unit)
 	var hero=state.get("hero",{})
 	if not hero.is_empty():draw_hero_snapshot(hero,unit)
 	for p in state.get("projectiles",[]):
