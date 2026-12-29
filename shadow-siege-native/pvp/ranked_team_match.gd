@@ -9,6 +9,9 @@ const TEAM_PROTOCOL:String="team-match-v1"
 const FIRST_BUILD_TICKS:int=SiegeRankedDuel.TICK_RATE*30
 const SUPPORT_COST:int=75
 const SUPPORT_GRANT:int=60
+const PING_KINDS:Array[String]=["gate_a","gate_b","need_aid","nice_defense"]
+const PING_INTERVAL:int=120
+const PING_LIFETIME:int=90
 var team_size:int
 var ruleset:String
 var lanes:Array[SiegeRankedDuel]=[]
@@ -16,6 +19,7 @@ var forfeited:Dictionary={}
 var support_sent:Dictionary={}
 var support_received:Dictionary={}
 var support_last:Dictionary={}
+var ping_last:Dictionary={}
 var tick:int=0
 var finished:bool=false
 var winner:int=-2 # team index, -1 draw, -2 active
@@ -41,6 +45,7 @@ func submit(seat:int,command:Variant)->Dictionary:
 	# Seat comes from the authenticated session, never the command.
 	if finished or not valid_seat(seat) or forfeited.has(seat):return {"ok":false,"reason":"closed"}
 	if command is Dictionary and command.get("op")=="support":return submit_support(seat,command)
+	if command is Dictionary and command.get("op")=="ping":return submit_ping(seat,command)
 	return lanes[seat%team_size].submit(team_of(seat),command)
 func support_targets(seat:int)->Array[int]:
 	var targets:Array[int]=[]
@@ -80,6 +85,31 @@ func submit_support(seat:int,command:Dictionary)->Dictionary:
 	var event:Dictionary={"from":seat,"to":ally,"wave":donor.wave,"tick":tick,"cost":SUPPORT_COST,"grant":SUPPORT_GRANT}
 	support_last[seat]=event;support_last[ally]=event
 	return {"ok":true,"seq":lane.next_seq[side],"support":event}
+## Fixed tactical callouts. No arbitrary text, target seat, score,
+## resource change or opposing-team information. Authentication and
+## action sequence are the same as real combat commands.
+func submit_ping(seat:int,command:Dictionary)->Dictionary:
+	var lane:=lanes[seat%team_size];var side:=team_of(seat)
+	if command.size()!=3 or not command.has("seq") or not command.has("kind"):return {"ok":false,"reason":"bad_fields"}
+	if not lane.exact_int(command.seq,0,SiegeRankedDuel.MAX_TICKS*SiegeRankedDuel.ACTIONS_PER_TICK) or int(command.seq)!=lane.next_seq[side]:return {"ok":false,"reason":"sequence"}
+	if lane.action_tick[side]!=lane.tick:lane.action_tick[side]=lane.tick;lane.action_count[side]=0
+	if lane.action_count[side]>=SiegeRankedDuel.ACTIONS_PER_TICK:return {"ok":false,"reason":"rate"}
+	lane.action_count[side]+=1;lane.next_seq[side]+=1
+	var previous:Dictionary=ping_last.get(seat,{})
+	var kind:Variant=command.kind
+	var board:=board_for(seat)
+	if not kind is String or kind not in PING_KINDS or board.phase not in ["build","wave"] or (not previous.is_empty() and tick-int(previous.tick)<PING_INTERVAL):
+		return {"ok":false,"reason":"ping_unavailable","seq":lane.next_seq[side]}
+	var ping:Dictionary={"seat":seat,"kind":kind,"tick":tick}
+	ping_last[seat]=ping
+	return {"ok":true,"seq":lane.next_seq[side],"ping":ping.duplicate()}
+func pings_for(team:int)->Array[Dictionary]:
+	var recent:Array[Dictionary]=[]
+	if team not in [0,1]:return recent
+	for seat in range(team*team_size,(team+1)*team_size):
+		var ping:Dictionary=ping_last.get(seat,{})
+		if not forfeited.has(seat) and not ping.is_empty() and tick-int(ping.tick)<PING_LIFETIME:recent.append(ping.duplicate())
+	return recent
 func seat_score(seat:int)->Array[int]:
 	if not valid_seat(seat):return [0,0,0]
 	if forfeited.has(seat):
@@ -141,6 +171,8 @@ func seat_state(seat:int,shared:Dictionary)->Dictionary:
 	state["forfeited"]=forfeited.has(seat)
 	state["support"]={"cost":SUPPORT_COST,"grant":SUPPORT_GRANT,"targets":support_targets(seat),"status":support_status(seat)}
 	if support_last.has(seat):state["support"]["last"]=support_last[seat].duplicate()
+	var pings:=pings_for(team_of(seat))
+	if not pings.is_empty():state["team_pings"]=pings
 	return state
 func state_for(seat:int)->Dictionary:
 	if not valid_seat(seat):return {}

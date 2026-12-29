@@ -34,6 +34,15 @@ func actual_team(size:int,group:Array[SiegeRankedClient],reconnect_one:bool=fals
 		assert(lost.reconnect()==OK)
 		await until(func():return lost.team_available and lost.team_match_id==mid and int(lost.team_state.seat)==0 and int(lost.team_state.members[0].offline_ticks)==0,true)
 		assert(lost.team_next_seq==seq and lost.identity.id==old_id)
+	# Real authenticated fixed signal, visible only to allies. It neither
+	# spends resources nor changes any result or opponent board.
+	assert(seats[0].team_action("ping",{"kind":"gate_b"}))
+	await until(func():return seats[1].team_state.get("team_pings",[]).size()==1,true)
+	for seat in range(size):
+		await until(func():return seats[seat].team_state.get("team_pings",[]).size()==1,true)
+		assert(seats[seat].team_state.team_pings[0].kind=="gate_b" and int(seats[seat].team_state.team_pings[0].seat)==0)
+	for seat in range(size,size*2):assert(not seats[seat].team_state.has("team_pings"))
+	assert(seats[0].team_state.gold==720 and seats[0].team_state.towers.is_empty())
 	# Team A players make actual independently authorized placements; B remains empty.
 	for cell in [Vector2i(1,3),Vector2i(2,2),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
 		for seat in range(size):assert(seats[seat].team_action("place",{"kind":"spirit","x":cell.x,"y":cell.y}))
