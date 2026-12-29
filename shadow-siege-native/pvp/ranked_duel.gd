@@ -2,17 +2,18 @@ class_name SiegeRankedDuel
 extends RefCounted
 ## Authoritative shared-rules duel core. Only the server owns these boards.
 ## No campaign, purchase, cosmetic or device-supplied score enters a match.
-const RULESET:String="crossroads-ranked-v1"
-const SEASON:String="preseason-1"
+const RULESET:String="crossroads-ranked-v2"
+const SEASON:String="preseason-2"
 const TICK_RATE:int=30
 const MAX_TICKS:int=TICK_RATE*300
 const BUILD_TICKS:int=TICK_RATE*18
 const ACTIONS_PER_TICK:int=6
-const KIT:Array[String]=["blade","frost","spirit","flame","nova","thunder","prism","warder"]
+const KIT:Array[String]=["blade","frost","spirit","flame","prism","tide","glacier","thunder"]
 const ALLOWED:Dictionary={"place":["seq","op","x","y","kind"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"priority":["seq","op","x","y","priority"],"move":["seq","op","x","y"],"cast":["seq","op","x","y"],"ready":["seq","op"]}
 var boards:Array[SiegeBattle]=[]
 var tick:int=0
 var build_left:Array[int]=[BUILD_TICKS,BUILD_TICKS]
+var combat_ticks:Array[int]=[0,0]
 var next_seq:Array[int]=[0,0]
 var action_tick:Array[int]=[-1,-1]
 var action_count:Array[int]=[0,0]
@@ -92,6 +93,8 @@ func state_for(seat:int)->Dictionary:
 			"spirit","frost","flame":pose=b.archer_frame(t.id)
 			"prism":pose=b.prism_pose(t)
 			"thunder":pose=b.thunder_pose(t)
+			"tide":pose=b.tide_pose(t)
+			"glacier":pose=b.glacier_pose(t)
 		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose})
 	var own_enemies:Array[Dictionary]=[]
 	for e in b.enemies:
@@ -103,7 +106,7 @@ func state_for(seat:int)->Dictionary:
 	var effects:Array[Dictionary]=[]
 	for fx in b.attack_fx:
 		effects.append({"x":fx.origin.x,"y":fx.origin.y,"tx":fx.target.x,"ty":fx.target.y,"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius})
-	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"finished":finished,"winner":winner}
+	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
 # Called only by the authoritative session server after the reconnect grace.
 # No network command can invoke this operation.
 func forfeit(seat:int)->void:
@@ -119,6 +122,7 @@ func advance_tick()->void:
 			build_left[seat]=maxi(0,build_left[seat]-1)
 			if build_left[seat]==0:b.begin_wave()
 		elif b.phase=="wave":
+			combat_ticks[seat]+=1
 			b.step(1.0/TICK_RATE)
 			if b.phase=="build":build_left[seat]=BUILD_TICKS
 	var terminal:=boards[0].phase in ["won","lost"] and boards[1].phase in ["won","lost"]
@@ -126,4 +130,10 @@ func advance_tick()->void:
 		finished=true
 		var a:=score_for(0);var b:=score_for(1)
 		winner=compare_scores(a,b)
-		result={"ruleset":RULESET,"season":SEASON,"score_a":a,"score_b":b,"winner":winner,"tick":tick}
+		var reason:="score" if winner>=0 else "draw"
+		# Only two actual completed identical-score victories use the server's
+		# active combat ticks as tiebreak. Build/queue/reconnect time is excluded.
+		if winner==-1 and boards[0].phase=="won" and boards[1].phase=="won" and combat_ticks[0]!=combat_ticks[1]:
+			winner=0 if combat_ticks[0]<combat_ticks[1] else 1
+			reason="combat_time"
+		result={"ruleset":RULESET,"season":SEASON,"score_a":a,"score_b":b,"winner":winner,"tick":tick,"reason":reason,"combat_ticks_a":combat_ticks[0],"combat_ticks_b":combat_ticks[1]}

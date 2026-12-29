@@ -15,7 +15,7 @@ var matches:Dictionary={}
 var healthy:bool=true
 var crypto:=Crypto.new()
 
-func _init(store_path:String="user://pvp-dev-ladder-v1.json")->void:
+func _init(store_path:String="user://pvp-dev-ladder-v2.json")->void:
 	path=store_path
 	if FileAccess.file_exists(path):
 		var f:=FileAccess.open(path,FileAccess.READ)

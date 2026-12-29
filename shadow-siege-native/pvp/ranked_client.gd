@@ -18,7 +18,7 @@ var identity_path:String
 var base_identity_path:String
 var endpoint:String=""
 var endpoint_secure:bool=false
-func _init(path:String="user://pvp-dev-identity-v1.json")->void:
+func _init(path:String="user://pvp-dev-identity-v2.json")->void:
 	base_identity_path=path
 	load_identity(path)
 func load_identity(path:String)->void:

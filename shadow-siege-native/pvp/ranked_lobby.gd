@@ -4,7 +4,7 @@ signal exit_requested
 var catalog:Dictionary={}
 var client:SiegeRankedClient
 var server_port:int=9080
-var identity_path:String="user://pvp-dev-identity-v1.json"
+var identity_path:String="user://pvp-dev-identity-v2.json"
 var layout:VBoxContainer
 var status_label:Label
 var profile_label:Label
@@ -24,6 +24,7 @@ var ladder_rows:VBoxContainer
 var arena:SiegeRankedArena
 var combat_summary:Label
 var opponent_summary:Label
+var time_summary:Label
 var action_summary:Label
 var ready_button:Button
 var upgrade_button:Button
@@ -56,7 +57,7 @@ func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
 	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button]]:
 		report_touch.call_deferred(pair[0],pair[1])
-func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v1.json")->void:
+func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -97,7 +98,7 @@ func show_lobby()->void:
 	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/sakura-gate-painted.webp")
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=210;layout.add_child(lobby_art)
-	layout.add_child(label("PRESEASON • 1 vs 1",27))
+	layout.add_child(label("PRESEASON 2 • 1 vs 1",27))
 	network_notice=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(network_notice)
 	status_label=label(client.status,21);layout.add_child(status_label)
 	profile_label=label("",22);layout.add_child(profile_label)
@@ -156,6 +157,7 @@ func show_match()->void:
 	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL")
 	combat_summary=label("",22);layout.add_child(combat_summary)
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
+	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
 	arena=SiegeRankedArena.new();arena.setup(catalog);arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
 	var roster_grid:=GridContainer.new();roster_grid.columns=4;layout.add_child(roster_grid)
@@ -213,6 +215,7 @@ func refresh_match()->void:
 	combat_summary.text="WAVE %d/3  •  GOLD %d  •  SHRINE %d/10  •  KO %d"%[s.wave,s.gold,s.lives,s.kills]
 	var o:Array=s.opponent_score
 	opponent_summary.text="OPPONENT  •  Clears %d  •  Shrine %d/10  •  KO %d"%[o[0],o[1],o[2]]
+	time_summary.text="COMBAT TIME  %.1fs  •  RIVAL %.1fs"%[float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
 	arena.selected=selected_cell;arena.apply_snapshot(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		for t in s.towers:
@@ -248,7 +251,9 @@ func on_event(e:Dictionary)->void:
 			var win:=int(e.result.winner);var seat:=int(e.seat)
 			var delta:=int(e.result.delta_a) if seat==0 else int(e.result.delta_b)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_RESULT ",win," ",seat," ",delta," ",int(client.profile.rating))
-			last_result={"result_text":("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+" • %+d RP"%delta}
+			var result_text:=("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+" • %+d RP"%delta
+			if e.score.get("reason")=="combat_time":result_text+=" • Faster clear"
+			last_result={"result_text":result_text}
 			show_lobby();client.request_ladder()
 		"ladder":
 			if not in_match:show_ladder(e.rows)

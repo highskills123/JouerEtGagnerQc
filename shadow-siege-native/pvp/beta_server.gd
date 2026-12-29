@@ -14,7 +14,7 @@ func start()->void:
 	if port<1024 or port>65535 or invite.length()<32 or invite.length()>128:
 		push_error("Private beta requires a 32–128 character invite and valid loopback port");quit(1);return
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	service=SiegeRankedServer.new(data,SiegeRankedLadder.new("user://pvp-private-beta-ladder-v1.json"))
+	service=SiegeRankedServer.new(data,SiegeRankedLadder.new("user://pvp-private-beta-ladder-v2.json"))
 	if not service.require_beta_invite(invite) or service.start(port)!=OK:
 		push_error("Private beta startup failed");quit(1);return
 	print("SHADOW_SIEGE_PRIVATE_BETA_READY loopback only ",service.port())
