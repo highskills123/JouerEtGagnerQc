@@ -48,6 +48,10 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	lobby.team_aid_button.pressed.emit()
 	await until(func():return int(lobby.arena.state.get("seat",-1))==1,true)
 	assert(lobby.action_summary.text.contains("READ ONLY") and lobby.action_summary.text.contains("WATCH UI"))
+	await process_frame;await process_frame
+	assert(lobby.online_watch_badge.is_visible_in_tree() and lobby.online_watch_badge_text.text=="ALLY 2 • READ ONLY")
+	assert(lobby.arena_camera.get_global_rect().encloses(lobby.online_watch_badge.get_global_rect()) and lobby.online_watch_badge.mouse_filter==Control.MOUSE_FILTER_IGNORE and lobby.arena.online_observer)
+
 	assert(lobby.resource_values.GOLD.text==str(ally_gold) and lobby.resource_values.SHRINE.text=="%d/10"%game.board_for(1).lives)
 	assert(lobby.arena.state.towers.size()==7 and lobby.client.team_state.towers.is_empty())
 	assert(lobby.ready_button.disabled and lobby.move_button.disabled and lobby.spell_button.disabled and lobby.upgrade_button.disabled and lobby.sell_button.disabled and lobby.priority_button.disabled)
@@ -74,10 +78,10 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 		assert(lobby.team_aid_button.text=="NEXT ALLY")
 		lobby.team_aid_button.pressed.emit()
 		await until(func():return int(lobby.arena.state.get("seat",-1))==2,true)
-		assert(lobby.action_summary.text.contains("READ ONLY") and lobby.client.team_state.seat==0.0)
+		assert(lobby.action_summary.text.contains("READ ONLY") and lobby.client.team_state.seat==0.0 and lobby.online_watch_badge_text.text=="ALLY 3 • READ ONLY")
 	lobby.request_leave()
 	await until(func():return int(lobby.arena.state.get("seat",-1))==0 and lobby.client.team_watch_target==-1,true)
-	assert(not is_instance_valid(lobby.leave_dialog) and lobby.resource_values.GOLD.text==str(own_gold))
+	assert(not is_instance_valid(lobby.leave_dialog) and lobby.resource_values.GOLD.text==str(own_gold) and not lobby.online_watch_badge.visible and not lobby.arena.online_observer)
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):
 		await pump(true)
 		if group.all(func(c):return not c.team_result.is_empty()):break

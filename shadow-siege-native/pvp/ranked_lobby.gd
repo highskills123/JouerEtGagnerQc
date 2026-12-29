@@ -34,6 +34,9 @@ var practice_spectator_projectile:bool=false
 var online_watch_reported:int=-1
 var online_watch_projectile:bool=false
 var online_watch_button_reported:bool=false
+var online_watch_badge:PanelContainer
+var online_watch_badge_text:Label
+var online_watch_badge_seat:int=-1
 var practice_watch_reported:bool=false
 var practice_picker_size:int=2
 var practice_bot_level:String="standard"
@@ -291,7 +294,7 @@ func style_ranked_action(b:Button)->void:
 	b.add_theme_stylebox_override("pressed",premium_button_frame(Color(1.28,1.16,.87)))
 	b.add_theme_stylebox_override("disabled",premium_button_frame(Color(.56,.58,.65)))
 func new_layout()->void:
-	team_details=null;team_detail_values.clear();practice_formation_badge=null;team_ping_panel=null;team_ping_banner=null;team_ping_status=null;team_ping_buttons.clear();reported_ping_text=""
+	team_details=null;team_detail_values.clear();practice_formation_badge=null;team_ping_panel=null;team_ping_banner=null;team_ping_status=null;online_watch_badge=null;online_watch_badge_text=null;online_watch_badge_seat=-1;team_ping_buttons.clear();reported_ping_text=""
 	for node in get_children():remove_child(node);node.queue_free()
 	layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8)
 	add_child(layout);layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1443,6 +1446,39 @@ func refresh_team_ping_banner(s:Dictionary)->void:
 	team_ping_banner.text=value;team_ping_panel.visible=not value.is_empty()
 	if OS.is_debug_build() and OS.has_feature("android") and value!=reported_ping_text:
 		reported_ping_text=value;print("SS_NATIVE_TEAM_PING_BANNER ",value)
+func create_online_watch_badge()->void:
+	if not team_battle or team_practice!=null or battle_state().get("watch_supported",false)!=true:return
+	online_watch_badge=PanelContainer.new();online_watch_badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	online_watch_badge.z_index=8;online_watch_badge.custom_minimum_size=Vector2(200,33)
+	online_watch_badge.add_theme_stylebox_override("panel",premium_button_frame(Color(.70,.95,1.0)))
+	arena_camera.add_child(online_watch_badge)
+	online_watch_badge_text=label("",16);online_watch_badge_text.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	online_watch_badge_text.autowrap_mode=TextServer.AUTOWRAP_OFF
+	online_watch_badge_text.add_theme_color_override("font_color",Color("#a9f9ff"))
+	online_watch_badge.add_child(online_watch_badge_text);online_watch_badge.hide()
+	arena_camera.resized.connect(position_online_watch_badge)
+func position_online_watch_badge()->void:
+	if is_instance_valid(online_watch_badge) and is_instance_valid(arena_camera):
+		online_watch_badge.position=Vector2(9,maxf(0.0,arena_camera.size.y-43.0))
+func refresh_online_watch_badge(seat:int)->void:
+	if not is_instance_valid(online_watch_badge):return
+	online_watch_badge.visible=seat>=0
+	if seat>=0:
+		var number:=seat%int(client.team_state.team_size)+1
+		online_watch_badge_text.text="ALLY %d • READ ONLY"%number
+		position_online_watch_badge()
+	if seat!=online_watch_badge_seat:
+		online_watch_badge_seat=seat
+		if OS.is_debug_build() and OS.has_feature("android"):report_online_watch_badge.call_deferred(seat)
+func report_online_watch_badge(seat:int)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	await get_tree().create_timer(.35).timeout
+	if not in_match or not is_instance_valid(online_watch_badge) or online_watch_badge_seat!=seat:return
+	if seat<0:
+		if not online_watch_badge.visible and int(arena.state.get("seat",-2))==int(client.team_state.seat):print("SS_NATIVE_ONLINE_WATCH_OWN_VISIBLE ",int(arena.state.seat)," ",int(arena.state.gold)," ",arena.state.towers.size())
+		return
+	if online_watch_badge.is_visible_in_tree() and arena_camera.get_global_rect().encloses(online_watch_badge.get_global_rect()) and int(arena.state.get("seat",-1))==seat and action_summary.text.contains("READ ONLY"):
+		print("SS_NATIVE_ONLINE_WATCH_BADGE ",seat," ",int(arena.state.gold)," ",arena.state.towers.size())
 func show_team_details()->void:
 	if not team_battle or not in_match or is_instance_valid(team_details):return
 	var s:=battle_state()
@@ -1529,7 +1565,7 @@ func show_match()->void:
 	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)))
 	arena_camera=ARENA_CAMERA.new();arena_camera.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena_camera);arena_camera.setup(arena);arena.tile_pressed.connect(tile_pressed)
-	create_team_ping_banner()
+	create_team_ping_banner();create_online_watch_badge()
 	arena_camera.map_navigated.connect(func():
 		if OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_PVP_MINIMAP_NAV ",roundi(arena.position.x)," ",roundi(arena.position.y));report_pads.call_deferred())
@@ -1836,7 +1872,9 @@ func refresh_match()->void:
 	render_forecast(observed)
 	arena.selected=selected_cell if not viewing_ally and s.get("phase") not in ["won","lost"] else Vector2i(-1,-1)
 	arena.build_hint_kind=selected_kind if not viewing_ally and s.get("phase") not in ["won","lost"] and mode=="build" and battle_connected() and not battle_pending() else ""
+	arena.online_observer=online_watch
 	arena.apply_snapshot(observed)
+	refresh_online_watch_badge(client.team_watch_target if online_watch else -1)
 	if team_practice!=null:play_practice_observed_sounds(observed)
 	if team_battle and team_practice==null:
 		var seat:=client.team_watch_target if online_watch else -1
@@ -1951,6 +1989,7 @@ func refresh_match()->void:
 				# switching produces a fresh coordinate after layout settles.
 				if not online_watch_button_reported:
 					online_watch_button_reported=true;report_touch.call_deferred("PVP_ONLINE_WATCH",team_aid_button)
+					print("SS_NATIVE_ONLINE_WATCH_ELIGIBLE ",int(s.seat)," ",int(s.gold)," ",s.towers.size())
 	action_summary.text=action_text
 func authoritative_rank_change(e:Dictionary,delta:int)->Dictionary:
 	if not bool(e.get("ranked",true)) or delta==0:return {}
@@ -2025,7 +2064,9 @@ func on_event(e:Dictionary)->void:
 			"team_state","team_action_ack","team_watch_ack":
 				if team_battle and in_match:
 					for sound in client.drain_sounds():
-						if is_instance_valid(audio_bus):audio_bus.play_event(sound)
+						if is_instance_valid(audio_bus):
+							audio_bus.play_event(sound)
+							if not client.team_watch_state.is_empty() and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ONLINE_WATCH_SOUND ",client.team_watch_target," ",sound)
 					refresh_match()
 			"team_match_end":
 				team_size_choice=int(e.result.team_size)

@@ -9,6 +9,8 @@ signal snapshot_changed
 var camera_touch:bool=false
 var reported_skill_ring:String=""
 var reported_gate_callout:String=""
+var online_observer:bool=false
+var online_projectile_draw_seat:int=-1
 const TEAM_PING_KINDS:Array[String]=["gate_a","gate_b","need_aid","nice_defense"]
 var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
 var camera_dragged:bool=false
@@ -114,7 +116,7 @@ func reset_observed_board()->void:
 	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
-	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout=""
+	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1
 	snapshot_changed.emit()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
@@ -524,6 +526,9 @@ func draw_ranked_projectile(p:Dictionary,unit:float)->void:
 	draw_set_transform(tip,direction.angle())
 	draw_texture_rect(art,Rect2(Vector2(-length*.91,-height*.5),Vector2(length,height)),false)
 	draw_set_transform(Vector2.ZERO)
+	if online_observer and OS.is_debug_build() and OS.has_feature("android") and online_projectile_draw_seat!=int(state.get("seat",-1)):
+		online_projectile_draw_seat=int(state.seat)
+		print("SS_NATIVE_ONLINE_WATCH_DRAW ",online_projectile_draw_seat," ",shot)
 func ranked_spell_art(fx:Dictionary)->Texture2D:
 	if fx.get("kind","")!="skill" or fx.get("hero_spell","")!="akira":return null
 	return texture("dragon-spirit-vfx")
