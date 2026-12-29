@@ -748,8 +748,14 @@ func show_mode_menu()->void:
 	home_crossroads.expand_icon=true
 	home_crossroads.add_theme_constant_override("icon_max_width",112)
 	report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
-	var ranked_button:=btn(root_box,"RANKED PVP • 1 vs 1 (DEV TEST)",show_ranked_lobby)
-	ranked_button.custom_minimum_size=Vector2(0,74)
+	var ranked_button:=btn(root_box,"RANKED PVP • 1v1 / 2v2 / 4v4\nTEAM PRACTICE • OFFLINE",show_ranked_lobby)
+	ranked_button.custom_minimum_size=Vector2(0,86)
+	ranked_button.add_theme_font_size_override("font_size",22)
+	ranked_button.icon=load("res://assets/pvp-team-banner.webp");ranked_button.expand_icon=true
+	ranked_button.add_theme_constant_override("icon_max_width",132)
+	# Feature the complete arena alongside the campaign rather than
+	# hiding current team modes beneath the lower training cards.
+	root_box.move_child(ranked_button,adventure_difficulty_detail.get_index()+1)
 	ranked_button.add_theme_stylebox_override("normal",make_style(Color("#392b42"),Color("#d8b584"),14))
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	var preview:=TextureRect.new()

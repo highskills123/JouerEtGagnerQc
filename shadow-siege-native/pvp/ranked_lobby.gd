@@ -295,10 +295,10 @@ func outcome_banner()->Texture2D:
 func show_lobby()->void:
 	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_backup_open=false;practice_spectator_seat=-1;practice_map_buttons.clear();practice_record_labels.clear()
 	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
-	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
+	lobby_art=TextureRect.new();lobby_art.texture=load("res://assets/pvp-team-banner.webp") if last_result.is_empty() else outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
-	layout.add_child(label("PRESEASON 2 • 1 vs 1",27))
+	layout.add_child(label("ARENA • 1v1 / 2v2 / 4v4",27))
 	network_notice=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(network_notice)
 	status_label=label(client.status,21);layout.add_child(status_label)
 	profile_card=PanelContainer.new()
@@ -353,6 +353,12 @@ func show_lobby()->void:
 	for b in [practice_button,moonbridge_practice_button,thunderforge_practice_button,clockwork_practice_button,practice_two_button,practice_four_button]:
 		b.custom_minimum_size.y=48;b.add_theme_font_size_override("font_size",16)
 		style_ranked_action(b)
+	# First thing a disconnected player sees after the arena artwork is
+	# playable team practice, not connection or account configuration.
+	practice_row.move_child(practice_two_button,0);practice_row.move_child(practice_four_button,1)
+	for b in [practice_two_button,practice_four_button]:
+		b.custom_minimum_size.y=60;style_ranked_primary(b);b.add_theme_font_size_override("font_size",18)
+	layout.move_child(practice_row,3)
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
 	var social_row:=HBoxContainer.new();layout.add_child(social_row)
 	friend_button=button(social_row,"PLAY WITH A FRIEND",func():
@@ -497,7 +503,7 @@ func refresh_lobby()->void:
 	secure_endpoint.visible=secure_mode and not client.authenticated
 	secure_endpoint.editable=not connect_button.disabled
 	lobby_art.visible=not secure_mode
-	network_notice.text=("PRIVATE BETA • Requires your server address and invite.\nNo public server activated." if secure_mode else "LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.")
+	network_notice.text=("PRIVATE BETA • Requires your server address and invite.\nNo public server activated." if secure_mode else "ONLINE TEST SERVER • Not yet public\nFair kits and resources. Offline practice needs no account.")
 	connect_button.text="CONNECT SECURE BETA" if secure_mode else "CONNECT LOCAL TEST SERVER"
 	invite_field.visible=secure_mode and not client.authenticated
 	register_button.text="CREATE BETA PLAYER" if secure_mode else "CREATE TEST PLAYER"
@@ -524,6 +530,14 @@ func refresh_lobby()->void:
 	mixed_queue_button.text="MIXED • 3 ARENAS" if client.ranked_forge_available else "RANKED MIXED"
 	mixed_queue_button.tooltip_text="Thunderforge, Moonbridge and Sakura rotate when both rivals opt in. Otherwise compatible two-map or Sakura fallback. Same seasonal rating." if client.ranked_forge_available else "Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	practice_row.visible=not friend_open
+	var practice_target:=3
+	if client.connected or client.authenticated:
+		var queue_index:=queue_row.get_index()
+		practice_target=queue_index if practice_row.get_index()<queue_index else queue_index+1
+	if practice_row.get_index()!=practice_target:layout.move_child(practice_row,practice_target)
+	if last_result.is_empty():
+		var desired:="res://assets/ranked-rivals-banner.webp" if client.authenticated else "res://assets/pvp-team-banner.webp"
+		if lobby_art.texture.resource_path!=desired:lobby_art.texture=load(desired)
 	practice_button.visible=not friend_open;moonbridge_practice_button.visible=not friend_open;thunderforge_practice_button.visible=not friend_open;clockwork_practice_button.visible=not friend_open
 	practice_button.disabled=waiting or hosting;moonbridge_practice_button.disabled=waiting or hosting;thunderforge_practice_button.disabled=waiting or hosting;clockwork_practice_button.disabled=waiting or hosting
 	practice_two_button.disabled=not can_start_team_practice();practice_four_button.disabled=practice_two_button.disabled
