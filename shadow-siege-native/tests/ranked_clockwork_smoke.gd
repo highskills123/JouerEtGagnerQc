@@ -17,6 +17,9 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 	var started:Array[int]=[0,0]
 	var poses:Dictionary={}
 	var phases:Dictionary={}
+	var cog_states:Dictionary={}
+	var cog_break:=false
+	var cog_active:=false
 	var field=load("res://scripts/field.gd").new()
 	var arena:=SiegeRankedArena.new();arena.setup(data,SiegeRankedDuel.CLOCKWORK_RULESET)
 	for seat in range(2):assert(submit(d,seat,"ready"))
@@ -34,6 +37,17 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 		for seat in range(2):
 			var snap:=d.state_for(seat)
 			for e in d.boards[seat].enemies:
+				if e.type=="cog":
+					for row in snap.enemies:
+						if int(row.id)!=int(e.id):continue
+						var guard:bool=d.boards[seat].cog_guarded(e)
+						cog_active=cog_active or guard
+						assert(row.cog_guarded==guard and arena.cog_guard_visual(row)==guard)
+						assert(arena.enemy_art("cog",float(row.progress))==field.enemy_texture("cog"))
+						var key:="%d:%d"%[seat,int(e.id)]
+						if cog_states.get(key,false) and not guard:cog_break=true
+						cog_states[key]=guard
+					continue
 				if e.type!="chronarch":continue
 				var pose:=SiegeBattle.chronarch_action_pose(e)
 				for row in snap.enemies:
@@ -49,6 +63,8 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 						poses[pose]=true
 		if d.finished:break
 	assert(poses.size()==4,str(poses))
+	assert(cog_states.size()>0 and cog_active and (not variant or cog_break))
+	print("COG ACTUAL GUARD ",cog_active," break ",cog_break)
 	assert(phases.has("charge") and phases.has("interrupted") and phases.has("locked"),str(phases))
 	field.free();arena.free()
 	return d

@@ -39,6 +39,8 @@ var titan_shatters:Array[Dictionary]=[]
 var titan_family_queued:bool=false
 var ritual_family_queued:Dictionary={}
 var ritual_family_ready:Dictionary={}
+var cog_queued:bool=false
+var cog_guard_state:Dictionary={}
 var guardian_fx_reported:Dictionary={}
 var shrine_impact_reported:bool=false
 var shrine_health_reported:Dictionary={}
@@ -89,6 +91,8 @@ func apply_snapshot(value:Dictionary)->void:
 	if value.get("phase")=="build":
 		for warning in value.get("forecast",[]):
 			var kind:=str(warning.get("type",""))
+			if kind=="cog" and not cog_queued:
+				cog_queued=true;texture.call_deferred("cog-revenant-painted")
 			if kind in ["tempest","chronarch"] and not ritual_family_queued.has(kind):
 				ritual_family_queued[kind]=true
 				prewarm_ritual_art.call_deferred(kind)
@@ -110,6 +114,18 @@ func warden_visual(e:Dictionary)->Dictionary:
 	if n>0:return {"status":"linked","count":n}
 	if state_name in ["frozen","muted"]:return {"status":state_name,"count":0}
 	return {"status":"idle","count":0}
+func cog_guard_visual(e:Dictionary)->bool:
+	return e.get("kind")=="cog" and e.get("cog_guarded",false)==true
+func draw_cog_guard(e:Dictionary,at:Vector2,extent:float)->void:
+	var active:=cog_guard_visual(e)
+	if active:
+		var radius:=extent*.53
+		for i in range(6):
+			var angle:=TAU*float(i)/6.0
+			draw_arc(at,radius,angle,angle+.57,5,Color("#f2c58c"),maxf(2.0,extent*.04),true)
+	if OS.is_debug_build() and OS.has_feature("android") and cog_guard_state.get(int(e.id),null)!=active:
+		cog_guard_state[int(e.id)]=active
+		print("SS_NATIVE_PVP_COG_GUARD_DRAW ",int(active))
 func draw_warden_status(e:Dictionary,at:Vector2,unit:float)->void:
 	var visual:=warden_visual(e)
 	if visual.get("status") in ["linked","muted","frozen"] and OS.is_debug_build() and OS.has_feature("android"):
@@ -288,6 +304,7 @@ func prewarm_ritual_art(kind:String)->void:
 func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
 	if kind=="chronarch":return texture("chronarch-ritual-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("chronarch-painted")
+	if kind=="cog":return texture("cog-revenant-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
@@ -303,6 +320,7 @@ func enemy_extent(kind:String,unit:float)->float:
 	if kind in ["tempest","chronarch"]:return unit*1.62
 	if kind=="titan":return unit*1.50
 	if kind=="hound":return unit*1.26
+	if kind=="cog":return unit*1.20
 	return unit*1.05 if ENEMY_POSES.has(kind) else unit*.88
 func guardian_extent(kind:String,unit:float)->float:
 	return unit*1.25 if PAINTED.has(kind) else unit*.99
@@ -742,6 +760,7 @@ func _draw()->void:
 		var rendered_enemy:=enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",e.get("chrono_pose",-1))))
 		draw_actor(rendered_enemy,Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
+		if e.kind=="cog":draw_cog_guard(e,at,extent)
 		if e.kind=="titan" and float(e.shield)<=0.0 and rendered_enemy!=null and rendered_enemy.resource_path.contains("titan-fractured") and OS.is_debug_build() and OS.has_feature("android"):
 			if not titan_fractured_reported.has(int(e.id)):
 				titan_fractured_reported[int(e.id)]=true
