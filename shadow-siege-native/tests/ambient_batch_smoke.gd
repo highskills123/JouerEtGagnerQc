@@ -14,6 +14,12 @@ func run()->void:
 	f.update_ambient_mesh(1.0)
 	var mesh:MultiMesh=f.ambient_mesh
 	assert(mesh.instance_count==12 and mesh.visible_instance_count==12 and mesh.use_colors)
+	var updates:int=f.ambient_update_count
+	var first_transform:=mesh.get_instance_transform_2d(0)
+	var first_color:=mesh.get_instance_color(0)
+	for i in range(10):f.update_ambient_mesh(1.0)
+	assert(f.ambient_update_count==updates and mesh.get_instance_transform_2d(0)==first_transform and mesh.get_instance_color(0)==first_color)
+	f.update_ambient_mesh(1.01);assert(f.ambient_update_count==updates+1)
 	for realm in range(25):
 		f.realm_index=realm
 		assert(f.AMBIENT_STAMPS.has(f.ambient_stamp_kind()))

@@ -1915,13 +1915,21 @@ func physical_viewport_density(logical:Vector2,window_pixels:Vector2,screen_pixe
 		if pixels.x>0.0 and pixels.y>0.0:
 			ratio=maxf(ratio,minf(pixels.x/logical.x,pixels.y/logical.y))
 	return ratio
-func terrain_cache_pixels()->Vector2i:
+var terrain_transform_probes:int=0
+func current_screen_scale()->float:
+	terrain_transform_probes+=1
 	var transform:=get_screen_transform().get_scale()
-	var device_scale:=maxf(absf(transform.x),absf(transform.y))
-	if visual_quality=="cinematic" and OS.has_feature("android"):
+	return maxf(absf(transform.x),absf(transform.y))
+func terrain_cache_pixels()->Vector2i:
+	# Balanced always uses logical 1×; its output never depended on a screen
+	# transform query. Android cinematic already trusts its measured ratio
+	# for 500ms, so don't query the unused transform on every canvas redraw.
+	if visual_quality!="cinematic":return terrain_cache_pixels_for(size,1.0,visual_quality)
+	if OS.has_feature("android"):
 		var now:=Time.get_ticks_msec()
 		if now-android_density_measured_at>=500:
 			android_density_measured_at=now
+			var device_scale:=current_screen_scale()
 			var logical:=get_viewport().get_visible_rect().size
 			var window_pixels:=Vector2(DisplayServer.window_get_size())
 			var screen_pixels:=Vector2(DisplayServer.screen_get_size())
@@ -1930,8 +1938,8 @@ func terrain_cache_pixels()->Vector2i:
 			if OS.is_debug_build() and (android_density_measured_at==now and (not is_equal_approx(old_ratio,android_density_ratio) or not has_meta("reported_android_density"))):
 				set_meta("reported_android_density",true)
 				print("SS_NATIVE_DEVICE_PIXEL_METRICS ",logical," ",window_pixels," ",screen_pixels," ",device_scale," ",android_density_ratio)
-		device_scale=android_density_ratio
-	return terrain_cache_pixels_for(size,device_scale,visual_quality)
+		return terrain_cache_pixels_for(size,android_density_ratio,visual_quality)
+	return terrain_cache_pixels_for(size,current_screen_scale(),visual_quality)
 func configure_terrain_surface(view:SubViewport,canvas:Node2D,build_mode:bool)->void:
 	view.size=terrain_cache_pixels()
 	# draw_static_layer uses the unchanged logical field coordinates;
@@ -2280,6 +2288,8 @@ const AMBIENT_STAMPS={
 	"snow":preload("res://assets/ambient/snow.svg")
 }
 var ambient_mesh:MultiMesh
+var ambient_update_key:Array=[]
+var ambient_update_count:int=0
 func ensure_ambient_mesh()->void:
 	if ambient_mesh:return
 	var quad:=QuadMesh.new()
@@ -2292,10 +2302,14 @@ func ensure_ambient_mesh()->void:
 func ambient_stamp_kind()->String:
 	return str(AMBIENT_THEMES[clampi(realm_index,0,24)][0])
 func update_ambient_mesh(t:float)->void:
+	var budget:=ambient_budget()
+	var key:=[t,size,realm_index,budget]
+	if ambient_mesh and key==ambient_update_key:return
 	ensure_ambient_mesh()
-	ambient_mesh.visible_instance_count=ambient_budget()
+	ambient_update_key=key;ambient_update_count+=1
+	ambient_mesh.visible_instance_count=budget
 	var unit:=minf(size.x/10,size.y/8)
-	for i in range(ambient_budget()):
+	for i in range(budget):
 		var mote:=ambient_mote(i,t)
 		var diameter:float=unit*0.126*mote.scale
 		var angle:float=mote.angle if mote.kind=="petal" else 0.0

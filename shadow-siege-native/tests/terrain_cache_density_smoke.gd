@@ -12,6 +12,13 @@ func run()->void:
 	var cap:Vector2i=f.terrain_cache_pixels_for(Vector2(1200,1000),3.0,"cinematic")
 	assert(cap.x*cap.y<=2010000 and cap.x>=1200 and cap.y>=1000)
 	var normal:Vector2=f.size
+	f.visual_quality="balanced"
+	var probes:int=f.terrain_transform_probes
+	for i in range(20):assert(f.terrain_cache_pixels()==f.terrain_cache_pixels_for(normal,1.0,"balanced"))
+	assert(f.terrain_transform_probes==probes)
+	f.visual_quality="cinematic"
+	assert(f.terrain_cache_pixels()==f.terrain_cache_pixels_for(normal,maxf(absf(f.get_screen_transform().get_scale().x),absf(f.get_screen_transform().get_scale().y)),"cinematic"))
+	assert(f.terrain_transform_probes==probes+1)
 	var route:PackedVector2Array=f.route_geometry()
 	var cell:Vector2i=f.local_cell(f.center(Vector2i(1,1)))
 	var surface:Array=f.make_terrain_surface()
