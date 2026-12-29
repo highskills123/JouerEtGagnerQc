@@ -5,6 +5,8 @@ extends RefCounted
 const Team=preload("res://pvp/ranked_team_match.gd")
 const HUMAN_SEAT:int=0
 const BOT_ACTION_INTERVAL:int=6
+const VETERAN_CAST_INTERVAL:int=12
+const BOT_LEVELS:Array[String]=["standard","veteran"]
 const ARENAS:Array[String]=[SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET]
 const ARENA_FORMATIONS:Dictionary={
 	SiegeRankedDuel.MOONBRIDGE_RULESET:[[3,2,"spirit"],[4,5,"spirit"],[6,3,"frost"],[6,4,"spirit"],[7,2,"spirit"]],
@@ -22,8 +24,11 @@ var profiles:Array[Dictionary]=[]
 var bot_plans:Dictionary={}
 var accepted_bot_actions:int=0
 var seed:int
-func _init(catalog:Dictionary,size:int,training_seed:int=0,ruleset:String=SiegeRankedDuel.RULESET)->void:
-	assert(size in [2,4] and ruleset in ARENAS)
+var bot_level:String
+var accepted_bot_casts:Dictionary={}
+func _init(catalog:Dictionary,size:int,training_seed:int=0,ruleset:String=SiegeRankedDuel.RULESET,level:String="standard")->void:
+	assert(size in [2,4] and ruleset in ARENAS and level in BOT_LEVELS)
+	bot_level=level
 	game=Team.new(catalog,size,ruleset)
 	seed=posmod(training_seed,4)
 	profiles.append({"name":"YOU","bot":false})
@@ -42,10 +47,11 @@ static func preview_geometry(catalog:Dictionary,ruleset:String)->Dictionary:
 func state()->Dictionary:
 	var s:Dictionary=game.state_for(HUMAN_SEAT)
 	s["offline_practice"]=true
+	s["bot_level"]=bot_level
 	return s
 func result()->Dictionary:
 	if not game.finished:return {}
-	return {"ranked":false,"offline_practice":true,"seat":HUMAN_SEAT,"result":game.result.duplicate(true)}
+	return {"ranked":false,"offline_practice":true,"bot_level":bot_level,"seat":HUMAN_SEAT,"result":game.result.duplicate(true)}
 func human_action(op:String,fields:Dictionary={})->Dictionary:
 	var command:=fields.duplicate(true)
 	command["op"]=op;command["seq"]=game.next_sequence(HUMAN_SEAT)
@@ -59,8 +65,38 @@ func bot_action(seat:int,op:String,fields:Dictionary={})->bool:
 func formation_for(seat:int)->Array:
 	if game.ruleset==SiegeRankedDuel.RULESET:return FORMATIONS[(seat+seed)%FORMATIONS.size()]
 	return ARENA_FORMATIONS[game.ruleset]
+## Same legal skill area and cooldown as the human. Veteran bots prefer
+## clusters, active boss shields/charges, and threats nearing the shrine.
+## They never read an opposing board to choose an action.
+func veteran_cast_cell(board:SiegeBattle)->Vector2i:
+	var weights:Dictionary={}
+	if board.phase!="wave" or board.skill_cd>0:return Vector2i(-1,-1)
+	for enemy in board.enemies:
+		if float(enemy.hp)<=0:continue
+		var pos:=board.point(enemy)
+		var progress:=float(enemy.progress)/maxf(1.0,float(board.enemy_route(enemy).size()-1))
+		var weight:=1.0+progress
+		if str(enemy.type) in SiegeBattle.BOSS_TYPES:weight+=3.0
+		if float(enemy.get("eclipse_charge",0))>0 or float(enemy.get("chrono_charge",0))>0 or float(enemy.get("tempest_charge",0))>0:weight+=4.0
+		for y in range(maxi(0,ceili(pos.y-SiegeBattle.SKILL_RADIUS)),mini(7,floori(pos.y+SiegeBattle.SKILL_RADIUS))+1):
+			for x in range(maxi(0,ceili(pos.x-SiegeBattle.SKILL_RADIUS)),mini(9,floori(pos.x+SiegeBattle.SKILL_RADIUS))+1):
+				var cell:=Vector2i(x,y)
+				if pos.distance_to(Vector2(cell))<=SiegeBattle.SKILL_RADIUS:
+					weights[cell]=float(weights.get(cell,0.0))+weight
+	var best:=Vector2i(-1,-1);var score:=1.65
+	for cell in weights:
+		var weight:=float(weights[cell])
+		if weight>score or (is_equal_approx(weight,score) and best.x>=0 and (cell.y*10+cell.x)<(best.y*10+best.x)):
+			best=cell;score=weight
+	return best
 func run_bot(seat:int)->void:
 	var board:SiegeBattle=game.board_for(seat)
+	if board.phase=="wave" and bot_level=="veteran":
+		if (game.tick+seat)%VETERAN_CAST_INTERVAL!=0:return
+		var target:=veteran_cast_cell(board)
+		if target.x>=0 and bot_action(seat,"cast",{"x":target.x,"y":target.y}):
+			accepted_bot_casts[seat]=int(accepted_bot_casts.get(seat,0))+1
+		return
 	if board.phase!="build":return
 	var plan:Dictionary=bot_plans.get(seat,{})
 	if plan.is_empty() or int(plan.wave)!=board.wave:
