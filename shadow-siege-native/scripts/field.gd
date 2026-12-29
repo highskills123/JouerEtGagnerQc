@@ -2020,10 +2020,22 @@ func configure_terrain_surface(view:SubViewport,canvas:Node2D,build_mode:bool)->
 func report_terrain_cache_density()->void:
 	if OS.is_debug_build() and OS.has_feature("android") and is_instance_valid(static_view):
 		print("SS_NATIVE_TERRAIN_CACHE_RESOLUTION ",roundi(size.x)," ",roundi(size.y)," ",static_view.size.x," ",static_view.size.y," ",visual_quality)
+var signature_inputs:Array=[]
+var signature_strings:Dictionary={}
+var signature_builds:int=0
 func static_cache_signature(build_override:int=-1)->String:
 	if not battle:return ""
 	var build_mode:bool=(battle.phase=="build") if build_override<0 else build_override==1
-	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [battle.get_instance_id(),size,terrain_cache_pixels(),realm_index,build_mode,battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size(),shrine_low_health_band()]
+	# Both cache maintenance and every draw ask for the identical key.
+	# Compare exact typed inputs first; only format again on real geometry,
+	# density, or shrine-band changes. Keep distinct build/wave strings.
+	var inputs:Array=[battle.get_instance_id(),size,terrain_cache_pixels(),realm_index,battle.path.size(),battle.alternate_path.size(),battle.blocked_cells.size(),battle.path_speed_cells.size(),shrine_low_health_band()]
+	if inputs!=signature_inputs:
+		signature_inputs=inputs;signature_strings.clear()
+	if not signature_strings.has(build_mode):
+		signature_strings[build_mode]="%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [inputs[0],inputs[1],inputs[2],inputs[3],build_mode,inputs[4],inputs[5],inputs[6],inputs[7],inputs[8]]
+		signature_builds+=1
+	return str(signature_strings[build_mode])
 func make_terrain_surface()->Array:
 	var view:=SubViewport.new()
 	view.disable_3d=true

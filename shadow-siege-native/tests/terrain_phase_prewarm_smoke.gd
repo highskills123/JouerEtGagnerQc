@@ -7,6 +7,10 @@ func run()->void:
 	var build_key:String=f.static_cache_signature()
 	var wave_key:String=f.static_cache_signature(0)
 	assert(build_key==f.static_cache_signature(1) and wave_key!=build_key)
+	var builds:int=f.signature_builds
+	for i in range(1000):
+		assert(f.static_cache_signature(0)==wave_key and f.static_cache_signature(1)==build_key)
+	assert(f.signature_builds==builds)
 	b.gold+=10;assert(f.static_cache_signature(0)==wave_key)
 	# Test the two-surface exchange using disposable structural surfaces.
 	# The real graphical cache and pixel layering are Android checks.
@@ -21,5 +25,6 @@ func run()->void:
 	b.phase="build";assert(f.can_swap_static_cache(f.static_cache_signature()))
 	assert(f.swap_static_cache(build_key) and f.static_view==a[0] and f.reserve_view==c[0])
 	f.size+=Vector2(40,40);assert(not f.can_swap_static_cache(f.static_cache_signature(0)))
+	assert(f.signature_builds==builds+1)
 	print("NATIVE_TERRAIN_PHASE_PREWARM PASS exact keys, two ready surface exchanges, pending/resize rejection")
 	quit()
