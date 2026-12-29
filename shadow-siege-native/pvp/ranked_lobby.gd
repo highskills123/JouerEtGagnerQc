@@ -192,9 +192,15 @@ func update_rank_crest(tier:String)->void:
 	if tier==rank_badge_tier and rank_badge.texture!=null:return
 	rank_badge_tier=tier;rank_badge.texture=rank_crest(tier)
 	rank_badge.visible=rank_badge.texture!=null
+func outcome_banner()->Texture2D:
+	# Load the original victory illustration only for a real recorded win.
+	# Ranked and friend victories share the same fixed Akira identity.
+	if last_result.get("outcome")=="VICTORY" and not last_result.get("scores",{}).is_empty():
+		return load("res://assets/pvp-victory-painted.webp")
+	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
 	in_match=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
-	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-rivals-banner.webp")
+	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
 	layout.add_child(label("PRESEASON 2 • 1 vs 1",27))

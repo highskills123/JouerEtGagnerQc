@@ -1,0 +1,29 @@
+{
+  "original": {
+    "dimensions": [
+      2172,
+      724
+    ],
+    "sha256": "0eb2e1da1405b034d4a0bbb6b933b0458ca18c5f5e6beda9b4534661b0e68327",
+    "bytes": 2759982,
+    "library_file": "ShadowSiege_PvP_Victory_Original.png"
+  },
+  "runtime": {
+    "dimensions": [
+      2172,
+      724
+    ],
+    "sha256": "16c13d5f08ff73446911fafcd79a371a402e822bdf9a3d090718778e9489bf4b",
+    "bytes": 509604
+  },
+  "native_4k": false,
+  "note": "Original 2172\u00d7724 3:1 illustrated victory art, native-sized runtime; 4096\u00d71365 archival master is enlarged, not native 4K.",
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      1365
+    ],
+    "sha256": "8adf680b17c27c4ca4314b4aa46734d054e7b545450c43fbca6d2b0f44410077",
+    "bytes": 954790
+  }
+}

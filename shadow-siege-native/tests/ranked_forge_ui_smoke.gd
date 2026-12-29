@@ -75,6 +75,7 @@ func run()->void:
 	assert(observed_grounded_hud and observed_boss_forecast)
 	assert(grounded==2 and not lobby.in_match and lobby.last_result.outcome=="VICTORY")
 	await until(func():return rival.match_id.is_empty() and lobby.client.profile.rating==1016)
+	assert(lobby.lobby_art.texture.resource_path.ends_with("pvp-victory-painted.webp") and lobby.lobby_art.texture.get_size()==Vector2(2172,724))
 	assert(lobby.result_score_values.size()==3 and lobby.last_result.scores.own==[3,10,30] and lobby.result_score_values.SHRINE.text.begins_with("10 – ") and lobby.result_score_values.KOs.text.begins_with("30 – "))
 	await process_frame;await process_frame
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_score_row.get_global_rect()) and lobby.result_score_row.size.y<64)
