@@ -97,16 +97,25 @@ func state_for(seat:int)->Dictionary:
 			"glacier":pose=b.glacier_pose(t)
 		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose})
 	var own_enemies:Array[Dictionary]=[]
+	var ward_links:Array[Dictionary]=[]
+	var has_warden:=false
+	for e in b.enemies:
+		if e.type=="warden" and e.hp>0.0:has_warden=true;break
 	for e in b.enemies:
 		var pos:=b.point(e)
 		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress,"lane":e.lane})
+		if has_warden:
+			var source:=b.lantern_source(e)
+			if not source.is_empty():
+				var origin:=b.point(source)
+				ward_links.append({"from_id":source.id,"to_id":e.id,"x":origin.x,"y":origin.y,"tx":pos.x,"ty":pos.y})
 	var projectiles:Array[Dictionary]=[]
 	for arrow in b.arrows:
 		projectiles.append({"x":arrow.position.x,"y":arrow.position.y,"px":arrow.previous.x,"py":arrow.previous.y,"kind":arrow.source.type,"tx":arrow.target.x,"ty":arrow.target.y,"ox":arrow.origin.x,"oy":arrow.origin.y})
 	var effects:Array[Dictionary]=[]
 	for fx in b.attack_fx:
 		effects.append({"x":fx.origin.x,"y":fx.origin.y,"tx":fx.target.x,"ty":fx.target.y,"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius})
-	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
 # Called only by the authoritative session server after the reconnect grace.
 # No network command can invoke this operation.
 func forfeit(seat:int)->void:

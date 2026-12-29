@@ -1,0 +1,53 @@
+{
+  "original": {
+    "dimensions": [
+      1312,
+      1199
+    ],
+    "sha256": "9560a8353a9d87a415bf7db0f0d81ea671ebe49b6f90f6607121309970361271",
+    "bytes": 1797453
+  },
+  "note": "Four original hand-painted poses at 1312\u00d71199. Full-sheet 4K derivative is enlarged; runtime frames retain original cell width and height with transparent padding.",
+  "runtime_frames": [
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "1e1865bf0822c4c4ec4eaaae30c951f3f57ebba191fd3c3ee2824dcf7e09d38d",
+      "bytes": 128958
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "b9fc790dca8c3b77c7678f126e84869b9942cfcd4530d314cd023a94fed9a468",
+      "bytes": 157202
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "2479176951793354ea22f5f84b9f3c4226983a9901280afcb5771da17822456b",
+      "bytes": 134672
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "c5a16736d0ccb6ba422ff835fc519ea5c59733d7179bb53af45d3142d7b7f226",
+      "bytes": 139198
+    }
+  ],
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      3743
+    ],
+    "sha256": "fd312be145f71c517d60e20190820b285aa38acf21073da208edf8d63fde7646",
+    "bytes": 2711556
+  }
+}

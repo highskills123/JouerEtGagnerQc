@@ -2886,3 +2886,6 @@ A source-level test exercises the existing 16-client beta cap with 16 separate r
 
 ### V1002 — private operational health for hosting
 The loopback backend tracks aggregate live peers, matches, queue/room counts, real successful snapshot byte counts/peak, and active simulation ticks over budget. The opt-in beta wrapper logs only these counters once per minute, with no personal names, bearer tokens, invitation codes or public metrics endpoint. Real sixteen-client source test checks their consistency; this prepares host sizing without deploying or increasing capacity.
+
+### V1003 — Lantern Warden and genuine ranked support links
+Original four-pose Lantern Warden art replaces the static glyph in campaign and ranked combat, with the same art in Codex and lazy wave prewarm. The original transparent sheet is 1312×1199; its 4096-pixel-long master is enlarged, and runtime canvases preserve original cell detail. Ranked server snapshots now provide only actual live Lantern Warden links from the existing ward-source rule; the link visibly disappears when frozen, muted, defeated or out of range. No change to unit stats or damage.
