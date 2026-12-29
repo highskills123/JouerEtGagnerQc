@@ -92,7 +92,7 @@ func apply_snapshot(value:Dictionary)->void:
 		for warning in value.get("forecast",[]):
 			var kind:=str(warning.get("type",""))
 			if kind=="cog" and not cog_queued:
-				cog_queued=true;texture.call_deferred("cog-revenant-painted")
+				cog_queued=true;prewarm_cog_art.call_deferred()
 			if kind in ["tempest","chronarch"] and not ritual_family_queued.has(kind):
 				ritual_family_queued[kind]=true
 				prewarm_ritual_art.call_deferred(kind)
@@ -301,10 +301,17 @@ func prewarm_ritual_art(kind:String)->void:
 		await get_tree().process_frame
 	ritual_family_ready[kind]=true
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_BOSS_ART_PREWARM ",kind," ",names.size())
+func prewarm_cog_art()->void:
+	if not is_inside_tree():return
+	texture("cog-revenant-painted")
+	for i in range(4):
+		await get_tree().process_frame
+		if not is_inside_tree():return
+		texture("cog-revenant-walk-%d"%i)
 func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
 	if kind=="chronarch":return texture("chronarch-ritual-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("chronarch-painted")
-	if kind=="cog":return texture("cog-revenant-painted")
+	if kind=="cog":return texture("cog-revenant-walk-%d"%posmod(floori(progress*4.0),4))
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"

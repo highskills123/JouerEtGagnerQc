@@ -18,6 +18,7 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 	var poses:Dictionary={}
 	var phases:Dictionary={}
 	var cog_states:Dictionary={}
+	var cog_poses:Dictionary={}
 	var cog_break:=false
 	var cog_active:=false
 	var field=load("res://scripts/field.gd").new()
@@ -43,7 +44,9 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 						var guard:bool=d.boards[seat].cog_guarded(e)
 						cog_active=cog_active or guard
 						assert(row.cog_guarded==guard and arena.cog_guard_visual(row)==guard)
-						assert(arena.enemy_art("cog",float(row.progress))==field.enemy_texture("cog"))
+						var art:=arena.enemy_art("cog",float(row.progress))
+						assert(art==field.enemy_walk_texture(e))
+						cog_poses[field.enemy_walk_frame(e)]=true
 						var key:="%d:%d"%[seat,int(e.id)]
 						if cog_states.get(key,false) and not guard:cog_break=true
 						cog_states[key]=guard
@@ -63,7 +66,7 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 						poses[pose]=true
 		if d.finished:break
 	assert(poses.size()==4,str(poses))
-	assert(cog_states.size()>0 and cog_active and (not variant or cog_break))
+	assert(cog_states.size()>0 and cog_active and (not variant or cog_break) and cog_poses.size()==4)
 	print("COG ACTUAL GUARD ",cog_active," break ",cog_break)
 	assert(phases.has("charge") and phases.has("interrupted") and phases.has("locked"),str(phases))
 	field.free();arena.free()

@@ -1,0 +1,51 @@
+{
+  "generator": "original built-in image generation using original Cog illustration as reference",
+  "original_library_id": "libfile_9300227cd8d08191827ec29b68cd5939",
+  "original_sheet_pixels": [
+    1261,
+    1247
+  ],
+  "original_sha256": "02eea2b7e2b4e98a13809376e8e428191c49d5b68b510d04fe6bb8a9cff8119d",
+  "archive_pixels": [
+    4096,
+    4051
+  ],
+  "archive_sha256": "1c13d8e395a4d51b3a264fafce65b870d7f567b379faffa77e212bd62b310103",
+  "archive_is_lanczos_enlargement": true,
+  "mobile_frames_scaled_from_sheet": true,
+  "common_ground_anchor": 848,
+  "frames": [
+    {
+      "pose": 0,
+      "mobile_pixels": [
+        896,
+        896
+      ],
+      "sha256": "3fa71ae9760a96c0257e7f0f6c917e3396c42bbc4379cbfe8a7e8c76407f42eb"
+    },
+    {
+      "pose": 1,
+      "mobile_pixels": [
+        896,
+        896
+      ],
+      "sha256": "ae662111cec035826fadb1199ef29b7f69175b45414e7fd5bb8fa8e9ec0729d3"
+    },
+    {
+      "pose": 2,
+      "mobile_pixels": [
+        896,
+        896
+      ],
+      "sha256": "da7caaacfadc4e9a91db48a16902ae71924fb7cc30c64282a744949bee93da5f"
+    },
+    {
+      "pose": 3,
+      "mobile_pixels": [
+        896,
+        896
+      ],
+      "sha256": "a4c4ce0dc2738f106080be4b3eb665b3b158daba3434d195d0f2b590774aff8b"
+    }
+  ]
+}

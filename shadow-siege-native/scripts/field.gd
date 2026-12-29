@@ -35,7 +35,7 @@ var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 const TITAN_WALK_IDLE=preload("res://assets/obsidian-titan-walk-0.webp")
 const WARDEN_FLOAT_IDLE=preload("res://assets/lantern-warden-float-0.webp")
 const HOUND_WALK_IDLE=preload("res://assets/eclipse-hound-walk-0.webp")
-const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual"}
+const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual","cog":"cog-revenant-walk"}
 const ENEMY_IDLE_TEXTURE={"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 const TEMPEST_KING_ART="res://assets/tempest-king-painted.webp"
 var tempest_king_art:Texture2D
@@ -946,7 +946,7 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="rimedragon":return PAINTED_RIME_DRAGON
 	return PAINTED_SHADOW if kind=="scout" else atlas_enemy
 func enemy_walk_frame(e:Dictionary)->int:
-	return posmod(floori(float(e.progress)*(4.0 if e.type=="husk" else 8.0)),4)
+	return posmod(floori(float(e.progress)*(4.0 if e.type in ["husk","cog"] else 8.0)),4)
 func tempest_action_texture(e:Dictionary)->Texture2D:
 	var pose:=SiegeBattle.tempest_action_pose(e)
 	return load_tempest_king_art() if pose<0 else enemy_pose_family("tempest_charge")[pose]
@@ -956,6 +956,7 @@ func chronarch_action_texture(e:Dictionary)->Texture2D:
 func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="tempest":return tempest_action_texture(e)
 	if e.type=="chronarch":return chronarch_action_texture(e)
+	if e.type=="cog":return enemy_pose_family("cog")[enemy_walk_frame(e)]
 	if e.type=="titan":return enemy_pose_family("titan_fractured" if float(e.get("shield",0.0))<=0.0 else "titan")[enemy_walk_frame(e)]
 	if e.type=="warden":return enemy_pose_family("warden")[enemy_walk_frame(e)]
 	if e.type=="hound":return enemy_pose_family("hound")[enemy_walk_frame(e)]
@@ -3029,7 +3030,7 @@ func _draw()->void:
 				draw_texture_rect(chronarch_action_texture(e),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
 			elif e.type=="cog":
 				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
-				draw_texture_rect(load_cog_art(),Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent),false,hit_tint)
+				draw_texture_rect(enemy_walk_texture(e),Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent),false,hit_tint)
 				draw_set_transform(Vector2.ZERO)
 				if not cog_art_reported and OS.is_debug_build() and OS.has_feature("android"):
 					cog_art_reported=true;print("SS_NATIVE_PAINTED_COG ",load_cog_art().get_width()," ",load_cog_art().get_height())
