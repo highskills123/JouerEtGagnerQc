@@ -225,6 +225,7 @@ func state_for(seat:int)->Dictionary:
 	var effects:Array[Dictionary]=[]
 	for fx in b.attack_fx:
 		var visual:Dictionary={"x":fx.origin.x,"y":fx.origin.y,"tx":fx.target.x,"ty":fx.target.y,"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius}
+		if fx.kind=="shrine_hit" and int(fx.get("loss",0))>0:visual["loss"]=int(fx.loss)
 		if fx.get("hero_spell","")=="akira":
 			var contacts:Array[Array]=[]
 			for p in fx.get("hit_points",PackedVector2Array()):

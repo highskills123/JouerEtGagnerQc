@@ -34,6 +34,7 @@ var tempest_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 var titan_family_queued:bool=false
 var guardian_fx_reported:Dictionary={}
+var shrine_impact_reported:bool=false
 var facing_reported:Dictionary={}
 var guardian_cue_reported:Dictionary={}
 var defeat_reported:Dictionary={}
@@ -398,6 +399,32 @@ func draw_ranked_sword(fx:Dictionary,unit:float)->void:
 	draw_texture_rect(texture("sword-slash-hd"),Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,life))
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(z,unit*(.07+.08*(1.0-life)),Color(1,.73,.38,life*.65))
+func shrine_impact_info(fx:Dictionary,unit:float)->Dictionary:
+	if fx.get("kind")!="shrine_hit" or not (fx.get("loss") is int or fx.get("loss") is float):return {}
+	var loss:=float(fx.loss)
+	if not is_finite(loss) or loss<=0.0 or loss!=floorf(loss):return {}
+	var alpha:=effect_alpha(fx)
+	if alpha<=0.0:return {}
+	var at:=point(Vector2(fx.tx,fx.ty))
+	var text:="−%d SHRINE"%int(loss)
+	var font:=ThemeDB.fallback_font
+	var font_size:=maxi(12,roundi(unit*.22))
+	var width:=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	var pos:=Vector2(clampf(at.x-width*.5,4.0,maxf(4.0,size.x-width-4.0)),clampf(at.y-unit*(.45+(1.0-alpha)*.38),float(font_size+4),maxf(float(font_size+4),size.y-4.0)))
+	return {"alpha":alpha,"at":at,"text":text,"font_size":font_size,"text_position":pos,"width":width}
+func draw_ranked_shrine_impact(fx:Dictionary,unit:float)->bool:
+	var info:=shrine_impact_info(fx,unit)
+	if info.is_empty():return false
+	var alpha:=float(info.alpha);var at:Vector2=info.at
+	var r:=unit*(.34+(1.0-alpha)*.78)
+	if cinematic_fx():draw_circle(at,r,Color("#ff846e",alpha*.15))
+	draw_arc(at,r,0,TAU,28,Color("#ff846e",alpha*.9),3,true)
+	var size_px:=int(info.font_size);var pos:Vector2=info.text_position
+	draw_string_outline(ThemeDB.fallback_font,pos,str(info.text),HORIZONTAL_ALIGNMENT_LEFT,-1,size_px,4,Color(0,0,0,alpha*.88))
+	draw_string(ThemeDB.fallback_font,pos,str(info.text),HORIZONTAL_ALIGNMENT_LEFT,-1,size_px,Color("#ffd0bd",alpha))
+	if not shrine_impact_reported and OS.is_debug_build() and OS.has_feature("android"):
+		shrine_impact_reported=true;print("SS_NATIVE_PVP_SHRINE_IMPACT_DRAW ",int(fx.loss))
+	return true
 func guardian_effect_art(fx:Dictionary)->Texture2D:
 	match str(fx.get("kind","")):
 		"glacier_strike":return texture("glacier-slash-vfx")
@@ -586,6 +613,7 @@ func _draw()->void:
 			if ranked_spell_art(fx):draw_ranked_spell(fx,unit)
 			else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*float(fx.radius),0,TAU,48,ink,3,true)
 		elif fx.kind=="hero" or fx.kind=="blade":draw_ranked_sword(fx,unit)
+		elif draw_ranked_shrine_impact(fx,unit):pass
 		elif draw_ranked_guardian_fx(fx,unit):pass
 		elif Vector2(fx.x,fx.y).distance_to(Vector2(fx.tx,fx.ty))>.05:draw_line(point(Vector2(fx.x,fx.y)),point(Vector2(fx.tx,fx.ty)),ink,3,true)
 		else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*.25,0,TAU,24,ink,2,true)
