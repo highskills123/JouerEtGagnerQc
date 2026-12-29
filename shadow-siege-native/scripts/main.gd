@@ -2698,7 +2698,7 @@ func handle_native_back()->void:
 	if not is_node_ready():return
 	if is_instance_valid(ranked_lobby):
 		var ranked_focus:=get_viewport().gui_get_focus_owner()
-		if ranked_focus is LineEdit:
+		if ranked_focus is LineEdit or ranked_focus is TextEdit:
 			ranked_focus.release_focus();DisplayServer.virtual_keyboard_hide();ranked_lobby.report_lobby_targets()
 			if OS.is_debug_build():print("SS_NATIVE_PVP_BACK text_preserved")
 			return

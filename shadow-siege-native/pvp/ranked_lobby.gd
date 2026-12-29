@@ -10,6 +10,13 @@ const PRACTICE_PREVIEW=preload("res://pvp/practice_map_preview.gd")
 const TEAM_PRACTICE_RECORD=preload("res://pvp/team_practice_record.gd")
 var practice_record:RefCounted
 var practice_record_labels:Dictionary={}
+var practice_backup_open:bool=false
+var practice_backup_button:Button
+var practice_backup_text:TextEdit
+var practice_backup_notice:Label
+var practice_backup_copy:Button
+var practice_backup_restore:Button
+var practice_restore_dialog:SiegeConfirmDialog
 var team_practice:RefCounted
 var team_practice_frame:Dictionary={}
 var team_practice_accumulator:float=0.0
@@ -281,7 +288,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_map_buttons.clear()
+	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_backup_open=false;practice_map_buttons.clear();practice_record_labels.clear()
 	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -723,9 +730,9 @@ func arena_title(ruleset:String)->String:
 		_:return "Sakura"
 func can_start_team_practice()->bool:
 	return not in_match and not client.connected and not client.authenticated and not client.status.begins_with("Connecting") and client.status!="Searching for opponent" and client.team_queued==0 and client.team_party.is_empty() and client.match_id.is_empty() and client.team_match_id.is_empty() and client.room_code.is_empty()
-func show_practice_picker(size:int)->void:
-	if size not in [2,4] or not can_start_team_practice():return
-	practice_picker_open=true;practice_picker_size=size;practice_bot_level="standard";practice_map_buttons.clear();practice_record_labels.clear();new_layout()
+func show_practice_picker(size:int,level:String="standard")->void:
+	if size not in [2,4] or level not in TEAM_PRACTICE.BOT_LEVELS or not can_start_team_practice():return
+	practice_backup_open=false;practice_picker_open=true;practice_picker_size=size;practice_bot_level=level;practice_map_buttons.clear();practice_record_labels.clear();new_layout()
 	heading("%dv%d AI PRACTICE"%[size,size])
 	layout.add_child(label("CHOOSE YOUR BATTLEFIELD",26))
 	practice_level_button=button(layout,"",toggle_practice_level)
@@ -750,6 +757,8 @@ func show_practice_picker(size:int)->void:
 		report_touch.call_deferred("PVP_AI_MAP_"+str(spec[4]),choose)
 	refresh_practice_records()
 	layout.add_child(label("Gold and blue paths show the two real gates. Pink squares are blocked.",18))
+	practice_backup_button=button(layout,"PRACTICE RECORD BACKUP",show_practice_backup);style_ranked_action(practice_backup_button)
+	report_touch.call_deferred("PVP_AI_BACKUP",practice_backup_button)
 	if OS.is_debug_build() and OS.has_feature("android"):report_practice_picker.call_deferred()
 func refresh_practice_level()->void:
 	if not is_instance_valid(practice_level_button):return
@@ -769,6 +778,45 @@ func toggle_practice_level()->void:
 	if not practice_picker_open:return
 	practice_bot_level="veteran" if practice_bot_level=="standard" else "standard"
 	refresh_practice_level();refresh_practice_records()
+func show_practice_backup()->void:
+	if not practice_picker_open or not can_start_team_practice():return
+	practice_picker_open=false;practice_backup_open=true;practice_map_buttons.clear();practice_record_labels.clear();new_layout()
+	heading("AI RECORD BACKUP")
+	layout.add_child(label("Offline team practice only. Keep this separate from campaign, mastery, battle preparation and online RP.",22))
+	practice_backup_text=TextEdit.new();practice_backup_text.custom_minimum_size=Vector2(0,240);practice_backup_text.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	practice_backup_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY;practice_backup_text.text=practice_record.export_backup();layout.add_child(practice_backup_text)
+	practice_backup_notice=label("Copy your record before installing another test APK." if not practice_backup_text.text.is_empty() else ("No practice record earned yet." if practice_record.warning.is_empty() else practice_record.warning),20);layout.add_child(practice_backup_notice)
+	practice_backup_copy=button(layout,"COPY PRACTICE RECORD",copy_practice_record);style_ranked_action(practice_backup_copy);practice_backup_copy.disabled=practice_backup_text.text.is_empty()
+	var paste:=button(layout,"PASTE PRACTICE RECORD",func():practice_backup_text.text=DisplayServer.clipboard_get());style_ranked_action(paste)
+	practice_backup_restore=button(layout,"RESTORE PRACTICE RECORD",restore_practice_record);style_ranked_primary(practice_backup_restore)
+	report_touch.call_deferred("PVP_AI_BACKUP_TEXT",practice_backup_text);report_touch.call_deferred("PVP_AI_BACKUP_COPY",practice_backup_copy);report_touch.call_deferred("PVP_AI_BACKUP_PASTE",paste);report_touch.call_deferred("PVP_AI_BACKUP_RESTORE",practice_backup_restore)
+func copy_practice_record()->void:
+	var value:String=practice_record.export_backup()
+	if value.is_empty():practice_backup_notice.text="No valid earned practice record.";return
+	DisplayServer.clipboard_set(value);practice_backup_notice.text="Practice record copied."
+func show_practice_import_result(result:Dictionary)->void:
+	if result.get("ok",false):
+		practice_backup_notice.text="Practice record unchanged." if result.reason=="unchanged" else "Practice record restored and saved."
+		practice_backup_text.text=practice_record.export_backup();practice_backup_copy.disabled=practice_backup_text.text.is_empty()
+	else:
+		practice_backup_notice.text=str({"invalid":"Invalid or empty practice backup; current record preserved.","local_preserved":"Existing unreadable record preserved. No replacement performed.","write_failed":"Could not save. Current record preserved."}.get(result.get("reason"),"Practice restore refused."))
+func restore_practice_record()->void:
+	if not practice_backup_open or is_instance_valid(practice_restore_dialog):return
+	practice_backup_text.release_focus();DisplayServer.virtual_keyboard_hide()
+	var value:=practice_backup_text.text
+	var result:Dictionary=practice_record.import_backup(value)
+	if result.get("reason")!="replace_confirmation":show_practice_import_result(result);return
+	practice_restore_dialog=SiegeConfirmDialog.new();practice_restore_dialog.title="Replace local AI record?"
+	practice_restore_dialog.dialog_text="This replaces all existing offline team practice records (%d incoming entries). Save your current record first. Online RP and campaign are unaffected."%int(result.entries)
+	practice_restore_dialog.ok_button_text="REPLACE";practice_restore_dialog.cancel_button_text="CANCEL"
+	practice_restore_dialog.confirmed.connect(func():
+		practice_restore_dialog.queue_free();practice_restore_dialog=null
+		show_practice_import_result(practice_record.import_backup(value,true)))
+	practice_restore_dialog.canceled.connect(func():
+		practice_restore_dialog.queue_free();practice_restore_dialog=null
+		practice_backup_notice.text="Current practice record kept.")
+	add_child(practice_restore_dialog);practice_restore_dialog.popup_centered()
+	report_touch.call_deferred("PVP_AI_BACKUP_CONFIRM",practice_restore_dialog.get_ok_button());report_touch.call_deferred("PVP_AI_BACKUP_CANCEL",practice_restore_dialog.get_cancel_button())
 func report_practice_picker()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not practice_picker_open:return
@@ -1651,7 +1699,7 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	if not times.is_empty():message+="\nActive combat %.1fs–%.1fs"%[float(times.own)/SiegeRankedDuel.TICK_RATE,float(times.rival)/SiegeRankedDuel.TICK_RATE]
 	return message
 func on_event(e:Dictionary)->void:
-	if team_practice!=null or practice_picker_open:return
+	if team_practice!=null or practice_picker_open or practice_backup_open:return
 	var event_kind:=str(e.get("event"))
 	if event_kind=="team_match_start":
 		team_screen=true;team_battle=true;party_open=false;show_match()
@@ -1777,6 +1825,11 @@ func finish_result_presentation()->void:
 	show_lobby()
 	if ranked:client.request_ladder()
 func request_leave()->void:
+	if is_instance_valid(practice_restore_dialog):practice_restore_dialog.resolve(false);return
+	if practice_backup_open:
+		if is_instance_valid(practice_backup_text) and practice_backup_text.has_focus():
+			practice_backup_text.release_focus();DisplayServer.virtual_keyboard_hide();return
+		show_practice_picker(practice_picker_size,practice_bot_level);return
 	if is_instance_valid(team_details):close_team_details();return
 	if team_practice_result_open or practice_picker_open:show_lobby();return
 	if result_presentation_active:finish_result_presentation();return

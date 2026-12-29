@@ -84,11 +84,14 @@ func export_backup()->String:
 func import_backup(backup:String,allow_replace:bool=false)->Dictionary:
 	if not warning.is_empty():return {"ok":false,"reason":"local_preserved"}
 	if backup.is_empty() or backup.to_utf8_buffer().size()>MAX_BACKUP_BYTES:return {"ok":false,"reason":"invalid"}
-	var envelope=JSON.parse_string(backup)
+	var parser:=JSON.new()
+	if parser.parse(backup)!=OK:return {"ok":false,"reason":"invalid"}
+	var envelope=parser.data
 	if not envelope is Dictionary or envelope.size()!=3 or envelope.get("kind")!=BACKUP_KIND or not envelope.get("payload") is String:return {"ok":false,"reason":"invalid"}
 	var payload:String=envelope.payload
 	if envelope.get("sha256")!=payload.sha256_text():return {"ok":false,"reason":"invalid"}
-	var data=JSON.parse_string(payload)
+	if parser.parse(payload)!=OK:return {"ok":false,"reason":"invalid"}
+	var data=parser.data
 	if not valid_payload(data) or data.records.is_empty():return {"ok":false,"reason":"invalid"}
 	var incoming:=normalize_records(data.records)
 	if incoming==records:return {"ok":true,"reason":"unchanged"}
