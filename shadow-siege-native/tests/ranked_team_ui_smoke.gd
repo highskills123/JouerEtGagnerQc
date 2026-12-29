@@ -81,6 +81,11 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(lobby.layout.get_node("TeamArenaArt").texture.resource_path.ends_with("pvp-team-banner.webp"))
 
 	assert(lobby.client.profile.rating==1000)
+	var rank_card:=lobby.team_rows.find_child("TeamRankCard",true,false)
+	assert(rank_card!=null and int(lobby.client.team_standing.remaining)==134 and int(lobby.client.team_standing.population)==size*2)
+	var summary:=rank_card.find_child("TeamRankSummary",true,false) as Label
+	var bar:=rank_card.find_child("TeamRankProgress",true,false) as ProgressBar
+	assert(summary!=null and summary.text.contains("134 RP TO SILVER") and bar!=null and absf(bar.value-16.0/150.0)<.001)
 	lobby.team_history_button.pressed.emit()
 	await until(func():return lobby.team_history_open and int(lobby.client.team_history.get("team_size",0))==size)
 	assert(lobby.client.team_history.rows.size()==1 and lobby.client.team_history.rows[0].outcome=="win" and lobby.client.team_history.rows[0].delta==16)

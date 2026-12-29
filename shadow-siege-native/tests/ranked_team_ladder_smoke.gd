@@ -22,6 +22,8 @@ func run()->void:
 	var team=TeamLadder.new(base,"user://team-test-rankings.json")
 	assert(team.leaderboard(2).is_empty() and team.leaderboard(4).is_empty())
 	assert(team.profile(2,ids[0]).rating==1000 and team.profile(4,ids[0]).rating==1000)
+	var new_rank:Dictionary=team.personal_standing(2,ids[0])
+	assert(new_rank.position==0 and new_rank.population==0 and new_rank.remaining==150 and new_rank.next_tier=="SILVER")
 	assert(team.record_match("a".repeat(32),ids.slice(0,4),TeamMatch.new(data,2)).is_empty())
 	var two=actual_match(2,data)
 	var bad=ids.slice(0,4);bad[3]=bad[0]
@@ -29,6 +31,9 @@ func run()->void:
 	var r:Dictionary=team.record_match("a".repeat(32),ids.slice(0,4),two)
 	assert(r.deltas==[16,16,-16,-16] and team.record_match("a".repeat(32),ids.slice(0,4),two).is_empty())
 	assert(team.profile(2,ids[0]).rating==1016 and team.profile(2,ids[2]).rating==984 and team.profile(4,ids[0]).rating==1000)
+	var played_rank:Dictionary=team.personal_standing(2,ids[0])
+	assert(played_rank.position==1 and played_rank.population==4 and played_rank.remaining==134 and team.personal_standing(4,ids[0]).position==0)
+	assert(team.personal_standing(2,ids[2]).position==3 and team.personal_standing(2,ids[2]).remaining==166)
 	var four=actual_match(4,data)
 	r=team.record_match("b".repeat(32),ids,four)
 	assert(r.deltas==[16,16,16,16,-16,-16,-16,-16])

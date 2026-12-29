@@ -50,6 +50,7 @@ var team_result_party_code:String=""
 var team_ladder_rows:Array=[]
 var team_history:Dictionary={}
 var team_profile:Dictionary={}
+var team_standing:Dictionary={}
 var team_pending:bool=false
 var team_next_seq:int=0
 var last_sound_id:int=0
@@ -104,7 +105,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0;active_ranked_pool=0
-		team_opt_in=false;team_match_id="";team_state={};team_result={};team_match_party=false;team_result_party_code="";team_profiles=[];team_profile={};team_ladder_rows=[];team_history={};team_party={};team_next_seq=0
+		team_opt_in=false;team_match_id="";team_state={};team_result={};team_match_party=false;team_result_party_code="";team_profiles=[];team_profile={};team_standing={};team_ladder_rows=[];team_history={};team_party={};team_next_seq=0
 	endpoint=url;endpoint_secure=secure
 	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_party_advertised=false;team_party_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
 	ws=WebSocketPeer.new()
@@ -299,7 +300,7 @@ func receive(value:Dictionary)->void:
 		"team_queue_left":team_queued=0;team_queued_mixed=false
 		"team_ladder":
 			if not team_available or int(value.get("size",0)) not in [2,4]:return
-			team_ladder_rows=value.get("rows",[]);team_profile=value.get("profile",{})
+			team_ladder_rows=value.get("rows",[]);team_profile=value.get("profile",{});team_standing=value.get("standing",{})
 		"team_history":
 			if not team_available or int(value.get("size",0)) not in [2,4] or not value.get("history") is Dictionary:return
 			team_history=value.history
@@ -318,7 +319,7 @@ func receive(value:Dictionary)->void:
 			team_pending=false;team_next_seq=maxi(team_next_seq,int(value.response.get("seq",team_next_seq)))
 		"team_match_end":
 			if value.get("match_id")!=team_match_id or team_match_id.is_empty() or int(value.get("seat",-1))!=int(team_state.seat):return
-			team_result=value;team_result_party_code=str(team_party.get("code","")) if team_match_party else "";team_match_party=false;team_profile=value.get("profile",{});team_match_id="";team_pending=false;team_state["finished"]=true
+			team_result=value;team_result_party_code=str(team_party.get("code","")) if team_match_party else "";team_match_party=false;team_profile=value.get("profile",{});team_standing={};team_match_id="";team_pending=false;team_state["finished"]=true
 		"arena_support":
 			if authenticated and moonbridge_supported and value.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 				moonbridge_acknowledged=true

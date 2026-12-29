@@ -816,6 +816,25 @@ func report_team_art(art:TextureRect)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-banner.webp"):
 		print("SS_NATIVE_TEAM_ART_VISIBLE ",art.texture.get_width()," ",art.texture.get_height())
+func team_rank_card(p:Dictionary,standing:Dictionary)->PanelContainer:
+	var panel:=PanelContainer.new();panel.name="TeamRankCard"
+	var frame:=StyleBoxFlat.new();frame.bg_color=Color("#252033");frame.border_color=Color("#bfa276");frame.set_corner_radius_all(10);frame.set_border_width_all(1)
+	frame.content_margin_left=12;frame.content_margin_right=12;frame.content_margin_top=8;frame.content_margin_bottom=8
+	panel.add_theme_stylebox_override("panel",frame)
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",14);panel.add_child(row)
+	var crest:=TextureRect.new();crest.name="TeamRankCrest";crest.texture=rank_crest(str(p.tier));crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;crest.custom_minimum_size=Vector2(76,76);row.add_child(crest)
+	var stats:=VBoxContainer.new();stats.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(stats)
+	stats.add_child(label("YOU • %s %d RP • %dW/%dL/%dD"%[p.tier,int(p.rating),int(p.wins),int(p.losses),int(p.draws)],20))
+	if int(standing.get("team_size",0))==int(p.team_size) and int(standing.get("rating",-1))==int(p.rating):
+		var hue:Color=Color.from_string(str({"BRONZE":"#d3a47c","SILVER":"#c0d9ee","GOLD":"#ffd579","PLATINUM":"#88efdb","DIAMOND":"#b7adff","MASTER":"#ff9fd5"}.get(p.tier,"#ffe4b8")),Color.WHITE)
+		var place:="RANK #%d / %d"%[int(standing.position),int(standing.population)] if int(standing.position)>0 else "PLAY ONE MATCH TO RANK"
+		var goal:="MASTER TIER" if p.tier=="MASTER" else "%d RP TO %s"%[int(standing.remaining),str(standing.next_tier)]
+		var summary:=label(place+" • "+goal,17);summary.name="TeamRankSummary";summary.add_theme_color_override("font_color",hue);stats.add_child(summary)
+		var bar:=ProgressBar.new();bar.name="TeamRankProgress";bar.show_percentage=false;bar.custom_minimum_size.y=13;bar.min_value=0.0;bar.max_value=1.0;bar.step=0.0
+		var fill:=StyleBoxFlat.new();fill.bg_color=hue;fill.set_corner_radius_all(6);bar.add_theme_stylebox_override("fill",fill)
+		var bg:=StyleBoxFlat.new();bg.bg_color=Color("#13101e");bg.set_corner_radius_all(6);bar.add_theme_stylebox_override("background",bg)
+		bar.value=1.0 if p.tier=="MASTER" else clampf((float(standing.rating)-float(standing.lower))/maxf(1.0,float(standing.next_threshold)-float(standing.lower)),0.0,1.0);stats.add_child(bar)
+	return panel
 func refresh_team_lobby()->void:
 	if not team_screen or in_match or not is_instance_valid(team_status):return
 	var waiting:=client.team_queued>0
@@ -850,7 +869,8 @@ func refresh_team_lobby()->void:
 		return
 	team_rows.add_child(label("%dv%d SEASON LADDER"%[team_size_choice,team_size_choice],22))
 	if int(client.team_profile.get("team_size",0))==team_size_choice:
-		team_rows.add_child(label("YOU • %s %d RP • %dW/%dL/%dD"%[client.team_profile.tier,int(client.team_profile.rating),int(client.team_profile.wins),int(client.team_profile.losses),int(client.team_profile.draws)],18))
+		team_rows.add_child(team_rank_card(client.team_profile,client.team_standing))
+		if client.team_ladder_rows.is_empty():team_rows.add_child(label("The season is waiting for its first ranked match.",18))
 		for row in client.team_ladder_rows:team_rows.add_child(ladder_entry(row))
 	else:team_rows.add_child(label("Select a ladder to see ranked teams.",18))
 func report_team_history(e:Dictionary)->void:
@@ -1492,7 +1512,7 @@ func request_leave()->void:
 			if party_open:
 				if is_instance_valid(party_code_field) and party_code_field.has_focus():party_code_field.release_focus();DisplayServer.virtual_keyboard_hide();return
 				if client.team_party.get("queued",false):client.cancel_team_party()
-				party_reconnecting=false;show_team_lobby();return
+				party_reconnecting=false;show_team_lobby();client.request_team_ladder(team_size_choice);return
 			if team_history_open:team_history_open=false;client.request_team_ladder(team_size_choice);refresh_team_lobby();return
 			if client.team_queued>0:client.leave_team_queue()
 			show_lobby();return

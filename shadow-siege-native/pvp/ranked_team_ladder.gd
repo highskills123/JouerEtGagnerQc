@@ -47,6 +47,22 @@ func leaderboard(size:int,limit:int=100)->Array[Dictionary]:
 	rows.resize(mini(rows.size(),clampi(limit,0,100)))
 	for i in range(rows.size()):rows[i]["position"]=i+1
 	return rows
+func personal_standing(size:int,id:String)->Dictionary:
+	var p:=profile(size,id)
+	if p.is_empty():return {}
+	var group:Dictionary=modes[str(size)]
+	var rating:=int(p.rating);var position:=0
+	if group.has(id):
+		position=1
+		for other in group:
+			var rival:=profile(size,str(other))
+			if int(rival.rating)>rating or (int(rival.rating)==rating and str(rival.name).to_lower()<str(p.name).to_lower()):position+=1
+	var lower:=INITIAL_RATING;var upper:=1150
+	for threshold in [1150,1300,1500,1700,1900]:
+		if rating>=threshold:lower=threshold
+		else:upper=threshold;break
+	if rating>=1900:upper=1900
+	return {"team_size":size,"position":position,"population":group.size(),"rating":rating,"tier":p.tier,"lower":lower,"next_threshold":upper,"next_tier":identity.tier(upper),"remaining":maxi(0,upper-rating)}
 func personal_history(size:int,id:String)->Dictionary:
 	var response:Dictionary={"team_size":size,"rows":[],"legacy_count":0}
 	if not healthy or not valid_mode(size) or not identity.players.has(id):return response
