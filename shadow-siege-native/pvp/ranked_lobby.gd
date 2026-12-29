@@ -54,6 +54,8 @@ var team_button:Button
 var team_screen:bool=false
 var team_battle:bool=false
 var team_size_choice:int=2
+var team_mixed_choice:bool=false
+var team_mixed_button:Button
 var team_two_button:Button
 var team_four_button:Button
 var team_cancel_button:Button
@@ -670,8 +672,12 @@ func show_team_lobby()->void:
 	layout.add_child(label("LOCAL TEST SERVER • NOT PUBLIC ONLINE\nEach player defends their own shrine; team scores combine.",19))
 	team_status=label("",20);layout.add_child(team_status)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	team_two_button=button(row,"FIND 2 vs 2",func():team_size_choice=2;client.request_team_queue(2));style_ranked_primary(team_two_button)
-	team_four_button=button(row,"FIND 4 vs 4",func():team_size_choice=4;client.request_team_queue(4));style_ranked_action(team_four_button)
+	team_two_button=button(row,"FIND 2 vs 2",func():team_size_choice=2;client.request_team_queue(2,team_mixed_choice));style_ranked_primary(team_two_button)
+	team_four_button=button(row,"FIND 4 vs 4",func():team_size_choice=4;client.request_team_queue(4,team_mixed_choice));style_ranked_action(team_four_button)
+	team_mixed_button=button(layout,"SAKURA ONLY",func():
+		team_mixed_choice=not team_mixed_choice;refresh_team_lobby())
+	team_mixed_button.custom_minimum_size.y=42;team_mixed_button.add_theme_font_size_override("font_size",17);style_ranked_action(team_mixed_button)
+	team_mixed_button.tooltip_text="All squad members must opt into Mixed to rotate Sakura, Moonbridge, Thunderforge and Clockwork."
 	team_cancel_button=button(layout,"CANCEL TEAM SEARCH",func():client.leave_team_queue())
 	var tabs:=HBoxContainer.new();layout.add_child(tabs)
 	button(tabs,"2v2 LADDER",func():team_size_choice=2;client.request_team_ladder(2))
@@ -685,14 +691,17 @@ func refresh_team_lobby()->void:
 	var waiting:=client.team_queued>0
 	team_two_button.disabled=not client.team_available or waiting;team_four_button.disabled=not client.team_available or waiting
 	team_cancel_button.visible=waiting
-	team_status.text=("SEARCHING • %dv%d"%[client.team_queued,client.team_queued]) if waiting else ("Choose your team size" if client.team_available else "Connecting to team service…")
+	team_mixed_button.visible=client.team_mixed_available;team_mixed_button.disabled=waiting
+	if not client.team_mixed_available:team_mixed_choice=false
+	team_mixed_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
+	team_status.text=("SEARCHING • %dv%d"%[client.team_queued,client.team_queued]) +(" • MIXED" if client.team_queued_mixed else " • SAKURA") if waiting else ("Choose your team size" if client.team_available else "Connecting to team service…")
 	for child in team_rows.get_children():team_rows.remove_child(child);child.queue_free()
 	if not client.team_result.is_empty():
 		var result:Dictionary=client.team_result.result;var n:=int(result.team_size);var own:=0 if int(client.team_result.seat)<n else 1
 		var caption:="TEAM DRAW" if int(result.winner)<0 else ("TEAM VICTORY" if int(result.winner)==own else "TEAM DEFEAT")
 		var scores:Array=result.team_scores;var a:Array=scores[own];var b:Array=scores[1-own]
 		team_rows.add_child(label("%dv%d • %s • %+d TEAM RP"%[n,n,caption,int(client.team_result.delta)],23))
-		team_rows.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],18))
+		team_rows.add_child(label("%s • Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[arena_title(str(result.ruleset)),int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],18))
 	team_rows.add_child(label("%dv%d SEASON LADDER"%[team_size_choice,team_size_choice],22))
 	if int(client.team_profile.get("team_size",0))==team_size_choice:
 		team_rows.add_child(label("YOU • %s %d RP • %dW/%dL/%dD"%[client.team_profile.tier,int(client.team_profile.rating),int(client.team_profile.wins),int(client.team_profile.losses),int(client.team_profile.draws)],18))
@@ -761,7 +770,7 @@ func refresh_team_details(s:Dictionary)->void:
 		var score:Array=member.score
 		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE TEAM %dv%d"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0))] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
 	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
