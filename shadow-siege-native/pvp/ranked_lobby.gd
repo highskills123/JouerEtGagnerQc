@@ -749,7 +749,7 @@ func render_forecast(s:Dictionary)->void:
 	if s.phase=="build":
 		var warnings:Array[String]=[]
 		# Prioritize real support, shield and heavy threats over basic scouts.
-		for kind in ["tempest","titan","warden","scarab","healer","hound","shield","armor","swift","scout"]:
+		for kind in ["chronarch","tempest","titan","hourglass","cog","warden","scarab","healer","hound","shield","armor","swift","scout"]:
 			for row in s.get("forecast",[]):
 				if row.type!=kind:continue
 				var name:String=str(catalog.enemies[kind].name)
@@ -769,7 +769,18 @@ func render_forecast(s:Dictionary)->void:
 				chronarch_forecast=true;header+=" • CHRONARCH ×%d • 3 GUARDIANS"%int(row.count)
 				details.append("Interrupt the time lock with damage from three distinct guardians.")
 				forecast_tint=Color("#ffd191");break
-		if not tempest_forecast and not chronarch_forecast and not warnings.is_empty():header+="  •  "+" / ".join(warnings)
+		var clock_threats:Array[String]=[]
+		for row in s.get("forecast",[]):
+			if row.type=="hourglass":
+				clock_threats.append("SPRITE ×%d • SLOW"%int(row.count))
+				details.append("Hourglass Sprite: slow or freeze the actual dash.")
+			elif row.type=="cog":
+				clock_threats.append("COG ×%d • MIX HITS"%int(row.count))
+				details.append("Cog Revenant: alternate damaging guardians to avoid 35% repeat resistance.")
+		if not tempest_forecast and not chronarch_forecast:
+			if not clock_threats.is_empty():
+				header+=" • "+" / ".join(clock_threats);forecast_tint=Color("#ffd191")
+			elif not warnings.is_empty():header+="  •  "+" / ".join(warnings)
 	elif active.size()==2:
 		var boss_hint:=""
 		for e in s.get("enemies",[]):
@@ -794,6 +805,18 @@ func render_forecast(s:Dictionary)->void:
 					"locked":boss_hint="TIME LOCK CAST!";forecast_tint=Color("#ffd191")
 					"charge":boss_hint="TIME LOCK %.1fs • %d/3 GUARDIANS"%[float(fx[0]),int(fx[1])];forecast_tint=Color("#ffd191")
 				if not boss_hint.is_empty():break
+		if boss_hint.is_empty():
+			for e in s.get("enemies",[]):
+				if e.get("kind")!="hourglass":continue
+				var fx:Array=e.get("hourglass_fx",[])
+				if fx.size()!=2:continue
+				if fx[0]=="charge":boss_hint="SPRITE CHARGE %.1fs • SLOW!"%float(fx[1]);forecast_tint=Color("#ffd191")
+				elif fx[0]=="surge":boss_hint="SPRITE DASH • SLOW!";forecast_tint=Color("#8ffbf0")
+				if not boss_hint.is_empty():break
+		if boss_hint.is_empty():
+			for e in s.get("enemies",[]):
+				if e.get("kind")=="cog" and e.get("cog_guarded",false)==true:
+					boss_hint="COG GUARDED • MIX HITS";forecast_tint=Color("#ffd191");break
 		var live_counts:="FIELD A %d / B %d"%[int(active[0]),int(active[1])]
 		header+="  •  "+(live_counts if boss_hint.is_empty() else boss_hint)
 		details.append(live_counts)

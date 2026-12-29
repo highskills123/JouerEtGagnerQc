@@ -24,6 +24,8 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 	var cog_active:=false
 	var field=load("res://scripts/field.gd").new()
 	var arena:=SiegeRankedArena.new();arena.setup(data,SiegeRankedDuel.CLOCKWORK_RULESET)
+	var lobby:=SiegeRankedLobby.new();lobby.catalog=data;lobby.wave_forecast=Label.new();lobby.add_child(lobby.wave_forecast)
+	var cog_tip_seen:=false
 	for seat in range(2):assert(submit(d,seat,"ready"))
 	for i in range(SiegeRankedDuel.MAX_TICKS):
 		for seat in range(2):
@@ -38,6 +40,7 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 		d.advance_tick()
 		for seat in range(2):
 			var snap:=d.state_for(seat)
+			lobby.render_forecast(snap);cog_tip_seen=cog_tip_seen or lobby.wave_forecast.text.contains("COG GUARDED")
 			for e in d.boards[seat].enemies:
 				if e.type=="cog":
 					for row in snap.enemies:
@@ -74,11 +77,11 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 						poses[pose]=true
 		if d.finished:break
 	assert(poses.size()==4,str(poses))
-	assert(cog_states.size()>0 and cog_active and (not variant or cog_break) and cog_poses.size()==4)
+	assert(cog_states.size()>0 and cog_active and cog_tip_seen and (not variant or cog_break) and cog_poses.size()==4)
 	assert(hour_phases.has("idle") and hour_phases.has("slowed"));print("HOURGLASS REAL PHASES ",hour_phases)
 	print("COG ACTUAL GUARD ",cog_active," break ",cog_break)
 	assert(phases.has("charge") and phases.has("interrupted") and phases.has("locked"),str(phases))
-	field.free();arena.free()
+	field.free();arena.free();lobby.free()
 	return d
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))

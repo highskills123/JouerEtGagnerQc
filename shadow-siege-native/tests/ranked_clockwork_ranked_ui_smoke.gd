@@ -69,7 +69,11 @@ func run()->void:
 		seen_forecast=seen_forecast or lobby.wave_forecast.text.contains("CHRONARCH ×")
 		if s.phase=="build" and int(s.wave)>0 and int(s.wave) not in prepared:
 			prepared.append(int(s.wave))
-			if int(s.wave)==1:await deploy(Vector2i(3,3),"flame")
+			if int(s.wave)==1:
+				assert(lobby.wave_forecast.text.contains("SPRITE") and lobby.wave_forecast.text.contains("COG"))
+				var font_width:=lobby.wave_forecast.get_theme_font("font").get_string_size(lobby.wave_forecast.text,HORIZONTAL_ALIGNMENT_LEFT,-1,lobby.wave_forecast.get_theme_font_size("font_size")).x
+				assert(font_width<=lobby.wave_forecast.size.x and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.wave_forecast.get_global_rect()))
+				await deploy(Vector2i(3,3),"flame")
 			elif int(s.wave)==2:
 				await deploy(Vector2i(7,2),"thunder")
 				tap_cell(Vector2i(3,2));lobby.upgrade_button.pressed.emit();await until(func():return not lobby.client.pending,true)
