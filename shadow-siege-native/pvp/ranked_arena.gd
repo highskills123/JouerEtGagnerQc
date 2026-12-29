@@ -180,6 +180,7 @@ func roster_portrait(kind:String)->Texture2D:
 	cached[key]=crop
 	return crop
 func enemy_art(kind:String,progress:float,shield:float=0.0)->Texture2D:
+	if kind=="tempest":return texture("tempest-king-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
@@ -191,6 +192,7 @@ func enemy_art(kind:String,progress:float,shield:float=0.0)->Texture2D:
 		var a:=AtlasTexture.new();a.atlas=ENEMY_ATLAS;a.region=Rect2(0,row*64,64,64);cached[key]=a
 	return cached[key]
 func enemy_extent(kind:String,unit:float)->float:
+	if kind=="tempest":return unit*1.62
 	if kind=="titan":return unit*1.50
 	if kind=="hound":return unit*1.26
 	return unit*1.05 if ENEMY_POSES.has(kind) else unit*.88

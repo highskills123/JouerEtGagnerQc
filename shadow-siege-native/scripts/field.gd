@@ -37,6 +37,14 @@ const WARDEN_FLOAT_IDLE=preload("res://assets/lantern-warden-float-0.webp")
 const HOUND_WALK_IDLE=preload("res://assets/eclipse-hound-walk-0.webp")
 const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual"}
 const ENEMY_IDLE_TEXTURE={"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+const TEMPEST_KING_ART="res://assets/tempest-king-painted.webp"
+var tempest_king_art:Texture2D
+var planned_tempest_art:bool=false
+var tempest_art_reported:bool=false
+func load_tempest_king_art()->Texture2D:
+	if not tempest_king_art:tempest_king_art=load(TEMPEST_KING_ART)
+	return tempest_king_art
+static func tempest_king_portrait()->Texture2D:return load(TEMPEST_KING_ART)
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
 	if not dragon_breath_art:dragon_breath_art=load("res://assets/rime-breath-wave.webp")
@@ -74,6 +82,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 	return families
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
+	if "tempest" in queue and not tempest_king_art:missing+=1
 	if "sovereign" in queue and not jade_sovereign_art:missing+=1
 	if "sovereign" in queue and not jade_ritual_ring_art:missing+=1
 	if "sovereign" in queue and not jade_ritual_break_art:missing+=1
@@ -87,6 +96,7 @@ func missing_enemy_frames(queue:Array)->int:
 		missing+=4-maxi(1 if ENEMY_IDLE_TEXTURE.has(kind) else 0,partial.size())
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
+	if "tempest" in queue:load_tempest_king_art()
 	if "sovereign" in queue:
 		load_jade_sovereign_art();load_jade_ritual_ring();load_jade_ritual_break()
 	for kind in needed_mirror_art(queue):mirror_art(kind)
@@ -105,10 +115,13 @@ func prewarm_enemy_step(dt:float)->void:
 		planned_enemy_families=needed_enemy_families(battle.wave_queue(planned_enemy_wave))
 		planned_mirror_art=needed_mirror_art(battle.wave_queue(planned_enemy_wave))
 		planned_jade_art="sovereign" in battle.wave_queue(planned_enemy_wave)
+		planned_tempest_art="tempest" in battle.wave_queue(planned_enemy_wave)
 		prewarm_elapsed=0.0
 	prewarm_elapsed+=dt
 	if prewarm_elapsed<ENEMY_PREWARM_INTERVAL:return
 	prewarm_elapsed=0.0
+	if planned_tempest_art and not tempest_king_art:
+		load_tempest_king_art();return
 	if planned_jade_art and not jade_sovereign_art:
 		load_jade_sovereign_art();return
 	if planned_jade_art and not jade_ritual_ring_art:
@@ -868,6 +881,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="tempest":return load_tempest_king_art()
 	if kind=="titan":return TITAN_WALK_IDLE
 	if kind=="warden":return WARDEN_FLOAT_IDLE
 	if kind=="hound":return HOUND_WALK_IDLE
@@ -2300,7 +2314,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign"]
+const SHADOWED_ENEMIES=["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign","tempest"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2840,6 +2854,11 @@ func _draw()->void:
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
 			if e.type=="hound":extent=enemy_size*1.28
 			if e.type=="titan":extent=enemy_size*1.40
+			if e.type=="tempest":
+				var tile:=battle.point(e)
+				extent=enemy_size*(1.25 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.44)
+				if not tempest_art_reported and OS.is_debug_build() and OS.has_feature("android"):
+					tempest_art_reported=true;print("SS_NATIVE_PAINTED_TEMPEST ",load_tempest_king_art().get_width()," ",load_tempest_king_art().get_height())
 			if e.type=="prismoracle":
 				var tile:=battle.point(e)
 				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.46)

@@ -1,0 +1,29 @@
+{
+  "original": {
+    "dimensions": [
+      1219,
+      1290
+    ],
+    "sha256": "8b289a192c4b8b7f950d7cede8a71987ddc7336b771e00436a233e8fc6626a85",
+    "bytes": 2380627,
+    "library_file": "TempestKing_Original.png"
+  },
+  "runtime": {
+    "dimensions": [
+      896,
+      896
+    ],
+    "sha256": "21a0b222ae80c1fa1ff670fbba6e41ff6651ba231e9cd70b4e21c424afcca1df",
+    "bytes": 371008
+  },
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4096
+    ],
+    "sha256": "b0247f0471299d7e13c0884a072ce15a8f76e79191d2968b31164bbbcbf949b3",
+    "bytes": 633710
+  },
+  "native_4k": false,
+  "note": "Original transparent image, proportionally fit with margin to runtime canvas and enlarged archival 4096px derivative."
+}
