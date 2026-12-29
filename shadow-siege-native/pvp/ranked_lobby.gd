@@ -276,6 +276,24 @@ func show_history(history:Dictionary)->void:
 		content.add_child(label("Waves %d–%d • Shrine %d–%d • Kills %d–%d%s"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2]),reason],17))
 	var legacy:=int(history.get("legacy_count",0))
 	if legacy>0:ladder_rows.add_child(label("%d earlier ranked results retained in your stats; order unavailable."%legacy,17))
+	if OS.is_debug_build() and OS.has_feature("android") and not client.endpoint_secure:
+		report_history.call_deferred(history)
+func report_history(history:Dictionary)->void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not history_open or not is_instance_valid(ladder_rows) or not ladder_scroll.is_visible_in_tree():return
+	var rows:Array=history.get("rows",[])
+	if rows.is_empty():
+		if ladder_rows.get_child_count()>=2 and ladder_rows.get_child(1).text.contains("No dated ranked results"):
+			print("SS_NATIVE_PVP_HISTORY_VISIBLE 0")
+		return
+	if ladder_rows.get_child_count()<2:return
+	var card:=ladder_rows.get_child(1) as PanelContainer
+	if card==null or not card.is_visible_in_tree() or not card.get_global_rect().intersects(ladder_scroll.get_global_rect()):return
+	var top:=card.get_child(0).get_child(0) as Label
+	var row:Dictionary=rows[0]
+	if top==null or not top.text.contains(str(row.outcome).to_upper()) or not top.text.contains("%+d RP"%int(row.delta)):return
+	print("SS_NATIVE_PVP_HISTORY_VISIBLE ",rows.size()," ",row.outcome," ",int(row.delta)," ",int(row.rating_after))
 func show_ladder(rows:Array)->void:
 	if not is_instance_valid(ladder_rows) or history_open:return
 	clear_ladder_rows()
