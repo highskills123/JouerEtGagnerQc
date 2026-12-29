@@ -27,7 +27,7 @@ func marker_rows()->Array[Dictionary]:
 		var lane:=int(enemy.get("lane",0))
 		# Progress is the server-owned route distance, not a screen-distance
 		# estimate. Crossing a parallel road cannot incorrectly warn.
-		var close:=arena.enemy_near_shrine(enemy)
+		var close:=arena.current_enemy_near_shrine(enemy)
 		rows.append({"type":"boss" if str(enemy.kind) in SiegeBattle.BOSS_TYPES else "hostile","point":map_point(Vector2(float(enemy.x),float(enemy.y))),"near_shrine":close,"lane":lane})
 	var hero:Dictionary=current.get("hero",{})
 	if not hero.is_empty():rows.append({"type":"hero","point":map_point(Vector2(float(hero.x),float(hero.y)))})
@@ -40,8 +40,8 @@ func shrine_threats(rows:Array[Dictionary])->Dictionary:
 		var shrine:=Vector2(route[-1])
 		threats[shrine]=int(threats.get(shrine,0))+1
 	return threats
-func draw_shrine_alerts(rows:Array[Dictionary])->void:
-	var threats:=shrine_threats(rows)
+func draw_shrine_alerts()->void:
+	var threats:=arena.shrine_approach_cells()
 	var endpoints:Dictionary={}
 	var total:=0
 	for route in arena.routes:
@@ -114,7 +114,7 @@ func _draw()->void:
 	var crop:=viewport_rect_on_map()
 	draw_rect(crop,Color(.96,.86,.61,.1))
 	var rows:=marker_rows()
-	draw_shrine_alerts(rows)
+	draw_shrine_alerts()
 	draw_live_markers(rows)
 	draw_gate_callout()
 	draw_rect(crop,Color("#fff4d0"),false,2.0)

@@ -13,6 +13,9 @@ var online_observer:bool=false
 var online_projectile_draw_seat:int=-1
 var reported_shrine_approach:int=-1
 const SHRINE_ALERT_STEPS:float=2.0
+var shrine_approach_cache:Dictionary={}
+var shrine_near_enemy_cache:Dictionary={}
+var shrine_approach_rebuilds:int=0
 const TEAM_PING_KINDS:Array[String]=["gate_a","gate_b","need_aid","nice_defense"]
 var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
 var camera_dragged:bool=false
@@ -118,7 +121,7 @@ func reset_observed_board()->void:
 	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
-	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1;reported_shrine_approach=-1
+	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1;reported_shrine_approach=-1;shrine_approach_cache.clear();shrine_near_enemy_cache.clear()
 	snapshot_changed.emit()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
@@ -127,6 +130,7 @@ func apply_snapshot(value:Dictionary)->void:
 	if incoming_tick>=previous_tick:
 		update_titan_shatters(value)
 	state=value
+	refresh_shrine_approach_cache()
 	if not titan_family_queued and value.get("phase")=="build":
 		for warning in value.get("forecast",[]):
 			if warning.get("type")=="titan":
@@ -570,17 +574,27 @@ func draw_ranked_sword(fx:Dictionary,unit:float)->void:
 # Shrine status is a visual readout of the authoritative shared life
 # pool, never a modification of the cached terrain or a guessed damage event.
 func enemy_near_shrine(enemy:Dictionary)->bool:
-	var lane:=int(enemy.get("lane",-1));var value:Variant=enemy.get("progress")
+	var raw_lane:Variant=enemy.get("lane");var value:Variant=enemy.get("progress")
+	if not (raw_lane is int or raw_lane is float) or not is_finite(float(raw_lane)) or float(raw_lane)!=floorf(float(raw_lane)):return false
+	var lane:=int(raw_lane)
 	if lane<0 or lane>=routes.size() or not (value is int or value is float) or not is_finite(float(value)):return false
 	var route:Array=routes[lane]
 	return route.size()>1 and float(value)>=float(route.size()-1)-SHRINE_ALERT_STEPS
-func shrine_approach_cells()->Dictionary:
-	var result:Dictionary={}
+func refresh_shrine_approach_cache()->void:
+	# One authoritative state projection. Zoom/minimap and field draws share
+	# it instead of scanning the entire enemy list for each redraw.
+	shrine_approach_cache.clear();shrine_near_enemy_cache.clear();shrine_approach_rebuilds+=1
 	for enemy in state.get("enemies",[]):
 		if not enemy is Dictionary or not enemy_near_shrine(enemy):continue
 		var end:=Vector2(routes[int(enemy.lane)][-1])
-		result[end]=int(result.get(end,0))+1
-	return result
+		shrine_approach_cache[end]=int(shrine_approach_cache.get(end,0))+1
+		var id:Variant=enemy.get("id")
+		if (id is int or id is float) and is_finite(float(id)) and float(id)==floorf(float(id)) and int(id)>=0:shrine_near_enemy_cache[int(id)]=true
+func current_enemy_near_shrine(enemy:Dictionary)->bool:
+	var id:Variant=enemy.get("id")
+	return (id is int or id is float) and is_finite(float(id)) and float(id)==floorf(float(id)) and shrine_near_enemy_cache.has(int(id))
+func shrine_approach_cells()->Dictionary:
+	return shrine_approach_cache.duplicate()
 func shrine_health_rows()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	var raw=state.get("lives")
@@ -589,7 +603,7 @@ func shrine_health_rows()->Array[Dictionary]:
 	var lives:=int(raw)
 	var tint:=Color("#9de9e8") if lives>6 else (Color("#ffd191") if lives>3 else Color("#ff846e"))
 	var seen:Dictionary={}
-	var approach:=shrine_approach_cells()
+	var approach:=shrine_approach_cache
 	for route in routes:
 		if route.is_empty():continue
 		var cell:=Vector2i(route[-1])

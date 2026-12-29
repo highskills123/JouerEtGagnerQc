@@ -21,6 +21,9 @@ func verify_map(map:SiegeRankedMinimap,state:Dictionary)->void:
 		if close:
 			var end:=Vector2(route[-1]);expected[end]=int(expected.get(end,0))+1
 	assert(map.shrine_threats(rows)==expected and map.arena.shrine_approach_cells()==expected)
+	var builds:=map.arena.shrine_approach_rebuilds
+	var copied:=map.arena.shrine_approach_cells();copied[Vector2(-44,-44)]=99
+	assert(map.arena.shrine_approach_cells()==expected and map.arena.shrine_approach_rebuilds==builds)
 	for shrine in map.arena.shrine_health_rows():
 		assert(int(shrine.incoming)==int(expected.get(Vector2(shrine.cell),0)))
 	assert(rows[-1].point.is_equal_approx(map.map_point(Vector2(state.hero.x,state.hero.y))))
@@ -52,16 +55,35 @@ func run()->void:
 	# Genuine own defense can be lost while allied bots still have their
 	# independent armies. Switching observer must replace marker rows,
 	# not merge the old and new arrays or display rival positions.
-	var alerted:=false
+	var alerted:=false;var measured:=false
 	for i in range(2400):
 		lobby.advance_team_practice(.25)
 		if not lobby.battle_state().enemies.is_empty():
 			verify_map(map,lobby.battle_state())
-			if not map.shrine_threats(map.marker_rows()).is_empty():alerted=true
+			if not map.shrine_threats(map.marker_rows()).is_empty():
+				alerted=true
+				if not measured:
+					measured=true
+					var expected:=map.arena.shrine_approach_cells()
+					var rebuilds:=map.arena.shrine_approach_rebuilds
+					var start:=Time.get_ticks_usec()
+					for j in range(2000):
+						var scanned:Dictionary={}
+						for enemy in map.arena.state.enemies:
+							if map.arena.enemy_near_shrine(enemy):
+								var last_cell:=Vector2(map.arena.routes[int(enemy.lane)][-1]);scanned[last_cell]=int(scanned.get(last_cell,0))+1
+						assert(scanned==expected)
+					var scanned_us:=Time.get_ticks_usec()-start
+					start=Time.get_ticks_usec()
+					for j in range(2000):assert(map.arena.shrine_approach_cells()==expected)
+					var cached_us:=Time.get_ticks_usec()-start
+					assert(map.arena.shrine_approach_rebuilds==rebuilds)
+					print("NATIVE_SHRINE_COUNT_MICROBENCH 2000 genuine frame reads ",scanned_us,"us scan / ",cached_us,"us cached")
+
 		if lobby.team_practice.game.board_for(0).phase=="build":lobby.ready_button.pressed.emit()
 		if not lobby.practice_active_allies().is_empty():break
 		if i%40==0:await process_frame
-	assert(alerted and lobby.in_match and lobby.team_practice.game.board_for(0).phase=="lost")
+	assert(alerted and measured and lobby.in_match and lobby.team_practice.game.board_for(0).phase=="lost")
 	var own_gold:int=lobby.team_practice.game.board_for(0).gold
 	lobby.team_aid_button.pressed.emit()
 	var seat:=lobby.practice_spectator_seat
