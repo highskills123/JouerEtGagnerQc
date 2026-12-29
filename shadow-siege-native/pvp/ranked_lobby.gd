@@ -31,6 +31,9 @@ var team_practice_result_open:bool=false
 var practice_picker_open:bool=false
 var practice_spectator_seat:int=-1
 var practice_spectator_projectile:bool=false
+var online_watch_reported:int=-1
+var online_watch_projectile:bool=false
+var online_watch_button_reported:bool=false
 var practice_watch_reported:bool=false
 var practice_picker_size:int=2
 var practice_bot_level:String="standard"
@@ -323,7 +326,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_backup_open=false;practice_spectator_seat=-1;practice_map_buttons.clear();practice_record_labels.clear()
+	online_watch_reported=-1;online_watch_projectile=false;team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_backup_open=false;practice_spectator_seat=-1;practice_map_buttons.clear();practice_record_labels.clear()
 	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=load("res://assets/pvp-team-banner.webp") if last_result.is_empty() else outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -1375,9 +1378,18 @@ func cycle_practice_spectator()->void:
 	selected_cell=Vector2i(-1,-1);mode="build"
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRACTICE_WATCH ",practice_spectator_seat)
 	refresh_match()
+func cycle_online_watch()->void:
+	if team_practice!=null or not team_battle or client.team_watch_requested!=-2:return
+	var seats:=client.team_watchable()
+	var index:=seats.find(client.team_watch_target)+1
+	var target:=seats[index] if index<seats.size() else -1
+	if client.request_team_watch(target):
+		selected_cell=Vector2i(-1,-1);mode="build";refresh_match()
 func select_team_aid()->void:
 	if team_practice!=null and team_practice.game.board_for(0).phase in ["won","lost"]:
 		cycle_practice_spectator();return
+	if team_practice==null and team_battle and battle_state().get("phase") in ["won","lost"]:
+		cycle_online_watch();return
 	var targets:=eligible_aid_seats()
 	if targets.is_empty():return
 	if targets.size()==1:send_team_aid(targets[0]);return
@@ -1496,6 +1508,7 @@ func refresh_team_details(s:Dictionary)->void:
 		var score:Array=member.score
 		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]
 func show_match()->void:
+	online_watch_reported=-1;online_watch_projectile=false;online_watch_button_reported=false
 	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("%dv%d • %sAI • NO RP"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),"VETERAN " if practice_bot_level=="veteran" else ""]) if team_practice!=null else "%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")),int(battle_state().get("practice_variant",0)) if team_practice!=null else 0)
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
@@ -1650,7 +1663,7 @@ func cycle_target()->void:
 	var priority:String=SiegeBattle.PRIORITIES[(SiegeBattle.PRIORITIES.find(t.priority)+1)%SiegeBattle.PRIORITIES.size()]
 	battle_action("priority",{"x":selected_cell.x,"y":selected_cell.y,"priority":priority})
 func tile_pressed(cell:Vector2i)->void:
-	if practice_spectator_seat>=0 or (team_practice!=null and team_practice.game.board_for(0).phase in ["won","lost"]):return
+	if practice_spectator_seat>=0 or (team_battle and battle_state().get("phase") in ["won","lost"]):return
 	if battle_pending():return
 	if mode in ["move","cast"]:
 		if battle_action(mode,{"x":cell.x,"y":cell.y}):mode="build"
@@ -1793,6 +1806,9 @@ func refresh_match()->void:
 		if practice_spectator_seat in practice_active_allies():
 			observed=team_practice.game.state_for(practice_spectator_seat)
 		else:practice_spectator_seat=-1
+	var online_watch:=team_practice==null and team_battle and not client.team_watch_state.is_empty() and client.team_watch_target>=0
+	if online_watch:observed=client.team_watch_state
+	var viewing_ally:=practice_spectator_seat>=0 or online_watch
 	refresh_combat_resources(observed)
 	var o:Array=s.opponent_score
 	var rival:Dictionary=client.opponent_profile
@@ -1818,10 +1834,19 @@ func refresh_match()->void:
 		refresh_team_details(s)
 		refresh_team_ping_banner(s)
 	render_forecast(observed)
-	arena.selected=selected_cell if practice_spectator_seat<0 else Vector2i(-1,-1)
-	arena.build_hint_kind=selected_kind if practice_spectator_seat<0 and mode=="build" and battle_connected() and not battle_pending() else ""
+	arena.selected=selected_cell if not viewing_ally and s.get("phase") not in ["won","lost"] else Vector2i(-1,-1)
+	arena.build_hint_kind=selected_kind if not viewing_ally and s.get("phase") not in ["won","lost"] and mode=="build" and battle_connected() and not battle_pending() else ""
 	arena.apply_snapshot(observed)
 	if team_practice!=null:play_practice_observed_sounds(observed)
+	if team_battle and team_practice==null:
+		var seat:=client.team_watch_target if online_watch else -1
+		if online_watch_reported!=seat:
+			online_watch_reported=seat;online_watch_projectile=false
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ONLINE_WATCH ",seat)
+		if online_watch and not online_watch_projectile and not observed.projectiles.is_empty():
+			online_watch_projectile=true
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ONLINE_WATCH_PROJECTILE ",seat," ",observed.projectiles[0].kind)
+
 	if practice_spectator_seat>=0 and not practice_spectator_projectile and not observed.projectiles.is_empty():
 		practice_spectator_projectile=true
 		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRACTICE_WATCH_PROJECTILE ",practice_spectator_seat," ",observed.projectiles[0].kind)
@@ -1910,6 +1935,22 @@ func refresh_match()->void:
 			if practice_spectator_seat>=0:
 				action_text="WATCHING "+str(team_practice.profiles[practice_spectator_seat].name).to_upper()+" • READ ONLY"
 				update_hud_tint(action_summary,Color("#9de9b5"))
+		if team_practice==null and s.get("watch_supported",false)==true:
+			var live_allies:=client.team_watchable()
+			var current:=client.team_watch_target
+			team_aid_button.tooltip_text="Watch an active teammate's actual field. No actions or ranking change."
+			team_aid_button.disabled=client.team_watch_requested!=-2 or (live_allies.is_empty() and current<0)
+			team_aid_button.text="SWITCHING…" if client.team_watch_requested!=-2 else (("TEAM DONE" if live_allies.is_empty() else "WATCH ALLY") if current<0 else ("NEXT ALLY" if live_allies.find(current)<live_allies.size()-1 else "OWN FIELD"))
+			if client.team_watch_requested!=-2:action_text="SWITCHING FIELD • READ ONLY"
+			elif online_watch:
+				action_text="WATCHING "+aid_partner_name(current).to_upper()+" • READ ONLY"
+				update_hud_tint(action_summary,Color("#9de9b5"))
+			elif current>=0:action_text="WAITING FOR ALLY FIELD • READ ONLY"
+			if not live_allies.is_empty() and not team_aid_button.disabled and OS.is_debug_build() and OS.has_feature("android"):
+				# Report the real enabled control once for installed evidence;
+				# switching produces a fresh coordinate after layout settles.
+				if not online_watch_button_reported:
+					online_watch_button_reported=true;report_touch.call_deferred("PVP_ONLINE_WATCH",team_aid_button)
 	action_summary.text=action_text
 func authoritative_rank_change(e:Dictionary,delta:int)->Dictionary:
 	if not bool(e.get("ranked",true)) or delta==0:return {}
@@ -1981,7 +2022,7 @@ func on_event(e:Dictionary)->void:
 		return
 	if team_screen:
 		match event_kind:
-			"team_state","team_action_ack":
+			"team_state","team_action_ack","team_watch_ack":
 				if team_battle and in_match:
 					for sound in client.drain_sounds():
 						if is_instance_valid(audio_bus):audio_bus.play_event(sound)
@@ -2109,6 +2150,9 @@ func request_leave()->void:
 		show_practice_picker(practice_picker_size,practice_bot_level);return
 	if is_instance_valid(team_details):close_team_details();return
 	if in_match and not is_instance_valid(leave_dialog) and is_instance_valid(arena_camera) and arena_camera.zoom>1.0:toggle_arena_zoom();return
+	if in_match and team_battle and team_practice==null and not is_instance_valid(leave_dialog) and (client.team_watch_target>=0 or client.team_watch_requested!=-2):
+		if client.team_watch_requested==-2 and client.request_team_watch(-1):refresh_match()
+		return
 	if team_practice_result_open or practice_picker_open:show_lobby();return
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
