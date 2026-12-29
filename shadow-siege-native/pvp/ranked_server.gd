@@ -345,7 +345,9 @@ func advance_tick()->void:
 					var ending:Dictionary={"event":"match_end","match_id":mid,"result":result,"score":duel.result,"seat":seat,"ranked":ranked}
 					# Score is persisted immediately. Own final active visuals may
 					# accompany the result without moving either combat clock.
-					if duel.result.reason!="disconnect_forfeit" and duel.boards[seat].phase=="won" and not duel.boards[seat].defeat_fx.is_empty():
+					var board:=duel.boards[seat]
+					var active_shrine:bool=board.attack_fx.any(func(f):return f.kind=="shrine_hit" and int(f.get("loss",0))>0 and float(f.time)>0.0)
+					if duel.result.reason!="disconnect_forfeit" and board.phase in ["won","lost"] and (not board.defeat_fx.is_empty() or active_shrine):
 						ending["final_state"]=state_for_peer(m,seat)
 					send_to(peer,ending)
 			matches.erase(mid)

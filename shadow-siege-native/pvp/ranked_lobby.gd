@@ -287,6 +287,13 @@ func show_lobby()->void:
 	ladder_rows=VBoxContainer.new();ladder_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ladder_scroll.add_child(ladder_rows)
 	ladder_rows.add_child(label("Open season ladder standings." if client.authenticated else "Connect to see real ladder standings.",20))
 	refresh_lobby();report_lobby_targets()
+	if OS.is_debug_build() and OS.has_feature("android") and last_result.get("outcome")=="VICTORY":report_victory_banner.call_deferred()
+func report_victory_banner()->void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(lobby_art) or not lobby_art.is_visible_in_tree() or lobby_art.texture==null:return
+	if lobby_art.texture.resource_path.ends_with("pvp-victory-painted.webp"):
+		print("SS_NATIVE_PVP_VICTORY_BANNER_VISIBLE ",lobby_art.texture.get_width()," ",lobby_art.texture.get_height())
 func create_result_card()->void:
 	result_panel=PanelContainer.new();layout.add_child(result_panel)
 	var panel_style:=StyleBoxFlat.new()
@@ -847,7 +854,7 @@ func on_event(e:Dictionary)->void:
 			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
 			for kind in client.drain_sounds():
 				if is_instance_valid(audio_bus):audio_bus.play_event(kind)
-			if client.final_snapshot_received and is_instance_valid(arena) and client.state.get("phase")=="won":
+			if client.final_snapshot_received and is_instance_valid(arena) and client.state.get("phase") in ["won","lost"]:
 				refresh_match()
 				if arena.begin_final_defeat_presentation():
 					result_presentation_active=true

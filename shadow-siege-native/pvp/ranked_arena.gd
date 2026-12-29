@@ -40,6 +40,7 @@ var guardian_cue_reported:Dictionary={}
 var defeat_reported:Dictionary={}
 var final_visual_active:bool=false
 var final_visual_rows:Array=[]
+var final_shrine_rows:Array=[]
 var final_visual_reported:bool=false
 var guardian_fx_queued:Dictionary={}
 const TITAN_SHATTER_TICKS:int=18
@@ -283,23 +284,30 @@ func draw_ranked_guardian_cue(t:Dictionary,at:Vector2,unit:float)->void:
 		guardian_cue_reported[cue.kind]=true
 		print("SS_NATIVE_PVP_GUARDIAN_CUE_DRAW ",cue.kind," ",str(t.kind)," ",int(t.level))
 func begin_final_defeat_presentation()->bool:
-	if state.get("phase")!="won" or not state.get("finished",false):return false
-	final_visual_rows.clear()
+	if state.get("phase") not in ["won","lost"] or not state.get("finished",false):return false
+	final_visual_rows.clear();final_shrine_rows.clear()
 	for row in state.get("defeats",[]):
 		if not defeat_visual(row).is_empty():final_visual_rows.append(row.duplicate(true))
-	final_visual_active=not final_visual_rows.is_empty()
+	for fx in state.get("effects",[]):
+		if not shrine_impact_info(fx,minf(tile_size().x,tile_size().y)).is_empty():final_shrine_rows.append(fx.duplicate(true))
+	final_visual_active=not final_visual_rows.is_empty() or not final_shrine_rows.is_empty()
 	final_visual_reported=false
 	queue_redraw()
 	return final_visual_active
 func _process(dt:float)->void:
-	if not final_visual_active or final_visual_rows.is_empty():return
+	if not final_visual_active or (final_visual_rows.is_empty() and final_shrine_rows.is_empty()):return
 	# Presentation copy only; authoritative score/state remains untouched.
 	for i in range(final_visual_rows.size()-1,-1,-1):
 		final_visual_rows[i][6]=maxf(0.0,float(final_visual_rows[i][6])-dt)
 		if final_visual_rows[i][6]<=0.0:final_visual_rows.remove_at(i)
+	for i in range(final_shrine_rows.size()-1,-1,-1):
+		final_shrine_rows[i].time=maxf(0.0,float(final_shrine_rows[i].time)-dt)
+		if final_shrine_rows[i].time<=0.0:final_shrine_rows.remove_at(i)
 	queue_redraw()
 func visible_defeats()->Array:
 	return final_visual_rows if final_visual_active else state.get("defeats",[])
+func visible_attack_effects()->Array:
+	return final_shrine_rows if final_visual_active else state.get("effects",[])
 func defeat_visual(row:Variant)->Dictionary:
 	if not row is Array or row.size()!=10 or not catalog.get("enemies",{}).has(str(row[0])):return {}
 	var left:=float(row[6]);var duration:=float(row[7])
@@ -606,7 +614,7 @@ func _draw()->void:
 	if not hero.is_empty():draw_hero_snapshot(hero,unit)
 	for p in state.get("projectiles",[]):
 		draw_ranked_projectile(p,unit)
-	for fx in state.get("effects",[]):
+	for fx in visible_attack_effects():
 		var ink:=Color.from_string(str(fx.color),Color.WHITE)
 		ink.a=clampf(float(fx.time)/maxf(.01,float(fx.duration)),0.0,1.0)*.8
 		if fx.kind=="skill":

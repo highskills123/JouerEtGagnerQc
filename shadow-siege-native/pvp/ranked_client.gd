@@ -241,7 +241,7 @@ func receive(value:Dictionary)->void:
 			profile=value.result[side]
 			final_snapshot_received=false
 			var final_state=value.get("final_state",{})
-			if final_state is Dictionary and final_state.get("ruleset")==state.get("ruleset") and int(final_state.get("seat",-1))==int(value.seat) and int(final_state.get("tick",-1))>=last_tick and final_state.get("phase")=="won" and final_state.get("defeats",[]) is Array and not final_state.defeats.is_empty():
+			if final_state is Dictionary and final_state.get("ruleset")==state.get("ruleset") and int(final_state.get("seat",-1))==int(value.seat) and int(final_state.get("tick",-1))>=last_tick and final_state.get("phase") in ["won","lost"] and ((final_state.get("defeats",[]) is Array and not final_state.get("defeats",[]).is_empty()) or (final_state.get("effects",[]) is Array and final_state.get("effects",[]).any(func(f):return f is Dictionary and f.get("kind")=="shrine_hit" and int(f.get("loss",0))>0))):
 				state=final_state;last_tick=int(state.tick);final_snapshot_received=true;collect_sounds(state)
 			state["finished"]=true
 			pending=false;status="Ranked result saved" if bool(value.get("ranked",true)) else "Friend duel complete • no ranking change"
