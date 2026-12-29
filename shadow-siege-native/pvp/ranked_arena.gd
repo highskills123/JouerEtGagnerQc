@@ -19,6 +19,8 @@ var state:Dictionary={}
 var selected:Vector2i=Vector2i(-1,-1)
 var build_hint_kind:String=""
 var build_pads:Array[Vector2i]=[]
+var build_candidate_key:Array=[]
+var build_candidate_recompute_count:int=0
 var build_overlay:SiegeRankedBuildOverlay
 var cached:Dictionary={}
 var terrain:SiegeRankedTerrain
@@ -62,6 +64,7 @@ func spell_contact_budget()->int:return 6 if cinematic_fx() else 3
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET])
 	catalog=data
+	build_candidate_key.clear()
 	var realm:int=13 if arena_ruleset==SiegeRankedDuel.CLOCKWORK_RULESET else (2 if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET else (1 if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else 0))
 	var layout:=SiegeBattle.new(catalog,realm,"normal","akira")
 	if arena_ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:layout.configure_clockwork_competitive()
@@ -104,8 +107,7 @@ func apply_snapshot(value:Dictionary)->void:
 		var key:String={"glacier":"glacier-slash-vfx","tide":"tide-pulse-painted"}.get(str(tower.kind),"")
 		if not key.is_empty() and not guardian_fx_queued.has(key):
 			guardian_fx_queued[key]=true;texture.call_deferred(key)
-	build_pads=available_build_pads()
-	if is_instance_valid(build_overlay):build_overlay.update_cells(build_pads)
+	refresh_cached_build_pads()
 	ward_source_counts.clear()
 	for link in value.get("ward_links",[]):
 		var source:=int(link.from_id)
@@ -679,6 +681,27 @@ func selected_upgrade_range()->float:
 		var reach:=float(preview[0])
 		return reach if reach>selected_range() and reach<=10.0 else 0.0
 	return 0.0
+# Exact legal-pad geometry is unchanged while only HP, spell timers,
+# gold within the same affordability band, and unit positions change.
+# Cache the candidate list itself, not only its existing draw commands.
+func build_hint_state_key()->Array:
+	if build_hint_kind not in SiegeRankedDuel.KIT or not catalog.has("towers") or not is_instance_valid(terrain):return ["off"]
+	if state.get("phase") not in ["build","wave"] or int(state.get("gold",0))<int(catalog.towers[build_hint_kind].cost):return ["off"]
+	var towers:Array=state.get("towers",[])
+	if towers.size()>=SiegeRankedDuel.GUARDIAN_CAPACITY:return ["off"]
+	var cells:Array[Vector2i]=[]
+	for t in towers:
+		var cell:=Vector2i(int(t.x),int(t.y))
+		if cell==selected:return ["off"]
+		cells.append(cell)
+	return [build_hint_kind,cells]
+func refresh_cached_build_pads()->void:
+	var key:=build_hint_state_key()
+	if key==build_candidate_key:return
+	build_candidate_key=key
+	build_candidate_recompute_count+=1
+	build_pads=available_build_pads()
+	if is_instance_valid(build_overlay):build_overlay.update_cells(build_pads)
 func available_build_pads()->Array[Vector2i]:
 	var pads:Array[Vector2i]=[]
 	if build_hint_kind not in SiegeRankedDuel.KIT or not catalog.has("towers") or not is_instance_valid(terrain):return pads
