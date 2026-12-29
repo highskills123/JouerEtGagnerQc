@@ -1,0 +1,82 @@
+"""Resolve the exact disposable Android test identity before any emulator step."""
+from dataclasses import dataclass
+from pathlib import Path
+import argparse
+import ast
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+
+@dataclass(frozen=True)
+class Identity:
+    version: int
+    package: str
+    apk: str
+
+def current_identity(root=ROOT):
+    preset = (root / "export_presets.cfg").read_text()
+    versions = re.findall(r"^version/code=(\d+)$", preset, re.M)
+    packages = re.findall(r'^package/unique_name="([^"]+)"$', preset, re.M)
+    if len(versions) != 1 or len(packages) != 1:
+        raise ValueError("Expected one exact test export preset")
+    version = int(versions[0])
+    package = f"com.shadow.siege.nativev{version}test"
+    if packages[0] != package:
+        raise ValueError(f"Export version/package mismatch: {version} / {packages[0]}")
+    return Identity(version, package, f"ShadowSiege-Native-V{version}-Test.apk")
+
+def literal_package(path):
+    for node in ast.parse(path.read_text(), filename=str(path)).body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "PACKAGE" for target in node.targets
+        ):
+            return ast.literal_eval(node.value)
+    raise ValueError(f"No literal PACKAGE in {path.name}")
+
+def verify(root=ROOT):
+    identity = current_identity(root)
+    workflow = (root.parent / ".github/workflows/shadow-siege-native-android.yml").read_text()
+    version = identity.version
+    if f"name: Shadow Siege native Android V{version}" not in workflow or identity.apk not in workflow:
+        raise ValueError("Workflow and export preset differ")
+    if f"package: name='{identity.package}' versionCode='{version}'" not in workflow:
+        raise ValueError("Workflow signature/package gate differs from preset")
+    refs = set(re.findall(r"tests/(android_v\d+_\w+\.py)", workflow))
+    wrappers = set(re.findall(r"tests/(android_\w+_ci\.sh)", workflow))
+    for name in wrappers:
+        text = (root / "tests" / name).read_text()
+        if "android_ci_identity.py --version" not in text or re.search(r"android[_-]v\d+", text):
+            raise ValueError(f"Stale or unresolved wrapper identity: {name}")
+        subprocess.run(["bash", "-n", str(root / "tests" / name)], check=True)
+        matches = re.findall(r"android_v\$\{version\}_(\w+\.py)", text)
+        if len(matches) != 1:
+            raise ValueError(f"Wrapper lacks exact versioned entry point: {name}")
+        refs.add(f"android_v{version}_{matches[0]}")
+    for name in sorted(refs):
+        if not name.startswith(f"android_v{version}_"):
+            raise ValueError(f"Stale scenario reference: {name}")
+        path = root / "tests" / name
+        if literal_package(path) != identity.package:
+            raise ValueError(f"Wrong installed package in {name}")
+        if f"android-v{version}-" not in path.read_text():
+            raise ValueError(f"Stale evidence output in {name}")
+    main = (root / "tests/android_smoke.py").read_text()
+    if "current_identity().package" not in main or re.search(r"com\.shadow\.siege\.nativev\d+test", main):
+        raise ValueError("Main installed smoke must resolve test identity from preset")
+    if len(refs) != 19 or len(wrappers) != 10:
+        raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
+    print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--version", action="store_true")
+    group.add_argument("--package", action="store_true")
+    group.add_argument("--verify", action="store_true")
+    args = parser.parse_args()
+    if args.verify:
+        verify()
+    else:
+        identity = current_identity()
+        print(identity.version if args.version else identity.package)
