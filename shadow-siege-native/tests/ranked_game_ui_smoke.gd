@@ -154,7 +154,7 @@ func run()->void:
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.history_button.get_global_rect()))
 	lobby.history_button.pressed.emit()
 	await until(func():return not lobby.client.history.is_empty() and lobby.ladder_rows.get_child_count()>=2)
-	assert(lobby.history_open and lobby.ladder_rows.get_child(0).get_child(0).text=="RECENT RANKED MATCHES")
+	assert(lobby.history_open and lobby.ladder_rows.get_child(0).get_child(0).text.contains("RECORDED WIN STREAK: 1 • BEST 1"))
 	assert(lobby.ladder_rows.get_child(1).get_child(0).get_child(2).text=="ARENA • SAKURA CROSSROADS")
 	var card:PanelContainer=lobby.ladder_rows.get_child(1)
 	var lines:VBoxContainer=card.get_child(0)
@@ -162,7 +162,7 @@ func run()->void:
 	assert(lines.get_child(1).text.contains("Shrine"))
 	assert(lobby.client.request_ladder())
 	for i in range(8):await pump()
-	assert(lobby.history_open and lobby.ladder_rows.get_child(0).get_child(0).text=="RECENT RANKED MATCHES")
+	assert(lobby.history_open and lobby.ladder_rows.get_child(0).get_child(0).text.contains("RECORDED WIN STREAK: 1 • BEST 1"))
 	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
 	await until(func():return not lobby.history_open and lobby.ladder_rows.get_child_count()==2)
 	assert(lobby.ladder_rows.get_child(0).get_node("Row/Info/Player").text.contains("YOU"))

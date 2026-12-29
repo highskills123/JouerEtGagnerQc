@@ -488,6 +488,14 @@ func show_history(history:Dictionary)->void:
 	var title_row:=HBoxContainer.new();ladder_rows.add_child(title_row)
 	var title:=label("RECENT RANKED MATCHES",20);title.add_theme_color_override("font_color",Color("#f8d38f"));title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title_row.add_child(title)
 	var rows:Array=history.get("rows",[])
+	# Optional private recorded-history-only stats. No legacy dates guessed.
+	var streak=history.get("win_streak",{})
+	if streak is Dictionary and streak.has("current") and streak.has("best") and int(streak.get("dated_matches",0))>0:
+		var now:=int(streak.current);var best:=int(streak.best)
+		if now>=0 and best>=now and best<=int(streak.dated_matches):
+			title.text+="\nRECORDED WIN STREAK: %d • BEST %d"%[now,best]
+			title.tooltip_text="Counts all dated ranked results, not only the visible recent matches."
+			if int(streak.get("legacy_count",0))>0:title.tooltip_text+=" Earlier unordered results are excluded."
 	if rows.is_empty():ladder_rows.add_child(label("No dated ranked results yet. Play a ranked duel to begin.",20))
 	for row in rows:
 		if not row is Dictionary:continue

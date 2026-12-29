@@ -16,7 +16,7 @@ func run()->void:
 	assert(store.persist(store.players.duplicate(true),old))
 	var reopened:=SiegeRankedLadder.new(path)
 	var legacy_history:=reopened.personal_history(a.id)
-	assert(reopened.healthy and legacy_history.rows.is_empty() and legacy_history.legacy_count==1)
+	assert(reopened.healthy and legacy_history.rows.is_empty() and legacy_history.legacy_count==1 and not legacy_history.has("win_streak"))
 	assert(legacy_history.arena_records.rows.size()==1 and legacy_history.arena_records.rows[0].wins==1 and legacy_history.arena_records.rows[0].perfect_wins==0)
 	for i in range(14):
 		var real:=SiegeRankedDuel.new(data)
@@ -29,6 +29,7 @@ func run()->void:
 	assert(not reopened.record_match("a".repeat(32),b.id,c.id,unrelated).is_empty())
 	var history:=reopened.personal_history(a.id)
 	assert(history.rows.size()==12 and history.legacy_count==1)
+	assert(history.win_streak=={"current":1,"best":1,"dated_matches":14,"legacy_count":1})
 	var records:Dictionary=history.arena_records.rows[0]
 	assert(records.arena=="Sakura Crossroads" and records.wins==8 and records.losses==7 and records.draws==0 and records.perfect_wins==0)
 	assert(history.rows[0].outcome=="win" and history.rows[1].outcome=="loss")
@@ -37,5 +38,18 @@ func run()->void:
 	assert(reopened.personal_history(c.id).rows.size()==1)
 	var saved:=SiegeRankedLadder.new(path)
 	assert(saved.personal_history(a.id)==history and saved.public_profile(a.id).wins==8)
+	# 15 consecutive newly recorded wins exceed the visible match cap.
+	for i in range(15):
+		var real:=SiegeRankedDuel.new(data);real.forfeit(1)
+		assert(not reopened.record_match("%032x"%(200+i),a.id,b.id,real).is_empty())
+	var run_history:=reopened.personal_history(a.id)
+	assert(run_history.rows.size()==12 and run_history.win_streak=={"current":16,"best":16,"dated_matches":29,"legacy_count":1})
+	var drawn:=SiegeRankedDuel.new(data)
+	for i in range(SiegeRankedDuel.MAX_TICKS):
+		drawn.advance_tick()
+		if drawn.finished:break
+	assert(drawn.finished and drawn.winner==-1)
+	assert(not reopened.record_match("b".repeat(32),a.id,b.id,drawn).is_empty())
+	assert(reopened.personal_history(a.id).win_streak=={"current":0,"best":16,"dated_matches":30,"legacy_count":1})
 	print("NATIVE_RANKED_HISTORY PASS preserved legacy counts, honest persisted newest order independent of random hashes, own-only bounded results and rating history")
 	quit()

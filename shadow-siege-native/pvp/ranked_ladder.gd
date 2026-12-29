@@ -176,10 +176,21 @@ func personal_history(id:String)->Dictionary:
 		var delta:=int(entry.get("delta",0))*(1 if own_a else -1)
 		rows.append({"ordinal":int(ordinal),"opponent":other.name,"outcome":outcome,"delta":delta,"rating_after":int(entry.get("rating_a" if own_a else "rating_b",0)),"own_score":[int(own_score[0]),int(own_score[1]),int(own_score[2])],"opponent_score":[int(other_score[0]),int(other_score[1]),int(other_score[2])],"reason":str(result.get("reason","score")),"arena":recorded_arena(result)})
 	rows.sort_custom(func(a:Dictionary,b:Dictionary):return a.ordinal>b.ordinal)
+	# Compute only across the actual dated history, before the 12-row
+	# display limit. Draw/loss ends a winning streak; unknown old results
+	# can never be used to award an invented streak.
+	var current:=0;var best:=0;var run:=0;var leading:=true
+	for row in rows:
+		if row.outcome=="win":
+			run+=1;best=maxi(best,run)
+			if leading:current+=1
+		else:run=0;leading=false
+	var streak:Dictionary={"current":current,"best":best,"dated_matches":rows.size(),"legacy_count":legacy_count}
 	rows.resize(mini(HISTORY_LIMIT,rows.size()))
 	# Do not send global sequence values, match IDs, or either account ID.
 	for row in rows:row.erase("ordinal")
 	var response:Dictionary={"rows":rows,"legacy_count":legacy_count}
+	if streak.dated_matches>0:response["win_streak"]=streak
 	var records:=personal_arena_records(id)
 	if not records.rows.is_empty():response["arena_records"]=records
 	return response
