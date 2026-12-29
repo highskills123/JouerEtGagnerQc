@@ -146,6 +146,25 @@ func relocation_state(b:SiegeBattle)->Dictionary:
 	var route:Array[Array]=[]
 	for cell in fx.get("route",[]):route.append([int(cell.x),int(cell.y)])
 	return {"time":float(fx.time),"duration":b.HERO_RELOCATION_FX_TIME,"pose":clampi(floori(age*4.0),0,3),"origin":[fx.origin.x,fx.origin.y],"target":[fx.target.x,fx.target.y],"route":route}
+static func guardian_facing(b:SiegeBattle,t:Dictionary,pose:int)->int:
+	if pose<0:return 1
+	var kind:String=t.type
+	match kind:
+		"blade":
+			if b.blade_strikes.has(t.id) and float(b.blade_strikes[t.id].target.x)<float(t.cell.x):return -1
+		"spirit","frost","flame":
+			if b.archer_draws.has(t.id) and float(b.archer_draws[t.id].target.x)<float(t.cell.x):return -1
+		"prism":
+			if pose>0:return int(b.prism_direction(t))
+		"thunder":
+			if pose>0:return int(b.thunder_direction(t))
+		"tide":
+			if pose>0:return int(b.tide_direction(t))
+		"glacier":
+			if pose>0:return int(b.glacier_direction(t))
+	return 1
+static func hero_facing(b:SiegeBattle)->int:
+	return -1 if not b.hero_swing.is_empty() and float(b.hero_swing.target.x)<float(b.hero_swing.origin.x) else 1
 func state_for(seat:int)->Dictionary:
 	if seat<0 or seat>1:return {}
 	var b:=boards[seat]
@@ -159,7 +178,11 @@ func state_for(seat:int)->Dictionary:
 			"thunder":pose=b.thunder_pose(t)
 			"tide":pose=b.tide_pose(t)
 			"glacier":pose=b.glacier_pose(t)
-		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose,"range":b.guardian_range(t),"upgrade_cost":b.upgrade_price(Vector2i(t.cell)),"sell_value":b.sell_value(Vector2i(t.cell))})
+		var row:Dictionary={"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose,"range":b.guardian_range(t),"upgrade_cost":b.upgrade_price(Vector2i(t.cell)),"sell_value":b.sell_value(Vector2i(t.cell))}
+		# Right-facing is the existing default; transmit only actual left
+		# attack orientation to keep old observers and snapshots compatible.
+		if guardian_facing(b,t,pose)<0:row["face"]=-1
+		own_towers.append(row)
 	var own_enemies:Array[Dictionary]=[]
 	var ward_links:Array[Dictionary]=[]
 	var has_warden:=false
@@ -193,7 +216,9 @@ func state_for(seat:int)->Dictionary:
 				contacts.append([p.x,p.y])
 			visual["hero_spell"]="akira";visual["contacts"]=contacts;visual["hit_total"]=fx.get("hit_total",0)
 		effects.append(visual)
-	var snapshot:Dictionary={"ruleset":ruleset,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	var hero_visual:Dictionary={"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)}
+	if hero_facing(b)<0:hero_visual["face"]=-1
+	var snapshot:Dictionary={"ruleset":ruleset,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":hero_visual,"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
 	var arrivals:=recent_titan_arrivals(seat)
 	if not arrivals.is_empty():snapshot["titan_arrivals"]=arrivals
 	return snapshot

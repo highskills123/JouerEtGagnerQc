@@ -33,6 +33,7 @@ var tempest_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 var titan_family_queued:bool=false
 var guardian_fx_reported:Dictionary={}
+var facing_reported:Dictionary={}
 var guardian_fx_queued:Dictionary={}
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -245,6 +246,16 @@ func enemy_facing(enemy:Dictionary)->float:
 	return 1.0
 func draw_actor(art:Texture2D,at:Vector2,extent:float)->void:
 	if art:draw_texture_rect(art,actor_rect(at,extent),false)
+func actor_facing(actor:Dictionary)->int:
+	return -1 if int(actor.get("pose",-1))>=0 and actor.get("face")==-1 else 1
+func draw_actor_facing(art:Texture2D,at:Vector2,extent:float,actor:Dictionary,kind:String)->void:
+	if actor_facing(actor)<0:
+		draw_set_transform(at,0,Vector2(-1,1))
+		draw_actor(art,Vector2.ZERO,extent)
+		draw_set_transform(Vector2.ZERO)
+		if art!=null and not facing_reported.has(kind) and OS.is_debug_build() and OS.has_feature("android"):
+			facing_reported[kind]=true;print("SS_NATIVE_PVP_LEFT_ATTACK_DRAW ",kind)
+	else:draw_actor(art,at,extent)
 func projectile_art(kind:String)->Texture2D:
 	return PROJECTILE_ART.get(kind,PROJECTILE_ART.spirit)
 func projectile_direction(p:Dictionary)->Vector2:
@@ -389,7 +400,7 @@ func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 					move_reported[marker]=true
 					print("SS_NATIVE_PVP_HERO_MOVE_DRAW ",int(hero.x)," ",int(hero.y)," ",int(movement.pose))
 			return
-	draw_actor(unit_art("hero",int(hero.get("pose",-1))),at,hero_extent(unit))
+	draw_actor_facing(unit_art("hero",int(hero.get("pose",-1))),at,hero_extent(unit),hero,"hero")
 func selected_range()->float:
 	for t in state.get("towers",[]):
 		if Vector2i(int(t.x),int(t.y))==selected:return clampf(float(t.get("range",0.0)),0.0,10.0)
@@ -432,7 +443,7 @@ func _draw()->void:
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
 		draw_circle(at+Vector2(0,unit*.26),unit*.30,Color(0,0,0,.58))
-		draw_actor(unit_art(t.kind,int(t.pose)),at,guardian_extent(t.kind,unit))
+		draw_actor_facing(unit_art(t.kind,int(t.pose)),at,guardian_extent(t.kind,unit),t,str(t.kind))
 		for i in range(int(t.level)):
 			draw_circle(at+Vector2((i-1)*5,unit*.36),2.3,Color("#ffe0a0"))
 	for link in state.get("ward_links",[]):
