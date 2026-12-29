@@ -45,6 +45,8 @@ var team_match_id:String=""
 var team_state:Dictionary={}
 var team_profiles:Array=[]
 var team_result:Dictionary={}
+var team_match_party:bool=false
+var team_result_party_code:String=""
 var team_ladder_rows:Array=[]
 var team_history:Dictionary={}
 var team_profile:Dictionary={}
@@ -102,7 +104,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0;active_ranked_pool=0
-		team_opt_in=false;team_match_id="";team_state={};team_result={};team_profiles=[];team_profile={};team_ladder_rows=[];team_history={};team_party={};team_next_seq=0
+		team_opt_in=false;team_match_id="";team_state={};team_result={};team_match_party=false;team_result_party_code="";team_profiles=[];team_profile={};team_ladder_rows=[];team_history={};team_party={};team_next_seq=0
 	endpoint=url;endpoint_secure=secure
 	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_party_advertised=false;team_party_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
 	ws=WebSocketPeer.new()
@@ -303,7 +305,7 @@ func receive(value:Dictionary)->void:
 			var incoming=value.get("state",{})
 			if value.get("party",false) and (not team_party_available or team_party.is_empty()) and not value.get("reconnected",false):return
 			if not team_available or not valid_team_snapshot(incoming) or (not value.get("reconnected",false) and (team_queued!=int(incoming.team_size) or (incoming.ruleset!=SiegeRankedDuel.RULESET and not team_queued_mixed))):return
-			team_match_id=str(value.match_id);team_state=incoming;team_profiles=value.get("profiles",[]);team_queued=0;team_queued_mixed=false;team_pending=false;team_next_seq=int(incoming.next_seq);team_result={}
+			team_match_id=str(value.match_id);team_state=incoming;team_profiles=value.get("profiles",[]);team_queued=0;team_queued_mixed=false;team_pending=false;team_next_seq=int(incoming.next_seq);team_result={};team_match_party=bool(value.get("party",false));team_result_party_code=""
 			last_sound_id=0;queued_sounds.clear();collect_sounds(incoming,true)
 		"team_state":
 			var incoming=value.get("state",{})
@@ -314,7 +316,7 @@ func receive(value:Dictionary)->void:
 			team_pending=false;team_next_seq=maxi(team_next_seq,int(value.response.get("seq",team_next_seq)))
 		"team_match_end":
 			if value.get("match_id")!=team_match_id or team_match_id.is_empty() or int(value.get("seat",-1))!=int(team_state.seat):return
-			team_result=value;team_profile=value.get("profile",{});team_match_id="";team_pending=false;team_state["finished"]=true
+			team_result=value;team_result_party_code=str(team_party.get("code","")) if team_match_party else "";team_match_party=false;team_profile=value.get("profile",{});team_match_id="";team_pending=false;team_state["finished"]=true
 		"arena_support":
 			if authenticated and moonbridge_supported and value.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 				moonbridge_acknowledged=true

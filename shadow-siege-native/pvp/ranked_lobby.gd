@@ -760,7 +760,7 @@ func refresh_party_lobby()->void:
 	party_queue_button.disabled=not available or not bool(p.leader) or rows.size()!=size or not rows.all(func(row):return row.online) or waiting or active
 	party_queue_button.text="FIND RIVAL SQUAD" if bool(p.leader) else "LEADER STARTS SEARCH"
 	party_cancel_button.visible=waiting;party_cancel_button.disabled=not available;party_leave_button.disabled=not available or active
-	if not client.team_result.is_empty() and int(client.team_result.result.team_size)==size:
+	if not client.team_result.is_empty() and client.team_result_party_code==str(p.code) and int(client.team_result.result.team_size)==size:
 		var result:Dictionary=client.team_result.result;var seat:=int(client.team_result.seat);var own:=0 if seat<size else 1
 		var caption:="DRAW" if int(result.winner)<0 else ("VICTORY" if int(result.winner)==own else "DEFEAT")
 		party_members.add_child(label("LAST SQUAD MATCH • %s • %+d RP"%[caption,int(client.team_result.delta)],18))

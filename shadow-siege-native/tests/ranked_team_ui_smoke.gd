@@ -92,6 +92,7 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	lobby.request_leave()
 	assert(lobby.team_screen and not lobby.team_history_open)
 
+	assert(lobby.client.team_result_party_code.is_empty())
 	print("TEAM_UI_ACTUAL ",size,"v",size," ",lobby.client.team_result.result)
 func run()->void:
 	scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;scene.set_process(false)
