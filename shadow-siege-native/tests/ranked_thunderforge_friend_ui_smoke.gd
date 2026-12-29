@@ -36,6 +36,7 @@ func run()->void:
 	forge.pressed.emit();await until(func():return not lobby.client.room_code.is_empty())
 	assert(lobby.friend_invite_label.text.contains("THUNDERFORGE") and not forge.visible)
 	assert(rival.join_room(lobby.client.room_code));await until(func():return lobby.in_match and not rival.match_id.is_empty(),true)
+	assert(not lobby.rival_rank_row.visible)
 	assert(not lobby.client.match_ranked and lobby.client.state.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and lobby.resource_values.GOLD.text=="820")
 	assert(lobby.arena.terrain.background.resource_path.ends_with("ranked-thunderforge-painted.webp") and lobby.mobile_pad_targets().size()==7 and lobby.mobile_tactical_targets().size()==9)
 	lobby.move_button.pressed.emit();tap_cell(Vector2i(8,3));await until(func():return not lobby.client.pending and int(lobby.client.state.hero.x)==8 and int(lobby.client.state.hero.y)==3,true)

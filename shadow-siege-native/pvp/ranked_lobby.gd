@@ -63,6 +63,9 @@ var arena:SiegeRankedArena
 var resource_values:Dictionary={}
 var resource_cards:Dictionary={}
 var opponent_summary:Label
+var rival_rank_row:HBoxContainer
+var rival_rank_crest:TextureRect
+var rival_rank_text:Label
 var time_summary:Label
 var wave_forecast:Label
 var action_summary:Label
@@ -470,7 +473,12 @@ func arena_title(ruleset:String)->String:
 func show_match()->void:
 	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("LIVE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • DUEL"))
 	create_combat_resources()
-	opponent_summary=label("",21);layout.add_child(opponent_summary)
+	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
+	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
+	rival_rank_row=HBoxContainer.new();rival_rank_row.add_theme_constant_override("separation",2);rival_row.add_child(rival_rank_row)
+	rival_rank_crest=TextureRect.new();rival_rank_crest.custom_minimum_size=Vector2(30,30);rival_rank_crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;rival_rank_crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;rival_rank_row.add_child(rival_rank_crest)
+	rival_rank_text=label("",15);rival_rank_text.autowrap_mode=TextServer.AUTOWRAP_OFF;rival_rank_text.add_theme_color_override("font_color",Color("#ffe0a4"));rival_rank_row.add_child(rival_rank_text)
+	rival_rank_row.hide()
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
 	arena=SiegeRankedArena.new();arena.setup(catalog,str(client.state.get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -602,21 +610,30 @@ func render_forecast(s:Dictionary)->void:
 		header+="  •  FIELD A %d / B %d"%[int(active[0]),int(active[1])]
 	wave_forecast.text=header
 	wave_forecast.tooltip_text="\n".join(details)
+func refresh_rival_score(rival:Dictionary,score:Array)->void:
+	var rival_name:="OPPONENT" if rival.is_empty() else str(rival.name).to_upper()
+	# Keep the live score and actual rank readable even with 20-character names.
+	var short_name:=rival_name.left(15)+"…" if rival_name.length()>16 else rival_name
+	var tier:=str(rival.get("tier",""))
+	var badge:Texture2D=rank_crest(tier) if client.match_ranked and rival.has("rating") else null
+	rival_rank_row.visible=badge!=null
+	rival_rank_crest.texture=badge
+	rival_rank_text.text="%s %d RP"%[tier,int(rival.get("rating",0))] if badge!=null else ""
+	opponent_summary.text="%s • W%d • %d/10 • KO %d"%[short_name,score[0],score[1],score[2]]
+	opponent_summary.tooltip_text="%s • Clears %d • Shrine %d/10 • KO %d"%[rival_name,score[0],score[1],score[2]]
+	if badge!=null:opponent_summary.tooltip_text+=" • "+rival_rank_text.text
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
 	var s:=client.state
 	refresh_combat_resources(s)
 	var o:Array=s.opponent_score
 	var rival:Dictionary=client.opponent_profile
-	var rival_name:="OPPONENT" if rival.is_empty() else str(rival.name).to_upper()
-	opponent_summary.text="%s  •  Clears %d  •  Shrine %d/10  •  KO %d"%[rival_name,o[0],o[1],o[2]]
+	refresh_rival_score(rival,o)
 	var lead:=score_lead(s.score,o)
 	var lead_text:="SCORE EVEN" if lead==0 else "SCORE LEAD" if lead>0 else "RIVAL LEADS"
 	var tint:=Color("#bcd6f3") if lead==0 else Color("#f8d38f") if lead>0 else Color("#e8a3bd")
 	time_summary.add_theme_color_override("font_color",tint)
 	time_summary.text="%s  •  %.1fs / %.1fs COMBAT"%[lead_text,float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
-	if not rival.is_empty() and client.match_ranked:
-		opponent_summary.tooltip_text="%s • %s %d RP"%[rival.name,rival.tier,rival.rating]
 	render_forecast(s)
 	arena.selected=selected_cell
 	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not client.pending else ""

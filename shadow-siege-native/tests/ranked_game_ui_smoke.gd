@@ -66,6 +66,16 @@ func run()->void:
 		assert(card.is_visible_in_tree() and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(card.get_global_rect()))
 	assert(lobby.client.opponent_profile=={"name":"Arena Beta","tier":"BRONZE","rating":1000})
 	assert(lobby.opponent_summary.text.contains("ARENA BETA") and lobby.time_summary.text.contains("SCORE EVEN"))
+	assert(lobby.rival_rank_row.visible and lobby.rival_rank_crest.texture==lobby.rank_crest("BRONZE") and lobby.rival_rank_text.text=="BRONZE 1000 RP")
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.rival_rank_row.get_global_rect()))
+	lobby.refresh_rival_score({"name":"MaximumTwentyCharUsr","tier":"DIAMOND","rating":1830},[3,10,30])
+	assert(lobby.opponent_summary.text.contains("…") and lobby.opponent_summary.text.contains("10/10") and lobby.rival_rank_text.text=="DIAMOND 1830 RP")
+	await process_frame;await process_frame
+	var score_width:float=lobby.opponent_summary.get_theme_font("font").get_string_size(lobby.opponent_summary.text,HORIZONTAL_ALIGNMENT_LEFT,-1,lobby.opponent_summary.get_theme_font_size("font_size")).x
+	assert(score_width<=lobby.opponent_summary.size.x and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.spell_button.get_global_rect()))
+	lobby.refresh_rival_score({},[0,10,0]);assert(not lobby.rival_rank_row.visible and lobby.rival_rank_crest.texture==null)
+	lobby.refresh_match()
+	assert(lobby.rival_rank_row.visible and lobby.rival_rank_text.text=="BRONZE 1000 RP")
 	assert(lobby.wave_forecast.visible and lobby.wave_forecast.text.contains("NEXT W1") and lobby.wave_forecast.text.contains("A 4 / B 4") and not lobby.wave_forecast.tooltip_text.is_empty())
 	assert(lobby.score_lead([1,9,12],[1,8,50])==1 and lobby.score_lead([1,10,20],[2,1,1])==-1 and lobby.score_lead([1,10,20],[1,10,20])==0)
 	lobby.roster.spirit.pressed.emit()
