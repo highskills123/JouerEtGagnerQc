@@ -3179,3 +3179,5 @@ V1124: explicit squad search cancellation notice on real teammate disconnection 
 V1125: squad lobby automatically reconnects the same authenticated seat after a real socket drop, with bounded retries, explicit status/retry and disabled queue, invite and leave controls while the server state is stale. Real native squad leader UI disconnect, same-code recovery and eventual victory verified; solo duel UI also passes.
 
 V1126: the private squad result banner is tied to the actual server-confirmed squad match and current invite code. An ordinary team queue result or a result from another squad never appears as this squad’s win. Actual retained squad victory, new blank squad, standalone mixed arena, base 2v2/4v4 and private 2/4-person network tests passed.
+
+V1127: the full four-member private squad roster and all active actions fit the native mobile viewport. Added genuine debug-only, viewport-checked touch/visible result evidence (never log invite codes or credentials), and a separate isolated independent-client squad fixture plus actual Android touch verification scenario for the next milestone. Android validation remains pending.

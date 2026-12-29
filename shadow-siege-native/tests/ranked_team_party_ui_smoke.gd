@@ -80,9 +80,22 @@ func run()->void:
 	lobby.party_create_row.get_child(0).pressed.emit();await until(func():return not lobby.client.team_party.is_empty())
 	assert(lobby.client.team_party.code!=code and not lobby.party_members.get_children().any(func(row):return row.text.contains("LAST SQUAD MATCH")))
 	lobby.party_leave_button.pressed.emit();await until(func():return lobby.client.team_party.is_empty())
+	# Full four-member private roster and all active controls must fit the mobile
+	# viewport, including the active queue and leave controls.
+	for c in rivals:assert(c.leave_team_party())
+	await until(func():return rivals.all(func(c):return c.team_party.is_empty()))
+	lobby.party_create_row.get_child(1).pressed.emit();await until(func():return not lobby.client.team_party.is_empty())
+	for c in rivals:assert(c.join_team_party(lobby.client.team_party.code))
+	await until(func():return lobby.client.team_party.members.size()==4)
+	await process_frame;await process_frame
+	assert(lobby.party_members.get_child_count()==4 and not lobby.party_queue_button.disabled)
+	for control in [lobby.party_status,lobby.party_copy_button,lobby.party_mix_button,lobby.party_queue_button,lobby.party_leave_button]:
+		assert(control.is_visible_in_tree() and view.encloses(control.get_global_rect()))
+	for row in lobby.party_members.get_children():assert(view.encloses(row.get_global_rect()))
+	lobby.party_leave_button.pressed.emit();await until(func():return lobby.client.team_party.is_empty())
 	lobby.request_leave();await process_frame
 	assert(lobby.team_screen and not lobby.party_open)
 	for c in rivals:c.close()
 	server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
-	print("NATIVE_TEAM_PARTY_UI PASS actual squad room controls, copy/join, cancel and real independent party match, actual lobby disconnect/reconnect, same party retained after victory and safe leave")
+	print("NATIVE_TEAM_PARTY_UI PASS actual squad room controls, copy/join, cancel and real independent party match, actual lobby disconnect/reconnect, same party retained after victory, complete four-member mobile roster and safe leave")
 	quit()

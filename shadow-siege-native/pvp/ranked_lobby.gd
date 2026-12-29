@@ -707,7 +707,7 @@ func show_team_lobby()->void:
 	team_scroll=ScrollContainer.new();team_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;team_scroll.custom_minimum_size.y=170;layout.add_child(team_scroll)
 	team_rows=VBoxContainer.new();team_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_scroll.add_child(team_rows)
 	refresh_team_lobby()
-	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button);report_touch.call_deferred("PVP_TEAM_HISTORY",team_history_button)
+	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button);report_touch.call_deferred("PVP_TEAM_HISTORY",team_history_button);report_touch.call_deferred("PVP_SQUAD",party_button)
 	if OS.is_debug_build() and OS.has_feature("android"):report_team_art.call_deferred(art)
 func show_party_lobby()->void:
 	team_screen=true;team_battle=false;in_match=false;party_open=true;team_history_open=false;new_layout();heading("YOUR SQUAD")
@@ -743,7 +743,9 @@ func refresh_party_lobby()->void:
 	for child in party_members.get_children():party_members.remove_child(child);child.queue_free()
 	for control in [party_copy_button,party_mix_button,party_queue_button,party_cancel_button,party_leave_button]:control.visible=joined
 	if not joined:
-		party_status.text="Create a squad or join with a code" if available else "Connecting to squad service…";return
+		party_status.text="Create a squad or join with a code" if available else "Connecting to squad service…"
+		if OS.is_debug_build() and OS.has_feature("android"):report_party_view.call_deferred()
+		return
 	var rows:Array=p.members;var waiting:bool=p.queued;var active:bool=p.active;var size:=int(p.size)
 	party_status.text="%dv%d • %d/%d • CODE %s"%[size,size,rows.size(),size,str(p.code)]
 	if party_reconnecting:party_status.text+="\nReconnecting squad… (%d/6)"%reconnect_attempts if reconnect_attempts<6 else "\nSquad disconnected. Tap Reconnect."
@@ -764,6 +766,26 @@ func refresh_party_lobby()->void:
 		var result:Dictionary=client.team_result.result;var seat:=int(client.team_result.seat);var own:=0 if seat<size else 1
 		var caption:="DRAW" if int(result.winner)<0 else ("VICTORY" if int(result.winner)==own else "DEFEAT")
 		party_members.add_child(label("LAST SQUAD MATCH • %s • %+d RP"%[caption,int(client.team_result.delta)],18))
+	if OS.is_debug_build() and OS.has_feature("android"):report_party_view.call_deferred()
+func report_party_view()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not party_open or in_match or not is_instance_valid(party_status):return
+	var p:=client.team_party;var view:=get_viewport_rect()
+	if not party_status.is_visible_in_tree() or not view.encloses(party_status.get_global_rect()):return
+	var joined:=not p.is_empty()
+	var count:int=p.get("members",[]).size()
+	var result_visible:=false
+	if joined:
+		for child in party_members.get_children():
+			if not child.is_visible_in_tree() or not view.encloses(child.get_global_rect()):return
+			if child is Label and child.text.contains("LAST SQUAD MATCH"):result_visible=true
+	print("SS_NATIVE_PARTY_VIEW ",int(p.get("size",0))," ",count," ",int(p.get("leader",false))," ",int(p.get("queued",false))," ",int(result_visible))
+	for pair in [["PVP_PARTY_CREATE_2",party_create_row.get_child(0)],["PVP_PARTY_CREATE_4",party_create_row.get_child(1)],["PVP_PARTY_CODE",party_code_field],["PVP_PARTY_JOIN",party_join_button],["PVP_PARTY_COPY",party_copy_button],["PVP_PARTY_QUEUE",party_queue_button],["PVP_PARTY_CANCEL",party_cancel_button],["PVP_PARTY_LEAVE",party_leave_button]]:
+		if pair[1].is_visible_in_tree() and view.encloses(pair[1].get_global_rect()):report_touch.call_deferred(pair[0],pair[1])
+	if result_visible and client.team_result_party_code==str(p.get("code","")):
+		var e:=client.team_result
+		print("SS_NATIVE_PARTY_RESULT ",int(e.result.team_size)," ",int(e.result.winner)," ",int(e.seat)," ",int(e.delta)," SOLO ",int(client.profile.rating))
+
 func report_team_art(art:TextureRect)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-banner.webp"):
@@ -1336,7 +1358,7 @@ func on_event(e:Dictionary)->void:
 					refresh_party_lobby();return
 				if not in_match:
 					refresh_team_lobby();client.request_team_ladder(team_size_choice)
-					report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button)
+					report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button);report_touch.call_deferred("PVP_SQUAD",party_button)
 				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TEAM_READY")
 			"team_party_state","team_party_left","team_party_expired":
 				if party_open:
