@@ -580,6 +580,19 @@ func match_team_queue()->void:
 			if begin_team_match(balanced_seats(eligible,size),size,arena):
 				if mixed:team_rotation[size]=int(team_rotation[size])+1
 				break # Preserve one new match per team size per server tick.
+## Spread the existing 15 Hz team snapshot cadence across the two
+## 30 Hz server tick phases. Each match keeps one immutable phase,
+## and the lighter phase gets new seats. Simulation/acks/results
+## still run every tick; all members of a match see the same frame.
+func allocate_team_snapshot_phase()->int:
+	# Experimental scheduling only in the raised invite-gated capacity
+	# lab; leave the established 16-peer/default wire cadence untouched.
+	if peer_limit<=MAX_PEERS:return 0
+	var load_by_phase:Array[int]=[matches.size()*2,0] # solo snapshots retain phase zero
+	for m in team_matches.values():
+		var phase:=int(m.get("snapshot_phase",0))
+		load_by_phase[phase]+=int(m.game.team_size)*2
+	return 0 if load_by_phase[0]<=load_by_phase[1] else 1
 func begin_team_match(ids:Array[int],size:int,arena:String=SiegeRankedDuel.RULESET)->bool:
 	if not team_ladder.healthy or not valid_team_size(size) or ids.size()!=size*2 or arena not in AVAILABLE_ARENAS:return false
 	var accounts:Array[String]=[]
@@ -591,7 +604,7 @@ func begin_team_match(ids:Array[int],size:int,arena:String=SiegeRankedDuel.RULES
 		accounts.append(account)
 	var mid:=crypto.generate_random_bytes(16).hex_encode()
 	if mid.length()!=32 or team_matches.has(mid) or team_ladder.matches.has(mid) or matches.has(mid):return false
-	team_matches[mid]={"game":TeamMatch.new(catalog,size,arena),"accounts":accounts,"offline":{}}
+	team_matches[mid]={"game":TeamMatch.new(catalog,size,arena),"accounts":accounts,"offline":{},"snapshot_phase":allocate_team_snapshot_phase()}
 	for id in ids:team_queue.erase(id)
 	for seat in range(ids.size()):send_team_start(mid,team_matches[mid],seat,false)
 	return true
@@ -617,7 +630,7 @@ func advance_teams()->void:
 				if result.is_empty():send_error(peer,"team_result_not_persisted")
 				else:send_to(peer,{"event":"team_match_end","match_id":mid,"seat":seat,"result":game.result,"delta":result.deltas[seat],"profile":team_ladder.profile(game.team_size,m.accounts[seat])})
 			release_match_parties(m);team_matches.erase(mid)
-		elif server_tick%SNAPSHOT_EVERY==0:
+		elif server_tick%SNAPSHOT_EVERY==int(m.get("snapshot_phase",0)):
 			var seats:Array[int]=[]
 			var active_peers:Dictionary={}
 			for seat in range(m.accounts.size()):
@@ -685,7 +698,7 @@ func begin_party_match(a:String,b:String)->bool:
 	accounts.assign(party_registry.start_match(a,server_tick)+party_registry.start_match(b,server_tick))
 	if accounts.size()!=size*2:
 		party_registry.finish_match(a,server_tick);party_registry.finish_match(b,server_tick);return false
-	team_matches[mid]={"game":TeamMatch.new(catalog,size,arena),"accounts":accounts,"offline":{},"parties":[a,b]}
+	team_matches[mid]={"game":TeamMatch.new(catalog,size,arena),"accounts":accounts,"offline":{},"parties":[a,b],"snapshot_phase":allocate_team_snapshot_phase()}
 	if mixed:team_rotation[size]=int(team_rotation[size])+1
 	for seat in range(accounts.size()):send_team_start(mid,team_matches[mid],seat,false)
 	broadcast_party(a);broadcast_party(b)
