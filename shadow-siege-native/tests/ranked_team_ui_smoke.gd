@@ -18,7 +18,15 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	var queue_button:=lobby.team_two_button if size==2 else lobby.team_four_button
 	assert(queue_button.visible and not queue_button.disabled)
 	queue_button.pressed.emit()
-	await until(func():return lobby.client.team_queued==size,true)
+	await until(func():return lobby.client.team_queued==size and not lobby.client.team_queue_info.is_empty(),true)
+	assert(lobby.team_status.text.contains("0s • ±100 RP") and lobby.team_status.text.contains("%dv%d"%[size,size]))
+	# Actual server ticks grow the window; the UI updates one caption, not
+	# the ladder nodes (which otherwise break scrolling and selection).
+	await process_frame;await process_frame
+	var original_queue_row:=lobby.team_rows.get_child(0)
+	await until(func():return int(lobby.client.team_queue_info.get("wait_seconds",0))>=10,true)
+	assert(lobby.team_status.text.contains("±150 RP") and lobby.team_status.text.contains("10s"))
+	assert(lobby.team_rows.get_child(0)==original_queue_row and lobby.get_viewport_rect().encloses(lobby.team_status.get_global_rect()))
 	for c in group:assert(c.request_team_queue(size))
 	await until(func():return lobby.in_match and lobby.team_battle and group.all(func(c):return not c.team_match_id.is_empty()),true)
 	await process_frame;await process_frame

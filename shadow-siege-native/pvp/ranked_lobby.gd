@@ -1188,6 +1188,16 @@ func team_rank_card(p:Dictionary,standing:Dictionary)->PanelContainer:
 		var bg:=StyleBoxFlat.new();bg.bg_color=Color("#13101e");bg.set_corner_radius_all(6);bar.add_theme_stylebox_override("background",bg)
 		bar.value=1.0 if p.tier=="MASTER" else clampf((float(standing.rating)-float(standing.lower))/maxf(1.0,float(standing.next_threshold)-float(standing.lower)),0.0,1.0);stats.add_child(bar)
 	return panel
+func refresh_team_queue_caption()->void:
+	if not team_screen or in_match or party_open or not is_instance_valid(team_status):return
+	var waiting:=client.team_queued>0
+	if not waiting:
+		team_status.text="Choose your team size" if client.team_available else "Connecting to team service…"
+		return
+	var text:="SEARCHING • %dv%d • %s"%[client.team_queued,client.team_queued,"MIXED" if client.team_queued_mixed else "SAKURA"]
+	var info:=client.team_queue_info
+	if not info.is_empty():text+=" • %ds • ±%d RP"%[int(info.wait_seconds),int(info.own_radius)]
+	team_status.text=text
 func refresh_team_lobby()->void:
 	if not team_screen or in_match or not is_instance_valid(team_status):return
 	var waiting:=client.team_queued>0
@@ -1198,7 +1208,7 @@ func refresh_team_lobby()->void:
 	team_mixed_button.visible=client.team_mixed_available;team_mixed_button.disabled=waiting
 	if not client.team_mixed_available:team_mixed_choice=false
 	team_mixed_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
-	team_status.text=("SEARCHING • %dv%d"%[client.team_queued,client.team_queued]) +(" • MIXED" if client.team_queued_mixed else " • SAKURA") if waiting else ("Choose your team size" if client.team_available else "Connecting to team service…")
+	refresh_team_queue_caption()
 	for child in team_rows.get_children():team_rows.remove_child(child);child.queue_free()
 	if not client.team_result.is_empty():
 		var result:Dictionary=client.team_result.result;var n:=int(result.team_size);var own:=0 if int(client.team_result.seat)<n else 1
@@ -1798,6 +1808,8 @@ func on_event(e:Dictionary)->void:
 				if party_open:
 					party_reconnecting=false;reconnect_attempts=0;refresh_party_lobby()
 				elif not in_match:refresh_team_lobby()
+			"team_queue_status":
+				refresh_team_queue_caption()
 			"team_queued","team_queue_left","team_ladder","team_history":
 				refresh_team_lobby()
 				if OS.is_debug_build() and OS.has_feature("android") and event_kind=="team_ladder":print("SS_NATIVE_TEAM_LADDER ",int(e.get("size",0))," ",int(e.profile.rating)," ",e.rows.size()," SOLO ",int(client.profile.rating))
