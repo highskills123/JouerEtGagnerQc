@@ -2829,3 +2829,6 @@ The verified V981 screenshot exposed a default gray platform confirmation window
 
 ### V983 — steady tactical HUD during boss encounters
 Keep the tactical header in a fixed two-line slot: identity, HP and shield on the first line, genuine charge/ward/counter cue on the second. The original unabridged status remains in the tooltip. Long Mirror ward text no longer changes the battlefield and touch bounds as a boss appears or its guard falls, including zoom. Source measures actual text fit and unchanged viewport rectangles during the real ward lifecycle.
+
+### V984 — authoritative ranked duel foundation
+Two independent real Crossroads battles share a fixed hero, 720 gold, ten shrine lives, three matching waves and eight accessible guardian types. The duel owns the two actual simulations and advances them at a fixed 30 Hz; each build window has a fixed maximum, with lawful ready, place, upgrade, sell, priority, move and skill actions. Score comes exclusively from server-owned completed waves, shrine health and kills, with genuine ties; no paid unlocks, client score, client clock or campaign state. Command envelopes are bounded and validated, stale/replayed sequence and injected fields are rejected. This is the testable server-side rules core, not yet an online matchmaking deployment or user-facing PvP menu.

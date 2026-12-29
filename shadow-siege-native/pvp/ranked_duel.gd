@@ -1,0 +1,111 @@
+class_name SiegeRankedDuel
+extends RefCounted
+## Authoritative shared-rules duel core. Only the server owns these boards.
+## No campaign, purchase, cosmetic or device-supplied score enters a match.
+const RULESET:String="crossroads-ranked-v1"
+const SEASON:String="preseason-1"
+const TICK_RATE:int=30
+const MAX_TICKS:int=TICK_RATE*300
+const BUILD_TICKS:int=TICK_RATE*18
+const ACTIONS_PER_TICK:int=6
+const KIT:Array[String]=["blade","frost","spirit","flame","nova","thunder","prism","warder"]
+const ALLOWED:Dictionary={"place":["seq","op","x","y","kind"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"priority":["seq","op","x","y","priority"],"move":["seq","op","x","y"],"cast":["seq","op","x","y"],"ready":["seq","op"]}
+var boards:Array[SiegeBattle]=[]
+var tick:int=0
+var build_left:Array[int]=[BUILD_TICKS,BUILD_TICKS]
+var next_seq:Array[int]=[0,0]
+var action_tick:Array[int]=[-1,-1]
+var action_count:Array[int]=[0,0]
+var finished:bool=false
+var winner:int=-2 # -2 active, -1 draw, 0/1 winning seat
+var result:Dictionary={}
+
+func _init(catalog:Dictionary)->void:
+	for seat in range(2):
+		var b:=SiegeBattle.new(catalog.duplicate(true),0,"normal","akira")
+		b.configure_crossroads_trial()
+		b.guardian_access={}
+		for kind in KIT:b.guardian_access[kind]=true
+		b.guardian_capacity=12
+		boards.append(b)
+
+func exact_int(value:Variant,lo:int,hi:int)->bool:
+	if value is int:return value>=lo and value<=hi
+	if value is float:return is_finite(value) and value==floor(value) and value>=lo and value<=hi
+	return false
+
+func reject(reason:String)->Dictionary:return {"ok":false,"reason":reason}
+# seat is trusted session information, NOT a client-provided user id.
+func submit(seat:int,command:Variant)->Dictionary:
+	if finished or seat<0 or seat>1:return reject("closed")
+	if not command is Dictionary:return reject("bad_command")
+	var op=command.get("op")
+	if not op is String or not ALLOWED.has(op):return reject("unknown_action")
+	if command.size()!=ALLOWED[op].size():return reject("bad_fields")
+	for key in command:
+		if key not in ALLOWED[op]:return reject("bad_fields")
+	if not exact_int(command.get("seq"),0,MAX_TICKS*ACTIONS_PER_TICK) or int(command.seq)!=next_seq[seat]:return reject("sequence")
+	if action_tick[seat]!=tick:action_tick[seat]=tick;action_count[seat]=0
+	if action_count[seat]>=ACTIONS_PER_TICK:return reject("rate")
+	action_count[seat]+=1
+	next_seq[seat]+=1 # Valid envelope consumes one sequence even if action is not legal.
+	var b:=boards[seat]
+	if b.phase in ["won","lost"]:return {"ok":false,"reason":"board_closed","seq":next_seq[seat]}
+	var accepted:=false
+	if op=="ready":
+		accepted=b.begin_wave()
+	else:
+		if not exact_int(command.get("x"),0,9) or not exact_int(command.get("y"),0,7):return {"ok":false,"reason":"bad_cell","seq":next_seq[seat]}
+		var cell:=Vector2i(int(command.x),int(command.y))
+		match op:
+			"place":
+				var kind=command.get("kind")
+				accepted=kind is String and kind in KIT and b.place(cell,kind)
+			"upgrade":accepted=b.upgrade(cell)
+			"sell":accepted=b.sell(cell)
+			"priority":
+				var priority=command.get("priority")
+				accepted=priority is String and priority in SiegeBattle.PRIORITIES and b.set_priority(cell,priority)
+			"move":accepted=b.move_hero(cell)
+			"cast":accepted=b.cast(cell)
+	return {"ok":accepted,"reason":"" if accepted else "illegal","seq":next_seq[seat]}
+
+func score_for(seat:int)->Array[int]:
+	var b:=boards[seat]
+	var completed:=b.wave if b.phase in ["build","won"] else maxi(0,b.wave-1)
+	# This lexicographic score rewards wave progress, then actual shrine health,
+	# then actual kills. No client clocks, gold, connection latency or cosmetics.
+	return [completed,b.lives,b.kills]
+func compare_scores(a:Array[int],b:Array[int])->int:
+	for i in range(3):
+		if a[i]>b[i]:return 0
+		if b[i]>a[i]:return 1
+	return -1
+func state_for(seat:int)->Dictionary:
+	if seat<0 or seat>1:return {}
+	var b:=boards[seat]
+	var own_towers:Array[Dictionary]=[]
+	for t in b.towers:
+		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority})
+	var own_enemies:Array[Dictionary]=[]
+	for e in b.enemies:
+		var pos:=b.point(e)
+		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield})
+	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd},"score":score_for(seat),"opponent_score":score_for(1-seat),"finished":finished,"winner":winner}
+func advance_tick()->void:
+	if finished:return
+	tick+=1
+	for seat in range(2):
+		var b:=boards[seat]
+		if b.phase=="build":
+			build_left[seat]=maxi(0,build_left[seat]-1)
+			if build_left[seat]==0:b.begin_wave()
+		elif b.phase=="wave":
+			b.step(1.0/TICK_RATE)
+			if b.phase=="build":build_left[seat]=BUILD_TICKS
+	var terminal:=boards[0].phase in ["won","lost"] and boards[1].phase in ["won","lost"]
+	if terminal or tick>=MAX_TICKS:
+		finished=true
+		var a:=score_for(0);var b:=score_for(1)
+		winner=compare_scores(a,b)
+		result={"ruleset":RULESET,"season":SEASON,"score_a":a,"score_b":b,"winner":winner,"tick":tick}
