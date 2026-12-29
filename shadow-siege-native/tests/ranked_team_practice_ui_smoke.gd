@@ -6,6 +6,10 @@ func play(lobby:SiegeRankedLobby,size:int)->void:
 	assert(lobby.get_viewport_rect().encloses(button.get_global_rect()))
 	button.pressed.emit();await process_frame;await process_frame
 	assert(lobby.practice_picker_open and lobby.practice_map_buttons.size()==4 and not lobby.in_match)
+	assert(lobby.practice_bot_level=="standard" and lobby.practice_level_button.text.contains("STANDARD AI"))
+	assert(lobby.get_viewport_rect().encloses(lobby.practice_level_button.get_global_rect()))
+	lobby.practice_level_button.pressed.emit();assert(lobby.practice_bot_level=="veteran" and lobby.practice_level_button.text.contains("VETERAN AI"))
+	lobby.practice_level_button.pressed.emit();assert(lobby.practice_bot_level=="standard")
 	for choice in lobby.practice_map_buttons.values():
 		assert(choice.is_visible_in_tree() and lobby.get_viewport_rect().encloses(choice.get_global_rect()))
 		var art=choice.get_parent().get_node("PracticeArenaArt")
@@ -70,8 +74,10 @@ func run()->void:
 	lobby.request_leave();await process_frame
 	assert(not lobby.practice_picker_open and lobby.practice_two_button.visible)
 	lobby.practice_four_button.pressed.emit();await process_frame
+	lobby.practice_level_button.pressed.emit();assert(lobby.practice_bot_level=="veteran")
 	lobby.practice_map_buttons[SiegeRankedDuel.CLOCKWORK_RULESET].pressed.emit();await process_frame
 	assert(lobby.in_match and lobby.battle_state().ruleset==SiegeRankedDuel.CLOCKWORK_RULESET and int(lobby.battle_state().gold)==900)
+	assert(lobby.team_practice.bot_level=="veteran" and lobby.battle_state().bot_level=="veteran")
 	lobby.request_leave();assert(is_instance_valid(lobby.leave_dialog) and lobby.leave_dialog.dialog_text.contains("offline rehearsal"))
 	var frozen_tick:int=lobby.team_practice.game.tick
 	lobby.advance_team_practice(.25);assert(lobby.team_practice.game.tick==frozen_tick)

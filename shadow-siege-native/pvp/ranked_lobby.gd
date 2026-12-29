@@ -17,6 +17,8 @@ var team_practice_draws:int=0
 var team_practice_result_open:bool=false
 var practice_picker_open:bool=false
 var practice_picker_size:int=2
+var practice_bot_level:String="standard"
+var practice_level_button:Button
 var practice_map_buttons:Dictionary={}
 var practice_two_button:Button
 var practice_four_button:Button
@@ -719,10 +721,13 @@ func can_start_team_practice()->bool:
 	return not in_match and not client.connected and not client.authenticated and not client.status.begins_with("Connecting") and client.status!="Searching for opponent" and client.team_queued==0 and client.team_party.is_empty() and client.match_id.is_empty() and client.team_match_id.is_empty() and client.room_code.is_empty()
 func show_practice_picker(size:int)->void:
 	if size not in [2,4] or not can_start_team_practice():return
-	practice_picker_open=true;practice_picker_size=size;practice_map_buttons.clear();new_layout()
+	practice_picker_open=true;practice_picker_size=size;practice_bot_level="standard";practice_map_buttons.clear();new_layout()
 	heading("%dv%d AI PRACTICE"%[size,size])
 	layout.add_child(label("CHOOSE YOUR BATTLEFIELD",26))
-	layout.add_child(label("Offline bot allies and rivals • equal resources • NO RP",18))
+	practice_level_button=button(layout,"",toggle_practice_level)
+	practice_level_button.custom_minimum_size.y=52;practice_level_button.add_theme_font_size_override("font_size",18);style_ranked_action(practice_level_button)
+	refresh_practice_level()
+	report_touch.call_deferred("PVP_AI_LEVEL",practice_level_button)
 	var grid:=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",10);grid.add_theme_constant_override("v_separation",12);layout.add_child(grid)
 	for spec in [
 		[SiegeRankedDuel.RULESET,"SAKURA","720 G • Two gates","crossroads","SAKURA"],
@@ -740,6 +745,14 @@ func show_practice_picker(size:int)->void:
 		report_touch.call_deferred("PVP_AI_MAP_"+str(spec[4]),choose)
 	layout.add_child(label("Gold and blue paths show the two real gates. Pink squares are blocked.",18))
 	if OS.is_debug_build() and OS.has_feature("android"):report_practice_picker.call_deferred()
+func refresh_practice_level()->void:
+	if not is_instance_valid(practice_level_button):return
+	practice_level_button.text=("VETERAN AI • tactical spells" if practice_bot_level=="veteran" else "STANDARD AI • learn formations")+"   ⇄\nOffline • equal resources • NO RP"
+	practice_level_button.tooltip_text="Tap to change difficulty for every ally and rival bot; no changes to gold, health or online rating."
+func toggle_practice_level()->void:
+	if not practice_picker_open:return
+	practice_bot_level="veteran" if practice_bot_level=="standard" else "standard"
+	refresh_practice_level()
 func report_practice_picker()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not practice_picker_open:return
@@ -752,7 +765,7 @@ func report_practice_picker()->void:
 func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
 	if size not in [2,4] or ruleset not in TEAM_PRACTICE.ARENAS or not can_start_team_practice():return
 	practice_picker_open=false;practice_map_buttons.clear()
-	team_practice=TEAM_PRACTICE.new(catalog,size,0,ruleset)
+	team_practice=TEAM_PRACTICE.new(catalog,size,0,ruleset,practice_bot_level)
 	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
 	show_match()
@@ -787,7 +800,7 @@ func show_team_practice_result()->void:
 	var art:=TextureRect.new();art.texture=load("res://assets/pvp-team-victory-painted.webp") if winner==0 else load("res://assets/pvp-team-banner.webp")
 	art.custom_minimum_size.y=230;art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;layout.add_child(art)
 	layout.add_child(label("%dv%d • OFFLINE • NO RP"%[size,size],24))
-	layout.add_child(label(arena_title(str(r.ruleset)).to_upper(),20))
+	layout.add_child(label(arena_title(str(r.ruleset)).to_upper()+" • "+str(e.bot_level).to_upper()+" AI",20))
 	var a:Array=r.team_scores[0];var b:Array=r.team_scores[1]
 	layout.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],21))
 	var decision:=team_decision_text(e)
@@ -1182,7 +1195,7 @@ func refresh_team_details(s:Dictionary)->void:
 		var score:Array=member.score
 		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]
 func show_match()->void:
-	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("%dv%d • AI • NO RP"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0))]) if team_practice!=null else "%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
+	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("%dv%d • %sAI • NO RP"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),"VETERAN " if practice_bot_level=="veteran" else ""]) if team_practice!=null else "%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
 	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
