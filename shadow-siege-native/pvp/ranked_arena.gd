@@ -5,6 +5,7 @@ extends Control
 signal tile_pressed(cell:Vector2i)
 signal pan_requested(delta:Vector2)
 signal camera_gesture_finished
+signal snapshot_changed
 var camera_touch:bool=false
 var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
 var camera_dragged:bool=false
@@ -111,6 +112,7 @@ func reset_observed_board()->void:
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
 	team_aid_drawn_tick=-1
+	snapshot_changed.emit()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
 	var incoming_tick:=int(value.get("tick",0))
@@ -142,6 +144,7 @@ func apply_snapshot(value:Dictionary)->void:
 		var source:=int(link.from_id)
 		ward_source_counts[source]=int(ward_source_counts.get(source,0))+1
 	queue_redraw()
+	snapshot_changed.emit()
 func warden_visual(e:Dictionary)->Dictionary:
 	if e.get("kind")!="warden":return {}
 	var state_name:=str(e.get("ward_state",""))
