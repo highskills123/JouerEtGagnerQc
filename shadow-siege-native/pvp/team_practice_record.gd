@@ -3,6 +3,8 @@ extends RefCounted
 ## result submission, campaign or payment data is read or written here.
 const Practice=preload("res://pvp/ranked_team_practice.gd")
 const MAX_PLAYS:int=1000000
+const BACKUP_KIND:String="shadow-siege-ai-team-practice-v1"
+const MAX_BACKUP_BYTES:int=32768
 var file_path:String
 var warning:String=""
 var records:Dictionary={}
@@ -13,11 +15,15 @@ func _init(path:String="user://team-practice-v1.json")->void:
 	if parser.parse(FileAccess.get_file_as_string(path))!=OK or not valid_payload(parser.data):
 		warning="AI practice record unreadable; preserved."
 		return
+	records=normalize_records(parser.data.records)
+static func normalize_records(source:Dictionary)->Dictionary:
 	# JSON numbers decode as floating point; normalize validated integral
-	# values so live and reloaded records have identical types.
-	for id in parser.data.records:
-		var row:Dictionary=parser.data.records[id]
-		records[id]={"plays":int(row.plays),"wins":int(row.wins),"draws":int(row.draws),"best":[int(row.best[0]),int(row.best[1]),int(row.best[2])]}
+	# values so live, loaded and transferred records have identical types.
+	var normalized:Dictionary={}
+	for id in source:
+		var row:Dictionary=source[id]
+		normalized[id]={"plays":int(row.plays),"wins":int(row.wins),"draws":int(row.draws),"best":[int(row.best[0]),int(row.best[1]),int(row.best[2])]}
+	return normalized
 static func key(size:int,ruleset:String,level:String)->String:
 	if size not in [2,4] or ruleset not in Practice.ARENAS or level not in Practice.BOT_LEVELS:return ""
 	return "%d:%s:%s"%[size,ruleset,level]
@@ -59,11 +65,33 @@ func record_completed(practice:RefCounted)->bool:
 	if game.winner==-1:row.draws=int(row.draws)+1
 	if better_score(score,row.best):row.best=score.duplicate()
 	var next:=records.duplicate(true);next[id]=row
+	if not write_records(next):return false
+	practice.recorded=true
+	return true
+func write_records(next:Dictionary)->bool:
 	var payload:Dictionary={"schema":1,"records":next}
-	if not valid_payload(payload):return false
+	if not warning.is_empty() or not valid_payload(payload):return false
 	var f:=FileAccess.open(file_path+".tmp",FileAccess.WRITE)
 	if f==null:return false
 	f.store_string(JSON.stringify(payload));f.close()
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file_path+".tmp"),ProjectSettings.globalize_path(file_path))!=OK:return false
-	records=next;practice.recorded=true
+	records=next.duplicate(true)
 	return true
+func export_backup()->String:
+	if not warning.is_empty() or records.is_empty():return ""
+	var payload:=JSON.stringify({"schema":1,"records":records})
+	return JSON.stringify({"kind":BACKUP_KIND,"payload":payload,"sha256":payload.sha256_text()})
+func import_backup(backup:String,allow_replace:bool=false)->Dictionary:
+	if not warning.is_empty():return {"ok":false,"reason":"local_preserved"}
+	if backup.is_empty() or backup.to_utf8_buffer().size()>MAX_BACKUP_BYTES:return {"ok":false,"reason":"invalid"}
+	var envelope=JSON.parse_string(backup)
+	if not envelope is Dictionary or envelope.size()!=3 or envelope.get("kind")!=BACKUP_KIND or not envelope.get("payload") is String:return {"ok":false,"reason":"invalid"}
+	var payload:String=envelope.payload
+	if envelope.get("sha256")!=payload.sha256_text():return {"ok":false,"reason":"invalid"}
+	var data=JSON.parse_string(payload)
+	if not valid_payload(data) or data.records.is_empty():return {"ok":false,"reason":"invalid"}
+	var incoming:=normalize_records(data.records)
+	if incoming==records:return {"ok":true,"reason":"unchanged"}
+	if not records.is_empty() and not allow_replace:return {"ok":false,"reason":"replace_confirmation","entries":incoming.size()}
+	if not write_records(incoming):return {"ok":false,"reason":"write_failed"}
+	return {"ok":true,"reason":"restored","entries":incoming.size()}
