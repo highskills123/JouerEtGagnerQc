@@ -17,9 +17,9 @@ func run()->void:
 	var b=scene.battle;assert(b.begin_wave() and not scene.paused)
 	scene.handle_native_back();await process_frame
 	assert(scene.paused and b.phase=="wave" and scene.battle==b)
-	var dialog:AcceptDialog
+	var dialog:SiegeConfirmDialog
 	for child in scene.get_children():
-		if child is ConfirmationDialog and child.visible:dialog=child
+		if child is SiegeConfirmDialog and child.visible:dialog=child
 	assert(is_instance_valid(dialog))
 	scene.handle_native_back();await process_frame
 	assert(not is_instance_valid(dialog) and not scene.paused and scene.battle==b and b.phase=="wave")

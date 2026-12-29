@@ -28,9 +28,9 @@ func run()->void:
 	scene.confirm_leave()
 	await process_frame
 	assert(scene.paused and scene.battle!=null)
-	var dialog:ConfirmationDialog
+	var dialog:SiegeConfirmDialog
 	for c in scene.get_children():
-		if c is ConfirmationDialog:dialog=c
+		if c is SiegeConfirmDialog:dialog=c
 	assert(dialog!=null)
 	dialog.canceled.emit()
 	await process_frame
@@ -38,7 +38,7 @@ func run()->void:
 	scene.confirm_leave()
 	await process_frame
 	for c in scene.get_children():
-		if c is ConfirmationDialog:dialog=c
+		if c is SiegeConfirmDialog:dialog=c
 	dialog.confirmed.emit()
 	await process_frame
 	assert(scene.battle==null)

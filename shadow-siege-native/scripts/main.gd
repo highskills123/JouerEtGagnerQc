@@ -95,7 +95,7 @@ var demo_status:Label
 var demo_ticket:int=0
 var campaign:SiegeCampaign
 var checkpoint:SiegeBattleCheckpoint
-var replace_dialog:ConfirmationDialog
+var replace_dialog:SiegeConfirmDialog
 var battle_checkpoint_saved:bool=false
 var realm_index:int=0
 var training:bool=false
@@ -292,7 +292,7 @@ var upgrade_button:Button
 var build_action_hint:Label
 var priority_button:Button
 var sell_button:Button
-var sell_dialog:ConfirmationDialog
+var sell_dialog:SiegeConfirmDialog
 var skill_button:Button
 var skill_meter:ProgressBar
 var tower_info:Label
@@ -1819,9 +1819,10 @@ func resume_checkpoint()->void:
 func request_campaign_start(realm:int)->void:
 	if not checkpoint.exists():start(realm);return
 	if is_instance_valid(replace_dialog):return
-	replace_dialog=ConfirmationDialog.new()
+	replace_dialog=SiegeConfirmDialog.new()
 	replace_dialog.title="Start a new campaign battle?"
 	replace_dialog.ok_button_text="REPLACE"
+	replace_dialog.cancel_button_text="KEEP SAVE"
 	replace_dialog.dialog_text="This replaces your saved battle formation, not your completed campaign stars. Choose Cancel to keep it."
 	replace_dialog.confirmed.connect(func():
 		replace_dialog.queue_free();replace_dialog=null
@@ -2599,8 +2600,10 @@ func confirm_sale()->void:
 	reset_combat_clock()
 	paused=true
 	update_hud()
-	sell_dialog=ConfirmationDialog.new()
+	sell_dialog=SiegeConfirmDialog.new()
 	sell_dialog.title="Sell guardian?"
+	sell_dialog.ok_button_text="SELL"
+	sell_dialog.cancel_button_text="KEEP"
 	sell_dialog.dialog_text="Refund %d battle gold (60%% of investment)." % battle.sell_value(cell)
 	sell_dialog.confirmed.connect(func():
 		if battle.sell(cell) and OS.is_debug_build():print("SS_NATIVE_GUARDIAN_SOLD ",cell.x," ",cell.y)
@@ -2635,6 +2638,10 @@ func handle_native_back()->void:
 	var children:=get_children()
 	children.reverse()
 	for child in children:
+		if child is SiegeConfirmDialog and child.visible:
+			child.resolve(false)
+			if OS.is_debug_build():print("SS_NATIVE_SYSTEM_BACK dialog")
+			return
 		if child is SiegePreviewDialog and child.visible:
 			child.canceled.emit()
 			if OS.is_debug_build():print("SS_NATIVE_SYSTEM_BACK preview")
@@ -2685,8 +2692,10 @@ func confirm_leave()->void:
 	var prior_pause:=paused
 	reset_combat_clock()
 	paused=true
-	var dialog:=ConfirmationDialog.new()
+	var dialog:=SiegeConfirmDialog.new()
 	dialog.title="Leave this battle?"
+	dialog.ok_button_text="LEAVE"
+	dialog.cancel_button_text="STAY"
 	dialog.dialog_text="Your last build-phase formation is saved. Any active wave restarts when you resume." if not training and not survival_mode and battle_checkpoint_saved else "Current battle progress may be lost. Completed campaign stars stay saved."
 	dialog.confirmed.connect(func():dialog.queue_free();show_menu())
 	dialog.canceled.connect(func():reset_combat_clock();paused=prior_pause;update_hud();dialog.queue_free())
