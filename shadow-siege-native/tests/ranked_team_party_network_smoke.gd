@@ -49,6 +49,11 @@ func party_match(size:int,group:Array[SiegeRankedClient])->void:
 	await until(func():return group.all(func(c):return not c.team_match_id.is_empty()),true)
 	var mid:String=group[0].team_match_id;var team_a:int=int(group[0].team_state.team)
 	assert(server.team_matches[mid].parties.size()==2)
+	# A modified client must not detach an active seat or split the squad.
+	await until(func():return group.all(func(c):return c.team_party.active))
+	assert(not group[0].leave_team_party() and group[0].send({"op":"team_party_leave"}))
+	await until(func():return group[0].status=="Server: party_match_active",true)
+	assert(group[0].team_party.code==code_a and server.party_registry.party_for(group[0].identity.id).accounts.size()==size and server.team_matches[mid].accounts.size()==size*2)
 	if size==2:
 		var member:SiegeRankedClient=group[1];var ident:String=member.identity.id;var seat:int=int(member.team_state.seat);var previous_tick:int=int(member.team_state.tick)
 		member.close();await until(func():return server.peer_for(ident)<0,true)

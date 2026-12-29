@@ -3189,3 +3189,5 @@ V1129: each invited member explicitly chooses whether to allow the four-map Mixe
 ### V1130 — Invited squad Android milestone
 
 Private 2/4-member squads, secure invite codes, game-styled numbered roster and actual team scores, bounded reconnection, and explicit unanimous four-map consent with core server rejection of unilateral mixed requests. The source suite contains 560 independent checks. Real local fixture runs at 2v2 and 4v4 finished against independent scripted clients; the installed Android acceptance scenario exercises invite-code entry, team-match start, real touch placements/projectiles, victory, retained squad and safe leave. The distinct V1130 Android package requires all 18 CI jobs green before delivery; this source milestone does not claim public service or physical-device verification.
+
+V1131: a raw leave request from a modified client can no longer detach an active invited squad member. The trusted registry and server both reject it; the original 2/4-person party and active authoritative seat remain intact until match ends. Four focused core, actual 4/8-client, mixed-boss and native UI tests pass.

@@ -213,6 +213,7 @@ func handle(id:int,raw:Dictionary)->void:
 			broadcast_party(party.code)
 		"team_party_leave":
 			if raw.size()!=1 or not p.get("team_party",false):send_error(id,"party_not_available");return
+			if party_registry.party_for(account).get("active",false):send_error(id,"party_match_active");return
 			var left:Dictionary=party_registry.leave(account,server_tick)
 			send_to(id,{"event":"team_party_left"})
 			if not left.is_empty():broadcast_party(left.code)

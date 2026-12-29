@@ -20,6 +20,7 @@ func run()->void:
 	assert(p.queue(ids[0],false,6))
 	assert(p.start_match(a.code,7)==[ids[0],ids[1]])
 	assert(p.party_for(ids[0]).active and not p.queue(ids[0],false,8))
+	assert(p.leave(ids[1],8).is_empty() and p.party_for(ids[0]).accounts==[ids[0],ids[1]])
 	assert(p.expire(PartyRegistry.TTL_TICKS+100).is_empty())
 	p.finish_match(a.code,40)
 	assert(not p.party_for(ids[0]).active and p.queue(ids[0],false,41))

@@ -39,6 +39,7 @@ func leave(account:String,tick:int)->Dictionary:
 	var code:=code_for(account)
 	if code.is_empty():return {}
 	var row:Dictionary=parties[code]
+	if bool(row.active):return {}
 	var affected:Array=row.accounts.duplicate()
 	var canceled:bool=int(row.queued_since)>=0
 	row.accounts.erase(account);row.mixed_votes.erase(account);members.erase(account);row.queued_since=-1;row.mixed=false
