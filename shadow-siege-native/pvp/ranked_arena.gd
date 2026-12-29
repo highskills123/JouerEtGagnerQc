@@ -40,6 +40,7 @@ var ritual_family_queued:Dictionary={}
 var ritual_family_ready:Dictionary={}
 var guardian_fx_reported:Dictionary={}
 var shrine_impact_reported:bool=false
+var shrine_health_reported:Dictionary={}
 var facing_reported:Dictionary={}
 var guardian_cue_reported:Dictionary={}
 var defeat_reported:Dictionary={}
@@ -476,6 +477,38 @@ func draw_ranked_sword(fx:Dictionary,unit:float)->void:
 	draw_texture_rect(texture("sword-slash-hd"),Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,life))
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(z,unit*(.07+.08*(1.0-life)),Color(1,.73,.38,life*.65))
+# Shrine status is a visual readout of the authoritative shared life
+# pool, never a modification of the cached terrain or a guessed damage event.
+func shrine_health_rows()->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	var raw=state.get("lives")
+	if not (raw is int or raw is float):return result
+	if not is_finite(float(raw)) or float(raw)!=floorf(float(raw)) or int(raw)<0 or int(raw)>10:return result
+	var lives:=int(raw)
+	var tint:=Color("#9de9e8") if lives>6 else (Color("#ffd191") if lives>3 else Color("#ff846e"))
+	var seen:Dictionary={}
+	for route in routes:
+		if route.is_empty():continue
+		var cell:=Vector2i(route[-1])
+		if seen.has(cell):continue
+		seen[cell]=true
+		result.append({"cell":cell,"lives":lives,"tint":tint,"critical":lives<=3})
+	return result
+func draw_ranked_shrine_status(unit:float)->void:
+	for row in shrine_health_rows():
+		var at:=point(Vector2(row.cell))
+		var lives:=int(row.lives);var tint:Color=row.tint
+		var radius:=unit*.43
+		draw_arc(at,radius,0,TAU,40,Color("#151322"),maxf(3.0,unit*.07),true)
+		for i in range(10):
+			var start:=-PI*.5+TAU*float(i)/10.0+.055
+			var end:=-PI*.5+TAU*float(i+1)/10.0-.055
+			draw_arc(at,radius,start,end,5,Color(tint,.96) if i<lives else Color("#3d283c"),maxf(1.6,unit*.035),true)
+		if row.critical and lives>0 and cinematic_fx():
+			var pulse:=.42+.23*sin(float(state.get("tick",0))*.18)
+			draw_arc(at,radius*1.12,0,TAU,32,Color(tint,pulse),1.5,true)
+		if OS.is_debug_build() and OS.has_feature("android") and not shrine_health_reported.has(lives):
+			shrine_health_reported[lives]=true;print("SS_NATIVE_PVP_SHRINE_RING ",lives," ",int(row.critical))
 func shrine_impact_info(fx:Dictionary,unit:float)->Dictionary:
 	if fx.get("kind")!="shrine_hit" or not (fx.get("loss") is int or fx.get("loss") is float):return {}
 	var loss:=float(fx.loss)
@@ -659,6 +692,7 @@ func _draw()->void:
 	var unit:=minf(tile.x,tile.y)
 	draw_gate_pulses(unit)
 	draw_ritual_arrivals(unit)
+	draw_ranked_shrine_status(unit)
 	draw_selected_range()
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
