@@ -57,6 +57,18 @@ var team_size_choice:int=2
 var team_mixed_choice:bool=false
 var team_history_open:bool=false
 var team_history_button:Button
+var party_open:bool=false
+var party_button:Button
+var party_status:Label
+var party_members:VBoxContainer
+var party_create_row:HBoxContainer
+var party_code_field:LineEdit
+var party_join_button:Button
+var party_copy_button:Button
+var party_queue_button:Button
+var party_cancel_button:Button
+var party_leave_button:Button
+var party_mix_button:Button
 var team_mixed_button:Button
 var team_two_button:Button
 var team_four_button:Button
@@ -229,7 +241,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	in_match=false;team_screen=false;team_battle=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
+	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
@@ -668,7 +680,7 @@ func battle_state()->Dictionary:return client.team_state if team_battle else cli
 func battle_pending()->bool:return client.team_pending if team_battle else client.pending
 func battle_action(op:String,fields:Dictionary={})->bool:return client.team_action(op,fields) if team_battle else client.action(op,fields)
 func show_team_lobby()->void:
-	team_screen=true;team_battle=false;team_history_open=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
+	team_screen=true;team_battle=false;team_history_open=false;party_open=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
 	var art:=TextureRect.new();art.name="TeamArenaArt";art.texture=preload("res://assets/pvp-team-banner.webp")
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
 	layout.add_child(label("PRESEASON 2 • TEAM RANKED",25))
@@ -682,6 +694,8 @@ func show_team_lobby()->void:
 	team_mixed_button.custom_minimum_size.y=42;team_mixed_button.add_theme_font_size_override("font_size",17);style_ranked_action(team_mixed_button)
 	team_mixed_button.tooltip_text="All squad members must opt into Mixed to rotate Sakura, Moonbridge, Thunderforge and Clockwork."
 	team_cancel_button=button(layout,"CANCEL TEAM SEARCH",func():client.leave_team_queue())
+	party_button=button(layout,"SQUAD WITH FRIENDS",show_party_lobby);party_button.custom_minimum_size.y=44;party_button.add_theme_font_size_override("font_size",18);style_ranked_action(party_button)
+
 	var tabs:=HBoxContainer.new();layout.add_child(tabs)
 	button(tabs,"2v2 LADDER",func():team_history_open=false;team_size_choice=2;client.request_team_ladder(2);refresh_team_lobby())
 	button(tabs,"4v4 LADDER",func():team_history_open=false;team_size_choice=4;client.request_team_ladder(4);refresh_team_lobby())
@@ -692,6 +706,54 @@ func show_team_lobby()->void:
 	refresh_team_lobby()
 	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button);report_touch.call_deferred("PVP_TEAM_HISTORY",team_history_button)
 	if OS.is_debug_build() and OS.has_feature("android"):report_team_art.call_deferred(art)
+func show_party_lobby()->void:
+	team_screen=true;team_battle=false;in_match=false;party_open=true;team_history_open=false;new_layout();heading("YOUR SQUAD")
+	var art:=TextureRect.new();art.texture=preload("res://assets/pvp-team-banner.webp");art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
+	layout.add_child(label("INVITE FRIENDS • RANKED SQUADS",24))
+	layout.add_child(label("Full squads face other full squads. Share the room code yourself.",18))
+	party_status=label("",21);layout.add_child(party_status)
+	party_members=VBoxContainer.new();party_members.add_theme_constant_override("separation",4);layout.add_child(party_members)
+	party_create_row=HBoxContainer.new();layout.add_child(party_create_row)
+	button(party_create_row,"CREATE 2-PERSON",func():client.create_team_party(2))
+	button(party_create_row,"CREATE 4-PERSON",func():client.create_team_party(4))
+	party_code_field=LineEdit.new();party_code_field.placeholder_text="12-character squad code";party_code_field.max_length=12;party_code_field.custom_minimum_size.y=54;layout.add_child(party_code_field)
+	party_code_field.text_submitted.connect(func(_value):party_code_field.release_focus();DisplayServer.virtual_keyboard_hide())
+	party_join_button=button(layout,"JOIN SQUAD",func():
+		party_code_field.release_focus();DisplayServer.virtual_keyboard_hide();client.join_team_party(party_code_field.text))
+	party_copy_button=button(layout,"COPY INVITE CODE",func():
+		if not client.team_party.is_empty():DisplayServer.clipboard_set(str(client.team_party.code));party_copy_button.text="COPIED ✓")
+	party_mix_button=button(layout,"SAKURA ONLY",func():team_mixed_choice=not team_mixed_choice;refresh_party_lobby());party_mix_button.custom_minimum_size.y=42
+	party_queue_button=button(layout,"FIND RIVAL SQUAD",func():client.queue_team_party(team_mixed_choice));style_ranked_primary(party_queue_button)
+	party_cancel_button=button(layout,"CANCEL SQUAD SEARCH",func():client.cancel_team_party())
+	party_leave_button=button(layout,"LEAVE SQUAD",func():client.leave_team_party())
+	refresh_party_lobby()
+func refresh_party_lobby()->void:
+	if not party_open or in_match or not is_instance_valid(party_status):return
+	var p:=client.team_party;var joined:=not p.is_empty()
+	party_create_row.visible=not joined;party_code_field.visible=not joined;party_join_button.visible=not joined
+	party_create_row.get_child(0).disabled=not client.team_party_available;party_create_row.get_child(1).disabled=not client.team_party_available;party_join_button.disabled=not client.team_party_available
+	for child in party_members.get_children():party_members.remove_child(child);child.queue_free()
+	for control in [party_copy_button,party_mix_button,party_queue_button,party_cancel_button,party_leave_button]:control.visible=joined
+	if not joined:
+		party_status.text="Create a squad or join with a code";return
+	var rows:Array=p.members;var waiting:bool=p.queued;var active:bool=p.active;var size:=int(p.size)
+	party_status.text="%dv%d • %d/%d • CODE %s"%[size,size,rows.size(),size,str(p.code)]
+	if waiting:party_status.text+="\nSearching for a rival squad…"
+	if active:party_status.text+="\nSquad battle in progress"
+	for row in rows:
+		var name_text:String=str(row.name)+(" • YOU" if row.you else "")+(" ★" if row.leader else "")
+		var member:=label(name_text+(" • ONLINE" if row.online else " • OFFLINE"),18)
+		member.add_theme_color_override("font_color",Color("#9de9b5") if row.online else Color("#e8a3bd"));party_members.add_child(member)
+	party_copy_button.text="COPY INVITE CODE"
+	party_mix_button.visible=client.team_mixed_available and bool(p.leader);party_mix_button.disabled=waiting or active
+	party_mix_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
+	party_queue_button.disabled=not bool(p.leader) or rows.size()!=size or not rows.all(func(row):return row.online) or waiting or active
+	party_queue_button.text="FIND RIVAL SQUAD" if bool(p.leader) else "LEADER STARTS SEARCH"
+	party_cancel_button.visible=waiting;party_leave_button.disabled=active
+	if not client.team_result.is_empty() and int(client.team_result.result.team_size)==size:
+		var result:Dictionary=client.team_result.result;var seat:=int(client.team_result.seat);var own:=0 if seat<size else 1
+		var caption:="DRAW" if int(result.winner)<0 else ("VICTORY" if int(result.winner)==own else "DEFEAT")
+		party_members.add_child(label("LAST SQUAD MATCH • %s • %+d RP"%[caption,int(client.team_result.delta)],18))
 func report_team_art(art:TextureRect)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-banner.webp"):
@@ -699,8 +761,9 @@ func report_team_art(art:TextureRect)->void:
 func refresh_team_lobby()->void:
 	if not team_screen or in_match or not is_instance_valid(team_status):return
 	var waiting:=client.team_queued>0
-	team_two_button.disabled=not client.team_available or waiting;team_four_button.disabled=not client.team_available or waiting
-	team_cancel_button.visible=waiting
+	team_two_button.disabled=not client.team_available or waiting or not client.team_party.is_empty();team_four_button.disabled=not client.team_available or waiting or not client.team_party.is_empty()
+	team_cancel_button.visible=waiting and client.team_party.is_empty()
+	party_button.visible=client.team_party_available;party_button.disabled=waiting and client.team_party.is_empty();party_button.text="YOUR SQUAD" if not client.team_party.is_empty() else "SQUAD WITH FRIENDS"
 	team_mixed_button.visible=client.team_mixed_available;team_mixed_button.disabled=waiting
 	if not client.team_mixed_available:team_mixed_choice=false
 	team_mixed_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
@@ -1241,7 +1304,7 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 func on_event(e:Dictionary)->void:
 	var event_kind:=str(e.get("event"))
 	if event_kind=="team_match_start":
-		team_screen=true;team_battle=true;show_match()
+		team_screen=true;team_battle=true;party_open=false;show_match()
 		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TEAM_MATCH ",int(client.team_state.team_size)," ",int(client.team_state.seat))
 		return
 	if team_screen:
@@ -1252,22 +1315,29 @@ func on_event(e:Dictionary)->void:
 						if is_instance_valid(audio_bus):audio_bus.play_event(sound)
 					refresh_match()
 			"team_match_end":
-				team_size_choice=int(e.result.team_size);show_team_lobby();client.request_team_ladder(team_size_choice)
-				if OS.is_debug_build() and OS.has_feature("android"):report_team_result.call_deferred(e)
+				team_size_choice=int(e.result.team_size)
+				if not client.team_party.is_empty():show_party_lobby()
+				else:show_team_lobby();client.request_team_ladder(team_size_choice)
+				if not party_open and OS.is_debug_build() and OS.has_feature("android"):report_team_result.call_deferred(e)
 			"team_support":
 				if not in_match:
 					refresh_team_lobby();client.request_team_ladder(team_size_choice)
 					report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button)
 				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TEAM_READY")
+			"team_party_state","team_party_left","team_party_expired":
+				if party_open:refresh_party_lobby()
+				elif not in_match:refresh_team_lobby()
 			"team_queued","team_queue_left","team_ladder","team_history":
 				refresh_team_lobby()
 				if OS.is_debug_build() and OS.has_feature("android") and event_kind=="team_ladder":print("SS_NATIVE_TEAM_LADDER ",int(e.get("size",0))," ",int(e.profile.rating)," ",e.rows.size()," SOLO ",int(client.profile.rating))
 				if OS.is_debug_build() and OS.has_feature("android") and event_kind=="team_history":report_team_history.call_deferred(e)
 			"disconnected":
 				if in_match:refresh_match();reconnect_after=0.0
+				elif party_open:refresh_party_lobby()
 				else:refresh_team_lobby()
 			"error":
 				if in_match:refresh_match()
+				elif party_open:refresh_party_lobby();party_status.text=client.status
 				else:refresh_team_lobby();team_status.text=client.status
 		return
 	match event_kind:
@@ -1353,6 +1423,10 @@ func request_leave()->void:
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
 		if team_screen:
+			if party_open:
+				if is_instance_valid(party_code_field) and party_code_field.has_focus():party_code_field.release_focus();DisplayServer.virtual_keyboard_hide();return
+				if client.team_party.get("queued",false):client.cancel_team_party()
+				show_team_lobby();return
 			if team_history_open:team_history_open=false;client.request_team_ladder(team_size_choice);refresh_team_lobby();return
 			if client.team_queued>0:client.leave_team_queue()
 			show_lobby();return

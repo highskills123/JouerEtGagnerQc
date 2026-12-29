@@ -3171,3 +3171,5 @@ Real post-wave ally aid, visible cost/status and donor/recipient gold effects; l
 V1121: trusted server private squad registry, opaque invite codes, exact 2/4 membership and leader ownership, any-member queue cancellation, leadership transfer, expiry for idle squads, retained party during and after actual match. No user identity or rating changes in the registry. Focused core test passes.
 
 V1122: additive negotiated private squad matchmaking over actual authenticated WebSockets. Full 2/4-person parties face equal-size complete parties, never split; leader starts, any member cancels, independent queues unaffected, and party membership is retained after real match. Minimum team rating gap with same mode rank; actual independent four/eight-client games and unchanged solo/network regressions verified.
+
+V1123: standalone native Squad With Friends screen with real 2/4-person code create, join, copy, member/leader status, full-squad search and any-member cancel. Real actual touchscreen party battle returns to the same squad with victory and RP, then safe voluntary leave. No external contact or public service.
