@@ -2871,3 +2871,6 @@ Authenticated players can choose a private friend room from a compact secondary 
 
 ### V997 — exact personal ladder standing
 The authoritative ladder returns each authenticated player's exact personal position and population, even below the displayed top 100, using the same rating/name tie ordering. Current tier, next threshold, RP remaining, and true games/wins/losses/draws are derived from persisted server records, without exposing identities or token hashes. No change to rating calculation.
+
+### V998 — ranked identity and meaningful progression
+The PvP lobby now presents a tier-colored personal global standing, actual RP remaining to the next tier, a compact promotion progress bar and highlighted own leaderboard row. The server response, not client estimates, supplies rank and progress. Authenticated players no longer see disabled connection/setup buttons; private room and ladder remain visually separate. The established real-network UI test confirms 1000 → 1016 RP and 150 → 134 RP to Silver after genuine victory.

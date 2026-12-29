@@ -39,6 +39,8 @@ func run()->void:
 	assert(opponent.register_player("Arena Beta"))
 	await until(func():return lobby.client.authenticated and opponent.authenticated)
 	assert(lobby.profile_label.text.contains("1000 RP"))
+	await until(func():return not lobby.client.standing.is_empty())
+	assert(lobby.rank_summary.visible and lobby.rank_summary.text.contains("150 RP TO SILVER") and is_zero_approx(lobby.rank_progress.value))
 	lobby.queue_button.pressed.emit();assert(opponent.request_queue())
 	await until(func():return lobby.in_match and not opponent.match_id.is_empty(),1000,true)
 	await process_frame;await process_frame
@@ -73,7 +75,9 @@ func run()->void:
 		if not board.state.projectiles.is_empty() or not board.state.effects.is_empty():actual_fx=true
 	assert(live and actual_fx and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY"))
 	assert(lobby.client.profile.wins==1 and lobby.profile_label.text.contains("1016 RP"))
-	await until(func():return lobby.ladder_rows.get_child_count()==2)
+	await until(func():return lobby.ladder_rows.get_child_count()==2 and lobby.client.standing.get("rating",0)==1016)
+	assert(lobby.rank_summary.text.contains("GLOBAL #1 / 2") and lobby.rank_summary.text.contains("134 RP TO SILVER") and is_equal_approx(lobby.rank_progress.value,16.0/150.0))
+	assert(lobby.ladder_rows.get_child(0).text.contains("YOU"))
 	assert(scene.campaign.export_backup()==original and scene.battle==null)
 	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
 	assert(not is_instance_valid(scene.ranked_lobby) and scene.battle==null)

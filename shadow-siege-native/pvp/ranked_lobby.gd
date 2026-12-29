@@ -8,6 +8,9 @@ var identity_path:String="user://pvp-dev-identity-v2.json"
 var layout:VBoxContainer
 var status_label:Label
 var profile_label:Label
+var rank_summary:Label
+var rank_progress:ProgressBar
+var ladder_scroll:ScrollContainer
 var name_field:LineEdit
 var connect_button:Button
 var secure_toggle:Button
@@ -111,6 +114,12 @@ func show_lobby()->void:
 	network_notice=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(network_notice)
 	status_label=label(client.status,21);layout.add_child(status_label)
 	profile_label=label("",22);layout.add_child(profile_label)
+	rank_summary=label("",19);layout.add_child(rank_summary)
+	rank_progress=ProgressBar.new();rank_progress.show_percentage=false;rank_progress.custom_minimum_size.y=14
+	rank_progress.min_value=0;rank_progress.max_value=1;rank_progress.step=0.0
+	var rank_bg:=StyleBoxFlat.new();rank_bg.bg_color=Color("#191222");rank_bg.set_corner_radius_all(6)
+	rank_progress.add_theme_stylebox_override("background",rank_bg)
+	layout.add_child(rank_progress)
 	secure_toggle=button(layout,"SERVER: LOCAL TEST",func():
 		secure_mode=not secure_mode;refresh_lobby())
 	secure_toggle.custom_minimum_size.y=54
@@ -148,9 +157,9 @@ func show_lobby()->void:
 		if not client.room_code.is_empty():DisplayServer.clipboard_set(client.room_code))
 	friend_cancel=button(friend_actions,"CANCEL ROOM",func():client.leave_room())
 	ladder_button=button(layout,"SEASON LADDER",func():client.request_ladder())
-	var scroll:=ScrollContainer.new();scroll.custom_minimum_size.y=170;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	layout.add_child(scroll)
-	ladder_rows=VBoxContainer.new();ladder_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(ladder_rows)
+	ladder_scroll=ScrollContainer.new();ladder_scroll.custom_minimum_size.y=170;ladder_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	layout.add_child(ladder_scroll)
+	ladder_rows=VBoxContainer.new();ladder_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ladder_scroll.add_child(ladder_rows)
 	if not last_result.is_empty():ladder_rows.add_child(label("Last match recorded • "+str(last_result.get("result_text","")),20))
 	else:ladder_rows.add_child(label("Connect to see real ladder standings.",20))
 	refresh_lobby();report_lobby_targets()
@@ -158,6 +167,8 @@ func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=client.status
 	connect_button.disabled=client.connected or client.status.begins_with("Connecting")
+	connect_button.visible=not client.authenticated
+	secure_toggle.visible=not client.authenticated
 	secure_toggle.disabled=connect_button.disabled
 	secure_toggle.text="SERVER: PRIVATE BETA" if secure_mode else "SERVER: LOCAL TEST"
 	secure_endpoint.visible=secure_mode and not client.authenticated
@@ -181,7 +192,8 @@ func refresh_lobby()->void:
 	cancel_queue_button.visible=waiting
 	ladder_button.visible=not friend_open
 	ladder_button.disabled=not client.authenticated
-	lobby_art.visible=not secure_mode and not friend_open
+	lobby_art.visible=(not secure_mode or client.authenticated) and not friend_open
+	ladder_scroll.visible=not friend_open
 	friend_invite_label.visible=hosting
 	friend_invite_label.text="ROOM CODE • "+client.room_code+"
 Share with your friend • expires in 5 minutes" if hosting else ""
@@ -192,11 +204,23 @@ Share with your friend • expires in 5 minutes" if hosting else ""
 	friend_cancel.visible=hosting
 	var p:=client.profile
 	profile_label.text="" if p.is_empty() else "%s • %s %d RP • %dW/%dL/%dD"%[p.name,p.tier,p.rating,p.wins,p.losses,p.draws]
+	var rank:Dictionary=client.standing
+	var has_rank:=not rank.is_empty() and client.authenticated and not friend_open
+	rank_summary.visible=has_rank;rank_progress.visible=has_rank
+	if has_rank:
+		var hue:Color=Color.from_string(str({"BRONZE":"#d3a47c","SILVER":"#c0d9ee","GOLD":"#ffd579","PLATINUM":"#88efdb","DIAMOND":"#b7adff","MASTER":"#ff9fd5"}.get(rank.tier,"#ffe4b8")),Color.WHITE)
+		rank_summary.add_theme_color_override("font_color",hue)
+		rank_summary.text="GLOBAL #%d / %d • %s"%[int(rank.position),int(rank.population),("%d RP TO %s"%[int(rank.remaining),rank.next_tier] if rank.tier!="MASTER" else "MASTER TIER")]
+		var fill:=StyleBoxFlat.new();fill.bg_color=hue;fill.set_corner_radius_all(6);rank_progress.add_theme_stylebox_override("fill",fill)
+		rank_progress.value=1.0 if rank.tier=="MASTER" else clampf((float(rank.rating)-float(rank.lower))/maxf(1.0,float(rank.next_threshold)-float(rank.lower)),0.0,1.0)
 func show_ladder(rows:Array)->void:
 	if not is_instance_valid(ladder_rows):return
 	for child in ladder_rows.get_children():ladder_rows.remove_child(child);child.queue_free()
 	for row in rows:
-		ladder_rows.add_child(label("#%d  %s • %s %d RP • %dW/%dL/%dD"%[row.position,row.name,row.tier,row.rating,row.wins,row.losses,row.draws],20))
+		var entry:=label("#%d  %s • %s %d RP • %dW/%dL/%dD"%[row.position,row.name,row.tier,row.rating,row.wins,row.losses,row.draws],20)
+		if row.name==client.profile.get("name",""):
+			entry.text+=" • YOU";entry.add_theme_color_override("font_color",Color("#ffe3a2"))
+		ladder_rows.add_child(entry)
 func show_match()->void:
 	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL" if client.match_ranked else "FRIEND DUEL")
 	combat_summary=label("",22);layout.add_child(combat_summary)
@@ -309,6 +333,7 @@ func on_event(e:Dictionary)->void:
 				reconnect_after=0.0
 	if not in_match:
 		if e.get("event")=="registered" and is_instance_valid(invite_field):invite_field.text=""
+		if e.get("event") in ["registered","authenticated"]:client.request_ladder()
 		refresh_lobby()
 		if e.get("event") in ["connected","registered","authenticated","queue_left"]:
 			report_lobby_targets()
