@@ -20,6 +20,9 @@ var terrain:SiegeRankedTerrain
 var dynamic_draw_count:int=0
 var move_reported:Dictionary={}
 var range_reported:Dictionary={}
+var titan_shield_memory:Dictionary={}
+var titan_shatters:Array[Dictionary]=[]
+const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET])
 	catalog=data
@@ -37,7 +40,41 @@ func prewarm_effects()->void:
 	# Actual fixed ranked hero only; no extra art on Home/lobby.
 	texture("dragon-spirit-vfx");texture("sword-slash-hd")
 	for i in range(4):texture("akira-relocate-%d"%i)
-func apply_snapshot(value:Dictionary)->void:state=value;queue_redraw()
+func apply_snapshot(value:Dictionary)->void:
+	var incoming_tick:=int(value.get("tick",0))
+	var previous_tick:=int(state.get("tick",-1))
+	if incoming_tick>=previous_tick:
+		update_titan_shatters(value)
+	state=value;queue_redraw()
+func update_titan_shatters(snapshot:Dictionary)->void:
+	var tick:=int(snapshot.get("tick",0))
+	var next:Dictionary={}
+	for e in snapshot.get("enemies",[]):
+		if e.get("kind")!="titan":continue
+		var id:=int(e.id);var shield:=float(e.shield)
+		next[id]=shield
+		if shield<=0.0 and float(titan_shield_memory.get(id,0.0))>0.0:
+			# Visual-only cue from an actual observed authoritative shield
+			# transition, never a local damage calculation or fake timer.
+			if titan_shatters.size()>=4:titan_shatters.pop_front()
+			titan_shatters.append({"id":id,"tick":tick,"at":Vector2(e.x,e.y)})
+	titan_shield_memory=next
+	titan_shatters=titan_shatters.filter(func(f):return tick-int(f.tick)<TITAN_SHATTER_TICKS)
+func titan_shield_fraction(e:Dictionary)->float:
+	var shield:=float(e.get("shield",0.0))
+	return clampf(shield/maxf(1.0,float(e.get("max_shield",shield))),0.0,1.0)
+func draw_titan_shatters(unit:float)->void:
+	var tick:=int(state.get("tick",0))
+	for fx in titan_shatters:
+		var age:=clampf(float(tick-int(fx.tick))/TITAN_SHATTER_TICKS,0.0,1.0)
+		var at:=point(fx.at)
+		var opacity:=1.0-age
+		var radius:=unit*(.34+age*.75)
+		draw_arc(at,radius,0,TAU,40,Color(.70,.88,1.0,opacity*.75),maxf(1.5,unit*.045),true)
+		for i in range(8):
+			var dir:=Vector2.from_angle(float(i)*TAU/8.0+.18)
+			var outer:=at+dir*radius
+			draw_line(outer-dir*unit*.15,outer,Color(.90,.96,1.0,opacity),maxf(1.0,unit*.045),true)
 func tile_size()->Vector2:return size/Vector2(10,8)
 func point(v:Vector2)->Vector2:return (v+Vector2(.5,.5))*tile_size()
 func texture(name:String)->Texture2D:
@@ -247,12 +284,18 @@ func _draw()->void:
 		draw_circle(at+Vector2(0,unit*.25),unit*.24,Color(0,0,0,.48))
 		if float(e.shield)>0.0:
 			draw_arc(at,extent*.47,0,TAU,32,Color(.48,.82,1.0,.83),2.2,true)
+			if e.kind=="titan":
+				draw_arc(at,extent*.52,-PI*.5,-PI*.5+TAU*titan_shield_fraction(e),32,Color(.75,.91,1.0,.95),3.0,true)
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
 		draw_actor(enemy_art(e.kind,float(e.progress),float(e.shield)),Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
 		var bar:=enemy_bar_rect(at,extent,unit)
+		if e.kind=="titan" and float(e.shield)>0.0:
+			var ward:=Rect2(bar.position+Vector2(0,bar.size.y+1.0),bar.size)
+			draw_rect(ward,Color("#173354"));ward.size.x*=titan_shield_fraction(e);draw_rect(ward,Color("#9de9ff"))
 		draw_rect(bar,Color("#391b2c"))
 		bar.size.x*=clampf(float(e.hp)/maxf(1.0,float(e.max_hp)),0.0,1.0);draw_rect(bar,Color("#f2999f"))
+	draw_titan_shatters(unit)
 	var hero=state.get("hero",{})
 	if not hero.is_empty():draw_hero_snapshot(hero,unit)
 	for p in state.get("projectiles",[]):

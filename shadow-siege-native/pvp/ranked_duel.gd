@@ -144,7 +144,7 @@ func state_for(seat:int)->Dictionary:
 		if e.type=="warden" and e.hp>0.0:has_warden=true;break
 	for e in b.enemies:
 		var pos:=b.point(e)
-		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress,"lane":e.lane})
+		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"max_shield":e.max_shield,"progress":e.progress,"lane":e.lane})
 		if has_warden:
 			var source:=b.lantern_source(e)
 			if not source.is_empty():
