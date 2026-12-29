@@ -17,6 +17,7 @@ var state:Dictionary={}
 var selected:Vector2i=Vector2i(-1,-1)
 var build_hint_kind:String=""
 var build_pads:Array[Vector2i]=[]
+var build_overlay:SiegeRankedBuildOverlay
 var cached:Dictionary={}
 var terrain:SiegeRankedTerrain
 var dynamic_draw_count:int=0
@@ -45,6 +46,7 @@ func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	clip_contents=true
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	terrain=SiegeRankedTerrain.new();add_child(terrain);terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);terrain.setup(routes,blocked,arena_ruleset)
+	build_overlay=SiegeRankedBuildOverlay.new();add_child(build_overlay);build_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	prewarm_effects.call_deferred()
 func prewarm_effects()->void:
 	# Actual fixed ranked hero only; no extra art on Home/lobby.
@@ -61,6 +63,7 @@ func apply_snapshot(value:Dictionary)->void:
 			if warning.get("type")=="titan":
 				titan_family_queued=true;prewarm_titan_art.call_deferred();break
 	build_pads=available_build_pads()
+	if is_instance_valid(build_overlay):build_overlay.update_cells(build_pads)
 	ward_source_counts.clear()
 	for link in value.get("ward_links",[]):
 		var source:=int(link.from_id)
@@ -349,14 +352,6 @@ func available_build_pads()->Array[Vector2i]:
 			var cell:=Vector2i(x,y)
 			if not blocked.has(cell) and not terrain.road_coverage.has(cell) and not occupied.has(cell):pads.append(cell)
 	return pads
-func draw_build_hints(unit:float)->void:
-	# Small etched sockets, not a heavy rectangular grid. The authoritative
-	# server still verifies every placement; these indicate snapshot legality.
-	for cell in build_pads:
-		var at:=point(Vector2(cell))+Vector2(0,unit*.16)
-		var d:=unit*.11
-		draw_colored_polygon(PackedVector2Array([at+Vector2(0,-d),at+Vector2(d,0),at+Vector2(0,d),at+Vector2(-d,0)]),Color(.96,.78,.43,.075))
-		draw_polyline(PackedVector2Array([at+Vector2(-d,0),at+Vector2(0,-d),at+Vector2(d,0),at+Vector2(0,d),at+Vector2(-d,0)]),Color(.94,.79,.51,.53),1.3,true)
 func draw_selected_range()->void:
 	var radius:=selected_range()
 	if radius<=0.0:return
@@ -375,7 +370,6 @@ func _draw()->void:
 	dynamic_draw_count+=1
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
-	draw_build_hints(unit)
 	draw_selected_range()
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
