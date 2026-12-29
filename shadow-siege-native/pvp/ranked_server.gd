@@ -18,6 +18,13 @@ var catalog:Dictionary
 var ladder:SiegeRankedLadder
 var crypto:=Crypto.new()
 var invite_hash:String=""
+# Aggregate operational counters only. Never sent to player clients.
+var state_messages:int=0
+var state_bytes:int=0
+var max_state_bytes:int=0
+var active_tick_count:int=0
+var slow_tick_count:int=0
+var max_tick_us:int=0
 func _init(data:Dictionary,store:SiegeRankedLadder)->void:
 	catalog=data;ladder=store
 func require_beta_invite(code:String)->bool:
@@ -44,7 +51,11 @@ func send_to(id:int,payload:Dictionary)->void:
 	if ws.get_ready_state()!=WebSocketPeer.STATE_OPEN:return
 	if ws.get_current_outbound_buffered_amount()>100000:
 		ws.close(1008,"slow dev client");return
-	ws.send_text(JSON.stringify(payload))
+	var encoded:=JSON.stringify(payload)
+	var sent:=ws.send_text(encoded)
+	if sent==OK and payload.get("event")=="state":
+		var size_bytes:=encoded.to_utf8_buffer().size()
+		state_messages+=1;state_bytes+=size_bytes;max_state_bytes=maxi(max_state_bytes,size_bytes)
 func send_error(id:int,reason:String)->void:send_to(id,{"event":"error","reason":reason})
 func peer_for(account:String)->int:
 	for id in peers:
@@ -217,7 +228,10 @@ func match_queue()->void:
 			if gap<=radius and gap<best_gap:best_gap=gap;best=b
 		if best<0:continue
 		begin_match(a,best,true)
+func private_metrics()->Dictionary:
+	return {"peers":peers.size(),"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes}
 func advance_tick()->void:
+	var started:=Time.get_ticks_usec()
 	server_tick+=1
 	for code in rooms.keys():
 		if int(rooms[code].expires)<=server_tick:
@@ -249,3 +263,8 @@ func advance_tick()->void:
 		elif server_tick%SNAPSHOT_EVERY==0:
 			for seat in range(2):
 				send_to(peer_for(m.accounts[seat]),{"event":"state","match_id":mid,"state":duel.state_for(seat)})
+	if not matches.is_empty():
+		active_tick_count+=1
+		var elapsed:=Time.get_ticks_usec()-started
+		max_tick_us=maxi(max_tick_us,elapsed)
+		if elapsed>1000000/SiegeRankedDuel.TICK_RATE:slow_tick_count+=1

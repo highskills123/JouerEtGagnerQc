@@ -73,9 +73,14 @@ func run()->void:
 	for p in store.players.values():
 		rating_sum+=int(p.rating);assert(int(p.wins)+int(p.losses)+int(p.draws)==1)
 	assert(rating_sum==16*1000)
+	var metrics:=server.private_metrics()
+	assert(metrics.peers==16 and metrics.matches==0 and metrics.rooms==0 and metrics.queued==0)
+	assert(metrics.state_messages>0 and metrics.state_bytes>=metrics.state_messages and metrics.max_state_bytes>0 and metrics.max_state_bytes<131072)
+	assert(metrics.active_ticks>0 and metrics.max_tick_us>0 and metrics.slow_ticks<=metrics.active_ticks)
+	for key in metrics:assert(metrics[key] is int)
 	assert(samples.size()>20);samples.sort()
 	var p95:=samples[mini(samples.size()-1,ceili(samples.size()*.95)-1)]
 	for c in clients:c.close()
 	server.stop()
-	print("NATIVE_RANKED_CONCURRENCY PASS 16 actual clients, 8 simultaneous isolated matches, 8 persisted results, no rating inflation; local accelerated p95 poll+tick ",p95,"us")
+	print("NATIVE_RANKED_CONCURRENCY PASS 16 actual clients, 8 simultaneous isolated matches, 8 persisted results, no rating inflation; local accelerated p95 poll+tick ",p95,"us; aggregate snapshots ",metrics.state_messages," / ",metrics.state_bytes," bytes; peak ",metrics.max_state_bytes,"B")
 	quit()

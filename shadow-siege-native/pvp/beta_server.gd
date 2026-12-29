@@ -4,6 +4,7 @@ extends SceneTree
 var service:SiegeRankedServer
 var last_ms:int=0
 var accumulator:float=0.0
+var next_metrics_ms:int=0
 func _initialize()->void:call_deferred("start")
 func start()->void:
 	Engine.max_fps=60
@@ -18,7 +19,7 @@ func start()->void:
 	if not service.require_beta_invite(invite) or service.start(port)!=OK:
 		push_error("Private beta startup failed");quit(1);return
 	print("SHADOW_SIEGE_PRIVATE_BETA_READY loopback only ",service.port())
-	last_ms=Time.get_ticks_msec()
+	last_ms=Time.get_ticks_msec();next_metrics_ms=last_ms+60000
 func _process(_delta:float)->bool:
 	if service==null:return false
 	service.poll_network()
@@ -26,6 +27,9 @@ func _process(_delta:float)->bool:
 	accumulator+=minf(float(now-last_ms)/1000.0,.25);last_ms=now
 	while accumulator>=1.0/SiegeRankedDuel.TICK_RATE:
 		service.advance_tick();accumulator-=1.0/SiegeRankedDuel.TICK_RATE
+	if now>=next_metrics_ms:
+		next_metrics_ms=now+60000
+		print("SHADOW_SIEGE_BETA_METRICS ",JSON.stringify(service.private_metrics()))
 	return false
 func _finalize()->void:
 	if service:service.stop()

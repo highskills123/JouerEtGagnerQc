@@ -2883,3 +2883,6 @@ Distinct side-by-side package com.shadow.siege.nativev1000test, version code 100
 
 ### V1001 — bounded real multiplayer concurrency check
 A source-level test exercises the existing 16-client beta cap with 16 separate real loopback WebSocket peers, 8 simultaneous isolated matches, genuine guardian placement/combat, exactly 8 persistent outcomes and no rating inflation. One local run measured p95 6.26 ms for poll plus tick while all eight matches were active. The measured local accelerated poll/tick duration is a development signal, not internet latency or production capacity. The current cap is intentionally unchanged until real hosting and load verification.
+
+### V1002 — private operational health for hosting
+The loopback backend tracks aggregate live peers, matches, queue/room counts, real successful snapshot byte counts/peak, and active simulation ticks over budget. The opt-in beta wrapper logs only these counters once per minute, with no personal names, bearer tokens, invitation codes or public metrics endpoint. Real sixteen-client source test checks their consistency; this prepares host sizing without deploying or increasing capacity.

@@ -56,3 +56,13 @@ reconnect/forfeit persistence after restart, observe latency and resource
 usage, and exercise limits/abuse. This is an invite-only beta, not yet a
 globally scalable production service. Public launch needs stronger account
 recovery, privacy controls, moderation, anti-abuse and operations review.
+
+## Aggregate operational metrics
+The private beta process emits one aggregate metrics line per minute: active
+peers, queued/room/match counts, cumulative active/slow simulation ticks, maximum
+active tick duration, and successful real snapshot message/byte counts. The
+metrics are internal process logs only, not a public endpoint, and contain no
+player names, tokens, invites or room codes. A slow active simulation tick means
+over the 33.3 ms 30 Hz budget. Compare separate intervals when sizing the host;
+the local accelerated load test is not an internet-latency or production-scale
+claim. The configured 16-peer cap remains unchanged.
