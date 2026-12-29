@@ -2826,3 +2826,6 @@ The additional source regression samples all four poses at a four-FPS presentati
 
 ### V982 — game-native confirmation panels
 The verified V981 screenshot exposed a default gray platform confirmation window on top of the premium battlefield. Replace all three consequential confirmations (leave battle, sell guardian, replace saved formation) with one bounded, dimmed dark-gold game panel and clear contextual actions. The safe action receives initial focus, focus cycles inside the panel, Android Back cancels, and the existing pause/refund/checkpoint callbacks are unchanged. Source tests exercise actual cancel buttons and logical viewport bounds in all three flows.
+
+### V983 — steady tactical HUD during boss encounters
+Keep the tactical header in a fixed two-line slot: identity, HP and shield on the first line, genuine charge/ward/counter cue on the second. The original unabridged status remains in the tooltip. Long Mirror ward text no longer changes the battlefield and touch bounds as a boss appears or its guard falls, including zoom. Source measures actual text fit and unchanged viewport rectangles during the real ward lifecycle.

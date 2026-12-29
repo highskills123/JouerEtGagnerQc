@@ -1978,17 +1978,20 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	boss_portrait=TextureRect.new()
 	boss_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	boss_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	boss_portrait.custom_minimum_size=Vector2(48,44)
+	boss_portrait.custom_minimum_size=Vector2(48,52)
 	boss_portrait.mouse_filter=Control.MOUSE_FILTER_STOP
 	boss_portrait.tooltip_text="Tap to focus the camera on the living boss"
 	boss_portrait.gui_input.connect(boss_portrait_input)
 	boss_portrait.hide()
 	boss_header.add_child(boss_portrait)
 	introduced_boss_id=-1;boss_intro_until=0.0;charge_cue_boss_id=-1;charge_cue_active=false
-	boss_label=text_label("",20)
-	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	boss_label=text_label("",18)
+	boss_label.autowrap_mode=TextServer.AUTOWRAP_OFF
+	boss_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	boss_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	boss_label.add_theme_constant_override("line_spacing",0)
 	boss_label.add_theme_color_override("font_color",Color("#e6baff"))
-	boss_label.custom_minimum_size=Vector2(0,44)
+	boss_label.custom_minimum_size=Vector2(0,52)
 	boss_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	boss_header.add_child(boss_label)
 	# Fixed-height slot prevents a jump in the touch field when a boss arrives.
@@ -2399,7 +2402,8 @@ func update_roster_filter()->void:
 # every actual action, boss/goal message, and affordable/locked roster card.
 func set_compact_battle_layout(enabled:bool)->void:
 	root_box.add_theme_constant_override("separation",3 if enabled else 7)
-	boss_label.custom_minimum_size.y=28 if enabled else 44
+	boss_label.custom_minimum_size.y=48 if enabled else 52
+	boss_label.add_theme_font_size_override("font_size",16 if enabled else 18)
 	if is_instance_valid(boss_portrait):boss_portrait.custom_minimum_size.y=boss_label.custom_minimum_size.y
 	roster_scroll.custom_minimum_size.y=104 if enabled else 120
 	for kind in roster_buttons:
@@ -3044,6 +3048,16 @@ func update_boss_intro(status:String)->String:
 # The exact current living boss's charge transition announces a real
 # danger once. Repeated HUD refreshes cannot repeat the cue, and
 # interruption/expiration resets it for a later genuine charge.
+func compact_boss_status(full:String,live:bool)->String:
+	# Keep presentation height stable as the actual phase cue appears.
+	# The first line is identity/HP/shield, the second the tactical cue.
+	# Retain the exact unabridged description in a tooltip as well.
+	boss_label.tooltip_text=full
+	if not live:return full
+	var parts:=full.split(" • ",false)
+	var identity_count:=4 if full.begins_with("BOSS • ") else 3
+	if parts.size()<=identity_count:return full
+	return " • ".join(parts.slice(0,identity_count))+"\n"+" • ".join(parts.slice(identity_count))
 func update_boss_charge_cue(info:Dictionary)->void:
 	if is_instance_valid(boss_danger_edge):
 		var warning:bool=visual_quality=="cinematic" and not info.is_empty() and info.get("charging",false)
@@ -3124,7 +3138,8 @@ func update_hud()->void:
 	shrine_fill.bg_color=Color("#ff777f") if battle.lives<=3 else Color("#8ee5c4")
 	hud_values.KO.text=str(battle.kills)
 	var status:=battle.boss_status()
-	boss_label.text=update_boss_intro(status) if not status.is_empty() else update_boss_intro(training_hint())
+	var visible_status:=update_boss_intro(status) if not status.is_empty() else update_boss_intro(training_hint())
+	boss_label.text=compact_boss_status(visible_status,not status.is_empty())
 	update_boss_meters()
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
