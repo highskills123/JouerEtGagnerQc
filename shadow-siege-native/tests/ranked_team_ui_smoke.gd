@@ -81,6 +81,17 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(lobby.layout.get_node("TeamArenaArt").texture.resource_path.ends_with("pvp-team-banner.webp"))
 
 	assert(lobby.client.profile.rating==1000)
+	lobby.team_history_button.pressed.emit()
+	await until(func():return lobby.team_history_open and int(lobby.client.team_history.get("team_size",0))==size)
+	assert(lobby.client.team_history.rows.size()==1 and lobby.client.team_history.rows[0].outcome=="win" and lobby.client.team_history.rows[0].delta==16)
+	assert(lobby.client.team_history.rows[0].own_score[0]==size*2 and not lobby.client.team_history.rows[0].has("accounts"))
+	var visible_history:=false
+	for row in lobby.team_rows.get_children():
+		if row is Label and row.text.contains("MY RANKED MATCHES"):visible_history=true
+	assert(visible_history)
+	lobby.request_leave()
+	assert(lobby.team_screen and not lobby.team_history_open)
+
 	print("TEAM_UI_ACTUAL ",size,"v",size," ",lobby.client.team_result.result)
 func run()->void:
 	scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;scene.set_process(false)

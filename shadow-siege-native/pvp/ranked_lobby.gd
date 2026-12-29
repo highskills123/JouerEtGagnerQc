@@ -55,6 +55,8 @@ var team_screen:bool=false
 var team_battle:bool=false
 var team_size_choice:int=2
 var team_mixed_choice:bool=false
+var team_history_open:bool=false
+var team_history_button:Button
 var team_mixed_button:Button
 var team_two_button:Button
 var team_four_button:Button
@@ -665,7 +667,7 @@ func battle_state()->Dictionary:return client.team_state if team_battle else cli
 func battle_pending()->bool:return client.team_pending if team_battle else client.pending
 func battle_action(op:String,fields:Dictionary={})->bool:return client.team_action(op,fields) if team_battle else client.action(op,fields)
 func show_team_lobby()->void:
-	team_screen=true;team_battle=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
+	team_screen=true;team_battle=false;team_history_open=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
 	var art:=TextureRect.new();art.name="TeamArenaArt";art.texture=preload("res://assets/pvp-team-banner.webp")
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
 	layout.add_child(label("PRESEASON 2 • TEAM RANKED",25))
@@ -680,8 +682,10 @@ func show_team_lobby()->void:
 	team_mixed_button.tooltip_text="All squad members must opt into Mixed to rotate Sakura, Moonbridge, Thunderforge and Clockwork."
 	team_cancel_button=button(layout,"CANCEL TEAM SEARCH",func():client.leave_team_queue())
 	var tabs:=HBoxContainer.new();layout.add_child(tabs)
-	button(tabs,"2v2 LADDER",func():team_size_choice=2;client.request_team_ladder(2))
-	button(tabs,"4v4 LADDER",func():team_size_choice=4;client.request_team_ladder(4))
+	button(tabs,"2v2 LADDER",func():team_history_open=false;team_size_choice=2;client.request_team_ladder(2);refresh_team_lobby())
+	button(tabs,"4v4 LADDER",func():team_history_open=false;team_size_choice=4;client.request_team_ladder(4);refresh_team_lobby())
+	team_history_button=button(tabs,"MY MATCHES",func():team_history_open=true;client.request_team_history(team_size_choice);refresh_team_lobby())
+	team_history_button.add_theme_font_size_override("font_size",17)
 	team_scroll=ScrollContainer.new();team_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;team_scroll.custom_minimum_size.y=170;layout.add_child(team_scroll)
 	team_rows=VBoxContainer.new();team_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_scroll.add_child(team_rows)
 	refresh_team_lobby()
@@ -702,6 +706,21 @@ func refresh_team_lobby()->void:
 		var scores:Array=result.team_scores;var a:Array=scores[own];var b:Array=scores[1-own]
 		team_rows.add_child(label("%dv%d • %s • %+d TEAM RP"%[n,n,caption,int(client.team_result.delta)],23))
 		team_rows.add_child(label("%s • Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[arena_title(str(result.ruleset)),int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],18))
+	team_history_button.disabled=not client.team_available or waiting
+	if team_history_open:
+		team_rows.add_child(label("%dv%d • MY RANKED MATCHES"%[team_size_choice,team_size_choice],22))
+		var history:=client.team_history
+		if int(history.get("team_size",0))!=team_size_choice:
+			team_rows.add_child(label("Loading team results…",18));return
+		var rows:Array=history.get("rows",[])
+		if rows.is_empty():team_rows.add_child(label("No recorded team matches yet.",18))
+		for record in rows:
+			var top:=label("%s • %s • %+d TEAM RP"%[str(record.outcome).to_upper(),str(record.arena) if not str(record.arena).is_empty() else "Arena not recorded",int(record.delta)],19)
+			top.add_theme_color_override("font_color",Color("#9de9b5") if record.outcome=="win" else Color("#e8a3bd") if record.outcome=="loss" else Color("#bcd6f3"));team_rows.add_child(top)
+			var a:Array=record.own_score;var b:Array=record.rival_score
+			team_rows.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d • %d RP after"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2]),int(record.rating_after)],15))
+		if int(history.get("legacy_count",0))>0:team_rows.add_child(label("%d older ranked matches retained without trustworthy order."%int(history.legacy_count),16))
+		return
 	team_rows.add_child(label("%dv%d SEASON LADDER"%[team_size_choice,team_size_choice],22))
 	if int(client.team_profile.get("team_size",0))==team_size_choice:
 		team_rows.add_child(label("YOU • %s %d RP • %dW/%dL/%dD"%[client.team_profile.tier,int(client.team_profile.rating),int(client.team_profile.wins),int(client.team_profile.losses),int(client.team_profile.draws)],18))
@@ -1213,7 +1232,7 @@ func on_event(e:Dictionary)->void:
 			"team_support":
 				if not in_match:refresh_team_lobby();client.request_team_ladder(team_size_choice)
 				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TEAM_READY")
-			"team_queued","team_queue_left","team_ladder":
+			"team_queued","team_queue_left","team_ladder","team_history":
 				refresh_team_lobby()
 				if OS.is_debug_build() and OS.has_feature("android") and event_kind=="team_ladder":print("SS_NATIVE_TEAM_LADDER ",int(e.get("size",0))," ",int(e.profile.rating)," ",e.rows.size()," SOLO ",int(client.profile.rating))
 			"disconnected":
@@ -1306,6 +1325,7 @@ func request_leave()->void:
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
 		if team_screen:
+			if team_history_open:team_history_open=false;client.request_team_ladder(team_size_choice);refresh_team_lobby();return
 			if client.team_queued>0:client.leave_team_queue()
 			show_lobby();return
 		if is_instance_valid(friend_code_field) and friend_code_field.has_focus():

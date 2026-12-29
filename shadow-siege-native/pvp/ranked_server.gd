@@ -205,6 +205,10 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=2 or not valid_team_size(raw.get("size")) or not p.get("team_support",false):send_error(id,"team_update_required");return
 			var size:=int(raw.get("size"))
 			send_to(id,{"event":"team_ladder","size":size,"rows":team_ladder.leaderboard(size),"profile":team_ladder.profile(size,account)})
+		"team_history":
+			if raw.size()!=2 or not valid_team_size(raw.get("size")) or not p.get("team_support",false):send_error(id,"team_update_required");return
+			var size:=int(raw.get("size"))
+			send_to(id,{"event":"team_history","size":size,"history":team_ladder.personal_history(size,account)})
 		"team_action":
 			var mid:=team_match_for(account)
 			if raw.size()!=2 or mid.is_empty() or not p.get("team_support",false):send_error(id,"no_team_match");return

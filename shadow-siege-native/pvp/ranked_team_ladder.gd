@@ -47,6 +47,31 @@ func leaderboard(size:int,limit:int=100)->Array[Dictionary]:
 	rows.resize(mini(rows.size(),clampi(limit,0,100)))
 	for i in range(rows.size()):rows[i]["position"]=i+1
 	return rows
+func personal_history(size:int,id:String)->Dictionary:
+	var response:Dictionary={"team_size":size,"rows":[],"legacy_count":0}
+	if not healthy or not valid_mode(size) or not identity.players.has(id):return response
+	var rows:Array[Dictionary]=[]
+	for entry in matches.values():
+		if not entry is Dictionary or int(entry.get("team_size",0))!=size:continue
+		var accounts=entry.get("accounts",[])
+		if not accounts is Array or accounts.size()!=size*2 or id not in accounts:continue
+		var ordinal=entry.get("ordinal")
+		var ratings=entry.get("ratings_after",[])
+		if not (ordinal is int or ordinal is float) or not is_finite(float(ordinal)) or float(ordinal)!=floorf(float(ordinal)) or int(ordinal)<1 or int(ordinal)>MAX_MATCHES or not ratings is Array or ratings.size()!=size*2:
+			response.legacy_count+=1;continue
+		var result=entry.get("result")
+		if not result is Dictionary or int(result.get("winner",-2)) not in [-1,0,1]:continue
+		var scores=result.get("team_scores",[])
+		if not scores is Array or scores.size()!=2 or not scores[0] is Array or not scores[1] is Array or scores[0].size()!=3 or scores[1].size()!=3:continue
+		var seat:int=accounts.find(id);var own:=0 if seat<size else 1
+		var outcome:="draw" if int(result.winner)==-1 else ("win" if int(result.winner)==own else "loss")
+		var arena:=identity.recorded_arena(result)
+		rows.append({"ordinal":int(ordinal),"outcome":outcome,"arena":arena,"delta":int(entry.get("delta",0))*(1 if own==0 else -1),"rating_after":int(ratings[seat]),"own_score":[int(scores[own][0]),int(scores[own][1]),int(scores[own][2])],"rival_score":[int(scores[1-own][0]),int(scores[1-own][1]),int(scores[1-own][2])]})
+	rows.sort_custom(func(a:Dictionary,b:Dictionary):return a.ordinal>b.ordinal)
+	rows.resize(mini(12,rows.size()))
+	for row in rows:row.erase("ordinal")
+	response.rows=rows
+	return response
 func persist(next_modes:Dictionary,next_matches:Dictionary)->bool:
 	if not healthy:return false
 	var payload:=JSON.stringify({"schema":1,"season":SiegeRankedDuel.SEASON,"modes":next_modes,"matches":next_matches})
@@ -91,6 +116,8 @@ func record_match(match_id:String,accounts:Array,game:RefCounted)->Dictionary:
 		else:row.losses=int(row.losses)+1
 		per_seat.append(change)
 	var next_matches:=matches.duplicate(true)
-	next_matches[match_id]={"team_size":size,"accounts":accounts.duplicate(),"result":game.result.duplicate(true),"delta":delta}
+	var ratings_after:Array[int]=[]
+	for account in accounts:ratings_after.append(int(entries[account].rating))
+	next_matches[match_id]={"team_size":size,"accounts":accounts.duplicate(),"result":game.result.duplicate(true),"delta":delta,"ordinal":matches.size()+1,"ratings_after":ratings_after}
 	if not persist(next,next_matches):return {}
 	return {"team_size":size,"winner":game.winner,"deltas":per_seat}

@@ -43,6 +43,7 @@ var team_state:Dictionary={}
 var team_profiles:Array=[]
 var team_result:Dictionary={}
 var team_ladder_rows:Array=[]
+var team_history:Dictionary={}
 var team_profile:Dictionary={}
 var team_pending:bool=false
 var team_next_seq:int=0
@@ -98,7 +99,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0;active_ranked_pool=0
-		team_opt_in=false;team_match_id="";team_state={};team_result={};team_profiles=[];team_profile={};team_ladder_rows=[];team_next_seq=0
+		team_opt_in=false;team_match_id="";team_state={};team_result={};team_profiles=[];team_profile={};team_ladder_rows=[];team_history={};team_next_seq=0
 	endpoint=url;endpoint_secure=secure
 	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
 	ws=WebSocketPeer.new()
@@ -155,6 +156,7 @@ func request_team_queue(size:int,mixed:bool=false)->bool:
 	return send(payload)
 func leave_team_queue()->bool:return authenticated and team_available and send({"op":"team_leave"})
 func request_team_ladder(size:int)->bool:return authenticated and team_available and size in [2,4] and send({"op":"team_ladder","size":size})
+func request_team_history(size:int)->bool:return authenticated and team_available and size in [2,4] and send({"op":"team_history","size":size})
 func team_action(op:String,fields:Dictionary={})->bool:
 	if not authenticated or team_match_id.is_empty() or team_pending or team_state.get("finished",false) or team_state.get("forfeited",false):return false
 	var command:Dictionary={"op":op,"seq":team_next_seq}
@@ -268,6 +270,9 @@ func receive(value:Dictionary)->void:
 		"team_ladder":
 			if not team_available or int(value.get("size",0)) not in [2,4]:return
 			team_ladder_rows=value.get("rows",[]);team_profile=value.get("profile",{})
+		"team_history":
+			if not team_available or int(value.get("size",0)) not in [2,4] or not value.get("history") is Dictionary:return
+			team_history=value.history
 		"team_match_start":
 			var incoming=value.get("state",{})
 			if not team_available or not valid_team_snapshot(incoming) or (not value.get("reconnected",false) and (team_queued!=int(incoming.team_size) or (incoming.ruleset!=SiegeRankedDuel.RULESET and not team_queued_mixed))):return
