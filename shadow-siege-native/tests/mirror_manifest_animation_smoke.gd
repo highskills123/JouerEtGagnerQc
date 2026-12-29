@@ -15,14 +15,14 @@ func run()->void:
 	assert(not empress.is_empty() and f.mirror_manifest_pose(empress)==-1)
 	assert(f.mirror_manifest_texture(empress)==f.enemy_texture("empress"))
 	b.hit(empress,empress.max_hp*.45,1.0,true);b.update_boss(empress,.01)
-	assert(b.mirror_guards(empress).size()==2 and empress.mirror_manifest_time==.65)
+	assert(b.mirror_guards(empress).size()==2 and is_equal_approx(empress.mirror_manifest_time,SiegeBattle.MIRROR_MANIFEST_TIME))
 	var textures:Array[Texture2D]=[]
 	for pose in range(4):
 		assert(f.mirror_manifest_pose(empress)==pose)
 		var art:Texture2D=f.mirror_manifest_texture(empress)
 		assert(art.get_size()==Vector2(768,768) and not textures.has(art))
 		textures.append(art)
-		b.update_boss(empress,.17)
+		b.update_boss(empress,.41)
 	assert(f.mirror_manifest_pose(empress)==3 and b.mirror_guards(empress).size()==2)
 	for guard in b.mirror_guards(empress):b.hit(guard,guard.max_hp*2,1.0,true)
 	b.update_boss(empress,.01)

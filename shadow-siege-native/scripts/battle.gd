@@ -36,6 +36,8 @@ var defeat_fx:Array[Dictionary]=[]
 # Visual-only, at most one current pulse per real wave entrance.
 var gate_spawn_pulses:Dictionary={}
 const BOSS_ARRIVAL_TIME:float=.78
+# Presentation only: linked guards and damage reduction still activate immediately.
+const MIRROR_MANIFEST_TIME:float=1.60
 var boss_arrivals:Array[Dictionary]=[]
 const GATE_SPAWN_PULSE_TIME:float=0.46
 var hero_relocation_fx:Dictionary={}
@@ -1604,7 +1606,7 @@ func update_boss(e:Dictionary,dt:float)->void:
 		e.mirror_manifest_time=maxf(0.0,float(e.get("mirror_manifest_time",0.0))-dt)
 		if e.boss_phase==0 and e.hp<=e.max_hp*0.60:
 			e.boss_phase=1
-			e.mirror_manifest_time=.65
+			e.mirror_manifest_time=MIRROR_MANIFEST_TIME
 			for offset in [0.18,0.43]:
 				spawn("reflection",e.lane)
 				var reflection:Dictionary=enemies.back()

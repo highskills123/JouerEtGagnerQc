@@ -1313,7 +1313,7 @@ func toggle_enemy_preview_motion()->void:
 		enemy_preview_frames.clear();return
 	enemy_preview_frame=0;enemy_preview_art.texture=enemy_preview_frames[0]
 	enemy_preview_motion.text="STOP PREVIEW"
-	enemy_preview_timer.wait_time=float({"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":.1625,"jade_charge":.65}.get(family,.18))
+	enemy_preview_timer.wait_time=float({"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":SiegeBattle.MIRROR_MANIFEST_TIME/4.0,"jade_charge":.65}.get(family,.18))
 	enemy_preview_timer.start()
 func advance_enemy_preview_frame()->void:
 	if not is_instance_valid(enemy_preview_art) or enemy_preview_frames.size()!=4:return

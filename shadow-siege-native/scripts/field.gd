@@ -318,7 +318,7 @@ var mirror_manifest_reported:Dictionary={}
 func mirror_manifest_pose(e:Dictionary)->int:
 	if e.get("type","")!="empress" or int(e.get("boss_phase",0))!=1:return -1
 	var remaining:=float(e.get("mirror_manifest_time",0.0))
-	return clampi(floori((1.0-clampf(remaining/.65,0.0,1.0))*4.0),0,3)
+	return clampi(floori((1.0-clampf(remaining/SiegeBattle.MIRROR_MANIFEST_TIME,0.0,1.0))*4.0),0,3)
 func mirror_manifest_texture(e:Dictionary)->Texture2D:
 	var pose:=mirror_manifest_pose(e)
 	return mirror_art("empress") if pose<0 else enemy_pose_family("mirror_charge")[pose]
