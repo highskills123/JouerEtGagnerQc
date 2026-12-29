@@ -62,6 +62,15 @@ func load_cog_art()->Texture2D:
 	if not cog_art:cog_art=load(COG_ART)
 	return cog_art
 static func cog_portrait()->Texture2D:return load(COG_ART)
+const HOURGLASS_ART="res://assets/hourglass-sprite-painted.webp"
+var hourglass_art:Texture2D
+var planned_hourglass_art:bool=false
+var hourglass_art_reported:bool=false
+func load_hourglass_art()->Texture2D:
+	if not hourglass_art:hourglass_art=load(HOURGLASS_ART)
+	return hourglass_art
+static func hourglass_portrait()->Texture2D:return load(HOURGLASS_ART)
+
 
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
@@ -106,6 +115,7 @@ func missing_enemy_frames(queue:Array)->int:
 	if "tempest" in queue and not tempest_king_art:missing+=1
 	if "chronarch" in queue and not chronarch_art:missing+=1
 	if "cog" in queue and not cog_art:missing+=1
+	if "hourglass" in queue and not hourglass_art:missing+=1
 	if "sovereign" in queue and not jade_sovereign_art:missing+=1
 	if "sovereign" in queue and not jade_ritual_ring_art:missing+=1
 	if "sovereign" in queue and not jade_ritual_break_art:missing+=1
@@ -122,6 +132,7 @@ func prepare_enemy_wave(queue:Array)->void:
 	if "tempest" in queue:load_tempest_king_art()
 	if "chronarch" in queue:load_chronarch_art()
 	if "cog" in queue:load_cog_art()
+	if "hourglass" in queue:load_hourglass_art()
 	if "sovereign" in queue:
 		load_jade_sovereign_art();load_jade_ritual_ring();load_jade_ritual_break()
 	for kind in needed_mirror_art(queue):mirror_art(kind)
@@ -143,6 +154,7 @@ func prewarm_enemy_step(dt:float)->void:
 		planned_tempest_art="tempest" in battle.wave_queue(planned_enemy_wave)
 		planned_chronarch_art="chronarch" in battle.wave_queue(planned_enemy_wave)
 		planned_cog_art="cog" in battle.wave_queue(planned_enemy_wave)
+		planned_hourglass_art="hourglass" in battle.wave_queue(planned_enemy_wave)
 		prewarm_elapsed=0.0
 	prewarm_elapsed+=dt
 	if prewarm_elapsed<ENEMY_PREWARM_INTERVAL:return
@@ -153,6 +165,8 @@ func prewarm_enemy_step(dt:float)->void:
 		load_chronarch_art();return
 	if planned_cog_art and not cog_art:
 		load_cog_art();return
+	if planned_hourglass_art and not hourglass_art:
+		load_hourglass_art();return
 	if planned_jade_art and not jade_sovereign_art:
 		load_jade_sovereign_art();return
 	if planned_jade_art and not jade_ritual_ring_art:
@@ -921,6 +935,7 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="tempest":return load_tempest_king_art()
 	if kind=="chronarch":return load_chronarch_art()
 	if kind=="cog":return load_cog_art()
+	if kind=="hourglass":return load_hourglass_art()
 	if kind=="titan":return TITAN_WALK_IDLE
 	if kind=="warden":return WARDEN_FLOAT_IDLE
 	if kind=="hound":return HOUND_WALK_IDLE
@@ -2382,7 +2397,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign","tempest","chronarch","cog"]
+const SHADOWED_ENEMIES=["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign","tempest","chronarch","cog","hourglass"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2922,6 +2937,7 @@ func _draw()->void:
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
 			if e.type=="hound":extent=enemy_size*1.28
 			if e.type=="cog":extent=enemy_size*1.22
+			if e.type=="hourglass":extent=enemy_size*1.17
 			if e.type=="titan":extent=enemy_size*1.40
 			if e.type=="tempest":
 				var tile:=battle.point(e)
@@ -3034,6 +3050,12 @@ func _draw()->void:
 				draw_set_transform(Vector2.ZERO)
 				if not cog_art_reported and OS.is_debug_build() and OS.has_feature("android"):
 					cog_art_reported=true;print("SS_NATIVE_PAINTED_COG ",load_cog_art().get_width()," ",load_cog_art().get_height())
+			elif e.type=="hourglass":
+				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
+				draw_texture_rect(load_hourglass_art(),Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent),false,hit_tint)
+				draw_set_transform(Vector2.ZERO)
+				if not hourglass_art_reported and OS.is_debug_build() and OS.has_feature("android"):
+					hourglass_art_reported=true;print("SS_NATIVE_PAINTED_HOURGLASS ",load_hourglass_art().get_width()," ",load_hourglass_art().get_height())
 			elif e.type=="sphinx":draw_sphinx_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="empress":draw_mirror_manifest(e,unit_pos,extent,hit_tint)
 			elif e.type=="sovereign":draw_jade_ritual(e,unit_pos,extent,hit_tint)
@@ -3086,8 +3108,10 @@ func _draw()->void:
 		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
-		if battle.hourglass_charging(e):draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*clampf((4.0-e.hour_cycle)/0.8,0,1),24,Color("#f6d398"),4,true)
-		if battle.hourglass_surging(e):draw_arc(pos,enemy_size*0.70,0,TAU,24,Color("#9de5ff"),4,true)
+		if e.type=="hourglass":
+			var status:=battle.hourglass_visual_state(e)
+			var heading:=SiegeTempestFX.route_direction(battle.enemy_route(e),float(e.progress),Vector2(dx,dy))
+			SiegeHourglassFX.draw(self,pos,enemy_size,heading,str(status.get("phase","idle")),float(status.get("remaining",0.0)))
 		if support.mirror.has(e.id):draw_arc(pos,enemy_size*0.67,0,TAU,30,Color("#aaf5ff"),5,true)
 		if e.dragon_charge>0:
 			draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.dragon_charge/3.0,36,Color("#b9deff"),5,true)

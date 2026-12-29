@@ -40,6 +40,8 @@ var titan_family_queued:bool=false
 var ritual_family_queued:Dictionary={}
 var ritual_family_ready:Dictionary={}
 var cog_queued:bool=false
+var hourglass_queued:bool=false
+var hourglass_phase_reported:Dictionary={}
 var cog_guard_state:Dictionary={}
 var guardian_fx_reported:Dictionary={}
 var shrine_impact_reported:bool=false
@@ -93,6 +95,8 @@ func apply_snapshot(value:Dictionary)->void:
 			var kind:=str(warning.get("type",""))
 			if kind=="cog" and not cog_queued:
 				cog_queued=true;prewarm_cog_art.call_deferred()
+			if kind=="hourglass" and not hourglass_queued:
+				hourglass_queued=true;texture.call_deferred("hourglass-sprite-painted")
 			if kind in ["tempest","chronarch"] and not ritual_family_queued.has(kind):
 				ritual_family_queued[kind]=true
 				prewarm_ritual_art.call_deferred(kind)
@@ -312,6 +316,7 @@ func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
 	if kind=="chronarch":return texture("chronarch-ritual-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("chronarch-painted")
 	if kind=="cog":return texture("cog-revenant-walk-%d"%posmod(floori(progress*4.0),4))
+	if kind=="hourglass":return texture("hourglass-sprite-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
@@ -328,6 +333,7 @@ func enemy_extent(kind:String,unit:float)->float:
 	if kind=="titan":return unit*1.50
 	if kind=="hound":return unit*1.26
 	if kind=="cog":return unit*1.20
+	if kind=="hourglass":return unit*1.13
 	return unit*1.05 if ENEMY_POSES.has(kind) else unit*.88
 func guardian_extent(kind:String,unit:float)->float:
 	return unit*1.25 if PAINTED.has(kind) else unit*.99
@@ -768,6 +774,13 @@ func _draw()->void:
 		draw_actor(rendered_enemy,Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
 		if e.kind=="cog":draw_cog_guard(e,at,extent)
+		if e.kind=="hourglass":
+			var status:Array=e.get("hourglass_fx",[])
+			if status.size()==2 and str(status[0]) in ["charge","surge","slowed"]:
+				var lane:=clampi(int(e.lane),0,routes.size()-1)
+				SiegeHourglassFX.draw(self,at,extent*.78,SiegeTempestFX.route_direction(routes[lane],float(e.progress),tile),str(status[0]),float(status[1]))
+				if OS.is_debug_build() and OS.has_feature("android") and hourglass_phase_reported.get(int(e.id),"")!=status[0]:
+					hourglass_phase_reported[int(e.id)]=str(status[0]);print("SS_NATIVE_PVP_HOURGLASS_FX_DRAW ",status[0])
 		if e.kind=="titan" and float(e.shield)<=0.0 and rendered_enemy!=null and rendered_enemy.resource_path.contains("titan-fractured") and OS.is_debug_build() and OS.has_feature("android"):
 			if not titan_fractured_reported.has(int(e.id)):
 				titan_fractured_reported[int(e.id)]=true

@@ -19,6 +19,7 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 	var phases:Dictionary={}
 	var cog_states:Dictionary={}
 	var cog_poses:Dictionary={}
+	var hour_phases:Dictionary={}
 	var cog_break:=false
 	var cog_active:=false
 	var field=load("res://scripts/field.gd").new()
@@ -51,6 +52,13 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 						if cog_states.get(key,false) and not guard:cog_break=true
 						cog_states[key]=guard
 					continue
+				if e.type=="hourglass":
+					for row in snap.enemies:
+						if int(row.id)!=int(e.id):continue
+						var status:=d.boards[seat].hourglass_visual_state(e)
+						assert(row.hourglass_fx==[status.phase,status.remaining] and arena.enemy_art("hourglass",float(row.progress))==field.enemy_texture("hourglass"))
+						hour_phases[status.phase]=true
+					continue
 				if e.type!="chronarch":continue
 				var pose:=SiegeBattle.chronarch_action_pose(e)
 				for row in snap.enemies:
@@ -67,6 +75,7 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 		if d.finished:break
 	assert(poses.size()==4,str(poses))
 	assert(cog_states.size()>0 and cog_active and (not variant or cog_break) and cog_poses.size()==4)
+	assert(hour_phases.has("idle") and hour_phases.has("slowed"));print("HOURGLASS REAL PHASES ",hour_phases)
 	print("COG ACTUAL GUARD ",cog_active," break ",cog_break)
 	assert(phases.has("charge") and phases.has("interrupted") and phases.has("locked"),str(phases))
 	field.free();arena.free()

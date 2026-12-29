@@ -216,6 +216,9 @@ func state_for(seat:int)->Dictionary:
 		var row:Dictionary={"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress,"lane":e.lane}
 		if e.type=="titan":row["max_shield"]=e.max_shield
 		if e.type=="cog":row["cog_guarded"]=b.cog_guarded(e)
+		if e.type=="hourglass":
+			var visual:=b.hourglass_visual_state(e)
+			row["hourglass_fx"]=[visual.get("phase","idle"),visual.get("remaining",0.0)]
 		if e.type=="tempest":
 			row["tempest_pose"]=SiegeBattle.tempest_action_pose(e)
 			row["tempest_fx"]=[float(e.tempest_charge),float(e.tempest_dash),float(e.get("tempest_ground_fx",0.0))]

@@ -1729,6 +1729,13 @@ func hourglass_charging(e:Dictionary)->bool:
 	return e.type=="hourglass" and e.hp>0 and e.hour_dash<=0 and e.hour_cycle>=3.2 and e.slow<=0 and e.freeze<=0
 func hourglass_surging(e:Dictionary)->bool:
 	return e.type=="hourglass" and e.hp>0 and e.hour_dash>0 and e.slow<=0 and e.freeze<=0
+# Shared visual state derived solely from the actual dash and slow/freeze.
+func hourglass_visual_state(e:Dictionary)->Dictionary:
+	if e.type!="hourglass" or e.hp<=0.0:return {}
+	if hourglass_surging(e):return {"phase":"surge","remaining":float(e.hour_dash)}
+	if hourglass_charging(e):return {"phase":"charge","remaining":maxf(0.0,4.0-float(e.hour_cycle))}
+	if e.slow>0.0 or e.freeze>0.0:return {"phase":"slowed","remaining":maxf(float(e.slow),float(e.freeze))}
+	return {"phase":"idle","remaining":0.0}
 func stop_hourglass(e:Dictionary)->void:
 	e.hour_dash=0.0
 	if not e.hour_counted:
