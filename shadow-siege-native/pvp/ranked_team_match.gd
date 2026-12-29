@@ -5,10 +5,15 @@ extends RefCounted
 ## Global seats [0,size) are team A, [size,2*size) team B.
 const TEAM_SIZES:Array[int]=[2,4]
 const TEAM_PROTOCOL:String="team-match-v1"
+const SUPPORT_COST:int=75
+const SUPPORT_GRANT:int=60
 var team_size:int
 var ruleset:String
 var lanes:Array[SiegeRankedDuel]=[]
 var forfeited:Dictionary={}
+var support_sent:Dictionary={}
+var support_received:Dictionary={}
+var support_last:Dictionary={}
 var tick:int=0
 var finished:bool=false
 var winner:int=-2 # team index, -1 draw, -2 active
@@ -30,7 +35,37 @@ func next_sequence(seat:int)->int:
 func submit(seat:int,command:Variant)->Dictionary:
 	# Seat comes from the authenticated session, never the command.
 	if finished or not valid_seat(seat) or forfeited.has(seat):return {"ok":false,"reason":"closed"}
+	if command is Dictionary and command.get("op")=="support":return submit_support(seat,command)
 	return lanes[seat%team_size].submit(team_of(seat),command)
+func support_targets(seat:int)->Array[int]:
+	var targets:Array[int]=[]
+	if finished or not valid_seat(seat) or forfeited.has(seat):return targets
+	var donor:=board_for(seat)
+	# Post-wave resources only, after a genuinely cleared wave. Both boards
+	# must be in the same preparation phase; no mid-wave or starting-gold feed.
+	if donor.phase!="build" or donor.wave<1 or donor.wave>=3 or donor.gold<SUPPORT_COST or int(support_sent.get(seat,-1))==donor.wave:return targets
+	for ally in range(team_of(seat)*team_size,(team_of(seat)+1)*team_size):
+		if ally==seat or forfeited.has(ally):continue
+		var receiver:=board_for(ally)
+		if receiver.phase=="build" and receiver.wave==donor.wave and int(support_received.get(ally,-1))!=receiver.wave:targets.append(ally)
+	return targets
+func submit_support(seat:int,command:Dictionary)->Dictionary:
+	var lane:=lanes[seat%team_size];var side:=team_of(seat)
+	# Exact same sequence and per-tick budget as the existing battle commands.
+	# A valid envelope consumes one sequence even when the proposed aid is illegal.
+	if command.size()!=3 or not command.has("seq") or not command.has("ally"):return {"ok":false,"reason":"bad_fields"}
+	if not lane.exact_int(command.seq,0,SiegeRankedDuel.MAX_TICKS*SiegeRankedDuel.ACTIONS_PER_TICK) or int(command.seq)!=lane.next_seq[side]:return {"ok":false,"reason":"sequence"}
+	if lane.action_tick[side]!=lane.tick:lane.action_tick[side]=lane.tick;lane.action_count[side]=0
+	if lane.action_count[side]>=SiegeRankedDuel.ACTIONS_PER_TICK:return {"ok":false,"reason":"rate"}
+	lane.action_count[side]+=1;lane.next_seq[side]+=1
+	if not lane.exact_int(command.ally,0,team_size*2-1) or int(command.ally) not in support_targets(seat):return {"ok":false,"reason":"support_unavailable","seq":lane.next_seq[side]}
+	var ally:=int(command.ally)
+	var donor:=board_for(seat);var receiver:=board_for(ally)
+	donor.gold-=SUPPORT_COST;receiver.gold+=SUPPORT_GRANT
+	support_sent[seat]=donor.wave;support_received[ally]=receiver.wave
+	var event:Dictionary={"from":seat,"to":ally,"wave":donor.wave,"tick":tick,"cost":SUPPORT_COST,"grant":SUPPORT_GRANT}
+	support_last[seat]=event;support_last[ally]=event
+	return {"ok":true,"seq":lane.next_seq[side],"support":event}
 func seat_score(seat:int)->Array[int]:
 	if not valid_seat(seat):return [0,0,0]
 	if forfeited.has(seat):
@@ -69,6 +104,8 @@ func state_for(seat:int)->Dictionary:
 	for i in range(team_size*2):members.append(member_summary(i))
 	state["members"]=members
 	state["forfeited"]=forfeited.has(seat)
+	state["support"]={"cost":SUPPORT_COST,"grant":SUPPORT_GRANT,"targets":support_targets(seat)}
+	if support_last.has(seat):state["support"]["last"]=support_last[seat].duplicate()
 	return state
 func forfeit_seat(seat:int)->void:
 	# Trusted session only after reconnect grace. Preserve actual completed
