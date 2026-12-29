@@ -27,6 +27,7 @@ var titan_shield_memory:Dictionary={}
 var ward_source_counts:Dictionary={}
 var ward_reported:Dictionary={}
 var titan_reported:Dictionary={}
+var titan_fractured_reported:Dictionary={}
 var arrival_reported:Dictionary={}
 var tempest_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
@@ -450,8 +451,13 @@ func _draw()->void:
 			if e.kind=="titan":
 				draw_arc(at,extent*.52,-PI*.5,-PI*.5+TAU*titan_shield_fraction(e),32,Color(.75,.91,1.0,.95),3.0,true)
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
-		draw_actor(enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",-1))),Vector2.ZERO,extent)
+		var rendered_enemy:=enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",-1)))
+		draw_actor(rendered_enemy,Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
+		if e.kind=="titan" and float(e.shield)<=0.0 and rendered_enemy!=null and rendered_enemy.resource_path.contains("titan-fractured") and OS.is_debug_build() and OS.has_feature("android"):
+			if not titan_fractured_reported.has(int(e.id)):
+				titan_fractured_reported[int(e.id)]=true
+				print("SS_NATIVE_PVP_TITAN_FRACTURED_DRAW ",int(e.id))
 		if e.kind=="tempest":
 			var fx:Array=e.get("tempest_fx",[])
 			if fx.size()==3:

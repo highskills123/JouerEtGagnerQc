@@ -90,6 +90,8 @@ var reported_effect:bool=false
 var reported_phase:String=""
 var reported_priority:Dictionary={}
 var reported_level:Dictionary={}
+var reported_boss_hud:Dictionary={}
+var reported_rival_rank:bool=false
 func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
 	if not OS.is_debug_build() or not OS.has_feature("android"):return
 	await get_tree().process_frame
@@ -455,6 +457,19 @@ func show_ladder(rows:Array)->void:
 	clear_ladder_rows()
 	for row in rows:
 		ladder_rows.add_child(ladder_entry(row))
+	if OS.is_debug_build() and OS.has_feature("android") and not client.endpoint_secure and not rows.is_empty():
+		report_ladder_card.call_deferred(rows[0])
+func report_ladder_card(row:Dictionary)->void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if history_open or not is_instance_valid(ladder_rows) or not is_instance_valid(ladder_scroll) or ladder_rows.get_child_count()<1:return
+	var card:=ladder_rows.get_child(0) as PanelContainer
+	if not is_instance_valid(card) or not card.is_visible_in_tree() or not card.get_global_rect().intersects(ladder_scroll.get_global_rect()):return
+	var crest:=card.get_node_or_null("Row/Crest") as TextureRect
+	var rating:=card.get_node_or_null("Row/Rating") as Label
+	var player:=card.get_node_or_null("Row/Info/Player") as Label
+	if crest==null or not crest.visible or crest.texture!=rank_crest(str(row.tier)) or rating==null or not rating.text.contains("%d RP"%int(row.rating)) or player==null:return
+	print("SS_NATIVE_PVP_LADDER_CARD_VISIBLE ",int(row.position)," ",str(row.tier)," ",int(row.rating)," ",int(row.wins)," ",int(row.losses)," ",int(row.draws)," ",int(player.text.ends_with(" • YOU")))
 func resource_card(parent:Control,key:String,icon:Texture2D,hue:Color)->void:
 	var card:=PanelContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.custom_minimum_size.y=48
 	var frame:=StyleBoxFlat.new()
@@ -486,7 +501,7 @@ func arena_title(ruleset:String)->String:
 		SiegeRankedDuel.THUNDERFORGE_RULESET:return "Thunderforge"
 		_:return "Sakura"
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("LIVE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • DUEL"))
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("LIVE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • DUEL"))
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
 	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
@@ -649,6 +664,10 @@ func render_forecast(s:Dictionary)->void:
 	wave_forecast.text=header
 	wave_forecast.tooltip_text="\n".join(details)
 	wave_forecast.add_theme_color_override("font_color",forecast_tint)
+	if OS.is_debug_build() and OS.has_feature("android") and wave_forecast.is_visible_in_tree():
+		var key:="forecast" if header.contains("TEMPEST ×") else ("grounded" if header.contains("TEMPEST GROUNDED!") else ("charge" if header.contains("TEMPEST CHARGE") else ("dash" if header.contains("TEMPEST DASH") else "")))
+		if not key.is_empty() and not reported_boss_hud.has(key):
+			reported_boss_hud[key]=true;print("SS_NATIVE_PVP_TEMPEST_HUD ",key)
 func refresh_rival_score(rival:Dictionary,score:Array)->void:
 	var rival_name:="OPPONENT" if rival.is_empty() else str(rival.name).to_upper()
 	# Keep the live score and actual rank readable even with 20-character names.
@@ -660,7 +679,10 @@ func refresh_rival_score(rival:Dictionary,score:Array)->void:
 	rival_rank_text.text="%s %d RP"%[tier,int(rival.get("rating",0))] if badge!=null else ""
 	opponent_summary.text="%s • W%d • %d/10 • KO %d"%[short_name,score[0],score[1],score[2]]
 	opponent_summary.tooltip_text="%s • Clears %d • Shrine %d/10 • KO %d"%[rival_name,score[0],score[1],score[2]]
-	if badge!=null:opponent_summary.tooltip_text+=" • "+rival_rank_text.text
+	if badge!=null:
+		opponent_summary.tooltip_text+=" • "+rival_rank_text.text
+		if not reported_rival_rank and rival_rank_row.is_visible_in_tree() and OS.is_debug_build() and OS.has_feature("android"):
+			reported_rival_rank=true;print("SS_NATIVE_PVP_RIVAL_RANK_VISIBLE ",tier," ",int(rival.rating))
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
 	var s:=client.state

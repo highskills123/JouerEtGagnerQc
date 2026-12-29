@@ -21,6 +21,7 @@ var road_connections:Dictionary={}
 var draw_count:int=0
 var arena_ruleset_id:String=SiegeRankedDuel.RULESET
 var art_reported:bool=false
+var connected_paint_reported:bool=false
 func setup(new_routes:Array[Array],new_blocked:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
 	arena_ruleset_id=arena_ruleset
@@ -118,3 +119,6 @@ func _draw()->void:
 		draw_string(ThemeDB.fallback_font,at-Vector2(unit*.09,-unit*.065),String.chr(65+lane),HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(1,roundi(unit*.20)),Color("#fff0d2"))
 		endings[r[-1]]=true
 	for cell in endings:draw_landmark(shrine_art,cell,unit*.91)
+	if not connected_paint_reported and OS.is_debug_build() and OS.has_feature("android"):
+		connected_paint_reported=true
+		print("SS_NATIVE_PVP_CONNECTED_ROADS_DRAW ",arena_ruleset_id," ",road_connections.size()," ",blocked.size()," ",blocked_art.resource_path.get_file())
