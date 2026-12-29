@@ -78,6 +78,11 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(live and aided and lobby.team_screen and not lobby.in_match and lobby.client.team_result.result.winner==0 and lobby.client.team_result.delta==16)
 	await until(func():return int(lobby.client.team_profile.get("team_size",0))==size and lobby.client.team_ladder_rows.size()==size*2)
 	assert(lobby.team_rows.get_child(0).text.contains("TEAM VICTORY") and lobby.team_rows.get_child(0).text.contains("+16 TEAM RP"))
+	var share:=lobby.team_result_share_text(lobby.client.team_result)
+	assert(share.contains("%dv%d Ranked"%[size,size]) and share.contains("+16 TEAM RP") and share.contains("Waves %d–%d"%[size*2,size]))
+	assert(not share.contains(lobby.client.identity.id) and not share.contains(lobby.client.identity.token) and not share.contains("CI Team"))
+	var copy:=lobby.team_rows.find_child("CopyTeamResult",true,false) as Button
+	assert(copy!=null and copy.is_visible_in_tree());copy.pressed.emit();assert(copy.text=="COPIED ✓")
 	assert(lobby.layout.get_node("TeamArenaArt").texture.resource_path.ends_with("pvp-team-banner.webp"))
 
 	assert(lobby.client.profile.rating==1000)

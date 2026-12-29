@@ -85,6 +85,10 @@ func run()->void:
 	assert(lobby.client.team_result_party_code==code)
 	assert(lobby.party_members.get_children().any(func(row):return row.text.contains("LAST SQUAD MATCH • VICTORY • +16 RP")))
 	assert(lobby.party_members.get_children().any(func(row):return row.text.contains("Waves 4–2") and row.text.contains("KOs 48–8")))
+	var share:=lobby.team_result_share_text(lobby.client.team_result)
+	assert(not share.contains(code) and not share.contains("Squad UI") and share.contains("+16 TEAM RP"))
+	var copy:=lobby.party_members.get_node("CopyTeamResult") as Button
+	copy.pressed.emit();assert(copy.text=="COPIED ✓")
 	assert(scene.campaign.export_backup()==original)
 	lobby.party_leave_button.pressed.emit();await until(func():return lobby.client.team_party.is_empty())
 	assert(lobby.party_create_row.visible)

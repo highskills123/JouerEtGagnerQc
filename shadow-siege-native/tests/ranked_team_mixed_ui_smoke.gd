@@ -77,6 +77,10 @@ func run()->void:
 			if c!=ally and c.team_state.phase=="build" and not c.team_pending:c.team_action("ready")
 	assert(seen_interrupt and not lobby.in_match and lobby.team_screen and lobby.client.team_result.result.team_scores[0]==[6.0,20.0,60.0])
 	assert(lobby.client.team_result.delta==16 and lobby.team_rows.get_child(1).text.contains("Clockwork Gauntlet") and scene.campaign.export_backup()==original)
+	var share:=lobby.team_result_share_text(lobby.client.team_result)
+	assert(share.contains("PERFECT TEAM DEFENSE • 20/20 shrine") and share.contains("Clockwork Gauntlet"))
+	var forfeit:Dictionary=lobby.client.team_result.duplicate(true);forfeit.result.forfeited_seats=[2]
+	assert(not lobby.team_result_share_text(forfeit).contains("PERFECT TEAM DEFENSE"))
 	print("NATIVE_TEAM_MIXED_UI PASS actual opt-in toggle, real Clockwork field, two perfect team defenses and Chronarch interruption, truthful map result")
 	for c in rivals:c.close()
 	server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame;quit()
