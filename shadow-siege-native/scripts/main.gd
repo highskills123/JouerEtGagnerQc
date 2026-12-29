@@ -1315,6 +1315,7 @@ func enemy_preview_family(id:String)->String:
 	if id=="tempest":return "tempest_charge"
 	if id=="chronarch":return "chronarch_charge"
 	if id=="cog":return "cog"
+	if id=="hourglass":return "hourglass_action"
 	if id=="monarch":return "monarch_charge"
 	if id=="rimedragon":return "dragon_charge"
 	if id=="sphinx":return "sphinx_charge"

@@ -1,6 +1,12 @@
 class_name SiegeHourglassFX
 extends RefCounted
 ## Shared native/ranked visual-only cue tied to the real time cycle.
+static func pose_for_phase(phase:String)->int:
+	match phase:
+		"charge":return 1
+		"surge":return 2
+		"slowed":return 3
+		_:return 0
 static func draw(canvas:CanvasItem,at:Vector2,extent:float,direction:Vector2,phase:String,remaining:float)->void:
 	if phase=="charge":
 		var radius:=extent*.65

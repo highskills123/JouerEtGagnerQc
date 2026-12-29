@@ -96,7 +96,7 @@ func apply_snapshot(value:Dictionary)->void:
 			if kind=="cog" and not cog_queued:
 				cog_queued=true;prewarm_cog_art.call_deferred()
 			if kind=="hourglass" and not hourglass_queued:
-				hourglass_queued=true;texture.call_deferred("hourglass-sprite-painted")
+				hourglass_queued=true;prewarm_hourglass_art.call_deferred()
 			if kind in ["tempest","chronarch"] and not ritual_family_queued.has(kind):
 				ritual_family_queued[kind]=true
 				prewarm_ritual_art.call_deferred(kind)
@@ -312,11 +312,18 @@ func prewarm_cog_art()->void:
 		await get_tree().process_frame
 		if not is_inside_tree():return
 		texture("cog-revenant-walk-%d"%i)
+func prewarm_hourglass_art()->void:
+	if not is_inside_tree():return
+	texture("hourglass-sprite-painted")
+	for i in range(4):
+		await get_tree().process_frame
+		if not is_inside_tree():return
+		texture("hourglass-sprite-action-%d"%i)
 func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
 	if kind=="chronarch":return texture("chronarch-ritual-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("chronarch-painted")
 	if kind=="cog":return texture("cog-revenant-walk-%d"%posmod(floori(progress*4.0),4))
-	if kind=="hourglass":return texture("hourglass-sprite-painted")
+	if kind=="hourglass":return texture("hourglass-sprite-action-%d"%action_pose) if action_pose in [0,1,2,3] else texture("hourglass-sprite-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
@@ -333,7 +340,7 @@ func enemy_extent(kind:String,unit:float)->float:
 	if kind=="titan":return unit*1.50
 	if kind=="hound":return unit*1.26
 	if kind=="cog":return unit*1.20
-	if kind=="hourglass":return unit*1.13
+	if kind=="hourglass":return unit*1.30
 	return unit*1.05 if ENEMY_POSES.has(kind) else unit*.88
 func guardian_extent(kind:String,unit:float)->float:
 	return unit*1.25 if PAINTED.has(kind) else unit*.99
@@ -770,7 +777,7 @@ func _draw()->void:
 			if e.kind=="titan":
 				draw_arc(at,extent*.52,-PI*.5,-PI*.5+TAU*titan_shield_fraction(e),32,Color(.75,.91,1.0,.95),3.0,true)
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
-		var rendered_enemy:=enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",e.get("chrono_pose",-1))))
+		var rendered_enemy:=enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",e.get("chrono_pose",e.get("hourglass_pose",-1)))))
 		draw_actor(rendered_enemy,Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
 		if e.kind=="cog":draw_cog_guard(e,at,extent)

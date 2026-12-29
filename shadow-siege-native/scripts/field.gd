@@ -35,7 +35,7 @@ var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 const TITAN_WALK_IDLE=preload("res://assets/obsidian-titan-walk-0.webp")
 const WARDEN_FLOAT_IDLE=preload("res://assets/lantern-warden-float-0.webp")
 const HOUND_WALK_IDLE=preload("res://assets/eclipse-hound-walk-0.webp")
-const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual","cog":"cog-revenant-walk"}
+const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual","cog":"cog-revenant-walk","hourglass_action":"hourglass-sprite-action"}
 const ENEMY_IDLE_TEXTURE={"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 const TEMPEST_KING_ART="res://assets/tempest-king-painted.webp"
 var tempest_king_art:Texture2D
@@ -108,6 +108,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if kind=="sovereign" and not families.has("jade_charge"):families.append("jade_charge")
 		if kind=="tempest" and not families.has("tempest_charge"):families.append("tempest_charge")
 		if kind=="chronarch" and not families.has("chronarch_charge"):families.append("chronarch_charge")
+		if kind=="hourglass" and not families.has("hourglass_action"):families.append("hourglass_action")
 		if (kind=="empress" or kind=="reflection") and not families.has("mirror_charge"):families.append("mirror_charge")
 	return families
 func missing_enemy_frames(queue:Array)->int:
@@ -968,10 +969,16 @@ func tempest_action_texture(e:Dictionary)->Texture2D:
 func chronarch_action_texture(e:Dictionary)->Texture2D:
 	var pose:=SiegeBattle.chronarch_action_pose(e)
 	return load_chronarch_art() if pose<0 else enemy_pose_family("chronarch_charge")[pose]
+func hourglass_action_texture(e:Dictionary,model:SiegeBattle=null)->Texture2D:
+	var source:=model if model!=null else battle
+	if not source:return load_hourglass_art()
+	var phase:=str(source.hourglass_visual_state(e).get("phase","idle"))
+	return enemy_pose_family("hourglass_action")[SiegeHourglassFX.pose_for_phase(phase)]
 func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="tempest":return tempest_action_texture(e)
 	if e.type=="chronarch":return chronarch_action_texture(e)
 	if e.type=="cog":return enemy_pose_family("cog")[enemy_walk_frame(e)]
+	if e.type=="hourglass":return hourglass_action_texture(e)
 	if e.type=="titan":return enemy_pose_family("titan_fractured" if float(e.get("shield",0.0))<=0.0 else "titan")[enemy_walk_frame(e)]
 	if e.type=="warden":return enemy_pose_family("warden")[enemy_walk_frame(e)]
 	if e.type=="hound":return enemy_pose_family("hound")[enemy_walk_frame(e)]
@@ -2937,7 +2944,7 @@ func _draw()->void:
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
 			if e.type=="hound":extent=enemy_size*1.28
 			if e.type=="cog":extent=enemy_size*1.22
-			if e.type=="hourglass":extent=enemy_size*1.17
+			if e.type=="hourglass":extent=enemy_size*1.32
 			if e.type=="titan":extent=enemy_size*1.40
 			if e.type=="tempest":
 				var tile:=battle.point(e)
@@ -3052,7 +3059,7 @@ func _draw()->void:
 					cog_art_reported=true;print("SS_NATIVE_PAINTED_COG ",load_cog_art().get_width()," ",load_cog_art().get_height())
 			elif e.type=="hourglass":
 				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
-				draw_texture_rect(load_hourglass_art(),Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent),false,hit_tint)
+				draw_texture_rect(hourglass_action_texture(e),Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent),false,hit_tint)
 				draw_set_transform(Vector2.ZERO)
 				if not hourglass_art_reported and OS.is_debug_build() and OS.has_feature("android"):
 					hourglass_art_reported=true;print("SS_NATIVE_PAINTED_HOURGLASS ",load_hourglass_art().get_width()," ",load_hourglass_art().get_height())

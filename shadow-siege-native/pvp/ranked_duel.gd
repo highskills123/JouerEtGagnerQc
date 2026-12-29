@@ -219,6 +219,7 @@ func state_for(seat:int)->Dictionary:
 		if e.type=="hourglass":
 			var visual:=b.hourglass_visual_state(e)
 			row["hourglass_fx"]=[visual.get("phase","idle"),visual.get("remaining",0.0)]
+			row["hourglass_pose"]=SiegeHourglassFX.pose_for_phase(str(visual.get("phase","idle")))
 		if e.type=="tempest":
 			row["tempest_pose"]=SiegeBattle.tempest_action_pose(e)
 			row["tempest_fx"]=[float(e.tempest_charge),float(e.tempest_dash),float(e.get("tempest_ground_fx",0.0))]

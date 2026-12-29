@@ -56,7 +56,7 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 					for row in snap.enemies:
 						if int(row.id)!=int(e.id):continue
 						var status:=d.boards[seat].hourglass_visual_state(e)
-						assert(row.hourglass_fx==[status.phase,status.remaining] and arena.enemy_art("hourglass",float(row.progress))==field.enemy_texture("hourglass"))
+						assert(row.hourglass_fx==[status.phase,status.remaining] and arena.enemy_art("hourglass",float(row.progress),0.0,int(row.hourglass_pose))==field.hourglass_action_texture(e,d.boards[seat]))
 						hour_phases[status.phase]=true
 					continue
 				if e.type!="chronarch":continue
