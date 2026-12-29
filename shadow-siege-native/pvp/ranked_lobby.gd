@@ -10,6 +10,9 @@ var team_practice:RefCounted
 var team_practice_frame:Dictionary={}
 var team_practice_accumulator:float=0.0
 var team_practice_sound_id:int=0
+var team_practice_suspended:bool=false
+var team_practice_last_draw_tick:int=0
+var team_practice_draws:int=0
 var team_practice_result_open:bool=false
 var practice_two_button:Button
 var practice_four_button:Button
@@ -181,6 +184,12 @@ func _process(delta:float)->void:
 			reconnect_attempts+=1;reconnect_after=2.0
 			client.reconnect()
 			if party_open:refresh_party_lobby()
+func _notification(what:int)->void:
+	if team_practice==null:return
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		team_practice_suspended=true;team_practice_accumulator=0.0
+	elif what==NOTIFICATION_APPLICATION_RESUMED:
+		team_practice_suspended=false;team_practice_accumulator=0.0
 func _exit_tree()->void:
 	if client:client.close()
 func label(text:String,pixels:int=24)->Label:
@@ -260,7 +269,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	team_practice=null;team_practice_frame={};team_practice_result_open=false
+	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false
 	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -705,12 +714,13 @@ func can_start_team_practice()->bool:
 func start_team_practice(size:int)->void:
 	if size not in [2,4] or not can_start_team_practice():return
 	team_practice=TEAM_PRACTICE.new(catalog,size)
-	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false
+	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
 	show_match()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_START ",size)
 func refresh_local_team_practice()->void:
 	team_practice_frame=team_practice.state()
+	team_practice_last_draw_tick=int(team_practice_frame.tick);team_practice_draws+=1
 	for snd in team_practice_frame.get("sounds",[]):
 		var id:=int(snd.get("id",0))
 		if id<=team_practice_sound_id:continue
@@ -718,14 +728,16 @@ func refresh_local_team_practice()->void:
 		if is_instance_valid(audio_bus) and int(team_practice_frame.tick)-int(snd.get("tick",0))<=18:audio_bus.play_event(str(snd.kind))
 	refresh_match()
 func advance_team_practice(delta:float)->void:
-	if team_practice==null or not in_match:return
+	if team_practice==null or not in_match or team_practice_suspended or is_instance_valid(leave_dialog):return
 	team_practice_accumulator+=minf(delta,.25)
 	var advanced:=false
 	while team_practice_accumulator>=1.0/SiegeRankedDuel.TICK_RATE:
 		team_practice_accumulator-=1.0/SiegeRankedDuel.TICK_RATE
 		team_practice.advance_tick();advanced=true
 		if team_practice.game.finished:break
-	if advanced:refresh_local_team_practice()
+	# Same 15Hz presentation cadence as the network snapshots, with
+	# immediate refresh on player commands; simulation stays fixed 30Hz.
+	if advanced and (team_practice.game.finished or int(team_practice.game.tick)-team_practice_last_draw_tick>=SiegeRankedServer.SNAPSHOT_EVERY):refresh_local_team_practice()
 	if team_practice.game.finished:show_team_practice_result()
 func show_team_practice_result()->void:
 	var e:Dictionary=team_practice.result()
@@ -751,6 +763,7 @@ func battle_state()->Dictionary:return team_practice_frame if team_practice!=nul
 func battle_pending()->bool:return false if team_practice!=null else (client.team_pending if team_battle else client.pending)
 func battle_action(op:String,fields:Dictionary={})->bool:
 	if team_practice!=null:
+		if team_practice_suspended or is_instance_valid(leave_dialog):return false
 		var reply:Dictionary=team_practice.human_action(op,fields)
 		refresh_local_team_practice()
 		return bool(reply.get("ok",false))
@@ -1705,6 +1718,7 @@ func request_leave()->void:
 			refresh_lobby();return
 		exit_requested.emit();return
 	if is_instance_valid(leave_dialog):return
+	if team_practice!=null:team_practice_accumulator=0.0
 	leave_dialog=SiegeConfirmDialog.new();leave_dialog.title="Leave team battle?" if team_battle else ("Leave ranked duel?" if client.match_ranked else "Leave friend duel?")
 	leave_dialog.dialog_text="Leave this offline rehearsal? Your online rating and campaign are unchanged." if team_practice!=null else "The server continues the match. Reconnect within 15 seconds or the duel may be forfeited."
 	leave_dialog.ok_button_text="LEAVE";leave_dialog.cancel_button_text="STAY"

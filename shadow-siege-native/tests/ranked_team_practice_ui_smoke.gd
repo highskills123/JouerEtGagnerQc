@@ -8,6 +8,19 @@ func play(lobby:SiegeRankedLobby,size:int)->void:
 	assert(lobby.in_match and lobby.team_battle and lobby.team_practice!=null and lobby.battle_state().offline_practice)
 	assert(lobby.client.ws==null and lobby.client.identity.is_empty() and lobby.client.team_match_id.is_empty())
 	assert(lobby.team_profiles_for_battle().size()==size*2 and lobby.get_viewport_rect().encloses(lobby.arena.get_global_rect()))
+	var start_tick:int=lobby.team_practice.game.tick
+	var draw_count:int=lobby.team_practice_draws
+	lobby.advance_team_practice(1.0/30.0)
+	assert(lobby.team_practice.game.tick==start_tick+1 and lobby.team_practice_draws==draw_count)
+	lobby.advance_team_practice(1.0/30.0)
+	assert(lobby.team_practice.game.tick==start_tick+2 and lobby.team_practice_draws==draw_count+1)
+	lobby.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var paused_tick:int=lobby.team_practice.game.tick
+	lobby.advance_team_practice(.25)
+	assert(lobby.team_practice.game.tick==paused_tick and not lobby.battle_action("ready"))
+	lobby.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	lobby.advance_team_practice(1.0/30.0)
+	assert(lobby.team_practice.game.tick==paused_tick+1)
 	for cell in [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
 		lobby.roster.spirit.pressed.emit()
 		var touch:=InputEventScreenTouch.new();touch.pressed=true;touch.position=lobby.arena.point(Vector2(cell))
@@ -44,6 +57,8 @@ func run()->void:
 	await play(lobby,4)
 	lobby.practice_two_button.pressed.emit();await process_frame
 	lobby.request_leave();assert(is_instance_valid(lobby.leave_dialog) and lobby.leave_dialog.dialog_text.contains("offline rehearsal"))
+	var frozen_tick:int=lobby.team_practice.game.tick
+	lobby.advance_team_practice(.25);assert(lobby.team_practice.game.tick==frozen_tick)
 	lobby.leave_dialog.canceled.emit();await process_frame
 	assert(lobby.in_match and lobby.team_practice!=null)
 	lobby.request_leave();lobby.leave_dialog.confirmed.emit();await process_frame
