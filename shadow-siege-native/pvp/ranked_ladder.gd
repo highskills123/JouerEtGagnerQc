@@ -120,6 +120,41 @@ func recorded_arena(result:Dictionary)->String:
 		SiegeRankedDuel.THUNDERFORGE_RULESET:return "Thunderforge"
 		SiegeRankedDuel.CLOCKWORK_RULESET:return "Clockwork Gauntlet"
 		_:return ""
+# Derived from the player's persisted authoritative results, not the
+# recent 12-row window, and not from unranked rooms. Unknown maps stay unknown.
+func personal_arena_records(id:String)->Dictionary:
+	var totals:Dictionary={}
+	var unknown:=0
+	if not players.has(id):return {"rows":[],"unknown":0}
+	for entry in matches.values():
+		if not entry is Dictionary or (entry.get("a")!=id and entry.get("b")!=id):continue
+		var result=entry.get("result")
+		if not result is Dictionary:continue
+		var winner=result.get("winner")
+		if not (winner is int or winner is float) or not is_finite(float(winner)) or float(winner)!=floorf(float(winner)) or int(winner) not in [-1,0,1]:continue
+		var arena:=recorded_arena(result)
+		if arena.is_empty():unknown+=1;continue
+		if not totals.has(arena):totals[arena]={"arena":arena,"wins":0,"losses":0,"draws":0,"rp":0,"perfect_wins":0,"best_perfect_ticks":-1}
+		var row:Dictionary=totals[arena]
+		var own_a:bool=entry.a==id
+		var seat:=0 if own_a else 1
+		row.rp+=int(entry.get("delta",0))*(1 if own_a else -1)
+		if int(winner)==-1:row.draws+=1
+		elif int(winner)!=seat:row.losses+=1
+		else:
+			row.wins+=1
+			# A combat-completed perfect defense only, never a disconnect win.
+			var score=result.get("score_a" if own_a else "score_b")
+			if result.get("reason") in ["score","combat_time"] and score is Array and score.size()==3 and score==[3,10,30]:
+				row.perfect_wins+=1
+				var duration=result.get("combat_ticks_a" if own_a else "combat_ticks_b")
+				if (duration is int or duration is float) and is_finite(float(duration)) and float(duration)==floorf(float(duration)) and int(duration)>0 and int(duration)<=SiegeRankedDuel.MAX_TICKS:
+					if row.best_perfect_ticks<0 or int(duration)<int(row.best_perfect_ticks):row.best_perfect_ticks=int(duration)
+	var rows:Array[Dictionary]=[]
+	for arena in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:
+		if totals.has(arena):rows.append(totals[arena])
+	return {"rows":rows,"unknown":unknown}
+
 func personal_history(id:String)->Dictionary:
 	if not players.has(id):return {"rows":[],"legacy_count":0}
 	var rows:Array[Dictionary]=[]
@@ -144,7 +179,10 @@ func personal_history(id:String)->Dictionary:
 	rows.resize(mini(HISTORY_LIMIT,rows.size()))
 	# Do not send global sequence values, match IDs, or either account ID.
 	for row in rows:row.erase("ordinal")
-	return {"rows":rows,"legacy_count":legacy_count}
+	var response:Dictionary={"rows":rows,"legacy_count":legacy_count}
+	var records:=personal_arena_records(id)
+	if not records.rows.is_empty():response["arena_records"]=records
+	return response
 
 func expected(a:int,b:int)->float:return 1.0/(1.0+pow(10.0,float(b-a)/400.0))
 # Only the trusted matchmaking service calls this with its own duel object.

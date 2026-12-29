@@ -99,6 +99,14 @@ func run()->void:
 	lobby.cancel_queue_button.pressed.emit()
 	await until(func():return not lobby.client.clockwork_requested)
 	assert(server.clockwork_queue.is_empty() and server.queue.is_empty() and lobby.client.profile.rating==1016 and not lobby.result_replay_button.disabled)
+	lobby.history_button.pressed.emit();await until(func():return lobby.client.history.has("arena_records"))
+	var rec:Dictionary=lobby.client.history.arena_records.rows[0]
+	assert(rec.arena=="Clockwork Gauntlet" and rec.wins==1 and rec.losses==0 and rec.draws==0 and rec.rp==16 and rec.perfect_wins==1 and rec.best_perfect_ticks==own_tick)
+	assert(lobby.ladder_rows.get_child_count()>=4 and lobby.ladder_rows.get_child(2).text=="YOUR ARENA RECORDS")
+	var box=lobby.ladder_rows.get_child(3).get_child(0)
+	assert(box.get_child(0).text=="CLOCKWORK GAUNTLET" and box.get_child(1).text=="1W / 0L / 0D • +16 RP" and box.get_child(2).text.contains("best %.1fs"%[float(own_tick)/30.0]))
+	var other:Dictionary=server.ladder.personal_arena_records(rival.identity.id).rows[0]
+	assert(other.losses==1 and other.rp==-16 and other.perfect_wins==0 and other.best_perfect_ticks==-1)
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_CLOCKWORK_RANKED_UI PASS actual independent opt-in fourth arena, exact painted boss arena, legal touch deployment and two real Chronarch interrupts, +16 RP and no campaign changes")
 	quit()

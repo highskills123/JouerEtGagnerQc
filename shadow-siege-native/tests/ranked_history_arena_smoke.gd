@@ -24,5 +24,7 @@ func run()->void:
 	assert(ah.rows[0].arena=="Moonbridge" and bh.rows[0].arena=="Moonbridge" and ah.rows[1].arena=="" and bh.rows[1].arena=="")
 	assert(not ah.rows[0].has("match_id") and not ah.rows[0].has("id") and not ah.rows[0].has("token_hash"))
 	assert(reopened.public_profile(a.id).rating==store.public_profile(a.id).rating)
+	assert(ah.arena_records.unknown==1 and ah.arena_records.rows.size()==1 and ah.arena_records.rows[0].arena=="Moonbridge")
+	assert(ah.arena_records.rows[0].wins+ah.arena_records.rows[0].losses+ah.arena_records.rows[0].draws==1)
 	print("NATIVE_HISTORY_ARENA PASS actual duel ruleset persisted for both seats, unknown older map not invented, private projection and Elo unchanged")
 	quit()

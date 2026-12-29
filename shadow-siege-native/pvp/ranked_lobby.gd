@@ -507,6 +507,23 @@ func show_history(history:Dictionary)->void:
 		arena_label.add_theme_color_override("font_color",Color("#b5d9e0"));content.add_child(arena_label)
 	var legacy:=int(history.get("legacy_count",0))
 	if legacy>0:ladder_rows.add_child(label("%d earlier ranked results retained in your stats; order unavailable."%legacy,17))
+	var records=history.get("arena_records",{})
+	if records is Dictionary and records.get("rows",[]) is Array and not records.rows.is_empty():
+		var record_title:=label("YOUR ARENA RECORDS",22);record_title.add_theme_color_override("font_color",Color("#f8d38f"));ladder_rows.add_child(record_title)
+		for record in records.rows:
+			if not record is Dictionary or str(record.get("arena","")) not in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:continue
+			var card:=PanelContainer.new()
+			var frame:=StyleBoxFlat.new();frame.bg_color=Color("#22182d");frame.border_color=Color("#b5d9e0");frame.set_corner_radius_all(7);frame.border_width_left=3
+			frame.content_margin_left=8;frame.content_margin_right=8;frame.content_margin_top=5;frame.content_margin_bottom=5
+			card.add_theme_stylebox_override("panel",frame);ladder_rows.add_child(card)
+			var box:=VBoxContainer.new();box.add_theme_constant_override("separation",2);card.add_child(box)
+			box.add_child(label(str(record.arena).to_upper(),18))
+			box.add_child(label("%dW / %dL / %dD • %+d RP"%[int(record.wins),int(record.losses),int(record.draws),int(record.rp)],17))
+			if int(record.perfect_wins)>0:
+				var perfect:="%d perfect ranked wins"%int(record.perfect_wins)
+				if int(record.best_perfect_ticks)>0:perfect+=" • best %.1fs active"%[float(record.best_perfect_ticks)/SiegeRankedDuel.TICK_RATE]
+				box.add_child(label(perfect,15))
+		if int(records.get("unknown",0))>0:ladder_rows.add_child(label("%d ranked results have no recorded arena."%int(records.unknown),16))
 	if OS.is_debug_build() and OS.has_feature("android") and not client.endpoint_secure:
 		report_history.call_deferred(history)
 func report_history(history:Dictionary)->void:

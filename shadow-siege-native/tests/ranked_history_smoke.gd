@@ -15,7 +15,9 @@ func run()->void:
 	for key in ["ordinal","rating_a","rating_b"]:old["f".repeat(32)].erase(key)
 	assert(store.persist(store.players.duplicate(true),old))
 	var reopened:=SiegeRankedLadder.new(path)
-	assert(reopened.healthy and reopened.personal_history(a.id)=={"rows":[],"legacy_count":1})
+	var legacy_history:=reopened.personal_history(a.id)
+	assert(reopened.healthy and legacy_history.rows.is_empty() and legacy_history.legacy_count==1)
+	assert(legacy_history.arena_records.rows.size()==1 and legacy_history.arena_records.rows[0].wins==1 and legacy_history.arena_records.rows[0].perfect_wins==0)
 	for i in range(14):
 		var real:=SiegeRankedDuel.new(data)
 		real.forfeit(0 if i%2==0 else 1)
@@ -27,6 +29,8 @@ func run()->void:
 	assert(not reopened.record_match("a".repeat(32),b.id,c.id,unrelated).is_empty())
 	var history:=reopened.personal_history(a.id)
 	assert(history.rows.size()==12 and history.legacy_count==1)
+	var records:Dictionary=history.arena_records.rows[0]
+	assert(records.arena=="Sakura Crossroads" and records.wins==8 and records.losses==7 and records.draws==0 and records.perfect_wins==0)
 	assert(history.rows[0].outcome=="win" and history.rows[1].outcome=="loss")
 	assert(history.rows[0].rating_after==reopened.public_profile(a.id).rating)
 	for row in history.rows:assert(row.opponent=="History B" and row.reason=="disconnect_forfeit" and row.arena=="Sakura Crossroads")
