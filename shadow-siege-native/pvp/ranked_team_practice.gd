@@ -13,6 +13,13 @@ const ARENA_FORMATIONS:Dictionary={
 	SiegeRankedDuel.THUNDERFORGE_RULESET:[[3,2,"spirit"],[4,2,"frost"],[7,2,"spirit"],[7,3,"tide"],[4,4,"spirit"],[6,5,"frost"],[8,1,"prism"]],
 	SiegeRankedDuel.CLOCKWORK_RULESET:[[3,2,"frost"],[4,2,"spirit"],[1,1,"spirit"],[6,4,"tide"],[0,4,"spirit"],[4,5,"blade"],[8,1,"prism"]]
 }
+# Each additional arena rematch swaps roles on legal existing pads;
+# total cost/kit remains identical. The first scenario is unchanged.
+const ARENA_SWAPS:Dictionary={
+	SiegeRankedDuel.MOONBRIDGE_RULESET:[[2,0],[2,1],[2,4]],
+	SiegeRankedDuel.THUNDERFORGE_RULESET:[[1,3],[3,4],[6,2]],
+	SiegeRankedDuel.CLOCKWORK_RULESET:[[0,1],[3,4],[6,2]]
+}
 const FORMATIONS:Array=[
 	[[1,3,"spirit"],[4,2,"frost"],[4,4,"spirit"],[5,3,"blade"],[5,4,"spirit"]],
 	[[1,3,"blade"],[4,2,"spirit"],[4,4,"frost"],[5,3,"flame"],[5,4,"spirit"]],
@@ -50,10 +57,11 @@ func state()->Dictionary:
 	var s:Dictionary=game.state_for(HUMAN_SEAT)
 	s["offline_practice"]=true
 	s["bot_level"]=bot_level
+	s["practice_variant"]=seed+1
 	return s
 func result()->Dictionary:
 	if not game.finished:return {}
-	return {"ranked":false,"offline_practice":true,"bot_level":bot_level,"seat":HUMAN_SEAT,"result":game.result.duplicate(true)}
+	return {"ranked":false,"offline_practice":true,"bot_level":bot_level,"practice_variant":seed+1,"seat":HUMAN_SEAT,"result":game.result.duplicate(true)}
 ## Local post-match coaching based only on real own shrine damage.
 ## Suggestions use guardians actually available in the ranked kit.
 func personal_debrief()->Dictionary:
@@ -92,7 +100,14 @@ func bot_action(seat:int,op:String,fields:Dictionary={})->bool:
 	return false
 func formation_for(seat:int)->Array:
 	if game.ruleset==SiegeRankedDuel.RULESET:return FORMATIONS[(seat+seed)%FORMATIONS.size()]
-	return ARENA_FORMATIONS[game.ruleset]
+	var formation:Array=ARENA_FORMATIONS[game.ruleset].duplicate(true)
+	if seed>0:
+		var variant:=posmod(seed+seat-1,3)
+		var pair:Array=ARENA_SWAPS[game.ruleset][variant]
+		var first_kind:String=formation[pair[0]][2]
+		formation[pair[0]][2]=formation[pair[1]][2]
+		formation[pair[1]][2]=first_kind
+	return formation
 ## Same legal skill area and cooldown as the human. Veteran bots prefer
 ## clusters, active boss shields/charges, and threats nearing the shrine.
 ## They never read an opposing board to choose an action.

@@ -39,7 +39,7 @@ func run()->void:
 		if child is Button and child.text=="PLAY AGAIN":replay=child
 	assert(labeled and replay!=null and replay.is_visible_in_tree())
 	replay.pressed.emit();await process_frame;await process_frame
-	assert(lobby.in_match and lobby.team_practice.bot_level=="veteran" and lobby.team_practice.game.ruleset==SiegeRankedDuel.RULESET)
+	assert(lobby.in_match and lobby.team_practice.bot_level=="veteran" and lobby.team_practice.game.ruleset==SiegeRankedDuel.RULESET and lobby.team_practice.seed==1 and lobby.battle_state().practice_variant==2)
 	assert(lobby.team_practice.accepted_bot_casts.is_empty() and lobby.team_practice.game.board_for(0).gold==720)
 	lobby.request_leave();lobby.leave_dialog.confirmed.emit();await process_frame
 	assert(lobby.team_practice==null and not lobby.in_match and scene.campaign.export_backup()==old)

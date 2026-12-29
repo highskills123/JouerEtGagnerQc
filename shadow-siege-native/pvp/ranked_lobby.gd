@@ -842,11 +842,11 @@ func report_practice_picker()->void:
 		var art=choice.get_parent().get_node("PracticeArenaArt")
 		if art.routes.size()==2 and art.texture.get_size()==Vector2(480,384) and get_viewport_rect().encloses(art.get_global_rect()):count+=1
 	print("SS_NATIVE_PRACTICE_PICKER ",count)
-func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
+func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET,variant:int=0)->void:
 	if size not in [2,4] or ruleset not in TEAM_PRACTICE.ARENAS or not can_start_team_practice():return
 	practice_picker_open=false;practice_map_buttons.clear();practice_record_labels.clear()
 	practice_spectator_seat=-1;practice_spectator_projectile=false
-	team_practice=TEAM_PRACTICE.new(catalog,size,0,ruleset,practice_bot_level)
+	team_practice=TEAM_PRACTICE.new(catalog,size,variant,ruleset,practice_bot_level)
 	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_sound_seat=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
 	show_match()
@@ -892,7 +892,7 @@ func show_team_practice_result()->void:
 	var art:=TextureRect.new();art.name="PracticeResultArt";art.texture=load(team_result_art_path("victory" if winner==0 else "defeat" if winner==1 else "neutral"))
 	art.custom_minimum_size.y=230;art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;layout.add_child(art)
 	layout.add_child(label("%dv%d • OFFLINE • NO RP"%[size,size],24))
-	layout.add_child(label(arena_title(str(r.ruleset)).to_upper()+" • "+str(e.bot_level).to_upper()+" AI",20))
+	layout.add_child(label(arena_title(str(r.ruleset)).to_upper()+" • "+str(e.bot_level).to_upper()+" AI • FORMATION %d/4"%int(e.practice_variant),20))
 	var a:Array=r.team_scores[0];var b:Array=r.team_scores[1]
 	layout.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],21))
 	var decision:=team_decision_text(e)
@@ -904,7 +904,8 @@ func show_team_practice_result()->void:
 	var mastery:=label(("NEW PERSONAL BEST • " if new_best else "LOCAL RECORD • ")+practice_record_text(row) if saved else ("PRACTICE RECORD NOT SAVED • old record preserved"),18)
 	mastery.name="PracticeResultRecord";mastery.add_theme_color_override("font_color",Color("#f8d38f") if saved else Color("#f19fa7"));layout.add_child(mastery)
 	layout.add_child(label("Practice opponents are bots. No online rank or campaign progress changed.",18))
-	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size,str(r.ruleset)));style_ranked_primary(replay)
+	var next_variant:=posmod(int(e.practice_variant),4)
+	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size,str(r.ruleset),next_variant));style_ranked_primary(replay)
 	var back:=button(layout,"BACK TO PVP",show_lobby);style_ranked_action(back)
 	report_touch.call_deferred("PVP_AI_BACK",back);report_touch.call_deferred("PVP_AI_REPLAY",replay)
 	if OS.is_debug_build() and OS.has_feature("android"):
