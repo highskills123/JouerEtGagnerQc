@@ -11,6 +11,30 @@ func until(check:Callable)->void:
 		await pump()
 		if check.call():return
 	assert(false,"Missing isolated connection state")
+func linear_peer(account:String)->int:
+	for id in service.peers:
+		if service.peers[id].account==account and service.peers[id].ws.get_ready_state()==WebSocketPeer.STATE_OPEN:return int(id)
+	return -1
+func compare_lookup()->void:
+	var accounts:Array[String]=[]
+	for c in clients:
+		accounts.append(str(c.identity.id))
+		assert(service.peer_for(c.identity.id)==linear_peer(c.identity.id))
+	var old_samples:Array[int]=[];var new_samples:Array[int]=[]
+	var checksum_old:=0;var checksum_new:=0
+	for sample in range(5):
+		var started:=Time.get_ticks_usec()
+		for i in range(500):
+			for id in accounts:checksum_old+=linear_peer(id)
+		old_samples.append(Time.get_ticks_usec()-started)
+		started=Time.get_ticks_usec()
+		for i in range(500):
+			for id in accounts:checksum_new+=service.peer_for(id)
+		new_samples.append(Time.get_ticks_usec()-started)
+	assert(checksum_old==checksum_new)
+	old_samples.sort();new_samples.sort()
+	assert(new_samples[2]<old_samples[2])
+	print("PEER_INDEX_LOOKUP matched 16000 real-account queries per sample; old median ",old_samples[2],"us, indexed median ",new_samples[2],"us")
 func connect_exact(count:int,invite:String,stem:String)->void:
 	for i in range(count):
 		var c:=SiegeRankedClient.new("user://%s-%02d.json"%[stem,i]);clients.append(c)
@@ -20,6 +44,7 @@ func connect_exact(count:int,invite:String,stem:String)->void:
 		assert(clients[i].send({"op":"register","name":"%s %02d"%[stem,i],"ruleset":SiegeRankedDuel.RULESET,"invite":invite}))
 	await until(func():return clients.all(func(c):return c.authenticated))
 	assert(service.private_metrics().peers==count)
+	if count==32:compare_lookup()
 	var overflow:=SiegeRankedClient.new("user://%s-overflow.json"%stem)
 	assert(overflow.connect_local(service.port())==OK);clients.append(overflow)
 	await until(func():return overflow.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED)

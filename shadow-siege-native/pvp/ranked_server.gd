@@ -14,6 +14,9 @@ const SNAPSHOT_EVERY:int=2
 const ROOM_TICKS:int=30*300
 var tcp:=TCPServer.new()
 var peers:Dictionary={}
+# One trusted account-to-connection index. A closing connection stays
+# reserved until disconnect cleanup has recorded the real match grace.
+var account_peer_index:Dictionary={}
 var queue:Dictionary={}
 var mixed_queue:Dictionary={}
 var mixed_rotation:int=0
@@ -71,7 +74,7 @@ func port()->int:return tcp.get_local_port()
 func stop()->void:
 	for id in peers:
 		peers[id].ws.close(1000,"dev server stopped")
-	peers.clear();queue.clear();mixed_queue.clear();forge_queue.clear();clockwork_queue.clear();matches.clear();team_matches.clear();team_queue.clear();party_registry=TeamParty.new();rooms.clear();tcp.stop()
+	peers.clear();account_peer_index.clear();queue.clear();mixed_queue.clear();forge_queue.clear();clockwork_queue.clear();matches.clear();team_matches.clear();team_queue.clear();party_registry=TeamParty.new();rooms.clear();tcp.stop()
 func send_to(id:int,payload:Dictionary)->void:
 	if not peers.has(id):return
 	var ws:WebSocketPeer=peers[id].ws
@@ -86,10 +89,16 @@ func send_to(id:int,payload:Dictionary)->void:
 		if payload.event=="team_state":
 			team_state_messages+=1;team_state_bytes+=size_bytes;max_team_state_bytes=maxi(max_team_state_bytes,size_bytes)
 func send_error(id:int,reason:String)->void:send_to(id,{"event":"error","reason":reason})
+func has_account_connection(account:String)->bool:
+	if not account_peer_index.has(account):return false
+	var id:=int(account_peer_index[account])
+	if not peers.has(id) or str(peers[id].account)!=account:
+		account_peer_index.erase(account);return false
+	return true
 func peer_for(account:String)->int:
-	for id in peers:
-		if peers[id].account==account and peers[id].ws.get_ready_state()==WebSocketPeer.STATE_OPEN:return int(id)
-	return -1
+	if not has_account_connection(account):return -1
+	var id:=int(account_peer_index[account])
+	return id if peers[id].ws.get_ready_state()==WebSocketPeer.STATE_OPEN else -1
 func match_for(account:String)->String:
 	for id in matches:
 		if account in matches[id].accounts:return str(id)
@@ -113,7 +122,7 @@ func match_peer(m:Dictionary,seat:int)->int:
 	var peer:=peer_for(m.accounts[seat])
 	return peer if peer_supports_match(peer,m) else -1
 func attach_account(peer:int,account:String)->void:
-	peers[peer].account=account
+	peers[peer].account=account;account_peer_index[account]=peer
 	resume_account(peer,account)
 func resume_account(peer:int,account:String)->void:
 	var mid:=match_for(account)
@@ -158,8 +167,12 @@ func poll_network()->void:
 func disconnect_peer(id:int)->void:
 	if not peers.has(id):return
 	var account:=str(peers[id].account)
-	queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);clockwork_queue.erase(id);team_queue.erase(id);remove_room(account);peers.erase(id)
-	if account.is_empty():return
+	var owns_connection:bool=not account.is_empty() and int(account_peer_index.get(account,-1))==id
+	queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);clockwork_queue.erase(id);team_queue.erase(id)
+	if owns_connection:
+		account_peer_index.erase(account);remove_room(account)
+	peers.erase(id)
+	if not owns_connection:return
 	var party_code:String=party_registry.code_for(account)
 	if not party_code.is_empty():
 		party_registry.cancel(account,server_tick,"A squad member disconnected. Search cancelled.");broadcast_party(party_code)
@@ -199,7 +212,7 @@ func handle(id:int,raw:Dictionary)->void:
 			attach_account(id,credentials.id)
 			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true,"team_modes":[2,4] if team_ladder.healthy else [],"team_mixed":team_ladder.healthy,"team_party":team_ladder.healthy})
 		else:
-			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or peer_for(raw.id)>=0:
+			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or has_account_connection(raw.id):
 				authentication_error(id,"auth_denied");return
 			attach_account(id,raw.id)
 			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true,"team_modes":[2,4] if team_ladder.healthy else [],"team_mixed":team_ladder.healthy,"team_party":team_ladder.healthy})
