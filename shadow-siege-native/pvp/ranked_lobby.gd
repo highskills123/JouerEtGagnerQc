@@ -80,6 +80,8 @@ var team_aid_menu:PopupMenu
 var reported_aid_ready_wave:int=-1
 var team_details_button:Button
 var team_details:Control
+var team_detail_clock:Label
+var team_detail_close:Button
 var team_detail_values:Dictionary={}
 var team_status:Label
 var team_art:TextureRect
@@ -955,8 +957,13 @@ func select_team_aid()->void:
 		team_aid_menu.add_item("Aid "+name_text,seat)
 	team_aid_menu.popup_on_parent(Rect2i(Vector2i(team_aid_button.get_global_rect().position)-Vector2i(0,120),Vector2i(280,120)))
 func close_team_details()->void:
-	if is_instance_valid(team_details):team_details.queue_free()
-	team_details=null;team_detail_values.clear()
+	if is_instance_valid(team_details):
+		# Release touch capture immediately, before the deferred node deletion.
+		team_details.hide();team_details.mouse_filter=Control.MOUSE_FILTER_IGNORE;team_details.queue_free()
+	team_details=null;team_detail_clock=null;team_detail_close=null;team_detail_values.clear()
+	if OS.is_debug_build() and OS.has_feature("android") and in_match:
+		print("SS_NATIVE_TEAM_DETAILS_CLOSED")
+		report_pads.call_deferred()
 func show_team_details()->void:
 	if not team_battle or not in_match or is_instance_valid(team_details):return
 	var s:=battle_state()
@@ -968,16 +975,17 @@ func show_team_details()->void:
 	card.add_theme_stylebox_override("panel",frame);middle.add_child(card)
 	var body:=VBoxContainer.new();body.add_theme_constant_override("separation",5);card.add_child(body)
 	body.add_child(label("LIVE TEAM SCOREBOARD",25))
-	body.add_child(label("Battle continues while this is open.",16))
+	team_detail_clock=label("",17);body.add_child(team_detail_clock)
 	var own:=int(s.team)
 	for side in [own,1-own]:
 		var title:=label("YOUR TEAM" if side==own else "RIVALS",21);title.add_theme_color_override("font_color",Color("#9de9b5") if side==own else Color("#e8a3bd"));body.add_child(title)
 		for member in s.members:
 			if int(member.team)!=side:continue
 			var seat:=int(member.seat);var row:=label("",17);row.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;row.custom_minimum_size.y=30;body.add_child(row);team_detail_values[seat]=row
-	var close:=button(body,"BACK TO BATTLE",close_team_details);close.custom_minimum_size.y=46;style_ranked_primary(close)
+	team_detail_close=button(body,"BACK TO BATTLE",close_team_details);team_detail_close.custom_minimum_size.y=46;style_ranked_primary(team_detail_close)
 	refresh_team_details(s)
-	if OS.is_debug_build() and OS.has_feature("android"):report_team_details.call_deferred()
+	if OS.is_debug_build() and OS.has_feature("android"):
+		report_team_details.call_deferred();report_touch.call_deferred("PVP_TEAM_DETAILS_CLOSE",team_detail_close)
 func report_team_details()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(team_details):return
@@ -987,6 +995,14 @@ func report_team_details()->void:
 	print("SS_NATIVE_TEAM_DETAILS_VISIBLE ",count)
 func refresh_team_details(s:Dictionary)->void:
 	if not is_instance_valid(team_details):return
+	if is_instance_valid(team_detail_clock):
+		if s.get("phase")=="build":
+			var seconds:=ceili(float(s.get("build_ticks",0))/SiegeRankedDuel.TICK_RATE)
+			team_detail_clock.text="PREPARE • %ds LEFT • BATTLE CONTINUES"%seconds
+			update_hud_tint(team_detail_clock,Color("#f19fa7") if seconds<=5 else Color("#ffd579"))
+		else:
+			team_detail_clock.text="BATTLE CONTINUES • WAVE %d/3"%int(s.get("wave",0))
+			update_hud_tint(team_detail_clock,Color("#b5d9e0"))
 	for member in s.get("members",[]):
 		var seat:=int(member.seat)
 		if not team_detail_values.has(seat):continue

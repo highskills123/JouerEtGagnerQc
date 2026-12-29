@@ -30,11 +30,17 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	lobby.team_details_button.pressed.emit()
 	await process_frame;await process_frame
 	assert(is_instance_valid(lobby.team_details) and lobby.team_detail_values.size()==size*2 and lobby.team_detail_values[0].text.contains("(YOU)"))
+	assert(lobby.team_detail_clock.text.contains("PREPARE") and lobby.team_detail_clock.text.contains("LEFT"))
+	assert(viewport.encloses(lobby.team_detail_close.get_global_rect()))
 	for value in lobby.team_detail_values.values():assert(viewport.encloses(value.get_global_rect()))
 	var tick_before:int=int(lobby.client.team_state.tick)
 	for i in range(10):await pump(true)
 	assert(int(lobby.client.team_state.tick)>tick_before and lobby.in_match)
-	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+	var old_overlay:=lobby.team_details
+	if size==2:scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	else:lobby.team_detail_close.pressed.emit()
+	assert(not old_overlay.visible and old_overlay.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+	await process_frame
 	assert(not is_instance_valid(lobby.team_details) and not is_instance_valid(lobby.leave_dialog) and lobby.in_match)
 
 	for card in lobby.roster.values():assert(viewport.encloses(card.get_global_rect()))
