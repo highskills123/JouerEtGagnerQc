@@ -166,4 +166,4 @@ func record_match(match_id:String,a:String,b:String,duel:SiegeRankedDuel)->Dicti
 		next[a].losses=int(next[a].losses)+1;next[b].wins=int(next[b].wins)+1
 	results[match_id]={"a":a,"b":b,"result":duel.result.duplicate(true),"delta":delta,"ordinal":matches.size()+1,"rating_a":int(next[a].rating),"rating_b":int(next[b].rating)}
 	if not persist(next,results):return {}
-	return {"match_id":match_id,"winner":duel.winner,"delta_a":delta,"delta_b":-delta,"a":public_profile(a),"b":public_profile(b)}
+	return {"match_id":match_id,"winner":duel.winner,"delta_a":delta,"delta_b":-delta,"previous_tier_a":tier(ra),"previous_tier_b":tier(rb),"a":public_profile(a),"b":public_profile(b)}

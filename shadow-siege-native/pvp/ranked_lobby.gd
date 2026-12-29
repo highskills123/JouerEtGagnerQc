@@ -23,6 +23,7 @@ var result_panel:PanelContainer
 var result_title:Label
 var result_detail:Label
 var result_copy_button:Button
+var result_promotion_label:Label
 var ladder_scroll:ScrollContainer
 var name_field:LineEdit
 var connect_button:Button
@@ -274,6 +275,13 @@ func create_result_card()->void:
 	var lines:=VBoxContainer.new();lines.add_theme_constant_override("separation",2);result_panel.add_child(lines)
 	result_title=label(outcome,27);result_title.add_theme_color_override("font_color",color);lines.add_child(result_title)
 	result_detail=label(str(last_result.get("detail","")),19);lines.add_child(result_detail)
+	result_promotion_label=null
+	var rank_change:Dictionary=last_result.get("rank_change",{})
+	if not rank_change.is_empty():
+		var rank_row:=HBoxContainer.new();rank_row.alignment=BoxContainer.ALIGNMENT_CENTER;rank_row.add_theme_constant_override("separation",10);lines.add_child(rank_row)
+		var crest:=TextureRect.new();crest.texture=rank_crest(str(rank_change.to));crest.custom_minimum_size=Vector2(54,54);crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;rank_row.add_child(crest)
+		result_promotion_label=label(("PROMOTION • " if rank_change.promoted else "NEW RANK • ")+str(rank_change.to),23)
+		result_promotion_label.add_theme_color_override("font_color",Color("#ffe3a2") if rank_change.promoted else Color("#d7c5e0"));rank_row.add_child(result_promotion_label)
 	result_copy_button=null
 	var share_text:=str(last_result.get("share_text",""))
 	if not share_text.is_empty():
@@ -608,6 +616,16 @@ func refresh_match()->void:
 		time_summary.text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)
 		time_summary.add_theme_color_override("font_color",Color("#ffc18c"))
 	if not client.connected:action_summary.text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
+func authoritative_rank_change(e:Dictionary,delta:int)->Dictionary:
+	if not bool(e.get("ranked",true)) or delta==0:return {}
+	var seat:=int(e.get("seat",-1))
+	if seat not in [0,1]:return {}
+	var result:Dictionary=e.get("result",{})
+	var before:=str(result.get("previous_tier_a" if seat==0 else "previous_tier_b",""))
+	var after:=str(client.profile.get("tier",""))
+	var a:=TIER_CRESTS.find(before);var b:=TIER_CRESTS.find(after)
+	if a<0 or b<0 or a==b or ((b>a)!=(delta>0)):return {}
+	return {"from":before,"to":after,"promoted":b>a}
 func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	var score:Dictionary=e.get("score",{})
 	var seat:int=int(e.get("seat",-1))
@@ -644,7 +662,7 @@ func on_event(e:Dictionary)->void:
 			var detail:=("%+d RP • %d total"%[delta,int(client.profile.rating)]) if ranked else "UNRANKED — no RP change"
 			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
 			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
-			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta)}
+			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta)}
 			show_lobby()
 			if ranked:client.request_ladder()
 		"ladder":
