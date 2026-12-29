@@ -3117,3 +3117,5 @@ The actual next-wave forecast now lists both Clockwork specialists and their lan
 V1097: cache exact legal build-pad candidates across unchanged combat snapshots, invalidating on actual placement, selection, affordability or phase changes; five focused source tests passed.
 
 V1098: avoid redundant combat HUD theme invalidations and intermediate resets of actual upgrade, sale, selection and reconnect messages. Five focused tests pass; 30 unchanged real snapshots produce zero HUD theme-change signals.
+
+V1099: private ranked-history header offers a compact Arena Stats jump only when real records exist. The first recent-match card stays in its original location, and a real Clockwork winner can jump directly to the recorded perfect-win statistics. Five focused tests pass.

@@ -485,7 +485,8 @@ func open_history()->void:
 func show_history(history:Dictionary)->void:
 	if not is_instance_valid(ladder_rows) or not history_open or not client.authenticated:return
 	clear_ladder_rows()
-	var title:=label("RECENT RANKED MATCHES",22);title.add_theme_color_override("font_color",Color("#f8d38f"));ladder_rows.add_child(title)
+	var title_row:=HBoxContainer.new();ladder_rows.add_child(title_row)
+	var title:=label("RECENT RANKED MATCHES",20);title.add_theme_color_override("font_color",Color("#f8d38f"));title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title_row.add_child(title)
 	var rows:Array=history.get("rows",[])
 	if rows.is_empty():ladder_rows.add_child(label("No dated ranked results yet. Play a ranked duel to begin.",20))
 	for row in rows:
@@ -510,6 +511,10 @@ func show_history(history:Dictionary)->void:
 	var records=history.get("arena_records",{})
 	if records is Dictionary and records.get("rows",[]) is Array and not records.rows.is_empty():
 		var record_title:=label("YOUR ARENA RECORDS",22);record_title.add_theme_color_override("font_color",Color("#f8d38f"));ladder_rows.add_child(record_title)
+		var jump:=button(title_row,"ARENA STATS ↓",func():
+			if history_open and is_instance_valid(record_title) and is_instance_valid(ladder_scroll):ladder_scroll.ensure_control_visible(record_title))
+		jump.name="ArenaRecordsJump";jump.custom_minimum_size.y=40;jump.size_flags_horizontal=Control.SIZE_SHRINK_END;jump.add_theme_font_size_override("font_size",17)
+		jump.tooltip_text="Jump to your actual lifetime ranked arena records"
 		for record in records.rows:
 			if not record is Dictionary or str(record.get("arena","")) not in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:continue
 			var card:=PanelContainer.new()

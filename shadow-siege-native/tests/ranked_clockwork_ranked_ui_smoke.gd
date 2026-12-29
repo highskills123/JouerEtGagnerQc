@@ -107,6 +107,11 @@ func run()->void:
 	var rec:Dictionary=lobby.client.history.arena_records.rows[0]
 	assert(rec.arena=="Clockwork Gauntlet" and rec.wins==1 and rec.losses==0 and rec.draws==0 and rec.rp==16 and rec.perfect_wins==1 and rec.best_perfect_ticks==own_tick)
 	assert(lobby.ladder_rows.get_child_count()>=4 and lobby.ladder_rows.get_child(2).text=="YOUR ARENA RECORDS")
+	await process_frame;await process_frame
+	var jump:Button=lobby.ladder_rows.get_child(0).get_node("ArenaRecordsJump")
+	assert(jump.is_visible_in_tree() and jump.get_global_rect().intersects(lobby.ladder_scroll.get_global_rect()))
+	jump.pressed.emit();await process_frame;await process_frame
+	assert(lobby.ladder_rows.get_child(2).get_global_rect().intersects(lobby.ladder_scroll.get_global_rect()))
 	var box=lobby.ladder_rows.get_child(3).get_child(0)
 	assert(box.get_child(0).text=="CLOCKWORK GAUNTLET" and box.get_child(1).text=="1W / 0L / 0D • +16 RP" and box.get_child(2).text.contains("best %.1fs"%[float(own_tick)/30.0]))
 	var other:Dictionary=server.ladder.personal_arena_records(rival.identity.id).rows[0]
