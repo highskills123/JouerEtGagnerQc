@@ -664,7 +664,7 @@ func battle_pending()->bool:return client.team_pending if team_battle else clien
 func battle_action(op:String,fields:Dictionary={})->bool:return client.team_action(op,fields) if team_battle else client.action(op,fields)
 func show_team_lobby()->void:
 	team_screen=true;team_battle=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
-	var art:=TextureRect.new();art.texture=load("res://assets/pvp-victory-painted.webp") if not client.team_result.is_empty() and int(client.team_result.result.winner)==(0 if int(client.team_result.seat)<int(client.team_result.result.team_size) else 1) else preload("res://assets/ranked-rivals-banner.webp")
+	var art:=TextureRect.new();art.name="TeamArenaArt";art.texture=preload("res://assets/pvp-team-banner.webp")
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
 	layout.add_child(label("PRESEASON 2 • TEAM RANKED",25))
 	layout.add_child(label("LOCAL TEST SERVER • NOT PUBLIC ONLINE\nEach player defends their own shrine; team scores combine.",19))

@@ -78,6 +78,8 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(live and aided and lobby.team_screen and not lobby.in_match and lobby.client.team_result.result.winner==0 and lobby.client.team_result.delta==16)
 	await until(func():return int(lobby.client.team_profile.get("team_size",0))==size and lobby.client.team_ladder_rows.size()==size*2)
 	assert(lobby.team_rows.get_child(0).text.contains("TEAM VICTORY") and lobby.team_rows.get_child(0).text.contains("+16 TEAM RP"))
+	assert(lobby.layout.get_node("TeamArenaArt").texture.resource_path.ends_with("pvp-team-banner.webp"))
+
 	assert(lobby.client.profile.rating==1000)
 	print("TEAM_UI_ACTUAL ",size,"v",size," ",lobby.client.team_result.result)
 func run()->void:
@@ -97,6 +99,11 @@ func run()->void:
 	await until(func():return rivals.all(func(c):return c.team_available))
 	assert(lobby.team_button.visible);lobby.team_button.pressed.emit()
 	await until(func():return lobby.team_screen and lobby.client.team_available)
+	await process_frame;await process_frame
+	var team_art:TextureRect=lobby.layout.get_node("TeamArenaArt")
+	assert(team_art.texture.resource_path.ends_with("pvp-team-banner.webp") and team_art.texture.get_size()==Vector2(1536,512))
+	assert(team_art.is_visible_in_tree() and scene.get_viewport_rect().encloses(team_art.get_global_rect()))
+
 	var three:Array[SiegeRankedClient]=[];three.assign(rivals.slice(0,3))
 	await play(2,three)
 	await play(4,rivals)
