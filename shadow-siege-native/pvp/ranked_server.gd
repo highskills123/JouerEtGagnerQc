@@ -239,6 +239,7 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=2+int(mixed) or (mixed and not p.get("team_mixed",false)) or not valid_team_size(size) or not p.get("team_support",false) or not team_ladder.healthy or queue.has(id) or not party_registry.code_for(account).is_empty() or not match_for(account).is_empty() or not team_match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"team_not_available");return
 			if not team_queue.has(id):team_queue[id]={"size":int(size),"since":server_tick,"mixed":mixed}
 			send_to(id,{"event":"team_queued","size":team_queue[id]["size"],"mixed":team_queue[id].mixed})
+			send_team_queue_status(id)
 		"team_leave":
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			team_queue.erase(id);send_to(id,{"event":"team_queue_left"})
@@ -375,6 +376,12 @@ func send_queue_status(id:int)->void:
 	if not queue.has(id) or not peers.has(id) or not bool(peers[id].get("queue_status",false)):return
 	var elapsed:=maxi(0,server_tick-int(queue[id]))
 	send_to(id,{"event":"queue_status","wait_seconds":int(elapsed/30),"own_radius":search_radius(elapsed)})
+## Only this account's elapsed search and its own expanding rating
+## window; no other waiting account, name, identity, rating or resources.
+func send_team_queue_status(id:int)->void:
+	if not team_queue.has(id) or not peers.has(id) or not bool(peers[id].get("queue_status",false)):return
+	var elapsed:=maxi(0,server_tick-int(team_queue[id].since))
+	send_to(id,{"event":"team_queue_status","size":int(team_queue[id]["size"]),"wait_seconds":int(elapsed/30),"own_radius":search_radius(elapsed)})
 func match_queue()->void:
 	var ids:=queue.keys()
 	for i in range(ids.size()):
@@ -427,6 +434,7 @@ func advance_tick()->void:
 	expire_parties();match_queue();match_team_queue();match_party_queue()
 	if server_tick%30==0:
 		for peer in queue:send_queue_status(int(peer))
+		for peer in team_queue:send_team_queue_status(int(peer))
 	for mid in matches.keys():
 		var m:Dictionary=matches[mid]
 		var duel:SiegeRankedDuel=m.duel

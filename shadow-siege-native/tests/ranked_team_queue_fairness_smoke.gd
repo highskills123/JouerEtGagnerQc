@@ -18,7 +18,8 @@ func play(size:int)->void:
 	# opponent in this pool; all other real accounts start at 1000.
 	server.team_ladder.modes[str(size)][waiting.identity.id]={"rating":2000,"wins":50,"losses":0,"draws":0}
 	assert(waiting.request_team_queue(size))
-	await until(func():return server.team_queue.has(id),true)
+	await until(func():return server.team_queue.has(id) and not waiting.team_queue_info.is_empty(),true)
+	assert(waiting.team_queue_info=={"wait_seconds":0,"own_radius":100})
 	var since:int=server.team_queue[id].since
 	var low:Array[SiegeRankedClient]=[];low.assign(clients.slice(1,1+size*2))
 	for c in low:assert(c.request_team_queue(size))
@@ -38,8 +39,16 @@ func play(size:int)->void:
 		if low.all(func(c):return not c.team_result.is_empty()):break
 	assert(low.all(func(c):return not c.team_result.is_empty()))
 	assert(waiting.team_match_id.is_empty() and int(server.team_queue[id].since)==since and server.team_ladder.profile(size,waiting.identity.id).rating==2000)
+	assert(int(waiting.team_queue_info.wait_seconds)>=10 and int(waiting.team_queue_info.own_radius)>100)
+	var verified:=waiting.team_queue_info.duplicate()
+	waiting.receive({"event":"team_queue_status","size":size,"wait_seconds":0,"own_radius":100})
+	waiting.receive({"event":"team_queue_status","size":4 if size==2 else 2,"wait_seconds":99999,"own_radius":600})
+	waiting.receive({"event":"team_queue_status","size":size,"wait_seconds":99999,"own_radius":999})
+	assert(waiting.team_queue_info==verified)
+	for c in low:assert(c.team_queue_info.is_empty())
 	assert(waiting.leave_team_queue())
 	await until(func():return server.team_queue.is_empty() and waiting.team_queued==0,true)
+	assert(waiting.team_queue_info.is_empty())
 	print("TEAM_QUEUE_FAIRNESS_ACTUAL ",size,"v",size," compatible group matched and fought; oldest outlier retained its original timestamp; score ",low[0].team_result.result.team_scores)
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
