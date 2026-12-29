@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize()->void:call_deferred("run")
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	for ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET]:
+	for ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET]:
 		var d:=SiegeRankedDuel.new(data,ruleset)
 		var a:=SiegeRankedArena.new();a.setup(data,ruleset);root.add_child(a);a.size=Vector2(690,552);await process_frame
 		var terrain:=a.terrain
@@ -22,5 +22,5 @@ func run()->void:
 			d.advance_tick();a.apply_snapshot(d.state_for(0));await process_frame
 		assert(terrain.draw_count==old_draws)
 		a.queue_free();await process_frame
-	print("NATIVE_RANKED_ROAD_TOPOLOGY PASS exact consecutive connection mask on all three real arenas; no false intersections, distinct illustrated obstacles, static cache remains independent of snapshots")
+	print("NATIVE_RANKED_ROAD_TOPOLOGY PASS exact consecutive connection mask on all four arena models; no false intersections, distinct illustrated obstacles, static cache remains independent of snapshots")
 	quit()

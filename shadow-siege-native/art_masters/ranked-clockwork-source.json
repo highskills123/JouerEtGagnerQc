@@ -1,0 +1,29 @@
+{
+  "original": {
+    "dimensions": [
+      1402,
+      1122
+    ],
+    "sha256": "e9b9c2e1b9874605df2cd461908b201975902ab356506e578d115cdbfcf730d4",
+    "bytes": 2669050,
+    "library_file": "Clockwork_Gauntlet_Original.png"
+  },
+  "runtime": {
+    "dimensions": [
+      1402,
+      1122
+    ],
+    "sha256": "3e9cab2377128b905919131ab31f97091dba898826889bfb3f8d3f08b3c8a7c6",
+    "bytes": 457944
+  },
+  "native_4k": false,
+  "note": "Original 1402\u00d71122 runtime, enlarged archival 4096px long edge not native 4K.",
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      3278
+    ],
+    "sha256": "dc9232df440a3e6d1fd69771d4b1e246adeddf559be56e11fd419ef36542ffb9",
+    "bytes": 1225274
+  }
+}

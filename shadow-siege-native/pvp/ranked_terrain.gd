@@ -8,6 +8,7 @@ const PORTAL=preload("res://assets/sakura-portal-landmark-hd.webp")
 const SHRINE=preload("res://assets/sakura-shrine-landmark-hd.webp")
 const MOONBRIDGE_BG_PATH="res://assets/ranked-moonbridge-painted.webp"
 const THUNDERFORGE_BG_PATH="res://assets/ranked-thunderforge-painted.webp"
+const CLOCKWORK_BG_PATH="res://assets/ranked-clockwork-painted.webp"
 var background:Texture2D=BG
 var road_art:Texture2D=ROAD
 var portal_art:Texture2D=PORTAL
@@ -23,10 +24,16 @@ var arena_ruleset_id:String=SiegeRankedDuel.RULESET
 var art_reported:bool=false
 var connected_paint_reported:bool=false
 func setup(new_routes:Array[Array],new_blocked:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
-	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
+	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET])
 	arena_ruleset_id=arena_ruleset
 	blocked_art=load("res://assets/obstacle-stump.webp")
-	if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
+	if arena_ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:
+		background=load(CLOCKWORK_BG_PATH)
+		blocked_art=load("res://assets/obstacle-cargo.webp")
+		road_art=load("res://assets/road-stone-hd.webp")
+		portal_art=load("res://assets/jade-portal-landmark-hd.webp")
+		shrine_art=load("res://assets/jade-shrine-landmark-hd.webp")
+	elif arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
 		background=load(THUNDERFORGE_BG_PATH)
 		blocked_art=load("res://assets/obstacle-rock.webp")
 		road_art=load("res://assets/ember-road-stone-hd.webp")

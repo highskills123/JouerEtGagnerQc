@@ -48,11 +48,12 @@ func cinematic_fx()->bool:return visual_quality!="balanced"
 func defeat_mote_count(boss:bool)->int:return (10 if boss else 5) if cinematic_fx() else (4 if boss else 2)
 func spell_contact_budget()->int:return 6 if cinematic_fx() else 3
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
-	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
+	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET])
 	catalog=data
-	var realm:int=2 if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET else (1 if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else 0)
+	var realm:int=13 if arena_ruleset==SiegeRankedDuel.CLOCKWORK_RULESET else (2 if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET else (1 if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else 0))
 	var layout:=SiegeBattle.new(catalog,realm,"normal","akira")
-	if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:layout.configure_thunderforge_trial()
+	if arena_ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:layout.configure_clockwork_competitive()
+	elif arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:layout.configure_thunderforge_trial()
 	elif arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:layout.configure_moonbridge_trial()
 	else:layout.configure_crossroads_trial()
 	routes=[layout.path,layout.alternate_path]
