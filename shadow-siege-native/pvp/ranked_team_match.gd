@@ -5,6 +5,8 @@ extends RefCounted
 ## Global seats [0,size) are team A, [size,2*size) team B.
 const TEAM_SIZES:Array[int]=[2,4]
 const TEAM_PROTOCOL:String="team-match-v1"
+## Extra first-wave planning for a larger team; READY still starts earlier.
+const FIRST_BUILD_TICKS:int=SiegeRankedDuel.TICK_RATE*30
 const SUPPORT_COST:int=75
 const SUPPORT_GRANT:int=60
 var team_size:int
@@ -23,7 +25,10 @@ func _init(catalog:Dictionary,size:int,arena:String=SiegeRankedDuel.RULESET)->vo
 	assert(size in TEAM_SIZES,"Team match requires two or four players per side")
 	assert(arena in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET])
 	team_size=size;ruleset=arena
-	for i in range(team_size):lanes.append(SiegeRankedDuel.new(catalog,arena))
+	for i in range(team_size):
+		var lane:=SiegeRankedDuel.new(catalog,arena)
+		lane.build_left=[FIRST_BUILD_TICKS,FIRST_BUILD_TICKS]
+		lanes.append(lane)
 
 func valid_seat(seat:int)->bool:return seat>=0 and seat<team_size*2
 func team_of(seat:int)->int:return (0 if seat<team_size else 1) if valid_seat(seat) else -1
