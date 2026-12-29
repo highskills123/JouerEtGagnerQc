@@ -9,6 +9,8 @@ var queued:Dictionary={}
 var started:Dictionary={}
 var ended:Dictionary={}
 var failed:bool=false
+var ping_seen:Dictionary={}
+var ping_replied:bool=false
 func _initialize()->void:call_deferred("start")
 func fail(reason:String)->void:
 	if failed:return
@@ -39,11 +41,36 @@ func receive(e:Dictionary,c:SiegeRankedClient,i:int)->void:
 		"team_match_start":
 			started[i]=true
 			play_board.call_deferred(c)
+		"team_state":
+			if mixed_mode:inspect_ping(c)
 		"team_match_end":
 			ended[i]=true
 			print("TEAM_CI_REAL_RESULT ",team_size," ",int(e.seat)," ",int(e.result.winner)," ",int(e.delta))
-			if ended.size()==clients.size():quit()
+			if ended.size()==clients.size():
+				if mixed_mode and (ping_seen.size()!=1 or not ping_replied):fail("Missing real allied callout exchange")
+				else:quit()
 		"error":fail("Team fixture server error "+str(e.get("reason","unknown")))
+func inspect_ping(c:SiegeRankedClient)->void:
+	var state:=c.team_state
+	for row in state.get("team_pings",[]):
+		var seat:=int(row.get("seat",-1))
+		if seat<0 or seat>=c.team_profiles.size():continue
+		if c.team_profiles[seat].name!="Android Team" or row.get("kind")!="gate_b":continue
+		if seat/team_size!=int(state.team):fail("Rival received a private allied callout");return
+		var own:=int(state.seat)
+		if ping_seen.has(own):continue
+		ping_seen[own]=true
+		print("TEAM_CI_PING_RECEIVED ",own," gate_b")
+		reply_ping.call_deferred(c,seat)
+func reply_ping(c:SiegeRankedClient,human_seat:int)->void:
+	# Let the actual Android board render its own authoritative callout first.
+	await create_timer(1.0).timeout
+	if failed or int(c.team_state.seat)==human_seat:return
+	while c.team_pending and not failed:await process_frame
+	if failed:return
+	if not c.team_action("ping",{"kind":"need_aid"}):fail("Independent ally could not reply");return
+	ping_replied=true
+	print("TEAM_CI_PING_REPLY ",int(c.team_state.seat)," need_aid")
 func play_board(c:SiegeRankedClient)->void:
 	var human_team:=-1
 	for i in range(c.team_profiles.size()):

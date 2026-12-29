@@ -190,6 +190,16 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	var pos:=control.size*.5 if local.x<0 else local
 	var screen:Vector2=control.get_screen_transform()*pos
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
+func report_login_form()->void:
+	if not OS.is_debug_build() or not OS.has_feature("android"):return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(.4).timeout
+	if not is_instance_valid(name_field) or not name_field.is_visible_in_tree() or client.authenticated:return
+	var target:Button=register_button if client.connected else connect_button
+	if not is_instance_valid(target) or not target.is_visible_in_tree() or target.disabled:return
+	var point:Vector2=target.get_screen_transform()*(target.size*.5)
+	print("SS_NATIVE_PVP_LOGIN_FORM ","connected" if client.connected else "disconnected"," ",name_field.text.strip_edges().length()," ",roundi(point.x)," ",roundi(point.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
 	report_touch.call_deferred("PVP_TEAM_PRACTICE_2",practice_two_button);report_touch.call_deferred("PVP_TEAM_PRACTICE_4",practice_four_button)
@@ -348,7 +358,7 @@ func show_lobby()->void:
 		refresh_lobby())
 	name_field=LineEdit.new();name_field.placeholder_text="Test player name (3–20 letters/numbers)";name_field.max_length=20
 	name_field.custom_minimum_size.y=58;layout.add_child(name_field)
-	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();report_lobby_targets())
+	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();report_lobby_targets();report_login_form.call_deferred())
 	invite_field=LineEdit.new();invite_field.placeholder_text="Private beta invitation";invite_field.secret=true;invite_field.max_length=128
 	invite_field.custom_minimum_size.y=58;layout.add_child(invite_field)
 	register_button=button(layout,"CREATE TEST PLAYER",func():
@@ -550,7 +560,8 @@ func refresh_lobby()->void:
 	mixed_queue_button.tooltip_text="Thunderforge, Moonbridge and Sakura rotate when both rivals opt in. Otherwise compatible two-map or Sakura fallback. Same seasonal rating." if client.ranked_forge_available else "Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	practice_row.visible=not friend_open
 	var practice_target:=3
-	if client.connected or client.authenticated:
+	if client.authenticated:
+		# Keep the account form stationary while the connection opens.
 		var queue_index:=queue_row.get_index()
 		practice_target=queue_index if practice_row.get_index()<queue_index else queue_index+1
 	if practice_row.get_index()!=practice_target:layout.move_child(practice_row,practice_target)
@@ -2069,6 +2080,7 @@ func on_event(e:Dictionary)->void:
 		refresh_lobby()
 		if e.get("event") in ["connected","registered","authenticated","arena_support","queued","queue_left","room_created","room_left","room_expired"]:
 			report_lobby_targets()
+			if e.get("event")=="connected":report_login_form.call_deferred()
 			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
 		if e.get("event") in ["room_created","room_left","room_expired","ladder","history"]:report_lobby_targets()
 		if e.get("event")=="ladder" and OS.is_debug_build() and OS.has_feature("android"):

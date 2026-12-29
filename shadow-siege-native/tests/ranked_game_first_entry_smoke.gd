@@ -16,6 +16,22 @@ func run()->void:
 	for b in [lobby.practice_two_button,lobby.practice_four_button,lobby.connect_button,lobby.practice_button,lobby.clockwork_practice_button]:
 		assert(b.is_visible_in_tree() and lobby.get_viewport_rect().encloses(b.get_global_rect()))
 	assert(not lobby.practice_two_button.disabled and not lobby.practice_four_button.disabled)
+	# A real server connection must not shift the account inputs from under a finger.
+	var server:=SiegeRankedServer.new(scene.catalog,SiegeRankedLadder.new("user://first-entry-login.json"))
+	assert(server.start(0)==OK);lobby.server_port=server.port()
+	var before:=lobby.name_field.get_global_rect()
+	lobby.name_field.text="Local Test Player"
+	lobby.connect_button.pressed.emit()
+	for i in range(120):
+		server.poll_network();lobby.client.poll();await process_frame
+		if lobby.client.connected:break
+	assert(lobby.client.connected and not lobby.register_button.disabled)
+	await process_frame;await process_frame
+	assert(lobby.name_field.get_global_rect()==before and lobby.practice_row.get_index()<lobby.network_notice.get_index())
+	assert(lobby.name_field.text=="Local Test Player")
+	lobby.client.close();server.stop();lobby.client=SiegeRankedClient.new("user://first-entry-unused.json")
+	lobby.refresh_lobby();await process_frame;await process_frame
+
 	lobby.practice_four_button.pressed.emit();await process_frame;await process_frame
 	assert(lobby.practice_picker_open and lobby.practice_picker_size==4 and lobby.practice_map_buttons.size()==4)
 	lobby.practice_map_buttons[SiegeRankedDuel.CLOCKWORK_RULESET].pressed.emit();await process_frame
