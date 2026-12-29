@@ -2928,3 +2928,6 @@ Ranked snapshots now carry each deployed guardian's actual server-calculated ran
 
 ### V1016 — authoritative competitive wave scouting
 Both players now see the actual upcoming monster counts per entrance, with the most important real queued threats prioritized during build. While a wave is active, the same server-owned route planner reports genuinely unspawned and active enemies per gate. The complete queued type breakdown is available as a detail tooltip. Forecasts are cached per build wave, no opponent formation is exposed, and older clients/servers can ignore the additive fields.
+
+### V1017 — practice the real competitive arena without internet
+The PvP lobby now offers an explicitly offline, unranked practice entry even with no configured server. It uses the actual Crossroads routes, three wave queues, 720 starting gold, ten shrine lives, twelve-tower capacity and exact eight-guardian competitive kit. No simulated opponent or ladder claim; practice has no ranked, campaign or Crossroads mastery rewards and does not overwrite campaign preparations. The original broader Crossroads training remains unchanged.

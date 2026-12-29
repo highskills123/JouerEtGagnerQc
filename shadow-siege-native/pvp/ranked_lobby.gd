@@ -1,6 +1,7 @@
 class_name SiegeRankedLobby
 extends Control
 signal exit_requested
+signal practice_requested
 var catalog:Dictionary={}
 var client:SiegeRankedClient
 var audio_bus:Node
@@ -30,6 +31,7 @@ var ladder_button:Button
 var history_button:Button
 var history_open:bool=false
 var friend_button:Button
+var practice_button:Button
 var friend_panel:VBoxContainer
 var friend_code_field:LineEdit
 var friend_invite_label:Label
@@ -185,6 +187,8 @@ func show_lobby()->void:
 		client.register_player(name_field.text.strip_edges(),invite_field.text);refresh_lobby())
 	queue_button=button(layout,"FIND 1 vs 1 DUEL",func():client.request_queue())
 	style_ranked_primary(queue_button)
+	practice_button=button(layout,"PRACTICE OFFLINE • NO RP",func():practice_requested.emit())
+	practice_button.custom_minimum_size.y=54
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
 	friend_button=button(layout,"PLAY WITH A FRIEND",func():
 		friend_open=not friend_open
@@ -251,6 +255,8 @@ func refresh_lobby()->void:
 	# Only one matchmaking workflow is visible/active at a time.
 	queue_button.visible=not friend_open
 	queue_button.disabled=not client.authenticated or waiting or hosting
+	practice_button.visible=not friend_open
+	practice_button.disabled=waiting or hosting
 	cancel_queue_button.visible=waiting
 	ladder_button.visible=not friend_open
 	ladder_button.disabled=not client.authenticated

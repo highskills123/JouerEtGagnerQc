@@ -110,6 +110,7 @@ var crossroads_journal:SiegeTraining
 var rift_journal:SiegeTraining
 var rift_trial:bool=false
 var crossroads_trial:bool=false
+var ranked_practice:bool=false
 var emberglass_journal:SiegeTraining
 var emberglass_trial:bool=false
 var frostspire_journal:SiegeTraining
@@ -762,6 +763,7 @@ func show_ranked_lobby()->void:
 	ranked_lobby.setup(catalog)
 	ranked_lobby.audio_bus=combat_audio
 	ranked_lobby.exit_requested.connect(show_mode_menu)
+	ranked_lobby.practice_requested.connect(func():start(28,true,false,null,false,true))
 	root_box.add_child(ranked_lobby)
 func select_adventure_difficulty(key:String)->void:
 	if not catalog.difficulties.has(key):return
@@ -1849,7 +1851,7 @@ func request_campaign_start(realm:int)->void:
 func save_battle_checkpoint()->void:
 	if not battle or training or survival_mode or battle.phase!="build":return
 	battle_checkpoint_saved=checkpoint.save(battle,realm_index,chosen_difficulty)
-func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false)->void:
+func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false,competitive_practice:bool=false)->void:
 	daily_run_day=-1;daily_run_trial=-1
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
 	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29,30,31]:return
@@ -1862,6 +1864,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	emberglass_trial=practice and realm==16
 	rift_trial=practice and realm==31
 	crossroads_trial=practice and realm==28
+	ranked_practice=competitive_practice and crossroads_trial
 	sphinx_trial=practice and realm==29
 	oracle_trial=practice and realm==30
 	if oracle_trial:realm=24
@@ -1897,6 +1900,11 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		if OS.is_debug_build():print("SS_NATIVE_SPHINX_TRIAL_START ",battle.hero_id," ",battle.towers.size())
 	elif crossroads_trial:
 		battle.configure_crossroads_trial()
+		if ranked_practice:
+			battle.guardian_access={}
+			for kind in SiegeRankedDuel.KIT:battle.guardian_access[kind]=true
+			battle.guardian_capacity=12
+			battle.selected_type="spirit"
 		if OS.is_debug_build():print("SS_NATIVE_CROSSROADS_START ",battle.hero_id," ",battle.alternate_path.size())
 	elif rift_trial:
 		battle.configure_rift_trial()
@@ -1965,7 +1973,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	style_battle_control(battle_menu_button)
 	battle_menu_button.custom_minimum_size=Vector2(115,54)
 	battle_menu_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	var battle_title:=text_label(battle.map.name+" • "+str(battle.difficulty.name),24)
+	var battle_title:=text_label("ARENA PRACTICE • NO RP" if ranked_practice else battle.map.name+" • "+str(battle.difficulty.name),24)
 	battle_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	battle_title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	battle_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -2127,6 +2135,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	report_touch_target.call_deferred("ROSTER_CENTER",roster_scroll)
 	for key in catalog.towers.keys():
 		var kind:=str(key)
+		if ranked_practice and not battle.guardian_available(kind):continue
 		var spec:Dictionary=catalog.towers[key]
 		var unlocked_card:=battle.guardian_available(kind)
 		var card_status:="%d G" % int(spec.cost) if unlocked_card else "%d ★ TO UNLOCK" % campaign.guardian_unlock_stars(kind)
@@ -2757,6 +2766,9 @@ func show_daily_result_share(day:int,trial:int)->void:
 	report_touch_target.call_deferred("COPY_DAILY_RESULT",daily_result_copy)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_DAILY_SHARE_READY ",trial," ",battle.lives," ",streak_count)
 func finish_battle_result(won:bool)->void:
+	if ranked_practice:
+		title_label.text="PRACTICE CLEARED • No ranking points" if won else "PRACTICE LOST • Try another formation"
+		return
 	if sandbox_preview:
 		title_label.text="SANDBOX PREVIEW COMPLETE • No campaign rewards"
 		return
