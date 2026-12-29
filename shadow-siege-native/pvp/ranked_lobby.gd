@@ -11,6 +11,12 @@ var identity_path:String="user://pvp-dev-identity-v2.json"
 var layout:VBoxContainer
 var status_label:Label
 var profile_label:Label
+var profile_card:PanelContainer
+var rank_badge:TextureRect
+var rank_badge_tier:String=""
+var rank_badge_cache:Dictionary={}
+const TIER_CRESTS:Array[String]=["BRONZE","SILVER","GOLD","PLATINUM","DIAMOND","MASTER"]
+const TIER_ART=preload("res://assets/pvp-rank-crests.svg")
 var rank_summary:Label
 var rank_progress:ProgressBar
 var result_panel:PanelContainer
@@ -161,6 +167,17 @@ func heading(title:String)->void:
 	var head:=HBoxContainer.new();layout.add_child(head)
 	var back:=button(head,"‹ BACK",request_leave);back.custom_minimum_size=Vector2(105,56);back.size_flags_horizontal=0
 	var name:=label(title,34);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(name)
+func rank_crest(tier:String)->Texture2D:
+	var index:=TIER_CRESTS.find(tier)
+	if index<0:return null
+	if not rank_badge_cache.has(tier):
+		var art:=AtlasTexture.new();art.atlas=TIER_ART;art.region=Rect2(index*256,0,256,256);art.filter_clip=true
+		rank_badge_cache[tier]=art
+	return rank_badge_cache[tier]
+func update_rank_crest(tier:String)->void:
+	if tier==rank_badge_tier and rank_badge.texture!=null:return
+	rank_badge_tier=tier;rank_badge.texture=rank_crest(tier)
+	rank_badge.visible=rank_badge.texture!=null
 func show_lobby()->void:
 	in_match=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-rivals-banner.webp")
@@ -169,13 +186,21 @@ func show_lobby()->void:
 	layout.add_child(label("PRESEASON 2 • 1 vs 1",27))
 	network_notice=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(network_notice)
 	status_label=label(client.status,21);layout.add_child(status_label)
-	profile_label=label("",22);layout.add_child(profile_label)
-	rank_summary=label("",19);layout.add_child(rank_summary)
+	profile_card=PanelContainer.new()
+	var profile_frame:=StyleBoxFlat.new();profile_frame.bg_color=Color("#191426");profile_frame.border_color=Color("#684e69");profile_frame.set_border_width_all(2);profile_frame.set_corner_radius_all(9)
+	profile_frame.content_margin_left=8;profile_frame.content_margin_right=8;profile_frame.content_margin_top=3;profile_frame.content_margin_bottom=3
+	profile_card.add_theme_stylebox_override("panel",profile_frame);layout.add_child(profile_card)
+	var profile_row:=HBoxContainer.new();profile_row.add_theme_constant_override("separation",9);profile_card.add_child(profile_row)
+	rank_badge=TextureRect.new();rank_badge.custom_minimum_size=Vector2(78,78);rank_badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;rank_badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;profile_row.add_child(rank_badge)
+	rank_badge_tier=""
+	var profile_text:=VBoxContainer.new();profile_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;profile_text.add_theme_constant_override("separation",4);profile_row.add_child(profile_text)
+	profile_label=label("",21);profile_text.add_child(profile_label)
+	rank_summary=label("",18);profile_text.add_child(rank_summary)
 	rank_progress=ProgressBar.new();rank_progress.show_percentage=false;rank_progress.custom_minimum_size.y=14
 	rank_progress.min_value=0;rank_progress.max_value=1;rank_progress.step=0.0
 	var rank_bg:=StyleBoxFlat.new();rank_bg.bg_color=Color("#191222");rank_bg.set_corner_radius_all(6)
 	rank_progress.add_theme_stylebox_override("background",rank_bg)
-	layout.add_child(rank_progress)
+	profile_text.add_child(rank_progress)
 	create_result_card()
 	secure_toggle=button(layout,"SERVER: LOCAL TEST",func():
 		secure_mode=not secure_mode;refresh_lobby())
@@ -313,6 +338,8 @@ func refresh_lobby()->void:
 	friend_copy.visible=hosting
 	friend_cancel.visible=hosting
 	var p:=client.profile
+	profile_card.visible=client.authenticated and not p.is_empty()
+	update_rank_crest(str(p.get("tier","")))
 	profile_label.text="" if p.is_empty() else "%s • %s %d RP • %dW/%dL/%dD"%[p.name,p.tier,p.rating,p.wins,p.losses,p.draws]
 	var rank:Dictionary=client.standing
 	var has_rank:=not rank.is_empty() and client.authenticated and not friend_open

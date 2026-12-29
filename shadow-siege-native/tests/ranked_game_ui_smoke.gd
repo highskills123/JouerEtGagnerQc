@@ -103,6 +103,11 @@ func run()->void:
 	assert(lobby.client.profile.wins==1 and lobby.profile_label.text.contains("1016 RP"))
 	await until(func():return lobby.ladder_rows.get_child_count()==2 and lobby.client.standing.get("rating",0)==1016)
 	assert(lobby.rank_summary.text.contains("GLOBAL #1 / 2") and lobby.rank_summary.text.contains("134 RP TO SILVER") and is_equal_approx(lobby.rank_progress.value,16.0/150.0))
+	assert(lobby.rank_badge.is_visible_in_tree() and lobby.rank_badge_tier=="BRONZE" and lobby.rank_badge.texture==lobby.rank_crest("BRONZE"))
+	for i in range(lobby.TIER_CRESTS.size()):
+		var crest:AtlasTexture=lobby.rank_crest(lobby.TIER_CRESTS[i])
+		assert(crest.region==Rect2(i*256,0,256,256) and crest.atlas.get_size()==Vector2(1536,256))
+	assert(lobby.rank_crest("UNKNOWN")==null)
 	assert(lobby.ladder_rows.get_child(0).text.contains("YOU"))
 	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("+16 RP") and lobby.result_detail.text.contains("1016 total"))
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_panel.get_global_rect()))
