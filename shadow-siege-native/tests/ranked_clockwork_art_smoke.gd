@@ -9,10 +9,10 @@ func run()->void:
 	assert(terrain.routes[0]==d.boards[0].path and terrain.routes[1]==d.boards[0].alternate_path and terrain.blocked==d.boards[0].blocked_cells)
 	assert(terrain.road_connections.size()==terrain.road_coverage.size() and terrain.road_connections.size()==44)
 	assert(terrain.blocked.size()==5 and terrain.blocked_art.resource_path.ends_with("obstacle-cargo.webp"))
-	assert(not SiegeRankedDuel.CLOCKWORK_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
+	assert(SiegeRankedDuel.CLOCKWORK_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
 	var draws:=terrain.draw_count
 	for i in range(5):d.advance_tick();a.apply_snapshot(d.state_for(0));await process_frame
 	assert(terrain.draw_count==draws)
 	a.queue_free();await process_frame
-	print("NATIVE_CLOCKWORK_ART PASS original native-resolution painted backdrop, exact two-route union and block layout, unchanged static terrain cache, fourth arena still isolated")
+	print("NATIVE_CLOCKWORK_ART PASS original native-resolution painted backdrop, exact two-route union and block layout, unchanged static terrain cache, fourth arena friend-only by capability")
 	quit()

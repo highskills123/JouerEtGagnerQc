@@ -3056,3 +3056,6 @@ Shared arena/campaign clock face with the actual 2.4-tile lock radius, three soc
 
 ### V1077 — Fourth offline training arena
 Native two-row practice selector with standalone Clockwork Gauntlet; identical painted arena, 900 gold, 10 shrine lives and fixed eight-guardian competitive kit. No server/rating requirement. Actual perfect 30-enemy victory interrupts both Chronarch time locks, previous Clockwork Trial remains separate, campaign/formation/mastery unchanged. Six distinct focused source scenarios passed, with all four practice buttons checked for nonoverlapping in-viewport bounds; installed Android check remains pending.
+
+### V1078 — Private Clockwork WebSocket negotiation
+Fourth arena explicitly acknowledged by each independent client for unranked friend codes only; previous three-arena opt-in remains unchanged. Legacy Forge-capable client rejected without consuming the code. Actual independent friend duel ended in victory with two Chronarch interrupts, no ladder/history mutation. Seven focused source tests passed, including previous Forge rotation, friend-room negotiation and base reconnect/forfeit. Next: native room selection/presentation, then separately negotiated ranked pool.

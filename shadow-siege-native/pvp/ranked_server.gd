@@ -22,7 +22,7 @@ var catalog:Dictionary
 var ladder:SiegeRankedLadder
 var crypto:=Crypto.new()
 var invite_hash:String=""
-const AVAILABLE_ARENAS:Array[String]=[SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET]
+const AVAILABLE_ARENAS:Array[String]=[SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET]
 # Aggregate operational counters only. Never sent to player clients.
 var state_messages:int=0
 var state_bytes:int=0
@@ -76,10 +76,11 @@ func state_for_peer(m:Dictionary,seat:int)->Dictionary:
 	return state
 func peer_supports_arena(peer:int,ruleset:String)->bool:
 	if not peers.has(peer):return false
-	return ruleset==SiegeRankedDuel.RULESET or (ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and bool(peers[peer].get("moonbridge",false))) or (ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and bool(peers[peer].get("thunderforge",false)))
+	return ruleset==SiegeRankedDuel.RULESET or (ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and bool(peers[peer].get("moonbridge",false))) or (ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and bool(peers[peer].get("thunderforge",false))) or (ruleset==SiegeRankedDuel.CLOCKWORK_RULESET and bool(peers[peer].get("clockwork",false)))
 func peer_supports_match(peer:int,m:Dictionary)->bool:
 	if not peer_supports_arena(peer,m.duel.ruleset):return false
 	if not bool(m.get("ranked",true)):return true
+	if m.duel.ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:return false
 	if m.duel.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:return bool(peers[peer].get("mixed_ranked",false))
 	if m.duel.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:return bool(peers[peer].get("forge_ranked",false))
 	return true
@@ -107,7 +108,7 @@ func poll_network()->void:
 		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
-		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"queue_status":false}
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"clockwork":false,"queue_status":false}
 		next_peer+=1
 	for id in peers.keys():
 		var ws:WebSocketPeer=peers[id].ws
@@ -181,7 +182,12 @@ func handle(id:int,raw:Dictionary)->void:
 		"arena_support":
 			# Optional additive handshake; old clients keep the base ruleset.
 			# Nothing here selects a map or accepts a client score.
-			if raw.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+			if raw.get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
+				# Explicit private friend-only negotiation. No ranked rotation yet.
+				if raw.size()!=2:send_error(id,"unsupported_arena");return
+				p["clockwork"]=true
+				send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.CLOCKWORK_RULESET})
+			elif raw.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
 				if raw.size()!=2 and (raw.size()!=3 or raw.get("ranked_forge")!=true):send_error(id,"unsupported_arena");return
 				p["thunderforge"]=true
 				if raw.get("ranked_forge")==true:p["forge_ranked"]=true
@@ -260,6 +266,7 @@ func valid_room_code(code:String)->bool:
 	return true
 func begin_match(a:int,b:int,ranked:bool,ruleset:String=SiegeRankedDuel.RULESET)->bool:
 	if not peers.has(a) or not peers.has(b) or a==b:return false
+	if ranked and ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:return false
 	if ranked and ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and not (forge_queue.has(a) and forge_queue.has(b) and bool(peers[a].forge_ranked) and bool(peers[b].forge_ranked)):return false
 	if ranked and ruleset!=SiegeRankedDuel.RULESET and not (mixed_queue.has(a) and mixed_queue.has(b)):return false
 	if not peer_supports_arena(a,ruleset) or not peer_supports_arena(b,ruleset):return false

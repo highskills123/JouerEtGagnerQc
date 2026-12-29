@@ -63,7 +63,7 @@ func run()->void:
 		for i in range(route.size()):
 			assert(not a.blocked_cells.has(Vector2i(route[i])))
 			if i>0:assert(route[i].distance_to(route[i-1])==1.0)
-	assert(not SiegeRankedDuel.CLOCKWORK_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
+	assert(SiegeRankedDuel.CLOCKWORK_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
 	var actual:=fight(data)
 	print("CLOCKWORK ACTUAL ",actual.result," interrupted ",actual.boards[0].chronolocks_broken," / ",actual.boards[1].chronolocks_broken)
 	assert(actual.finished and actual.result.score_a==[3,10,30] and actual.result.score_b==[3,10,30] and actual.winner==-1 and actual.combat_ticks[0]==actual.combat_ticks[1])
