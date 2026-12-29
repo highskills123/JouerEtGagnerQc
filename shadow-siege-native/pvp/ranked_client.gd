@@ -23,6 +23,7 @@ var clockwork_supported:bool=false
 var clockwork_acknowledged:bool=false
 var ranked_clockwork_available:bool=false
 var clockwork_requested:bool=false
+var active_ranked_pool:int=0
 var ranked_forge_available:bool=false
 var forge_requested:bool=false
 var ranked_mixed_available:bool=false
@@ -81,7 +82,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# Credentials never cross server origins. Private beta profiles persist
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
-		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
+		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0;active_ranked_pool=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
@@ -129,6 +130,17 @@ func request_queue_mixed(include_forge:bool=false,include_clockwork:bool=false)-
 		if not ranked_forge_available:return false
 		return send({"op":"queue_mixed","forge":true})
 	return send({"op":"queue_mixed"})
+func can_repeat_ranked(pool:int)->bool:
+	if not authenticated or not connected or not match_id.is_empty() or not room_code.is_empty() or status=="Searching for opponent":return false
+	match pool:
+		1:return true
+		2:return ranked_mixed_available
+		3:return ranked_mixed_available and ranked_forge_available
+		4:return ranked_mixed_available and ranked_forge_available and ranked_clockwork_available
+	return false
+func repeat_ranked(pool:int)->bool:
+	if not can_repeat_ranked(pool):return false
+	return request_queue() if pool==1 else request_queue_mixed(pool>=3,pool>=4)
 func leave_queue()->bool:return authenticated and send({"op":"leave_queue"})
 func create_room(ruleset:String=SiegeRankedDuel.RULESET)->bool:
 	if not authenticated:return false
@@ -237,6 +249,12 @@ func receive(value:Dictionary)->void:
 			if incoming.ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:
 				if not clockwork_acknowledged:return
 				if bool(value.get("ranked",true)) and (not ranked_clockwork_available or (not clockwork_requested and not bool(value.get("reconnected",false)))):return
+			# Capture the actually accepted search preference before clearing it.
+			# If reconnecting to an unknown completed search, use explicit base
+			# pool rather than silently opting into a broader rotation.
+			if not bool(value.get("ranked",true)):active_ranked_pool=0
+			elif not bool(value.get("reconnected",false)):active_ranked_pool=4 if clockwork_requested else (3 if forge_requested else (2 if mixed_requested else 1))
+			elif active_ranked_pool==0:active_ranked_pool=1
 			mixed_requested=false;forge_requested=false;clockwork_requested=false;queue_info.clear();final_snapshot_received=false
 			room_code="";match_ranked=bool(value.get("ranked",true))
 			var rival=value.get("opponent")

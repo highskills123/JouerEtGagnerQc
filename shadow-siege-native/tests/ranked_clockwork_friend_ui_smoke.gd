@@ -79,7 +79,7 @@ func run()->void:
 	assert(seen_charge and seen_interrupt and seen_forecast)
 	assert(final_visual_observed and grounded==2 and not lobby.in_match and lobby.last_result.outcome=="VICTORY")
 	assert(lobby.client.profile.rating==1000 and rival.profile.rating==1000 and lobby.last_result.share_text.contains("Clockwork Gauntlet") and lobby.last_result.share_text.contains("UNRANKED") and server.ladder.matches.is_empty())
-	assert(scene.campaign.export_backup()==original)
+	assert(scene.campaign.export_backup()==original and lobby.last_result.pool==0 and not is_instance_valid(lobby.result_replay_button))
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_CLOCKWORK_FRIEND_UI PASS actual capability-gated room choice, exact painted boss arena, real screen touch deployment and Chronarch interrupted twice, genuine win and no RP/save changes")
 	quit()

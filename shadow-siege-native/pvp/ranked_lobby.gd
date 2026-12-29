@@ -28,6 +28,7 @@ var result_detail:Label
 var result_score_row:HBoxContainer
 var result_score_values:Dictionary={}
 var result_copy_button:Button
+var result_replay_button:Button
 var result_promotion_label:Label
 var ladder_scroll:ScrollContainer
 var name_field:LineEdit
@@ -111,7 +112,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_QUEUE_CLOCKWORK",clockwork_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_QUEUE_CLOCKWORK",clockwork_queue_button],["PVP_CANCEL_QUEUE",cancel_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -331,10 +332,22 @@ func create_result_card()->void:
 		result_promotion_label=label(("PROMOTION • " if rank_change.promoted else "NEW RANK • ")+str(rank_change.to),23)
 		result_promotion_label.autowrap_mode=TextServer.AUTOWRAP_OFF
 		result_promotion_label.add_theme_color_override("font_color",Color("#ffe3a2") if rank_change.promoted else Color("#d7c5e0"));rank_row.add_child(result_promotion_label)
-	result_copy_button=null
+	result_copy_button=null;result_replay_button=null
 	var share_text:=str(last_result.get("share_text",""))
+	var replay_pool:=int(last_result.get("pool",0))
+	var replay_available:bool=bool(last_result.get("ranked",false)) and replay_pool in [1,2,3,4] and not scores.is_empty() and last_result.get("endpoint","")==client.endpoint
+	var result_actions:=HBoxContainer.new();result_actions.add_theme_constant_override("separation",6)
+	if replay_available or not share_text.is_empty():lines.add_child(result_actions)
+	else:result_actions.free()
+	if replay_available:
+		var caption:="PLAY AGAIN • SAKURA" if replay_pool==1 else "PLAY AGAIN • %d ARENAS"%replay_pool
+		result_replay_button=button(result_actions,caption,func():client.repeat_ranked(replay_pool))
+		result_replay_button.custom_minimum_size.y=42;style_ranked_primary(result_replay_button)
+		result_replay_button.add_theme_font_size_override("font_size",16)
+		result_replay_button.tooltip_text="Start a new ranked search with the same chosen pool, not an automatic rematch."
+		report_touch.call_deferred("PVP_PLAY_AGAIN",result_replay_button)
 	if not share_text.is_empty():
-		result_copy_button=button(lines,"COPY MATCH RESULT",func():
+		result_copy_button=button(result_actions,"COPY MATCH RESULT",func():
 			DisplayServer.clipboard_set(share_text)
 			result_copy_button.text="COPIED ✓"
 			if OS.is_debug_build() and OS.has_feature("android") and DisplayServer.clipboard_get()==share_text:print("SS_NATIVE_PVP_COPIED_RESULT"))
@@ -365,7 +378,7 @@ func report_result_scores(scores:Dictionary)->void:
 	print("SS_NATIVE_PVP_RESULT_SCORE_VISIBLE ",int(scores.own[0])," ",int(scores.rival[0])," ",int(scores.own[1])," ",int(scores.rival[1])," ",int(scores.own[2])," ",int(scores.rival[2]))
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
-	status_label.text=client.status+(" • MIXED ARENAS"+(" (UP TO 3)" if client.forge_requested else "") if client.mixed_requested and client.status=="Searching for opponent" else "")
+	status_label.text=client.status+(" • MIXED ARENAS"+(" (UP TO 4)" if client.clockwork_requested else (" (UP TO 3)" if client.forge_requested else "")) if client.mixed_requested and client.status=="Searching for opponent" else "")
 	status_label.tooltip_text=""
 	if client.status=="Searching for opponent" and not client.queue_info.is_empty():
 		var seconds:=int(client.queue_info.wait_seconds)
@@ -414,6 +427,7 @@ func refresh_lobby()->void:
 	lobby_art.visible=(not secure_mode or client.authenticated) and not friend_open
 	ladder_scroll.visible=not friend_open
 	result_panel.visible=not friend_open and not last_result.is_empty()
+	if is_instance_valid(result_replay_button):result_replay_button.disabled=last_result.get("endpoint","")!=client.endpoint or not client.can_repeat_ranked(int(last_result.get("pool",0)))
 	friend_invite_label.visible=hosting
 	friend_invite_label.text=arena_title(client.room_ruleset).to_upper()+" • ROOM CODE "+client.room_code+"\nShare with your friend • expires in 5 minutes" if hosting else ""
 	friend_create_row.visible=not hosting
@@ -900,7 +914,7 @@ func on_event(e:Dictionary)->void:
 			var detail:=("%+d RP • %d total"%[delta,int(client.profile.rating)]) if ranked else "UNRANKED — no RP change"
 			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
 			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
-			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
+			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"pool":client.active_ranked_pool if ranked else 0,"endpoint":client.endpoint,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
 			for kind in client.drain_sounds():
 				if is_instance_valid(audio_bus):audio_bus.play_event(kind)
 			if client.final_snapshot_received and is_instance_valid(arena) and client.state.get("phase") in ["won","lost"]:
@@ -938,9 +952,11 @@ func on_event(e:Dictionary)->void:
 			if e.get("event")=="arena_support" and client.ranked_clockwork_available:print("SS_NATIVE_PVP_RANKED_CLOCKWORK_CAPABILITY")
 			if e.get("event")=="room_created":print("SS_NATIVE_PVP_ROOM_MAP ",client.room_ruleset)
 			if e.get("event")=="room_left":print("SS_NATIVE_PVP_ROOM_CANCELLED")
+			if e.get("event")=="queued":print("SS_NATIVE_PVP_QUEUE_CONFIRMED ",4 if client.clockwork_requested else (3 if client.forge_requested else (2 if client.mixed_requested else 1)))
+			if e.get("event")=="queue_left":print("SS_NATIVE_PVP_QUEUE_CANCELLED")
 		if e.get("event") in ["registered","authenticated"]:client.request_ladder()
 		refresh_lobby()
-		if e.get("event") in ["connected","registered","authenticated","arena_support","queue_left","room_created","room_left","room_expired"]:
+		if e.get("event") in ["connected","registered","authenticated","arena_support","queued","queue_left","room_created","room_left","room_expired"]:
 			report_lobby_targets()
 			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
 		if e.get("event") in ["room_created","room_left","room_expired","ladder","history"]:report_lobby_targets()

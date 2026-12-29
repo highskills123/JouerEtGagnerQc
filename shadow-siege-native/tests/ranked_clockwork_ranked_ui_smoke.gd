@@ -81,6 +81,17 @@ func run()->void:
 	print("CLOCKWORK RANKED UI RESULT ",lobby.client.profile.rating," ",rival.profile.rating," ",lobby.last_result," ",server.ladder.matches.size())
 	assert(lobby.client.profile.rating==1016 and rival.profile.rating==984 and lobby.last_result.share_text.contains("Clockwork Gauntlet") and lobby.last_result.share_text.contains("RANKED") and server.ladder.matches.size()==1)
 	assert(scene.campaign.export_backup()==original)
+	assert(lobby.last_result.pool==4 and lobby.result_replay_button.visible and not lobby.result_replay_button.disabled)
+	await process_frame;await process_frame
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_replay_button.get_global_rect()) and not lobby.result_replay_button.get_global_rect().intersects(lobby.result_copy_button.get_global_rect()))
+	assert(server.clockwork_queue.is_empty()) # no automatic repeat
+	lobby.result_replay_button.pressed.emit()
+	await until(func():return lobby.client.clockwork_requested)
+	var peer:=server.peer_for(lobby.client.identity.id)
+	assert(server.clockwork_queue.has(peer) and server.queue.has(peer) and lobby.result_replay_button.disabled and lobby.status_label.text.contains("UP TO 4"))
+	lobby.cancel_queue_button.pressed.emit()
+	await until(func():return not lobby.client.clockwork_requested)
+	assert(server.clockwork_queue.is_empty() and server.queue.is_empty() and lobby.client.profile.rating==1016 and not lobby.result_replay_button.disabled)
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_CLOCKWORK_RANKED_UI PASS actual independent opt-in fourth arena, exact painted boss arena, legal touch deployment and two real Chronarch interrupts, +16 RP and no campaign changes")
 	quit()
