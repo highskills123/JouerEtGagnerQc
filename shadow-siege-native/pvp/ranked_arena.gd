@@ -3,6 +3,12 @@ extends Control
 ## Presentation of authoritative WebSocket snapshots. Never runs a battle
 ## clock, attacks, kills, scoring, or resource changes on the client.
 signal tile_pressed(cell:Vector2i)
+signal pan_requested(delta:Vector2)
+var camera_touch:bool=false
+var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
+var camera_dragged:bool=false
+var camera_delta:=Vector2.ZERO
+const CAMERA_DRAG_THRESHOLD:float=9.0
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
 const DRAGON_RING_ART=preload("res://assets/fx/dragon-ring-balanced.svg")
@@ -941,9 +947,50 @@ func _draw()->void:
 		if final_visual_active and not final_visual_reported and OS.is_debug_build() and OS.has_feature("android"):
 			final_visual_reported=true;print("SS_NATIVE_PVP_FINAL_DEFEAT_DRAW ",str(ghost[0]))
 	if selected.x>=0:draw_rect(Rect2(Vector2(selected)*tile,tile).grow(-2),Color("#ffdda4"),false,3)
+func cancel_camera_gesture()->void:
+	camera_pointer=-2;camera_dragged=false;camera_delta=Vector2.ZERO
+func set_camera_touch(enabled:bool)->void:
+	camera_touch=enabled;cancel_camera_gesture()
+func emit_grid_tap(pos:Vector2)->void:
+	var tile:=tile_size()
+	if tile.x<=0 or tile.y<=0:return
+	var cell:=Vector2i(floori(pos.x/tile.x),floori(pos.y/tile.y))
+	if cell.x>=0 and cell.x<10 and cell.y>=0 and cell.y<8:tile_pressed.emit(cell)
+func camera_press(pointer:int)->void:
+	if camera_pointer!=-2:
+		if camera_pointer!=pointer:camera_dragged=true # multitouch never becomes a placement
+		return
+	camera_pointer=pointer;camera_dragged=false;camera_delta=Vector2.ZERO
+func camera_drag(pointer:int,delta:Vector2)->void:
+	if camera_pointer!=pointer:return
+	if camera_dragged:pan_requested.emit(delta);return
+	camera_delta+=delta
+	if camera_delta.length()>=CAMERA_DRAG_THRESHOLD:
+		camera_dragged=true;pan_requested.emit(camera_delta);camera_delta=Vector2.ZERO
+func camera_release(pointer:int,pos:Vector2)->void:
+	if camera_pointer!=pointer:return
+	var tap:=not camera_dragged
+	camera_pointer=-2;camera_dragged=false;camera_delta=Vector2.ZERO
+	if tap:emit_grid_tap(pos)
 func _gui_input(event:InputEvent)->void:
-	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
-		var pos:Vector2=event.position
-		var cell:=Vector2i(floori(pos.x/tile_size().x),floori(pos.y/tile_size().y))
-		if cell.x>=0 and cell.x<10 and cell.y>=0 and cell.y<8:
-			tile_pressed.emit(cell);accept_event()
+	if not camera_touch:
+		if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
+			emit_grid_tap(event.position);accept_event()
+		return
+	# Zoom uses release-to-place: a drag never deploys a guardian or
+	# fires a spell at the initial press. Full-board input is unchanged.
+	if event is InputEventScreenTouch:
+		if event.canceled:
+			if camera_pointer==event.index:cancel_camera_gesture()
+			accept_event();return
+		if event.pressed:camera_press(event.index)
+		else:camera_release(event.index,event.position)
+		accept_event()
+	elif event is InputEventScreenDrag:
+		camera_drag(event.index,event.relative);accept_event()
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		if event.pressed:camera_press(-1)
+		else:camera_release(-1,event.position)
+		accept_event()
+	elif event is InputEventMouseMotion and camera_pointer==-1:
+		camera_drag(-1,event.relative);accept_event()
