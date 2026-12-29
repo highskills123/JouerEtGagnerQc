@@ -2931,3 +2931,6 @@ Both players now see the actual upcoming monster counts per entrance, with the m
 
 ### V1017 — practice the real competitive arena without internet
 The PvP lobby now offers an explicitly offline, unranked practice entry even with no configured server. It uses the actual Crossroads routes, three wave queues, 720 starting gold, ten shrine lives, twelve-tower capacity and exact eight-guardian competitive kit. No simulated opponent or ladder claim; practice has no ranked, campaign or Crossroads mastery rewards and does not overwrite campaign preparations. The original broader Crossroads training remains unchanged.
+
+### V1018 — genuine competitive hero movement and route echo
+The ranked client now receives a bounded authoritative movement event from the actual accepted hero relocation, showing the four existing original Akira move poses at the real destination and a short echo only along connected road edges. Existing genuine swing animation takes priority. The server ages visual cues during preparation instead of freezing them until Ready, without advancing combat time, damage, skill cooldown or score. Both players retain isolated positions and identical gameplay rules.

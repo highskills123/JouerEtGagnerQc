@@ -32,6 +32,7 @@ func setup(data:Dictionary)->void:
 func prewarm_effects()->void:
 	# Actual fixed ranked hero only; no extra art on Home/lobby.
 	texture("dragon-spirit-vfx");texture("sword-slash-hd")
+	for i in range(4):texture("akira-relocate-%d"%i)
 func apply_snapshot(value:Dictionary)->void:state=value;queue_redraw()
 func tile_size()->Vector2:return size/Vector2(10,8)
 func point(v:Vector2)->Vector2:return (v+Vector2(.5,.5))*tile_size()
@@ -152,6 +153,39 @@ func draw_ranked_sword(fx:Dictionary,unit:float)->void:
 	draw_texture_rect(texture("sword-slash-hd"),Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,life))
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(z,unit*(.07+.08*(1.0-life)),Color(1,.73,.38,life*.65))
+func move_art(hero:Dictionary)->Texture2D:
+	var movement:Dictionary=hero.get("movement",{})
+	if movement.is_empty() or int(hero.get("pose",-1))>=0:return null
+	var pose:=clampi(int(movement.get("pose",0)),0,3)
+	return texture("akira-relocate-%d"%pose)
+func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
+	var at:=point(Vector2(hero.x,hero.y))
+	var movement:Dictionary=hero.get("movement",{})
+	var motion_art:=move_art(hero)
+	if not movement.is_empty():
+		var origin:=point(Vector2(movement.origin[0],movement.origin[1]))
+		var alpha:=clampf(float(movement.time)/maxf(.01,float(movement.duration)),0,1)
+		var age:=1.0-alpha
+		draw_arc(origin,unit*(.18+age*.30),0,TAU,32,Color(1,.67,.30,alpha*.40),2,true)
+		draw_arc(at,unit*(.23+age*.34),0,TAU,32,Color(1,.78,.38,alpha*.8),2.4,true)
+		var route:Array=movement.get("route",[])
+		if route.size()>=2:
+			var progress:=age*float(route.size()-1)
+			var segment:=mini(floori(progress),route.size()-2)
+			var a:=point(Vector2(route[segment][0],route[segment][1]))
+			var z:=point(Vector2(route[segment+1][0],route[segment+1][1]))
+			var echo:=a.lerp(z,progress-float(segment))
+			draw_line(a,echo,Color(1,.68,.30,alpha*.42),unit*.11,true)
+			if motion_art:
+				draw_set_transform(echo,0,Vector2(-1 if z.x<a.x else 1,1))
+				draw_texture_rect(motion_art,Rect2(-Vector2.ONE*unit*.62,Vector2.ONE*unit*1.24),false,Color(1,1,1,alpha*.28))
+				draw_set_transform(Vector2.ZERO)
+		if motion_art:
+			draw_set_transform(at,0,Vector2(-1 if movement.target[0]<movement.origin[0] else 1,1))
+			draw_actor(motion_art,Vector2.ZERO,unit*1.38)
+			draw_set_transform(Vector2.ZERO)
+			return
+	draw_actor(unit_art("hero",int(hero.get("pose",-1))),at,unit*1.24)
 func selected_range()->float:
 	for t in state.get("towers",[]):
 		if Vector2i(int(t.x),int(t.y))==selected:return clampf(float(t.get("range",0.0)),0.0,10.0)
@@ -196,7 +230,7 @@ func _draw()->void:
 		draw_rect(bar,Color("#391b2c"))
 		bar.size.x*=clampf(float(e.hp)/maxf(1.0,float(e.max_hp)),0.0,1.0);draw_rect(bar,Color("#f2999f"))
 	var hero=state.get("hero",{})
-	if not hero.is_empty():draw_actor(unit_art("hero",int(hero.get("pose",-1))),point(Vector2(hero.x,hero.y)),unit*1.24)
+	if not hero.is_empty():draw_hero_snapshot(hero,unit)
 	for p in state.get("projectiles",[]):
 		draw_ranked_projectile(p,unit)
 	for fx in state.get("effects",[]):

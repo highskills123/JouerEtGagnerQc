@@ -109,6 +109,13 @@ func queued_forecast(seat:int)->Array:
 	for row in scout_data[seat]:
 		result.append({"type":row.type,"count":row.count,"lanes":row.lanes})
 	return result
+func relocation_state(b:SiegeBattle)->Dictionary:
+	var fx:=b.hero_relocation_fx
+	if fx.is_empty():return {}
+	var age:=1.0-clampf(float(fx.time)/b.HERO_RELOCATION_FX_TIME,0.0,1.0)
+	var route:Array[Array]=[]
+	for cell in fx.get("route",[]):route.append([int(cell.x),int(cell.y)])
+	return {"time":float(fx.time),"duration":b.HERO_RELOCATION_FX_TIME,"pose":clampi(floori(age*4.0),0,3),"origin":[fx.origin.x,fx.origin.y],"target":[fx.target.x,fx.target.y],"route":route}
 func state_for(seat:int)->Dictionary:
 	if seat<0 or seat>1:return {}
 	var b:=boards[seat]
@@ -149,7 +156,7 @@ func state_for(seat:int)->Dictionary:
 				contacts.append([p.x,p.y])
 			visual["hero_spell"]="akira";visual["contacts"]=contacts;visual["hit_total"]=fx.get("hit_total",0)
 		effects.append(visual)
-	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
 # Called only by the authoritative session server after the reconnect grace.
 # No network command can invoke this operation.
 func forfeit(seat:int)->void:
@@ -162,6 +169,8 @@ func advance_tick()->void:
 	for seat in range(2):
 		var b:=boards[seat]
 		if b.phase=="build":
+			# Age visual-only cues during preparation without advancing combat.
+			b.tick_fx(1.0/TICK_RATE)
 			build_left[seat]=maxi(0,build_left[seat]-1)
 			if build_left[seat]==0:b.begin_wave()
 		elif b.phase=="wave":
