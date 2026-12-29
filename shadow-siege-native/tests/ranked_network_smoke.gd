@@ -74,11 +74,20 @@ func run()->void:
 	for i in range(200):pump()
 	var dropped:=wait_event(a,"opponent_disconnected")
 	assert(dropped.grace_ticks==SiegeRankedServer.RECONNECT_TICKS)
+	# A server snapshot, not a client wall-clock guess, supplies grace time.
+	a.events=a.events.filter(func(e):return e.get("event")!="state")
+	for i in range(4):pump(true)
+	var offline:Dictionary=wait_event(a,"state").state
+	assert(int(offline.opponent_offline_ticks)>0 and int(offline.opponent_offline_ticks)<SiegeRankedServer.RECONNECT_TICKS)
 	var reconnect:=TestClient.new();clients=[a,reconnect];reconnect.open(server.port());wait_open(reconnect)
 	reconnect.send({"op":"auth","id":bc.id,"token":bc.token,"ruleset":SiegeRankedDuel.RULESET})
 	var resume:=wait_event(reconnect,"match_start")
 	assert(resume.reconnected and resume.match_id==bm.match_id and resume.state.seat==bm.state.seat and resume.state.next_seq==1)
 	wait_event(reconnect,"authenticated")
+	assert(wait_event(a,"opponent_reconnected").match_id==am.match_id)
+	a.events=a.events.filter(func(e):return e.get("event")!="state")
+	for i in range(4):pump(true)
+	assert(int(wait_event(a,"state").state.opponent_offline_ticks)==0)
 	var finish_a:Dictionary={}
 	var finish_b:Dictionary={}
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):

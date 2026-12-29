@@ -76,7 +76,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -379,6 +379,7 @@ func show_match()->void:
 	action_summary=label("",20);layout.add_child(action_summary)
 	refresh_match()
 	report_touch.call_deferred("PVP_READY",ready_button)
+	report_touch.call_deferred("PVP_MOVE",move_button)
 	for kind in roster:report_touch.call_deferred("PVP_ROSTER_"+kind.to_upper(),roster[kind])
 	report_pads.call_deferred()
 func report_pads()->void:
@@ -390,6 +391,8 @@ func report_pads()->void:
 	for cell in [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
 		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
 		print("SS_NATIVE_TOUCH PVP_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
+	var road:=arena.get_screen_transform()*arena.point(Vector2(4,0))
+	print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
 func own_tower(cell:Vector2i)->Dictionary:
 	for t in client.state.get("towers",[]):
 		if int(t.x)==cell.x and int(t.y)==cell.y:return t
@@ -485,13 +488,17 @@ func refresh_match()->void:
 	action_summary.text="Tap a road to move" if mode=="move" else ("Tap a target for Dragon Slash" if mode=="cast" else ("Selected %s Lv.%d"%[catalog.towers[t.kind].name,t.level] if not t.is_empty() else "Select a guardian and tap an open pad"))
 	if mode=="build" and not t.is_empty() and t.has("range"):
 		action_summary.text="%s Lv.%d • Range %.1f"%[catalog.towers[t.kind].name,int(t.level),float(t.range)]
-	if not client.connected:action_summary.text="Connection lost • reconnecting to local server"
+	var rival_offline:=int(s.get("opponent_offline_ticks",0))
+	if rival_offline>0:
+		time_summary.text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)
+		time_summary.add_theme_color_override("font_color",Color("#ffc18c"))
+	if not client.connected:action_summary.text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
 func on_event(e:Dictionary)->void:
 	match str(e.get("event")):
 		"match_start":
 			show_match()
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_MATCH ",int(e.state.seat)," ",int(e.state.gold)," ",int(e.state.lives))
-		"state","action_ack","opponent_disconnected":
+		"state","action_ack","opponent_disconnected","opponent_reconnected":
 			if in_match:
 				for kind in client.drain_sounds():
 					if is_instance_valid(audio_bus):audio_bus.play_event(kind)

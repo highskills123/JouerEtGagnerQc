@@ -175,7 +175,13 @@ func receive(value:Dictionary)->void:
 			profile=value.result[side];state["finished"]=true
 			pending=false;status="Ranked result saved" if bool(value.get("ranked",true)) else "Friend duel complete • no ranking change"
 			match_id="";opponent_profile={}
-		"opponent_disconnected":status="Opponent disconnected — reconnect window"
+		"opponent_disconnected":
+			status="Opponent disconnected — reconnect window"
+			state["opponent_offline_ticks"]=int(value.get("grace_ticks",0))
+		"opponent_reconnected":
+			if value.get("match_id")!=match_id:return
+			state["opponent_offline_ticks"]=0
+			status="Opponent reconnected"
 		"error":pending=false;status="Server: "+str(value.get("reason","error"))
 	event_received.emit(value)
 func close()->void:

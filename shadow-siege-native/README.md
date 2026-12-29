@@ -2934,3 +2934,6 @@ The PvP lobby now offers an explicitly offline, unranked practice entry even wit
 
 ### V1018 — genuine competitive hero movement and route echo
 The ranked client now receives a bounded authoritative movement event from the actual accepted hero relocation, showing the four existing original Akira move poses at the real destination and a short echo only along connected road edges. Existing genuine swing animation takes priority. The server ages visual cues during preparation instead of freezing them until Ready, without advancing combat time, damage, skill cooldown or score. Both players retain isolated positions and identical gameplay rules.
+
+### V1019 — honest live reconnect countdown
+The server now includes the actual remaining opponent disconnect grace in its own snapshots and emits a match-scoped reconnected event when that exact seat returns. The duel HUD visibly reflects the real countdown and immediately restores competitive scoring on reconnection; the local player's reconnect notice correctly distinguishes private beta from loopback testing. The ranked network test actually drops, reconnects and later forfeits a peer, checking the authoritative countdown and clearing behavior. No connection-latency guess or fake status.

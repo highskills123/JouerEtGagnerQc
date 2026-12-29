@@ -65,6 +65,10 @@ func match_for(account:String)->String:
 	for id in matches:
 		if account in matches[id].accounts:return str(id)
 	return ""
+func state_for_peer(m:Dictionary,seat:int)->Dictionary:
+	var state:Dictionary=m.duel.state_for(seat)
+	state["opponent_offline_ticks"]=maxi(0,int(m.offline.get(1-seat,server_tick))-server_tick)
+	return state
 func attach_account(peer:int,account:String)->void:
 	peers[peer].account=account
 	var mid:=match_for(account)
@@ -72,7 +76,8 @@ func attach_account(peer:int,account:String)->void:
 		var m:Dictionary=matches[mid]
 		var seat:int=m.accounts.find(account)
 		m.offline.erase(seat)
-		send_to(peer,{"event":"match_start","match_id":mid,"state":m.duel.state_for(seat),"opponent":ladder.public_profile(m.accounts[1-seat]),"reconnected":true,"ranked":m.get("ranked",true)})
+		send_to(peer_for(m.accounts[1-seat]),{"event":"opponent_reconnected","match_id":mid})
+		send_to(peer,{"event":"match_start","match_id":mid,"state":state_for_peer(m,seat),"opponent":ladder.public_profile(m.accounts[1-seat]),"reconnected":true,"ranked":m.get("ranked",true)})
 func poll_network()->void:
 	while tcp.is_connection_available():
 		var stream:=tcp.take_connection()
@@ -207,8 +212,8 @@ func begin_match(a:int,b:int,ranked:bool)->bool:
 	var accounts:Array[String]=[account_a,account_b]
 	matches[mid]={"duel":duel,"accounts":accounts,"offline":{},"ranked":ranked}
 	queue.erase(a);queue.erase(b)
-	send_to(a,{"event":"match_start","match_id":mid,"state":duel.state_for(0),"opponent":ladder.public_profile(account_b),"reconnected":false,"ranked":ranked})
-	send_to(b,{"event":"match_start","match_id":mid,"state":duel.state_for(1),"opponent":ladder.public_profile(account_a),"reconnected":false,"ranked":ranked})
+	send_to(a,{"event":"match_start","match_id":mid,"state":state_for_peer(matches[mid],0),"opponent":ladder.public_profile(account_b),"reconnected":false,"ranked":ranked})
+	send_to(b,{"event":"match_start","match_id":mid,"state":state_for_peer(matches[mid],1),"opponent":ladder.public_profile(account_a),"reconnected":false,"ranked":ranked})
 	return true
 func match_queue()->void:
 	var ids:=queue.keys()
@@ -265,7 +270,7 @@ func advance_tick()->void:
 			matches.erase(mid)
 		elif server_tick%SNAPSHOT_EVERY==0:
 			for seat in range(2):
-				send_to(peer_for(m.accounts[seat]),{"event":"state","match_id":mid,"state":duel.state_for(seat)})
+				send_to(peer_for(m.accounts[seat]),{"event":"state","match_id":mid,"state":state_for_peer(m,seat)})
 	if not matches.is_empty():
 		active_tick_count+=1
 		var elapsed:=Time.get_ticks_usec()-started
