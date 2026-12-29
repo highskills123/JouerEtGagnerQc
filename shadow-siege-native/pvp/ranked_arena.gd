@@ -11,6 +11,18 @@ const PROJECTILE_ART={"spirit":preload("res://assets/arrow-projectile-hd.webp"),
 const ENEMY_POSES={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
 const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
+# Exact imported alpha bounds plus the original five-pixel padding.
+# Verified against the current art by the roster crop smoke test.
+const ROSTER_CROPS={
+	"blade":[768,Rect2(206,183,355,540)],
+	"frost":[768,Rect2(189,160,389,563)],
+	"spirit":[768,Rect2(98,145,645,586)],
+	"flame":[768,Rect2(20,108,685,658)],
+	"prism":[384,Rect2(4,10,376,373)],
+	"tide":[768,Rect2(188,149,392,596)],
+	"glacier":[640,Rect2(7,28,626,605)],
+	"thunder":[768,Rect2(151,15,466,730)]
+}
 var catalog:Dictionary={}
 var visual_quality:String="cinematic"
 var routes:Array[Array]=[]
@@ -278,13 +290,20 @@ func roster_portrait(kind:String)->Texture2D:
 	if cached.has(key):return cached[key]
 	var source:=unit_art(kind,-1)
 	if source==null:return null
-	var img:=source.get_image()
-	if img==null:return source
-	if img.is_compressed() and img.decompress()!=OK:return source
-	var used:=img.get_used_rect()
-	if not used.has_area():return source
+	var bounds:Rect2
+	var known:Array=ROSTER_CROPS.get(kind,[])
+	if known.size()==2 and source.get_size()==Vector2.ONE*int(known[0]) and source.resource_path.ends_with(str(PAINTED.get(kind,""))+".webp"):
+		bounds=known[1]
+	else:
+		# New art or a future alternate kit still uses its real alpha bounds.
+		var img:=source.get_image()
+		if img==null:return source
+		if img.is_compressed() and img.decompress()!=OK:return source
+		var used:=img.get_used_rect()
+		if not used.has_area():return source
+		bounds=Rect2(used.grow(5).intersection(Rect2i(Vector2i.ZERO,img.get_size())))
 	var crop:=AtlasTexture.new()
-	crop.atlas=source;crop.region=Rect2(used.grow(5).intersection(Rect2i(Vector2i.ZERO,img.get_size())))
+	crop.atlas=source;crop.region=bounds
 	crop.filter_clip=true
 	cached[key]=crop
 	return crop
