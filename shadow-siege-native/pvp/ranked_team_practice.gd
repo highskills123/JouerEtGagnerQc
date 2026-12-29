@@ -25,6 +25,7 @@ var bot_plans:Dictionary={}
 var accepted_bot_actions:int=0
 var seed:int
 var bot_level:String
+var recorded:bool=false
 var accepted_bot_casts:Dictionary={}
 var accepted_bot_aid:Array[Dictionary]=[]
 func _init(catalog:Dictionary,size:int,training_seed:int=0,ruleset:String=SiegeRankedDuel.RULESET,level:String="standard")->void:
