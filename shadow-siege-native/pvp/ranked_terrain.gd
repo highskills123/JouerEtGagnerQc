@@ -12,31 +12,44 @@ var background:Texture2D=BG
 var road_art:Texture2D=ROAD
 var portal_art:Texture2D=PORTAL
 var shrine_art:Texture2D=SHRINE
+var blocked_art:Texture2D
+const ROAD_DIRECTIONS:Array[Vector2i]=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
 var routes:Array[Array]=[]
 var blocked:Dictionary={}
 var road_coverage:Dictionary={}
+var road_connections:Dictionary={}
 var draw_count:int=0
 var arena_ruleset_id:String=SiegeRankedDuel.RULESET
 var art_reported:bool=false
 func setup(new_routes:Array[Array],new_blocked:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
 	arena_ruleset_id=arena_ruleset
+	blocked_art=load("res://assets/obstacle-stump.webp")
 	if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
 		background=load(THUNDERFORGE_BG_PATH)
+		blocked_art=load("res://assets/obstacle-rock.webp")
 		road_art=load("res://assets/ember-road-stone-hd.webp")
 		portal_art=load("res://assets/ember-portal-landmark-hd.webp")
 		shrine_art=load("res://assets/ember-shrine-landmark-hd.webp")
 	elif arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:
 		background=load(MOONBRIDGE_BG_PATH)
+		blocked_art=load("res://assets/obstacle-cargo.webp")
 		road_art=load("res://assets/frost-road-stone-hd.webp")
 		portal_art=load("res://assets/frost-portal-landmark-hd.webp")
 		shrine_art=load("res://assets/frost-shrine-landmark-hd.webp")
 	routes=new_routes.duplicate(true);blocked=new_blocked.duplicate()
-	road_coverage.clear()
+	road_coverage.clear();road_connections.clear()
 	for lane in range(routes.size()):
 		for raw in routes[lane]:
 			var cell:=Vector2i(raw)
 			road_coverage[cell]=int(road_coverage.get(cell,0))|(1<<lane)
+		var route:Array=routes[lane]
+		for i in range(route.size()-1):
+			var a:=Vector2i(route[i]);var b:=Vector2i(route[i+1])
+			var edge:=ROAD_DIRECTIONS.find(b-a)
+			assert(edge>=0)
+			road_connections[a]=int(road_connections.get(a,0))|(1<<edge)
+			road_connections[b]=int(road_connections.get(b,0))|(1<<((edge+2)%4))
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	show_behind_parent=true
 	resized.connect(queue_redraw)
@@ -45,6 +58,16 @@ func tile_size()->Vector2:return size/Vector2(10,8)
 func point(v:Vector2)->Vector2:return (v+Vector2(.5,.5))*tile_size()
 func draw_landmark(art:Texture2D,cell:Vector2,extent:float)->void:
 	draw_texture_rect(art,Rect2(point(cell)-Vector2.ONE*extent*.5,Vector2.ONE*extent),false)
+func connected_road_edge(cell:Vector2i,edge:int)->bool:
+	return (int(road_connections.get(cell,0))&(1<<edge))!=0
+func draw_road_boundary(cell:Vector2i,target:Rect2,tint:Color,unit:float)->void:
+	var corners:Array[Vector2]=[target.position,Vector2(target.end.x,target.position.y),target.end,Vector2(target.position.x,target.end.y)]
+	# Adjacent but discontinuous routes retain a real edge; only actual
+	# consecutive path edges lose the old heavy tile-grid seams.
+	for edge in range(4):
+		if connected_road_edge(cell,edge):continue
+		draw_line(corners[edge],corners[(edge+1)%4],Color(.07,.05,.10,.70),maxf(1.4,unit*.048),true)
+		draw_line(corners[edge],corners[(edge+1)%4],Color(tint,.64),maxf(1.0,unit*.023),true)
 func _draw()->void:
 	draw_count+=1
 	if routes.is_empty() or size.x<5.0 or size.y<5.0:return
@@ -67,19 +90,24 @@ func _draw()->void:
 	for cell in road_coverage:
 		var mask:=int(road_coverage[cell])
 		var tint:=Color(.92,.81,.78,1.0) if mask==1 else Color(.73,.88,1.0,1.0) if mask==2 else Color(1.0,.92,.75,1.0)
-		var trim:=Color(.58,.39,.39,.78) if mask==1 else Color(.45,.65,.72,.78) if mask==2 else Color(.79,.62,.41,.88)
-		var target:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.025)
+		var target:=Rect2(Vector2(cell)*tile,tile)
 		var tex:=road_art.get_size()
 		var region:=Rect2(Vector2(posmod(cell.x*193+cell.y*67,512),posmod(cell.x*83+cell.y*127,512))/512.0*tex*.45,tex*.52)
-		draw_texture_rect_region(road_art,target,region,tint)
-		draw_rect(target,trim,false,1.2)
+		draw_texture_rect_region(road_art,target.grow(.4),region,tint)
+	# Finish borders after all overlapping stone texture edges.
+	for cell in road_coverage:
+		var mask:=int(road_coverage[cell])
+		var trim:=Color(.58,.39,.39,.78) if mask==1 else Color(.45,.65,.72,.78) if mask==2 else Color(.79,.62,.41,.88)
+		draw_road_boundary(Vector2i(cell),Rect2(Vector2(cell)*tile,tile),trim,unit)
 	for cell in blocked:
 		var at:=point(Vector2(cell))
-		var tile_rect:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.14)
-		draw_rect(tile_rect,Color(.10,.075,.14,.82))
-		draw_rect(tile_rect,Color(.56,.38,.60,.62),false,1.5)
-		draw_line(at-Vector2(unit*.17,unit*.17),at+Vector2(unit*.17,unit*.17),Color(.74,.52,.78,.75),2,true)
-		draw_line(at+Vector2(-unit*.17,unit*.17),at+Vector2(unit*.17,-unit*.17),Color(.74,.52,.78,.75),2,true)
+		draw_circle(at+Vector2(0,unit*.20),unit*.31,Color(.02,.015,.035,.63))
+		draw_landmark(blocked_art,Vector2(cell),unit*.82)
+		var icon:=at+Vector2(-unit*.31,-unit*.31)
+		draw_circle(icon,unit*.135,Color(.12,.07,.17,.96))
+		draw_arc(icon,unit*.135,0,TAU,22,Color(.90,.66,.89,.88),1.4,true)
+		draw_line(icon-Vector2.ONE*unit*.063,icon+Vector2.ONE*unit*.063,Color("#ffe1df"),1.5,true)
+		draw_line(icon+Vector2(-unit*.063,unit*.063),icon+Vector2(unit*.063,-unit*.063),Color("#ffe1df"),1.5,true)
 	var endings:Dictionary={}
 	for lane in range(routes.size()):
 		var r:Array=routes[lane]
