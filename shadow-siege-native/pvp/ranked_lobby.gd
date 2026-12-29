@@ -1053,6 +1053,8 @@ func refresh_team_details(s:Dictionary)->void:
 		var row:Label=team_detail_values[seat]
 		var name_text:String=str(client.team_profiles[seat].name) if seat>=0 and seat<client.team_profiles.size() else "Player"
 		var phase_text:=str(member.phase).to_upper()
+		if member.phase=="build" and int(member.team)==int(s.team) and member.has("build_ticks"):
+			phase_text="BUILD %ds"%ceili(float(member.build_ticks)/SiegeRankedDuel.TICK_RATE)
 		if int(member.get("offline_ticks",0))>0:phase_text="RECONNECT %ds"%ceili(float(member.offline_ticks)/30.0)
 		var score:Array=member.score
 		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]

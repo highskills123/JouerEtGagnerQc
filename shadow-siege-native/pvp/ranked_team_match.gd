@@ -115,7 +115,13 @@ func state_for(seat:int)->Dictionary:
 	state["team_scores"]=[team_score(0),team_score(1)]
 	state["team_combat_ticks"]=[team_combat_ticks(0),team_combat_ticks(1)]
 	var members:Array[Dictionary]=[]
-	for i in range(team_size*2):members.append(member_summary(i))
+	for i in range(team_size*2):
+		var summary:=member_summary(i)
+		# Allies can coordinate preparation without exposing their private
+		# formations, resources, or the rival's remaining countdown.
+		if team_of(i)==team_of(seat) and summary.phase=="build":
+			summary["build_ticks"]=lanes[i%team_size].build_left[team_of(i)]
+		members.append(summary)
 	state["members"]=members
 	state["forfeited"]=forfeited.has(seat)
 	state["support"]={"cost":SUPPORT_COST,"grant":SUPPORT_GRANT,"targets":support_targets(seat),"status":support_status(seat)}

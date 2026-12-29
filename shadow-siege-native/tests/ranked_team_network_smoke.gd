@@ -21,6 +21,9 @@ func actual_team(size:int,group:Array[SiegeRankedClient],reconnect_one:bool=fals
 		assert(c.team_match_id==mid and int(c.team_state.team_size)==size and c.team_state.members.size()==size*2 and c.team_profiles.size()==size*2)
 		seats[int(c.team_state.seat)]=c
 		assert(c.match_id.is_empty() and c.profile.rating==1000 and c.team_state.gold==720)
+		for member in c.team_state.members:
+			assert(not member.has("gold") and not member.has("towers"))
+			assert(member.has("build_ticks")== (int(member.team)==int(c.team_state.team)))
 	assert(seats.size()==size*2 and server.team_matches.size()==1 and server.matches.is_empty())
 	if reconnect_one:
 		var lost:SiegeRankedClient=seats[0]

@@ -31,6 +31,8 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	await process_frame;await process_frame
 	assert(is_instance_valid(lobby.team_details) and lobby.team_detail_values.size()==size*2 and lobby.team_detail_values[0].text.contains("(YOU)"))
 	assert(lobby.team_detail_clock.text.contains("PREPARE") and lobby.team_detail_clock.text.contains("LEFT"))
+	for seat in range(size*2):
+		assert(lobby.team_detail_values[seat].text.contains("BUILD 30s") if seat<size else lobby.team_detail_values[seat].text.ends_with("BUILD"))
 	assert(viewport.encloses(lobby.team_detail_close.get_global_rect()))
 	for value in lobby.team_detail_values.values():assert(viewport.encloses(value.get_global_rect()))
 	var tick_before:int=int(lobby.client.team_state.tick)

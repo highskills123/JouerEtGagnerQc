@@ -8,7 +8,10 @@ func play(size:int,catalog:Dictionary)->void:
 		var s:Dictionary=match_core.state_for(seat)
 		assert(s.seat==seat and s.team==(0 if seat<size else 1) and s.team_size==size and s.gold==720 and s.lives==10 and s.members.size()==size*2)
 		assert(s.team_scores==[[0,size*10,0],[0,size*10,0]])
-		assert(s.members[seat].keys().size()==5 and not s.members[seat].has("gold") and not s.members[seat].has("towers"))
+		assert(s.members[seat].keys().size()==6 and s.members[seat].build_ticks==900)
+		for member in s.members:
+			assert(not member.has("gold") and not member.has("towers"))
+			assert(member.has("build_ticks")== (int(member.team)==int(s.team)))
 		assert(not match_core.submit(seat,{"seq":0,"op":"place","kind":"spirit","x":1,"y":3,"seat":(seat+1)%(size*2)}).ok)
 		assert(not match_core.submit(seat,{"seq":0,"op":"score","score":999}).ok)
 	# Actual legal formation on every allied board; opponent has no towers.
