@@ -3173,3 +3173,5 @@ V1121: trusted server private squad registry, opaque invite codes, exact 2/4 mem
 V1122: additive negotiated private squad matchmaking over actual authenticated WebSockets. Full 2/4-person parties face equal-size complete parties, never split; leader starts, any member cancels, independent queues unaffected, and party membership is retained after real match. Minimum team rating gap with same mode rank; actual independent four/eight-client games and unchanged solo/network regressions verified.
 
 V1123: standalone native Squad With Friends screen with real 2/4-person code create, join, copy, member/leader status, full-squad search and any-member cancel. Real actual touchscreen party battle returns to the same squad with victory and RP, then safe voluntary leave. No external contact or public service.
+
+V1124: explicit squad search cancellation notice on real teammate disconnection or departure, no silent waiting. Actual four/eight-client party regression proves queue cancellation while a member reconnects to the same code, then active-match reconnect restores the exact seat/authoritative tick and finishes normally. Core and native squad UI tests pass.

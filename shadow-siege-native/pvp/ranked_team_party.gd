@@ -26,14 +26,14 @@ func create(account:String,size:int,tick:int)->Dictionary:
 	if not account_valid(account) or size not in VALID_SIZES or members.has(account) or parties.size()>=MAX_PARTIES:return {}
 	var code:=crypto.generate_random_bytes(6).hex_encode().to_upper()
 	if not code_valid(code) or parties.has(code):return {}
-	var row:Dictionary={"code":code,"size":size,"leader":account,"accounts":[account],"expires":tick+TTL_TICKS,"queued_since":-1,"mixed":false,"active":false}
+	var row:Dictionary={"code":code,"size":size,"leader":account,"accounts":[account],"expires":tick+TTL_TICKS,"queued_since":-1,"mixed":false,"active":false,"notice":""}
 	parties[code]=row;members[account]=code
 	return row.duplicate(true)
 func join(account:String,code:String,tick:int)->Dictionary:
 	if not account_valid(account) or members.has(account) or not code_valid(code) or not parties.has(code):return {}
 	var row:Dictionary=parties[code]
 	if bool(row.active) or int(row.queued_since)>=0 or int(row.expires)<=tick or row.accounts.size()>=int(row.size):return {}
-	row.accounts.append(account);members[account]=code;row.expires=tick+TTL_TICKS
+	row.accounts.append(account);members[account]=code;row.expires=tick+TTL_TICKS;row.notice=""
 	return row.duplicate(true)
 func leave(account:String,tick:int)->Dictionary:
 	var code:=code_for(account)
@@ -45,29 +45,29 @@ func leave(account:String,tick:int)->Dictionary:
 	if row.accounts.is_empty():parties.erase(code)
 	else:
 		if row.leader==account:row.leader=row.accounts[0]
-		row.expires=tick+TTL_TICKS
+		row.expires=tick+TTL_TICKS;row.notice="Squad search cancelled: a member left." if canceled else "A squad member left."
 	return {"code":code,"affected":affected,"canceled":canceled}
 func queue(account:String,mixed:bool,tick:int)->bool:
 	var row:=party_for(account)
 	if row.is_empty() or row.leader!=account or bool(row.active) or row.accounts.size()!=int(row.size) or int(row.expires)<=tick:return false
 	# First request deliberately keeps its original choice and wait time.
-	if int(row.queued_since)<0:row.queued_since=tick;row.mixed=mixed;row.expires=tick+TTL_TICKS
+	if int(row.queued_since)<0:row.queued_since=tick;row.mixed=mixed;row.expires=tick+TTL_TICKS;row.notice=""
 	return true
-func cancel(account:String,tick:int)->bool:
+func cancel(account:String,tick:int,notice:String="Squad search cancelled.")->bool:
 	var row:=party_for(account)
 	if row.is_empty() or int(row.queued_since)<0:return false
 	# Any member may withdraw consent to a new match.
-	row.queued_since=-1;row.mixed=false;row.expires=tick+TTL_TICKS
+	row.queued_since=-1;row.mixed=false;row.expires=tick+TTL_TICKS;row.notice=notice
 	return true
 func start_match(code:String,tick:int)->Array:
 	if not parties.has(code):return []
 	var row:Dictionary=parties[code]
 	if bool(row.active) or int(row.queued_since)<0 or int(row.expires)<=tick or row.accounts.size()!=int(row.size):return []
-	row.active=true;row.queued_since=-1;row.mixed=false
+	row.active=true;row.queued_since=-1;row.mixed=false;row.notice=""
 	return row.accounts.duplicate()
 func finish_match(code:String,tick:int)->void:
 	if not parties.has(code):return
-	var row:Dictionary=parties[code];row.active=false;row.queued_since=-1;row.mixed=false;row.expires=tick+TTL_TICKS
+	var row:Dictionary=parties[code];row.active=false;row.queued_since=-1;row.mixed=false;row.expires=tick+TTL_TICKS;row.notice=""
 func expire(tick:int)->Array[Dictionary]:
 	var expired:Array[Dictionary]=[]
 	for code in parties.keys():

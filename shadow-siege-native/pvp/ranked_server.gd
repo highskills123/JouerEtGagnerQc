@@ -148,7 +148,7 @@ func disconnect_peer(id:int)->void:
 	if account.is_empty():return
 	var party_code:String=party_registry.code_for(account)
 	if not party_code.is_empty():
-		party_registry.cancel(account,server_tick);broadcast_party(party_code)
+		party_registry.cancel(account,server_tick,"A squad member disconnected. Search cancelled.");broadcast_party(party_code)
 	var team_mid:=team_match_for(account)
 	if not team_mid.is_empty():
 		var tm:Dictionary=team_matches[team_mid];var team_seat:int=tm.accounts.find(account)
@@ -567,7 +567,7 @@ func party_view(row:Dictionary,viewer:String)->Dictionary:
 	for account in row.accounts:
 		var peer:=peer_for(account)
 		public_members.append({"name":ladder.public_profile(account).name,"online":peer>=0 and peers[peer].get("team_party",false),"leader":account==row.leader,"you":account==viewer})
-	return {"code":row.code,"size":row.size,"members":public_members,"leader":viewer==row.leader,"queued":int(row.queued_since)>=0,"mixed":row.mixed,"active":row.active}
+	return {"code":row.code,"size":row.size,"members":public_members,"leader":viewer==row.leader,"queued":int(row.queued_since)>=0,"mixed":row.mixed,"active":row.active,"notice":str(row.get("notice",""))}
 func broadcast_party(code:String)->void:
 	if not party_registry.parties.has(code):return
 	var row:Dictionary=party_registry.parties[code]

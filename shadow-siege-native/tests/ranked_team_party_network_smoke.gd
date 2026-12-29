@@ -28,10 +28,26 @@ func party_match(size:int,group:Array[SiegeRankedClient])->void:
 	await until(func():return group[1].team_party.get("queued",false),true)
 	assert(group[1].cancel_team_party())
 	await until(func():return not group[0].team_party.get("queued",true),true)
+	if size==2:
+		assert(group[0].queue_team_party());await until(func():return group[1].team_party.get("queued",false),true)
+		var member:SiegeRankedClient=group[1];var ident:String=member.identity.id
+		member.close();await until(func():return server.peer_for(ident)<0,true)
+		await until(func():return not group[0].team_party.get("queued",true) and str(group[0].team_party.get("notice","")).contains("disconnected"),true)
+		assert(member.reconnect()==OK)
+		await until(func():return member.team_party_available and member.team_party.get("code","")==code_a and group[0].team_party.members[1].online,true)
+
 	assert(group[0].queue_team_party() and group[size].queue_team_party())
 	await until(func():return group.all(func(c):return not c.team_match_id.is_empty()),true)
 	var mid:String=group[0].team_match_id;var team_a:int=int(group[0].team_state.team)
 	assert(server.team_matches[mid].parties.size()==2)
+	if size==2:
+		var member:SiegeRankedClient=group[1];var ident:String=member.identity.id;var seat:int=int(member.team_state.seat);var previous_tick:int=int(member.team_state.tick)
+		member.close();await until(func():return server.peer_for(ident)<0,true)
+		await until(func():return int(group[0].team_state.members[seat].offline_ticks)>0,true)
+		assert(member.reconnect()==OK)
+		await until(func():return member.team_party_available and member.team_match_id==mid and int(member.team_state.seat)==seat and int(member.team_state.tick)>previous_tick and int(member.team_state.members[seat].offline_ticks)==0 and not server.team_matches[mid].offline.has(seat),true)
+		assert(member.team_party.code==code_a)
+
 	for i in range(size):
 		assert(group[i].team_match_id==mid and int(group[i].team_state.team)==team_a and int(group[size+i].team_state.team)==1-team_a)
 		assert(group[i].team_party.active and group[size+i].team_party.active)

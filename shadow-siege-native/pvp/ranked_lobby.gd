@@ -740,6 +740,7 @@ func refresh_party_lobby()->void:
 	party_status.text="%dv%d • %d/%d • CODE %s"%[size,size,rows.size(),size,str(p.code)]
 	if waiting:party_status.text+="\nSearching for a rival squad…"
 	if active:party_status.text+="\nSquad battle in progress"
+	if not str(p.get("notice","")).is_empty():party_status.text+="\n"+str(p.notice)
 	for row in rows:
 		var name_text:String=str(row.name)+(" • YOU" if row.you else "")+(" ★" if row.leader else "")
 		var member:=label(name_text+(" • ONLINE" if row.online else " • OFFLINE"),18)
