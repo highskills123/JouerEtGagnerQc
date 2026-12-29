@@ -15,12 +15,19 @@ func run()->void:
 	assert(lobby.get_viewport_rect().encloses(lobby.arena_zoom_button.get_global_rect()) and lobby.get_viewport_rect().encloses(lobby.team_details_button.get_global_rect()))
 	lobby.arena_zoom_button.pressed.emit();await process_frame
 	assert(camera.zoom==1.35 and board.size.is_equal_approx(old_size*1.35) and board.camera_touch and camera.clip_contents)
+	assert(camera.minimap.visible and camera.get_global_rect().encloses(camera.minimap.get_global_rect()))
+	var first_region:Rect2=camera.minimap.viewport_region
+	var original_gold:=int(lobby.battle_state().gold)
+	assert(is_equal_approx(first_region.size.x,1.0/1.35))
+	var map_tap:=InputEventScreenTouch.new();map_tap.pressed=true;map_tap.position=camera.minimap.size-Vector2(10,10);camera.minimap._gui_input(map_tap)
+	assert(camera.minimap.viewport_region.position!=first_region.position and int(lobby.battle_state().gold)==original_gold and lobby.battle_state().towers.is_empty())
+	assert(camera.minimap.viewport_rect_on_map().size.x<camera.minimap.map_rect().size.x)
 	assert(lobby.get_viewport_rect().encloses(camera.get_global_rect()))
 	var gold:=int(lobby.battle_state().gold)
 	lobby.roster.spirit.pressed.emit()
 	tap(board,Vector2i(4,4),true)
 	var before:=board.position
-	var drag:=InputEventScreenDrag.new();drag.index=0;drag.relative=Vector2(-70,-45);board._gui_input(drag)
+	var drag:=InputEventScreenDrag.new();drag.index=0;drag.relative=Vector2(70,45);board._gui_input(drag)
 	assert(board.position!=before)
 	tap(board,Vector2i(4,4),false)
 	assert(lobby.battle_state().gold==gold and lobby.battle_state().towers.is_empty())
@@ -35,7 +42,7 @@ func run()->void:
 	tap(board,Vector2i(4,4),false)
 	assert(lobby.battle_state().towers.size()==1)
 	scene.handle_native_back();await process_frame
-	assert(camera.zoom==1.0 and board.size==camera.size and lobby.in_match and not is_instance_valid(lobby.leave_dialog))
+	assert(camera.zoom==1.0 and board.size==camera.size and not camera.minimap.visible and lobby.in_match and not is_instance_valid(lobby.leave_dialog))
 	lobby.ready_button.pressed.emit()
 	var live:=false
 	for i in range(200):
@@ -49,5 +56,5 @@ func run()->void:
 	lobby.arena_zoom_button.pressed.emit();lobby.request_leave();lobby.leave_dialog.confirmed.emit();await process_frame
 	assert(scene.campaign.export_backup()==old)
 	scene.queue_free();await process_frame
-	print("NATIVE_RANKED_ZOOM_UI PASS real 4v4 enlarged arena, pan no spend, release legal guardian, pause cancels gesture, Back restores whole view, actual projectile still visible, campaign unchanged")
+	print("NATIVE_RANKED_ZOOM_UI PASS real 4v4 enlarged arena, actual minimap navigation and pan no spend, release legal guardian, pause cancels gesture, Back restores whole view, actual projectile still visible, campaign unchanged")
 	quit()

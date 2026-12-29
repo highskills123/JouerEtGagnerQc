@@ -1430,6 +1430,9 @@ func show_match()->void:
 	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)))
 	arena_camera=ARENA_CAMERA.new();arena_camera.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena_camera);arena_camera.setup(arena);arena.tile_pressed.connect(tile_pressed)
+	arena_camera.map_navigated.connect(func():
+		if OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_PVP_MINIMAP_NAV ",roundi(arena.position.x)," ",roundi(arena.position.y));report_pads.call_deferred())
 	arena.camera_gesture_finished.connect(func():
 		if OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_PVP_CAMERA_PAN ",roundi(arena.position.x)," ",roundi(arena.position.y));report_pads.call_deferred())
@@ -1480,6 +1483,9 @@ func toggle_arena_zoom()->void:
 	arena_zoom_button.text="ZOOM −" if enabled else "ZOOM +"
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_PVP_CAMERA_ZOOM ",roundi(arena_camera.zoom*100)," ",roundi(arena.size.x)," ",roundi(arena.size.y))
+		if enabled:
+			report_touch.call_deferred("PVP_MINIMAP",arena_camera.minimap)
+			report_touch.call_deferred("PVP_MINIMAP_CORNER",arena_camera.minimap,arena_camera.minimap.size-Vector2(12,12))
 		report_pads.call_deferred()
 # Shared with the native regression suite. Construct a typed list explicitly:
 # a conditional array literal is untyped at runtime on Godot 4.8 Android.
