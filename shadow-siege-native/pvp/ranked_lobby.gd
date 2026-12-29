@@ -1402,18 +1402,9 @@ func send_team_ping(kind:String)->void:
 	if battle_action("ping",{"kind":kind}):close_team_details()
 func team_ping_text(s:Dictionary)->String:
 	if not team_ping_enabled(s):return ""
-	var chosen:Dictionary={}
-	var size:=int(s.get("team_size",0));var side:=int(s.get("team",-1));var now:=int(s.get("tick",0))
-	if size not in [2,4] or side not in [0,1]:return ""
-	var raw:Variant=s.get("team_pings",[])
-	if not raw is Array:return ""
-	for row in raw:
-		if not row is Dictionary:continue
-		var seat:=int(row.get("seat",-1));var event_tick:=int(row.get("tick",-1));var kind:String=str(row.get("kind",""))
-		if seat<side*size or seat>=(side+1)*size or event_tick<0 or event_tick>now or now-event_tick>=90 or not TEAM_PING_LABELS.has(kind):continue
-		if chosen.is_empty() or event_tick>=int(chosen.tick):chosen=row
+	var chosen:=SiegeRankedArena.active_team_ping(s)
 	if chosen.is_empty():return ""
-	var seat:=int(chosen.seat)
+	var size:=int(s.team_size);var seat:=int(chosen.seat)
 	return "%s • %s"%["YOU" if seat==int(s.get("seat",-1)) else "ALLY %d"%(seat%size+1),TEAM_PING_LABELS[str(chosen.kind)]]
 func create_team_ping_banner()->void:
 	if not team_ping_enabled(battle_state()):return

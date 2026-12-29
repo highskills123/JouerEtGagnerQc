@@ -8,6 +8,8 @@ signal camera_gesture_finished
 signal snapshot_changed
 var camera_touch:bool=false
 var reported_skill_ring:String=""
+var reported_gate_callout:String=""
+const TEAM_PING_KINDS:Array[String]=["gate_a","gate_b","need_aid","nice_defense"]
 var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
 var camera_dragged:bool=false
 var camera_delta:=Vector2.ZERO
@@ -112,7 +114,7 @@ func reset_observed_board()->void:
 	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
-	team_aid_drawn_tick=-1;reported_skill_ring=""
+	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout=""
 	snapshot_changed.emit()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
@@ -693,6 +695,45 @@ func draw_hero_skill_ring(at:Vector2,unit:float)->void:
 	var phase:="ready" if ready else "recovering"
 	if OS.is_debug_build() and OS.has_feature("android") and phase!=reported_skill_ring:
 		reported_skill_ring=phase;print("SS_NATIVE_PVP_HERO_SKILL_RING ",phase)
+## A single validated, newest allied signal drives both the field and banner.
+static func active_team_ping(s:Dictionary)->Dictionary:
+	if s.get("ping_supported",false)!=true or s.get("finished",false):return {}
+	var chosen:Dictionary={}
+	var count:=int(s.get("team_size",0));var side:=int(s.get("team",-1));var now:=int(s.get("tick",0))
+	if count not in [2,4] or side not in [0,1]:return {}
+	var raw:Variant=s.get("team_pings",[])
+	if not raw is Array:return {}
+	for row in raw:
+		if not row is Dictionary:continue
+		var seat:=int(row.get("seat",-1));var event_tick:=int(row.get("tick",-1));var kind:=str(row.get("kind",""))
+		if seat<side*count or seat>=(side+1)*count or event_tick<0 or event_tick>now or now-event_tick>=90 or kind not in TEAM_PING_KINDS:continue
+		if chosen.is_empty() or event_tick>=int(chosen.tick):chosen=row
+	return chosen
+func gate_callout()->Dictionary:
+	var row:=active_team_ping(state)
+	var lane:int={"gate_a":0,"gate_b":1}.get(row.get("kind",""),-1)
+	if lane<0 or lane>=routes.size() or routes[lane].is_empty():return {}
+	return {"lane":lane,"cell":Vector2(routes[lane][0]),"age":clampf(float(int(state.tick)-int(row.tick))/90.0,0.0,1.0),"seat":int(row.seat),"tick":int(row.tick)}
+func draw_team_gate_callout(unit:float)->void:
+	var cue:=gate_callout()
+	var marker:="" if cue.is_empty() else "%d %d"%[cue.lane,cue.tick]
+	if OS.is_debug_build() and OS.has_feature("android") and marker!=reported_gate_callout:
+		reported_gate_callout=marker
+		if not cue.is_empty():print("SS_NATIVE_PVP_TEAM_GATE_DRAW ",cue.lane," ",int(cue.cell.x)," ",int(cue.cell.y)," ",cue.seat)
+		else:print("SS_NATIVE_PVP_TEAM_GATE_CLEAR")
+	if cue.is_empty():return
+	var at:=point(cue.cell)
+	var alpha:=1.0-float(cue.age)*.56
+	# Distinct cool communication cue, not the warm enemy-spawn effect.
+	var radius:=unit*.39
+	draw_arc(at,radius,0,TAU,28,Color(.04,.13,.20,alpha*.90),maxf(3.0,unit*.09),true)
+	draw_arc(at,radius,0,TAU,28,Color(.35,.96,1.0,alpha),maxf(2.0,unit*.052),true)
+	var outer:=radius+unit*.10
+	for i in range(4):
+		var direction:=Vector2.from_angle(float(i)*PI*.5+PI*.25)
+		var tip:=at+direction*outer
+		draw_line(tip-direction*unit*.07+direction.orthogonal()*unit*.06,tip,Color(.72,1.0,1.0,alpha),2.2,true)
+		draw_line(tip,tip-direction*unit*.07-direction.orthogonal()*unit*.06,Color(.72,1.0,1.0,alpha),2.2,true)
 func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 	var at:=point(Vector2(hero.x,hero.y))
 	draw_hero_skill_ring(at,unit)
@@ -973,6 +1014,7 @@ func _draw()->void:
 		draw_ranked_defeat(ghost,unit)
 		if final_visual_active and not final_visual_reported and OS.is_debug_build() and OS.has_feature("android"):
 			final_visual_reported=true;print("SS_NATIVE_PVP_FINAL_DEFEAT_DRAW ",str(ghost[0]))
+	draw_team_gate_callout(unit)
 	if selected.x>=0:draw_rect(Rect2(Vector2(selected)*tile,tile).grow(-2),Color("#ffdda4"),false,3)
 func cancel_camera_gesture()->void:
 	camera_pointer=-2;camera_dragged=false;camera_delta=Vector2.ZERO

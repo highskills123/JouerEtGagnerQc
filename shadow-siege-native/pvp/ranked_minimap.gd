@@ -78,6 +78,15 @@ func draw_live_markers(rows:Array[Dictionary])->void:
 				var diamond:=PackedVector2Array([p+Vector2(0,-4.5),p+Vector2(4.5,0),p+Vector2(0,4.5),p+Vector2(-4.5,0)])
 				draw_colored_polygon(diamond,Color("#ffde91"))
 				diamond.append(diamond[0]);draw_polyline(diamond,Color("#241a20"),1.1,true)
+func gate_callout_point()->Vector2:
+	var cue:=arena.gate_callout() if is_instance_valid(arena) else {}
+	return Vector2(-1,-1) if cue.is_empty() else map_point(cue.cell)
+func draw_gate_callout()->void:
+	var at:=gate_callout_point()
+	if at.x<0.0 or at.y<0.0:return
+	draw_arc(at,7.0,0,TAU,20,Color(.03,.13,.22,.95),3.4,true)
+	draw_arc(at,7.0,0,TAU,20,Color("#7af6ff"),1.8,true)
+	draw_circle(at,2.7,Color("#d7ffff"))
 func map_rect()->Rect2:
 	return Rect2(Vector2(5,5),size-Vector2(10,10))
 func map_point(cell:Vector2)->Vector2:
@@ -109,6 +118,7 @@ func _draw()->void:
 	var rows:=marker_rows()
 	draw_shrine_alerts(rows)
 	draw_live_markers(rows)
+	draw_gate_callout()
 	draw_rect(crop,Color("#fff4d0"),false,2.0)
 	draw_rect(Rect2(Vector2(1,1),size-Vector2(2,2)),Color("#e2b878"),false,2.0)
 func _gui_input(event:InputEvent)->void:

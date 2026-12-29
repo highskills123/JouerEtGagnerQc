@@ -53,10 +53,17 @@ func run()->void:
 	assert(ally.team_state.team_pings[0].kind=="gate_b" and not is_instance_valid(lobby.team_details))
 	await until(func():return lobby.team_ping_panel.visible,true)
 	assert(lobby.team_ping_banner.text=="YOU • GATE B" and lobby.team_ping_panel.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+	var cue:=lobby.arena.gate_callout()
+	assert(cue.lane==1 and cue.cell==Vector2(lobby.arena.routes[1][0]) and cue.seat==0)
+	lobby.arena_zoom_button.pressed.emit();await process_frame
+	assert(lobby.arena_camera.minimap.visible and lobby.arena_camera.minimap.gate_callout_point().is_equal_approx(lobby.arena_camera.minimap.map_point(cue.cell)))
+	lobby.arena_zoom_button.pressed.emit();await process_frame
+
 	await process_frame
 	assert(lobby.arena_camera.get_global_rect().encloses(lobby.team_ping_panel.get_global_rect()) and lobby.team_ping_panel.size.x>=210.0)
 	assert(ally.team_action("ping",{"kind":"need_aid"}))
 	await until(func():return lobby.team_ping_banner.text=="ALLY 2 • NEED AID",true)
+	assert(lobby.arena.gate_callout().is_empty() and lobby.arena_camera.minimap.gate_callout_point()==Vector2(-1,-1))
 	assert(lobby.client.team_state.gold==900)
 	lobby.team_details_button.pressed.emit();await process_frame
 	assert(lobby.team_ping_buttons.need_aid.disabled)
@@ -97,6 +104,6 @@ func run()->void:
 	assert(share.contains("PERFECT TEAM DEFENSE • 20/20 shrine") and share.contains("Clockwork Gauntlet"))
 	var forfeit:Dictionary=lobby.client.team_result.duplicate(true);forfeit.result.forfeited_seats=[2]
 	assert(not lobby.team_result_share_text(forfeit).contains("PERFECT TEAM DEFENSE"))
-	print("NATIVE_TEAM_MIXED_UI PASS actual opt-in toggle, real Clockwork field, two perfect team defenses and Chronarch interruption, truthful map result")
+	print("NATIVE_TEAM_MIXED_UI PASS actual opt-in toggle, real Clockwork field, two perfect team defenses and Chronarch interruption, truthful map result, shared real gate marker and minimap clearing on new signal")
 	for c in rivals:c.close()
 	server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame;quit()

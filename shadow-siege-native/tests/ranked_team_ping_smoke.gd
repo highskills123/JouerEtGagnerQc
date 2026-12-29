@@ -9,6 +9,16 @@ func check(size:int,data:Dictionary)->void:
 	assert(board.gold==gold and game.team_score(0)==before)
 	for seat in range(size):assert(game.state_for(seat).team_pings==[first.ping])
 	for seat in range(size,size*2):assert(not game.state_for(seat).has("team_pings"))
+	for seat in range(size):assert(SiegeRankedArena.active_team_ping(game.state_for(seat))==first.ping)
+	for seat in range(size,size*2):assert(SiegeRankedArena.active_team_ping(game.state_for(seat)).is_empty())
+	var bad:=game.state_for(size)
+	bad["team_pings"]=[first.ping.duplicate()]
+	assert(SiegeRankedArena.active_team_ping(bad).is_empty())
+	var stale:=game.state_for(0);stale.tick=int(first.ping.tick)+SiegeRankedTeamMatch.PING_LIFETIME
+	assert(SiegeRankedArena.active_team_ping(stale).is_empty())
+	stale.tick=int(first.ping.tick)-1
+	assert(SiegeRankedArena.active_team_ping(stale).is_empty())
+
 	assert(not game.submit(0,{"op":"ping","seq":0,"kind":"gate_b"}).ok)
 	assert(not game.submit(0,{"op":"ping","seq":1,"kind":"gate_b"}).ok)
 	assert(not game.submit(1,{"op":"ping","seq":0,"kind":"free text"}).ok)
@@ -18,7 +28,7 @@ func check(size:int,data:Dictionary)->void:
 	var row:Dictionary=game.state_for(1).team_pings[0];row.kind="tamper"
 	assert(game.state_for(0).team_pings[0].kind=="gate_a")
 	for i in range(SiegeRankedTeamMatch.PING_LIFETIME):game.advance_tick()
-	assert(not game.state_for(0).has("team_pings"))
+	assert(not game.state_for(0).has("team_pings") and SiegeRankedArena.active_team_ping(game.state_for(0)).is_empty())
 	assert(not game.submit(0,{"op":"ping","seq":2,"kind":"nice_defense"}).ok)
 	for i in range(SiegeRankedTeamMatch.PING_INTERVAL-SiegeRankedTeamMatch.PING_LIFETIME):game.advance_tick()
 	assert(game.submit(0,{"op":"ping","seq":3,"kind":"nice_defense"}).ok)
