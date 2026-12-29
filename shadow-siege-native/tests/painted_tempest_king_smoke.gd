@@ -27,7 +27,8 @@ func run()->void:
 			b.step(1.0/30.0)
 			for e in b.enemies:
 				if e.type=="tempest":
-					assert(f.enemy_walk_texture(e)==actual_art)
+					var pose:=SiegeBattle.tempest_action_pose(e)
+					assert(f.enemy_walk_texture(e)==(actual_art if pose<0 else f.enemy_pose_family("tempest_charge")[pose]))
 					observed=true
 			if b.phase!="wave":break
 		if wave==0:b.place(Vector2i(3,4),"flame")

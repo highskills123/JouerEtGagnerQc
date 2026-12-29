@@ -1362,6 +1362,13 @@ func boss_status()->String:
 			elif not boss_notice.is_empty():info+=" • "+boss_notice
 			return info
 	return ""
+static func tempest_action_pose(e:Dictionary)->int:
+	if e.get("type")!="tempest":return -1
+	var charge:=float(e.get("tempest_charge",0.0))
+	if charge>0.0:return 0 if charge>.60 else 1
+	if float(e.get("tempest_dash",0.0))>0.0:return 2
+	if float(e.get("tempest_recovery",0.0))>0.0:return 3
+	return -1
 func update_tempest(e:Dictionary,dt:float)->void:
 	e.tempest_recovery=maxf(0.0,e.tempest_recovery-dt)
 	if (e.tempest_charge>0 or e.tempest_dash>0) and (e.slow>0 or e.freeze>0):

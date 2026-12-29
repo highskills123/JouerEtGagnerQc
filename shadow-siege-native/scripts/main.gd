@@ -1309,6 +1309,7 @@ func show_enemy_preview(id:String)->void:
 	report_touch_target.call_deferred("ENEMY_PREVIEW_CLOSE",enemy_preview_dialog.get_ok_button())
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_ART_PREVIEW ",id," ",enemy_preview_art.texture.get_size())
 func enemy_preview_family(id:String)->String:
+	if id=="tempest":return "tempest_charge"
 	if id=="monarch":return "monarch_charge"
 	if id=="rimedragon":return "dragon_charge"
 	if id=="sphinx":return "sphinx_charge"
@@ -1333,7 +1334,7 @@ func toggle_enemy_preview_motion()->void:
 		enemy_preview_frames.clear();return
 	enemy_preview_frame=0;enemy_preview_art.texture=enemy_preview_frames[0]
 	enemy_preview_motion.text="STOP PREVIEW"
-	enemy_preview_timer.wait_time=float({"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":SiegeBattle.MIRROR_MANIFEST_TIME/4.0,"jade_charge":.65}.get(family,.18))
+	enemy_preview_timer.wait_time=float({"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":SiegeBattle.MIRROR_MANIFEST_TIME/4.0,"jade_charge":.65,"tempest_charge":.60}.get(family,.18))
 	enemy_preview_timer.start()
 func advance_enemy_preview_frame()->void:
 	if not is_instance_valid(enemy_preview_art) or enemy_preview_frames.size()!=4:return

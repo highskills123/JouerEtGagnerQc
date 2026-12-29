@@ -179,8 +179,8 @@ func roster_portrait(kind:String)->Texture2D:
 	crop.filter_clip=true
 	cached[key]=crop
 	return crop
-func enemy_art(kind:String,progress:float,shield:float=0.0)->Texture2D:
-	if kind=="tempest":return texture("tempest-king-painted")
+func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
+	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
@@ -359,7 +359,7 @@ func _draw()->void:
 			if e.kind=="titan":
 				draw_arc(at,extent*.52,-PI*.5,-PI*.5+TAU*titan_shield_fraction(e),32,Color(.75,.91,1.0,.95),3.0,true)
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
-		draw_actor(enemy_art(e.kind,float(e.progress),float(e.shield)),Vector2.ZERO,extent)
+		draw_actor(enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",-1))),Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
 		var bar:=enemy_bar_rect(at,extent,unit)
 		if e.kind=="titan" and float(e.shield)>0.0:

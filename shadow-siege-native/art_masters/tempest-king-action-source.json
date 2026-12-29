@@ -1,0 +1,55 @@
+{
+  "original": {
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "sha256": "6629565aa01a8ca26015753149b0e970568cde3161698fe8b42fa329bc30ed7f",
+    "bytes": 2223551,
+    "library_file": "TempestKing_Action_Original.png"
+  },
+  "runtime_frames": [
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "2d37d8d19716796d87d6e68ab3933a138fc7719fd24c7bcb9d60c660a35838be",
+      "bytes": 224280
+    },
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "3ed1252d81ed51c2ebffe7218bac6421d51e2dbf5c6856412747251125580f9e",
+      "bytes": 270862
+    },
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "6b6e633d1c7e8132c40f68fc27d04022ed9d8d56cda8bede4bdbfd23ec963886",
+      "bytes": 254188
+    },
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "9a3fd3d2f5cfd4a6632d2bb6a000a7c2525d597700dff2628be16f57939fb05d",
+      "bytes": 204866
+    }
+  ],
+  "native_4k": false,
+  "note": "Four distinct original poses extracted by alpha connected components. A common proportional scale and baseline preserve the silhouette; 896px runtime canvases are enlarged from the action sheet. 4096px sheet is an enlarged archival derivative.",
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4096
+    ],
+    "sha256": "cf74097cf0ee2c9da31c8f4b97fd4d24f5cc715a50ca7c68daa2d1799d7110b5",
+    "bytes": 2961940
+  }
+}

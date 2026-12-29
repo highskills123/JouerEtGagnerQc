@@ -35,12 +35,13 @@ var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 const TITAN_WALK_IDLE=preload("res://assets/obsidian-titan-walk-0.webp")
 const WARDEN_FLOAT_IDLE=preload("res://assets/lantern-warden-float-0.webp")
 const HOUND_WALK_IDLE=preload("res://assets/eclipse-hound-walk-0.webp")
-const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual"}
+const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action"}
 const ENEMY_IDLE_TEXTURE={"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 const TEMPEST_KING_ART="res://assets/tempest-king-painted.webp"
 var tempest_king_art:Texture2D
 var planned_tempest_art:bool=false
 var tempest_art_reported:bool=false
+var tempest_poses_reported:Dictionary={}
 func load_tempest_king_art()->Texture2D:
 	if not tempest_king_art:tempest_king_art=load(TEMPEST_KING_ART)
 	return tempest_king_art
@@ -78,6 +79,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if kind=="rimedragon" and not families.has("dragon_charge"):families.append("dragon_charge")
 		if kind=="sphinx" and not families.has("sphinx_charge"):families.append("sphinx_charge")
 		if kind=="sovereign" and not families.has("jade_charge"):families.append("jade_charge")
+		if kind=="tempest" and not families.has("tempest_charge"):families.append("tempest_charge")
 		if (kind=="empress" or kind=="reflection") and not families.has("mirror_charge"):families.append("mirror_charge")
 	return families
 func missing_enemy_frames(queue:Array)->int:
@@ -908,7 +910,11 @@ func enemy_texture(kind:String)->Texture2D:
 	return PAINTED_SHADOW if kind=="scout" else atlas_enemy
 func enemy_walk_frame(e:Dictionary)->int:
 	return posmod(floori(float(e.progress)*(4.0 if e.type=="husk" else 8.0)),4)
+func tempest_action_texture(e:Dictionary)->Texture2D:
+	var pose:=SiegeBattle.tempest_action_pose(e)
+	return load_tempest_king_art() if pose<0 else enemy_pose_family("tempest_charge")[pose]
 func enemy_walk_texture(e:Dictionary)->Texture2D:
+	if e.type=="tempest":return tempest_action_texture(e)
 	if e.type=="titan":return enemy_pose_family("titan")[enemy_walk_frame(e)]
 	if e.type=="warden":return enemy_pose_family("warden")[enemy_walk_frame(e)]
 	if e.type=="hound":return enemy_pose_family("hound")[enemy_walk_frame(e)]
@@ -2947,6 +2953,11 @@ func _draw()->void:
 				draw_set_transform(Vector2.ZERO)
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)
+			elif e.type=="tempest":
+				var pose:=SiegeBattle.tempest_action_pose(e)
+				draw_texture_rect(tempest_action_texture(e),Rect2(unit_pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,hit_tint)
+				if pose>=0 and OS.is_debug_build() and OS.has_feature("android") and not tempest_poses_reported.has(pose):
+					tempest_poses_reported[pose]=true;print("SS_NATIVE_TEMPEST_ACTION_POSE ",pose)
 			elif e.type=="sphinx":draw_sphinx_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="empress":draw_mirror_manifest(e,unit_pos,extent,hit_tint)
 			elif e.type=="sovereign":draw_jade_ritual(e,unit_pos,extent,hit_tint)
