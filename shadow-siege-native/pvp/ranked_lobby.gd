@@ -52,6 +52,7 @@ var friend_code_field:LineEdit
 var friend_invite_label:Label
 var friend_create:Button
 var friend_moonbridge:Button
+var friend_thunderforge:Button
 var friend_create_row:HBoxContainer
 var friend_join:Button
 var friend_cancel:Button
@@ -97,7 +98,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -251,8 +252,9 @@ func show_lobby()->void:
 	friend_create_row=HBoxContainer.new();friend_create_row.add_theme_constant_override("separation",8);friend_panel.add_child(friend_create_row)
 	friend_create=button(friend_create_row,"CREATE SAKURA",func():client.create_room())
 	friend_moonbridge=button(friend_create_row,"CREATE MOONBRIDGE",func():client.create_room(SiegeRankedDuel.MOONBRIDGE_RULESET))
-	for b in [friend_create,friend_moonbridge]:
-		b.add_theme_font_size_override("font_size",18);style_ranked_action(b)
+	friend_thunderforge=button(friend_create_row,"CREATE THUNDERFORGE",func():client.create_room(SiegeRankedDuel.THUNDERFORGE_RULESET))
+	for b in [friend_create,friend_moonbridge,friend_thunderforge]:
+		b.add_theme_font_size_override("font_size",16);style_ranked_action(b)
 	friend_code_field=LineEdit.new();friend_code_field.placeholder_text="12-character room code";friend_code_field.max_length=12;friend_code_field.custom_minimum_size.y=58;friend_panel.add_child(friend_code_field)
 	friend_code_field.text_submitted.connect(func(_value):friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide())
 	var friend_actions:=HBoxContainer.new();friend_panel.add_child(friend_actions)
@@ -343,11 +345,12 @@ func refresh_lobby()->void:
 	ladder_scroll.visible=not friend_open
 	result_panel.visible=not friend_open and not last_result.is_empty()
 	friend_invite_label.visible=hosting
-	friend_invite_label.text=("MOONBRIDGE" if client.room_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else "SAKURA")+" • ROOM CODE "+client.room_code+"\nShare with your friend • expires in 5 minutes" if hosting else ""
+	friend_invite_label.text=arena_title(client.room_ruleset).to_upper()+" • ROOM CODE "+client.room_code+"\nShare with your friend • expires in 5 minutes" if hosting else ""
 	friend_create_row.visible=not hosting
 	friend_create.visible=not hosting
 	friend_create.text="CREATE SAKURA" if client.moonbridge_acknowledged else "CREATE PRIVATE ROOM"
 	friend_moonbridge.visible=not hosting and client.moonbridge_acknowledged
+	friend_thunderforge.visible=not hosting and client.thunderforge_acknowledged
 	friend_code_field.visible=not hosting
 	friend_join.visible=not hosting
 	friend_copy.visible=hosting
@@ -457,8 +460,13 @@ func refresh_combat_resources(s:Dictionary)->void:
 	resource_values.SHRINE.text="%d/10"%int(s.lives)
 	resource_values.KO.text=str(int(s.kills))
 	resource_values.SHRINE.add_theme_color_override("font_color",Color("#f19fa7") if int(s.lives)<=3 else Color("#f9e5ca"))
+func arena_title(ruleset:String)->String:
+	match ruleset:
+		SiegeRankedDuel.MOONBRIDGE_RULESET:return "Moonbridge"
+		SiegeRankedDuel.THUNDERFORGE_RULESET:return "Thunderforge"
+		_:return "Sakura"
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("MOONBRIDGE • RANKED" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "LIVE DUEL") if client.match_ranked else ("MOONBRIDGE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "FRIEND DUEL"))
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("LIVE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • DUEL"))
 	create_combat_resources()
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
@@ -497,7 +505,9 @@ func show_match()->void:
 # a conditional array literal is untyped at runtime on Godot 4.8 Android.
 func mobile_pad_targets()->Array[Vector2i]:
 	var pads:Array[Vector2i]=[]
-	if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
+	if client.state.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+		pads.assign([Vector2i(3,2),Vector2i(4,2),Vector2i(7,2),Vector2i(7,3),Vector2i(4,4),Vector2i(6,5),Vector2i(8,1)])
+	elif client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 		pads.assign([Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)])
 	else:
 		pads.assign([Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)])
@@ -507,6 +517,11 @@ func mobile_pad_targets()->Array[Vector2i]:
 		if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):legal.append(cell)
 	return legal
 func mobile_tactical_targets()->Array[Vector2i]:
+	if client.state.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+		var forge:=mobile_pad_targets()
+		for cell in [Vector2i(3,4),Vector2i(9,3)]:
+			if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):forge.append(cell)
+		return forge
 	if client.state.get("ruleset")!=SiegeRankedDuel.RULESET:return mobile_pad_targets()
 	var candidates:Array[Vector2i]=[Vector2i(4,2),Vector2i(5,2),Vector2i(7,2),Vector2i(7,0),Vector2i(2,3),Vector2i(4,3),Vector2i(5,3),Vector2i(8,0),Vector2i(8,2)]
 	var legal:Array[Vector2i]=[]
@@ -663,6 +678,7 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	match score.get("ruleset"):
 		SiegeRankedDuel.RULESET:map_name="Sakura Crossroads"
 		SiegeRankedDuel.MOONBRIDGE_RULESET:map_name="Moonbridge"
+		SiegeRankedDuel.THUNDERFORGE_RULESET:map_name="Thunderforge"
 		_:return ""
 	var ranked:bool=bool(e.get("ranked",true))
 	var rating:="RANKED • %+d RP (%d total)"%[delta,int(client.profile.rating)] if ranked else "UNRANKED • No RP change"
@@ -707,6 +723,7 @@ func on_event(e:Dictionary)->void:
 			if e.get("event")=="arena_support" and client.moonbridge_acknowledged:
 				print("SS_NATIVE_PVP_ARENA_CAPABILITY moonbridge")
 				if client.ranked_mixed_available:print("SS_NATIVE_PVP_MIXED_CAPABILITY")
+			if e.get("event")=="arena_support" and client.thunderforge_acknowledged:print("SS_NATIVE_PVP_THUNDERFORGE_CAPABILITY")
 			if e.get("event")=="room_created":print("SS_NATIVE_PVP_ROOM_MAP ",client.room_ruleset)
 			if e.get("event")=="room_left":print("SS_NATIVE_PVP_ROOM_CANCELLED")
 		if e.get("event") in ["registered","authenticated"]:client.request_ladder()
