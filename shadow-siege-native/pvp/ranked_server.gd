@@ -18,6 +18,7 @@ var catalog:Dictionary
 var ladder:SiegeRankedLadder
 var crypto:=Crypto.new()
 var invite_hash:String=""
+const AVAILABLE_ARENAS:Array[String]=[SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET]
 # Aggregate operational counters only. Never sent to player clients.
 var state_messages:int=0
 var state_bytes:int=0
@@ -69,6 +70,9 @@ func state_for_peer(m:Dictionary,seat:int)->Dictionary:
 	var state:Dictionary=m.duel.state_for(seat)
 	state["opponent_offline_ticks"]=maxi(0,int(m.offline.get(1-seat,server_tick))-server_tick)
 	return state
+func peer_supports_arena(peer:int,ruleset:String)->bool:
+	if not peers.has(peer):return false
+	return ruleset==SiegeRankedDuel.RULESET or (ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and bool(peers[peer].get("moonbridge",false)))
 func attach_account(peer:int,account:String)->void:
 	peers[peer].account=account
 	var mid:=match_for(account)
@@ -84,7 +88,7 @@ func poll_network()->void:
 		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
-		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0}
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false}
 		next_peer+=1
 	for id in peers.keys():
 		var ws:WebSocketPeer=peers[id].ws
@@ -140,15 +144,21 @@ func handle(id:int,raw:Dictionary)->void:
 			var credentials:=ladder.register(raw.name)
 			if credentials.is_empty():send_error(id,"registration_failed");return
 			attach_account(id,credentials.id)
-			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id)})
+			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS})
 		else:
 			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or peer_for(raw.id)>=0:
 				authentication_error(id,"auth_denied");return
 			attach_account(id,raw.id)
-			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id)})
+			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS})
 		return
 	if account.is_empty():send_error(id,"auth_required");return
 	match op:
+		"arena_support":
+			# Optional additive handshake; old clients keep the base ruleset.
+			# Nothing here selects a map or accepts a client score.
+			if raw.size()!=2 or raw.get("ruleset")!=SiegeRankedDuel.MOONBRIDGE_RULESET:send_error(id,"unsupported_arena");return
+			p["moonbridge"]=true
+			send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET})
 		"queue":
 			if raw.size()!=1 or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
 			if not queue.has(id):queue[id]=server_tick
