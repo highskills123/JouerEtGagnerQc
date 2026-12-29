@@ -25,6 +25,7 @@ func setup(data:Dictionary)->void:
 	routes=[layout.path,layout.alternate_path]
 	blocked=layout.blocked_cells.duplicate()
 	custom_minimum_size=Vector2(0,410)
+	clip_contents=true
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	terrain=SiegeRankedTerrain.new();add_child(terrain);terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);terrain.setup(routes,blocked)
 	prewarm_effects.call_deferred()
@@ -151,11 +152,25 @@ func draw_ranked_sword(fx:Dictionary,unit:float)->void:
 	draw_texture_rect(texture("sword-slash-hd"),Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,life))
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(z,unit*(.07+.08*(1.0-life)),Color(1,.73,.38,life*.65))
+func selected_range()->float:
+	for t in state.get("towers",[]):
+		if Vector2i(int(t.x),int(t.y))==selected:return clampf(float(t.get("range",0.0)),0.0,10.0)
+	return 0.0
+func draw_selected_range()->void:
+	var radius:=selected_range()
+	if radius<=0.0:return
+	# Board coordinates are square in gameplay, but physical tiles may be
+	# rectangular on mobile: transform the actual rule radius per axis.
+	draw_set_transform(point(Vector2(selected)),0, tile_size())
+	draw_circle(Vector2.ZERO,radius,Color(.96,.76,.30,.075))
+	draw_arc(Vector2.ZERO,radius,0,TAU,64,Color(.98,.80,.42,.7),.026,true)
+	draw_set_transform(Vector2.ZERO)
 func _draw()->void:
 	if catalog.is_empty():return
 	dynamic_draw_count+=1
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
+	draw_selected_range()
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
 		draw_circle(at+Vector2(0,unit*.26),unit*.30,Color(0,0,0,.58))

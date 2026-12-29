@@ -2922,3 +2922,6 @@ The static competitive terrain now computes the exact union of both real lane pa
 
 ### V1014 — readable competitive guardian portraits and forged action frames
 All eight fair-kit roster buttons show a tight original-art portrait cropped from the actual sprite's alpha bounds, without changing combat sprites or poses. Larger icons, shorter names, full-name/role tooltips, role-colored frames and a clear selected gold border make mobile deployment easier to read. Hero and battle actions use the existing original nine-slice ornate frames. The true cost, eligibility, placement/targeting, two rows of controls, and portrait viewport are preserved.
+
+### V1015 — live tactical range and honest upgrade/sale economy
+Ranked snapshots now carry each deployed guardian's actual server-calculated range, legal next upgrade price and real sell refund. Selecting a guardian displays a subtle range overlay accurately transformed for rectangular mobile tiles, its level and range, the exact affordable upgrade cost (or MAX), and expected refund. The test performs a real legal upgrade and sale, confirms actual gold and reach changes, and ensures the ring disappears when sold. Older peers lacking additive fields retain generic controls and no invented range; no client-side scoring or damage.

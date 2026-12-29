@@ -67,6 +67,10 @@ func run()->void:
 	var e:=InputEventScreenTouch.new();e.pressed=true;e.position=board.point(Vector2(1,3));board._gui_input(e)
 	await until(func():return lobby.client.state.towers.size()==1,1000,true)
 	assert(lobby.client.state.gold==595 and board.state.towers[0].kind=="spirit")
+	var actual:Dictionary=lobby.client.state.towers[0]
+	assert(actual.range==server.matches[lobby.client.match_id].duel.boards[int(lobby.client.state.seat)].guardian_range(server.matches[lobby.client.match_id].duel.boards[int(lobby.client.state.seat)].towers[0]))
+	assert(is_equal_approx(board.selected_range(),float(actual.range)) and lobby.upgrade_button.text=="UP %d G"%int(actual.upgrade_cost) and lobby.sell_button.text=="SELL +75")
+	assert(lobby.action_summary.text.contains("Range"))
 	assert(opponent.state.gold==720 and opponent.state.towers.is_empty())
 	assert(scene.campaign.export_backup()==original and scene.battle==null)
 	# Real main-level Android Back opens safe native leave confirmation, then cancels.

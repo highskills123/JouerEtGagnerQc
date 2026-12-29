@@ -441,11 +441,20 @@ func refresh_match()->void:
 	ready_button.disabled=s.phase!="build" or client.pending
 	ready_button.text="READY %ds"%ceili(float(s.build_ticks)/30.0) if s.phase=="build" else str(s.phase).to_upper()
 	for b in [upgrade_button,sell_button,priority_button]:b.disabled=t.is_empty() or client.pending
+	upgrade_button.text="UPGRADE";sell_button.text="SELL"
+	if not t.is_empty():
+		if t.has("upgrade_cost"):
+			var cost:=int(t.upgrade_cost)
+			upgrade_button.text="MAX LV" if cost<0 else "UP %d G"%cost
+			upgrade_button.disabled=upgrade_button.disabled or cost<0 or int(s.gold)<cost
+		if t.has("sell_value"):sell_button.text="SELL +%d"%int(t.sell_value)
 	priority_button.text="TARGET" if t.is_empty() else str(t.priority).to_upper()
 	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
 	spell_button.text="CANCEL SKILL" if mode=="cast" else ("SKILL %.0fs"%ceilf(float(s.hero.skill_cd)) if float(s.hero.skill_cd)>0 else "DRAGON SLASH")
 	spell_button.disabled=(s.phase!="wave" or float(s.hero.skill_cd)>0 or client.pending) and mode!="cast"
 	action_summary.text="Tap a road to move" if mode=="move" else ("Tap a target for Dragon Slash" if mode=="cast" else ("Selected %s Lv.%d"%[catalog.towers[t.kind].name,t.level] if not t.is_empty() else "Select a guardian and tap an open pad"))
+	if mode=="build" and not t.is_empty() and t.has("range"):
+		action_summary.text="%s Lv.%d • Range %.1f"%[catalog.towers[t.kind].name,int(t.level),float(t.range)]
 	if not client.connected:action_summary.text="Connection lost • reconnecting to local server"
 func on_event(e:Dictionary)->void:
 	match str(e.get("event")):

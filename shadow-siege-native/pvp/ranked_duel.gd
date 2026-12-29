@@ -108,7 +108,7 @@ func state_for(seat:int)->Dictionary:
 			"thunder":pose=b.thunder_pose(t)
 			"tide":pose=b.tide_pose(t)
 			"glacier":pose=b.glacier_pose(t)
-		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose})
+		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose,"range":b.guardian_range(t),"upgrade_cost":b.upgrade_price(Vector2i(t.cell)),"sell_value":b.sell_value(Vector2i(t.cell))})
 	var own_enemies:Array[Dictionary]=[]
 	var ward_links:Array[Dictionary]=[]
 	var has_warden:=false
