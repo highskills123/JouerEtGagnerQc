@@ -36,6 +36,9 @@ var guardian_fx_reported:Dictionary={}
 var facing_reported:Dictionary={}
 var guardian_cue_reported:Dictionary={}
 var defeat_reported:Dictionary={}
+var final_visual_active:bool=false
+var final_visual_rows:Array=[]
+var final_visual_reported:bool=false
 var guardian_fx_queued:Dictionary={}
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -274,6 +277,24 @@ func draw_ranked_guardian_cue(t:Dictionary,at:Vector2,unit:float)->void:
 	if not guardian_cue_reported.has(cue.kind) and OS.is_debug_build() and OS.has_feature("android"):
 		guardian_cue_reported[cue.kind]=true
 		print("SS_NATIVE_PVP_GUARDIAN_CUE_DRAW ",cue.kind," ",str(t.kind)," ",int(t.level))
+func begin_final_defeat_presentation()->bool:
+	if state.get("phase")!="won" or not state.get("finished",false):return false
+	final_visual_rows.clear()
+	for row in state.get("defeats",[]):
+		if not defeat_visual(row).is_empty():final_visual_rows.append(row.duplicate(true))
+	final_visual_active=not final_visual_rows.is_empty()
+	final_visual_reported=false
+	queue_redraw()
+	return final_visual_active
+func _process(dt:float)->void:
+	if not final_visual_active or final_visual_rows.is_empty():return
+	# Presentation copy only; authoritative score/state remains untouched.
+	for i in range(final_visual_rows.size()-1,-1,-1):
+		final_visual_rows[i][6]=maxf(0.0,float(final_visual_rows[i][6])-dt)
+		if final_visual_rows[i][6]<=0.0:final_visual_rows.remove_at(i)
+	queue_redraw()
+func visible_defeats()->Array:
+	return final_visual_rows if final_visual_active else state.get("defeats",[])
 func defeat_visual(row:Variant)->Dictionary:
 	if not row is Array or row.size()!=10 or not catalog.get("enemies",{}).has(str(row[0])):return {}
 	var left:=float(row[6]);var duration:=float(row[7])
@@ -563,7 +584,10 @@ func _draw()->void:
 		elif draw_ranked_guardian_fx(fx,unit):pass
 		elif Vector2(fx.x,fx.y).distance_to(Vector2(fx.tx,fx.ty))>.05:draw_line(point(Vector2(fx.x,fx.y)),point(Vector2(fx.tx,fx.ty)),ink,3,true)
 		else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*.25,0,TAU,24,ink,2,true)
-	for ghost in state.get("defeats",[]):draw_ranked_defeat(ghost,unit)
+	for ghost in visible_defeats():
+		draw_ranked_defeat(ghost,unit)
+		if final_visual_active and not final_visual_reported and OS.is_debug_build() and OS.has_feature("android"):
+			final_visual_reported=true;print("SS_NATIVE_PVP_FINAL_DEFEAT_DRAW ",str(ghost[0]))
 	if selected.x>=0:draw_rect(Rect2(Vector2(selected)*tile,tile).grow(-2),Color("#ffdda4"),false,3)
 func _gui_input(event:InputEvent)->void:
 	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):

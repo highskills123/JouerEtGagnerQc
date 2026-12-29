@@ -12,6 +12,7 @@ var history:Dictionary={}
 var state:Dictionary={}
 var match_id:String=""
 var match_ranked:bool=true
+var final_snapshot_received:bool=false
 var room_code:String=""
 var room_ruleset:String=SiegeRankedDuel.RULESET
 var moonbridge_supported:bool=false
@@ -218,7 +219,7 @@ func receive(value:Dictionary)->void:
 			if incoming.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
 				if not thunderforge_acknowledged:return
 				if bool(value.get("ranked",true)) and (not ranked_forge_available or (not forge_requested and not bool(value.get("reconnected",false)))):return
-			mixed_requested=false;forge_requested=false;queue_info.clear()
+			mixed_requested=false;forge_requested=false;queue_info.clear();final_snapshot_received=false
 			room_code="";match_ranked=bool(value.get("ranked",true))
 			var rival=value.get("opponent")
 			opponent_profile={}
@@ -237,7 +238,12 @@ func receive(value:Dictionary)->void:
 		"match_end":
 			if value.match_id!=match_id:return
 			var side:="a" if int(value.seat)==0 else "b"
-			profile=value.result[side];state["finished"]=true
+			profile=value.result[side]
+			final_snapshot_received=false
+			var final_state=value.get("final_state",{})
+			if final_state is Dictionary and final_state.get("ruleset")==state.get("ruleset") and int(final_state.get("seat",-1))==int(value.seat) and int(final_state.get("tick",-1))>=last_tick and final_state.get("phase")=="won" and final_state.get("defeats",[]) is Array and not final_state.defeats.is_empty():
+				state=final_state;last_tick=int(state.tick);final_snapshot_received=true;collect_sounds(state)
+			state["finished"]=true
 			pending=false;status="Ranked result saved" if bool(value.get("ranked",true)) else "Friend duel complete • no ranking change"
 			match_id="";opponent_profile={}
 		"opponent_disconnected":

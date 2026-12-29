@@ -341,7 +341,13 @@ func advance_tick()->void:
 			for seat in range(2):
 				var peer:=match_peer(m,seat)
 				if result.is_empty():send_error(peer,"result_not_persisted")
-				else:send_to(peer,{"event":"match_end","match_id":mid,"result":result,"score":duel.result,"seat":seat,"ranked":ranked})
+				else:
+					var ending:Dictionary={"event":"match_end","match_id":mid,"result":result,"score":duel.result,"seat":seat,"ranked":ranked}
+					# Score is persisted immediately. Own final active visuals may
+					# accompany the result without moving either combat clock.
+					if duel.result.reason!="disconnect_forfeit" and duel.boards[seat].phase=="won" and not duel.boards[seat].defeat_fx.is_empty():
+						ending["final_state"]=state_for_peer(m,seat)
+					send_to(peer,ending)
 			matches.erase(mid)
 		elif server_tick%SNAPSHOT_EVERY==0:
 			for seat in range(2):

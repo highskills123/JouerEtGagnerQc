@@ -45,9 +45,16 @@ func run()->void:
 	lobby.ready_button.pressed.emit();assert(rival.action("ready"))
 	var prepared:Array[int]=[]
 	var grounded:=0
+	var final_visual_observed:=false
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):
 		await pump(true)
 		if not lobby.in_match:break
+		if lobby.result_presentation_active:
+			assert(lobby.client.match_id.is_empty() and lobby.client.state.finished and lobby.arena.final_visual_active and lobby.ready_button.disabled)
+			final_visual_observed=true
+			scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+			assert(not lobby.in_match and not is_instance_valid(lobby.leave_dialog) and lobby.last_result.outcome=="VICTORY")
+			break
 		var s:=lobby.client.state
 		var board:SiegeBattle=server.matches[lobby.client.match_id].duel.boards[int(s.seat)]
 		grounded=maxi(grounded,board.tempest_grounded)
@@ -59,7 +66,7 @@ func run()->void:
 				tap_cell(Vector2i(7,2));lobby.upgrade_button.pressed.emit();await until(func():return not lobby.client.pending,true)
 			lobby.ready_button.pressed.emit()
 		if rival.state.phase=="build" and not rival.pending:rival.action("ready")
-	assert(grounded==2 and not lobby.in_match and lobby.last_result.outcome=="VICTORY")
+	assert(final_visual_observed and grounded==2 and not lobby.in_match and lobby.last_result.outcome=="VICTORY")
 	assert(lobby.client.profile.rating==1000 and rival.profile.rating==1000 and lobby.last_result.share_text.contains("Thunderforge") and lobby.last_result.share_text.contains("UNRANKED") and server.ladder.matches.is_empty())
 	assert(scene.campaign.export_backup()==original)
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame

@@ -82,6 +82,7 @@ var selected_kind:String="spirit"
 var selected_cell:Vector2i=Vector2i(-1,-1)
 var mode:String="build"
 var in_match:bool=false
+var result_presentation_active:bool=false
 var leave_dialog:SiegeConfirmDialog
 var last_result:Dictionary={}
 var reconnect_after:float=0.0
@@ -116,6 +117,7 @@ func _ready()->void:
 	show_lobby()
 func _process(delta:float)->void:
 	client.poll()
+	if result_presentation_active:return
 	if in_match and not client.connected and reconnect_attempts<6:
 		reconnect_after-=delta
 		if reconnect_after<=0 and (client.ws==null or client.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED):
@@ -199,7 +201,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	in_match=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
+	in_match=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
@@ -827,7 +829,7 @@ func on_event(e:Dictionary)->void:
 			show_match()
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_MATCH ",int(e.state.seat)," ",int(e.state.gold)," ",int(e.state.lives))
 		"state","action_ack","opponent_disconnected","opponent_reconnected":
-			if in_match:
+			if in_match and not result_presentation_active:
 				for kind in client.drain_sounds():
 					if is_instance_valid(audio_bus):audio_bus.play_event(kind)
 				refresh_match()
@@ -842,6 +844,18 @@ func on_event(e:Dictionary)->void:
 			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
 			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
 			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
+			for kind in client.drain_sounds():
+				if is_instance_valid(audio_bus):audio_bus.play_event(kind)
+			if client.final_snapshot_received and is_instance_valid(arena) and client.state.get("phase")=="won":
+				refresh_match()
+				if arena.begin_final_defeat_presentation():
+					result_presentation_active=true
+					for control in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button]:control.disabled=true
+					for control in roster.values():control.disabled=true
+					arena.mouse_filter=Control.MOUSE_FILTER_IGNORE
+					action_summary.text="DUEL COMPLETE • TAP BACK TO SKIP"
+					finish_result_after_visual.call_deferred()
+					return
 			show_lobby()
 			if ranked:client.request_ladder()
 		"ladder":
@@ -849,6 +863,7 @@ func on_event(e:Dictionary)->void:
 		"history":
 			if not in_match:show_history(e.history)
 		"disconnected":
+			if result_presentation_active:finish_result_presentation();return
 			if not in_match and history_open:
 				history_open=false;clear_ladder_rows();ladder_rows.add_child(label("Reconnect to view your standings.",20))
 			if in_match:
@@ -875,7 +890,17 @@ func on_event(e:Dictionary)->void:
 			print("SS_NATIVE_PVP_LADDER ",e.rows.size())
 			var r:Dictionary=client.standing
 			if not r.is_empty():print("SS_NATIVE_PVP_STANDING ",int(r.position)," ",int(r.population)," ",int(r.remaining)," ",int(r.rating))
+func finish_result_after_visual()->void:
+	await get_tree().create_timer(.72).timeout
+	if result_presentation_active:finish_result_presentation()
+func finish_result_presentation()->void:
+	if not result_presentation_active:return
+	result_presentation_active=false
+	var ranked:bool=last_result.get("ranked",false)
+	show_lobby()
+	if ranked:client.request_ladder()
 func request_leave()->void:
+	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
 		if is_instance_valid(friend_code_field) and friend_code_field.has_focus():
 			friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide();return
