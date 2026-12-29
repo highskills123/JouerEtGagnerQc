@@ -38,6 +38,8 @@ func run()->void:
 	lobby.register_button.pressed.emit()
 	assert(opponent.register_player("Arena Beta"))
 	await until(func():return lobby.client.authenticated and opponent.authenticated)
+	assert(lobby.practice_two_button.disabled and lobby.practice_four_button.disabled)
+	lobby.start_team_practice(2);assert(lobby.team_practice==null and not lobby.in_match)
 	assert(lobby.profile_label.text.contains("1000 RP"))
 	assert(lobby.lobby_art.visible and lobby.lobby_art.texture.resource_path.ends_with("ranked-rivals-banner.webp"))
 	assert(lobby.lobby_art.texture.get_size()==Vector2(1536,512))

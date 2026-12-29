@@ -1,0 +1,53 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func play(lobby:SiegeRankedLobby,size:int)->void:
+	var button:=lobby.practice_two_button if size==2 else lobby.practice_four_button
+	assert(button.is_visible_in_tree() and not button.disabled and button.text.contains("AI TEAM") and button.text.contains("NO RP"))
+	assert(lobby.get_viewport_rect().encloses(button.get_global_rect()))
+	button.pressed.emit();await process_frame;await process_frame
+	assert(lobby.in_match and lobby.team_battle and lobby.team_practice!=null and lobby.battle_state().offline_practice)
+	assert(lobby.client.ws==null and lobby.client.identity.is_empty() and lobby.client.team_match_id.is_empty())
+	assert(lobby.team_profiles_for_battle().size()==size*2 and lobby.get_viewport_rect().encloses(lobby.arena.get_global_rect()))
+	for cell in [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
+		lobby.roster.spirit.pressed.emit()
+		var touch:=InputEventScreenTouch.new();touch.pressed=true;touch.position=lobby.arena.point(Vector2(cell))
+		lobby.arena._gui_input(touch)
+		lobby.advance_team_practice(1.0/30.0)
+	assert(lobby.battle_state().towers.size()==5 and lobby.resource_values.GOLD.text=="95")
+	lobby.team_details_button.pressed.emit();await process_frame
+	assert(lobby.team_detail_values.size()==size*2 and lobby.team_detail_values[1].text.contains("Ally bot") and lobby.team_detail_values[size].text.contains("Rival bot"))
+	lobby.request_leave();assert(not is_instance_valid(lobby.team_details) and lobby.in_match)
+	lobby.ready_button.pressed.emit()
+	var live:=false
+	for i in range(1400):
+		lobby.advance_team_practice(.25)
+		if not lobby.in_match:break
+		if not lobby.battle_state().projectiles.is_empty():live=true
+		var own:SiegeBattle=lobby.team_practice.game.board_for(0)
+		if own.phase=="build":lobby.ready_button.pressed.emit()
+		if i%30==0:await process_frame
+	assert(live and lobby.team_practice_result_open and not lobby.in_match and not lobby.team_battle)
+	assert(lobby.team_practice.game.finished and lobby.team_practice.result().ranked==false)
+	assert(lobby.client.team_result.is_empty() and lobby.client.identity.is_empty() and lobby.client.ws==null)
+	var has_no_rp:=false
+	for node in lobby.layout.get_children():
+		if node is Label and node.text.contains("OFFLINE • NO RP"):has_no_rp=true
+	assert(has_no_rp)
+	lobby.request_leave();await process_frame;await process_frame
+	assert(lobby.team_practice==null and not lobby.team_practice_result_open and lobby.practice_two_button.visible)
+func run()->void:
+	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;scene.set_process(false)
+	var old:String=scene.campaign.export_backup()
+	scene.show_ranked_lobby();await process_frame;await process_frame
+	var lobby:SiegeRankedLobby=scene.ranked_lobby;lobby.set_process(false)
+	await play(lobby,2)
+	await play(lobby,4)
+	lobby.practice_two_button.pressed.emit();await process_frame
+	lobby.request_leave();assert(is_instance_valid(lobby.leave_dialog) and lobby.leave_dialog.dialog_text.contains("offline rehearsal"))
+	lobby.leave_dialog.canceled.emit();await process_frame
+	assert(lobby.in_match and lobby.team_practice!=null)
+	lobby.request_leave();lobby.leave_dialog.confirmed.emit();await process_frame
+	assert(not lobby.in_match and lobby.team_practice==null and scene.campaign.export_backup()==old)
+	scene.queue_free();await process_frame
+	print("NATIVE_TEAM_PRACTICE_UI PASS disconnected 2v2/4v4 native menu, actual touch towers and projectiles, labeled bots, results no RP, safe Back/leave, saved campaign unchanged")
+	quit()

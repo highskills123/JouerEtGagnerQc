@@ -5,6 +5,14 @@ signal practice_requested
 signal moonbridge_practice_requested
 signal thunderforge_practice_requested
 signal clockwork_practice_requested
+const TEAM_PRACTICE=preload("res://pvp/ranked_team_practice.gd")
+var team_practice:RefCounted
+var team_practice_frame:Dictionary={}
+var team_practice_accumulator:float=0.0
+var team_practice_sound_id:int=0
+var team_practice_result_open:bool=false
+var practice_two_button:Button
+var practice_four_button:Button
 var catalog:Dictionary={}
 var client:SiegeRankedClient
 var audio_bus:Node
@@ -151,6 +159,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
+	report_touch.call_deferred("PVP_TEAM_PRACTICE_2",practice_two_button);report_touch.call_deferred("PVP_TEAM_PRACTICE_4",practice_four_button)
 	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_QUEUE_CLOCKWORK",clockwork_queue_button],["PVP_CANCEL_QUEUE",cancel_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_TEAM",team_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
@@ -162,6 +171,9 @@ func _ready()->void:
 	show_lobby()
 func _process(delta:float)->void:
 	client.poll()
+	if team_practice!=null:
+		if in_match and not is_instance_valid(leave_dialog):advance_team_practice(delta)
+		return
 	if result_presentation_active:return
 	if (in_match or (party_open and party_reconnecting)) and not client.connected and reconnect_attempts<6:
 		reconnect_after-=delta
@@ -248,6 +260,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
+	team_practice=null;team_practice_frame={};team_practice_result_open=false
 	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -302,7 +315,9 @@ func show_lobby()->void:
 	moonbridge_practice_button=button(practice_row,"MOONBRIDGE\nPRACTICE • NO RP",func():moonbridge_practice_requested.emit())
 	thunderforge_practice_button=button(practice_row,"THUNDERFORGE\nBOSS • NO RP",func():thunderforge_practice_requested.emit())
 	clockwork_practice_button=button(practice_row,"CLOCKWORK\nBOSS • NO RP",func():clockwork_practice_requested.emit())
-	for b in [practice_button,moonbridge_practice_button,thunderforge_practice_button,clockwork_practice_button]:
+	practice_two_button=button(practice_row,"2v2 • AI TEAM\nPRACTICE • NO RP",func():start_team_practice(2))
+	practice_four_button=button(practice_row,"4v4 • AI TEAM\nPRACTICE • NO RP",func():start_team_practice(4))
+	for b in [practice_button,moonbridge_practice_button,thunderforge_practice_button,clockwork_practice_button,practice_two_button,practice_four_button]:
 		b.custom_minimum_size.y=48;b.add_theme_font_size_override("font_size",16)
 		style_ranked_action(b)
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
@@ -478,6 +493,8 @@ func refresh_lobby()->void:
 	practice_row.visible=not friend_open
 	practice_button.visible=not friend_open;moonbridge_practice_button.visible=not friend_open;thunderforge_practice_button.visible=not friend_open;clockwork_practice_button.visible=not friend_open
 	practice_button.disabled=waiting or hosting;moonbridge_practice_button.disabled=waiting or hosting;thunderforge_practice_button.disabled=waiting or hosting;clockwork_practice_button.disabled=waiting or hosting
+	practice_two_button.disabled=not can_start_team_practice();practice_four_button.disabled=practice_two_button.disabled
+	for b in [practice_two_button,practice_four_button]:b.tooltip_text="Offline bots only. Leave the online lobby before practicing." if b.disabled else "Practice with clearly identified bots. No RP or campaign progress."
 	cancel_queue_button.visible=waiting
 	ladder_button.visible=not friend_open
 	ladder_button.disabled=not client.authenticated
@@ -683,9 +700,61 @@ func arena_title(ruleset:String)->String:
 		SiegeRankedDuel.THUNDERFORGE_RULESET:return "Thunderforge"
 		SiegeRankedDuel.CLOCKWORK_RULESET:return "Clockwork Gauntlet"
 		_:return "Sakura"
-func battle_state()->Dictionary:return client.team_state if team_battle else client.state
-func battle_pending()->bool:return client.team_pending if team_battle else client.pending
-func battle_action(op:String,fields:Dictionary={})->bool:return client.team_action(op,fields) if team_battle else client.action(op,fields)
+func can_start_team_practice()->bool:
+	return not in_match and not client.connected and not client.authenticated and not client.status.begins_with("Connecting") and client.status!="Searching for opponent" and client.team_queued==0 and client.team_party.is_empty() and client.match_id.is_empty() and client.team_match_id.is_empty() and client.room_code.is_empty()
+func start_team_practice(size:int)->void:
+	if size not in [2,4] or not can_start_team_practice():return
+	team_practice=TEAM_PRACTICE.new(catalog,size)
+	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false
+	team_screen=true;team_battle=true;party_open=false;friend_open=false
+	show_match()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_START ",size)
+func refresh_local_team_practice()->void:
+	team_practice_frame=team_practice.state()
+	for snd in team_practice_frame.get("sounds",[]):
+		var id:=int(snd.get("id",0))
+		if id<=team_practice_sound_id:continue
+		team_practice_sound_id=id
+		if is_instance_valid(audio_bus) and int(team_practice_frame.tick)-int(snd.get("tick",0))<=18:audio_bus.play_event(str(snd.kind))
+	refresh_match()
+func advance_team_practice(delta:float)->void:
+	if team_practice==null or not in_match:return
+	team_practice_accumulator+=minf(delta,.25)
+	var advanced:=false
+	while team_practice_accumulator>=1.0/SiegeRankedDuel.TICK_RATE:
+		team_practice_accumulator-=1.0/SiegeRankedDuel.TICK_RATE
+		team_practice.advance_tick();advanced=true
+		if team_practice.game.finished:break
+	if advanced:refresh_local_team_practice()
+	if team_practice.game.finished:show_team_practice_result()
+func show_team_practice_result()->void:
+	var e:Dictionary=team_practice.result()
+	if e.is_empty():return
+	var r:Dictionary=e.result;var size:=int(r.team_size);var winner:=int(r.winner)
+	in_match=false;team_battle=false;team_practice_result_open=true;new_layout()
+	heading("AI PRACTICE • "+("VICTORY" if winner==0 else "DRAW" if winner<0 else "DEFEAT"))
+	var art:=TextureRect.new();art.texture=load("res://assets/pvp-team-victory-painted.webp") if winner==0 else load("res://assets/pvp-team-banner.webp")
+	art.custom_minimum_size.y=230;art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;layout.add_child(art)
+	layout.add_child(label("%dv%d • OFFLINE • NO RP"%[size,size],24))
+	var a:Array=r.team_scores[0];var b:Array=r.team_scores[1]
+	layout.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],21))
+	var decision:=team_decision_text(e)
+	if not decision.is_empty():layout.add_child(label(decision,18))
+	layout.add_child(label("Practice opponents are bots. No online rank or campaign progress changed.",18))
+	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size));style_ranked_primary(replay)
+	var back:=button(layout,"BACK TO PVP",show_lobby);style_ranked_action(back)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_RESULT ",size," ",winner)
+func team_profiles_for_battle()->Array:
+	return team_practice.profiles if team_practice!=null else client.team_profiles
+func battle_connected()->bool:return team_practice!=null or client.connected
+func battle_state()->Dictionary:return team_practice_frame if team_practice!=null else (client.team_state if team_battle else client.state)
+func battle_pending()->bool:return false if team_practice!=null else (client.team_pending if team_battle else client.pending)
+func battle_action(op:String,fields:Dictionary={})->bool:
+	if team_practice!=null:
+		var reply:Dictionary=team_practice.human_action(op,fields)
+		refresh_local_team_practice()
+		return bool(reply.get("ok",false))
+	return client.team_action(op,fields) if team_battle else client.action(op,fields)
 func team_victory_banner(size:int,require_squad:bool=false)->bool:
 	var e:=client.team_result
 	var r:Dictionary=e.get("result",{})
@@ -997,7 +1066,7 @@ func select_team_aid()->void:
 	if targets.size()==1:send_team_aid(targets[0]);return
 	team_aid_menu.clear()
 	for seat in targets:
-		var name_text:String=str(client.team_profiles[seat].name) if seat>=0 and seat<client.team_profiles.size() else "Ally %d"%(seat+1)
+		var name_text:String=str(team_profiles_for_battle()[seat].name) if seat>=0 and seat<team_profiles_for_battle().size() else "Ally %d"%(seat+1)
 		team_aid_menu.add_item("Aid "+name_text,seat)
 	team_aid_menu.popup_on_parent(Rect2i(Vector2i(team_aid_button.get_global_rect().position)-Vector2i(0,120),Vector2i(280,120)))
 func close_team_details()->void:
@@ -1051,7 +1120,7 @@ func refresh_team_details(s:Dictionary)->void:
 		var seat:=int(member.seat)
 		if not team_detail_values.has(seat):continue
 		var row:Label=team_detail_values[seat]
-		var name_text:String=str(client.team_profiles[seat].name) if seat>=0 and seat<client.team_profiles.size() else "Player"
+		var name_text:String=str(team_profiles_for_battle()[seat].name) if seat>=0 and seat<team_profiles_for_battle().size() else "Player"
 		var phase_text:=str(member.phase).to_upper()
 		if member.phase=="build" and int(member.team)==int(s.team) and member.has("build_ticks"):
 			phase_text="BUILD %ds"%ceili(float(member.build_ticks)/SiegeRankedDuel.TICK_RATE)
@@ -1059,7 +1128,7 @@ func refresh_team_details(s:Dictionary)->void:
 		var score:Array=member.score
 		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]
 func show_match()->void:
-	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
+	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("%dv%d • AI • NO RP"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0))]) if team_practice!=null else "%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
 	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
@@ -1342,14 +1411,14 @@ func refresh_match()->void:
 		var active:Array[int]=[0,0];var details:Array[String]=[]
 		for member in s.members:
 			if member.phase in ["build","wave"]:active[int(member.team)]+=1
-			var member_name:String=str(client.team_profiles[int(member.seat)].name) if int(member.seat)<client.team_profiles.size() else "Player"
+			var member_name:String=str(team_profiles_for_battle()[int(member.seat)].name) if int(member.seat)<team_profiles_for_battle().size() else "Player"
 			details.append("%s: %s • W%d • %dHP"%[member_name,str(member.phase).to_upper(),int(member.wave),int(member.score[1])])
 		time_text=("%s • ALLY %d / RIVAL %d ACTIVE"%["TEAM EVEN" if lead==0 else "TEAM LEADS" if lead>0 else "RIVAL LEADS",active[own],active[1-own]])
 		opponent_summary.tooltip_text="\n".join(details)
 		refresh_team_details(s)
 	render_forecast(s)
 	arena.selected=selected_cell
-	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not battle_pending() else ""
+	arena.build_hint_kind=selected_kind if mode=="build" and battle_connected() and not battle_pending() else ""
 	arena.apply_snapshot(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var phase_key:String="%s %d"%[s.phase,int(s.wave)]
@@ -1401,13 +1470,13 @@ func refresh_match()->void:
 	if not team_battle and rival_offline>0:
 		time_text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)
 		tint=Color("#ffc18c")
-	if not client.connected:action_text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
+	if not battle_connected():action_text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
 	upgrade_button.disabled=upgrade_disabled;upgrade_button.text=upgrade_text;upgrade_button.tooltip_text=upgrade_tip;sell_button.text=sell_text
 	time_summary.text=time_text;update_hud_tint(time_summary,tint)
 	if team_battle and is_instance_valid(team_aid_button):
 		var support=s.get("support",{})
 		team_aid_button.visible=support is Dictionary and support.has("cost")
-		team_aid_button.disabled=battle_pending() or not client.connected or eligible_aid_seats().is_empty()
+		team_aid_button.disabled=battle_pending() or not battle_connected() or eligible_aid_seats().is_empty()
 		var aid_status:String=str(support.get("status","ready")) if support is Dictionary else "closed"
 		team_aid_button.text=str({"ready":"AID 75→60G","first_clear":"AID • CLEAR W1","preparation":"AID • NEXT BUILD","used":"AID USED","gold":"AID • NEED 75G","ally_wait":"AID • WAIT ALLY","closed":"AID CLOSED"}.get(aid_status,"AID 75→60G"))
 		if OS.is_debug_build() and OS.has_feature("android") and not team_aid_button.disabled and reported_aid_ready_wave!=int(s.wave):
@@ -1488,6 +1557,7 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	if not times.is_empty():message+="\nActive combat %.1fs–%.1fs"%[float(times.own)/SiegeRankedDuel.TICK_RATE,float(times.rival)/SiegeRankedDuel.TICK_RATE]
 	return message
 func on_event(e:Dictionary)->void:
+	if team_practice!=null:return
 	var event_kind:=str(e.get("event"))
 	if event_kind=="team_match_start":
 		team_screen=true;team_battle=true;party_open=false;show_match()
@@ -1614,6 +1684,7 @@ func finish_result_presentation()->void:
 	if ranked:client.request_ladder()
 func request_leave()->void:
 	if is_instance_valid(team_details):close_team_details();return
+	if team_practice_result_open:show_lobby();return
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
 		if team_screen:
@@ -1635,8 +1706,11 @@ func request_leave()->void:
 		exit_requested.emit();return
 	if is_instance_valid(leave_dialog):return
 	leave_dialog=SiegeConfirmDialog.new();leave_dialog.title="Leave team battle?" if team_battle else ("Leave ranked duel?" if client.match_ranked else "Leave friend duel?")
-	leave_dialog.dialog_text="The server continues the match. Reconnect within 15 seconds or the duel may be forfeited."
+	leave_dialog.dialog_text="Leave this offline rehearsal? Your online rating and campaign are unchanged." if team_practice!=null else "The server continues the match. Reconnect within 15 seconds or the duel may be forfeited."
 	leave_dialog.ok_button_text="LEAVE";leave_dialog.cancel_button_text="STAY"
-	leave_dialog.confirmed.connect(func():exit_requested.emit())
+	leave_dialog.confirmed.connect(func():
+		if team_practice!=null:
+			leave_dialog.queue_free();leave_dialog=null;show_lobby()
+		else:exit_requested.emit())
 	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null)
 	add_child(leave_dialog);leave_dialog.popup_centered()
