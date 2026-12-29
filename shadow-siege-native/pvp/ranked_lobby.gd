@@ -58,7 +58,8 @@ var friend_invite_label:Label
 var friend_create:Button
 var friend_moonbridge:Button
 var friend_thunderforge:Button
-var friend_create_row:HBoxContainer
+var friend_clockwork:Button
+var friend_create_row:GridContainer
 var friend_join:Button
 var friend_cancel:Button
 var friend_copy:Button
@@ -109,7 +110,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -268,12 +269,13 @@ func show_lobby()->void:
 	friend_panel.add_child(label("FRIEND DUEL • UNRANKED",23))
 	friend_panel.add_child(label("Both players get the same arena and kit. No ranking points.",18))
 	friend_invite_label=label("",20);friend_panel.add_child(friend_invite_label)
-	friend_create_row=HBoxContainer.new();friend_create_row.add_theme_constant_override("separation",8);friend_panel.add_child(friend_create_row)
+	friend_create_row=GridContainer.new();friend_create_row.columns=2;friend_create_row.add_theme_constant_override("h_separation",8);friend_create_row.add_theme_constant_override("v_separation",4);friend_panel.add_child(friend_create_row)
 	friend_create=button(friend_create_row,"CREATE SAKURA",func():client.create_room())
 	friend_moonbridge=button(friend_create_row,"CREATE MOONBRIDGE",func():client.create_room(SiegeRankedDuel.MOONBRIDGE_RULESET))
 	friend_thunderforge=button(friend_create_row,"CREATE THUNDERFORGE",func():client.create_room(SiegeRankedDuel.THUNDERFORGE_RULESET))
-	for b in [friend_create,friend_moonbridge,friend_thunderforge]:
-		b.add_theme_font_size_override("font_size",16);style_ranked_action(b)
+	friend_clockwork=button(friend_create_row,"CREATE CLOCKWORK",func():client.create_room(SiegeRankedDuel.CLOCKWORK_RULESET))
+	for b in [friend_create,friend_moonbridge,friend_thunderforge,friend_clockwork]:
+		b.add_theme_font_size_override("font_size",16);b.custom_minimum_size.y=48;style_ranked_action(b)
 	friend_code_field=LineEdit.new();friend_code_field.placeholder_text="12-character room code";friend_code_field.max_length=12;friend_code_field.custom_minimum_size.y=58;friend_panel.add_child(friend_code_field)
 	friend_code_field.text_submitted.connect(func(_value):friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide())
 	var friend_actions:=HBoxContainer.new();friend_panel.add_child(friend_actions)
@@ -412,6 +414,7 @@ func refresh_lobby()->void:
 	friend_create.text="CREATE SAKURA" if client.moonbridge_acknowledged else "CREATE PRIVATE ROOM"
 	friend_moonbridge.visible=not hosting and client.moonbridge_acknowledged
 	friend_thunderforge.visible=not hosting and client.thunderforge_acknowledged
+	friend_clockwork.visible=not hosting and client.clockwork_acknowledged
 	friend_code_field.visible=not hosting
 	friend_join.visible=not hosting
 	friend_copy.visible=hosting
@@ -553,6 +556,7 @@ func arena_title(ruleset:String)->String:
 	match ruleset:
 		SiegeRankedDuel.MOONBRIDGE_RULESET:return "Moonbridge"
 		SiegeRankedDuel.THUNDERFORGE_RULESET:return "Thunderforge"
+		SiegeRankedDuel.CLOCKWORK_RULESET:return "Clockwork Gauntlet"
 		_:return "Sakura"
 func show_match()->void:
 	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("LIVE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • DUEL"))
@@ -599,7 +603,9 @@ func show_match()->void:
 # a conditional array literal is untyped at runtime on Godot 4.8 Android.
 func mobile_pad_targets()->Array[Vector2i]:
 	var pads:Array[Vector2i]=[]
-	if client.state.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+	if client.state.get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
+		pads.assign([Vector2i(3,2),Vector2i(4,2),Vector2i(1,1),Vector2i(6,4),Vector2i(0,4),Vector2i(4,5),Vector2i(8,1)])
+	elif client.state.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
 		pads.assign([Vector2i(3,2),Vector2i(4,2),Vector2i(7,2),Vector2i(7,3),Vector2i(4,4),Vector2i(6,5),Vector2i(8,1)])
 	elif client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 		pads.assign([Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)])
@@ -611,6 +617,11 @@ func mobile_pad_targets()->Array[Vector2i]:
 		if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):legal.append(cell)
 	return legal
 func mobile_tactical_targets()->Array[Vector2i]:
+	if client.state.get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
+		var clock:=mobile_pad_targets()
+		for cell in [Vector2i(3,3),Vector2i(7,2)]:
+			if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):clock.append(cell)
+		return clock
 	if client.state.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
 		var forge:=mobile_pad_targets()
 		for cell in [Vector2i(3,4),Vector2i(9,3)]:
@@ -698,7 +709,13 @@ func render_forecast(s:Dictionary)->void:
 				details.append("Ground Tempest’s charge or dash with slow or freeze.")
 				forecast_tint=Color("#ffc18c")
 				break
-		if not tempest_forecast and not warnings.is_empty():header+="  •  "+" / ".join(warnings)
+		var chronarch_forecast:=false
+		for row in s.get("forecast",[]):
+			if row.type=="chronarch":
+				chronarch_forecast=true;header+=" • CHRONARCH ×%d • 3 GUARDIANS"%int(row.count)
+				details.append("Interrupt the time lock with damage from three distinct guardians.")
+				forecast_tint=Color("#ffd191");break
+		if not tempest_forecast and not chronarch_forecast and not warnings.is_empty():header+="  •  "+" / ".join(warnings)
 	elif active.size()==2:
 		var boss_hint:=""
 		for e in s.get("enemies",[]):
@@ -712,6 +729,17 @@ func render_forecast(s:Dictionary)->void:
 			elif float(fx[1])>0.0:
 				boss_hint="TEMPEST DASH • SLOW!";forecast_tint=Color("#ffb678")
 			if not boss_hint.is_empty():break
+		if boss_hint.is_empty():
+			for e in s.get("enemies",[]):
+				if e.get("kind")!="chronarch":continue
+				var fx:Array=e.get("chrono_fx",[])
+				if fx.size()!=4:continue
+				var phase:=SiegeChronarchFX.phase(float(fx[0]),float(fx[2]),float(fx[3]))
+				match phase:
+					"interrupted":boss_hint="TIME LOCK INTERRUPTED!";forecast_tint=Color("#8ffbf0")
+					"locked":boss_hint="TIME LOCK CAST!";forecast_tint=Color("#ffd191")
+					"charge":boss_hint="TIME LOCK %.1fs • %d/3 GUARDIANS"%[float(fx[0]),int(fx[1])];forecast_tint=Color("#ffd191")
+				if not boss_hint.is_empty():break
 		var live_counts:="FIELD A %d / B %d"%[int(active[0]),int(active[1])]
 		header+="  •  "+(live_counts if boss_hint.is_empty() else boss_hint)
 		details.append(live_counts)
@@ -829,6 +857,7 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 		SiegeRankedDuel.RULESET:map_name="Sakura Crossroads"
 		SiegeRankedDuel.MOONBRIDGE_RULESET:map_name="Moonbridge"
 		SiegeRankedDuel.THUNDERFORGE_RULESET:map_name="Thunderforge"
+		SiegeRankedDuel.CLOCKWORK_RULESET:map_name="Clockwork Gauntlet"
 		_:return ""
 	var ranked:bool=bool(e.get("ranked",true))
 	var rating:="RANKED • %+d RP (%d total)"%[delta,int(client.profile.rating)] if ranked else "UNRANKED • No RP change"

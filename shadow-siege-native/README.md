@@ -3059,3 +3059,6 @@ Native two-row practice selector with standalone Clockwork Gauntlet; identical p
 
 ### V1078 — Private Clockwork WebSocket negotiation
 Fourth arena explicitly acknowledged by each independent client for unranked friend codes only; previous three-arena opt-in remains unchanged. Legacy Forge-capable client rejected without consuming the code. Actual independent friend duel ended in victory with two Chronarch interrupts, no ladder/history mutation. Seven focused source tests passed, including previous Forge rotation, friend-room negotiation and base reconnect/forfeit. Next: native room selection/presentation, then separately negotiated ranked pool.
+
+### V1079 — Native Clockwork friend duel
+A capability-gated native 2×2 room selector opens real Clockwork friend codes; actual painted arena, fixed kit, touch positions and upgrades, three-guardian forecast and live countdown/interruption HUD. Verified real independent network victory through native controls, two interrupts, final battle frame and Back, share text with real map, no ranking or campaign changes. Seven distinct focused source tests passed; all four friend choices fit without overlap and previous maps remain usable.
