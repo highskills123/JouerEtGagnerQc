@@ -178,6 +178,22 @@ func defeat_visuals(b:SiegeBattle)->Array:
 			result.append([str(g.type),int(g.id),float(g.position.x),float(g.position.y),float(g.progress),int(g.lane),float(g.time),float(g.duration),bool(g.boss),float(g.get("shield",0.0))])
 			if result.size()>=PVP_DEFEAT_LIMIT:return result
 	return result
+## Read-only snapshot projection. The original gameplay lantern_source
+## remains authoritative; reuse its exact candidate criteria and order,
+## but calculate each active warden's position once per snapshot.
+static func snapshot_ward_sources(b:SiegeBattle)->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	for e in b.enemies:
+		if e.type=="warden" and e.hp>0 and e.freeze<=0 and e.ward_muted<=0:
+			result.append({"id":e.id,"position":b.point(e)})
+	return result
+static func projected_ward_link(e:Dictionary,pos:Vector2,sources:Array[Dictionary])->Dictionary:
+	if sources.is_empty() or e.hp<=0 or e.type=="warden" or e.type in SiegeBattle.BOSS_TYPES:return {}
+	for source in sources:
+		var origin:Vector2=source.position
+		if pos.distance_to(origin)<=1.6:
+			return {"from_id":source.id,"to_id":e.id,"x":origin.x,"y":origin.y,"tx":pos.x,"ty":pos.y}
+	return {}
 func state_for(seat:int)->Dictionary:
 	if seat<0 or seat>1:return {}
 	var b:=boards[seat]
@@ -191,7 +207,7 @@ func state_for(seat:int)->Dictionary:
 			"thunder":pose=b.thunder_pose(t)
 			"tide":pose=b.tide_pose(t)
 			"glacier":pose=b.glacier_pose(t)
-		var row:Dictionary={"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose,"range":b.guardian_range(t),"upgrade_cost":b.upgrade_price(Vector2i(t.cell)),"sell_value":b.sell_value(Vector2i(t.cell))}
+		var row:Dictionary={"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose,"range":b.guardian_range(t),"upgrade_cost":b.upgrade_price_for_tower(t),"sell_value":b.sell_value_for_tower(t)}
 		# Read-only next-level preview uses the same live battle formulas.
 		# Only show preparation previews to keep combat snapshots lean.
 		if b.phase=="build" and int(row.upgrade_cost)>=0:
@@ -208,9 +224,7 @@ func state_for(seat:int)->Dictionary:
 		own_towers.append(row)
 	var own_enemies:Array[Dictionary]=[]
 	var ward_links:Array[Dictionary]=[]
-	var has_warden:=false
-	for e in b.enemies:
-		if e.type=="warden" and e.hp>0.0:has_warden=true;break
+	var ward_sources:=snapshot_ward_sources(b)
 	for e in b.enemies:
 		var pos:=b.point(e)
 		var row:Dictionary={"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress,"lane":e.lane}
@@ -229,11 +243,9 @@ func state_for(seat:int)->Dictionary:
 		if e.type=="warden":
 			row["ward_state"]="frozen" if e.freeze>0.0 else ("muted" if e.ward_muted>0.0 else "active")
 		own_enemies.append(row)
-		if has_warden:
-			var source:=b.lantern_source(e)
-			if not source.is_empty():
-				var origin:=b.point(source)
-				ward_links.append({"from_id":source.id,"to_id":e.id,"x":origin.x,"y":origin.y,"tx":pos.x,"ty":pos.y})
+		if not ward_sources.is_empty():
+			var link:=projected_ward_link(e,pos,ward_sources)
+			if not link.is_empty():ward_links.append(link)
 	var projectiles:Array[Dictionary]=[]
 	for arrow in b.arrows:
 		projectiles.append({"x":arrow.position.x,"y":arrow.position.y,"px":arrow.previous.x,"py":arrow.previous.y,"kind":arrow.source.type,"tx":arrow.target.x,"ty":arrow.target.y,"ox":arrow.origin.x,"oy":arrow.origin.y})

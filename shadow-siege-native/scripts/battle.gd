@@ -631,15 +631,16 @@ func terrain_range_multiplier(cell:Vector2i)->float:
 	return float(terrain_ranges.get(cell,1.0))
 func guardian_range(t:Dictionary)->float:
 	return (float(data.towers[t.type].range)+0.2*float(t.level-1))*(1.2 if t.weave>0 else 1.0)*terrain_range_multiplier(Vector2i(t.cell))
-func upgrade_price(cell:Vector2i)->int:
-	var t:=tower_at(cell)
+func upgrade_price_for_tower(t:Dictionary)->int:
 	if t.is_empty() or int(t.level)>=5:return -1
 	return roundi(float(data.towers[t.type].cost)*(0.8+0.35*float(t.level)))
+func upgrade_price(cell:Vector2i)->int:
+	return upgrade_price_for_tower(tower_at(cell))
 func upgrade(cell: Vector2i) -> bool:
 	var t := tower_at(cell)
 	if t.is_empty() or int(t.level) >= 5 or phase not in ["build","wave"]:
 		return false
-	var cost:=upgrade_price(cell)
+	var cost:=upgrade_price_for_tower(t)
 	if gold < cost:
 		return false
 	gold -= cost
@@ -650,13 +651,14 @@ func upgrade(cell: Vector2i) -> bool:
 	changed.emit()
 	return true
 
-func sell_value(cell:Vector2i)->int:
-	var t:=tower_at(cell)
+func sell_value_for_tower(t:Dictionary)->int:
 	return 0 if t.is_empty() else floori(float(t.spent)*0.6)
+func sell_value(cell:Vector2i)->int:
+	return sell_value_for_tower(tower_at(cell))
 func sell(cell:Vector2i)->bool:
 	var t:=tower_at(cell)
 	if t.is_empty() or phase not in ["build","wave"]:return false
-	gold+=sell_value(cell)
+	gold+=sell_value_for_tower(t)
 	guardian_cues.erase(t.id)
 	towers.erase(t)
 	changed.emit()
