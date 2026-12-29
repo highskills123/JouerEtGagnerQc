@@ -357,12 +357,12 @@ func show_ladder(rows:Array)->void:
 			entry.text+=" • YOU";entry.add_theme_color_override("font_color",Color("#ffe3a2"))
 		ladder_rows.add_child(entry)
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL" if client.match_ranked else "FRIEND DUEL")
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL" if client.match_ranked else ("MOONBRIDGE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "FRIEND DUEL"))
 	combat_summary=label("",22);layout.add_child(combat_summary)
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
-	arena=SiegeRankedArena.new();arena.setup(catalog);arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	arena=SiegeRankedArena.new();arena.setup(catalog,str(client.state.get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
 	var roster_grid:=GridContainer.new();roster_grid.columns=4;layout.add_child(roster_grid)
 	roster.clear()

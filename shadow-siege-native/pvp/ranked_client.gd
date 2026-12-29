@@ -13,6 +13,7 @@ var state:Dictionary={}
 var match_id:String=""
 var match_ranked:bool=true
 var room_code:String=""
+var room_ruleset:String=SiegeRankedDuel.RULESET
 var moonbridge_supported:bool=false
 var moonbridge_acknowledged:bool=false
 var last_sound_id:int=0
@@ -95,7 +96,11 @@ func negotiate_arenas(value:Dictionary)->void:
 		moonbridge_supported=send({"op":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET})
 func request_queue()->bool:return authenticated and send({"op":"queue"})
 func leave_queue()->bool:return authenticated and send({"op":"leave_queue"})
-func create_room()->bool:return authenticated and send({"op":"create_room"})
+func create_room(ruleset:String=SiegeRankedDuel.RULESET)->bool:
+	if not authenticated:return false
+	if ruleset==SiegeRankedDuel.RULESET:return send({"op":"create_room"})
+	if ruleset!=SiegeRankedDuel.MOONBRIDGE_RULESET or not moonbridge_acknowledged:return false
+	return send({"op":"create_room","ruleset":ruleset})
 func leave_room()->bool:return authenticated and send({"op":"leave_room"})
 func join_room(code:String)->bool:return authenticated and send({"op":"join_room","code":code.strip_edges().to_upper()})
 func request_ladder()->bool:return authenticated and send({"op":"ladder"})
@@ -162,10 +167,13 @@ func receive(value:Dictionary)->void:
 		"history":history=value.get("history",{})
 		"queued":status="Searching for opponent"
 		"queue_left":status="Queue cancelled"
-		"room_created":room_code=str(value.code);status="Friend room open"
+		"room_created":room_code=str(value.code);room_ruleset=str(value.get("ruleset",SiegeRankedDuel.RULESET));status="Friend room open"
 		"room_left":room_code="";status="Friend room cancelled"
 		"room_expired":room_code="";status="Friend room expired"
 		"match_start":
+			var incoming=value.get("state",{})
+			if not incoming is Dictionary or not incoming.get("ruleset") in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET]:return
+			if incoming.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and (not moonbridge_acknowledged or bool(value.get("ranked",true))):return
 			room_code="";match_ranked=bool(value.get("ranked",true))
 			var rival=value.get("opponent")
 			opponent_profile={}
@@ -176,7 +184,7 @@ func receive(value:Dictionary)->void:
 			next_seq=int(value.state.next_seq);state=value.state;last_tick=int(state.tick)
 			status=("Live private beta duel" if endpoint_secure else "Live ranked test duel") if match_ranked else "Live unranked friend duel"
 		"state":
-			if value.match_id!=match_id or int(value.state.tick)<last_tick:return
+			if value.match_id!=match_id or int(value.state.tick)<last_tick or value.state.get("ruleset")!=state.get("ruleset"):return
 			state=value.state;last_tick=int(state.tick);next_seq=maxi(next_seq,int(state.next_seq));collect_sounds(state)
 		"action_ack":
 			pending=false

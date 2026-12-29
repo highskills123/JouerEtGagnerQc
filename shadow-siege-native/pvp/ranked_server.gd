@@ -73,14 +73,23 @@ func state_for_peer(m:Dictionary,seat:int)->Dictionary:
 func peer_supports_arena(peer:int,ruleset:String)->bool:
 	if not peers.has(peer):return false
 	return ruleset==SiegeRankedDuel.RULESET or (ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and bool(peers[peer].get("moonbridge",false)))
+func match_peer(m:Dictionary,seat:int)->int:
+	if m.offline.has(seat):return -1
+	var peer:=peer_for(m.accounts[seat])
+	return peer if peer_supports_arena(peer,m.duel.ruleset) else -1
 func attach_account(peer:int,account:String)->void:
 	peers[peer].account=account
+	resume_account(peer,account)
+func resume_account(peer:int,account:String)->void:
 	var mid:=match_for(account)
 	if not mid.is_empty():
 		var m:Dictionary=matches[mid]
 		var seat:int=m.accounts.find(account)
+		# An older application may authenticate with valid credentials but
+		# never receives a different map, nor can it reset an offline grace.
+		if not peer_supports_arena(peer,m.duel.ruleset) or not m.offline.has(seat) or int(m.offline[seat])<=server_tick:return
 		m.offline.erase(seat)
-		send_to(peer_for(m.accounts[1-seat]),{"event":"opponent_reconnected","match_id":mid})
+		send_to(match_peer(m,1-seat),{"event":"opponent_reconnected","match_id":mid})
 		send_to(peer,{"event":"match_start","match_id":mid,"state":state_for_peer(m,seat),"opponent":ladder.public_profile(m.accounts[1-seat]),"reconnected":true,"ranked":m.get("ranked",true)})
 func poll_network()->void:
 	while tcp.is_connection_available():
@@ -120,8 +129,9 @@ func disconnect_peer(id:int)->void:
 	if not mid.is_empty():
 		var m:Dictionary=matches[mid]
 		var seat:int=m.accounts.find(account)
+		if m.offline.has(seat):return # unsupported/repeated auth cannot extend grace
 		m.offline[seat]=server_tick+RECONNECT_TICKS
-		var other:=peer_for(m.accounts[1-seat])
+		var other:=match_peer(m,1-seat)
 		send_to(other,{"event":"opponent_disconnected","grace_ticks":RECONNECT_TICKS})
 func authentication_error(id:int,reason:String)->void:
 	peers[id].auth_failures=int(peers[id].auth_failures)+1
@@ -159,6 +169,7 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=2 or raw.get("ruleset")!=SiegeRankedDuel.MOONBRIDGE_RULESET:send_error(id,"unsupported_arena");return
 			p["moonbridge"]=true
 			send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET})
+			resume_account(id,account)
 		"queue":
 			if raw.size()!=1 or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
 			if not queue.has(id):queue[id]=server_tick
@@ -167,11 +178,13 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			queue.erase(id);send_to(id,{"event":"queue_left"})
 		"create_room":
-			if raw.size()!=1 or queue.has(id) or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			if (raw.size()!=1 and (raw.size()!=2 or not raw.has("ruleset"))) or queue.has(id) or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			var ruleset=raw.get("ruleset",SiegeRankedDuel.RULESET)
+			if not ruleset is String or not peer_supports_arena(id,ruleset):send_error(id,"arena_update_required");return
 			var code:=crypto.generate_random_bytes(6).hex_encode().to_upper()
 			if code.length()!=12 or rooms.has(code):send_error(id,"room_unavailable");return
-			rooms[code]={"account":account,"expires":server_tick+ROOM_TICKS}
-			send_to(id,{"event":"room_created","code":code,"expires_ticks":ROOM_TICKS})
+			rooms[code]={"account":account,"expires":server_tick+ROOM_TICKS,"ruleset":ruleset}
+			send_to(id,{"event":"room_created","code":code,"expires_ticks":ROOM_TICKS,"ruleset":ruleset})
 		"leave_room":
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			remove_room(account);send_to(id,{"event":"room_left"})
@@ -182,7 +195,9 @@ func handle(id:int,raw:Dictionary)->void:
 			var owner:String=rooms[code].account
 			var other:=peer_for(owner)
 			if rooms[code].expires<=server_tick or owner==account or other<0 or not match_for(owner).is_empty() or queue.has(other):send_error(id,"room_unavailable");return
-			if begin_match(other,id,false):rooms.erase(code)
+			var ruleset:String=rooms[code].get("ruleset",SiegeRankedDuel.RULESET)
+			if not peer_supports_arena(id,ruleset) or not peer_supports_arena(other,ruleset):send_error(id,"arena_update_required");return
+			if begin_match(other,id,false,ruleset):rooms.erase(code)
 			else:send_error(id,"room_unavailable")
 		"ladder":
 			if raw.size()!=1:send_error(id,"bad_fields");return
@@ -195,6 +210,7 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=2 or mid.is_empty():send_error(id,"no_match");return
 			var m:Dictionary=matches[mid]
 			var seat:int=m.accounts.find(account)
+			if match_peer(m,seat)!=id:send_error(id,"arena_update_required");return
 			var response:Dictionary=m.duel.submit(seat,raw.get("command"))
 			send_to(id,{"event":"action_ack","response":response})
 		_:
@@ -211,14 +227,16 @@ func valid_room_code(code:String)->bool:
 	for i in range(code.length()):
 		if code[i] not in "0123456789ABCDEF":return false
 	return true
-func begin_match(a:int,b:int,ranked:bool)->bool:
+func begin_match(a:int,b:int,ranked:bool,ruleset:String=SiegeRankedDuel.RULESET)->bool:
 	if not peers.has(a) or not peers.has(b) or a==b:return false
+	if ranked and ruleset!=SiegeRankedDuel.RULESET:return false
+	if not peer_supports_arena(a,ruleset) or not peer_supports_arena(b,ruleset):return false
 	var account_a:=str(peers[a].account);var account_b:=str(peers[b].account)
 	if account_a.is_empty() or account_b.is_empty() or account_a==account_b:return false
 	if not match_for(account_a).is_empty() or not match_for(account_b).is_empty():return false
 	var mid:=crypto.generate_random_bytes(16).hex_encode()
 	if mid.length()!=32 or matches.has(mid) or ladder.matches.has(mid):return false
-	var duel:=SiegeRankedDuel.new(catalog)
+	var duel:=SiegeRankedDuel.new(catalog,ruleset)
 	var accounts:Array[String]=[account_a,account_b]
 	matches[mid]={"duel":duel,"accounts":accounts,"offline":{},"ranked":ranked}
 	queue.erase(a);queue.erase(b)
@@ -274,13 +292,13 @@ func advance_tick()->void:
 			var ranked:bool=m.get("ranked",true)
 			var result:Dictionary=ladder.record_match(mid,m.accounts[0],m.accounts[1],duel) if ranked else {"match_id":mid,"winner":duel.winner,"delta_a":0,"delta_b":0,"a":ladder.public_profile(m.accounts[0]),"b":ladder.public_profile(m.accounts[1])}
 			for seat in range(2):
-				var peer:=peer_for(m.accounts[seat])
+				var peer:=match_peer(m,seat)
 				if result.is_empty():send_error(peer,"result_not_persisted")
 				else:send_to(peer,{"event":"match_end","match_id":mid,"result":result,"score":duel.result,"seat":seat,"ranked":ranked})
 			matches.erase(mid)
 		elif server_tick%SNAPSHOT_EVERY==0:
 			for seat in range(2):
-				send_to(peer_for(m.accounts[seat]),{"event":"state","match_id":mid,"state":state_for_peer(m,seat)})
+				send_to(match_peer(m,seat),{"event":"state","match_id":mid,"state":state_for_peer(m,seat)})
 	if not matches.is_empty():
 		active_tick_count+=1
 		var elapsed:=Time.get_ticks_usec()-started
