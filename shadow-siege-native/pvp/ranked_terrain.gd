@@ -8,9 +8,15 @@ const PORTAL=preload("res://assets/sakura-portal-landmark-hd.webp")
 const SHRINE=preload("res://assets/sakura-shrine-landmark-hd.webp")
 var routes:Array[Array]=[]
 var blocked:Dictionary={}
+var road_coverage:Dictionary={}
 var draw_count:int=0
 func setup(new_routes:Array[Array],new_blocked:Dictionary)->void:
 	routes=new_routes.duplicate(true);blocked=new_blocked.duplicate()
+	road_coverage.clear()
+	for lane in range(routes.size()):
+		for raw in routes[lane]:
+			var cell:=Vector2i(raw)
+			road_coverage[cell]=int(road_coverage.get(cell,0))|(1<<lane)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	show_behind_parent=true
 	resized.connect(queue_redraw)
@@ -25,22 +31,25 @@ func _draw()->void:
 	draw_texture_rect(BG,Rect2(Vector2.ZERO,size),false)
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
-	var visited:Dictionary={}
+	# Paint ALL connected road foundations first. A later lane must never
+	# cover shared stone textures with an opaque solid strip.
 	for lane in range(routes.size()):
 		var r:Array=routes[lane]
-		var border:=Color(.53,.37,.39,.93) if lane==0 else Color(.37,.58,.65,.90)
+		var border:=Color(.44,.30,.33,.93) if lane==0 else Color(.28,.44,.53,.90)
 		for i in range(r.size()-1):
-			draw_line(point(r[i]),point(r[i+1]),Color(.07,.05,.10,.84),unit*.95,true)
-			draw_line(point(r[i]),point(r[i+1]),border,unit*.86,true)
-		for raw in r:
-			var cell:=Vector2i(raw)
-			if visited.has(cell):continue
-			visited[cell]=true
-			var target:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.09)
-			var tex:=ROAD.get_size()
-			var region:=Rect2(Vector2(posmod(cell.x*193+cell.y*67,512),posmod(cell.x*83+cell.y*127,512))/512.0*tex*.45,tex*.52)
-			draw_texture_rect_region(ROAD,target,region,Color(.88,.88,1.0,.93) if lane==0 else Color(.70,.88,1.0,.91))
-			draw_rect(target,border,false,1.2)
+			draw_line(point(r[i]),point(r[i+1]),Color(.07,.05,.10,.88),unit*.98,true)
+			draw_line(point(r[i]),point(r[i+1]),border,unit*.90,true)
+	# Unique stone tiles are drawn once AFTER both road lanes. Shared stone
+	# is distinctly warm, so two approaches visibly converge without gaps.
+	for cell in road_coverage:
+		var mask:=int(road_coverage[cell])
+		var tint:=Color(.92,.81,.78,1.0) if mask==1 else Color(.73,.88,1.0,1.0) if mask==2 else Color(1.0,.92,.75,1.0)
+		var trim:=Color(.58,.39,.39,.78) if mask==1 else Color(.45,.65,.72,.78) if mask==2 else Color(.79,.62,.41,.88)
+		var target:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.025)
+		var tex:=ROAD.get_size()
+		var region:=Rect2(Vector2(posmod(cell.x*193+cell.y*67,512),posmod(cell.x*83+cell.y*127,512))/512.0*tex*.45,tex*.52)
+		draw_texture_rect_region(ROAD,target,region,tint)
+		draw_rect(target,trim,false,1.2)
 	for cell in blocked:
 		var at:=point(Vector2(cell))
 		var tile_rect:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.14)

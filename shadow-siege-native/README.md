@@ -2916,3 +2916,6 @@ The actual server-issued opponent profile is now visible during a duel, showing 
 
 ### V1012 — signature PvP rival key art
 The arena lobby now opens with original illustrated red-and-lunar samurai rivals in a moonlit tournament hall rather than a cropped empty floor texture. The original source is 2172×724, the archival 4096×1365 derivative is explicitly enlarged, and the detailed 1536×512 runtime header is formatted for the actual portrait lobby. A gold nine-slice primary duel button makes the gameplay entry unmistakable. The same real connections, friend flow, ranked history, and viewport bounds remain in place.
+
+### V1013 — coherent painted dual-lane road layers
+The static competitive terrain now computes the exact union of both real lane paths, paints all connected road foundations before placing unique stone textures, and renders shared tiles in warm gold. The former second-lane solid strip could obscure the first lane's already-painted stone at the convergence; the new ordered passes preserve the complete textured route and cover every actual road cell once. Path geometry, blocked cells, targeting, and static cache reuse remain unchanged.

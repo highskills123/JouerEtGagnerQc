@@ -12,6 +12,12 @@ func run()->void:
 	assert(terrain.BG.get_size()==Vector2(1920,1536))
 	assert(load("res://assets/ranked-crossroads-thumb.webp").get_size()==Vector2(480,384))
 	assert(terrain.routes[0]==duel.boards[0].path and terrain.routes[1]==duel.boards[0].alternate_path)
+	var union:Dictionary={}
+	for lane in range(terrain.routes.size()):
+		for raw in terrain.routes[lane]:
+			var c:=Vector2i(raw)
+			union[c]=int(union.get(c,0))|(1<<lane)
+	assert(terrain.road_coverage==union and terrain.road_coverage.values().has(3))
 	assert(terrain.blocked==duel.boards[0].blocked_cells and terrain.mouse_filter==Control.MOUSE_FILTER_IGNORE and terrain.show_behind_parent)
 	var before:=terrain.draw_count
 	var dynamic_before:=arena.dynamic_draw_count
@@ -24,5 +30,5 @@ func run()->void:
 	arena.size=Vector2(690,580);await settled()
 	assert(terrain.size.is_equal_approx(arena.size))
 	arena.queue_free();await process_frame
-	print("NATIVE_RANKED_TERRAIN PASS genuine routes/blocked cells, noninteractive static cache, live snapshot reuse and resize")
+	print("NATIVE_RANKED_TERRAIN PASS unique shared stone coverage, genuine routes/blocked cells, noninteractive static cache, live snapshot reuse and resize")
 	quit()
