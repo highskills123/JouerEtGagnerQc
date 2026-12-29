@@ -26,8 +26,64 @@ func _init(accounts:SiegeRankedLadder,store_path:String="user://pvp-team-ladder-
 		var group=raw.modes.get(key)
 		if not group is Dictionary or group.size()>SiegeRankedLadder.MAX_PLAYERS:healthy=false;return
 		for id in group:
-			if not id is String or id.length()!=32 or not group[id] is Dictionary or not identity.valid_stats(group[id]):healthy=false;return
+			if not id is String or id.length()!=32 or not identity.players.has(id) or not group[id] is Dictionary or not identity.valid_stats(group[id]):healthy=false;return
+	var ordinals:Dictionary={}
+	for match_id in raw.matches:
+		var entry=raw.matches[match_id]
+		if not valid_saved_match(match_id,entry,raw.modes):healthy=false;return
+		if entry.has("ordinal"):
+			var ordinal:=int(entry.ordinal)
+			if ordinal>raw.matches.size() or ordinals.has(ordinal):healthy=false;return
+			ordinals[ordinal]=true
 	modes=raw.modes;matches=raw.matches
+
+func bounded_int(value:Variant,minimum:int,maximum:int)->bool:
+	return (value is int or value is float) and is_finite(float(value)) and float(value)==floorf(float(value)) and value>=minimum and value<=maximum
+func valid_saved_match(match_id:Variant,entry:Variant,groups:Dictionary)->bool:
+	if not match_id is String or match_id.length()!=32 or not entry is Dictionary:return false
+	for i in range(32):
+		if match_id[i] not in "0123456789abcdef":return false
+	if not bounded_int(entry.get("team_size"),2,4) or int(entry.team_size) not in TEAM_SIZES:return false
+	var size:=int(entry.team_size)
+	var accounts=entry.get("accounts")
+	if not accounts is Array or accounts.size()!=size*2:return false
+	var seen:Dictionary={}
+	for id in accounts:
+		if not id is String or not identity.players.has(id) or not groups[str(size)].has(id) or seen.has(id):return false
+		seen[id]=true
+	if not bounded_int(entry.get("delta"),-K,K):return false
+	# V1107–V1118 had no ordinal or ratings_after. Preserve those real
+	# legacy records and ranking totals without inventing their order.
+	if entry.has("ordinal") and not bounded_int(entry.ordinal,1,MAX_MATCHES):return false
+	if entry.has("ratings_after"):
+		if not entry.ratings_after is Array or entry.ratings_after.size()!=size*2:return false
+		for rating in entry.ratings_after:
+			if not bounded_int(rating,0,1000000):return false
+	var r=entry.get("result")
+	if not r is Dictionary or r.get("team_protocol")!=TeamMatch.TEAM_PROTOCOL or r.get("season")!=SiegeRankedDuel.SEASON or not bounded_int(r.get("team_size"),size,size) or not bounded_int(r.get("winner"),-1,1):return false
+	if r.get("ruleset") not in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET]:return false
+	if not bounded_int(r.get("tick"),1,SiegeRankedDuel.MAX_TICKS):return false
+	var scores=r.get("team_scores")
+	if not scores is Array or scores.size()!=2:return false
+	for score in scores:
+		if not score is Array or score.size()!=3 or not bounded_int(score[0],0,3*size) or not bounded_int(score[1],0,10*size) or not bounded_int(score[2],0,1000000):return false
+	var times=r.get("team_combat_ticks")
+	if not times is Array or times.size()!=2:return false
+	for t in times:
+		if not bounded_int(t,0,SiegeRankedDuel.MAX_TICKS*size):return false
+	var abandoned=r.get("forfeited_seats")
+	if not abandoned is Array or abandoned.size()>size*2:return false
+	var abandoned_seen:Dictionary={}
+	for seat in abandoned:
+		if not bounded_int(seat,0,size*2-1) or abandoned_seen.has(int(seat)):return false
+		abandoned_seen[int(seat)]=true
+	var winner:=int(r.winner)
+	if winner==0 and int(entry.delta)<0 or winner==1 and int(entry.delta)>0:return false
+	for i in range(3):
+		if int(scores[0][i])!=int(scores[1][i]):
+			return r.get("reason")=="score" and winner==(0 if int(scores[0][i])>int(scores[1][i]) else 1)
+	if r.get("reason")=="draw":return winner==-1
+	return r.get("reason")=="combat_time" and abandoned.is_empty() and int(scores[0][0])==3*size and int(times[0])!=int(times[1]) and winner==(0 if int(times[0])<int(times[1]) else 1)
 
 func valid_mode(size:int)->bool:return size in TEAM_SIZES
 func default_stats()->Dictionary:return {"rating":INITIAL_RATING,"wins":0,"losses":0,"draws":0}
@@ -67,8 +123,9 @@ func personal_history(size:int,id:String)->Dictionary:
 	var response:Dictionary={"team_size":size,"rows":[],"legacy_count":0}
 	if not healthy or not valid_mode(size) or not identity.players.has(id):return response
 	var rows:Array[Dictionary]=[]
-	for entry in matches.values():
-		if not entry is Dictionary or int(entry.get("team_size",0))!=size:continue
+	for id_key in matches:
+		var entry=matches[id_key]
+		if not valid_saved_match(id_key,entry,modes) or int(entry.team_size)!=size:continue
 		var accounts=entry.get("accounts",[])
 		if not accounts is Array or accounts.size()!=size*2 or id not in accounts:continue
 		var ordinal=entry.get("ordinal")

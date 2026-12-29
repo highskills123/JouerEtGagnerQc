@@ -49,6 +49,28 @@ func run()->void:
 	var older:Dictionary=reopened.matches.duplicate(true);older["a".repeat(32)].erase("ordinal")
 	assert(reopened.persist(reopened.modes.duplicate(true),older))
 	assert(reopened.personal_history(2,ids[0]).rows.is_empty() and reopened.personal_history(2,ids[0]).legacy_count==1 and reopened.profile(2,ids[0]).rating==1016)
+	var legacy=TeamLadder.new(base,"user://team-test-rankings.json")
+	assert(legacy.healthy and legacy.personal_history(2,ids[0]).legacy_count==1)
+	# Corrupt independent fixture copies must fail closed without touching
+	# the real paired identity or valid ranking store.
+	var clean:Dictionary={"schema":1,"season":SiegeRankedDuel.SEASON,"modes":legacy.modes,"matches":legacy.matches}
+	for i in range(6):
+		var broken:Dictionary=clean.duplicate(true)
+		var entry:Dictionary=broken.matches["b".repeat(32)]
+		match i:
+			0:entry.result.team_scores[0][2]={"invalid":true}
+			1:entry.accounts[1]=entry.accounts[0]
+			2:entry.result.winner=1
+			3:entry.ratings_after[0]=-1
+			4:entry.ordinal=90000
+			5:entry.result.forfeited_seats=[0,0]
+		var path:="user://team-invalid-%d.json"%i
+		var file:=FileAccess.open(path,FileAccess.WRITE);file.store_string(JSON.stringify(broken));file.close()
+		var before:=FileAccess.get_file_as_string(path)
+		var invalid=TeamLadder.new(base,path)
+		assert(not invalid.healthy and invalid.leaderboard(4).is_empty() and invalid.profile(4,ids[0]).is_empty())
+		assert(FileAccess.get_file_as_string(path)==before and base.players==identity_before)
+	assert(TeamLadder.new(base,"user://team-test-rankings.json").healthy)
 
 	for row in reopened.leaderboard(4):assert(not row.has("token_hash") and not row.has("id"))
 	print("NATIVE_TEAM_LADDER PASS actual 2v2 and 4v4 results, distinct zero-sum ranks, duplicate/inactive rejection, atomic reload, one-on-one unchanged")
