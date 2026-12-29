@@ -61,6 +61,8 @@ func run()->void:
 	assert(lobby.client.profile.rating==1000 and rival.profile.rating==1000 and lobby.client.profile.wins==0 and scene.campaign.export_backup()==original)
 	assert(server.ladder.matches.is_empty())
 	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("UNRANKED") and lobby.result_detail.text.contains("no RP change"))
+	assert(lobby.last_result.share_text.contains("Sakura Crossroads") and lobby.last_result.share_text.contains("UNRANKED • No RP change") and not lobby.last_result.share_text.contains("Friend Rival") and not lobby.last_result.share_text.contains("1000"))
+	assert(lobby.result_copy_button.visible);lobby.result_copy_button.pressed.emit();assert(lobby.result_copy_button.text=="COPIED ✓")
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_FRIEND_UI PASS safe room creation/cancel, valid viewport, keyboard Back, real touch join/control, unranked victory and no ladder/campaign change")
 	quit()

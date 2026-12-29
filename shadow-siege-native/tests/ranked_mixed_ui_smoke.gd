@@ -49,6 +49,9 @@ func run()->void:
 		await pump(true)
 		if not lobby.in_match:break
 	assert(not lobby.in_match and lobby.last_result.outcome=="VICTORY" and lobby.client.profile.rating==1016)
+	assert(lobby.last_result.share_text.contains("Moonbridge") and lobby.last_result.share_text.contains("+16 RP (1016 total)") and lobby.last_result.share_text.contains("Waves") and not lobby.last_result.share_text.contains("Mixed UI Rival"))
+	assert(lobby.result_copy_button.is_visible_in_tree() and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_copy_button.get_global_rect()))
+	lobby.result_copy_button.pressed.emit();assert(lobby.result_copy_button.text=="COPIED ✓")
 	lobby.history_button.pressed.emit();await until(func():return not lobby.client.history.is_empty() and lobby.ladder_rows.get_child_count()>=2)
 	assert(lobby.ladder_rows.get_child(1).get_child(0).get_child(2).text=="ARENA • MOONBRIDGE")
 	assert(scene.campaign.export_backup()==original)

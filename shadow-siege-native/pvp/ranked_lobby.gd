@@ -16,6 +16,7 @@ var rank_progress:ProgressBar
 var result_panel:PanelContainer
 var result_title:Label
 var result_detail:Label
+var result_copy_button:Button
 var ladder_scroll:ScrollContainer
 var name_field:LineEdit
 var connect_button:Button
@@ -248,6 +249,17 @@ func create_result_card()->void:
 	var lines:=VBoxContainer.new();lines.add_theme_constant_override("separation",2);result_panel.add_child(lines)
 	result_title=label(outcome,27);result_title.add_theme_color_override("font_color",color);lines.add_child(result_title)
 	result_detail=label(str(last_result.get("detail","")),19);lines.add_child(result_detail)
+	result_copy_button=null
+	var share_text:=str(last_result.get("share_text",""))
+	if not share_text.is_empty():
+		result_copy_button=button(lines,"COPY MATCH RESULT",func():
+			DisplayServer.clipboard_set(share_text)
+			result_copy_button.text="COPIED ✓")
+		result_copy_button.custom_minimum_size.y=42
+		result_copy_button.add_theme_font_size_override("font_size",16)
+		style_ranked_action(result_copy_button)
+		result_copy_button.tooltip_text="Copy only your actual match score and result. Share it yourself."
+		report_touch.call_deferred("PVP_COPY_RESULT",result_copy_button)
 	result_panel.visible=not last_result.is_empty()
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
@@ -554,6 +566,22 @@ func refresh_match()->void:
 		time_summary.text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)
 		time_summary.add_theme_color_override("font_color",Color("#ffc18c"))
 	if not client.connected:action_summary.text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
+func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
+	var score:Dictionary=e.get("score",{})
+	var seat:int=int(e.get("seat",-1))
+	if seat not in [0,1]:return ""
+	var own=score.get("score_a" if seat==0 else "score_b")
+	var other=score.get("score_b" if seat==0 else "score_a")
+	if not own is Array or own.size()!=3 or not other is Array or other.size()!=3:return ""
+	var map_name:=""
+	match score.get("ruleset"):
+		SiegeRankedDuel.RULESET:map_name="Sakura Crossroads"
+		SiegeRankedDuel.MOONBRIDGE_RULESET:map_name="Moonbridge"
+		_:return ""
+	var ranked:bool=bool(e.get("ranked",true))
+	var rating:="RANKED • %+d RP (%d total)"%[delta,int(client.profile.rating)] if ranked else "UNRANKED • No RP change"
+	# No opponent identity, match ID, room code, connection or credentials.
+	return "Shadow Siege • "+map_name+"\n"+outcome+" • "+rating+"\nWaves %d–%d • Shrine %d–%d • Kills %d–%d"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2])]
 func on_event(e:Dictionary)->void:
 	match str(e.get("event")):
 		"match_start":
@@ -574,7 +602,7 @@ func on_event(e:Dictionary)->void:
 			var detail:=("%+d RP • %d total"%[delta,int(client.profile.rating)]) if ranked else "UNRANKED — no RP change"
 			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
 			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
-			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked}
+			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta)}
 			show_lobby()
 			if ranked:client.request_ladder()
 		"ladder":
