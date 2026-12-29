@@ -3083,3 +3083,6 @@ The actual shared shrine life pool now appears on its connected sanctuary as a t
 
 ### V1086 — Real tactical upgrade preview
 During preparation, the server supplies the next range and interval computed with the same battle formulas and a read-only next-level copy. Selecting an affordable guardian upgrade previews the genuine expanded ellipse in thin teal dashes and range change in the existing summary, with attack interval in the tooltip. No combat snapshot bloat, no extra charge or hidden changes. Actual authorized upgrade matches the preview exactly; five focused tests passed, including true touch UI, old snapshot/range/refund, rated Clockwork victory, and all four arena build-pad hints checked against each legal placement.
+
+### V1087 — Clockwork Bastion campaign landmark unification
+The original cyan-hourglass gate and amber sundial shrine now also appear in the actual Clockwork Bastion realm and its separate Sora Trial, not just the competitive arena. Their palette follows genuine queued wave spawn pulses. Six focused tests passed: campaign gallery/normal route and genuine spawn, earned-gold 24-wave Siege 6/10 victory, perfect two-interrupt Trial and separate mastery, offline competitive arena/saves and the existing 25 landmark routes. Previous route geometry, checkpoint and difficulty rules untouched.

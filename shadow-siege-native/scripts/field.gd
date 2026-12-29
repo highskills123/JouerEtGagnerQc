@@ -1401,7 +1401,7 @@ var realm_portal_art:Texture2D=PORTAL_LANDMARK_HD
 var realm_portal_key:String="default"
 func load_realm_portal_art()->void:
 	realm_portal_key="mirror" if mirror_court else ("jade" if jade_throne else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default")))))
-	if clockwork_arena:realm_portal_key="clockwork"
+	if clockwork_arena or realm_index==13:realm_portal_key="clockwork"
 	realm_portal_art=PORTAL_LANDMARK_HD if realm_portal_key=="default" else load("res://assets/%s-portal-landmark-hd.webp" % realm_portal_key)
 	assert(realm_portal_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -1410,7 +1410,7 @@ var realm_shrine_art:Texture2D=SHRINE_LANDMARK_HD
 var realm_shrine_key:String="default"
 func load_realm_shrine_art()->void:
 	realm_shrine_key="mirror" if mirror_court else ("jade" if jade_throne else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default")))))
-	if clockwork_arena:realm_shrine_key="clockwork"
+	if clockwork_arena or realm_index==13:realm_shrine_key="clockwork"
 	realm_shrine_art=SHRINE_LANDMARK_HD if realm_shrine_key=="default" else load("res://assets/%s-shrine-landmark-hd.webp" % realm_shrine_key)
 	assert(realm_shrine_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
