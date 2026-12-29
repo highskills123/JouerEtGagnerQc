@@ -50,6 +50,15 @@ var ladder_button:Button
 var history_button:Button
 var history_open:bool=false
 var friend_button:Button
+var team_button:Button
+var team_screen:bool=false
+var team_battle:bool=false
+var team_size_choice:int=2
+var team_two_button:Button
+var team_four_button:Button
+var team_cancel_button:Button
+var team_status:Label
+var team_rows:VBoxContainer
 var practice_button:Button
 var moonbridge_practice_button:Button
 var thunderforge_practice_button:Button
@@ -113,7 +122,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_QUEUE_CLOCKWORK",clockwork_queue_button],["PVP_CANCEL_QUEUE",cancel_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_QUEUE_CLOCKWORK",clockwork_queue_button],["PVP_CANCEL_QUEUE",cancel_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_TEAM",team_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -208,7 +217,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	in_match=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
+	in_match=false;team_screen=false;team_battle=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
@@ -266,11 +275,15 @@ func show_lobby()->void:
 		b.custom_minimum_size.y=48;b.add_theme_font_size_override("font_size",16)
 		style_ranked_action(b)
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
-	friend_button=button(layout,"PLAY WITH A FRIEND",func():
+	var social_row:=HBoxContainer.new();layout.add_child(social_row)
+	friend_button=button(social_row,"PLAY WITH A FRIEND",func():
 		friend_open=not friend_open
 		if friend_open and history_open:open_ladder()
 		if not friend_open and not client.room_code.is_empty():client.leave_room()
 		refresh_lobby();report_lobby_targets())
+	team_button=button(social_row,"TEAM ARENA",func():
+		show_team_lobby();client.enable_teams())
+	team_button.custom_minimum_size.y=64;style_ranked_action(team_button)
 	friend_panel=VBoxContainer.new();friend_panel.add_theme_constant_override("separation",8);layout.add_child(friend_panel)
 	friend_panel.add_child(label("FRIEND DUEL • UNRANKED",23))
 	friend_panel.add_child(label("Both players get the same arena and kit. No ranking points.",18))
@@ -415,6 +428,8 @@ func refresh_lobby()->void:
 	var hosting:=not client.room_code.is_empty()
 	friend_button.visible=client.authenticated
 	friend_button.disabled=waiting
+	team_button.visible=client.authenticated and client.team_advertised and not friend_open
+	team_button.disabled=waiting or hosting
 	friend_button.text="BACK TO RANKED" if friend_open else "PLAY WITH A FRIEND"
 	friend_panel.visible=client.authenticated and friend_open
 	# Only one matchmaking workflow is visible/active at a time.
@@ -637,8 +652,47 @@ func arena_title(ruleset:String)->String:
 		SiegeRankedDuel.THUNDERFORGE_RULESET:return "Thunderforge"
 		SiegeRankedDuel.CLOCKWORK_RULESET:return "Clockwork Gauntlet"
 		_:return "Sakura"
+func battle_state()->Dictionary:return client.team_state if team_battle else client.state
+func battle_pending()->bool:return client.team_pending if team_battle else client.pending
+func battle_action(op:String,fields:Dictionary={})->bool:return client.team_action(op,fields) if team_battle else client.action(op,fields)
+func show_team_lobby()->void:
+	team_screen=true;team_battle=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
+	var art:=TextureRect.new();art.texture=load("res://assets/pvp-victory-painted.webp") if not client.team_result.is_empty() and int(client.team_result.result.winner)==(0 if int(client.team_result.seat)<int(client.team_result.result.team_size) else 1) else preload("res://assets/ranked-rivals-banner.webp")
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
+	layout.add_child(label("PRESEASON 2 • TEAM RANKED",25))
+	layout.add_child(label("LOCAL TEST SERVER • NOT PUBLIC ONLINE\nEach player defends their own shrine; team scores combine.",19))
+	team_status=label("",20);layout.add_child(team_status)
+	var row:=HBoxContainer.new();layout.add_child(row)
+	team_two_button=button(row,"FIND 2 vs 2",func():team_size_choice=2;client.request_team_queue(2));style_ranked_primary(team_two_button)
+	team_four_button=button(row,"FIND 4 vs 4",func():team_size_choice=4;client.request_team_queue(4));style_ranked_action(team_four_button)
+	team_cancel_button=button(layout,"CANCEL TEAM SEARCH",func():client.leave_team_queue())
+	var tabs:=HBoxContainer.new();layout.add_child(tabs)
+	button(tabs,"2v2 LADDER",func():team_size_choice=2;client.request_team_ladder(2))
+	button(tabs,"4v4 LADDER",func():team_size_choice=4;client.request_team_ladder(4))
+	var scroll:=ScrollContainer.new();scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.custom_minimum_size.y=170;layout.add_child(scroll)
+	team_rows=VBoxContainer.new();team_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(team_rows)
+	refresh_team_lobby()
+	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button)
+func refresh_team_lobby()->void:
+	if not team_screen or in_match or not is_instance_valid(team_status):return
+	var waiting:=client.team_queued>0
+	team_two_button.disabled=not client.team_available or waiting;team_four_button.disabled=not client.team_available or waiting
+	team_cancel_button.visible=waiting
+	team_status.text=("SEARCHING • %dv%d"%[client.team_queued,client.team_queued]) if waiting else ("Choose your team size" if client.team_available else "Connecting to team service…")
+	for child in team_rows.get_children():team_rows.remove_child(child);child.queue_free()
+	if not client.team_result.is_empty():
+		var result:Dictionary=client.team_result.result;var n:=int(result.team_size);var own:=0 if int(client.team_result.seat)<n else 1
+		var caption:="TEAM DRAW" if int(result.winner)<0 else ("TEAM VICTORY" if int(result.winner)==own else "TEAM DEFEAT")
+		var scores:Array=result.team_scores;var a:Array=scores[own];var b:Array=scores[1-own]
+		team_rows.add_child(label("%dv%d • %s • %+d TEAM RP"%[n,n,caption,int(client.team_result.delta)],23))
+		team_rows.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],18))
+	team_rows.add_child(label("%dv%d SEASON LADDER"%[team_size_choice,team_size_choice],22))
+	if int(client.team_profile.get("team_size",0))==team_size_choice:
+		team_rows.add_child(label("YOU • %s %d RP • %dW/%dL/%dD"%[client.team_profile.tier,int(client.team_profile.rating),int(client.team_profile.wins),int(client.team_profile.losses),int(client.team_profile.draws)],18))
+		for row in client.team_ladder_rows:team_rows.add_child(ladder_entry(row))
+	else:team_rows.add_child(label("Select a ladder to see ranked teams.",18))
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("LIVE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if client.state.get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(client.state.get("ruleset"))).to_upper()+" • DUEL"))
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE TEAM %dv%d"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0))] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
 	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
@@ -648,7 +702,7 @@ func show_match()->void:
 	rival_rank_row.hide()
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
-	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(client.state.get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
 	var roster_grid:=GridContainer.new();roster_grid.columns=4;layout.add_child(roster_grid)
 	roster.clear()
@@ -662,7 +716,7 @@ func show_match()->void:
 		for state in ["normal","hover","pressed","disabled"]:b.add_theme_stylebox_override(state,roster_frame(kind,state))
 		roster[kind]=b
 	var actions:=HBoxContainer.new();layout.add_child(actions)
-	ready_button=button(actions,"READY",func():client.action("ready"))
+	ready_button=button(actions,"READY",func():battle_action("ready"))
 	upgrade_button=button(actions,"UPGRADE",func():cell_action("upgrade"))
 	sell_button=button(actions,"SELL",func():cell_action("sell"))
 	priority_button=button(actions,"TARGET",cycle_target)
@@ -682,11 +736,11 @@ func show_match()->void:
 # a conditional array literal is untyped at runtime on Godot 4.8 Android.
 func mobile_pad_targets()->Array[Vector2i]:
 	var pads:Array[Vector2i]=[]
-	if client.state.get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
+	if battle_state().get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
 		pads.assign([Vector2i(3,2),Vector2i(4,2),Vector2i(1,1),Vector2i(6,4),Vector2i(0,4),Vector2i(4,5),Vector2i(8,1)])
-	elif client.state.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+	elif battle_state().get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
 		pads.assign([Vector2i(3,2),Vector2i(4,2),Vector2i(7,2),Vector2i(7,3),Vector2i(4,4),Vector2i(6,5),Vector2i(8,1)])
-	elif client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
+	elif battle_state().get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 		pads.assign([Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)])
 	else:
 		pads.assign([Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)])
@@ -696,17 +750,17 @@ func mobile_pad_targets()->Array[Vector2i]:
 		if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):legal.append(cell)
 	return legal
 func mobile_tactical_targets()->Array[Vector2i]:
-	if client.state.get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
+	if battle_state().get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
 		var clock:=mobile_pad_targets()
 		for cell in [Vector2i(3,3),Vector2i(7,2)]:
 			if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):clock.append(cell)
 		return clock
-	if client.state.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+	if battle_state().get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
 		var forge:=mobile_pad_targets()
 		for cell in [Vector2i(3,4),Vector2i(9,3)]:
 			if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):forge.append(cell)
 		return forge
-	if client.state.get("ruleset")!=SiegeRankedDuel.RULESET:return mobile_pad_targets()
+	if battle_state().get("ruleset")!=SiegeRankedDuel.RULESET:return mobile_pad_targets()
 	var candidates:Array[Vector2i]=[Vector2i(4,2),Vector2i(5,2),Vector2i(7,2),Vector2i(7,0),Vector2i(2,3),Vector2i(4,3),Vector2i(5,3),Vector2i(8,0),Vector2i(8,2)]
 	var legal:Array[Vector2i]=[]
 	if not is_instance_valid(arena):return legal
@@ -741,23 +795,23 @@ func report_pads()->void:
 	var visible_cards:=visible_resource_card_count()
 	if visible_cards==4:print("SS_NATIVE_PVP_RESOURCE_HUD ",visible_cards)
 func own_tower(cell:Vector2i)->Dictionary:
-	for t in client.state.get("towers",[]):
+	for t in battle_state().get("towers",[]):
 		if int(t.x)==cell.x and int(t.y)==cell.y:return t
 	return {}
 func cell_action(op:String)->void:
-	if not own_tower(selected_cell).is_empty():client.action(op,{"x":selected_cell.x,"y":selected_cell.y})
+	if not own_tower(selected_cell).is_empty():battle_action(op,{"x":selected_cell.x,"y":selected_cell.y})
 func cycle_target()->void:
 	var t:=own_tower(selected_cell)
 	if t.is_empty():return
 	var priority:String=SiegeBattle.PRIORITIES[(SiegeBattle.PRIORITIES.find(t.priority)+1)%SiegeBattle.PRIORITIES.size()]
-	client.action("priority",{"x":selected_cell.x,"y":selected_cell.y,"priority":priority})
+	battle_action("priority",{"x":selected_cell.x,"y":selected_cell.y,"priority":priority})
 func tile_pressed(cell:Vector2i)->void:
-	if client.pending:return
+	if battle_pending():return
 	if mode in ["move","cast"]:
-		if client.action(mode,{"x":cell.x,"y":cell.y}):mode="build"
+		if battle_action(mode,{"x":cell.x,"y":cell.y}):mode="build"
 	else:
 		selected_cell=cell
-		if own_tower(cell).is_empty():client.action("place",{"x":cell.x,"y":cell.y,"kind":selected_kind})
+		if own_tower(cell).is_empty():battle_action("place",{"x":cell.x,"y":cell.y,"kind":selected_kind})
 	refresh_match()
 # Same progress ordering as the authoritative duel; this describes the
 # CURRENT score only, not a final result or a combat-time prediction.
@@ -887,21 +941,33 @@ func rival_activity(s:Dictionary)->String:
 		"lost":return "RIVAL ENDED"
 		_:return ""
 func refresh_match()->void:
-	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
-	var s:=client.state
+	if not in_match or not is_instance_valid(arena) or battle_state().is_empty():return
+	var s:=battle_state()
 	refresh_combat_resources(s)
 	var o:Array=s.opponent_score
 	var rival:Dictionary=client.opponent_profile
-	refresh_rival_score(rival,o)
+	if not team_battle:refresh_rival_score(rival,o)
 	var lead:=score_lead(s.score,o)
 	var lead_text:="SCORE EVEN" if lead==0 else "SCORE LEAD" if lead>0 else "RIVAL LEADS"
 	var tint:=Color("#bcd6f3") if lead==0 else Color("#f8d38f") if lead>0 else Color("#e8a3bd")
 	var time_text:="%s  •  %.1fs / %.1fs COMBAT"%[lead_text,float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
 	var activity:=rival_activity(s)
 	if not activity.is_empty():time_text+="  •  "+activity
+	if team_battle:
+		var own:=int(s.team);var scores:Array=s.team_scores;var a:Array=scores[own];var b:Array=scores[1-own]
+		rival_rank_row.hide()
+		opponent_summary.text="ALLY %dW / %dHP / %dKO • RIVAL %dW / %dHP / %dKO"%[int(a[0]),int(a[1]),int(a[2]),int(b[0]),int(b[1]),int(b[2])]
+		lead=score_lead(a,b);tint=Color("#bcd6f3") if lead==0 else Color("#f8d38f") if lead>0 else Color("#e8a3bd")
+		var active:Array[int]=[0,0];var details:Array[String]=[]
+		for member in s.members:
+			if member.phase in ["build","wave"]:active[int(member.team)]+=1
+			var member_name:String=str(client.team_profiles[int(member.seat)].name) if int(member.seat)<client.team_profiles.size() else "Player"
+			details.append("%s: %s • W%d • %dHP"%[member_name,str(member.phase).to_upper(),int(member.wave),int(member.score[1])])
+		time_text=("%s • ALLY %d / RIVAL %d ACTIVE"%["TEAM EVEN" if lead==0 else "TEAM LEADS" if lead>0 else "RIVAL LEADS",active[own],active[1-own]])
+		opponent_summary.tooltip_text="\n".join(details)
 	render_forecast(s)
 	arena.selected=selected_cell
-	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not client.pending else ""
+	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not battle_pending() else ""
 	arena.apply_snapshot(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var phase_key:String="%s %d"%[s.phase,int(s.wave)]
@@ -923,10 +989,10 @@ func refresh_match()->void:
 	var t:=own_tower(selected_cell)
 	for kind in roster:
 		roster[kind].set_pressed_no_signal(kind==selected_kind)
-		roster[kind].disabled=client.pending or int(s.gold)<int(catalog.towers[kind].cost)
-	ready_button.disabled=s.phase!="build" or client.pending
+		roster[kind].disabled=battle_pending() or int(s.gold)<int(catalog.towers[kind].cost)
+	ready_button.disabled=s.phase!="build" or battle_pending()
 	ready_button.text="READY %ds"%ceili(float(s.build_ticks)/30.0) if s.phase=="build" else str(s.phase).to_upper()
-	var actions_disabled:=t.is_empty() or client.pending
+	var actions_disabled:=t.is_empty() or battle_pending()
 	sell_button.disabled=actions_disabled;priority_button.disabled=actions_disabled
 	var upgrade_disabled:=actions_disabled
 	var upgrade_text:="UPGRADE";var upgrade_tip:="";var sell_text:="SELL"
@@ -939,9 +1005,9 @@ func refresh_match()->void:
 	priority_button.text="TARGET" if t.is_empty() else str(t.priority).to_upper()
 	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
 	spell_button.text="CANCEL SKILL" if mode=="cast" else ("SKILL %.0fs"%ceilf(float(s.hero.skill_cd)) if float(s.hero.skill_cd)>0 else "DRAGON SLASH")
-	spell_button.disabled=(s.phase!="wave" or float(s.hero.skill_cd)>0 or client.pending) and mode!="cast"
+	spell_button.disabled=(s.phase!="wave" or float(s.hero.skill_cd)>0 or battle_pending()) and mode!="cast"
 	var action_text:="Tap a road to move" if mode=="move" else ("Tap a target for Dragon Slash" if mode=="cast" else ("Selected %s Lv.%d"%[catalog.towers[t.kind].name,t.level] if not t.is_empty() else "Select a guardian and tap an open pad"))
-	if mode=="build" and t.is_empty() and not client.pending and not arena.build_pads.is_empty():
+	if mode=="build" and t.is_empty() and not battle_pending() and not arena.build_pads.is_empty():
 		action_text="%s • Tap a gold socket"%catalog.towers[selected_kind].name
 	if mode=="build" and not t.is_empty() and t.has("range"):
 		action_text="%s Lv.%d • Range %.1f"%[catalog.towers[t.kind].name,int(t.level),float(t.range)]
@@ -950,12 +1016,16 @@ func refresh_match()->void:
 			action_text+=" → %.1f"%float(preview[0])
 			upgrade_tip="Next level: range %.1f → %.1f • attack interval %.2fs → %.2fs"%[float(t.range),float(preview[0]),float(preview[1]),float(preview[2])]
 	var rival_offline:=int(s.get("opponent_offline_ticks",0))
-	if rival_offline>0:
+	if not team_battle and rival_offline>0:
 		time_text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)
 		tint=Color("#ffc18c")
 	if not client.connected:action_text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
 	upgrade_button.disabled=upgrade_disabled;upgrade_button.text=upgrade_text;upgrade_button.tooltip_text=upgrade_tip;sell_button.text=sell_text
 	time_summary.text=time_text;update_hud_tint(time_summary,tint)
+	if team_battle and s.phase in ["won","lost"]:
+		for control in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button]:control.disabled=true
+		for control in roster.values():control.disabled=true
+		action_text="YOUR DEFENSE COMPLETE • TEAM STILL PLAYING"
 	action_summary.text=action_text
 func authoritative_rank_change(e:Dictionary,delta:int)->Dictionary:
 	if not bool(e.get("ranked",true)) or delta==0:return {}
@@ -1019,7 +1089,31 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	if not times.is_empty():message+="\nActive combat %.1fs–%.1fs"%[float(times.own)/SiegeRankedDuel.TICK_RATE,float(times.rival)/SiegeRankedDuel.TICK_RATE]
 	return message
 func on_event(e:Dictionary)->void:
-	match str(e.get("event")):
+	var event_kind:=str(e.get("event"))
+	if event_kind=="team_match_start":
+		team_screen=true;team_battle=true;show_match()
+		return
+	if team_screen:
+		match event_kind:
+			"team_state","team_action_ack":
+				if team_battle and in_match:
+					for sound in client.drain_sounds():
+						if is_instance_valid(audio_bus):audio_bus.play_event(sound)
+					refresh_match()
+			"team_match_end":
+				team_size_choice=int(e.result.team_size);show_team_lobby();client.request_team_ladder(team_size_choice)
+			"team_support":
+				if not in_match:refresh_team_lobby();client.request_team_ladder(team_size_choice)
+			"team_queued","team_queue_left","team_ladder":
+				refresh_team_lobby()
+			"disconnected":
+				if in_match:refresh_match();reconnect_after=0.0
+				else:refresh_team_lobby()
+			"error":
+				if in_match:refresh_match()
+				else:refresh_team_lobby();team_status.text=client.status
+		return
+	match event_kind:
 		"match_start":
 			show_match()
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_MATCH ",int(e.state.seat)," ",int(e.state.gold)," ",int(e.state.lives))
@@ -1100,6 +1194,9 @@ func finish_result_presentation()->void:
 func request_leave()->void:
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
+		if team_screen:
+			if client.team_queued>0:client.leave_team_queue()
+			show_lobby();return
 		if is_instance_valid(friend_code_field) and friend_code_field.has_focus():
 			friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide();return
 		if history_open:
@@ -1110,7 +1207,7 @@ func request_leave()->void:
 			refresh_lobby();return
 		exit_requested.emit();return
 	if is_instance_valid(leave_dialog):return
-	leave_dialog=SiegeConfirmDialog.new();leave_dialog.title="Leave ranked duel?" if client.match_ranked else "Leave friend duel?"
+	leave_dialog=SiegeConfirmDialog.new();leave_dialog.title="Leave team battle?" if team_battle else ("Leave ranked duel?" if client.match_ranked else "Leave friend duel?")
 	leave_dialog.dialog_text="The server continues the match. Reconnect within 15 seconds or the duel may be forfeited."
 	leave_dialog.ok_button_text="LEAVE";leave_dialog.cancel_button_text="STAY"
 	leave_dialog.confirmed.connect(func():exit_requested.emit())
