@@ -813,6 +813,8 @@ func refresh_party_lobby()->void:
 		party_members.add_child(squad_card("LAST SQUAD MATCH • %s • %+d RP"%[caption,int(client.team_result.delta)],result_tint,Color("#34283b")))
 		var a:Array=result.team_scores[own];var b:Array=result.team_scores[1-own]
 		party_members.add_child(label("%s • Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[arena_title(str(result.ruleset)),int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],17))
+		var decision:=team_decision_text(client.team_result)
+		if not decision.is_empty():party_members.add_child(label(decision,15))
 		add_team_share(party_members,client.team_result)
 	if OS.is_debug_build() and OS.has_feature("android"):report_party_view.call_deferred()
 func report_party_view()->void:
@@ -840,6 +842,32 @@ func report_team_art(art:TextureRect)->void:
 		print("SS_NATIVE_TEAM_ART_VISIBLE ",art.texture.get_width()," ",art.texture.get_height())
 	elif is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-victory-painted.webp"):
 		print("SS_NATIVE_TEAM_VICTORY_ART ",art.texture.get_width()," ",art.texture.get_height())
+# Explain the actual server decision, in the same lexicographic order as the
+# authoritative team comparison. Active combat time is a tie-break only.
+func team_decision_text(e:Dictionary)->String:
+	var r:Dictionary=e.get("result",{})
+	var n:=int(r.get("team_size",0));var seat:=int(e.get("seat",-1));var winner:=int(r.get("winner",-2))
+	if n not in [2,4] or seat<0 or seat>=2*n or winner not in [-1,0,1]:return ""
+	var scores=r.get("team_scores",[])
+	if not scores is Array or scores.size()!=2:return ""
+	for row in scores:
+		if not row is Array or row.size()!=3:return ""
+		for value in row:
+			if not (value is int or value is float) or not is_finite(float(value)) or float(value)!=floorf(float(value)) or value<0:return ""
+	var own:=0 if seat<n else 1
+	var a:Array=scores[own];var b:Array=scores[1-own]
+	for i in range(3):
+		if int(a[i])==int(b[i]):continue
+		var expected:=own if int(a[i])>int(b[i]) else 1-own
+		if r.get("reason")!="score" or expected!=winner:return ""
+		return ("WON ON " if winner==own else "LOST ON ")+["WAVES CLEARED","SHRINE HEALTH","MONSTERS DEFEATED"][i]
+	if r.get("reason")=="draw" and winner==-1:return "EQUAL TEAM SCORE"
+	var times=r.get("team_combat_ticks",[])
+	if r.get("reason")!="combat_time" or winner<0 or not times is Array or times.size()!=2:return ""
+	for value in times:
+		if not (value is int or value is float) or not is_finite(float(value)) or float(value)!=floorf(float(value)) or value<=0:return ""
+	if int(times[0])==int(times[1]) or winner!=(0 if int(times[0])<int(times[1]) else 1):return ""
+	return "ACTIVE COMBAT TIEBREAK • %.1fs–%.1fs"%[float(times[own])/SiegeRankedDuel.TICK_RATE,float(times[1-own])/SiegeRankedDuel.TICK_RATE]
 func team_result_share_text(e:Dictionary)->String:
 	var r:Dictionary=e.get("result",{})
 	var n:=int(r.get("team_size",0));var seat:=int(e.get("seat",-1))
@@ -854,6 +882,8 @@ func team_result_share_text(e:Dictionary)->String:
 	var a:Array=scores[own];var b:Array=scores[1-own]
 	var outcome:="DRAW" if winner<0 else ("VICTORY" if winner==own else "DEFEAT")
 	var message:="Shadow Siege • %dv%d Ranked • %s\n%s • %+d TEAM RP\nWaves %d–%d • Shrine %d–%d • KOs %d–%d"%[n,n,arena_title(str(r.ruleset)),outcome,int(e.get("delta",0)),int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])]
+	var decision:=team_decision_text(e)
+	if not decision.is_empty():message+="\n"+decision
 	if winner==own and r.get("reason") in ["score","combat_time"] and r.get("forfeited_seats",[]).is_empty() and int(a[0])==3*n and int(a[1])==10*n and int(a[2])==30*n:message+="\nPERFECT TEAM DEFENSE • %d/%d shrine"%[10*n,10*n]
 	return message
 func add_team_share(parent:Control,e:Dictionary)->void:
@@ -861,7 +891,10 @@ func add_team_share(parent:Control,e:Dictionary)->void:
 	if message.is_empty():return
 	var copy:=Button.new();copy.name="CopyTeamResult";copy.text="COPY TEAM RESULT";copy.custom_minimum_size.y=42
 	copy.add_theme_font_size_override("font_size",18);style_ranked_action(copy);parent.add_child(copy)
-	copy.pressed.connect(func():DisplayServer.clipboard_set(message);copy.text="COPIED ✓")
+	copy.pressed.connect(func():
+		DisplayServer.clipboard_set(message);copy.text="COPIED ✓"
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TEAM_RESULT_COPIED"))
+	if OS.is_debug_build() and OS.has_feature("android"):report_touch.call_deferred("PVP_TEAM_COPY_RESULT",copy)
 func team_rank_card(p:Dictionary,standing:Dictionary)->PanelContainer:
 	var panel:=PanelContainer.new();panel.name="TeamRankCard"
 	var frame:=StyleBoxFlat.new();frame.bg_color=Color("#252033");frame.border_color=Color("#bfa276");frame.set_corner_radius_all(10);frame.set_border_width_all(1)
@@ -899,6 +932,8 @@ func refresh_team_lobby()->void:
 		var scores:Array=result.team_scores;var a:Array=scores[own];var b:Array=scores[1-own]
 		team_rows.add_child(label("%dv%d • %s • %+d TEAM RP"%[n,n,caption,int(client.team_result.delta)],23))
 		team_rows.add_child(label("%s • Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[arena_title(str(result.ruleset)),int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],18))
+		var decision:=team_decision_text(client.team_result)
+		if not decision.is_empty():team_rows.add_child(label(decision,16))
 		add_team_share(team_rows,client.team_result)
 	team_history_button.disabled=not client.team_available or waiting
 	if team_history_open:
@@ -917,10 +952,19 @@ func refresh_team_lobby()->void:
 		return
 	team_rows.add_child(label("%dv%d SEASON LADDER"%[team_size_choice,team_size_choice],22))
 	if int(client.team_profile.get("team_size",0))==team_size_choice:
-		team_rows.add_child(team_rank_card(client.team_profile,client.team_standing))
+		var card:=team_rank_card(client.team_profile,client.team_standing)
+		team_rows.add_child(card)
+		if OS.is_debug_build() and OS.has_feature("android"):report_team_rank_card.call_deferred(card)
 		if client.team_ladder_rows.is_empty():team_rows.add_child(label("The season is waiting for its first ranked match.",18))
 		for row in client.team_ladder_rows:team_rows.add_child(ladder_entry(row))
 	else:team_rows.add_child(label("Select a ladder to see ranked teams.",18))
+func report_team_rank_card(card:PanelContainer)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(card) or not card.is_visible_in_tree() or not is_instance_valid(team_scroll):return
+	var summary:=card.find_child("TeamRankSummary",true,false) as Label
+	if summary==null or not team_scroll.get_global_rect().encloses(summary.get_global_rect()):return
+	if int(client.team_standing.get("team_size",0))!=team_size_choice:return
+	print("SS_NATIVE_TEAM_RANK_CARD ",team_size_choice," ",int(client.team_standing.get("rating",0))," ",int(client.team_standing.get("remaining",0)))
 func report_team_history(e:Dictionary)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not team_history_open or not team_screen or in_match or not is_instance_valid(team_rows):return

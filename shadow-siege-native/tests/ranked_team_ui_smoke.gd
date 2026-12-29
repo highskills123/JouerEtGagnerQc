@@ -86,6 +86,7 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(lobby.team_rows.get_child(0).text.contains("TEAM VICTORY") and lobby.team_rows.get_child(0).text.contains("+16 TEAM RP"))
 	var share:=lobby.team_result_share_text(lobby.client.team_result)
 	assert(share.contains("%dv%d Ranked"%[size,size]) and share.contains("+16 TEAM RP") and share.contains("Waves %d–%d"%[size*2,size]))
+	assert(share.contains("WON ON WAVES CLEARED") and lobby.team_decision_text(lobby.client.team_result)=="WON ON WAVES CLEARED")
 	assert(not share.contains(lobby.client.identity.id) and not share.contains(lobby.client.identity.token) and not share.contains("CI Team"))
 	var copy:=lobby.team_rows.find_child("CopyTeamResult",true,false) as Button
 	assert(copy!=null and copy.is_visible_in_tree());copy.pressed.emit();assert(copy.text=="COPIED ✓")
