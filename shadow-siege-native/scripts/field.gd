@@ -625,6 +625,8 @@ func _ready() -> void:
 		print("SS_NATIVE_MOONBRIDGE_ART ",backdrop.get_width()," ",backdrop.get_height())
 	if thunderforge_arena and OS.is_debug_build() and OS.has_feature("android") and backdrop:
 		print("SS_NATIVE_THUNDERFORGE_ART ",backdrop.get_width()," ",backdrop.get_height())
+	if clockwork_arena and OS.is_debug_build() and OS.has_feature("android") and backdrop:
+		print("SS_NATIVE_CLOCKWORK_ART ",backdrop.get_width()," ",backdrop.get_height())
 	if mirror_court and OS.is_debug_build() and OS.has_feature("android") and backdrop:
 		print("SS_NATIVE_MIRROR_COURT ",backdrop.get_width()," ",backdrop.get_height())
 	if jade_throne and OS.is_debug_build() and OS.has_feature("android") and backdrop:

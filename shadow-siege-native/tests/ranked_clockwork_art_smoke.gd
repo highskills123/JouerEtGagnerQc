@@ -14,5 +14,5 @@ func run()->void:
 	for i in range(5):d.advance_tick();a.apply_snapshot(d.state_for(0));await process_frame
 	assert(terrain.draw_count==draws)
 	a.queue_free();await process_frame
-	print("NATIVE_CLOCKWORK_ART PASS original native-resolution painted backdrop, exact two-route union and block layout, unchanged static terrain cache, fourth arena friend-only by capability")
+	print("NATIVE_CLOCKWORK_ART PASS original native-resolution painted backdrop, exact two-route union and block layout, unchanged static terrain cache, fourth arena negotiated by capability")
 	quit()

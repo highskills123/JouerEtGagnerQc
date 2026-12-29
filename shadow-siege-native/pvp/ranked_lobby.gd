@@ -41,6 +41,7 @@ var secure_mode:bool=false
 var register_button:Button
 var queue_button:Button
 var mixed_queue_button:Button
+var clockwork_queue_button:Button
 var queue_row:HBoxContainer
 var cancel_queue_button:Button
 var ladder_button:Button
@@ -110,7 +111,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_QUEUE_CLOCKWORK",clockwork_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_THUNDERFORGE_PRACTICE",thunderforge_practice_button],["PVP_CLOCKWORK_PRACTICE",clockwork_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_THUNDERFORGE",friend_thunderforge],["PVP_FRIEND_CLOCKWORK",friend_clockwork],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -251,6 +252,9 @@ func show_lobby()->void:
 	mixed_queue_button.tooltip_text="Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	style_ranked_primary(queue_button);style_ranked_action(mixed_queue_button)
 	mixed_queue_button.add_theme_font_size_override("font_size",21)
+	clockwork_queue_button=button(queue_row,"MIXED • 4 ARENAS",func():client.request_queue_mixed(true,true))
+	clockwork_queue_button.tooltip_text="Clockwork, Thunderforge, Moonbridge and Sakura rotate when both rivals opt in; compatible fallback otherwise. Same seasonal rating."
+	clockwork_queue_button.add_theme_font_size_override("font_size",18);style_ranked_action(clockwork_queue_button)
 	practice_row=GridContainer.new();practice_row.columns=2;practice_row.add_theme_constant_override("h_separation",8);practice_row.add_theme_constant_override("v_separation",4);layout.add_child(practice_row)
 	practice_button=button(practice_row,"SAKURA\nPRACTICE • NO RP",func():practice_requested.emit())
 	moonbridge_practice_button=button(practice_row,"MOONBRIDGE\nPRACTICE • NO RP",func():moonbridge_practice_requested.emit())
@@ -394,6 +398,9 @@ func refresh_lobby()->void:
 	queue_button.text="RANKED SAKURA" if client.ranked_mixed_available else "FIND 1 vs 1 DUEL"
 	mixed_queue_button.visible=not friend_open and client.authenticated and client.ranked_mixed_available
 	mixed_queue_button.disabled=waiting or hosting
+	clockwork_queue_button.visible=not friend_open and client.authenticated and client.ranked_mixed_available and client.ranked_forge_available and client.ranked_clockwork_available
+	clockwork_queue_button.disabled=waiting or hosting
+	mixed_queue_button.add_theme_font_size_override("font_size",18 if clockwork_queue_button.visible else 21)
 	mixed_queue_button.text="MIXED • 3 ARENAS" if client.ranked_forge_available else "RANKED MIXED"
 	mixed_queue_button.tooltip_text="Thunderforge, Moonbridge and Sakura rotate when both rivals opt in. Otherwise compatible two-map or Sakura fallback. Same seasonal rating." if client.ranked_forge_available else "Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	practice_row.visible=not friend_open
@@ -469,7 +476,7 @@ func show_history(history:Dictionary)->void:
 		var reason:=" • Faster clear" if row.reason=="combat_time" else " • Disconnect forfeit" if row.reason=="disconnect_forfeit" else ""
 		content.add_child(label("Waves %d–%d • Shrine %d–%d • Kills %d–%d%s"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2]),reason],17))
 		var arena_name:String=str(row.get("arena",""))
-		var arena_label:=label(("ARENA • "+arena_name.to_upper()) if arena_name in ["Sakura Crossroads","Moonbridge","Thunderforge"] else "ARENA • Not recorded",14)
+		var arena_label:=label(("ARENA • "+arena_name.to_upper()) if arena_name in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"] else "ARENA • Not recorded",14)
 		arena_label.add_theme_color_override("font_color",Color("#b5d9e0"));content.add_child(arena_label)
 	var legacy:=int(history.get("legacy_count",0))
 	if legacy>0:ladder_rows.add_child(label("%d earlier ranked results retained in your stats; order unavailable."%legacy,17))
@@ -656,6 +663,9 @@ func report_pads()->void:
 	if arena.terrain.road_coverage.has(Vector2i(8,3)):
 		var forge_road:=arena.get_screen_transform()*arena.point(Vector2(8,3))
 		print("SS_NATIVE_TOUCH PVP_ROAD_8_3 ",roundi(forge_road.x)," ",roundi(forge_road.y))
+	if arena.terrain.road_coverage.has(Vector2i(6,2)):
+		var clock_road:=arena.get_screen_transform()*arena.point(Vector2(6,2))
+		print("SS_NATIVE_TOUCH PVP_ROAD_6_2 ",roundi(clock_road.x)," ",roundi(clock_road.y))
 	var visible_cards:=visible_resource_card_count()
 	if visible_cards==4:print("SS_NATIVE_PVP_RESOURCE_HUD ",visible_cards)
 func own_tower(cell:Vector2i)->Dictionary:
@@ -750,6 +760,9 @@ func render_forecast(s:Dictionary)->void:
 		var key:="forecast" if header.contains("TEMPEST ×") else ("grounded" if header.contains("TEMPEST GROUNDED!") else ("charge" if header.contains("TEMPEST CHARGE") else ("dash" if header.contains("TEMPEST DASH") else "")))
 		if not key.is_empty() and not reported_boss_hud.has(key):
 			reported_boss_hud[key]=true;print("SS_NATIVE_PVP_TEMPEST_HUD ",key)
+		var clock_key:="forecast" if header.contains("CHRONARCH ×") else ("interrupted" if header.contains("TIME LOCK INTERRUPTED!") else ("charge" if header.contains("/3 GUARDIANS") else ("locked" if header.contains("TIME LOCK CAST!") else "")))
+		if not clock_key.is_empty() and not reported_boss_hud.has("clock_"+clock_key):
+			reported_boss_hud["clock_"+clock_key]=true;print("SS_NATIVE_PVP_CHRONARCH_HUD ",clock_key)
 func refresh_rival_score(rival:Dictionary,score:Array)->void:
 	var rival_name:="OPPONENT" if rival.is_empty() else str(rival.name).to_upper()
 	# Keep the live score and actual rank readable even with 20-character names.
@@ -918,6 +931,7 @@ func on_event(e:Dictionary)->void:
 			if e.get("event")=="arena_support" and client.thunderforge_acknowledged:
 				print("SS_NATIVE_PVP_THUNDERFORGE_CAPABILITY")
 				if client.ranked_forge_available:print("SS_NATIVE_PVP_RANKED_FORGE_CAPABILITY")
+			if e.get("event")=="arena_support" and client.ranked_clockwork_available:print("SS_NATIVE_PVP_RANKED_CLOCKWORK_CAPABILITY")
 			if e.get("event")=="room_created":print("SS_NATIVE_PVP_ROOM_MAP ",client.room_ruleset)
 			if e.get("event")=="room_left":print("SS_NATIVE_PVP_ROOM_CANCELLED")
 		if e.get("event") in ["registered","authenticated"]:client.request_ladder()

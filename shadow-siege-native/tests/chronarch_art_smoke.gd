@@ -13,7 +13,7 @@ func run()->void:
 	var art:=arena.enemy_art(live.kind,float(live.progress),float(live.shield))
 	assert(art==f.enemy_texture("chronarch") and art==scene.enemy_portrait("chronarch") and art.get_size()==Vector2(896,896))
 	assert(art.get_image().get_pixel(0,0).a==0.0 and arena.enemy_extent("chronarch",60)>arena.enemy_extent("armor",60))
-	assert(not SiegeRankedDuel.CLOCKWORK_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
+	assert(SiegeRankedDuel.CLOCKWORK_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
 	f.free();arena.queue_free();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_CHRONARCH_ART PASS original transparent painted portrait identical in Codex, campaign and fourth competitive renderer, lazy actual-wave preparation, larger boss silhouette")
 	quit()

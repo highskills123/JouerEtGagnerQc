@@ -118,6 +118,7 @@ func recorded_arena(result:Dictionary)->String:
 		SiegeRankedDuel.RULESET:return "Sakura Crossroads"
 		SiegeRankedDuel.MOONBRIDGE_RULESET:return "Moonbridge"
 		SiegeRankedDuel.THUNDERFORGE_RULESET:return "Thunderforge"
+		SiegeRankedDuel.CLOCKWORK_RULESET:return "Clockwork Gauntlet"
 		_:return ""
 func personal_history(id:String)->Dictionary:
 	if not players.has(id):return {"rows":[],"legacy_count":0}

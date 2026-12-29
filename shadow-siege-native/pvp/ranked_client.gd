@@ -21,6 +21,8 @@ var thunderforge_supported:bool=false
 var thunderforge_acknowledged:bool=false
 var clockwork_supported:bool=false
 var clockwork_acknowledged:bool=false
+var ranked_clockwork_available:bool=false
+var clockwork_requested:bool=false
 var ranked_forge_available:bool=false
 var forge_requested:bool=false
 var ranked_mixed_available:bool=false
@@ -82,7 +84,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
-	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
 	status="Connecting to private beta" if secure else "Connecting to local test server"
 	# Default Godot certificate/hostname verification is mandatory. Never
 	# use client_unsafe or self-signed bypasses for a remote server.
@@ -102,7 +104,7 @@ func authenticate_saved()->bool:
 	if identity.is_empty():return false
 	return send({"op":"auth","ruleset":SiegeRankedDuel.RULESET,"id":identity.id,"token":identity.token})
 func negotiate_arenas(value:Dictionary)->void:
-	moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
+	moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
 	if value.get("queue_status")==true:queue_status_supported=send({"op":"queue_status_support"})
 	var advertised=value.get("arena_rulesets",[])
 	if advertised is Array and SiegeRankedDuel.MOONBRIDGE_RULESET in advertised:
@@ -114,10 +116,15 @@ func negotiate_arenas(value:Dictionary)->void:
 		if value.get("ranked_forge")==true:forge_request["ranked_forge"]=true
 		thunderforge_supported=send(forge_request)
 	if advertised is Array and SiegeRankedDuel.CLOCKWORK_RULESET in advertised:
-		clockwork_supported=send({"op":"arena_support","ruleset":SiegeRankedDuel.CLOCKWORK_RULESET})
+		var clock_request:Dictionary={"op":"arena_support","ruleset":SiegeRankedDuel.CLOCKWORK_RULESET}
+		if value.get("ranked_clockwork")==true:clock_request["ranked_clockwork"]=true
+		clockwork_supported=send(clock_request)
 func request_queue()->bool:return authenticated and send({"op":"queue"})
-func request_queue_mixed(include_forge:bool=false)->bool:
+func request_queue_mixed(include_forge:bool=false,include_clockwork:bool=false)->bool:
 	if not authenticated or not ranked_mixed_available:return false
+	if include_clockwork:
+		if not include_forge or not ranked_forge_available or not ranked_clockwork_available:return false
+		return send({"op":"queue_mixed","forge":true,"clockwork":true})
 	if include_forge:
 		if not ranked_forge_available:return false
 		return send({"op":"queue_mixed","forge":true})
@@ -161,7 +168,7 @@ func poll()->void:
 			var value=JSON.parse_string(packet.get_string_from_utf8())
 			if value is Dictionary:receive(value)
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
-		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear();status="Disconnected — reconnect to selected server"
+		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear();status="Disconnected — reconnect to selected server"
 		event_received.emit({"event":"disconnected"})
 func collect_sounds(snapshot:Dictionary,discard:bool=false)->void:
 	var tick:=int(snapshot.get("tick",0))
@@ -199,13 +206,14 @@ func receive(value:Dictionary)->void:
 				ranked_forge_available=value.get("ranked_forge")==true
 			elif authenticated and clockwork_supported and value.get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
 				clockwork_acknowledged=true
+				ranked_clockwork_available=value.get("ranked_clockwork")==true
 		"ladder":standing=value.get("standing",{})
 		"history":history=value.get("history",{})
 		"queue_status_support":
 			if authenticated and queue_status_supported:queue_status_available=true
 		"queued":
 			if status!="Searching for opponent":queue_info.clear()
-			status="Searching for opponent";mixed_requested=value.get("mixed")==true;forge_requested=value.get("forge")==true
+			status="Searching for opponent";mixed_requested=value.get("mixed")==true;forge_requested=value.get("forge")==true;clockwork_requested=value.get("clockwork")==true
 		"queue_status":
 			if not queue_status_available or status!="Searching for opponent":return
 			var elapsed=value.get("wait_seconds");var radius=value.get("own_radius")
@@ -213,7 +221,7 @@ func receive(value:Dictionary)->void:
 			if not is_finite(float(elapsed)) or not is_finite(float(radius)) or float(elapsed)!=floorf(float(elapsed)) or float(radius)!=floorf(float(radius)):return
 			if int(elapsed)<int(queue_info.get("wait_seconds",0)) or int(radius)<100 or int(radius)>600 or (int(radius)-100)%50!=0:return
 			queue_info={"wait_seconds":int(elapsed),"own_radius":int(radius)}
-		"queue_left":status="Queue cancelled";mixed_requested=false;forge_requested=false;queue_info.clear()
+		"queue_left":status="Queue cancelled";mixed_requested=false;forge_requested=false;clockwork_requested=false;queue_info.clear()
 		"room_created":room_code=str(value.code);room_ruleset=str(value.get("ruleset",SiegeRankedDuel.RULESET));status="Friend room open"
 		"room_left":room_code="";status="Friend room cancelled"
 		"room_expired":room_code="";status="Friend room expired"
@@ -226,8 +234,10 @@ func receive(value:Dictionary)->void:
 			if incoming.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
 				if not thunderforge_acknowledged:return
 				if bool(value.get("ranked",true)) and (not ranked_forge_available or (not forge_requested and not bool(value.get("reconnected",false)))):return
-			if incoming.ruleset==SiegeRankedDuel.CLOCKWORK_RULESET and (not clockwork_acknowledged or bool(value.get("ranked",true))):return
-			mixed_requested=false;forge_requested=false;queue_info.clear();final_snapshot_received=false
+			if incoming.ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:
+				if not clockwork_acknowledged:return
+				if bool(value.get("ranked",true)) and (not ranked_clockwork_available or (not clockwork_requested and not bool(value.get("reconnected",false)))):return
+			mixed_requested=false;forge_requested=false;clockwork_requested=false;queue_info.clear();final_snapshot_received=false
 			room_code="";match_ranked=bool(value.get("ranked",true))
 			var rival=value.get("opponent")
 			opponent_profile={}
@@ -267,4 +277,4 @@ func receive(value:Dictionary)->void:
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
-	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()

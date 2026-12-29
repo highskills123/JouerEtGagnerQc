@@ -14,6 +14,8 @@ var mixed_queue:Dictionary={}
 var mixed_rotation:int=0
 var forge_queue:Dictionary={}
 var forge_rotation:int=0
+var clockwork_queue:Dictionary={}
+var clockwork_rotation:int=0
 var matches:Dictionary={}
 var rooms:Dictionary={}
 var next_peer:int=1
@@ -49,7 +51,7 @@ func port()->int:return tcp.get_local_port()
 func stop()->void:
 	for id in peers:
 		peers[id].ws.close(1000,"dev server stopped")
-	peers.clear();queue.clear();mixed_queue.clear();forge_queue.clear();matches.clear();rooms.clear();tcp.stop()
+	peers.clear();queue.clear();mixed_queue.clear();forge_queue.clear();clockwork_queue.clear();matches.clear();rooms.clear();tcp.stop()
 func send_to(id:int,payload:Dictionary)->void:
 	if not peers.has(id):return
 	var ws:WebSocketPeer=peers[id].ws
@@ -80,7 +82,7 @@ func peer_supports_arena(peer:int,ruleset:String)->bool:
 func peer_supports_match(peer:int,m:Dictionary)->bool:
 	if not peer_supports_arena(peer,m.duel.ruleset):return false
 	if not bool(m.get("ranked",true)):return true
-	if m.duel.ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:return false
+	if m.duel.ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:return bool(peers[peer].get("clockwork_ranked",false))
 	if m.duel.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:return bool(peers[peer].get("mixed_ranked",false))
 	if m.duel.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:return bool(peers[peer].get("forge_ranked",false))
 	return true
@@ -108,7 +110,7 @@ func poll_network()->void:
 		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
-		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"clockwork":false,"queue_status":false}
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"clockwork":false,"clockwork_ranked":false,"queue_status":false}
 		next_peer+=1
 	for id in peers.keys():
 		var ws:WebSocketPeer=peers[id].ws
@@ -134,7 +136,7 @@ func poll_network()->void:
 func disconnect_peer(id:int)->void:
 	if not peers.has(id):return
 	var account:=str(peers[id].account)
-	queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);remove_room(account);peers.erase(id)
+	queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);clockwork_queue.erase(id);remove_room(account);peers.erase(id)
 	if account.is_empty():return
 	var mid:=match_for(account)
 	if not mid.is_empty():
@@ -165,12 +167,12 @@ func handle(id:int,raw:Dictionary)->void:
 			var credentials:=ladder.register(raw.name)
 			if credentials.is_empty():send_error(id,"registration_failed");return
 			attach_account(id,credentials.id)
-			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"queue_status":true})
+			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true})
 		else:
 			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or peer_for(raw.id)>=0:
 				authentication_error(id,"auth_denied");return
 			attach_account(id,raw.id)
-			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"queue_status":true})
+			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true})
 		return
 	if account.is_empty():send_error(id,"auth_required");return
 	match op:
@@ -183,10 +185,11 @@ func handle(id:int,raw:Dictionary)->void:
 			# Optional additive handshake; old clients keep the base ruleset.
 			# Nothing here selects a map or accepts a client score.
 			if raw.get("ruleset")==SiegeRankedDuel.CLOCKWORK_RULESET:
-				# Explicit private friend-only negotiation. No ranked rotation yet.
-				if raw.size()!=2:send_error(id,"unsupported_arena");return
+				# Friend-only clients remain supported. Ranked is separately negotiated.
+				if raw.size()!=2 and (raw.size()!=3 or raw.get("ranked_clockwork")!=true):send_error(id,"unsupported_arena");return
 				p["clockwork"]=true
-				send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.CLOCKWORK_RULESET})
+				if raw.get("ranked_clockwork")==true:p["clockwork_ranked"]=true
+				send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.CLOCKWORK_RULESET,"ranked_clockwork":bool(p.clockwork_ranked)})
 			elif raw.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
 				if raw.size()!=2 and (raw.size()!=3 or raw.get("ranked_forge")!=true):send_error(id,"unsupported_arena");return
 				p["thunderforge"]=true
@@ -200,7 +203,9 @@ func handle(id:int,raw:Dictionary)->void:
 			resume_account(id,account)
 		"queue","queue_mixed":
 			var wants_forge:bool=op=="queue_mixed" and raw.get("forge")==true
-			if (raw.size()!=1 and (raw.size()!=2 or not wants_forge)) or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			var wants_clockwork:bool=wants_forge and raw.get("clockwork")==true
+			if raw.size()!=1+int(wants_forge)+int(wants_clockwork) or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			if wants_clockwork and not bool(p.get("clockwork_ranked",false)):send_error(id,"arena_update_required");return
 			if wants_forge and not bool(p.get("forge_ranked",false)):send_error(id,"arena_update_required");return
 			if op=="queue_mixed" and not bool(p.get("mixed_ranked",false)):send_error(id,"arena_update_required");return
 			# The first request owns the current search; a player must cancel
@@ -209,11 +214,12 @@ func handle(id:int,raw:Dictionary)->void:
 				queue[id]=server_tick
 				if op=="queue_mixed":mixed_queue[id]=true
 				if wants_forge:forge_queue[id]=true
-			send_to(id,{"event":"queued","profile":ladder.public_profile(account),"mixed":mixed_queue.has(id),"forge":forge_queue.has(id)})
+				if wants_clockwork:clockwork_queue[id]=true
+			send_to(id,{"event":"queued","profile":ladder.public_profile(account),"mixed":mixed_queue.has(id),"forge":forge_queue.has(id),"clockwork":clockwork_queue.has(id)})
 			if bool(p.get("queue_status",false)):send_queue_status(id)
 		"leave_queue":
 			if raw.size()!=1:send_error(id,"bad_fields");return
-			queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);send_to(id,{"event":"queue_left"})
+			queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);clockwork_queue.erase(id);send_to(id,{"event":"queue_left"})
 		"create_room":
 			if (raw.size()!=1 and (raw.size()!=2 or not raw.has("ruleset"))) or queue.has(id) or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
 			var ruleset=raw.get("ruleset",SiegeRankedDuel.RULESET)
@@ -266,7 +272,7 @@ func valid_room_code(code:String)->bool:
 	return true
 func begin_match(a:int,b:int,ranked:bool,ruleset:String=SiegeRankedDuel.RULESET)->bool:
 	if not peers.has(a) or not peers.has(b) or a==b:return false
-	if ranked and ruleset==SiegeRankedDuel.CLOCKWORK_RULESET:return false
+	if ranked and ruleset==SiegeRankedDuel.CLOCKWORK_RULESET and not (clockwork_queue.has(a) and clockwork_queue.has(b) and forge_queue.has(a) and forge_queue.has(b) and bool(peers[a].clockwork_ranked) and bool(peers[b].clockwork_ranked) and bool(peers[a].forge_ranked) and bool(peers[b].forge_ranked)):return false
 	if ranked and ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and not (forge_queue.has(a) and forge_queue.has(b) and bool(peers[a].forge_ranked) and bool(peers[b].forge_ranked)):return false
 	if ranked and ruleset!=SiegeRankedDuel.RULESET and not (mixed_queue.has(a) and mixed_queue.has(b)):return false
 	if not peer_supports_arena(a,ruleset) or not peer_supports_arena(b,ruleset):return false
@@ -278,7 +284,7 @@ func begin_match(a:int,b:int,ranked:bool,ruleset:String=SiegeRankedDuel.RULESET)
 	var duel:=SiegeRankedDuel.new(catalog,ruleset)
 	var accounts:Array[String]=[account_a,account_b]
 	matches[mid]={"duel":duel,"accounts":accounts,"offline":{},"ranked":ranked}
-	queue.erase(a);queue.erase(b);mixed_queue.erase(a);mixed_queue.erase(b);forge_queue.erase(a);forge_queue.erase(b)
+	queue.erase(a);queue.erase(b);mixed_queue.erase(a);mixed_queue.erase(b);forge_queue.erase(a);forge_queue.erase(b);clockwork_queue.erase(a);clockwork_queue.erase(b)
 	send_to(a,{"event":"match_start","match_id":mid,"state":state_for_peer(matches[mid],0),"opponent":ladder.public_profile(account_b),"reconnected":false,"ranked":ranked})
 	send_to(b,{"event":"match_start","match_id":mid,"state":state_for_peer(matches[mid],1),"opponent":ladder.public_profile(account_a),"reconnected":false,"ranked":ranked})
 	return true
@@ -310,11 +316,14 @@ func match_queue()->void:
 		if best<0:continue
 		var both_mixed:=mixed_queue.has(a) and mixed_queue.has(best) and peer_supports_arena(a,SiegeRankedDuel.MOONBRIDGE_RULESET) and peer_supports_arena(best,SiegeRankedDuel.MOONBRIDGE_RULESET)
 		var both_forge:=both_mixed and forge_queue.has(a) and forge_queue.has(best) and bool(peers[a].forge_ranked) and bool(peers[best].forge_ranked)
+		var both_clockwork:=both_forge and clockwork_queue.has(a) and clockwork_queue.has(best) and bool(peers[a].clockwork_ranked) and bool(peers[best].clockwork_ranked)
 		var ruleset:String=SiegeRankedDuel.RULESET
-		if both_forge:ruleset=[SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.RULESET][forge_rotation%3]
+		if both_clockwork:ruleset=[SiegeRankedDuel.CLOCKWORK_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.RULESET][clockwork_rotation%4]
+		elif both_forge:ruleset=[SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.RULESET][forge_rotation%3]
 		elif both_mixed and mixed_rotation%2==0:ruleset=SiegeRankedDuel.MOONBRIDGE_RULESET
 		if begin_match(a,best,true,ruleset):
-			if both_forge:forge_rotation+=1
+			if both_clockwork:clockwork_rotation+=1
+			elif both_forge:forge_rotation+=1
 			elif both_mixed:mixed_rotation+=1
 func private_metrics()->Dictionary:
 	return {"peers":peers.size(),"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes}
