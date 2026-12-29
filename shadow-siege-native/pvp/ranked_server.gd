@@ -5,7 +5,9 @@ extends RefCounted
 const TeamMatch=preload("res://pvp/ranked_team_match.gd")
 const TeamLadder=preload("res://pvp/ranked_team_ladder.gd")
 const TeamParty=preload("res://pvp/ranked_team_party.gd")
-const MAX_PEERS:int=16
+const MAX_PEERS:int=16 # Conservative default, including existing dev tests.
+const MAX_PRIVATE_LAB_PEERS:int=32
+var peer_limit:int=MAX_PEERS
 const MAX_PACKET:int=4096
 const RECONNECT_TICKS:int=30*15
 const SNAPSHOT_EVERY:int=2
@@ -48,6 +50,13 @@ func _init(data:Dictionary,store:SiegeRankedLadder)->void:
 func require_beta_invite(code:String)->bool:
 	if code.length()<32 or code.length()>128:return false
 	invite_hash=code.sha256_text();return true
+## Only the trusted local host may raise the cap, before listening and
+## after an invite is configured. Not a client command or public exposure.
+func configure_private_peer_limit(limit:int)->bool:
+	if tcp.is_listening() or not peers.is_empty() or limit<MAX_PEERS or limit>MAX_PRIVATE_LAB_PEERS:return false
+	if limit>MAX_PEERS and invite_hash.is_empty():return false
+	peer_limit=limit
+	return true
 func valid_invite(code:Variant)->bool:
 	if invite_hash.is_empty():return code==null
 	if not code is String or code.length()<32 or code.length()>128:return false
@@ -120,7 +129,7 @@ func resume_account(peer:int,account:String)->void:
 func poll_network()->void:
 	while tcp.is_connection_available():
 		var stream:=tcp.take_connection()
-		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
+		if peers.size()>=peer_limit:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
 		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"clockwork":false,"clockwork_ranked":false,"queue_status":false,"team_support":false,"team_mixed":false,"team_party":false}
@@ -424,7 +433,7 @@ func private_metrics()->Dictionary:
 	for party in party_registry.parties.values():
 		if int(party.queued_since)>=0:party_queued+=1
 		if bool(party.active):party_active+=1
-	return {"peers":peers.size(),"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"team_queued_2":queued_2,"team_queued_4":queued_4,"team_matches_2":matches_2,"team_matches_4":matches_4,"parties":party_registry.parties.size(),"party_queued":party_queued,"party_active":party_active,"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes,"team_state_messages":team_state_messages,"team_state_bytes":team_state_bytes,"max_team_state_bytes":max_team_state_bytes}
+	return {"peers":peers.size(),"peer_limit":peer_limit,"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"team_queued_2":queued_2,"team_queued_4":queued_4,"team_matches_2":matches_2,"team_matches_4":matches_4,"parties":party_registry.parties.size(),"party_queued":party_queued,"party_active":party_active,"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes,"team_state_messages":team_state_messages,"team_state_bytes":team_state_bytes,"max_team_state_bytes":max_team_state_bytes}
 func advance_tick()->void:
 	var started:=Time.get_ticks_usec()
 	server_tick+=1

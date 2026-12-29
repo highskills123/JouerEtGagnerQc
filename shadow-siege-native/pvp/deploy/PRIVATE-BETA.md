@@ -77,3 +77,7 @@ reserve headroom for reconnections and avoid promising more concurrent games.
 The illustrative proxy per-IP cap of four can intentionally limit people behind
 one shared IP; review the actual household/LAN test population with the owner
 before changing proxy limits. No public endpoint has been enabled.
+
+### Capacity lab option
+
+The default remains 16 connected peers. A trusted operator may explicitly set `SHADOW_SIEGE_PVP_PEER_LIMIT=32` (integer 16–32) for an isolated, invite-gated capacity lab only. The process must be restarted to change it; the loopback binding, invitation, rate/packet limits and TLS proxy requirements remain unchanged. The previous per-IP reverse-proxy cap still applies. Connection acceptance is not a 30 Hz or internet-latency capacity certification, and a public deployment is not performed by this option. Measure active simulation ticks before considering a larger private beta.
