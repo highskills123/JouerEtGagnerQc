@@ -22,7 +22,7 @@ func event(kind:String)->Dictionary:
 	return {}
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;scene.set_process(false)
-	scene.show_ranked_lobby();await process_frame;await process_frame
+	scene.visual_quality="balanced";scene.show_ranked_lobby();await process_frame;await process_frame
 	lobby=scene.ranked_lobby
 	var ladder:=SiegeRankedLadder.new("user://queue-status-test.json")
 	server=SiegeRankedServer.new(scene.catalog,ladder);assert(server.start(0)==OK)
@@ -55,6 +55,7 @@ func run()->void:
 	await until(func():return lobby.in_match and not event("match_start").is_empty(),true)
 	assert(lobby.client.queue_info.is_empty() and lobby.client.opponent_profile.rating==1150 and event("queue_status").is_empty())
 	assert(lobby.client.match_ranked and lobby.client.state.ruleset==SiegeRankedDuel.RULESET and server.queue.is_empty())
+	assert(lobby.arena.visual_quality=="balanced" and not lobby.arena.cinematic_fx())
 	old.close();lobby.client.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_RANKED_QUEUE_STATUS PASS real server tick wait and expanding window, native visible actual status, cancel/restart clears, legacy receives none, real 150-RP eligible match after expansion")
 	quit()

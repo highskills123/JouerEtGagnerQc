@@ -8,6 +8,7 @@ var catalog:Dictionary={}
 var client:SiegeRankedClient
 var audio_bus:Node
 var server_port:int=9080
+var visual_quality:String="cinematic"
 var identity_path:String="user://pvp-dev-identity-v2.json"
 var layout:VBoxContainer
 var status_label:Label
@@ -554,7 +555,7 @@ func show_match()->void:
 	rival_rank_row.hide()
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
-	arena=SiegeRankedArena.new();arena.setup(catalog,str(client.state.get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(client.state.get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
 	var roster_grid:=GridContainer.new();roster_grid.columns=4;layout.add_child(roster_grid)
 	roster.clear()

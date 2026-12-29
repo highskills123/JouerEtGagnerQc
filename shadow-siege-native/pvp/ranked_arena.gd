@@ -11,6 +11,7 @@ const ENEMY_POSES={"titan":"obsidian-titan-walk","warden":"lantern-warden-float"
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
 const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
 var catalog:Dictionary={}
+var visual_quality:String="cinematic"
 var routes:Array[Array]=[]
 var blocked:Dictionary={}
 var state:Dictionary={}
@@ -41,6 +42,9 @@ var final_visual_rows:Array=[]
 var final_visual_reported:bool=false
 var guardian_fx_queued:Dictionary={}
 const TITAN_SHATTER_TICKS:int=18
+func cinematic_fx()->bool:return visual_quality!="balanced"
+func defeat_mote_count(boss:bool)->int:return (10 if boss else 5) if cinematic_fx() else (4 if boss else 2)
+func spell_contact_budget()->int:return 6 if cinematic_fx() else 3
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
 	catalog=data
@@ -268,7 +272,7 @@ func draw_ranked_guardian_cue(t:Dictionary,at:Vector2,unit:float)->void:
 	var base:=at+Vector2(0,unit*.25)
 	var radius:=unit*(.25+age*.50)
 	draw_arc(base,radius,0,TAU,28,Color(ink,alpha*.9),2.6,true)
-	draw_arc(base,radius*.65,0,TAU,24,Color(ink,alpha*.42),unit*.06,true)
+	if cinematic_fx():draw_arc(base,radius*.65,0,TAU,24,Color(ink,alpha*.42),unit*.06,true)
 	if cue.kind=="upgrade":
 		for i in range(3):
 			var pos:=base+Vector2((i-1)*unit*.17,-unit*(.28+age*.50))
@@ -320,9 +324,10 @@ func draw_ranked_defeat(row:Variant,unit:float)->void:
 	if g.boss:
 		draw_circle(at,radius,Color(hue,alpha*.14))
 		draw_arc(at,radius,0,TAU,36,Color(hue,alpha*.86),3,true)
-		draw_arc(at,radius*.64,0,TAU,24,Color(hue,alpha*.5),2,true)
-	for i in range(10 if g.boss else 5):
-		var phi:=TAU*float(i)/(10.0 if g.boss else 5.0)+float(int(g.id)%5)*.31
+		if cinematic_fx():draw_arc(at,radius*.64,0,TAU,24,Color(hue,alpha*.5),2,true)
+	var motes:=defeat_mote_count(g.boss)
+	for i in range(motes):
+		var phi:=TAU*float(i)/float(motes)+float(int(g.id)%5)*.31
 		var mote:=at+Vector2(cos(phi),sin(phi))*radius+Vector2(0,-unit*age*.28)
 		draw_circle(mote,maxf(1.0,unit*.052*alpha),Color(hue,alpha*.8))
 	if not defeat_reported.has(g.kind) and OS.is_debug_build() and OS.has_feature("android"):
@@ -377,7 +382,7 @@ func draw_ranked_spell(fx:Dictionary,unit:float)->void:
 	if life>.3:
 		var flare:=clampf((life-.3)/.7,0.0,1.0)
 		var contacts:Array=fx.get("contacts",[])
-		for i in range(mini(6,contacts.size())):
+		for i in range(mini(spell_contact_budget(),contacts.size())):
 			var hit:=point(Vector2(contacts[i][0],contacts[i][1]))
 			var r:=unit*(.11+travel*.26)
 			draw_circle(hit,r,Color(1,.48,.18,.30*flare))
@@ -430,14 +435,14 @@ func draw_ranked_guardian_fx(fx:Dictionary,unit:float)->bool:
 			draw_set_transform(Vector2.ZERO)
 		"prism_beam":
 			var start:=a+d*unit*.40
-			draw_line(start,z,Color(.25,.88,.78,life*.33),unit*.32,true)
+			if cinematic_fx():draw_line(start,z,Color(.25,.88,.78,life*.33),unit*.32,true)
 			draw_line(start,z,Color("#8af6dc",life),maxf(3.0,unit*.11),true)
 			draw_line(start,z,Color(1,1,1,life),2.2,true)
 			draw_circle(z,unit*(.12+.22*(1.0-life)),Color("#d5ffed",life*.7))
 		"thunder_cast","thunder_jump":
 			var v:=z-a;var side:=d.orthogonal()*unit*(.11+.08*life)
 			var bolt:=PackedVector2Array([a,a+v*.23+side,a+v*.42-side,a+v*.66+side*.72,a+v*.82-side*.5,z])
-			draw_polyline(bolt,Color(1,.65,.17,life*.35),unit*.22,true)
+			if cinematic_fx():draw_polyline(bolt,Color(1,.65,.17,life*.35),unit*.22,true)
 			draw_polyline(bolt,Color(1,.87,.34,life),maxf(2.8,unit*.07),true)
 			draw_polyline(bolt,Color(1,.99,.82,life),1.7,true)
 			draw_circle(z,unit*.06+2.0*life,Color(1,.95,.54,life))
@@ -467,7 +472,7 @@ func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 			var z:=point(Vector2(route[segment+1][0],route[segment+1][1]))
 			var echo:=a.lerp(z,progress-float(segment))
 			draw_line(a,echo,Color(1,.68,.30,alpha*.42),unit*.11,true)
-			if motion_art:
+			if motion_art and cinematic_fx():
 				draw_set_transform(echo,0,Vector2(-1 if z.x<a.x else 1,1))
 				draw_texture_rect(motion_art,actor_rect(Vector2.ZERO,hero_extent(unit,true)),false,Color(1,1,1,alpha*.28))
 				draw_set_transform(Vector2.ZERO)

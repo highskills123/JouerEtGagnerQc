@@ -763,6 +763,7 @@ func show_ranked_lobby()->void:
 	clear_ui()
 	ranked_lobby=SiegeRankedLobby.new()
 	ranked_lobby.setup(catalog)
+	ranked_lobby.visual_quality=visual_quality
 	ranked_lobby.audio_bus=combat_audio
 	ranked_lobby.exit_requested.connect(show_mode_menu)
 	ranked_lobby.practice_requested.connect(func():start(28,true,false,null,false,true))
