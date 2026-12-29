@@ -15,6 +15,8 @@ var routes:Array[Array]=[]
 var blocked:Dictionary={}
 var state:Dictionary={}
 var selected:Vector2i=Vector2i(-1,-1)
+var build_hint_kind:String=""
+var build_pads:Array[Vector2i]=[]
 var cached:Dictionary={}
 var terrain:SiegeRankedTerrain
 var dynamic_draw_count:int=0
@@ -53,6 +55,7 @@ func apply_snapshot(value:Dictionary)->void:
 	if incoming_tick>=previous_tick:
 		update_titan_shatters(value)
 	state=value
+	build_pads=available_build_pads()
 	ward_source_counts.clear()
 	for link in value.get("ward_links",[]):
 		var source:=int(link.from_id)
@@ -319,6 +322,30 @@ func selected_range()->float:
 	for t in state.get("towers",[]):
 		if Vector2i(int(t.x),int(t.y))==selected:return clampf(float(t.get("range",0.0)),0.0,10.0)
 	return 0.0
+func available_build_pads()->Array[Vector2i]:
+	var pads:Array[Vector2i]=[]
+	if build_hint_kind not in SiegeRankedDuel.KIT or not catalog.has("towers") or not is_instance_valid(terrain):return pads
+	if state.get("phase") not in ["build","wave"] or int(state.get("gold",0))<int(catalog.towers[build_hint_kind].cost):return pads
+	var towers:Array=state.get("towers",[])
+	if towers.size()>=SiegeRankedDuel.GUARDIAN_CAPACITY:return pads
+	var occupied:Dictionary={}
+	for t in towers:
+		var cell:=Vector2i(int(t.x),int(t.y))
+		if cell==selected:return pads # Inspect an existing guardian without hint clutter.
+		occupied[cell]=true
+	for y in range(8):
+		for x in range(10):
+			var cell:=Vector2i(x,y)
+			if not blocked.has(cell) and not terrain.road_coverage.has(cell) and not occupied.has(cell):pads.append(cell)
+	return pads
+func draw_build_hints(unit:float)->void:
+	# Small etched sockets, not a heavy rectangular grid. The authoritative
+	# server still verifies every placement; these indicate snapshot legality.
+	for cell in build_pads:
+		var at:=point(Vector2(cell))+Vector2(0,unit*.16)
+		var d:=unit*.11
+		draw_colored_polygon(PackedVector2Array([at+Vector2(0,-d),at+Vector2(d,0),at+Vector2(0,d),at+Vector2(-d,0)]),Color(.96,.78,.43,.075))
+		draw_polyline(PackedVector2Array([at+Vector2(-d,0),at+Vector2(0,-d),at+Vector2(d,0),at+Vector2(0,d),at+Vector2(-d,0)]),Color(.94,.79,.51,.53),1.3,true)
 func draw_selected_range()->void:
 	var radius:=selected_range()
 	if radius<=0.0:return
@@ -337,6 +364,7 @@ func _draw()->void:
 	dynamic_draw_count+=1
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
+	draw_build_hints(unit)
 	draw_selected_range()
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))

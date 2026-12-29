@@ -38,9 +38,12 @@ func run()->void:
 	assert(rival.request_queue_mixed(true));await until(func():return lobby.in_match and not rival.match_id.is_empty(),true)
 	assert(lobby.client.match_ranked and lobby.client.state.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and lobby.resource_values.GOLD.text=="820")
 	assert(lobby.arena.terrain.background.resource_path.ends_with("ranked-thunderforge-painted.webp") and lobby.mobile_pad_targets().size()==7 and lobby.mobile_tactical_targets().size()==9)
-	lobby.move_button.pressed.emit();tap_cell(Vector2i(8,3));await until(func():return not lobby.client.pending and int(lobby.client.state.hero.x)==8 and int(lobby.client.state.hero.y)==3,true)
+	assert(lobby.arena.build_pads.has(Vector2i(3,2)) and lobby.action_summary.text.contains("gold socket"))
+	lobby.move_button.pressed.emit();assert(lobby.arena.build_pads.is_empty());tap_cell(Vector2i(8,3));await until(func():return not lobby.client.pending and int(lobby.client.state.hero.x)==8 and int(lobby.client.state.hero.y)==3,true)
+	assert(lobby.arena.build_pads.has(Vector2i(3,2)))
 	for t in [[3,2,"spirit"],[4,2,"frost"],[7,2,"spirit"],[7,3,"tide"],[4,4,"spirit"],[6,5,"frost"],[8,1,"prism"]]:
 		await deploy(Vector2i(t[0],t[1]),t[2])
+		assert(lobby.arena.build_pads.is_empty())
 	lobby.ready_button.pressed.emit();assert(rival.action("ready"))
 	var prepared:Array[int]=[]
 	var grounded:=0

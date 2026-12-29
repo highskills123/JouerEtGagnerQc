@@ -11,6 +11,7 @@ const TICK_RATE:int=30
 const MAX_TICKS:int=TICK_RATE*300
 const BUILD_TICKS:int=TICK_RATE*18
 const ACTIONS_PER_TICK:int=6
+const GUARDIAN_CAPACITY:int=12
 const KIT:Array[String]=["blade","frost","spirit","flame","prism","tide","glacier","thunder"]
 const ALLOWED:Dictionary={"place":["seq","op","x","y","kind"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"priority":["seq","op","x","y","priority"],"move":["seq","op","x","y"],"cast":["seq","op","x","y"],"ready":["seq","op"]}
 var boards:Array[SiegeBattle]=[]
@@ -44,7 +45,7 @@ func _init(catalog:Dictionary,arena_ruleset:String=RULESET)->void:
 		else:b.configure_crossroads_trial()
 		b.guardian_access={}
 		for kind in KIT:b.guardian_access[kind]=true
-		b.guardian_capacity=12
+		b.guardian_capacity=GUARDIAN_CAPACITY
 		b.combat_sound.connect(capture_sound.bind(seat))
 		boards.append(b)
 

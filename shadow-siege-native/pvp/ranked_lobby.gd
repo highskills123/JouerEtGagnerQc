@@ -618,7 +618,9 @@ func refresh_match()->void:
 	if not rival.is_empty() and client.match_ranked:
 		opponent_summary.tooltip_text="%s • %s %d RP"%[rival.name,rival.tier,rival.rating]
 	render_forecast(s)
-	arena.selected=selected_cell;arena.apply_snapshot(s)
+	arena.selected=selected_cell
+	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not client.pending else ""
+	arena.apply_snapshot(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var phase_key:String="%s %d"%[s.phase,int(s.wave)]
 		if phase_key!=reported_phase:
@@ -655,6 +657,8 @@ func refresh_match()->void:
 	spell_button.text="CANCEL SKILL" if mode=="cast" else ("SKILL %.0fs"%ceilf(float(s.hero.skill_cd)) if float(s.hero.skill_cd)>0 else "DRAGON SLASH")
 	spell_button.disabled=(s.phase!="wave" or float(s.hero.skill_cd)>0 or client.pending) and mode!="cast"
 	action_summary.text="Tap a road to move" if mode=="move" else ("Tap a target for Dragon Slash" if mode=="cast" else ("Selected %s Lv.%d"%[catalog.towers[t.kind].name,t.level] if not t.is_empty() else "Select a guardian and tap an open pad"))
+	if mode=="build" and t.is_empty() and not client.pending and not arena.build_pads.is_empty():
+		action_summary.text="%s • Tap a gold socket"%catalog.towers[selected_kind].name
 	if mode=="build" and not t.is_empty() and t.has("range"):
 		action_summary.text="%s Lv.%d • Range %.1f"%[catalog.towers[t.kind].name,int(t.level),float(t.range)]
 	var rival_offline:=int(s.get("opponent_offline_ticks",0))
