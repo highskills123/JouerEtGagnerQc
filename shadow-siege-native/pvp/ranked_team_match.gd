@@ -105,22 +105,33 @@ func all_cleared(team:int)->bool:
 func member_summary(seat:int)->Dictionary:
 	var b:=board_for(seat)
 	return {"seat":seat,"team":team_of(seat),"score":seat_score(seat),"phase":"forfeit" if forfeited.has(seat) else b.phase,"wave":b.wave}
-# Shared public data depends on the current authoritative tick. Build once
-# for each requested team when emitting a snapshot batch. Never retain it
-# across ticks or actions, and never expose rival-only private fields.
-func shared_team_state(team:int)->Dictionary:
+# One immutable-for-this-call public projection for both teams. Never
+# cache past an action/tick; only allied build timers are added to a view.
+func shared_team_base()->Dictionary:
 	var members:Array[Dictionary]=[]
+	var scores:Array[Array]=[[0,0,0],[0,0,0]]
+	var times:Array[int]=[0,0]
 	for i in range(team_size*2):
 		var summary:=member_summary(i)
-		if team_of(i)==team and summary.phase=="build":
-			summary["build_ticks"]=lanes[i%team_size].build_left[team_of(i)]
+		var side:=int(summary.team)
 		members.append(summary)
-	return {"team_scores":[team_score(0),team_score(1)],"team_combat_ticks":[team_combat_ticks(0),team_combat_ticks(1)],"members":members}
+		for field in range(3):scores[side][field]+=int(summary.score[field])
+		times[side]+=lanes[i%team_size].combat_ticks[side]
+	return {"team_scores":scores,"team_combat_ticks":times,"members":members}
+func shared_team_state(team:int,base:Dictionary={})->Dictionary:
+	var view:=shared_team_base() if base.is_empty() else base
+	var members:Array[Dictionary]=[]
+	for row in view.members:
+		var summary:Dictionary=row.duplicate()
+		if int(summary.team)==team and summary.phase=="build":
+			summary["build_ticks"]=lanes[int(summary.seat)%team_size].build_left[team]
+		members.append(summary)
+	return {"team_scores":view.team_scores,"team_combat_ticks":view.team_combat_ticks,"members":members}
 func seat_state(seat:int,shared:Dictionary)->Dictionary:
 	var state:=lanes[seat%team_size].state_for(team_of(seat))
 	# The paired board's local match result is not the team result.
 	state["seat"]=seat;state["tick"]=tick;state["finished"]=finished;state["winner"]=winner
-	state["score"]=seat_score(seat);state["opponent_score"]=seat_score((seat+team_size)%(team_size*2))
+	state["score"]=shared.members[seat].score.duplicate();state["opponent_score"]=shared.members[(seat+team_size)%(team_size*2)].score.duplicate()
 	state["team_protocol"]=TEAM_PROTOCOL;state["team_size"]=team_size;state["team"]=team_of(seat)
 	# Snapshots must remain independently mutable (offline grace, transport)
 	# even if they came from the same shared frame.
@@ -137,10 +148,12 @@ func state_for(seat:int)->Dictionary:
 func states_for_seats(seats:Array[int])->Dictionary:
 	var result:Dictionary={}
 	var common:Dictionary={}
+	var base:Dictionary={}
 	for seat in seats:
 		if not valid_seat(seat) or result.has(seat):continue
 		var team:=team_of(seat)
-		if not common.has(team):common[team]=shared_team_state(team)
+		if base.is_empty():base=shared_team_base()
+		if not common.has(team):common[team]=shared_team_state(team,base)
 		result[seat]=seat_state(seat,common[team])
 	return result
 func forfeit_seat(seat:int)->void:
