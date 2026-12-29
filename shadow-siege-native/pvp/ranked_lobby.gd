@@ -7,6 +7,9 @@ signal thunderforge_practice_requested
 signal clockwork_practice_requested
 const TEAM_PRACTICE=preload("res://pvp/ranked_team_practice.gd")
 const PRACTICE_PREVIEW=preload("res://pvp/practice_map_preview.gd")
+const TEAM_PRACTICE_RECORD=preload("res://pvp/team_practice_record.gd")
+var practice_record:RefCounted
+var practice_record_labels:Dictionary={}
 var team_practice:RefCounted
 var team_practice_frame:Dictionary={}
 var team_practice_accumulator:float=0.0
@@ -176,6 +179,7 @@ func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
 	client=SiegeRankedClient.new(identity_path)
+	practice_record=TEAM_PRACTICE_RECORD.new()
 	client.event_received.connect(on_event)
 	show_lobby()
 func _process(delta:float)->void:
@@ -721,7 +725,7 @@ func can_start_team_practice()->bool:
 	return not in_match and not client.connected and not client.authenticated and not client.status.begins_with("Connecting") and client.status!="Searching for opponent" and client.team_queued==0 and client.team_party.is_empty() and client.match_id.is_empty() and client.team_match_id.is_empty() and client.room_code.is_empty()
 func show_practice_picker(size:int)->void:
 	if size not in [2,4] or not can_start_team_practice():return
-	practice_picker_open=true;practice_picker_size=size;practice_bot_level="standard";practice_map_buttons.clear();new_layout()
+	practice_picker_open=true;practice_picker_size=size;practice_bot_level="standard";practice_map_buttons.clear();practice_record_labels.clear();new_layout()
 	heading("%dv%d AI PRACTICE"%[size,size])
 	layout.add_child(label("CHOOSE YOUR BATTLEFIELD",26))
 	practice_level_button=button(layout,"",toggle_practice_level)
@@ -742,17 +746,29 @@ func show_practice_picker(size:int)->void:
 		var choose:=button(card,str(spec[1])+"\n"+str(spec[2]),func():start_team_practice(size,ruleset))
 		choose.custom_minimum_size.y=76;choose.add_theme_font_size_override("font_size",20);style_ranked_action(choose)
 		practice_map_buttons[ruleset]=choose
+		var progress:=label("",16);progress.name="PracticeMastery";card.add_child(progress);practice_record_labels[ruleset]=progress
 		report_touch.call_deferred("PVP_AI_MAP_"+str(spec[4]),choose)
+	refresh_practice_records()
 	layout.add_child(label("Gold and blue paths show the two real gates. Pink squares are blocked.",18))
 	if OS.is_debug_build() and OS.has_feature("android"):report_practice_picker.call_deferred()
 func refresh_practice_level()->void:
 	if not is_instance_valid(practice_level_button):return
 	practice_level_button.text=("VETERAN AI • spells + team aid" if practice_bot_level=="veteran" else "STANDARD AI • learn formations")+"   ⇄\nOffline • equal resources • NO RP"
 	practice_level_button.tooltip_text="Tap to change difficulty for every ally and rival bot; no changes to gold, health or online rating."
+func practice_record_text(row:Dictionary)->String:
+	if int(row.plays)==0:return "UNPLAYED • NO RP"
+	return "%dW / %d • BEST %d/%d/%d"%[int(row.wins),int(row.plays),int(row.best[0]),int(row.best[1]),int(row.best[2])]
+func refresh_practice_records()->void:
+	for ruleset in practice_record_labels:
+		var node:Label=practice_record_labels[ruleset]
+		if not is_instance_valid(node):continue
+		var row:Dictionary=practice_record.get_record(practice_picker_size,ruleset,practice_bot_level)
+		node.text=practice_record_text(row) if practice_record.warning.is_empty() else "RECORD PRESERVED"
+		node.add_theme_color_override("font_color",Color("#f8d38f") if int(row.wins)>0 else Color("#b5d9e0"))
 func toggle_practice_level()->void:
 	if not practice_picker_open:return
 	practice_bot_level="veteran" if practice_bot_level=="standard" else "standard"
-	refresh_practice_level()
+	refresh_practice_level();refresh_practice_records()
 func report_practice_picker()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not practice_picker_open:return
@@ -764,7 +780,7 @@ func report_practice_picker()->void:
 	print("SS_NATIVE_PRACTICE_PICKER ",count)
 func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
 	if size not in [2,4] or ruleset not in TEAM_PRACTICE.ARENAS or not can_start_team_practice():return
-	practice_picker_open=false;practice_map_buttons.clear()
+	practice_picker_open=false;practice_map_buttons.clear();practice_record_labels.clear()
 	team_practice=TEAM_PRACTICE.new(catalog,size,0,ruleset,practice_bot_level)
 	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
@@ -795,6 +811,10 @@ func show_team_practice_result()->void:
 	var e:Dictionary=team_practice.result()
 	if e.is_empty():return
 	var r:Dictionary=e.result;var size:=int(r.team_size);var winner:=int(r.winner)
+	var old:Dictionary=practice_record.get_record(size,str(r.ruleset),str(e.bot_level))
+	var saved:bool=team_practice.recorded or practice_record.record_completed(team_practice)
+	var row:Dictionary=practice_record.get_record(size,str(r.ruleset),str(e.bot_level))
+	var new_best:bool=saved and (int(old.plays)==0 or TEAM_PRACTICE_RECORD.better_score(r.team_scores[0],old.best))
 	in_match=false;team_battle=false;team_practice_result_open=true;new_layout()
 	heading("AI PRACTICE • "+("VICTORY" if winner==0 else "DRAW" if winner<0 else "DEFEAT"))
 	var art:=TextureRect.new();art.texture=load("res://assets/pvp-team-victory-painted.webp") if winner==0 else load("res://assets/pvp-team-banner.webp")
@@ -805,6 +825,8 @@ func show_team_practice_result()->void:
 	layout.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],21))
 	var decision:=team_decision_text(e)
 	if not decision.is_empty():layout.add_child(label(decision,18))
+	var mastery:=label(("NEW PERSONAL BEST • " if new_best else "LOCAL RECORD • ")+practice_record_text(row) if saved else ("PRACTICE RECORD NOT SAVED • old record preserved"),18)
+	mastery.name="PracticeResultRecord";mastery.add_theme_color_override("font_color",Color("#f8d38f") if saved else Color("#f19fa7"));layout.add_child(mastery)
 	layout.add_child(label("Practice opponents are bots. No online rank or campaign progress changed.",18))
 	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size,str(r.ruleset)));style_ranked_primary(replay)
 	var back:=button(layout,"BACK TO PVP",show_lobby);style_ranked_action(back)
