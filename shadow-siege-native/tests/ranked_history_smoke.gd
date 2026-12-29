@@ -29,7 +29,7 @@ func run()->void:
 	assert(history.rows.size()==12 and history.legacy_count==1)
 	assert(history.rows[0].outcome=="win" and history.rows[1].outcome=="loss")
 	assert(history.rows[0].rating_after==reopened.public_profile(a.id).rating)
-	for row in history.rows:assert(row.opponent=="History B" and row.reason=="disconnect_forfeit")
+	for row in history.rows:assert(row.opponent=="History B" and row.reason=="disconnect_forfeit" and row.arena=="Sakura Crossroads")
 	assert(reopened.personal_history(c.id).rows.size()==1)
 	var saved:=SiegeRankedLadder.new(path)
 	assert(saved.personal_history(a.id)==history and saved.public_profile(a.id).wins==8)

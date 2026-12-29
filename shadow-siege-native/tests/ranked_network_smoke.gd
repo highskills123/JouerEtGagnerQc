@@ -115,7 +115,7 @@ func run()->void:
 	assert(bh.rows[0].opponent=="Aki Socket" and bh.rows[0].outcome=="loss" and bh.rows[0].delta==-16 and bh.rows[0].rating_after==984)
 	assert(ah.rows[0].own_score==bh.rows[0].opponent_score)
 	for row in [ah.rows[0],bh.rows[0]]:
-		assert(row.size()==7 and not row.has("id") and not row.has("ordinal") and not row.has("match_id") and not row.has("token_hash"))
+		assert(row.size()==8 and row.arena=="Sakura Crossroads" and not row.has("id") and not row.has("ordinal") and not row.has("match_id") and not row.has("token_hash"))
 	# Second ranked match: a real disconnect expires without forged client score.
 	a.send({"op":"queue"});reconnect.send({"op":"queue"})
 	wait_event(a,"queued");wait_event(reconnect,"queued");pump(true)
@@ -138,7 +138,7 @@ func run()->void:
 	var persisted:=saved.personal_history(ac.id)
 	assert(persisted.legacy_count==recent.legacy_count and persisted.rows.size()==recent.rows.size())
 	for i in range(persisted.rows.size()):
-		for key in ["opponent","outcome","delta","rating_after","reason"]:
+		for key in ["opponent","outcome","delta","rating_after","reason","arena"]:
 			assert(persisted.rows[i][key]==recent.rows[i][key])
 		for key in ["own_score","opponent_score"]:
 			for j in range(3):assert(int(persisted.rows[i][key][j])==int(recent.rows[i][key][j]))

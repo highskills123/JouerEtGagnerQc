@@ -113,6 +113,7 @@ func run()->void:
 	lobby.history_button.pressed.emit()
 	await until(func():return not lobby.client.history.is_empty() and lobby.ladder_rows.get_child_count()>=2)
 	assert(lobby.history_open and lobby.ladder_rows.get_child(0).text=="RECENT RANKED MATCHES")
+	assert(lobby.ladder_rows.get_child(1).get_child(0).get_child(2).text=="ARENA • SAKURA CROSSROADS")
 	var card:PanelContainer=lobby.ladder_rows.get_child(1)
 	var lines:VBoxContainer=card.get_child(0)
 	assert(lines.get_child(0).text.contains("WIN vs Arena Beta") and lines.get_child(0).text.contains("+16 RP") and lines.get_child(0).text.contains("1016 total"))

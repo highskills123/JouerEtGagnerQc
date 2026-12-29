@@ -111,6 +111,13 @@ func personal_standing(id:String)->Dictionary:
 # Existing schema-1 matches have no trustworthy chronology because their
 # random keys are serialized in lexicographic order. Keep them for Elo and
 # report their count, but never invent dates or a recent order.
+func recorded_arena(result:Dictionary)->String:
+	# Only map identity written by the authoritative duel is trustworthy.
+	# Unknown/missing historical identifiers are not guessed from a score.
+	match result.get("ruleset"):
+		SiegeRankedDuel.RULESET:return "Sakura Crossroads"
+		SiegeRankedDuel.MOONBRIDGE_RULESET:return "Moonbridge"
+		_:return ""
 func personal_history(id:String)->Dictionary:
 	if not players.has(id):return {"rows":[],"legacy_count":0}
 	var rows:Array[Dictionary]=[]
@@ -130,7 +137,7 @@ func personal_history(id:String)->Dictionary:
 		var winner:=int(result.get("winner",-1))
 		var outcome:="draw" if winner==-1 else ("win" if winner==(0 if own_a else 1) else "loss")
 		var delta:=int(entry.get("delta",0))*(1 if own_a else -1)
-		rows.append({"ordinal":int(ordinal),"opponent":other.name,"outcome":outcome,"delta":delta,"rating_after":int(entry.get("rating_a" if own_a else "rating_b",0)),"own_score":[int(own_score[0]),int(own_score[1]),int(own_score[2])],"opponent_score":[int(other_score[0]),int(other_score[1]),int(other_score[2])],"reason":str(result.get("reason","score"))})
+		rows.append({"ordinal":int(ordinal),"opponent":other.name,"outcome":outcome,"delta":delta,"rating_after":int(entry.get("rating_a" if own_a else "rating_b",0)),"own_score":[int(own_score[0]),int(own_score[1]),int(own_score[2])],"opponent_score":[int(other_score[0]),int(other_score[1]),int(other_score[2])],"reason":str(result.get("reason","score")),"arena":recorded_arena(result)})
 	rows.sort_custom(func(a:Dictionary,b:Dictionary):return a.ordinal>b.ordinal)
 	rows.resize(mini(HISTORY_LIMIT,rows.size()))
 	# Do not send global sequence values, match IDs, or either account ID.

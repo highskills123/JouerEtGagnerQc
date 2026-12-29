@@ -337,6 +337,9 @@ func show_history(history:Dictionary)->void:
 		var own:Array=row.own_score;var other:Array=row.opponent_score
 		var reason:=" • Faster clear" if row.reason=="combat_time" else " • Disconnect forfeit" if row.reason=="disconnect_forfeit" else ""
 		content.add_child(label("Waves %d–%d • Shrine %d–%d • Kills %d–%d%s"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2]),reason],17))
+		var arena_name:String=str(row.get("arena",""))
+		var arena_label:=label(("ARENA • "+arena_name.to_upper()) if arena_name in ["Sakura Crossroads","Moonbridge"] else "ARENA • Not recorded",14)
+		arena_label.add_theme_color_override("font_color",Color("#b5d9e0"));content.add_child(arena_label)
 	var legacy:=int(history.get("legacy_count",0))
 	if legacy>0:ladder_rows.add_child(label("%d earlier ranked results retained in your stats; order unavailable."%legacy,17))
 	if OS.is_debug_build() and OS.has_feature("android") and not client.endpoint_secure:
