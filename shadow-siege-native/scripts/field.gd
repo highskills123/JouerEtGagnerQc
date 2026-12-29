@@ -32,10 +32,11 @@ var SENTINEL_WALK:Array[Texture2D]:
 const SENTINEL_UNWARDED_WALK_IDLE=preload("res://assets/sentinel-unwarded-0.webp")
 var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 	get:return enemy_pose_family("shield_unwarded")
+const TITAN_WALK_IDLE=preload("res://assets/obsidian-titan-walk-0.webp")
 const WARDEN_FLOAT_IDLE=preload("res://assets/lantern-warden-float-0.webp")
 const HOUND_WALK_IDLE=preload("res://assets/eclipse-hound-walk-0.webp")
-const ENEMY_POSE_PREFIX={"warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual"}
-const ENEMY_IDLE_TEXTURE={"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual"}
+const ENEMY_IDLE_TEXTURE={"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
 	if not dragon_breath_art:dragon_breath_art=load("res://assets/rime-breath-wave.webp")
@@ -857,6 +858,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	if e.type=="shield" and float(e.shield)<=0:return Color(0.64,0.70,0.72)
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
+	if kind=="titan":return TITAN_WALK_IDLE
 	if kind=="warden":return WARDEN_FLOAT_IDLE
 	if kind=="hound":return HOUND_WALK_IDLE
 	if kind=="sovereign":return load_jade_sovereign_art()
@@ -883,6 +885,7 @@ func enemy_texture(kind:String)->Texture2D:
 func enemy_walk_frame(e:Dictionary)->int:
 	return posmod(floori(float(e.progress)*(4.0 if e.type=="husk" else 8.0)),4)
 func enemy_walk_texture(e:Dictionary)->Texture2D:
+	if e.type=="titan":return enemy_pose_family("titan")[enemy_walk_frame(e)]
 	if e.type=="warden":return enemy_pose_family("warden")[enemy_walk_frame(e)]
 	if e.type=="hound":return enemy_pose_family("hound")[enemy_walk_frame(e)]
 	if e.type=="husk":return enemy_pose_family("husk")[enemy_walk_frame(e)]
@@ -930,6 +933,7 @@ func enemy_walk_facing(e:Dictionary)->float:
 	if table.is_empty():return 1.0
 	return table[clampi(floori(float(e.progress)),0,table.size()-1)]
 func enemy_visual_offset(e:Dictionary)->Vector2:
+	if e.type=="titan":return Vector2(0,sin(float(e.progress)*TAU*1.8)*1.3)
 	if e.type=="splinter":return Vector2(0,-3.5+sin(float(e.progress)*TAU*1.6)*4.0)
 	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
@@ -2286,7 +2290,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign"]
+const SHADOWED_ENEMIES=["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2825,6 +2829,7 @@ func _draw()->void:
 			var unit_pos:Vector2=pos+enemy_visual_offset(e)
 			var extent:=enemy_size*(1.16 if e.type in ["matriarch","archivist","monarch","rimedragon","armor","shield"] else 1.10)
 			if e.type=="hound":extent=enemy_size*1.28
+			if e.type=="titan":extent=enemy_size*1.40
 			if e.type=="prismoracle":
 				var tile:=battle.point(e)
 				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.46)
@@ -2865,7 +2870,7 @@ func _draw()->void:
 				if not void_lord_reported and OS.is_debug_build() and OS.has_feature("android"):
 					void_lord_reported=true
 					print("SS_NATIVE_PAINTED_VOID_LORD ",PAINTED_VOID_LORD.get_width()," ",PAINTED_VOID_LORD.get_height())
-			if e.type in ["warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","husk"]:
+			if e.type in ["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","husk"]:
 				var gait_frame:=enemy_walk_frame(e)
 				if e.type=="husk" and not mirror_husk_walk_reported.has(gait_frame) and OS.is_debug_build() and OS.has_feature("android"):
 					mirror_husk_walk_reported[gait_frame]=true
@@ -3200,7 +3205,7 @@ func _draw()->void:
 		var ink:=Color(str(battle.data.enemies[ghost.type].color))
 		var fade:=Color.WHITE.lerp(ink,0.40)
 		fade.a=alpha*0.78
-		if ghost.type in ["warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab"]:
+		if ghost.type in ["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab"]:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)

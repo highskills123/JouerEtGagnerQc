@@ -2510,6 +2510,7 @@ func report_touch_target(target:String,control:Variant,cell:Vector2i=Vector2i(-1
 	var screen:Vector2=control.get_screen_transform()*local
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func enemy_portrait(id:String)->Texture2D:
+	if id=="titan":return FIELD.TITAN_WALK_IDLE
 	if id=="warden":return FIELD.WARDEN_FLOAT_IDLE
 	if id=="hound":return FIELD.HOUND_WALK_IDLE
 	if id=="sovereign":return FIELD.jade_sovereign_portrait()

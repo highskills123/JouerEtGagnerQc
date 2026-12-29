@@ -2889,3 +2889,6 @@ The loopback backend tracks aggregate live peers, matches, queue/room counts, re
 
 ### V1003 — Lantern Warden and genuine ranked support links
 Original four-pose Lantern Warden art replaces the static glyph in campaign and ranked combat, with the same art in Codex and lazy wave prewarm. The original transparent sheet is 1312×1199; its 4096-pixel-long master is enlarged, and runtime canvases preserve original cell detail. Ranked server snapshots now provide only actual live Lantern Warden links from the existing ward-source rule; the link visibly disappears when frozen, muted, defeated or out of range. No change to unit stats or damage.
+
+### V1004 — original Obsidian Titan heavy gait
+Four distinct original heavy-stomp frames give the existing armored Titan a larger, readable silhouette in campaign and ranked combat; the same art appears in Codex and lazy wave prewarm. The real shield state still drives the visible ward ring. The 1312×1199 transparent source is preserved, the 4096-pixel-long archival master is enlarged, and 768px runtime canvases keep original cell detail. Stats, targeting, movement/collision and balance are unchanged.

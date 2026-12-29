@@ -6,7 +6,7 @@ signal tile_pressed(cell:Vector2i)
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
 const PROJECTILE_ART={"spirit":preload("res://assets/arrow-projectile-hd.webp"),"frost":preload("res://assets/frost-bolt-hd.webp"),"flame":preload("res://assets/flame-bolt-hd.webp") }
-const ENEMY_POSES={"warden":"lantern-warden-float","hound":"eclipse-hound-walk","scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
+const ENEMY_POSES={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
 const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
 var catalog:Dictionary={}
@@ -56,6 +56,10 @@ func enemy_art(kind:String,progress:float,shield:float=0.0)->Texture2D:
 	if not cached.has(key):
 		var a:=AtlasTexture.new();a.atlas=ENEMY_ATLAS;a.region=Rect2(0,row*64,64,64);cached[key]=a
 	return cached[key]
+func enemy_extent(kind:String,unit:float)->float:
+	if kind=="titan":return unit*1.34
+	if kind=="hound":return unit*1.12
+	return unit*.88 if ENEMY_POSES.has(kind) else unit*.76
 func enemy_facing(enemy:Dictionary)->float:
 	if routes.is_empty():return 1.0
 	var lane:=clampi(int(enemy.get("lane",0)),0,routes.size()-1)
@@ -108,7 +112,7 @@ func _draw()->void:
 		draw_arc(target_point,unit*.33,0,TAU,24,Color(.94,.66,.30,.72),1.8,true)
 	for e in state.get("enemies",[]):
 		var at:=point(Vector2(e.x,e.y))
-		var extent:=unit*1.12 if e.kind=="hound" else unit*.88 if ENEMY_POSES.has(e.kind) else unit*.76
+		var extent:=enemy_extent(e.kind,unit)
 		draw_circle(at+Vector2(0,unit*.25),unit*.24,Color(0,0,0,.48))
 		if float(e.shield)>0.0:
 			draw_arc(at,extent*.47,0,TAU,32,Color(.48,.82,1.0,.83),2.2,true)
