@@ -1,0 +1,115 @@
+class_name SiegeRankedLadder
+extends RefCounted
+## Private dev-server store; never shipped as a client-accessible score API.
+## Writes are atomic and idempotent; client identities are authenticated with
+## server-issued random bearer tokens, stored only as hashes on the server.
+const SEASON:String=SiegeRankedDuel.SEASON
+const INITIAL_RATING:int=1000
+const K:int=32
+const MAX_FILE_BYTES:int=8*1024*1024
+const MAX_PLAYERS:int=5000
+const MAX_MATCHES:int=50000
+var path:String
+var players:Dictionary={}
+var matches:Dictionary={}
+var healthy:bool=true
+var crypto:=Crypto.new()
+
+func _init(store_path:String="user://pvp-dev-ladder-v1.json")->void:
+	path=store_path
+	if FileAccess.file_exists(path):
+		var f:=FileAccess.open(path,FileAccess.READ)
+		if not f or f.get_length()>MAX_FILE_BYTES:healthy=false;return
+		var raw=JSON.parse_string(f.get_as_text())
+		if not raw is Dictionary or raw.get("schema")!=1 or raw.get("season")!=SEASON or not raw.get("players") is Dictionary or not raw.get("matches") is Dictionary:healthy=false;return
+		if raw.players.size()>MAX_PLAYERS or raw.matches.size()>MAX_MATCHES:healthy=false;return
+		for id in raw.players:
+			var p=raw.players[id]
+			if not id is String or id.length()!=32 or not p is Dictionary or not p.get("name") is String or not p.get("token_hash") is String or p.token_hash.length()!=64 or not valid_name(p.name) or not valid_stats(p):healthy=false;return
+		players=raw.players;matches=raw.matches
+
+func valid_stats(p:Dictionary)->bool:
+	for key in ["rating","wins","losses","draws"]:
+		var n=p.get(key)
+		if not (n is int or n is float) or not is_finite(float(n)) or float(n)!=floor(float(n)) or n<0 or n>1000000:return false
+	return true
+func valid_name(name:String)->bool:
+	if name.length()<3 or name.length()>20 or name.strip_edges()!=name:return false
+	for i in range(name.length()):
+		var c:=name.unicode_at(i)
+		if not (c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122 or c in [32,45,95]):return false
+	return true
+func persist(next_players:Dictionary,next_matches:Dictionary)->bool:
+	if not healthy:return false
+	var payload:=JSON.stringify({"schema":1,"season":SEASON,"players":next_players,"matches":next_matches})
+	if payload.to_utf8_buffer().size()>MAX_FILE_BYTES:return false
+	var tmp:=path+".tmp"
+	var f:=FileAccess.open(tmp,FileAccess.WRITE)
+	if not f:return false
+	f.store_string(payload);f.flush()
+	var err:=f.get_error();f.close()
+	if err!=OK:return false
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(path))!=OK:return false
+	players=next_players;matches=next_matches
+	return true
+
+func register(name:String)->Dictionary:
+	if not healthy or not valid_name(name) or players.size()>=MAX_PLAYERS:return {}
+	for p in players.values():
+		if p.name.to_lower()==name.to_lower():return {}
+	var id:=crypto.generate_random_bytes(16).hex_encode()
+	var token:=crypto.generate_random_bytes(32).hex_encode()
+	if id.length()!=32 or token.length()!=64 or players.has(id):return {}
+	var next:=players.duplicate(true)
+	next[id]={"name":name,"token_hash":token.sha256_text(),"rating":INITIAL_RATING,"wins":0,"losses":0,"draws":0}
+	if not persist(next,matches.duplicate(true)):return {}
+	return {"id":id,"token":token}
+func authenticate(id:String,token:String)->bool:
+	if not healthy or id.length()!=32 or token.length()!=64 or not players.has(id):return false
+	var expected:=str(players[id].token_hash)
+	var supplied:=token.sha256_text()
+	var different:=0
+	for i in range(64):different|=expected.unicode_at(i)^supplied.unicode_at(i)
+	return different==0
+
+func tier(rating:int)->String:
+	if rating>=1900:return "MASTER"
+	if rating>=1700:return "DIAMOND"
+	if rating>=1500:return "PLATINUM"
+	if rating>=1300:return "GOLD"
+	if rating>=1150:return "SILVER"
+	return "BRONZE"
+func public_profile(id:String)->Dictionary:
+	if not players.has(id):return {}
+	var p:Dictionary=players[id]
+	return {"name":p.name,"rating":int(p.rating),"tier":tier(int(p.rating)),"wins":int(p.wins),"losses":int(p.losses),"draws":int(p.draws)}
+func leaderboard(limit:int=100)->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	for id in players:rows.append(public_profile(str(id)))
+	rows.sort_custom(func(a:Dictionary,b:Dictionary):return a.rating>b.rating if a.rating!=b.rating else a.name.to_lower()<b.name.to_lower())
+	rows.resize(mini(clampi(limit,0,100),rows.size()))
+	for i in range(rows.size()):rows[i]["position"]=i+1
+	return rows
+func expected(a:int,b:int)->float:return 1.0/(1.0+pow(10.0,float(b-a)/400.0))
+# Only the trusted matchmaking service calls this with its own duel object.
+# No endpoint accepts a caller-supplied result, seat, match id, or rating.
+func record_match(match_id:String,a:String,b:String,duel:SiegeRankedDuel)->Dictionary:
+	if not healthy or match_id.length()!=32 or matches.has(match_id) or matches.size()>=MAX_MATCHES or a==b or not players.has(a) or not players.has(b) or duel==null or not duel.finished:return {}
+	var next:=players.duplicate(true)
+	var results:=matches.duplicate(true)
+	var ra:=int(next[a].rating)
+	var rb:=int(next[b].rating)
+	var actual:=0.5 if duel.winner==-1 else (1.0 if duel.winner==0 else 0.0)
+	var delta:=roundi(K*(actual-expected(ra,rb)))
+	# Preserve the zero-sum result even at the lower boundary.
+	delta=clampi(delta,-ra,rb)
+	next[a].rating=ra+delta;next[b].rating=rb-delta
+	if duel.winner==-1:
+		next[a].draws=int(next[a].draws)+1;next[b].draws=int(next[b].draws)+1
+	elif duel.winner==0:
+		next[a].wins=int(next[a].wins)+1;next[b].losses=int(next[b].losses)+1
+	else:
+		next[a].losses=int(next[a].losses)+1;next[b].wins=int(next[b].wins)+1
+	results[match_id]={"a":a,"b":b,"result":duel.result.duplicate(true),"delta":delta}
+	if not persist(next,results):return {}
+	return {"match_id":match_id,"winner":duel.winner,"delta_a":delta,"delta_b":-delta,"a":public_profile(a),"b":public_profile(b)}
