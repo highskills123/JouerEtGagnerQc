@@ -120,7 +120,10 @@ func run()->void:
 		var crest:AtlasTexture=lobby.rank_crest(lobby.TIER_CRESTS[i])
 		assert(crest.region==Rect2(i*256,0,256,256) and crest.atlas.get_size()==Vector2(1536,256))
 	assert(lobby.rank_crest("UNKNOWN")==null)
-	assert(lobby.ladder_rows.get_child(0).text.contains("YOU"))
+	var first_rank:PanelContainer=lobby.ladder_rows.get_child(0)
+	assert(first_rank.get_node("Row/Info/Player").text.contains("YOU") and first_rank.get_node("Row/Position").text=="#1")
+	assert(first_rank.get_node("Row/Crest").texture==lobby.rank_crest("BRONZE") and first_rank.get_node("Row/Rating").text.contains("1016 RP"))
+	assert(first_rank.get_node("Row/Info/Record").text=="1W / 0L / 0D")
 	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("+16 RP") and lobby.result_detail.text.contains("1016 total"))
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_panel.get_global_rect()))
 	assert(scene.campaign.export_backup()==original and scene.battle==null)
@@ -140,7 +143,7 @@ func run()->void:
 	assert(lobby.history_open and lobby.ladder_rows.get_child(0).text=="RECENT RANKED MATCHES")
 	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
 	await until(func():return not lobby.history_open and lobby.ladder_rows.get_child_count()==2)
-	assert(lobby.ladder_rows.get_child(0).text.contains("YOU"))
+	assert(lobby.ladder_rows.get_child(0).get_node("Row/Info/Player").text.contains("YOU"))
 	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
 	assert(not is_instance_valid(scene.ranked_lobby) and scene.battle==null)
 	opponent.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame;await create_timer(.35).timeout

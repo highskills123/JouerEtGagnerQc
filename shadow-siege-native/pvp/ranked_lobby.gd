@@ -432,14 +432,29 @@ func report_history(history:Dictionary)->void:
 	var row:Dictionary=rows[0]
 	if top==null or not top.text.contains(str(row.outcome).to_upper()) or not top.text.contains("%+d RP"%int(row.delta)):return
 	print("SS_NATIVE_PVP_HISTORY_VISIBLE ",rows.size()," ",row.outcome," ",int(row.delta)," ",int(row.rating_after))
+func ladder_entry(row:Dictionary)->PanelContainer:
+	var card:=PanelContainer.new()
+	var mine:bool=row.name==client.profile.get("name","")
+	var color:=Color.from_string(str({"BRONZE":"#d3a47c","SILVER":"#c0d9ee","GOLD":"#ffd579","PLATINUM":"#88efdb","DIAMOND":"#b7adff","MASTER":"#ff9fd5"}.get(row.tier,"#b5d9e0")),Color.WHITE)
+	var frame:=StyleBoxFlat.new();frame.bg_color=Color("#1a1626").lerp(color,.13 if mine else .055)
+	frame.border_color=Color("#ffe3a2") if mine else color.darkened(.38);frame.set_border_width_all(1);frame.border_width_left=4 if mine else 2;frame.set_corner_radius_all(7)
+	frame.content_margin_left=7;frame.content_margin_right=7;frame.content_margin_top=3;frame.content_margin_bottom=3
+	card.add_theme_stylebox_override("panel",frame)
+	var line:=HBoxContainer.new();line.name="Row";line.add_theme_constant_override("separation",6);card.add_child(line)
+	var position:=label("#%d"%int(row.position),21);position.name="Position";position.custom_minimum_size.x=46;position.add_theme_color_override("font_color",Color("#ffe3a2") if int(row.position)<=3 else color);line.add_child(position)
+	var crest:=TextureRect.new();crest.name="Crest";crest.texture=rank_crest(str(row.tier));crest.custom_minimum_size=Vector2(40,40);crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;crest.visible=crest.texture!=null;line.add_child(crest)
+	var info:=VBoxContainer.new();info.name="Info";info.add_theme_constant_override("separation",-2);info.size_flags_horizontal=Control.SIZE_EXPAND_FILL;line.add_child(info)
+	var name_label:=label(str(row.name)+(" • YOU" if mine else ""),20);name_label.name="Player";name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;name_label.autowrap_mode=TextServer.AUTOWRAP_OFF;name_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.add_theme_color_override("font_color",Color("#ffe3a2") if mine else Color("#f9e5ca"));info.add_child(name_label)
+	var record:=label("%dW / %dL / %dD"%[int(row.wins),int(row.losses),int(row.draws)],15);record.name="Record";record.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;record.add_theme_color_override("font_color",Color("#b5d9e0"));info.add_child(record)
+	var rating:=label("%s\n%d RP"%[str(row.tier),int(row.rating)],17);rating.name="Rating";rating.autowrap_mode=TextServer.AUTOWRAP_OFF;rating.custom_minimum_size.x=100;rating.add_theme_color_override("font_color",color);line.add_child(rating)
+	card.tooltip_text="%s • %s • %d RP • %d wins / %d losses / %d draws"%[row.name,row.tier,int(row.rating),int(row.wins),int(row.losses),int(row.draws)]
+	return card
 func show_ladder(rows:Array)->void:
 	if not is_instance_valid(ladder_rows) or history_open:return
 	clear_ladder_rows()
 	for row in rows:
-		var entry:=label("#%d  %s • %s %d RP • %dW/%dL/%dD"%[row.position,row.name,row.tier,row.rating,row.wins,row.losses,row.draws],20)
-		if row.name==client.profile.get("name",""):
-			entry.text+=" • YOU";entry.add_theme_color_override("font_color",Color("#ffe3a2"))
-		ladder_rows.add_child(entry)
+		ladder_rows.add_child(ladder_entry(row))
 func resource_card(parent:Control,key:String,icon:Texture2D,hue:Color)->void:
 	var card:=PanelContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.custom_minimum_size.y=48
 	var frame:=StyleBoxFlat.new()
