@@ -95,7 +95,7 @@ func heading(title:String)->void:
 	var name:=label(title,34);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(name)
 func show_lobby()->void:
 	in_match=false;new_layout();heading("RANKED DUEL")
-	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/sakura-gate-painted.webp")
+	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-crossroads-thumb.webp")
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=210;layout.add_child(lobby_art)
 	layout.add_child(label("PRESEASON 2 • 1 vs 1",27))

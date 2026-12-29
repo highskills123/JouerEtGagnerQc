@@ -1,0 +1,60 @@
+class_name SiegeRankedTerrain
+extends Control
+## Static draw commands remain cached by CanvasItem until a size/layout
+## change; frequent real network snapshots redraw only moving actors.
+const BG=preload("res://assets/ranked-crossroads-painted.webp")
+const ROAD=preload("res://assets/sakura-road-stone-hd.webp")
+const PORTAL=preload("res://assets/sakura-portal-landmark-hd.webp")
+const SHRINE=preload("res://assets/sakura-shrine-landmark-hd.webp")
+var routes:Array[Array]=[]
+var blocked:Dictionary={}
+var draw_count:int=0
+func setup(new_routes:Array[Array],new_blocked:Dictionary)->void:
+	routes=new_routes.duplicate(true);blocked=new_blocked.duplicate()
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	show_behind_parent=true
+	resized.connect(queue_redraw)
+	queue_redraw()
+func tile_size()->Vector2:return size/Vector2(10,8)
+func point(v:Vector2)->Vector2:return (v+Vector2(.5,.5))*tile_size()
+func draw_landmark(art:Texture2D,cell:Vector2,extent:float)->void:
+	draw_texture_rect(art,Rect2(point(cell)-Vector2.ONE*extent*.5,Vector2.ONE*extent),false)
+func _draw()->void:
+	draw_count+=1
+	if routes.is_empty():return
+	draw_texture_rect(BG,Rect2(Vector2.ZERO,size),false)
+	var tile:=tile_size()
+	var unit:=minf(tile.x,tile.y)
+	var visited:Dictionary={}
+	for lane in range(routes.size()):
+		var r:Array=routes[lane]
+		var border:=Color(.53,.37,.39,.93) if lane==0 else Color(.37,.58,.65,.90)
+		for i in range(r.size()-1):
+			draw_line(point(r[i]),point(r[i+1]),Color(.07,.05,.10,.84),unit*.95,true)
+			draw_line(point(r[i]),point(r[i+1]),border,unit*.86,true)
+		for raw in r:
+			var cell:=Vector2i(raw)
+			if visited.has(cell):continue
+			visited[cell]=true
+			var target:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.09)
+			var tex:=ROAD.get_size()
+			var region:=Rect2(Vector2(posmod(cell.x*193+cell.y*67,512),posmod(cell.x*83+cell.y*127,512))/512.0*tex*.45,tex*.52)
+			draw_texture_rect_region(ROAD,target,region,Color(.88,.88,1.0,.93) if lane==0 else Color(.70,.88,1.0,.91))
+			draw_rect(target,border,false,1.2)
+	for cell in blocked:
+		var at:=point(Vector2(cell))
+		var tile_rect:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.14)
+		draw_rect(tile_rect,Color(.10,.075,.14,.82))
+		draw_rect(tile_rect,Color(.56,.38,.60,.62),false,1.5)
+		draw_line(at-Vector2(unit*.17,unit*.17),at+Vector2(unit*.17,unit*.17),Color(.74,.52,.78,.75),2,true)
+		draw_line(at+Vector2(-unit*.17,unit*.17),at+Vector2(unit*.17,-unit*.17),Color(.74,.52,.78,.75),2,true)
+	var endings:Dictionary={}
+	for lane in range(routes.size()):
+		var r:Array=routes[lane]
+		if r.is_empty():continue
+		draw_landmark(PORTAL,r[0],unit*.91)
+		var at:=point(r[0])+Vector2(0,unit*.32)
+		draw_circle(at,unit*.16,Color("#21152f"))
+		draw_string(ThemeDB.fallback_font,at-Vector2(unit*.09,-unit*.065),String.chr(65+lane),HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(unit*.20),Color("#fff0d2"))
+		endings[r[-1]]=true
+	for cell in endings:draw_landmark(SHRINE,cell,unit*.91)

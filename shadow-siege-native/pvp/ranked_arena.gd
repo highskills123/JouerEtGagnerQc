@@ -3,7 +3,6 @@ extends Control
 ## Presentation of authoritative WebSocket snapshots. Never runs a battle
 ## clock, attacks, kills, scoring, or resource changes on the client.
 signal tile_pressed(cell:Vector2i)
-const BG=preload("res://assets/sakura-gate-painted.webp")
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
@@ -14,6 +13,8 @@ var blocked:Dictionary={}
 var state:Dictionary={}
 var selected:Vector2i=Vector2i(-1,-1)
 var cached:Dictionary={}
+var terrain:SiegeRankedTerrain
+var dynamic_draw_count:int=0
 func setup(data:Dictionary)->void:
 	catalog=data
 	var layout:=SiegeBattle.new(catalog,0,"normal","akira")
@@ -22,6 +23,7 @@ func setup(data:Dictionary)->void:
 	blocked=layout.blocked_cells.duplicate()
 	custom_minimum_size=Vector2(0,410)
 	mouse_filter=Control.MOUSE_FILTER_STOP
+	terrain=SiegeRankedTerrain.new();add_child(terrain);terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);terrain.setup(routes,blocked)
 func apply_snapshot(value:Dictionary)->void:state=value;queue_redraw()
 func tile_size()->Vector2:return size/Vector2(10,8)
 func point(v:Vector2)->Vector2:return (v+Vector2(.5,.5))*tile_size()
@@ -53,18 +55,9 @@ func draw_actor(art:Texture2D,at:Vector2,extent:float)->void:
 	if art:draw_texture_rect(art,Rect2(at-Vector2.ONE*extent*.5,Vector2.ONE*extent),false)
 func _draw()->void:
 	if catalog.is_empty():return
-	draw_texture_rect(BG,Rect2(Vector2.ZERO,size),false)
+	dynamic_draw_count+=1
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
-	for r in routes:
-		for i in range(r.size()-1):
-			draw_line(point(r[i]),point(r[i+1]),Color(.19,.13,.17,.85),unit*.82,true)
-			draw_line(point(r[i]),point(r[i+1]),Color(.72,.54,.43,.52),unit*.68,true)
-		if not r.is_empty():
-			draw_circle(point(r[0]),unit*.25,Color("#e9b3ff"),false,3,true)
-			draw_circle(point(r[-1]),unit*.25,Color("#a0f5d0"),false,3,true)
-	for cell in blocked:
-		draw_rect(Rect2(Vector2(cell)*tile,tile).grow(-3),Color(.16,.08,.16,.65))
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
 		draw_circle(at+Vector2(0,unit*.26),unit*.30,Color(0,0,0,.58))
