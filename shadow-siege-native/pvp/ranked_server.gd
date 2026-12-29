@@ -12,6 +12,9 @@ const MAX_PACKET:int=4096
 const RECONNECT_TICKS:int=30*15
 const SNAPSHOT_EVERY:int=2
 const ROOM_TICKS:int=30*300
+const TEAM_WATCH_SWITCH_TICKS:int=10
+const TEAM_WATCH_PACKET_LIMIT:int=90000
+const TEAM_WATCH_FIELDS:Array[String]=["ruleset","tick","seat","team","team_size","phase","wave","gold","lives","kills","build_ticks","pending_lanes","active_lanes","forecast","towers","enemies","ward_links","sounds","hero","projectiles","effects","gate_pulses","ritual_arrivals","defeats","titan_arrivals"]
 var tcp:=TCPServer.new()
 var peers:Dictionary={}
 # One trusted account-to-connection index. A closing connection stays
@@ -45,6 +48,8 @@ var max_state_bytes:int=0
 var team_state_messages:int=0
 var team_state_bytes:int=0
 var max_team_state_bytes:int=0
+var team_watch_frames:int=0
+var team_watch_bytes:int=0
 var active_tick_count:int=0
 var slow_tick_count:int=0
 var max_tick_us:int=0
@@ -273,6 +278,28 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=2 or not valid_team_size(raw.get("size")) or not p.get("team_support",false):send_error(id,"team_update_required");return
 			var size:=int(raw.get("size"))
 			send_to(id,{"event":"team_history","size":size,"history":team_ladder.personal_history(size,account)})
+		"team_watch":
+			var mid:=team_match_for(account)
+			if raw.size()!=2 or mid.is_empty() or not p.get("team_support",false):send_error(id,"watch_not_available");return
+			var m:Dictionary=team_matches[mid];var seat:int=m.accounts.find(account)
+			if team_peer(m,seat)!=id:send_error(id,"watch_not_available");return
+			var value:Variant=raw.get("target")
+			if not (value is int or value is float) or not is_finite(float(value)) or float(value)!=floorf(float(value)) or float(value)<-1 or float(value)>=m.accounts.size():
+				send_error(id,"watch_not_available");return
+			var target:=int(value)
+			# -1 always stops observation. Starting or changing requires
+			# an actual ended own defense and a connected, active ally.
+			if target<0:
+				p.erase("watch_target");p.erase("watch_match")
+				send_to(id,{"event":"team_watch_ack","match_id":mid,"target":-1});return
+			if target not in team_watchable(m,seat):
+				send_error(id,"watch_not_available");return
+			if p.get("watch_match","")==mid and int(p.get("watch_target",-1))==target:
+				send_to(id,{"event":"team_watch_ack","match_id":mid,"target":target});return
+			if server_tick-int(p.get("watch_switch_tick",-TEAM_WATCH_SWITCH_TICKS))<TEAM_WATCH_SWITCH_TICKS:
+				send_error(id,"watch_rate");return
+			p["watch_target"]=target;p["watch_match"]=mid;p["watch_switch_tick"]=server_tick
+			send_to(id,{"event":"team_watch_ack","match_id":mid,"target":target})
 		"team_action":
 			var mid:=team_match_for(account)
 			if raw.size()!=2 or mid.is_empty() or not p.get("team_support",false):send_error(id,"no_team_match");return
@@ -446,7 +473,7 @@ func private_metrics()->Dictionary:
 	for party in party_registry.parties.values():
 		if int(party.queued_since)>=0:party_queued+=1
 		if bool(party.active):party_active+=1
-	return {"peers":peers.size(),"peer_limit":peer_limit,"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"team_queued_2":queued_2,"team_queued_4":queued_4,"team_matches_2":matches_2,"team_matches_4":matches_4,"parties":party_registry.parties.size(),"party_queued":party_queued,"party_active":party_active,"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes,"team_state_messages":team_state_messages,"team_state_bytes":team_state_bytes,"max_team_state_bytes":max_team_state_bytes}
+	return {"peers":peers.size(),"peer_limit":peer_limit,"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"team_queued_2":queued_2,"team_queued_4":queued_4,"team_matches_2":matches_2,"team_matches_4":matches_4,"parties":party_registry.parties.size(),"party_queued":party_queued,"party_active":party_active,"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes,"team_state_messages":team_state_messages,"team_state_bytes":team_state_bytes,"max_team_state_bytes":max_team_state_bytes,"team_watch_frames":team_watch_frames,"team_watch_bytes":team_watch_bytes}
 func advance_tick()->void:
 	var started:=Time.get_ticks_usec()
 	server_tick+=1
@@ -514,8 +541,43 @@ func add_team_offline_ticks(m:Dictionary,state:Dictionary)->Dictionary:
 	for member in state.members:
 		member["offline_ticks"]=maxi(0,int(m.offline.get(int(member.seat),server_tick))-server_tick)
 	return state
+func team_watchable(m:Dictionary,seat:int)->Array[int]:
+	var targets:Array[int]=[]
+	var game:SiegeRankedTeamMatch=m.game
+	if game.finished or not game.valid_seat(seat) or game.forfeited.has(seat) or game.board_for(seat).phase not in ["won","lost"]:return targets
+	var side:=game.team_of(seat)
+	for ally in range(side*game.team_size,(side+1)*game.team_size):
+		if ally!=seat and team_peer(m,ally)>=0 and game.board_for(ally).phase in ["build","wave"]:targets.append(ally)
+	return targets
+func team_watch_projection(frame:Dictionary)->Dictionary:
+	# The watched board is gameplay rendering data only. Never disclose the
+	# ally's action sequence, private aid state, credentials, or rival board.
+	var watch:Dictionary={}
+	for field in TEAM_WATCH_FIELDS:
+		if frame.has(field):watch[field]=frame[field]
+	return watch
+func decorate_team_state(m:Dictionary,seat:int,frame:Dictionary)->Dictionary:
+	frame["watch_supported"]=true
+	frame["watchable"]=team_watchable(m,seat)
+	return add_team_offline_ticks(m,frame)
 func team_state(m:Dictionary,seat:int)->Dictionary:
-	return add_team_offline_ticks(m,m.game.state_for(seat))
+	return decorate_team_state(m,seat,m.game.state_for(seat))
+func team_snapshot_packet(mid:String,m:Dictionary,seat:int,peer:int,frames:Dictionary)->Dictionary:
+	var own:=decorate_team_state(m,seat,frames[seat])
+	var payload:Dictionary={"event":"team_state","match_id":mid,"state":own}
+	var session:Dictionary=peers[peer]
+	if session.get("watch_match","")!=mid:return payload
+	var target:=int(session.get("watch_target",-1))
+	if target not in own.watchable or not frames.has(target):
+		session.erase("watch_target");session.erase("watch_match");return payload
+	payload["watch_state"]=team_watch_projection(frames[target])
+	# Only the requesting terminal player gets the optional live ally board.
+	# Never exceed the existing bounded WebSocket payload/buffer contract.
+	var size:=JSON.stringify(payload).to_utf8_buffer().size()
+	if size>TEAM_WATCH_PACKET_LIMIT:payload.erase("watch_state")
+	else:team_watch_frames+=1;team_watch_bytes+=size
+	return payload
+
 func send_team_start(mid:String,m:Dictionary,seat:int,reconnected:bool)->void:
 	var profiles:Array[Dictionary]=[]
 	for account in m.accounts:profiles.append(team_ladder.profile(m.game.team_size,account))
@@ -638,7 +700,7 @@ func advance_teams()->void:
 				if peer>=0:seats.append(seat);active_peers[seat]=peer
 			var frames:Dictionary=game.states_for_seats(seats)
 			for seat in seats:
-				send_to(active_peers[seat],{"event":"team_state","match_id":mid,"state":add_team_offline_ticks(m,frames[seat])})
+				send_to(active_peers[seat],team_snapshot_packet(mid,m,seat,active_peers[seat],frames))
 
 func can_enter_party(peer:int,account:String)->bool:
 	return peers.has(peer) and peers[peer].get("team_party",false) and party_registry.code_for(account).is_empty() and not queue.has(peer) and not team_queue.has(peer) and match_for(account).is_empty() and team_match_for(account).is_empty() and room_for(account).is_empty()
