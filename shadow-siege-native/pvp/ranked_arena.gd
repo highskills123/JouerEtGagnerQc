@@ -31,6 +31,7 @@ var ward_reported:Dictionary={}
 var titan_reported:Dictionary={}
 var titan_fractured_reported:Dictionary={}
 var arrival_reported:Dictionary={}
+var ritual_arrival_reported:Dictionary={}
 var tempest_draw_phase:Dictionary={}
 var chronarch_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
@@ -170,6 +171,47 @@ func draw_titan_arrivals(unit:float)->void:
 		draw_rect(badge,Color(.08,.045,.07,.88))
 		draw_rect(badge,Color(.99,.65,.29,.9),false,1.5)
 		draw_string(font,Vector2(badge.position.x+unit*.19,badge.position.y+unit*.33),text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,Color("#ffe1a0"))
+func active_ritual_arrivals()->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	for entry in state.get("ritual_arrivals",[]):
+		if not entry is Dictionary or entry.get("kind") not in ["chronarch","tempest"]:continue
+		var remaining:=float(entry.get("time",0.0))
+		var lane:=int(entry.get("lane",-1))
+		if remaining<=0.0 or remaining>SiegeBattle.BOSS_ARRIVAL_TIME+.0001 or lane<0 or lane>=routes.size():continue
+		rows.append(entry)
+	return rows
+func draw_ritual_arrivals(unit:float)->void:
+	var arrivals:=active_ritual_arrivals()
+	for entry in arrivals:
+		var alpha:=clampf(float(entry.time)/SiegeBattle.BOSS_ARRIVAL_TIME,0.0,1.0)
+		var at:=point(Vector2(entry.x,entry.y))
+		var radius:=unit*(.35+(1.0-alpha)*.92)
+		var tint:=Color("#8ffbf0") if entry.kind=="chronarch" else Color("#91dcff")
+		var accent:=Color("#ffd191") if entry.kind=="chronarch" else Color("#b9a7ff")
+		draw_circle(at,radius,Color(tint,alpha*.13))
+		draw_arc(at,radius,0,TAU,36,Color(tint,alpha*.82),maxf(1.5,unit*.04),true)
+		if cinematic_fx():
+			draw_arc(at,radius*.78,(1.0-alpha)*TAU,(1.0-alpha)*TAU+PI*1.6,32,Color(accent,alpha*.86),2,true)
+			for i in range(8):
+				var direction:=Vector2.from_angle(TAU*float(i)/8.0+(1.0-alpha))
+				draw_line(at+direction*radius*.92,at+direction*radius*1.16,Color(accent,alpha*.72),2.0,true)
+		if OS.is_debug_build() and OS.has_feature("android") and not ritual_arrival_reported.has(int(entry.id)):
+			ritual_arrival_reported[int(entry.id)]=true
+			print("SS_NATIVE_PVP_RITUAL_ARRIVAL_DRAW ",entry.kind," ",int(entry.lane)," ",int(entry.id))
+func draw_ritual_arrival_badge(unit:float)->void:
+	var arrivals:=active_ritual_arrivals()
+	if arrivals.is_empty():return
+	var latest:=arrivals[-1]
+	var caption:=("CHRONARCH" if latest.kind=="chronarch" else "TEMPEST KING")+" • GATE "+("A" if int(latest.lane)==0 else "B")
+	var font:=ThemeDB.fallback_font
+	var pixels:=maxi(14,roundi(unit*.25))
+	var width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x+unit*.38
+	var y:=unit*.06 if active_titan_arrivals().is_empty() else unit*.60
+	var badge:=Rect2(Vector2((size.x-width)*.5,y),Vector2(width,unit*.48))
+	var tint:=Color("#8ffbf0") if latest.kind=="chronarch" else Color("#b9a7ff")
+	draw_rect(badge,Color(.08,.045,.07,.92))
+	draw_rect(badge,tint,false,1.5)
+	draw_string(font,Vector2(badge.position.x+unit*.19,badge.position.y+unit*.33),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,Color("#fff1d2"))
 func titan_shield_fraction(e:Dictionary)->float:
 	var shield:=float(e.get("shield",0.0))
 	return clampf(shield/maxf(1.0,float(e.get("max_shield",shield))),0.0,1.0)
@@ -616,6 +658,7 @@ func _draw()->void:
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
 	draw_gate_pulses(unit)
+	draw_ritual_arrivals(unit)
 	draw_selected_range()
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
@@ -675,6 +718,7 @@ func _draw()->void:
 		bar.size.x*=clampf(float(e.hp)/maxf(1.0,float(e.max_hp)),0.0,1.0);draw_rect(bar,Color("#f2999f"))
 	draw_titan_shatters(unit)
 	draw_titan_arrivals(unit)
+	draw_ritual_arrival_badge(unit)
 	var hero=state.get("hero",{})
 	if not hero.is_empty():draw_hero_snapshot(hero,unit)
 	for p in state.get("projectiles",[]):

@@ -3074,3 +3074,6 @@ The ranked snapshot now optionally carries the own-board native lane spawn pulse
 
 ### V1083 — Forecast-driven ritual artwork preparation
 Only a real upcoming Chronarch or Tempest wave queues that boss's five original portrait/ritual textures, at most one decode per idle frame. No unrelated boss or Home/lobby preload. Actual native test observes the cache before the third-wave boss spawns and validates all four exact combat pose textures; both legal formations finish with ten shrine lives. Four focused source scenarios passed including independent actual rated Clockwork and Forge victories and real authoritative gate spawn effects. No claim of a measured Android frame-rate improvement until the next installed pacing comparison.
+
+### V1084 — Authentic ranked ritual boss entrance
+Chronarch and Tempest now use their actual native arrival event, position, lane, remaining time and already-emitted sound; the authoritative own-board snapshot exposes only active events. A colored expanding gate burst and compact boss/gate badge announce the real enemy; Balanced retains essential ring, and Titan's existing arrival cue remains independent. Five focused tests passed including unique arrival, exactly one existing sound, expiry, both perfect runs, original Titan, real gate spawns, actual independent rated Clockwork and Forge victories.

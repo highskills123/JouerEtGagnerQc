@@ -247,6 +247,13 @@ func state_for(seat:int)->Dictionary:
 		var remaining:=float(b.gate_spawn_pulses.get(lane,0.0))
 		if remaining>0.0:gate_pulses.append([lane,remaining])
 	if not gate_pulses.is_empty():snapshot["gate_pulses"]=gate_pulses
+	# Native battle emits real boss arrivals and its own sound exactly once.
+	# Preserve the same time and position; do not synthesize a second sound.
+	var ritual_arrivals:Array[Dictionary]=[]
+	for arrival in b.boss_arrivals:
+		if arrival.type not in ["chronarch","tempest"]:continue
+		ritual_arrivals.append({"id":arrival.id,"kind":arrival.type,"lane":arrival.lane,"x":arrival.position.x,"y":arrival.position.y,"time":arrival.time})
+	if not ritual_arrivals.is_empty():snapshot["ritual_arrivals"]=ritual_arrivals
 	var defeats:=defeat_visuals(b)
 	if not defeats.is_empty():snapshot["defeats"]=defeats
 	var arrivals:=recent_titan_arrivals(seat)
