@@ -28,10 +28,12 @@ var arrival_reported:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
-	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET])
+	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
 	catalog=data
-	var layout:=SiegeBattle.new(catalog,1 if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else 0,"normal","akira")
-	if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:layout.configure_moonbridge_trial()
+	var realm:int=2 if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET else (1 if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else 0)
+	var layout:=SiegeBattle.new(catalog,realm,"normal","akira")
+	if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:layout.configure_thunderforge_trial()
+	elif arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:layout.configure_moonbridge_trial()
 	else:layout.configure_crossroads_trial()
 	routes=[layout.path,layout.alternate_path]
 	blocked=layout.blocked_cells.duplicate()

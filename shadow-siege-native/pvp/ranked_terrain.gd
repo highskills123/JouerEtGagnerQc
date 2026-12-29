@@ -7,6 +7,7 @@ const ROAD=preload("res://assets/sakura-road-stone-hd.webp")
 const PORTAL=preload("res://assets/sakura-portal-landmark-hd.webp")
 const SHRINE=preload("res://assets/sakura-shrine-landmark-hd.webp")
 const MOONBRIDGE_BG_PATH="res://assets/ranked-moonbridge-painted.webp"
+const THUNDERFORGE_BG_PATH="res://assets/ranked-thunderforge-painted.webp"
 var background:Texture2D=BG
 var road_art:Texture2D=ROAD
 var portal_art:Texture2D=PORTAL
@@ -18,9 +19,14 @@ var draw_count:int=0
 var arena_ruleset_id:String=SiegeRankedDuel.RULESET
 var art_reported:bool=false
 func setup(new_routes:Array[Array],new_blocked:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
-	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET])
+	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
 	arena_ruleset_id=arena_ruleset
-	if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:
+	if arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
+		background=load(THUNDERFORGE_BG_PATH)
+		road_art=load("res://assets/ember-road-stone-hd.webp")
+		portal_art=load("res://assets/ember-portal-landmark-hd.webp")
+		shrine_art=load("res://assets/ember-shrine-landmark-hd.webp")
+	elif arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:
 		background=load(MOONBRIDGE_BG_PATH)
 		road_art=load("res://assets/frost-road-stone-hd.webp")
 		portal_art=load("res://assets/frost-portal-landmark-hd.webp")

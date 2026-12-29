@@ -1,0 +1,29 @@
+{
+  "original": {
+    "dimensions": [
+      1402,
+      1122
+    ],
+    "sha256": "ac422c64894bcdb0536e35d1092c594410d319cf28ab0009694203bce4bf007c",
+    "bytes": 2615975,
+    "library_file": "Thunderforge_Original.png"
+  },
+  "runtime": {
+    "dimensions": [
+      1402,
+      1122
+    ],
+    "sha256": "91380daca7b04f53fd7196d6ff632d476d9881c869db9fc5244c1cbcbdd97ea0",
+    "bytes": 439448
+  },
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      3278
+    ],
+    "sha256": "94748a6d601a1cfa8f090782dc951092814c68800b954d20f02dffbccff47ddf",
+    "bytes": 1213816
+  },
+  "native_4k": false,
+  "note": "Original built-in image generation, runtime source resolution, enlarged archive not native 4K."
+}

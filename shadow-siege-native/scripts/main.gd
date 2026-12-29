@@ -112,6 +112,7 @@ var rift_trial:bool=false
 var crossroads_trial:bool=false
 var ranked_practice:bool=false
 var moonbridge_practice:bool=false
+var thunderforge_practice:bool=false
 var emberglass_journal:SiegeTraining
 var emberglass_trial:bool=false
 var frostspire_journal:SiegeTraining
@@ -766,6 +767,7 @@ func show_ranked_lobby()->void:
 	ranked_lobby.exit_requested.connect(show_mode_menu)
 	ranked_lobby.practice_requested.connect(func():start(28,true,false,null,false,true))
 	ranked_lobby.moonbridge_practice_requested.connect(func():start(32,true,false,null,false,true))
+	ranked_lobby.thunderforge_practice_requested.connect(func():start(33,true,false,null,false,true))
 	root_box.add_child(ranked_lobby)
 func select_adventure_difficulty(key:String)->void:
 	if not catalog.difficulties.has(key):return
@@ -1856,7 +1858,7 @@ func save_battle_checkpoint()->void:
 func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattle=null,sandbox:bool=false,competitive_practice:bool=false)->void:
 	daily_run_day=-1;daily_run_trial=-1
 	if sandbox and (not OS.is_debug_build() or not test_store.owned):return
-	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29,30,31] and not (realm==32 and competitive_practice):return
+	if practice and not sandbox and realm not in [5,8,9,10,11,12,13,14,15,16,19,23,25,26,27,28,29,30,31] and not (realm in [32,33] and competitive_practice):return
 	if not practice and (realm<0 or realm>=campaign.unlocked):return
 	sandbox_preview=sandbox
 	archive_trial=practice and realm==25
@@ -1867,13 +1869,15 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	rift_trial=practice and realm==31
 	crossroads_trial=practice and realm==28
 	moonbridge_practice=practice and competitive_practice and realm==32
-	ranked_practice=competitive_practice and (crossroads_trial or moonbridge_practice)
+	thunderforge_practice=practice and competitive_practice and realm==33
+	ranked_practice=competitive_practice and (crossroads_trial or moonbridge_practice or thunderforge_practice)
 	sphinx_trial=practice and realm==29
 	oracle_trial=practice and realm==30
 	if oracle_trial:realm=24
 	if sphinx_trial:realm=23
 	if crossroads_trial or rift_trial:realm=0
 	if moonbridge_practice:realm=1
+	if thunderforge_practice:realm=2
 	if hourglass_trial:realm=13
 	if archive_trial or ink_trial:realm=14
 	realm_index=realm
@@ -1892,7 +1896,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	rune_trial=practice and realm==14 and not archive_trial and not ink_trial
 	training_saved=false
 	battle_checkpoint_saved=false
-	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial or crossroads_trial or moonbridge_practice or oracle_trial else ("ren" if archive_trial or ink_trial or sphinx_trial or rift_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
+	battle=restored if restored else DATA.new(catalog,realm,"normal" if training or survival_mode else chosen_difficulty,"akira" if sandbox_preview or emberglass_trial or crossroads_trial or moonbridge_practice or thunderforge_practice or oracle_trial else ("ren" if archive_trial or ink_trial or sphinx_trial or rift_trial else ("aiko" if opal_trial else ("sora" if clockwork_trial else ("ren" if jade_trial or moonwatch_trial else ("akira" if mirror_trial else ("yuki" if training else chosen_hero)))))))
 	if sandbox_preview:
 		battle.configure_solar_preview()
 		if OS.is_debug_build():print("SS_NATIVE_TEST_PREVIEW_START")
@@ -1905,6 +1909,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	elif crossroads_trial:
 		battle.configure_crossroads_trial()
 		if OS.is_debug_build():print("SS_NATIVE_CROSSROADS_START ",battle.hero_id," ",battle.alternate_path.size())
+	elif thunderforge_practice:
+		battle.configure_thunderforge_trial()
+		if OS.is_debug_build():print("SS_NATIVE_THUNDERFORGE_START ",battle.hero_id," ",battle.alternate_path.size())
 	elif moonbridge_practice:
 		battle.configure_moonbridge_trial()
 		if OS.is_debug_build():print("SS_NATIVE_MOONBRIDGE_START ",battle.hero_id," ",battle.alternate_path.size())
@@ -1981,7 +1988,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	style_battle_control(battle_menu_button)
 	battle_menu_button.custom_minimum_size=Vector2(115,54)
 	battle_menu_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	var battle_title:=text_label(("MOONBRIDGE • NO RP" if moonbridge_practice else "ARENA PRACTICE • NO RP") if ranked_practice else battle.map.name+" • "+str(battle.difficulty.name),24)
+	var battle_title:=text_label(("THUNDERFORGE • NO RP" if thunderforge_practice else ("MOONBRIDGE • NO RP" if moonbridge_practice else "ARENA PRACTICE • NO RP")) if ranked_practice else battle.map.name+" • "+str(battle.difficulty.name),24)
 	battle_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	battle_title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	battle_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -2068,7 +2075,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	field_view.clip_contents=true
 	root_box.add_child(field_view)
-	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.jade_throne=jade_trial;field.moonbridge_arena=moonbridge_practice;field.visual_quality=visual_quality;field_view.add_child(field)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.jade_throne=jade_trial;field.moonbridge_arena=moonbridge_practice;field.thunderforge_arena=thunderforge_practice;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
 	boss_danger_edge=TextureRect.new()
