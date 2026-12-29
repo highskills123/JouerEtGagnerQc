@@ -1,0 +1,29 @@
+{
+  "original": {
+    "dimensions": [
+      1131,
+      1391
+    ],
+    "sha256": "fe975e3de171aea2bd5437062381edf393020df93c8cc80ef675478da4b2ef48",
+    "bytes": 2566457,
+    "library_file": "Chronarch_Original.png"
+  },
+  "runtime": {
+    "dimensions": [
+      896,
+      896
+    ],
+    "sha256": "dd6b36f22ba2928b34a11c646f55444daa13ffc01cc1fc787ca5ecbe6d18bf64",
+    "bytes": 274552
+  },
+  "native_4k": false,
+  "note": "Original transparent 1131\u00d71391 source, aspect-preserving 896px mobile canvas; enlarged 4096px-long-edge archive, not native 4K.",
+  "upscaled_4k_master": {
+    "dimensions": [
+      3330,
+      4096
+    ],
+    "sha256": "7e0a98c7cd257f982d34702c6c778751dc6449421ede2e24d4f0089667f971e5",
+    "bytes": 2397908
+  }
+}

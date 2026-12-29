@@ -218,6 +218,7 @@ func prewarm_titan_art()->void:
 		texture("obsidian-titan-fractured-%d"%i)
 func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
+	if kind=="chronarch":return texture("chronarch-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
@@ -230,7 +231,7 @@ func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->
 		var a:=AtlasTexture.new();a.atlas=ENEMY_ATLAS;a.region=Rect2(0,row*64,64,64);cached[key]=a
 	return cached[key]
 func enemy_extent(kind:String,unit:float)->float:
-	if kind=="tempest":return unit*1.62
+	if kind in ["tempest","chronarch"]:return unit*1.62
 	if kind=="titan":return unit*1.50
 	if kind=="hound":return unit*1.26
 	return unit*1.05 if ENEMY_POSES.has(kind) else unit*.88

@@ -46,6 +46,14 @@ func load_tempest_king_art()->Texture2D:
 	if not tempest_king_art:tempest_king_art=load(TEMPEST_KING_ART)
 	return tempest_king_art
 static func tempest_king_portrait()->Texture2D:return load(TEMPEST_KING_ART)
+const CHRONARCH_ART="res://assets/chronarch-painted.webp"
+var chronarch_art:Texture2D
+var planned_chronarch_art:bool=false
+var chronarch_art_reported:bool=false
+func load_chronarch_art()->Texture2D:
+	if not chronarch_art:chronarch_art=load(CHRONARCH_ART)
+	return chronarch_art
+static func chronarch_portrait()->Texture2D:return load(CHRONARCH_ART)
 var dragon_breath_art:Texture2D
 func load_dragon_breath_art()->Texture2D:
 	if not dragon_breath_art:dragon_breath_art=load("res://assets/rime-breath-wave.webp")
@@ -86,6 +94,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 func missing_enemy_frames(queue:Array)->int:
 	var missing:=0
 	if "tempest" in queue and not tempest_king_art:missing+=1
+	if "chronarch" in queue and not chronarch_art:missing+=1
 	if "sovereign" in queue and not jade_sovereign_art:missing+=1
 	if "sovereign" in queue and not jade_ritual_ring_art:missing+=1
 	if "sovereign" in queue and not jade_ritual_break_art:missing+=1
@@ -100,6 +109,7 @@ func missing_enemy_frames(queue:Array)->int:
 	return missing
 func prepare_enemy_wave(queue:Array)->void:
 	if "tempest" in queue:load_tempest_king_art()
+	if "chronarch" in queue:load_chronarch_art()
 	if "sovereign" in queue:
 		load_jade_sovereign_art();load_jade_ritual_ring();load_jade_ritual_break()
 	for kind in needed_mirror_art(queue):mirror_art(kind)
@@ -119,12 +129,15 @@ func prewarm_enemy_step(dt:float)->void:
 		planned_mirror_art=needed_mirror_art(battle.wave_queue(planned_enemy_wave))
 		planned_jade_art="sovereign" in battle.wave_queue(planned_enemy_wave)
 		planned_tempest_art="tempest" in battle.wave_queue(planned_enemy_wave)
+		planned_chronarch_art="chronarch" in battle.wave_queue(planned_enemy_wave)
 		prewarm_elapsed=0.0
 	prewarm_elapsed+=dt
 	if prewarm_elapsed<ENEMY_PREWARM_INTERVAL:return
 	prewarm_elapsed=0.0
 	if planned_tempest_art and not tempest_king_art:
 		load_tempest_king_art();return
+	if planned_chronarch_art and not chronarch_art:
+		load_chronarch_art();return
 	if planned_jade_art and not jade_sovereign_art:
 		load_jade_sovereign_art();return
 	if planned_jade_art and not jade_ritual_ring_art:
@@ -885,6 +898,7 @@ func enemy_display_tint(e:Dictionary)->Color:
 	return Color.WHITE
 func enemy_texture(kind:String)->Texture2D:
 	if kind=="tempest":return load_tempest_king_art()
+	if kind=="chronarch":return load_chronarch_art()
 	if kind=="titan":return TITAN_WALK_IDLE
 	if kind=="warden":return WARDEN_FLOAT_IDLE
 	if kind=="hound":return HOUND_WALK_IDLE
@@ -916,6 +930,7 @@ func tempest_action_texture(e:Dictionary)->Texture2D:
 	return load_tempest_king_art() if pose<0 else enemy_pose_family("tempest_charge")[pose]
 func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="tempest":return tempest_action_texture(e)
+	if e.type=="chronarch":return load_chronarch_art()
 	if e.type=="titan":return enemy_pose_family("titan_fractured" if float(e.get("shield",0.0))<=0.0 else "titan")[enemy_walk_frame(e)]
 	if e.type=="warden":return enemy_pose_family("warden")[enemy_walk_frame(e)]
 	if e.type=="hound":return enemy_pose_family("hound")[enemy_walk_frame(e)]
@@ -2335,7 +2350,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign","tempest"]
+const SHADOWED_ENEMIES=["titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign","tempest","chronarch"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2880,6 +2895,11 @@ func _draw()->void:
 				extent=enemy_size*(1.25 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.44)
 				if not tempest_art_reported and OS.is_debug_build() and OS.has_feature("android"):
 					tempest_art_reported=true;print("SS_NATIVE_PAINTED_TEMPEST ",load_tempest_king_art().get_width()," ",load_tempest_king_art().get_height())
+			if e.type=="chronarch":
+				var tile:=battle.point(e)
+				extent=enemy_size*(1.25 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.46)
+				if not chronarch_art_reported and OS.is_debug_build() and OS.has_feature("android"):
+					chronarch_art_reported=true;print("SS_NATIVE_PAINTED_CHRONARCH ",load_chronarch_art().get_width()," ",load_chronarch_art().get_height())
 			if e.type=="prismoracle":
 				var tile:=battle.point(e)
 				extent=enemy_size*(1.22 if tile.x<0.5 or tile.x>8.5 or tile.y<0.5 or tile.y>6.5 else 1.46)
@@ -3266,7 +3286,7 @@ func _draw()->void:
 			draw_set_transform(pos,0,Vector2(enemy_walk_facing(ghost),1))
 			draw_texture_rect(enemy_walk_texture(ghost),Rect2(-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 			draw_set_transform(Vector2.ZERO)
-		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle"]:
+		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle","chronarch"]:
 			draw_texture_rect(enemy_texture(ghost.type),Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 		else:sprite(atlas_enemy,battle.data.enemyRows.find(ghost.type),0,pos,extent,fade)
 		ink.a=alpha*0.85

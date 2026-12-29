@@ -2538,6 +2538,7 @@ func report_touch_target(target:String,control:Variant,cell:Vector2i=Vector2i(-1
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func enemy_portrait(id:String)->Texture2D:
 	if id=="tempest":return FIELD.tempest_king_portrait()
+	if id=="chronarch":return FIELD.chronarch_portrait()
 	if id=="titan":return FIELD.TITAN_WALK_IDLE
 	if id=="warden":return FIELD.WARDEN_FLOAT_IDLE
 	if id=="hound":return FIELD.HOUND_WALK_IDLE
