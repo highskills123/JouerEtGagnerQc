@@ -22,6 +22,7 @@ var team_practice:RefCounted
 var team_practice_frame:Dictionary={}
 var team_practice_accumulator:float=0.0
 var team_practice_sound_id:int=0
+var team_practice_sound_seat:int=0
 var team_practice_suspended:bool=false
 var team_practice_last_draw_tick:int=0
 var team_practice_draws:int=0
@@ -846,18 +847,25 @@ func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
 	practice_picker_open=false;practice_map_buttons.clear();practice_record_labels.clear()
 	practice_spectator_seat=-1;practice_spectator_projectile=false
 	team_practice=TEAM_PRACTICE.new(catalog,size,0,ruleset,practice_bot_level)
-	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
+	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_sound_seat=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
 	show_match()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_START ",size," ",ruleset)
-func refresh_local_team_practice()->void:
-	team_practice_frame=team_practice.state()
-	team_practice_last_draw_tick=int(team_practice_frame.tick);team_practice_draws+=1
-	for snd in team_practice_frame.get("sounds",[]):
+func play_practice_observed_sounds(observed:Dictionary)->void:
+	var seat:=int(observed.get("seat",0))
+	var switched:=seat!=team_practice_sound_seat
+	if switched:
+		team_practice_sound_seat=seat;team_practice_sound_id=0
+	for snd in observed.get("sounds",[]):
 		var id:=int(snd.get("id",0))
 		if id<=team_practice_sound_id:continue
 		team_practice_sound_id=id
-		if is_instance_valid(audio_bus) and int(team_practice_frame.tick)-int(snd.get("tick",0))<=18:audio_bus.play_event(str(snd.kind))
+		# On changing boards, discard existing recent audio rather than
+		# replaying old impacts from the newly watched ally.
+		if not switched and is_instance_valid(audio_bus) and int(observed.tick)-int(snd.get("tick",0))<=18:audio_bus.play_event(str(snd.kind))
+func refresh_local_team_practice()->void:
+	team_practice_frame=team_practice.state()
+	team_practice_last_draw_tick=int(team_practice_frame.tick);team_practice_draws+=1
 	refresh_match()
 func advance_team_practice(delta:float)->void:
 	if team_practice==null or not in_match or team_practice_suspended or is_instance_valid(leave_dialog):return
@@ -1666,6 +1674,7 @@ func refresh_match()->void:
 	arena.selected=selected_cell if practice_spectator_seat<0 else Vector2i(-1,-1)
 	arena.build_hint_kind=selected_kind if practice_spectator_seat<0 and mode=="build" and battle_connected() and not battle_pending() else ""
 	arena.apply_snapshot(observed)
+	if team_practice!=null:play_practice_observed_sounds(observed)
 	if practice_spectator_seat>=0 and not practice_spectator_projectile and not observed.projectiles.is_empty():
 		practice_spectator_projectile=true
 		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRACTICE_WATCH_PROJECTILE ",practice_spectator_seat," ",observed.projectiles[0].kind)
