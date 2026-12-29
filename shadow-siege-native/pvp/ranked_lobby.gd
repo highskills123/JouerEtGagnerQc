@@ -311,6 +311,11 @@ func create_result_card()->void:
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=client.status+(" • MIXED ARENAS"+(" (UP TO 3)" if client.forge_requested else "") if client.mixed_requested and client.status=="Searching for opponent" else "")
+	status_label.tooltip_text=""
+	if client.status=="Searching for opponent" and not client.queue_info.is_empty():
+		var seconds:=int(client.queue_info.wait_seconds)
+		status_label.text+="\n%ds • YOUR WINDOW ±%d RP"%[seconds,int(client.queue_info.own_radius)]
+		status_label.tooltip_text="Server-confirmed waited time and your current rating window. A longer-waiting rival may have a wider compatible window; closest eligible rival is selected."
 	connect_button.disabled=client.connected or client.status.begins_with("Connecting")
 	connect_button.visible=not client.authenticated
 	secure_toggle.visible=not client.authenticated

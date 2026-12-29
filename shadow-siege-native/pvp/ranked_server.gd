@@ -107,7 +107,7 @@ func poll_network()->void:
 		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
-		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false}
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"queue_status":false}
 		next_peer+=1
 	for id in peers.keys():
 		var ws:WebSocketPeer=peers[id].ws
@@ -164,15 +164,20 @@ func handle(id:int,raw:Dictionary)->void:
 			var credentials:=ladder.register(raw.name)
 			if credentials.is_empty():send_error(id,"registration_failed");return
 			attach_account(id,credentials.id)
-			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true})
+			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"queue_status":true})
 		else:
 			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or peer_for(raw.id)>=0:
 				authentication_error(id,"auth_denied");return
 			attach_account(id,raw.id)
-			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true})
+			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"queue_status":true})
 		return
 	if account.is_empty():send_error(id,"auth_required");return
 	match op:
+		"queue_status_support":
+			if raw.size()!=1:send_error(id,"bad_fields");return
+			p["queue_status"]=true
+			send_to(id,{"event":"queue_status_support"})
+			if queue.has(id):send_queue_status(id)
 		"arena_support":
 			# Optional additive handshake; old clients keep the base ruleset.
 			# Nothing here selects a map or accepts a client score.
@@ -199,6 +204,7 @@ func handle(id:int,raw:Dictionary)->void:
 				if op=="queue_mixed":mixed_queue[id]=true
 				if wants_forge:forge_queue[id]=true
 			send_to(id,{"event":"queued","profile":ladder.public_profile(account),"mixed":mixed_queue.has(id),"forge":forge_queue.has(id)})
+			if bool(p.get("queue_status",false)):send_queue_status(id)
 		"leave_queue":
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);send_to(id,{"event":"queue_left"})
@@ -269,6 +275,12 @@ func begin_match(a:int,b:int,ranked:bool,ruleset:String=SiegeRankedDuel.RULESET)
 	send_to(a,{"event":"match_start","match_id":mid,"state":state_for_peer(matches[mid],0),"opponent":ladder.public_profile(account_b),"reconnected":false,"ranked":ranked})
 	send_to(b,{"event":"match_start","match_id":mid,"state":state_for_peer(matches[mid],1),"opponent":ladder.public_profile(account_a),"reconnected":false,"ranked":ranked})
 	return true
+static func search_radius(wait_ticks:int)->int:
+	return mini(600,100+50*int(maxi(0,wait_ticks)/(30*10)))
+func send_queue_status(id:int)->void:
+	if not queue.has(id) or not peers.has(id) or not bool(peers[id].get("queue_status",false)):return
+	var elapsed:=maxi(0,server_tick-int(queue[id]))
+	send_to(id,{"event":"queue_status","wait_seconds":int(elapsed/30),"own_radius":search_radius(elapsed)})
 func match_queue()->void:
 	var ids:=queue.keys()
 	for i in range(ids.size()):
@@ -285,7 +297,7 @@ func match_queue()->void:
 			if account_a==account_b:continue
 			var rating_b:=int(ladder.public_profile(account_b).rating)
 			var elapsed:=maxi(server_tick-int(queue[a]),server_tick-int(queue[b]))
-			var radius:=mini(600,100+50*int(elapsed/(30*10)))
+			var radius:=search_radius(elapsed)
 			var gap:=absi(rating_a-rating_b)
 			if gap<=radius and gap<best_gap:best_gap=gap;best=b
 		if best<0:continue
@@ -306,6 +318,8 @@ func advance_tick()->void:
 		if int(rooms[code].expires)<=server_tick:
 			send_to(peer_for(rooms[code].account),{"event":"room_expired"});rooms.erase(code)
 	match_queue()
+	if server_tick%30==0:
+		for peer in queue:send_queue_status(int(peer))
 	for mid in matches.keys():
 		var m:Dictionary=matches[mid]
 		var duel:SiegeRankedDuel=m.duel
