@@ -27,6 +27,8 @@ var register_button:Button
 var queue_button:Button
 var cancel_queue_button:Button
 var ladder_button:Button
+var history_button:Button
+var history_open:bool=false
 var friend_button:Button
 var friend_panel:VBoxContainer
 var friend_code_field:LineEdit
@@ -71,7 +73,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -110,7 +112,7 @@ func heading(title:String)->void:
 	var back:=button(head,"‹ BACK",request_leave);back.custom_minimum_size=Vector2(105,56);back.size_flags_horizontal=0
 	var name:=label(title,34);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(name)
 func show_lobby()->void:
-	in_match=false;friend_open=false;new_layout();heading("PVP ARENA")
+	in_match=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-crossroads-thumb.webp")
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
@@ -146,6 +148,7 @@ func show_lobby()->void:
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
 	friend_button=button(layout,"PLAY WITH A FRIEND",func():
 		friend_open=not friend_open
+		if friend_open and history_open:open_ladder()
 		if not friend_open and not client.room_code.is_empty():client.leave_room()
 		refresh_lobby();report_lobby_targets())
 	friend_panel=VBoxContainer.new();friend_panel.add_theme_constant_override("separation",8);layout.add_child(friend_panel)
@@ -161,7 +164,9 @@ func show_lobby()->void:
 	friend_copy=button(friend_actions,"COPY CODE",func():
 		if not client.room_code.is_empty():DisplayServer.clipboard_set(client.room_code))
 	friend_cancel=button(friend_actions,"CANCEL ROOM",func():client.leave_room())
-	ladder_button=button(layout,"SEASON LADDER",func():client.request_ladder())
+	var ranks_tabs:=HBoxContainer.new();layout.add_child(ranks_tabs)
+	ladder_button=button(ranks_tabs,"SEASON LADDER",open_ladder)
+	history_button=button(ranks_tabs,"MY MATCHES",open_history)
 	ladder_scroll=ScrollContainer.new();ladder_scroll.custom_minimum_size.y=170;ladder_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(ladder_scroll)
 	ladder_rows=VBoxContainer.new();ladder_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ladder_scroll.add_child(ladder_rows)
@@ -209,6 +214,8 @@ func refresh_lobby()->void:
 	cancel_queue_button.visible=waiting
 	ladder_button.visible=not friend_open
 	ladder_button.disabled=not client.authenticated
+	history_button.visible=not friend_open
+	history_button.disabled=not client.authenticated
 	lobby_art.visible=(not secure_mode or client.authenticated) and not friend_open
 	ladder_scroll.visible=not friend_open
 	result_panel.visible=not friend_open and not last_result.is_empty()
@@ -231,9 +238,47 @@ Share with your friend • expires in 5 minutes" if hosting else ""
 		rank_summary.text="GLOBAL #%d / %d • %s"%[int(rank.position),int(rank.population),("%d RP TO %s"%[int(rank.remaining),rank.next_tier] if rank.tier!="MASTER" else "MASTER TIER")]
 		var fill:=StyleBoxFlat.new();fill.bg_color=hue;fill.set_corner_radius_all(6);rank_progress.add_theme_stylebox_override("fill",fill)
 		rank_progress.value=1.0 if rank.tier=="MASTER" else clampf((float(rank.rating)-float(rank.lower))/maxf(1.0,float(rank.next_threshold)-float(rank.lower)),0.0,1.0)
-func show_ladder(rows:Array)->void:
+func clear_ladder_rows()->void:
 	if not is_instance_valid(ladder_rows):return
 	for child in ladder_rows.get_children():ladder_rows.remove_child(child);child.queue_free()
+func open_ladder()->void:
+	history_open=false
+	clear_ladder_rows()
+	ladder_rows.add_child(label("Loading season standings…",20))
+	ladder_scroll.scroll_vertical=0
+	client.request_ladder()
+func open_history()->void:
+	if not client.authenticated or friend_open:return
+	history_open=true
+	clear_ladder_rows()
+	ladder_rows.add_child(label("Loading your ranked matches…",20))
+	ladder_scroll.scroll_vertical=0
+	client.request_history()
+func show_history(history:Dictionary)->void:
+	if not is_instance_valid(ladder_rows) or not history_open or not client.authenticated:return
+	clear_ladder_rows()
+	var title:=label("RECENT RANKED MATCHES",22);title.add_theme_color_override("font_color",Color("#f8d38f"));ladder_rows.add_child(title)
+	var rows:Array=history.get("rows",[])
+	if rows.is_empty():ladder_rows.add_child(label("No dated ranked results yet. Play a ranked duel to begin.",20))
+	for row in rows:
+		if not row is Dictionary:continue
+		var outcome:=str(row.get("outcome","draw"))
+		var tint:=Color("#f8d38f") if outcome=="win" else Color("#e8a3bd") if outcome=="loss" else Color("#bcd6f3")
+		var card:=PanelContainer.new()
+		var style:=StyleBoxFlat.new();style.bg_color=Color("#22182d");style.border_color=tint;style.set_corner_radius_all(7);style.border_width_left=3
+		style.content_margin_left=8;style.content_margin_right=8;style.content_margin_top=5;style.content_margin_bottom=5
+		card.add_theme_stylebox_override("panel",style);ladder_rows.add_child(card)
+		var content:=VBoxContainer.new();content.add_theme_constant_override("separation",2);card.add_child(content)
+		var top:=label("%s vs %s  •  %+d RP  •  %d total"%[outcome.to_upper(),row.opponent,int(row.delta),int(row.rating_after)],20)
+		top.add_theme_color_override("font_color",tint);content.add_child(top)
+		var own:Array=row.own_score;var other:Array=row.opponent_score
+		var reason:=" • Faster clear" if row.reason=="combat_time" else " • Disconnect forfeit" if row.reason=="disconnect_forfeit" else ""
+		content.add_child(label("Waves %d–%d • Shrine %d–%d • Kills %d–%d%s"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2]),reason],17))
+	var legacy:=int(history.get("legacy_count",0))
+	if legacy>0:ladder_rows.add_child(label("%d earlier ranked results retained in your stats; order unavailable."%legacy,17))
+func show_ladder(rows:Array)->void:
+	if not is_instance_valid(ladder_rows) or history_open:return
+	clear_ladder_rows()
 	for row in rows:
 		var entry:=label("#%d  %s • %s %d RP • %dW/%dL/%dD"%[row.position,row.name,row.tier,row.rating,row.wins,row.losses,row.draws],20)
 		if row.name==client.profile.get("name",""):
@@ -351,7 +396,11 @@ func on_event(e:Dictionary)->void:
 			if ranked:client.request_ladder()
 		"ladder":
 			if not in_match:show_ladder(e.rows)
+		"history":
+			if not in_match:show_history(e.history)
 		"disconnected":
+			if not in_match and history_open:
+				history_open=false;clear_ladder_rows();ladder_rows.add_child(label("Reconnect to view your standings.",20))
 			if in_match:
 				refresh_match()
 				reconnect_after=0.0
@@ -362,7 +411,7 @@ func on_event(e:Dictionary)->void:
 		if e.get("event") in ["connected","registered","authenticated","queue_left"]:
 			report_lobby_targets()
 			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
-		if e.get("event") in ["room_created","room_left","room_expired","ladder"]:report_lobby_targets()
+		if e.get("event") in ["room_created","room_left","room_expired","ladder","history"]:report_lobby_targets()
 		if e.get("event")=="ladder" and OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_PVP_LADDER ",e.rows.size())
 			var r:Dictionary=client.standing
@@ -371,6 +420,8 @@ func request_leave()->void:
 	if not in_match:
 		if is_instance_valid(friend_code_field) and friend_code_field.has_focus():
 			friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide();return
+		if history_open:
+			open_ladder();return
 		if friend_open:
 			friend_open=false
 			if not client.room_code.is_empty():client.leave_room()

@@ -2904,3 +2904,6 @@ The PvP screen now keeps a native framed victory/defeat/draw result card separat
 
 ### V1008 — private real ranked match history
 Authenticated players can retrieve up to twelve of their own most recent persisted ranked results, with genuine outcome, opponent name, signed RP, rating after the match, score and finish reason. New results store a private ordinal for reliable chronological ordering; older schema-1 results retain their Elo and are counted separately without invented chronology. No match/account ID, token, or other player's history is exposed; private friend duels remain excluded.
+
+### V1009 — native competitive history tab
+The authenticated ranked lobby now shares the existing scroll region between the season leaderboard and a private My Matches tab. Framed outcome cards display the actual opponent, RP change, post-match rating, wave/shrine/kill score and finish reason; unknown-order legacy matches are explicitly counted, not presented as recent. Android-style Back returns to the ladder before leaving the mode. Asynchronous ranked refreshes cannot replace the open history view; the separate friend workflow and portrait touch targets are preserved.

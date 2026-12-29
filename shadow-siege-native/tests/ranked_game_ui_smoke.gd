@@ -82,6 +82,22 @@ func run()->void:
 	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("+16 RP") and lobby.result_detail.text.contains("1016 total"))
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_panel.get_global_rect()))
 	assert(scene.campaign.export_backup()==original and scene.battle==null)
+	# Open private result history through the real native button and wait for
+	# the genuine server response. Ladder refreshes must not overwrite it.
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.history_button.get_global_rect()))
+	lobby.history_button.pressed.emit()
+	await until(func():return not lobby.client.history.is_empty() and lobby.ladder_rows.get_child_count()>=2)
+	assert(lobby.history_open and lobby.ladder_rows.get_child(0).text=="RECENT RANKED MATCHES")
+	var card:PanelContainer=lobby.ladder_rows.get_child(1)
+	var lines:VBoxContainer=card.get_child(0)
+	assert(lines.get_child(0).text.contains("WIN vs Arena Beta") and lines.get_child(0).text.contains("+16 RP") and lines.get_child(0).text.contains("1016 total"))
+	assert(lines.get_child(1).text.contains("Shrine"))
+	assert(lobby.client.request_ladder())
+	for i in range(8):await pump()
+	assert(lobby.history_open and lobby.ladder_rows.get_child(0).text=="RECENT RANKED MATCHES")
+	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+	await until(func():return not lobby.history_open and lobby.ladder_rows.get_child_count()==2)
+	assert(lobby.ladder_rows.get_child(0).text.contains("YOU"))
 	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
 	assert(not is_instance_valid(scene.ranked_lobby) and scene.battle==null)
 	opponent.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame;await create_timer(.35).timeout
