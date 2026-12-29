@@ -3149,3 +3149,5 @@ Actual 2v2 and 4v4 matchmaking, independent authenticated defenses and aggregate
 V1111: earned post-wave ally aid, fixed 75G donor / 60G recipient, one send and one receive per player per preparation. Both players must be actual same-team live boards on the same cleared-wave build phase. Shared command sequence/rate limit, replay and injected amount rejected; no cross-team aid or starting-gold transfer. Actual first-wave clearance and exact resource deltas tested.
 
 V1112: team-only Aid Ally button, one-tap sole ally or named choice among multiple eligible teammates, authentic live donor and recipient gold feedback. Actual four/eight-client native touch UI tests prove 75G paid and 60G received after real wave clearance; solo UI unchanged.
+
+V1113: real aid transfer triggers directional gold shrine glow and exact +60/-75 badge for 36 server ticks, only the donor and receiver see it. Cinematic and Balanced effect budgets; never a fabricated heal, opponent effect or replay. Real team transfer tests, original roster and team core pass.

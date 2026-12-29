@@ -787,6 +787,44 @@ func draw_gate_pulses(unit:float)->void:
 		draw_texture_rect(GATE_PULSE_ART,Rect2(at-Vector2.ONE*radius,Vector2.ONE*(radius*2.0)),false,Color(gate_pulse_tint(int(row.lane)),alpha*(1.0 if cinematic_fx() else .78)))
 		if OS.is_debug_build() and OS.has_feature("android") and not gate_pulse_reported.has(int(row.lane)):
 			gate_pulse_reported[int(row.lane)]=true;print("SS_NATIVE_PVP_GATE_SPAWN_DRAW ",int(row.lane))
+# Exact real team-aid snapshot. Gold travels out for a donor and in
+# for the recipient, so it cannot be confused with a shrine heal.
+func team_aid_visual()->Dictionary:
+	if state.get("team_protocol")!="team-match-v1":return {}
+	var support=state.get("support",{})
+	if not support is Dictionary:return {}
+	var last=support.get("last",{})
+	if not last is Dictionary or last.is_empty():return {}
+	for key in ["from","to","tick","cost","grant"]:
+		var value=last.get(key)
+		if not (value is int or value is float) or not is_finite(float(value)) or float(value)!=floorf(float(value)):return {}
+	var size:=int(state.get("team_size",0));var seat:=int(state.get("seat",-1));var source:=int(last.from);var target:=int(last.to)
+	if size not in [2,4] or seat<0 or seat>=size*2 or source<0 or source>=size*2 or target<0 or target>=size*2 or source==target:return {}
+	if (source<size)!=(target<size) or (seat!=source and seat!=target) or int(last.cost)!=75 or int(last.grant)!=60:return {}
+	var age:=int(state.get("tick",0))-int(last.tick)
+	if age<0 or age>=36 or routes.is_empty() or routes[0].is_empty():return {}
+	return {"cell":routes[0][-1],"receiving":seat==target,"amount":60 if seat==target else -75,"progress":float(age)/36.0}
+func draw_team_aid(unit:float)->void:
+	var info:=team_aid_visual()
+	if info.is_empty():return
+	var at:=point(info.cell)
+	var progress:=float(info.progress);var alpha:=1.0-progress
+	var receiving:bool=info.receiving
+	var ring:=unit*(.30+(.69*(1.0-progress) if receiving else .69*progress))
+	var ink:=Color("#ffd77a")
+	draw_arc(at,ring,0,TAU,32,Color(ink,alpha*.86),maxf(2.0,unit*.035),true)
+	var count:=8 if cinematic_fx() else 3
+	for i in range(count):
+		var angle:=float(i)*TAU/float(count)+progress*.9
+		var mote:=at+Vector2(cos(angle),sin(angle))*ring
+		draw_circle(mote,unit*.045,Color("#fff2bd",alpha))
+		draw_circle(mote,unit*.073,Color(ink,alpha*.33))
+	var caption:="%+d G"%int(info.amount)
+	var font:=get_theme_default_font()
+	var pixels:=maxi(15,roundi(unit*.32))
+	var w:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
+	var text_pos:=Vector2(clampf(at.x-w*.5,2.0,maxf(2.0,size.x-w-2)),maxf(float(pixels),at.y-unit*(.56+progress*.3)))
+	draw_string(font,text_pos,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,Color(ink,alpha))
 func _draw()->void:
 	if catalog.is_empty():return
 	dynamic_draw_count+=1
@@ -795,6 +833,7 @@ func _draw()->void:
 	draw_gate_pulses(unit)
 	draw_ritual_arrivals(unit)
 	draw_ranked_shrine_status(unit)
+	draw_team_aid(unit)
 	draw_selected_range()
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
