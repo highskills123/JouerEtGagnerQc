@@ -3151,3 +3151,5 @@ V1111: earned post-wave ally aid, fixed 75G donor / 60G recipient, one send and 
 V1112: team-only Aid Ally button, one-tap sole ally or named choice among multiple eligible teammates, authentic live donor and recipient gold feedback. Actual four/eight-client native touch UI tests prove 75G paid and 60G received after real wave clearance; solo UI unchanged.
 
 V1113: real aid transfer triggers directional gold shrine glow and exact +60/-75 badge for 36 server ticks, only the donor and receiver see it. Cinematic and Balanced effect budgets; never a fabricated heal, opponent effect or replay. Real team transfer tests, original roster and team core pass.
+
+V1114: mobile-accessible live Teams scoreboard displays every teammate and opponent, actual wave/health/KO/phase and reconnect countdown. No hover required, no pause or hidden combat, Android Back returns safely to the field. Actual 2v2 and 4v4 UI checks prove eight visible member rows and advancing server ticks while scoreboard is open.

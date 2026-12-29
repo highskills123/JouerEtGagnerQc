@@ -59,6 +59,9 @@ var team_four_button:Button
 var team_cancel_button:Button
 var team_aid_button:Button
 var team_aid_menu:PopupMenu
+var team_details_button:Button
+var team_details:Control
+var team_detail_values:Dictionary={}
 var team_status:Label
 var team_rows:VBoxContainer
 var team_scroll:ScrollContainer
@@ -195,6 +198,7 @@ func style_ranked_action(b:Button)->void:
 	b.add_theme_stylebox_override("pressed",premium_button_frame(Color(1.28,1.16,.87)))
 	b.add_theme_stylebox_override("disabled",premium_button_frame(Color(.56,.58,.65)))
 func new_layout()->void:
+	team_details=null;team_detail_values.clear()
 	for node in get_children():remove_child(node);node.queue_free()
 	layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8)
 	add_child(layout);layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -722,6 +726,40 @@ func select_team_aid()->void:
 		var name_text:String=str(client.team_profiles[seat].name) if seat>=0 and seat<client.team_profiles.size() else "Ally %d"%(seat+1)
 		team_aid_menu.add_item("Aid "+name_text,seat)
 	team_aid_menu.popup_on_parent(Rect2i(Vector2i(team_aid_button.get_global_rect().position)-Vector2i(0,120),Vector2i(280,120)))
+func close_team_details()->void:
+	if is_instance_valid(team_details):team_details.queue_free()
+	team_details=null;team_detail_values.clear()
+func show_team_details()->void:
+	if not team_battle or not in_match or is_instance_valid(team_details):return
+	var s:=battle_state()
+	team_details=Control.new();add_child(team_details);team_details.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);team_details.mouse_filter=Control.MOUSE_FILTER_STOP
+	var shade:=ColorRect.new();shade.color=Color(.035,.024,.07,.84);team_details.add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var middle:=CenterContainer.new();team_details.add_child(middle);middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var card:=PanelContainer.new();card.custom_minimum_size.x=minf(610.0,maxf(280.0,get_viewport_rect().size.x-40.0))
+	var frame:=StyleBoxFlat.new();frame.bg_color=Color("#191323");frame.border_color=Color("#cba979");frame.set_border_width_all(2);frame.set_corner_radius_all(14);frame.content_margin_left=16;frame.content_margin_right=16;frame.content_margin_top=12;frame.content_margin_bottom=12
+	card.add_theme_stylebox_override("panel",frame);middle.add_child(card)
+	var body:=VBoxContainer.new();body.add_theme_constant_override("separation",5);card.add_child(body)
+	body.add_child(label("LIVE TEAM SCOREBOARD",25))
+	body.add_child(label("Battle continues while this is open.",16))
+	var own:=int(s.team)
+	for side in [own,1-own]:
+		var title:=label("YOUR TEAM" if side==own else "RIVALS",21);title.add_theme_color_override("font_color",Color("#9de9b5") if side==own else Color("#e8a3bd"));body.add_child(title)
+		for member in s.members:
+			if int(member.team)!=side:continue
+			var seat:=int(member.seat);var row:=label("",17);row.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;row.custom_minimum_size.y=30;body.add_child(row);team_detail_values[seat]=row
+	var close:=button(body,"BACK TO BATTLE",close_team_details);close.custom_minimum_size.y=46;style_ranked_primary(close)
+	refresh_team_details(s)
+func refresh_team_details(s:Dictionary)->void:
+	if not is_instance_valid(team_details):return
+	for member in s.get("members",[]):
+		var seat:=int(member.seat)
+		if not team_detail_values.has(seat):continue
+		var row:Label=team_detail_values[seat]
+		var name_text:String=str(client.team_profiles[seat].name) if seat>=0 and seat<client.team_profiles.size() else "Player"
+		var phase_text:=str(member.phase).to_upper()
+		if int(member.get("offline_ticks",0))>0:phase_text="RECONNECT %ds"%ceili(float(member.offline_ticks)/30.0)
+		var score:Array=member.score
+		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]
 func show_match()->void:
 	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE TEAM %dv%d"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0))] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
 	create_combat_resources()
@@ -731,7 +769,13 @@ func show_match()->void:
 	rival_rank_crest=TextureRect.new();rival_rank_crest.custom_minimum_size=Vector2(30,30);rival_rank_crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;rival_rank_crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;rival_rank_row.add_child(rival_rank_crest)
 	rival_rank_text=label("",15);rival_rank_text.autowrap_mode=TextServer.AUTOWRAP_OFF;rival_rank_text.add_theme_color_override("font_color",Color("#ffe0a4"));rival_rank_row.add_child(rival_rank_text)
 	rival_rank_row.hide()
-	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
+	time_summary=label("",18);time_summary.custom_minimum_size.y=26
+	team_details_button=null
+	if team_battle:
+		var team_bar:=HBoxContainer.new();layout.add_child(team_bar)
+		time_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_bar.add_child(time_summary)
+		team_details_button=button(team_bar,"TEAMS",show_team_details);team_details_button.custom_minimum_size=Vector2(86,32);team_details_button.size_flags_horizontal=Control.SIZE_SHRINK_END;team_details_button.add_theme_font_size_override("font_size",15);style_ranked_action(team_details_button)
+	else:layout.add_child(time_summary)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
 	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
@@ -1003,6 +1047,7 @@ func refresh_match()->void:
 			details.append("%s: %s • W%d • %dHP"%[member_name,str(member.phase).to_upper(),int(member.wave),int(member.score[1])])
 		time_text=("%s • ALLY %d / RIVAL %d ACTIVE"%["TEAM EVEN" if lead==0 else "TEAM LEADS" if lead>0 else "RIVAL LEADS",active[own],active[1-own]])
 		opponent_summary.tooltip_text="\n".join(details)
+		refresh_team_details(s)
 	render_forecast(s)
 	arena.selected=selected_cell
 	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not battle_pending() else ""
@@ -1245,6 +1290,7 @@ func finish_result_presentation()->void:
 	show_lobby()
 	if ranked:client.request_ladder()
 func request_leave()->void:
+	if is_instance_valid(team_details):close_team_details();return
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
 		if team_screen:

@@ -26,6 +26,17 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(lobby.opponent_summary.text.contains("ALLY") and lobby.time_summary.text.contains("ACTIVE") and not lobby.rival_rank_row.visible)
 	var viewport:Rect2=scene.get_viewport_rect()
 	assert(viewport.encloses(lobby.arena.get_global_rect()) and viewport.encloses(lobby.spell_button.get_global_rect()))
+	assert(lobby.team_details_button.visible and viewport.encloses(lobby.team_details_button.get_global_rect()))
+	lobby.team_details_button.pressed.emit()
+	await process_frame;await process_frame
+	assert(is_instance_valid(lobby.team_details) and lobby.team_detail_values.size()==size*2 and lobby.team_detail_values[0].text.contains("(YOU)"))
+	for value in lobby.team_detail_values.values():assert(viewport.encloses(value.get_global_rect()))
+	var tick_before:int=int(lobby.client.team_state.tick)
+	for i in range(10):await pump(true)
+	assert(int(lobby.client.team_state.tick)>tick_before and lobby.in_match)
+	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+	assert(not is_instance_valid(lobby.team_details) and not is_instance_valid(lobby.leave_dialog) and lobby.in_match)
+
 	for card in lobby.roster.values():assert(viewport.encloses(card.get_global_rect()))
 	var seats:Dictionary={}
 	for c in group:seats[int(c.team_state.seat)]=c
