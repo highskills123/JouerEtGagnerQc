@@ -35,6 +35,8 @@ func run()->void:
 	lobby.party_create_row.get_child(0).pressed.emit();await until(func():return not lobby.client.team_party.is_empty())
 	var code:String=lobby.client.team_party.code
 	assert(lobby.party_status.text.contains(code) and lobby.party_queue_button.disabled and lobby.party_copy_button.visible)
+	assert(lobby.party_members.get_child_count()==2 and lobby.party_members.get_child(1).text.contains("OPEN INVITE SLOT"))
+	assert(lobby.party_members.get_child(0).text.contains("CAPTAIN") and lobby.party_members.get_child(0).has_theme_stylebox_override("normal"))
 	assert(rivals[0].join_team_party(code) and rivals[1].create_team_party(2))
 	await until(func():return lobby.client.team_party.members.size()==2 and not rivals[1].team_party.is_empty())
 	assert(rivals[2].join_team_party(rivals[1].team_party.code))
@@ -74,6 +76,7 @@ func run()->void:
 	assert(lobby.client.team_party.code==code and lobby.party_status.text.contains(code) and lobby.client.profile.rating==1000)
 	assert(lobby.client.team_result_party_code==code)
 	assert(lobby.party_members.get_children().any(func(row):return row.text.contains("LAST SQUAD MATCH • VICTORY • +16 RP")))
+	assert(lobby.party_members.get_children().any(func(row):return row.text.contains("Waves 4–2") and row.text.contains("KOs 48–8")))
 	assert(scene.campaign.export_backup()==original)
 	lobby.party_leave_button.pressed.emit();await until(func():return lobby.client.team_party.is_empty())
 	assert(lobby.party_create_row.visible)
@@ -89,6 +92,7 @@ func run()->void:
 	await until(func():return lobby.client.team_party.members.size()==4)
 	await process_frame;await process_frame
 	assert(lobby.party_members.get_child_count()==4 and not lobby.party_queue_button.disabled)
+	assert(lobby.party_members.get_children().all(func(row):return row.text.contains("ONLINE") and row.has_theme_stylebox_override("normal")))
 	for control in [lobby.party_status,lobby.party_copy_button,lobby.party_mix_button,lobby.party_queue_button,lobby.party_leave_button]:
 		assert(control.is_visible_in_tree() and view.encloses(control.get_global_rect()))
 	for row in lobby.party_members.get_children():assert(view.encloses(row.get_global_rect()))

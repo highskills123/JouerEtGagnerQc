@@ -725,13 +725,26 @@ func show_party_lobby()->void:
 		party_code_field.release_focus();DisplayServer.virtual_keyboard_hide();client.join_team_party(party_code_field.text))
 	party_copy_button=button(layout,"COPY INVITE CODE",func():
 		if not client.team_party.is_empty():DisplayServer.clipboard_set(str(client.team_party.code));party_copy_button.text="COPIED ✓")
-	party_mix_button=button(layout,"SAKURA ONLY",func():team_mixed_choice=not team_mixed_choice;refresh_party_lobby());party_mix_button.custom_minimum_size.y=42
+	party_mix_button=button(layout,"SAKURA ONLY",func():team_mixed_choice=not team_mixed_choice;refresh_party_lobby());party_mix_button.custom_minimum_size.y=42;style_ranked_action(party_mix_button)
 	party_queue_button=button(layout,"FIND RIVAL SQUAD",func():client.queue_team_party(team_mixed_choice));style_ranked_primary(party_queue_button)
 	party_cancel_button=button(layout,"CANCEL SQUAD SEARCH",func():client.cancel_team_party())
 	party_leave_button=button(layout,"LEAVE SQUAD",func():client.leave_team_party())
 	party_reconnect_button=button(layout,"RECONNECT SQUAD",func():
 		reconnect_attempts=0;reconnect_after=0.0;party_reconnecting=true;refresh_party_lobby())
+	for b in [party_copy_button,party_cancel_button,party_leave_button,party_reconnect_button]:style_ranked_action(b);b.custom_minimum_size.y=52
 	refresh_party_lobby()
+func squad_card(caption:String,tint:Color,fill:Color)->Label:
+	var row:=label(caption,18)
+	row.custom_minimum_size.y=36
+	row.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var frame:=StyleBoxFlat.new()
+	frame.bg_color=fill;frame.border_color=tint.darkened(.48)
+	frame.set_border_width_all(1);frame.set_corner_radius_all(8)
+	frame.content_margin_left=8;frame.content_margin_right=8
+	frame.content_margin_top=3;frame.content_margin_bottom=3
+	row.add_theme_stylebox_override("normal",frame)
+	row.add_theme_color_override("font_color",tint)
+	return row
 func refresh_party_lobby()->void:
 	if not party_open or in_match or not is_instance_valid(party_status):return
 	var p:=client.team_party;var joined:=not p.is_empty()
@@ -752,10 +765,16 @@ func refresh_party_lobby()->void:
 	elif waiting:party_status.text+="\nSearching for a rival squad…"
 	if active:party_status.text+="\nSquad battle in progress"
 	if not str(p.get("notice","")).is_empty():party_status.text+="\n"+str(p.notice)
-	for row in rows:
-		var name_text:String=str(row.name)+(" • YOU" if row.you else "")+(" ★" if row.leader else "")
-		var member:=label(name_text+(" • RECONNECTING" if party_reconnecting else (" • ONLINE" if row.online else " • OFFLINE")),18)
-		member.add_theme_color_override("font_color",Color("#e2c18c") if party_reconnecting else (Color("#9de9b5") if row.online else Color("#e8a3bd")));party_members.add_child(member)
+	for index in range(size):
+		if index>=rows.size():
+			party_members.add_child(squad_card("%02d   •   OPEN INVITE SLOT"%(index+1),Color("#a4a4bd"),Color("#151526")))
+			continue
+		var row:Dictionary=rows[index]
+		var name_text:String="%02d   •   %s"%[index+1,str(row.name)]+(" • YOU" if row.you else "")+(" ★ CAPTAIN" if row.leader else "")
+		var status_text:=" • RECONNECTING" if party_reconnecting else (" • ONLINE" if row.online else " • OFFLINE")
+		var tint:=Color("#e2c18c") if party_reconnecting else (Color("#9de9b5") if row.online else Color("#e8a3bd"))
+		if row.leader and row.online and not party_reconnecting:tint=Color("#f3d393")
+		party_members.add_child(squad_card(name_text+status_text,tint,Color("#272039") if row.leader else Color("#1e2537")))
 	party_copy_button.text="COPY INVITE CODE";party_copy_button.disabled=not available
 	party_mix_button.visible=client.team_mixed_available and bool(p.leader);party_mix_button.disabled=not available or waiting or active
 	party_mix_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
@@ -765,7 +784,10 @@ func refresh_party_lobby()->void:
 	if not client.team_result.is_empty() and client.team_result_party_code==str(p.code) and int(client.team_result.result.team_size)==size:
 		var result:Dictionary=client.team_result.result;var seat:=int(client.team_result.seat);var own:=0 if seat<size else 1
 		var caption:="DRAW" if int(result.winner)<0 else ("VICTORY" if int(result.winner)==own else "DEFEAT")
-		party_members.add_child(label("LAST SQUAD MATCH • %s • %+d RP"%[caption,int(client.team_result.delta)],18))
+		var result_tint:=Color("#f6daa1") if caption=="VICTORY" else (Color("#df9eb6") if caption=="DEFEAT" else Color("#bcd6f3"))
+		party_members.add_child(squad_card("LAST SQUAD MATCH • %s • %+d RP"%[caption,int(client.team_result.delta)],result_tint,Color("#34283b")))
+		var a:Array=result.team_scores[own];var b:Array=result.team_scores[1-own]
+		party_members.add_child(label("%s • Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[arena_title(str(result.ruleset)),int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],17))
 	if OS.is_debug_build() and OS.has_feature("android"):report_party_view.call_deferred()
 func report_party_view()->void:
 	await get_tree().process_frame;await get_tree().process_frame
