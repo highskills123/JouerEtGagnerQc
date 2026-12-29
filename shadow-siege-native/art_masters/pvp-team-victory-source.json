@@ -1,0 +1,19 @@
+{
+  "description": "Original team triumph illustration, same original four character identities as the Shadow Siege team arena banner; built-in image generation",
+  "original_size": [
+    2172,
+    724
+  ],
+  "source_sha256": "86e180a0d8eff3b00999b234568d31f7de99fdccc154c05245a137014b5d6018",
+  "runtime_size": [
+    1536,
+    512
+  ],
+  "archival_derivative_size": [
+    4096,
+    1365
+  ],
+  "native_4k": false,
+  "derivative": "Lanczos upscale, not native 4K",
+  "source_prompt": "Original four heroes celebrate an actual fortress defense in rich Japanese fantasy sunrise; raised katana, crystal staff, spirit bow and jade shield; gold petals, sunrise, shrine crest, no lettering or logos."
+}

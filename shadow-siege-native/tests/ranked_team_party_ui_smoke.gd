@@ -82,7 +82,7 @@ func run()->void:
 	assert(live and not lobby.in_match and lobby.party_open and lobby.client.team_result.delta==16)
 	await until(func():return not lobby.client.team_party.active and not lobby.party_queue_button.disabled)
 	assert(lobby.client.team_party.code==code and lobby.party_status.text.contains(code) and lobby.client.profile.rating==1000)
-	assert(lobby.client.team_result_party_code==code)
+	assert(lobby.client.team_result_party_code==code and lobby.party_art.texture.resource_path.ends_with("pvp-team-victory-painted.webp") and lobby.team_victory_banner(2,true))
 	assert(lobby.party_members.get_children().any(func(row):return row.text.contains("LAST SQUAD MATCH • VICTORY • +16 RP")))
 	assert(lobby.party_members.get_children().any(func(row):return row.text.contains("Waves 4–2") and row.text.contains("KOs 48–8")))
 	var share:=lobby.team_result_share_text(lobby.client.team_result)
@@ -94,6 +94,7 @@ func run()->void:
 	assert(lobby.party_create_row.visible)
 	lobby.party_create_row.get_child(0).pressed.emit();await until(func():return not lobby.client.team_party.is_empty())
 	assert(lobby.client.team_party.code!=code and not lobby.party_members.get_children().any(func(row):return row.text.contains("LAST SQUAD MATCH")))
+	assert(lobby.party_art.texture.resource_path.ends_with("pvp-team-banner.webp") and not lobby.team_victory_banner(2,true))
 	lobby.party_leave_button.pressed.emit();await until(func():return lobby.client.team_party.is_empty())
 	# Full four-member private roster and all active controls must fit the mobile
 	# viewport, including the active queue and leave controls.

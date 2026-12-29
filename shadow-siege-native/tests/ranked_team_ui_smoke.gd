@@ -83,7 +83,14 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(not share.contains(lobby.client.identity.id) and not share.contains(lobby.client.identity.token) and not share.contains("CI Team"))
 	var copy:=lobby.team_rows.find_child("CopyTeamResult",true,false) as Button
 	assert(copy!=null and copy.is_visible_in_tree());copy.pressed.emit();assert(copy.text=="COPIED ✓")
-	assert(lobby.layout.get_node("TeamArenaArt").texture.resource_path.ends_with("pvp-team-banner.webp"))
+	assert(lobby.layout.get_node("TeamArenaArt").texture.resource_path.ends_with("pvp-team-victory-painted.webp") and lobby.team_victory_banner(size))
+	assert(not lobby.team_victory_banner(4 if size==2 else 2))
+	var actual_result:=lobby.client.team_result
+	lobby.client.team_result=actual_result.duplicate(true);lobby.client.team_result.result.winner=1
+	assert(not lobby.team_victory_banner(size))
+	lobby.client.team_result=actual_result.duplicate(true);lobby.client.team_result.result.forfeited_seats=[size]
+	assert(not lobby.team_victory_banner(size))
+	lobby.client.team_result=actual_result
 
 	assert(lobby.client.profile.rating==1000)
 	var rank_card:=lobby.team_rows.find_child("TeamRankCard",true,false)

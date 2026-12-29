@@ -82,6 +82,8 @@ var team_details_button:Button
 var team_details:Control
 var team_detail_values:Dictionary={}
 var team_status:Label
+var team_art:TextureRect
+var party_art:TextureRect
 var team_rows:VBoxContainer
 var team_scroll:ScrollContainer
 var practice_button:Button
@@ -682,10 +684,25 @@ func arena_title(ruleset:String)->String:
 func battle_state()->Dictionary:return client.team_state if team_battle else client.state
 func battle_pending()->bool:return client.team_pending if team_battle else client.pending
 func battle_action(op:String,fields:Dictionary={})->bool:return client.team_action(op,fields) if team_battle else client.action(op,fields)
+func team_victory_banner(size:int,require_squad:bool=false)->bool:
+	var e:=client.team_result
+	var r:Dictionary=e.get("result",{})
+	if int(r.get("team_size",0))!=size or size not in [2,4] or not r.get("reason") in ["score","combat_time"] or not r.get("forfeited_seats",[]).is_empty():return false
+	var seat:=int(e.get("seat",-1));var winner:=int(r.get("winner",-1))
+	if seat<0 or seat>=2*size or winner!=(0 if seat<size else 1):return false
+	if require_squad and (client.team_party.is_empty() or client.team_result_party_code!=str(client.team_party.get("code",""))):return false
+	return true
+func update_team_art(art:TextureRect,size:int,require_squad:bool=false)->void:
+	if not is_instance_valid(art):return
+	var victory:=team_victory_banner(size,require_squad)
+	var path:="res://assets/pvp-team-victory-painted.webp" if victory else "res://assets/pvp-team-banner.webp"
+	if art.texture==null or art.texture.resource_path!=path:
+		art.texture=load(path)
+	art.custom_minimum_size.y=230 if victory else 180
 func show_team_lobby()->void:
 	team_screen=true;team_battle=false;team_history_open=false;party_open=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
-	var art:=TextureRect.new();art.name="TeamArenaArt";art.texture=preload("res://assets/pvp-team-banner.webp")
-	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
+	team_art=TextureRect.new();team_art.name="TeamArenaArt"
+	team_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;team_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;layout.add_child(team_art);update_team_art(team_art,team_size_choice)
 	layout.add_child(label("PRESEASON 2 • TEAM RANKED",25))
 	layout.add_child(label("LOCAL TEST SERVER • NOT PUBLIC ONLINE\nEach player defends their own shrine; team scores combine.",19))
 	team_status=label("",20);layout.add_child(team_status)
@@ -708,10 +725,10 @@ func show_team_lobby()->void:
 	team_rows=VBoxContainer.new();team_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_scroll.add_child(team_rows)
 	refresh_team_lobby()
 	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button);report_touch.call_deferred("PVP_TEAM_HISTORY",team_history_button);report_touch.call_deferred("PVP_SQUAD",party_button)
-	if OS.is_debug_build() and OS.has_feature("android"):report_team_art.call_deferred(art)
+	if OS.is_debug_build() and OS.has_feature("android"):report_team_art.call_deferred(team_art)
 func show_party_lobby()->void:
 	team_screen=true;team_battle=false;in_match=false;party_open=true;team_history_open=false;new_layout();heading("YOUR SQUAD")
-	var art:=TextureRect.new();art.texture=preload("res://assets/pvp-team-banner.webp");art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
+	party_art=TextureRect.new();party_art.name="SquadArenaArt";party_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;party_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;layout.add_child(party_art);update_team_art(party_art,int(client.team_party.get("size",0)),true)
 	layout.add_child(label("INVITE FRIENDS • RANKED SQUADS",24))
 	layout.add_child(label("Full squads face other full squads. Share the room code yourself.",18))
 	party_status=label("",21);layout.add_child(party_status)
@@ -735,6 +752,7 @@ func show_party_lobby()->void:
 		reconnect_attempts=0;reconnect_after=0.0;party_reconnecting=true;refresh_party_lobby())
 	for b in [party_copy_button,party_cancel_button,party_leave_button,party_reconnect_button]:style_ranked_action(b);b.custom_minimum_size.y=52
 	refresh_party_lobby()
+	if OS.is_debug_build() and OS.has_feature("android"):report_team_art.call_deferred(party_art)
 func squad_card(caption:String,tint:Color,fill:Color)->Label:
 	var row:=label(caption,18)
 	row.custom_minimum_size.y=36
@@ -750,6 +768,7 @@ func squad_card(caption:String,tint:Color,fill:Color)->Label:
 func refresh_party_lobby()->void:
 	if not party_open or in_match or not is_instance_valid(party_status):return
 	var p:=client.team_party;var joined:=not p.is_empty()
+	update_team_art(party_art,int(p.get("size",0)),true)
 	var available:=client.team_party_available and not party_reconnecting
 	party_reconnect_button.visible=party_reconnecting and reconnect_attempts>=6
 	party_reconnect_button.disabled=not party_reconnect_button.visible
@@ -817,6 +836,8 @@ func report_team_art(art:TextureRect)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-banner.webp"):
 		print("SS_NATIVE_TEAM_ART_VISIBLE ",art.texture.get_width()," ",art.texture.get_height())
+	elif is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-victory-painted.webp"):
+		print("SS_NATIVE_TEAM_VICTORY_ART ",art.texture.get_width()," ",art.texture.get_height())
 func team_result_share_text(e:Dictionary)->String:
 	var r:Dictionary=e.get("result",{})
 	var n:=int(r.get("team_size",0));var seat:=int(e.get("seat",-1))
@@ -861,6 +882,7 @@ func team_rank_card(p:Dictionary,standing:Dictionary)->PanelContainer:
 func refresh_team_lobby()->void:
 	if not team_screen or in_match or not is_instance_valid(team_status):return
 	var waiting:=client.team_queued>0
+	update_team_art(team_art,team_size_choice)
 	team_two_button.disabled=not client.team_available or waiting or not client.team_party.is_empty();team_four_button.disabled=not client.team_available or waiting or not client.team_party.is_empty()
 	team_cancel_button.visible=waiting and client.team_party.is_empty()
 	party_button.visible=client.team_party_available;party_button.disabled=waiting and client.team_party.is_empty();party_button.text="YOUR SQUAD" if not client.team_party.is_empty() else "SQUAD WITH FRIENDS"
