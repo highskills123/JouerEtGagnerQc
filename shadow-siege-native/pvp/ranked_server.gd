@@ -20,7 +20,7 @@ var catalog:Dictionary
 var ladder:SiegeRankedLadder
 var crypto:=Crypto.new()
 var invite_hash:String=""
-const AVAILABLE_ARENAS:Array[String]=[SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET]
+const AVAILABLE_ARENAS:Array[String]=[SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET]
 # Aggregate operational counters only. Never sent to player clients.
 var state_messages:int=0
 var state_bytes:int=0
@@ -74,7 +74,7 @@ func state_for_peer(m:Dictionary,seat:int)->Dictionary:
 	return state
 func peer_supports_arena(peer:int,ruleset:String)->bool:
 	if not peers.has(peer):return false
-	return ruleset==SiegeRankedDuel.RULESET or (ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and bool(peers[peer].get("moonbridge",false)))
+	return ruleset==SiegeRankedDuel.RULESET or (ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and bool(peers[peer].get("moonbridge",false))) or (ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and bool(peers[peer].get("thunderforge",false)))
 func peer_supports_match(peer:int,m:Dictionary)->bool:
 	return peer_supports_arena(peer,m.duel.ruleset) and (m.duel.ruleset!=SiegeRankedDuel.MOONBRIDGE_RULESET or not bool(m.get("ranked",true)) or bool(peers[peer].get("mixed_ranked",false)))
 func match_peer(m:Dictionary,seat:int)->int:
@@ -101,7 +101,7 @@ func poll_network()->void:
 		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
-		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false}
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false}
 		next_peer+=1
 	for id in peers.keys():
 		var ws:WebSocketPeer=peers[id].ws
@@ -170,10 +170,15 @@ func handle(id:int,raw:Dictionary)->void:
 		"arena_support":
 			# Optional additive handshake; old clients keep the base ruleset.
 			# Nothing here selects a map or accepts a client score.
-			if (raw.size()!=2 and (raw.size()!=3 or raw.get("ranked_mixed")!=true)) or raw.get("ruleset")!=SiegeRankedDuel.MOONBRIDGE_RULESET:send_error(id,"unsupported_arena");return
-			p["moonbridge"]=true
-			if raw.get("ranked_mixed")==true:p["mixed_ranked"]=true
-			send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET,"ranked_mixed":bool(p.mixed_ranked)})
+			if raw.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+				if raw.size()!=2:send_error(id,"unsupported_arena");return
+				p["thunderforge"]=true
+				send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.THUNDERFORGE_RULESET})
+			else:
+				if (raw.size()!=2 and (raw.size()!=3 or raw.get("ranked_mixed")!=true)) or raw.get("ruleset")!=SiegeRankedDuel.MOONBRIDGE_RULESET:send_error(id,"unsupported_arena");return
+				p["moonbridge"]=true
+				if raw.get("ranked_mixed")==true:p["mixed_ranked"]=true
+				send_to(id,{"event":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET,"ranked_mixed":bool(p.mixed_ranked)})
 			resume_account(id,account)
 		"queue","queue_mixed":
 			if raw.size()!=1 or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
@@ -239,6 +244,7 @@ func valid_room_code(code:String)->bool:
 	return true
 func begin_match(a:int,b:int,ranked:bool,ruleset:String=SiegeRankedDuel.RULESET)->bool:
 	if not peers.has(a) or not peers.has(b) or a==b:return false
+	if ranked and ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:return false
 	if ranked and ruleset!=SiegeRankedDuel.RULESET and not (mixed_queue.has(a) and mixed_queue.has(b)):return false
 	if not peer_supports_arena(a,ruleset) or not peer_supports_arena(b,ruleset):return false
 	var account_a:=str(peers[a].account);var account_b:=str(peers[b].account)
