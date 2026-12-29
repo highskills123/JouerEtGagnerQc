@@ -39,6 +39,7 @@ func run()->void:
 	await until(func():return lobby.in_match and not rival.match_id.is_empty(),true)
 	assert(lobby.client.match_ranked and rival.match_ranked and lobby.client.state.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET)
 	assert(lobby.arena.terrain.background.resource_path.ends_with("ranked-moonbridge-painted.webp"))
+	assert(lobby.mobile_pad_targets()==[Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)] and lobby.visible_resource_card_count()==4)
 	lobby.roster.spirit.pressed.emit()
 	for cell in [Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)]:
 		var before:int=lobby.client.state.towers.size()

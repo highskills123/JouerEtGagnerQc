@@ -279,7 +279,8 @@ func create_result_card()->void:
 	if not share_text.is_empty():
 		result_copy_button=button(lines,"COPY MATCH RESULT",func():
 			DisplayServer.clipboard_set(share_text)
-			result_copy_button.text="COPIED ✓")
+			result_copy_button.text="COPIED ✓"
+			if OS.is_debug_build() and OS.has_feature("android") and DisplayServer.clipboard_get()==share_text:print("SS_NATIVE_PVP_COPIED_RESULT"))
 		result_copy_button.custom_minimum_size.y=42
 		result_copy_button.add_theme_font_size_override("font_size",16)
 		style_ranked_action(result_copy_button)
@@ -476,22 +477,36 @@ func show_match()->void:
 	report_touch.call_deferred("PVP_MOVE",move_button)
 	for kind in roster:report_touch.call_deferred("PVP_ROSTER_"+kind.to_upper(),roster[kind])
 	report_pads.call_deferred()
+# Shared with the native regression suite. Construct a typed list explicitly:
+# a conditional array literal is untyped at runtime on Godot 4.8 Android.
+func mobile_pad_targets()->Array[Vector2i]:
+	var pads:Array[Vector2i]=[]
+	if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
+		pads.assign([Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)])
+	else:
+		pads.assign([Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)])
+	var legal:Array[Vector2i]=[]
+	if not is_instance_valid(arena):return legal
+	for cell in pads:
+		if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):legal.append(cell)
+	return legal
+func visible_resource_card_count()->int:
+	var visible_cards:=0
+	for card in resource_cards.values():
+		if card.is_visible_in_tree() and Rect2(Vector2.ZERO,get_viewport_rect().size).encloses(card.get_global_rect()):visible_cards+=1
+	return visible_cards
 func report_pads()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android"):return
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().create_timer(.3).timeout
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree():return
-	var pads:Array[Vector2i]=[Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)] if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]
-	for cell in pads:
-		if arena.blocked.has(cell) or arena.terrain.road_coverage.has(cell):continue
+	for cell in mobile_pad_targets():
 		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
 		print("SS_NATIVE_TOUCH PVP_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
 	var road:=arena.get_screen_transform()*arena.point(Vector2(4,0))
 	if arena.terrain.road_coverage.has(Vector2i(4,0)):print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
-	var visible_cards:=0
-	for card in resource_cards.values():
-		if card.is_visible_in_tree() and Rect2(Vector2.ZERO,get_viewport_rect().size).encloses(card.get_global_rect()):visible_cards+=1
+	var visible_cards:=visible_resource_card_count()
 	if visible_cards==4:print("SS_NATIVE_PVP_RESOURCE_HUD ",visible_cards)
 func own_tower(cell:Vector2i)->Dictionary:
 	for t in client.state.get("towers",[]):
@@ -645,7 +660,9 @@ func on_event(e:Dictionary)->void:
 	if not in_match:
 		if e.get("event")=="registered" and is_instance_valid(invite_field):invite_field.text=""
 		if OS.is_debug_build() and OS.has_feature("android"):
-			if e.get("event")=="arena_support" and client.moonbridge_acknowledged:print("SS_NATIVE_PVP_ARENA_CAPABILITY moonbridge")
+			if e.get("event")=="arena_support" and client.moonbridge_acknowledged:
+				print("SS_NATIVE_PVP_ARENA_CAPABILITY moonbridge")
+				if client.ranked_mixed_available:print("SS_NATIVE_PVP_MIXED_CAPABILITY")
 			if e.get("event")=="room_created":print("SS_NATIVE_PVP_ROOM_MAP ",client.room_ruleset)
 			if e.get("event")=="room_left":print("SS_NATIVE_PVP_ROOM_CANCELLED")
 		if e.get("event") in ["registered","authenticated"]:client.request_ladder()

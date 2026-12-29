@@ -35,6 +35,7 @@ func run()->void:
 	assert(not lobby.client.match_ranked and lobby.client.state.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET)
 	var arena:=lobby.arena
 	assert(arena.routes[0]==server.matches[rival.match_id].duel.boards[0].path and arena.routes[1]==server.matches[rival.match_id].duel.boards[0].alternate_path and arena.terrain.background.resource_path.ends_with("ranked-moonbridge-painted.webp"))
+	assert(lobby.mobile_pad_targets()==[Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)] and lobby.visible_resource_card_count()==4)
 	lobby.roster.spirit.pressed.emit()
 	# Same real touch entry point used on Android; distinct Moonbridge pads.
 	for cell in [Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)]:

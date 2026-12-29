@@ -60,6 +60,7 @@ func run()->void:
 		assert(card.tooltip_text.contains(scene.catalog.towers[kind].name))
 	assert(lobby.spell_button.get_theme_stylebox("normal") is StyleBoxTexture)
 	assert(lobby.resource_values.GOLD.text=="720" and lobby.resource_values.SHRINE.text=="10/10" and lobby.opponent_summary.text.contains("10/10"))
+	assert(lobby.mobile_pad_targets()==[Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)] and lobby.visible_resource_card_count()==4)
 	for card in lobby.resource_cards.values():
 		assert(card.is_visible_in_tree() and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(card.get_global_rect()))
 	assert(lobby.client.opponent_profile=={"name":"Arena Beta","tier":"BRONZE","rating":1000})
