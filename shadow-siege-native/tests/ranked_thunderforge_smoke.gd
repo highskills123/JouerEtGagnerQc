@@ -21,10 +21,10 @@ func fight(data:Dictionary,mirror:bool=true)->SiegeRankedDuel:
 			var b:=d.boards[seat]
 			if b.phase=="build" and b.wave>started[seat]:
 				started[seat]=b.wave
-				if b.wave==1:submit(d,seat,"place",{"kind":"flame","x":3,"y":4})
+				if b.wave==1:assert(submit(d,seat,"place",{"kind":"flame","x":3,"y":4}))
 				elif b.wave==2:
-					submit(d,seat,"place",{"kind":"glacier","x":9,"y":3})
-					submit(d,seat,"upgrade",{"x":7,"y":2})
+					assert(submit(d,seat,"place",{"kind":"glacier","x":9,"y":3}))
+					assert(submit(d,seat,"upgrade",{"x":7,"y":2}))
 				assert(submit(d,seat,"ready"))
 		d.advance_tick()
 		if d.finished:break

@@ -25,6 +25,7 @@ var ward_source_counts:Dictionary={}
 var ward_reported:Dictionary={}
 var titan_reported:Dictionary={}
 var arrival_reported:Dictionary={}
+var tempest_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -367,6 +368,11 @@ func _draw()->void:
 				var lane:=clampi(int(e.lane),0,routes.size()-1)
 				var heading:=SiegeTempestFX.route_direction(routes[lane],float(e.progress),tile)
 				SiegeTempestFX.draw(self,at,extent*.72,heading,float(fx[0]),float(fx[1]),float(fx[2]))
+				if OS.is_debug_build() and OS.has_feature("android"):
+					var phase:=SiegeTempestFX.phase(float(fx[0]),float(fx[1]),float(fx[2]))
+					if tempest_draw_phase.get(int(e.id),"")!=phase:
+						tempest_draw_phase[int(e.id)]=phase
+						if not phase.is_empty():print("SS_NATIVE_PVP_TEMPEST_FX_DRAW ",phase)
 		var bar:=enemy_bar_rect(at,extent,unit)
 		if e.kind=="titan" and float(e.shield)>0.0:
 			var ward:=Rect2(bar.position+Vector2(0,bar.size.y+1.0),bar.size)

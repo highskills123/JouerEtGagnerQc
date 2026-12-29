@@ -228,7 +228,7 @@ func show_lobby()->void:
 		client.register_player(name_field.text.strip_edges(),invite_field.text);refresh_lobby())
 	queue_row=HBoxContainer.new();queue_row.add_theme_constant_override("separation",8);layout.add_child(queue_row)
 	queue_button=button(queue_row,"FIND 1 vs 1 DUEL",func():client.request_queue())
-	mixed_queue_button=button(queue_row,"RANKED MIXED",func():client.request_queue_mixed())
+	mixed_queue_button=button(queue_row,"RANKED MIXED",func():client.request_queue_mixed(client.ranked_forge_available))
 	mixed_queue_button.tooltip_text="Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	style_ranked_primary(queue_button);style_ranked_action(mixed_queue_button)
 	mixed_queue_button.add_theme_font_size_override("font_size",21)
@@ -305,7 +305,7 @@ func create_result_card()->void:
 	result_panel.visible=not last_result.is_empty()
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
-	status_label.text=client.status+(" • MIXED ARENAS" if client.mixed_requested and client.status=="Searching for opponent" else "")
+	status_label.text=client.status+(" • MIXED ARENAS"+(" (UP TO 3)" if client.forge_requested else "") if client.mixed_requested and client.status=="Searching for opponent" else "")
 	connect_button.disabled=client.connected or client.status.begins_with("Connecting")
 	connect_button.visible=not client.authenticated
 	secure_toggle.visible=not client.authenticated
@@ -333,6 +333,8 @@ func refresh_lobby()->void:
 	queue_button.text="RANKED SAKURA" if client.ranked_mixed_available else "FIND 1 vs 1 DUEL"
 	mixed_queue_button.visible=not friend_open and client.authenticated and client.ranked_mixed_available
 	mixed_queue_button.disabled=waiting or hosting
+	mixed_queue_button.text="MIXED • 3 ARENAS" if client.ranked_forge_available else "RANKED MIXED"
+	mixed_queue_button.tooltip_text="Thunderforge, Moonbridge and Sakura rotate when both rivals opt in. Otherwise compatible two-map or Sakura fallback. Same seasonal rating." if client.ranked_forge_available else "Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
 	practice_row.visible=not friend_open
 	practice_button.visible=not friend_open;moonbridge_practice_button.visible=not friend_open;thunderforge_practice_button.visible=not friend_open
 	practice_button.disabled=waiting or hosting;moonbridge_practice_button.disabled=waiting or hosting;thunderforge_practice_button.disabled=waiting or hosting
@@ -548,6 +550,9 @@ func report_pads()->void:
 		print("SS_NATIVE_TOUCH PVP_TACTICAL_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
 	var road:=arena.get_screen_transform()*arena.point(Vector2(4,0))
 	if arena.terrain.road_coverage.has(Vector2i(4,0)):print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
+	if arena.terrain.road_coverage.has(Vector2i(8,3)):
+		var forge_road:=arena.get_screen_transform()*arena.point(Vector2(8,3))
+		print("SS_NATIVE_TOUCH PVP_ROAD_8_3 ",roundi(forge_road.x)," ",roundi(forge_road.y))
 	var visible_cards:=visible_resource_card_count()
 	if visible_cards==4:print("SS_NATIVE_PVP_RESOURCE_HUD ",visible_cards)
 func own_tower(cell:Vector2i)->Dictionary:
@@ -723,7 +728,9 @@ func on_event(e:Dictionary)->void:
 			if e.get("event")=="arena_support" and client.moonbridge_acknowledged:
 				print("SS_NATIVE_PVP_ARENA_CAPABILITY moonbridge")
 				if client.ranked_mixed_available:print("SS_NATIVE_PVP_MIXED_CAPABILITY")
-			if e.get("event")=="arena_support" and client.thunderforge_acknowledged:print("SS_NATIVE_PVP_THUNDERFORGE_CAPABILITY")
+			if e.get("event")=="arena_support" and client.thunderforge_acknowledged:
+				print("SS_NATIVE_PVP_THUNDERFORGE_CAPABILITY")
+				if client.ranked_forge_available:print("SS_NATIVE_PVP_RANKED_FORGE_CAPABILITY")
 			if e.get("event")=="room_created":print("SS_NATIVE_PVP_ROOM_MAP ",client.room_ruleset)
 			if e.get("event")=="room_left":print("SS_NATIVE_PVP_ROOM_CANCELLED")
 		if e.get("event") in ["registered","authenticated"]:client.request_ladder()
