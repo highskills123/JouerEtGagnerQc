@@ -3155,3 +3155,5 @@ V1113: real aid transfer triggers directional gold shrine glow and exact +60/-75
 V1114: mobile-accessible live Teams scoreboard displays every teammate and opponent, actual wave/health/KO/phase and reconnect countdown. No hover required, no pause or hidden combat, Android Back returns safely to the field. Actual 2v2 and 4v4 UI checks prove eight visible member rows and advancing server ticks while scoreboard is open.
 
 V1115: original Team Arena squad key art (red samurai, frost mage, spirit archer, jade guardian) replaces the solo-duel banner on team menu/results only. Original generated 2172×724 retained; mobile texture 1536×512, enlarged 4096×1365 archive is an upscaled derivative, not native 4K. Actual four/eight-client UI checks verify exact visible art and genuine two-team victories; solo banner and saves untouched.
+
+V1116: team aid now has a truthful compact visible cost/grant caption (75→60G) and server-derived availability status: clear first wave, next preparation, used, waiting for a teammate, or insufficient gold. Exact actual 2v2/4v4 touch transfers and status transitions plus aid/FX tests pass.

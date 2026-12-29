@@ -58,7 +58,7 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 		if not lobby.in_match:break
 		if not lobby.arena.state.get("projectiles",[]).is_empty():live=true
 		if not aided and not lobby.eligible_aid_seats().is_empty():
-			assert(lobby.team_aid_button.visible and not lobby.team_aid_button.disabled)
+			assert(lobby.team_aid_button.visible and not lobby.team_aid_button.disabled and lobby.team_aid_button.text=="AID 75→60G")
 			var target:int=lobby.eligible_aid_seats()[0]
 			var authoritative:RefCounted=server.team_matches[lobby.client.team_match_id].game
 			var before_gold:int=authoritative.board_for(0).gold
@@ -70,7 +70,7 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 			await until(func():return lobby.client.team_state.support.get("last",{}).get("to",-1)==float(target),true)
 			await until(func():return seats[target].team_state.support.get("last",{}).get("from",-1)==0,true)
 			assert(int(lobby.client.team_state.gold)==before_gold-75 and int(seats[target].team_state.gold)==before_ally+60)
-			assert(lobby.action_summary.text.contains("AID SENT") and lobby.team_aid_button.disabled)
+			assert(lobby.action_summary.text.contains("AID SENT") and lobby.team_aid_button.disabled and lobby.team_aid_button.text=="AID USED")
 			aided=true
 
 		var width:=lobby.opponent_summary.get_theme_font("font").get_string_size(lobby.opponent_summary.text,HORIZONTAL_ALIGNMENT_LEFT,-1,lobby.opponent_summary.get_theme_font_size("font_size")).x

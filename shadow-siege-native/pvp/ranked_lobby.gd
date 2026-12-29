@@ -800,7 +800,7 @@ func show_match()->void:
 	spell_button=button(hero_row,"DRAGON SLASH",func():mode="cast" if mode!="cast" else "build";refresh_match())
 	team_aid_button=null;team_aid_menu=null
 	if team_battle:
-		team_aid_button=button(hero_row,"AID ALLY • 75G",select_team_aid);team_aid_button.add_theme_font_size_override("font_size",17)
+		team_aid_button=button(hero_row,"AID 75→60G",select_team_aid);team_aid_button.add_theme_font_size_override("font_size",17)
 		team_aid_button.tooltip_text="Send 60 gold to a teammate for 75 gold after a cleared wave. Once sent and received per player per preparation."
 		style_ranked_action(team_aid_button)
 		team_aid_menu=PopupMenu.new();team_aid_button.add_child(team_aid_menu);team_aid_menu.id_pressed.connect(send_team_aid)
@@ -1109,6 +1109,9 @@ func refresh_match()->void:
 		var support=s.get("support",{})
 		team_aid_button.visible=support is Dictionary and support.has("cost")
 		team_aid_button.disabled=battle_pending() or not client.connected or eligible_aid_seats().is_empty()
+		var aid_status:String=str(support.get("status","ready")) if support is Dictionary else "closed"
+		team_aid_button.text=str({"ready":"AID 75→60G","first_clear":"AID • CLEAR W1","preparation":"AID • NEXT BUILD","used":"AID USED","gold":"AID • NEED 75G","ally_wait":"AID • WAIT ALLY","closed":"AID CLOSED"}.get(aid_status,"AID 75→60G"))
+
 		var last=support.get("last",{}) if support is Dictionary else {}
 		if mode=="build" and last is Dictionary and not last.is_empty() and int(s.tick)-int(last.get("tick",0))<=90:
 			if int(last.get("from",-1))==int(s.seat):action_text="AID SENT • -%d G"%int(last.cost)

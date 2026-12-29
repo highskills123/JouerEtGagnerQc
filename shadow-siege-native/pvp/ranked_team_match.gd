@@ -49,6 +49,15 @@ func support_targets(seat:int)->Array[int]:
 		var receiver:=board_for(ally)
 		if receiver.phase=="build" and receiver.wave==donor.wave and int(support_received.get(ally,-1))!=receiver.wave:targets.append(ally)
 	return targets
+func support_status(seat:int)->String:
+	if finished or not valid_seat(seat) or forfeited.has(seat):return "closed"
+	var donor:=board_for(seat)
+	if donor.phase in ["won","lost"]:return "closed"
+	if donor.wave<1:return "first_clear"
+	if donor.phase!="build" or donor.wave>=3:return "preparation"
+	if int(support_sent.get(seat,-1))==donor.wave:return "used"
+	if donor.gold<SUPPORT_COST:return "gold"
+	return "ready" if not support_targets(seat).is_empty() else "ally_wait"
 func submit_support(seat:int,command:Dictionary)->Dictionary:
 	var lane:=lanes[seat%team_size];var side:=team_of(seat)
 	# Exact same sequence and per-tick budget as the existing battle commands.
@@ -104,7 +113,7 @@ func state_for(seat:int)->Dictionary:
 	for i in range(team_size*2):members.append(member_summary(i))
 	state["members"]=members
 	state["forfeited"]=forfeited.has(seat)
-	state["support"]={"cost":SUPPORT_COST,"grant":SUPPORT_GRANT,"targets":support_targets(seat)}
+	state["support"]={"cost":SUPPORT_COST,"grant":SUPPORT_GRANT,"targets":support_targets(seat),"status":support_status(seat)}
 	if support_last.has(seat):state["support"]["last"]=support_last[seat].duplicate()
 	return state
 func forfeit_seat(seat:int)->void:
