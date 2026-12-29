@@ -500,6 +500,7 @@ var clockwork_arena:bool=false
 const CLOCKWORK_ARENA_PATH="res://assets/ranked-clockwork-painted.webp"
 const THUNDERFORGE_ARENA_PATH="res://assets/ranked-thunderforge-painted.webp"
 const OBSTACLE_CARGO=preload("res://assets/obstacle-cargo.webp")
+var clockwork_obstacle_art:Texture2D
 const OBSTACLE_ROCK=preload("res://assets/obstacle-rock.webp")
 const OBSTACLE_ICE=preload("res://assets/obstacle-ice.webp")
 const OBSTACLE_STUMP=preload("res://assets/obstacle-stump.webp")
@@ -1541,11 +1542,14 @@ func highlighted_cells()->Array[Vector2i]:
 		for cell in battle.skill_target_counts():targets.append(cell)
 	return targets
 func blocked_texture()->Texture2D:
+	if realm_index==13 or clockwork_arena:
+		if clockwork_obstacle_art==null:clockwork_obstacle_art=load("res://assets/obstacle-clockwork.webp")
+		return clockwork_obstacle_art
 	match realm_index:
 		3,9,12,15,17,19,22:return OBSTACLE_ICE
 		4,20:return OBSTACLE_STUMP
 		5,11,14,16:return OBSTACLE_OBELISK
-		6,10,13,21:return OBSTACLE_CARGO
+		6,10,21:return OBSTACLE_CARGO
 	return OBSTACLE_ROCK
 func draw_blocked_pad(cell:Vector2i,dx:float,dy:float,canvas:CanvasItem)->void:
 	var p:=center(Vector2(cell))

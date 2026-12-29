@@ -1,0 +1,21 @@
+{
+  "generator": "original built-in image generation",
+  "original_library_id": "libfile_95c04370e50481919cf67ecf96e2cf82",
+  "original_pixels": [
+    1312,
+    1199
+  ],
+  "original_sha256": "f7f293582b03dadff4deb02a54a76a59a2bd56f712ee55b0d4f673e033e90cce",
+  "mobile_pixels": [
+    512,
+    512
+  ],
+  "mobile_sha256": "b9f4444631ef293eb8c0c63ba7d16debac1107bedf8986de0e0bec0f8b2435d8",
+  "archive_pixels": [
+    4096,
+    3743
+  ],
+  "archive_sha256": "b4ffc3211ec48005d6a749f41714219c506c296de6e5378fb32711d467d75e71",
+  "archive_is_lanczos_enlargement": true,
+  "alpha_preserved": true
+}
