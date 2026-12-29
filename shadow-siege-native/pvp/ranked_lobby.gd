@@ -67,7 +67,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -142,7 +142,7 @@ func show_lobby()->void:
 	friend_button=button(layout,"PLAY WITH A FRIEND",func():
 		friend_open=not friend_open
 		if not friend_open and not client.room_code.is_empty():client.leave_room()
-		refresh_lobby())
+		refresh_lobby();report_lobby_targets())
 	friend_panel=VBoxContainer.new();friend_panel.add_theme_constant_override("separation",8);layout.add_child(friend_panel)
 	friend_panel.add_child(label("FRIEND DUEL • UNRANKED",23))
 	friend_panel.add_child(label("Same fair arena. No ranking points or stats awarded.",18))
@@ -320,6 +320,7 @@ func on_event(e:Dictionary)->void:
 			var delta:=int(e.result.delta_a) if seat==0 else int(e.result.delta_b)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_RESULT ",win," ",seat," ",delta," ",int(client.profile.rating))
 			var ranked:bool=e.get("ranked",true)
+			if not ranked and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_FRIEND_RESULT ",win," ",seat," ",delta," ",int(client.profile.rating))
 			var result_text:=("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+(" • %+d RP"%delta if ranked else " • UNRANKED — no RP change")
 			if e.score.get("reason")=="combat_time":result_text+=" • Faster clear"
 			last_result={"result_text":result_text}
@@ -338,7 +339,11 @@ func on_event(e:Dictionary)->void:
 		if e.get("event") in ["connected","registered","authenticated","queue_left"]:
 			report_lobby_targets()
 			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
-		if e.get("event")=="ladder" and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_LADDER ",e.rows.size())
+		if e.get("event") in ["room_created","room_left","room_expired","ladder"]:report_lobby_targets()
+		if e.get("event")=="ladder" and OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_PVP_LADDER ",e.rows.size())
+			var r:Dictionary=client.standing
+			if not r.is_empty():print("SS_NATIVE_PVP_STANDING ",int(r.position)," ",int(r.population)," ",int(r.remaining)," ",int(r.rating))
 func request_leave()->void:
 	if not in_match:
 		if is_instance_valid(friend_code_field) and friend_code_field.has_focus():

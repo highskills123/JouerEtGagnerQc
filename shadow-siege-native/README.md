@@ -2874,3 +2874,6 @@ The authoritative ladder returns each authenticated player's exact personal posi
 
 ### V998 — ranked identity and meaningful progression
 The PvP lobby now presents a tier-colored personal global standing, actual RP remaining to the next tier, a compact promotion progress bar and highlighted own leaderboard row. The server response, not client estimates, supplies rank and progress. Authenticated players no longer see disabled connection/setup buttons; private room and ladder remain visually separate. The established real-network UI test confirms 1000 → 1016 RP and 150 → 134 RP to Silver after genuine victory.
+
+### V999 — actual Android friend-duel evidence contract
+Added debug-only touch/standing markers and an independent CI friend opponent that creates a true server room. The installed Android scenario joins using a real one-use code, dismisses the keyboard with Android Back, places actual guardians, wins via server-authoritative combat, and verifies 1000 RP and personal rank progress remain unchanged. It is prepared for the next signed APK's isolated emulator job; source room and ranked UI checks remain in place. No public hosting.
