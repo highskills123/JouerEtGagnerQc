@@ -1,0 +1,79 @@
+extends SceneTree
+var server:SiegeRankedServer
+var opponent:SiegeRankedClient
+var lobby:SiegeRankedLobby
+func _initialize()->void:call_deferred("run")
+func pump(tick:bool=false)->void:
+	server.poll_network()
+	lobby.client.poll()
+	opponent.poll()
+	if tick:server.advance_tick()
+	OS.delay_msec(1)
+	await process_frame
+func until(check:Callable,max_polls:int=1000,tick:bool=false)->void:
+	for i in range(max_polls):
+		await pump(tick)
+		if check.call():return
+	assert(false,"missing native network UI state")
+func run()->void:
+	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;scene.set_process(false)
+	var original:String=scene.campaign.export_backup()
+	scene.show_mode_menu();await process_frame;await process_frame
+	var entry:Button
+	for child in scene.root_box.get_children():
+		if child is Button and "RANKED PVP" in child.text:entry=child
+	assert(is_instance_valid(entry) and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(entry.get_global_rect()))
+	entry.pressed.emit();await process_frame;await process_frame
+	lobby=scene.ranked_lobby
+	assert(is_instance_valid(lobby) and lobby.client.status=="Disconnected" and scene.battle==null)
+	server=SiegeRankedServer.new(scene.catalog,SiegeRankedLadder.new("user://ranked-ui-server.json"))
+	assert(server.start(0)==OK)
+	lobby.server_port=server.port()
+	opponent=SiegeRankedClient.new("user://ranked-ui-opponent.json")
+	lobby.connect_button.pressed.emit();assert(opponent.connect_local(server.port())==OK)
+	await until(func():return lobby.client.connected and opponent.connected)
+	lobby.name_field.text="Arena Alpha";lobby.register_button.pressed.emit()
+	assert(opponent.register_player("Arena Beta"))
+	await until(func():return lobby.client.authenticated and opponent.authenticated)
+	assert(lobby.profile_label.text.contains("1000 RP"))
+	lobby.queue_button.pressed.emit();assert(opponent.request_queue())
+	await until(func():return lobby.in_match and not opponent.match_id.is_empty(),1000,true)
+	await process_frame;await process_frame
+	var board:=lobby.arena
+	assert(board.size.x>500 and board.size.y>=410)
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(board.get_global_rect()))
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.spell_button.get_global_rect()))
+	assert(lobby.combat_summary.text.contains("720") and lobby.opponent_summary.text.contains("10/10"))
+	lobby.roster.spirit.pressed.emit()
+	var e:=InputEventScreenTouch.new();e.pressed=true;e.position=board.point(Vector2(1,3));board._gui_input(e)
+	await until(func():return lobby.client.state.towers.size()==1,1000,true)
+	assert(lobby.client.state.gold==595 and board.state.towers[0].kind=="spirit")
+	assert(opponent.state.gold==720 and opponent.state.towers.is_empty())
+	assert(scene.campaign.export_backup()==original and scene.battle==null)
+	# Real main-level Android Back opens safe native leave confirmation, then cancels.
+	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+	assert(is_instance_valid(lobby.leave_dialog) and lobby.in_match)
+	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+	assert(not is_instance_valid(lobby.leave_dialog) and lobby.in_match)
+	# Place more lawful towers, begin both battles, and observe actual server-owned unit/FX snapshots.
+	for cell in [Vector2i(2,2),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
+		var before_seq:int=lobby.client.next_seq
+		var touch:=InputEventScreenTouch.new();touch.pressed=true;touch.position=board.point(Vector2(cell));board._gui_input(touch)
+		await until(func():return not lobby.client.pending and lobby.client.next_seq>before_seq,1000,true)
+	lobby.ready_button.pressed.emit();assert(opponent.action("ready"))
+	var live:=false
+	var actual_fx:=false
+	for i in range(SiegeRankedDuel.MAX_TICKS+100):
+		await pump(true)
+		if not lobby.in_match:break
+		if board.state.enemies.size()>0:live=true
+		if not board.state.projectiles.is_empty() or not board.state.effects.is_empty():actual_fx=true
+	assert(live and actual_fx and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY"))
+	assert(lobby.client.profile.wins==1 and lobby.profile_label.text.contains("1016 RP"))
+	await until(func():return lobby.ladder_rows.get_child_count()==2)
+	assert(scene.campaign.export_backup()==original and scene.battle==null)
+	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+	assert(not is_instance_valid(scene.ranked_lobby) and scene.battle==null)
+	opponent.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame;await create_timer(.35).timeout
+	print("NATIVE_RANKED_GAME_UI PASS real mode entry, two WebSocket clients, actual touchscreen placement, live server projectiles/impact, safe Back, real victory and Elo ladder, no campaign overwrite")
+	quit()

@@ -5,7 +5,7 @@ extends RefCounted
 const MAX_PEERS:int=16
 const MAX_PACKET:int=4096
 const RECONNECT_TICKS:int=30*15
-const SNAPSHOT_EVERY:int=6
+const SNAPSHOT_EVERY:int=2
 var tcp:=TCPServer.new()
 var peers:Dictionary={}
 var queue:Dictionary={}

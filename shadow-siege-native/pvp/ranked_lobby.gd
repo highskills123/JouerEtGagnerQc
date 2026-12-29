@@ -1,0 +1,199 @@
+class_name SiegeRankedLobby
+extends Control
+signal exit_requested
+var catalog:Dictionary={}
+var client:SiegeRankedClient
+var server_port:int=9080
+var identity_path:String="user://pvp-dev-identity-v1.json"
+var layout:VBoxContainer
+var status_label:Label
+var profile_label:Label
+var name_field:LineEdit
+var connect_button:Button
+var register_button:Button
+var queue_button:Button
+var cancel_queue_button:Button
+var ladder_button:Button
+var ladder_rows:VBoxContainer
+var arena:SiegeRankedArena
+var combat_summary:Label
+var opponent_summary:Label
+var action_summary:Label
+var ready_button:Button
+var upgrade_button:Button
+var sell_button:Button
+var priority_button:Button
+var move_button:Button
+var spell_button:Button
+var roster:Dictionary={}
+var selected_kind:String="spirit"
+var selected_cell:Vector2i=Vector2i(-1,-1)
+var mode:String="build"
+var in_match:bool=false
+var leave_dialog:SiegeConfirmDialog
+var last_result:Dictionary={}
+var reconnect_after:float=0.0
+var reconnect_attempts:int=0
+func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v1.json")->void:
+	catalog=data;server_port=port;identity_path=path
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	client=SiegeRankedClient.new(identity_path)
+	client.event_received.connect(on_event)
+	show_lobby()
+func _process(delta:float)->void:
+	client.poll()
+	if in_match and not client.connected and reconnect_attempts<6:
+		reconnect_after-=delta
+		if reconnect_after<=0 and (client.ws==null or client.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED):
+			reconnect_attempts+=1;reconnect_after=2.0
+			client.connect_local(server_port)
+func _exit_tree()->void:
+	if client:client.close()
+func label(text:String,pixels:int=24)->Label:
+	var node:=Label.new();node.text=text
+	node.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	node.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	node.add_theme_font_size_override("font_size",pixels)
+	node.add_theme_color_override("font_color",Color("#f9e5ca"))
+	return node
+func button(parent:Control,text:String,callback:Callable)->Button:
+	var b:=Button.new();b.text=text;b.custom_minimum_size.y=64
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size",20)
+	b.pressed.connect(callback);parent.add_child(b);return b
+func new_layout()->void:
+	for node in get_children():remove_child(node);node.queue_free()
+	layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8)
+	add_child(layout);layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func heading(title:String)->void:
+	var head:=HBoxContainer.new();layout.add_child(head)
+	var back:=button(head,"‹ BACK",request_leave);back.custom_minimum_size=Vector2(105,56);back.size_flags_horizontal=0
+	var name:=label(title,34);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(name)
+func show_lobby()->void:
+	in_match=false;new_layout();heading("RANKED DUEL")
+	var art:=TextureRect.new();art.texture=preload("res://assets/sakura-gate-painted.webp")
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.custom_minimum_size.y=210;layout.add_child(art)
+	layout.add_child(label("PRESEASON • 1 vs 1",27))
+	var notice:=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(notice)
+	status_label=label(client.status,21);layout.add_child(status_label)
+	profile_label=label("",22);layout.add_child(profile_label)
+	connect_button=button(layout,"CONNECT LOCAL TEST SERVER",func():client.connect_local(server_port))
+	name_field=LineEdit.new();name_field.placeholder_text="Test player name (3–20 letters/numbers)";name_field.max_length=20
+	name_field.custom_minimum_size.y=58;layout.add_child(name_field)
+	register_button=button(layout,"CREATE TEST PLAYER",func():client.register_player(name_field.text.strip_edges()))
+	queue_button=button(layout,"FIND 1 vs 1 DUEL",func():client.request_queue())
+	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
+	ladder_button=button(layout,"SEASON LADDER",func():client.request_ladder())
+	var scroll:=ScrollContainer.new();scroll.custom_minimum_size.y=170;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+	ladder_rows=VBoxContainer.new();ladder_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(ladder_rows)
+	if not last_result.is_empty():ladder_rows.add_child(label("Last match recorded • "+str(last_result.get("result_text","")),20))
+	else:ladder_rows.add_child(label("Connect to see real ladder standings.",20))
+	refresh_lobby()
+func refresh_lobby()->void:
+	if in_match or not is_instance_valid(status_label):return
+	status_label.text=client.status
+	connect_button.disabled=client.connected or client.status.begins_with("Connecting")
+	name_field.visible=not client.authenticated;register_button.visible=not client.authenticated
+	register_button.disabled=not client.connected
+	queue_button.disabled=not client.authenticated or client.status=="Searching for opponent"
+	cancel_queue_button.visible=client.status=="Searching for opponent"
+	ladder_button.disabled=not client.authenticated
+	var p:=client.profile
+	profile_label.text="" if p.is_empty() else "%s • %s %d RP • %dW/%dL/%dD"%[p.name,p.tier,p.rating,p.wins,p.losses,p.draws]
+func show_ladder(rows:Array)->void:
+	if not is_instance_valid(ladder_rows):return
+	for child in ladder_rows.get_children():ladder_rows.remove_child(child);child.queue_free()
+	for row in rows:
+		ladder_rows.add_child(label("#%d  %s • %s %d RP • %dW/%dL/%dD"%[row.position,row.name,row.tier,row.rating,row.wins,row.losses,row.draws],20))
+func show_match()->void:
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL")
+	combat_summary=label("",22);layout.add_child(combat_summary)
+	opponent_summary=label("",21);layout.add_child(opponent_summary)
+	arena=SiegeRankedArena.new();arena.setup(catalog);arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
+	var roster_grid:=GridContainer.new();roster_grid.columns=4;layout.add_child(roster_grid)
+	roster.clear()
+	for kind in SiegeRankedDuel.KIT:
+		var spec:Dictionary=catalog.towers[kind]
+		var b:=button(roster_grid,"%s\n%d G"%[spec.name,spec.cost],func():selected_kind=kind;selected_cell=Vector2i(-1,-1);mode="build";refresh_match())
+		b.custom_minimum_size=Vector2(0,82);b.add_theme_font_size_override("font_size",16);b.toggle_mode=true
+		b.icon=arena.unit_art(kind,-1);b.expand_icon=true;b.add_theme_constant_override("icon_max_width",38)
+		roster[kind]=b
+	var actions:=HBoxContainer.new();layout.add_child(actions)
+	ready_button=button(actions,"READY",func():client.action("ready"))
+	upgrade_button=button(actions,"UPGRADE",func():cell_action("upgrade"))
+	sell_button=button(actions,"SELL",func():cell_action("sell"))
+	priority_button=button(actions,"TARGET",cycle_target)
+	var hero_row:=HBoxContainer.new();layout.add_child(hero_row)
+	move_button=button(hero_row,"MOVE HERO",func():mode="move" if mode!="move" else "build";refresh_match())
+	spell_button=button(hero_row,"DRAGON SLASH",func():mode="cast" if mode!="cast" else "build";refresh_match())
+	action_summary=label("",20);layout.add_child(action_summary)
+	refresh_match()
+func own_tower(cell:Vector2i)->Dictionary:
+	for t in client.state.get("towers",[]):
+		if int(t.x)==cell.x and int(t.y)==cell.y:return t
+	return {}
+func cell_action(op:String)->void:
+	if not own_tower(selected_cell).is_empty():client.action(op,{"x":selected_cell.x,"y":selected_cell.y})
+func cycle_target()->void:
+	var t:=own_tower(selected_cell)
+	if t.is_empty():return
+	var priority:String=SiegeBattle.PRIORITIES[(SiegeBattle.PRIORITIES.find(t.priority)+1)%SiegeBattle.PRIORITIES.size()]
+	client.action("priority",{"x":selected_cell.x,"y":selected_cell.y,"priority":priority})
+func tile_pressed(cell:Vector2i)->void:
+	if client.pending:return
+	if mode in ["move","cast"]:
+		if client.action(mode,{"x":cell.x,"y":cell.y}):mode="build"
+	else:
+		selected_cell=cell
+		if own_tower(cell).is_empty():client.action("place",{"x":cell.x,"y":cell.y,"kind":selected_kind})
+	refresh_match()
+func refresh_match()->void:
+	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
+	var s:=client.state
+	combat_summary.text="WAVE %d/3  •  GOLD %d  •  SHRINE %d/10  •  KO %d"%[s.wave,s.gold,s.lives,s.kills]
+	var o:Array=s.opponent_score
+	opponent_summary.text="OPPONENT  •  Clears %d  •  Shrine %d/10  •  KO %d"%[o[0],o[1],o[2]]
+	arena.selected=selected_cell;arena.apply_snapshot(s)
+	var t:=own_tower(selected_cell)
+	for kind in roster:
+		roster[kind].set_pressed_no_signal(kind==selected_kind)
+		roster[kind].disabled=client.pending or int(s.gold)<int(catalog.towers[kind].cost)
+	ready_button.disabled=s.phase!="build" or client.pending
+	ready_button.text="READY %ds"%ceili(float(s.build_ticks)/30.0) if s.phase=="build" else str(s.phase).to_upper()
+	for b in [upgrade_button,sell_button,priority_button]:b.disabled=t.is_empty() or client.pending
+	priority_button.text="TARGET" if t.is_empty() else str(t.priority).to_upper()
+	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
+	spell_button.text="CANCEL SKILL" if mode=="cast" else ("SKILL %.0fs"%ceilf(float(s.hero.skill_cd)) if float(s.hero.skill_cd)>0 else "DRAGON SLASH")
+	spell_button.disabled=(s.phase!="wave" or float(s.hero.skill_cd)>0 or client.pending) and mode!="cast"
+	action_summary.text="Tap a road to move" if mode=="move" else ("Tap a target for Dragon Slash" if mode=="cast" else ("Selected %s Lv.%d"%[catalog.towers[t.kind].name,t.level] if not t.is_empty() else "Select a guardian and tap an open pad"))
+	if not client.connected:action_summary.text="Connection lost • reconnecting to local server"
+func on_event(e:Dictionary)->void:
+	match str(e.get("event")):
+		"match_start":show_match()
+		"state","action_ack","opponent_disconnected":
+			if in_match:refresh_match()
+		"match_end":
+			var win:=int(e.result.winner);var seat:=int(e.seat)
+			var delta:=int(e.result.delta_a) if seat==0 else int(e.result.delta_b)
+			last_result={"result_text":("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+" • %+d RP"%delta}
+			show_lobby();client.request_ladder()
+		"ladder":
+			if not in_match:show_ladder(e.rows)
+		"disconnected":
+			if in_match:
+				refresh_match()
+				reconnect_after=0.0
+	if not in_match:refresh_lobby()
+func request_leave()->void:
+	if not in_match:exit_requested.emit();return
+	if is_instance_valid(leave_dialog):return
+	leave_dialog=SiegeConfirmDialog.new();leave_dialog.title="Leave ranked duel?"
+	leave_dialog.dialog_text="The server continues the match. Reconnect within 15 seconds or the duel may be forfeited."
+	leave_dialog.ok_button_text="LEAVE";leave_dialog.cancel_button_text="STAY"
+	leave_dialog.confirmed.connect(func():exit_requested.emit())
+	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null)
+	add_child(leave_dialog);leave_dialog.popup_centered()

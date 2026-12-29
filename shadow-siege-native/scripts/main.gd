@@ -38,6 +38,7 @@ const PAINTED_SORA=preload("res://assets/sora-hd-0.webp")
 const PAINTED_AIKO=preload("res://assets/aiko-hd-0.webp")
 const PAINTED_MIRA=preload("res://assets/mira-hd-0.webp")
 const PAINTED_HANA=preload("res://assets/hana-hd-0.webp")
+var ranked_lobby:SiegeRankedLobby
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -534,6 +535,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
+	ranked_lobby=null
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -742,6 +744,10 @@ func show_mode_menu()->void:
 	home_crossroads.expand_icon=true
 	home_crossroads.add_theme_constant_override("icon_max_width",112)
 	report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
+	var ranked_button:=btn(root_box,"RANKED PVP • 1 vs 1 (DEV TEST)",show_ranked_lobby)
+	ranked_button.custom_minimum_size=Vector2(0,74)
+	ranked_button.add_theme_stylebox_override("normal",make_style(Color("#392b42"),Color("#d8b584"),14))
+	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	var preview:=TextureRect.new()
 	preview.texture=load(realm_preview_path(int(featured[0])))
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -749,6 +755,13 @@ func show_mode_menu()->void:
 	preview.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	preview.custom_minimum_size=Vector2(0,120)
 	root_box.add_child(preview)
+func show_ranked_lobby()->void:
+	battle=null
+	clear_ui()
+	ranked_lobby=SiegeRankedLobby.new()
+	ranked_lobby.setup(catalog)
+	ranked_lobby.exit_requested.connect(show_mode_menu)
+	root_box.add_child(ranked_lobby)
 func select_adventure_difficulty(key:String)->void:
 	if not catalog.difficulties.has(key):return
 	if chosen_difficulty!=key:
@@ -2639,6 +2652,10 @@ func toggle_pause()->void:
 # losing typed backups, or use the existing battle-leave confirmation.
 func handle_native_back()->void:
 	if not is_node_ready():return
+	if is_instance_valid(ranked_lobby):
+		if is_instance_valid(ranked_lobby.leave_dialog):ranked_lobby.leave_dialog.resolve(false)
+		else:ranked_lobby.request_leave()
+		return
 	var children:=get_children()
 	children.reverse()
 	for child in children:

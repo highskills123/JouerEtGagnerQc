@@ -86,12 +86,24 @@ func state_for(seat:int)->Dictionary:
 	var b:=boards[seat]
 	var own_towers:Array[Dictionary]=[]
 	for t in b.towers:
-		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority})
+		var pose:int=-1
+		match str(t.type):
+			"blade":pose=b.blade_frame(t.id)
+			"spirit","frost","flame":pose=b.archer_frame(t.id)
+			"prism":pose=b.prism_pose(t)
+			"thunder":pose=b.thunder_pose(t)
+		own_towers.append({"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose})
 	var own_enemies:Array[Dictionary]=[]
 	for e in b.enemies:
 		var pos:=b.point(e)
-		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield})
-	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd},"score":score_for(seat),"opponent_score":score_for(1-seat),"finished":finished,"winner":winner}
+		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress})
+	var projectiles:Array[Dictionary]=[]
+	for arrow in b.arrows:
+		projectiles.append({"x":arrow.position.x,"y":arrow.position.y,"px":arrow.previous.x,"py":arrow.previous.y,"kind":arrow.source.type})
+	var effects:Array[Dictionary]=[]
+	for fx in b.attack_fx:
+		effects.append({"x":fx.origin.x,"y":fx.origin.y,"tx":fx.target.x,"ty":fx.target.y,"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius})
+	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"finished":finished,"winner":winner}
 # Called only by the authoritative session server after the reconnect grace.
 # No network command can invoke this operation.
 func forfeit(seat:int)->void:
