@@ -336,6 +336,23 @@ func configure_thunderforge_trial()->void:
 	for p in [Vector2(6,1),Vector2(6,2),Vector2(6,3),Vector2(6,4),Vector2(7,4),Vector2(7,5),Vector2(8,5),Vector2(8,4),Vector2(8,3),Vector2(8,2),Vector2(9,2)]:alternate_path.append(p)
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 	for p in [Vector2i(1,2),Vector2i(3,3),Vector2i(4,3),Vector2i(7,1),Vector2i(9,4)]:blocked_cells[p]=true
+func configure_clockwork_competitive()->void:
+	# Isolated fourth competitive rules experiment; old maps and campaign
+	# checkpoints remain untouched until an explicit new capability exists.
+	map=map.duplicate(true)
+	map.name="Clockwork Gauntlet"
+	map.waves=3
+	map.scale=1.45
+	map.waveQueues=[
+		["scout","swift","armor","shield","swift","scout","armor","healer"],
+		["armor","hourglass","scout","shield","healer","swift","warden","armor","scout","cog"],
+		["warden","armor","healer","hourglass","shield","cog","armor","scarab","titan","swift","warden","chronarch"]
+	]
+	gold=900
+	max_lives=10;lives=max_lives
+	for p in [Vector2(0,0),Vector2(1,0),Vector2(2,0),Vector2(3,0),Vector2(4,0),Vector2(5,0),Vector2(6,0),Vector2(6,1),Vector2(6,2),Vector2(6,3),Vector2(7,3),Vector2(7,4),Vector2(7,5),Vector2(7,6),Vector2(8,6),Vector2(9,6),Vector2(9,5),Vector2(9,4),Vector2(9,3),Vector2(9,2)]:alternate_path.append(p)
+	for p in alternate_path:path_cells[Vector2i(p)]=true
+	for p in [Vector2i(7,0),Vector2i(7,1),Vector2i(4,3),Vector2i(6,5),Vector2i(1,7)]:blocked_cells[p]=true
 func enemy_route(e:Dictionary)->Array[Vector2]:
 	return alternate_path if not alternate_path.is_empty() and int(e.get("lane",0))==1 else path
 func active_lane_counts()->Array[int]:

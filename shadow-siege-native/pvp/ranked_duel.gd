@@ -5,6 +5,7 @@ extends RefCounted
 const RULESET:String="crossroads-ranked-v2"
 const MOONBRIDGE_RULESET:String="moonbridge-ranked-v1"
 const THUNDERFORGE_RULESET:String="thunderforge-ranked-v1"
+const CLOCKWORK_RULESET:String="clockwork-ranked-v1"
 var ruleset:String=RULESET
 const SEASON:String="preseason-2"
 const TICK_RATE:int=30
@@ -35,12 +36,13 @@ const TITAN_ARRIVAL_TICKS:int=27
 func _init(catalog:Dictionary,arena_ruleset:String=RULESET)->void:
 	# Only a trusted server/isolated practice constructor may select this.
 	# Matchmaking still defaults to Crossroads; clients cannot request a map.
-	assert(arena_ruleset in [RULESET,MOONBRIDGE_RULESET,THUNDERFORGE_RULESET])
+	assert(arena_ruleset in [RULESET,MOONBRIDGE_RULESET,THUNDERFORGE_RULESET,CLOCKWORK_RULESET])
 	ruleset=arena_ruleset
 	for seat in range(2):
-		var realm:int=2 if ruleset==THUNDERFORGE_RULESET else (1 if ruleset==MOONBRIDGE_RULESET else 0)
+		var realm:int=13 if ruleset==CLOCKWORK_RULESET else (2 if ruleset==THUNDERFORGE_RULESET else (1 if ruleset==MOONBRIDGE_RULESET else 0))
 		var b:=SiegeBattle.new(catalog.duplicate(true),realm,"normal","akira")
-		if ruleset==THUNDERFORGE_RULESET:b.configure_thunderforge_trial()
+		if ruleset==CLOCKWORK_RULESET:b.configure_clockwork_competitive()
+		elif ruleset==THUNDERFORGE_RULESET:b.configure_thunderforge_trial()
 		elif ruleset==MOONBRIDGE_RULESET:b.configure_moonbridge_trial()
 		else:b.configure_crossroads_trial()
 		b.guardian_access={}

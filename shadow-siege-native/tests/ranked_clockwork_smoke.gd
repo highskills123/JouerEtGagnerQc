@@ -1,0 +1,53 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func submit(d:SiegeRankedDuel,seat:int,op:String,args:Dictionary={})->bool:
+	var body:=args.duplicate();body["op"]=op;body["seq"]=d.next_seq[seat]
+	return d.submit(seat,body).ok
+func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
+	var d:=SiegeRankedDuel.new(data,SiegeRankedDuel.CLOCKWORK_RULESET)
+	for seat in range(2):
+		assert(submit(d,seat,"move",{"x":6,"y":2}))
+		for t in [[3,2,"spirit"],[4,2,"frost"],[1,1,"spirit"],[6,4,"tide"],[0,4,"spirit"],[4,5,"blade"],[8,1,"prism"]]:
+			d.advance_tick()
+			var kind:String=t[2]
+			if variant and seat==1:
+				if t[0]==3 and t[1]==2:kind="frost"
+				elif t[0]==4 and t[1]==2:kind="spirit"
+			assert(submit(d,seat,"place",{"kind":kind,"x":t[0],"y":t[1]}))
+	var started:Array[int]=[0,0]
+	for seat in range(2):assert(submit(d,seat,"ready"))
+	for i in range(SiegeRankedDuel.MAX_TICKS):
+		for seat in range(2):
+			var b:=d.boards[seat]
+			if b.phase=="build" and b.wave>started[seat]:
+				started[seat]=b.wave
+				if b.wave==1:assert(submit(d,seat,"place",{"kind":"flame","x":3,"y":3}))
+				elif b.wave==2:
+					assert(submit(d,seat,"place",{"kind":"thunder","x":7,"y":2}))
+					assert(submit(d,seat,"upgrade",{"x":3,"y":2}))
+				assert(submit(d,seat,"ready"))
+		d.advance_tick()
+		if d.finished:break
+	return d
+func run()->void:
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	var original:=data.duplicate(true)
+	var d:=SiegeRankedDuel.new(data,SiegeRankedDuel.CLOCKWORK_RULESET)
+	var a:=d.boards[0];var b:=d.boards[1]
+	assert(a.map==b.map and a.path==b.path and a.alternate_path==b.alternate_path and a.blocked_cells==b.blocked_cells and a.guardian_access==b.guardian_access)
+	assert(a.gold==900 and b.gold==900 and a.path[0]!=a.alternate_path[0] and a.path[-1]==a.alternate_path[-1])
+	for route in [a.path,a.alternate_path]:
+		for i in range(route.size()):
+			assert(not a.blocked_cells.has(Vector2i(route[i])))
+			if i>0:assert(route[i].distance_to(route[i-1])==1.0)
+	assert(not SiegeRankedDuel.CLOCKWORK_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
+	var actual:=fight(data)
+	print("CLOCKWORK ACTUAL ",actual.result," interrupted ",actual.boards[0].chronolocks_broken," / ",actual.boards[1].chronolocks_broken)
+	assert(actual.finished and actual.result.score_a==[3,10,30] and actual.result.score_b==[3,10,30] and actual.winner==-1 and actual.combat_ticks[0]==actual.combat_ticks[1])
+	assert(actual.boards[0].chronolocks_broken==1 and actual.boards[1].chronolocks_broken==1 and data==original)
+	var varied:=fight(data,true)
+	print("CLOCKWORK VARIED ",varied.result," interrupted ",varied.boards[0].chronolocks_broken," / ",varied.boards[1].chronolocks_broken)
+	assert(varied.finished and varied.result.score_a==[3,10,30] and varied.result.score_b==[3,10,30] and varied.result.reason=="combat_time" and varied.winner==0)
+	assert(varied.boards[0].chronolocks_broken==1 and varied.boards[1].chronolocks_broken==2)
+	print("NATIVE_CLOCKWORK PASS independent fair two-route arena, real Chronarch time locks stopped by three actual guardians, two lawful strategies, existing competitive rulesets untouched")
+	quit()
