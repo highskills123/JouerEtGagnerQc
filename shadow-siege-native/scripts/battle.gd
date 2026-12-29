@@ -72,6 +72,16 @@ var gold: int = 0
 var lives: int = 15
 var max_lives: int = 15
 var kills: int = 0
+# Read-only per-battle coaching telemetry. Count only shrine HP actually
+# removed by an escape, never predicted damage or damage beyond zero HP.
+var shrine_loss_by_enemy:Dictionary={}
+var shrine_loss_by_gate:Array[int]=[0,0]
+func record_shrine_escape(kind:String,lane:int,actual_loss:int)->void:
+	if actual_loss<=0:return
+	shrine_loss_by_enemy[kind]=int(shrine_loss_by_enemy.get(kind,0))+actual_loss
+	shrine_loss_by_gate[clampi(lane,0,1)]+=actual_loss
+func shrine_escape_summary()->Dictionary:
+	return {"enemy_loss":shrine_loss_by_enemy.duplicate(),"gate_loss":shrine_loss_by_gate.duplicate()}
 var next_enemy_id:int=1
 var next_tower_id:int=1
 var survival:bool=false
@@ -2205,7 +2215,9 @@ func step(dt: float) -> void:
 		e.courier_haste=maxf(0.0,e.courier_haste-dt)
 		if e.progress>=enemy_route(e).size()-1:
 			if e.type=="reflection" and e.mirror_owner>=0:reflections_escaped+=1
+			var loss_before:=lives
 			lives=maxi(0,lives-int(spec.leak))
+			record_shrine_escape(str(e.type),int(e.lane),loss_before-lives)
 			enemies.remove_at(i)
 	if shrine_before>lives:add_shrine_impact(shrine_before-lives)
 	if lives<=0:
