@@ -16,6 +16,8 @@ var room_code:String=""
 var room_ruleset:String=SiegeRankedDuel.RULESET
 var moonbridge_supported:bool=false
 var moonbridge_acknowledged:bool=false
+var ranked_mixed_available:bool=false
+var mixed_requested:bool=false
 var last_sound_id:int=0
 var queued_sounds:Array[String]=[]
 var connected:bool=false
@@ -70,7 +72,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
-	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false
 	status="Connecting to private beta" if secure else "Connecting to local test server"
 	# Default Godot certificate/hostname verification is mandatory. Never
 	# use client_unsafe or self-signed bypasses for a remote server.
@@ -90,11 +92,16 @@ func authenticate_saved()->bool:
 	if identity.is_empty():return false
 	return send({"op":"auth","ruleset":SiegeRankedDuel.RULESET,"id":identity.id,"token":identity.token})
 func negotiate_arenas(value:Dictionary)->void:
-	moonbridge_supported=false;moonbridge_acknowledged=false
+	moonbridge_supported=false;moonbridge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false
 	var advertised=value.get("arena_rulesets",[])
 	if advertised is Array and SiegeRankedDuel.MOONBRIDGE_RULESET in advertised:
-		moonbridge_supported=send({"op":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET})
+		var request:Dictionary={"op":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET}
+		if value.get("ranked_mixed")==true:request["ranked_mixed"]=true
+		moonbridge_supported=send(request)
 func request_queue()->bool:return authenticated and send({"op":"queue"})
+func request_queue_mixed()->bool:
+	if not authenticated or not ranked_mixed_available:return false
+	return send({"op":"queue_mixed"})
 func leave_queue()->bool:return authenticated and send({"op":"leave_queue"})
 func create_room(ruleset:String=SiegeRankedDuel.RULESET)->bool:
 	if not authenticated:return false
@@ -132,7 +139,7 @@ func poll()->void:
 			var value=JSON.parse_string(packet.get_string_from_utf8())
 			if value is Dictionary:receive(value)
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
-		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;status="Disconnected — reconnect to selected server"
+		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false;status="Disconnected — reconnect to selected server"
 		event_received.emit({"event":"disconnected"})
 func collect_sounds(snapshot:Dictionary,discard:bool=false)->void:
 	var tick:=int(snapshot.get("tick",0))
@@ -162,18 +169,23 @@ func receive(value:Dictionary)->void:
 			authenticated=true;profile=value.profile;status="Beta profile ready" if endpoint_secure else "Local profile ready"
 			negotiate_arenas(value)
 		"arena_support":
-			if authenticated and moonbridge_supported and value.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:moonbridge_acknowledged=true
+			if authenticated and moonbridge_supported and value.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
+				moonbridge_acknowledged=true
+				ranked_mixed_available=value.get("ranked_mixed")==true
 		"ladder":standing=value.get("standing",{})
 		"history":history=value.get("history",{})
-		"queued":status="Searching for opponent"
-		"queue_left":status="Queue cancelled"
+		"queued":status="Searching for opponent";mixed_requested=value.get("mixed")==true
+		"queue_left":status="Queue cancelled";mixed_requested=false
 		"room_created":room_code=str(value.code);room_ruleset=str(value.get("ruleset",SiegeRankedDuel.RULESET));status="Friend room open"
 		"room_left":room_code="";status="Friend room cancelled"
 		"room_expired":room_code="";status="Friend room expired"
 		"match_start":
 			var incoming=value.get("state",{})
 			if not incoming is Dictionary or not incoming.get("ruleset") in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET]:return
-			if incoming.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET and (not moonbridge_acknowledged or bool(value.get("ranked",true))):return
+			if incoming.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:
+				if not moonbridge_acknowledged:return
+				if bool(value.get("ranked",true)) and (not ranked_mixed_available or (not mixed_requested and not bool(value.get("reconnected",false)))):return
+			mixed_requested=false
 			room_code="";match_ranked=bool(value.get("ranked",true))
 			var rival=value.get("opponent")
 			opponent_profile={}
@@ -208,4 +220,4 @@ func receive(value:Dictionary)->void:
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
-	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false
