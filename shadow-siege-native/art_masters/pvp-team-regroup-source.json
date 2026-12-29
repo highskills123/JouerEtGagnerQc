@@ -1,0 +1,19 @@
+{
+  "description": "Original defeat/regroup banner, same four Shadow Siege characters, built-in image generation based on original victory illustration; non-graphic determined regroup scene.",
+  "original_size": [
+    2172,
+    724
+  ],
+  "source_sha256": "273a237f4589f012622ec2ad201bf025a5ff870ba04732b950529b959d5fbc72",
+  "runtime_size": [
+    1536,
+    512
+  ],
+  "archival_derivative_size": [
+    4096,
+    1365
+  ],
+  "native_4k": false,
+  "derivative": "Lanczos upscale, not native 4K",
+  "source_prompt": "The four identifiable heroes stand together on a battered shrine terrace with lowered katana, frost staff, spirit bow and jade shield, twilight storm light, detailed costumes, dignity, no wounds or blood, no logos or text."
+}

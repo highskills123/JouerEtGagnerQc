@@ -23,6 +23,10 @@ func run()->void:
 		if lobby.team_practice.game.board_for(0).phase=="build":lobby.ready_button.pressed.emit()
 		if i%30==0:await process_frame
 	assert(lobby.team_practice_result_open and lobby.team_practice.accepted_bot_casts.size()==3)
+	assert(lobby.team_practice.game.winner==1)
+	var result_art:TextureRect=lobby.layout.get_node("PracticeResultArt")
+	assert(result_art.texture.resource_path.ends_with("pvp-team-regroup-painted.webp") and result_art.texture.get_size()==Vector2(1536,512))
+	assert(lobby.get_viewport_rect().encloses(result_art.get_global_rect()))
 	var row:Dictionary=lobby.practice_record.get_record(2,SiegeRankedDuel.RULESET,"veteran")
 	assert(row.plays==1 and lobby.team_practice.recorded)
 	var rec_label:Label=lobby.layout.get_node("PracticeResultRecord")

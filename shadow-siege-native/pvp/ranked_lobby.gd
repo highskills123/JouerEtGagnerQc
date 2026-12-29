@@ -865,7 +865,7 @@ func show_team_practice_result()->void:
 	var new_best:bool=saved and (int(old.plays)==0 or TEAM_PRACTICE_RECORD.better_score(r.team_scores[0],old.best))
 	in_match=false;team_battle=false;team_practice_result_open=true;new_layout()
 	heading("AI PRACTICE • "+("VICTORY" if winner==0 else "DRAW" if winner<0 else "DEFEAT"))
-	var art:=TextureRect.new();art.texture=load("res://assets/pvp-team-victory-painted.webp") if winner==0 else load("res://assets/pvp-team-banner.webp")
+	var art:=TextureRect.new();art.name="PracticeResultArt";art.texture=load(team_result_art_path("victory" if winner==0 else "defeat" if winner==1 else "neutral"))
 	art.custom_minimum_size.y=230;art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;layout.add_child(art)
 	layout.add_child(label("%dv%d • OFFLINE • NO RP"%[size,size],24))
 	layout.add_child(label(arena_title(str(r.ruleset)).to_upper()+" • "+str(e.bot_level).to_upper()+" AI",20))
@@ -892,21 +892,28 @@ func battle_action(op:String,fields:Dictionary={})->bool:
 		refresh_local_team_practice()
 		return bool(reply.get("ok",false))
 	return client.team_action(op,fields) if team_battle else client.action(op,fields)
-func team_victory_banner(size:int,require_squad:bool=false)->bool:
+func team_result_art_kind(size:int,require_squad:bool=false)->String:
 	var e:=client.team_result
 	var r:Dictionary=e.get("result",{})
-	if int(r.get("team_size",0))!=size or size not in [2,4] or not r.get("reason") in ["score","combat_time"] or not r.get("forfeited_seats",[]).is_empty():return false
+	if int(r.get("team_size",0))!=size or size not in [2,4] or not r.get("reason") in ["score","combat_time"] or not r.get("forfeited_seats",[]).is_empty():return "neutral"
 	var seat:=int(e.get("seat",-1));var winner:=int(r.get("winner",-1))
-	if seat<0 or seat>=2*size or winner!=(0 if seat<size else 1):return false
-	if require_squad and (client.team_party.is_empty() or client.team_result_party_code!=str(client.team_party.get("code",""))):return false
-	return true
+	if seat<0 or seat>=2*size or winner not in [0,1] or team_decision_text(e).is_empty():return "neutral"
+	if require_squad and (client.team_party.is_empty() or client.team_result_party_code!=str(client.team_party.get("code",""))):return "neutral"
+	return "victory" if winner==(0 if seat<size else 1) else "defeat"
+func team_victory_banner(size:int,require_squad:bool=false)->bool:
+	return team_result_art_kind(size,require_squad)=="victory"
+static func team_result_art_path(kind:String)->String:
+	match kind:
+		"victory":return "res://assets/pvp-team-victory-painted.webp"
+		"defeat":return "res://assets/pvp-team-regroup-painted.webp"
+		_:return "res://assets/pvp-team-banner.webp"
 func update_team_art(art:TextureRect,size:int,require_squad:bool=false)->void:
 	if not is_instance_valid(art):return
-	var victory:=team_victory_banner(size,require_squad)
-	var path:="res://assets/pvp-team-victory-painted.webp" if victory else "res://assets/pvp-team-banner.webp"
+	var kind:=team_result_art_kind(size,require_squad)
+	var path:=team_result_art_path(kind)
 	if art.texture==null or art.texture.resource_path!=path:
 		art.texture=load(path)
-	art.custom_minimum_size.y=230 if victory else 180
+	art.custom_minimum_size.y=230 if kind!="neutral" else 180
 func show_team_lobby()->void:
 	team_screen=true;team_battle=false;team_history_open=false;party_open=false;in_match=false;history_open=false;friend_open=false;new_layout();heading("TEAM ARENA")
 	team_art=TextureRect.new();team_art.name="TeamArenaArt"
@@ -1048,6 +1055,8 @@ func report_team_art(art:TextureRect)->void:
 		print("SS_NATIVE_TEAM_ART_VISIBLE ",art.texture.get_width()," ",art.texture.get_height())
 	elif is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-victory-painted.webp"):
 		print("SS_NATIVE_TEAM_VICTORY_ART ",art.texture.get_width()," ",art.texture.get_height())
+	elif is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-regroup-painted.webp"):
+		print("SS_NATIVE_TEAM_DEFEAT_ART ",art.texture.get_width()," ",art.texture.get_height())
 # Explain the actual server decision, in the same lexicographic order as the
 # authoritative team comparison. Active combat time is a tie-break only.
 func team_decision_text(e:Dictionary)->String:

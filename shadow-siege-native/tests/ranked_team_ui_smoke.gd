@@ -95,11 +95,18 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(lobby.layout.get_node("TeamArenaArt").texture.resource_path.ends_with("pvp-team-victory-painted.webp") and lobby.team_victory_banner(size))
 	assert(not lobby.team_victory_banner(4 if size==2 else 2))
 	var actual_result:=lobby.client.team_result
+	var loser:Dictionary=seats[size].team_result
+	assert(int(loser.seat)==size and loser.result.winner==0)
+	lobby.client.team_result=loser
+	assert(lobby.team_result_art_kind(size)=="defeat")
+	var result_art:TextureRect=lobby.layout.get_node("TeamArenaArt")
+	lobby.update_team_art(result_art,size)
+	assert(result_art.texture.resource_path.ends_with("pvp-team-regroup-painted.webp") and result_art.texture.get_size()==Vector2(1536,512))
 	lobby.client.team_result=actual_result.duplicate(true);lobby.client.team_result.result.winner=1
-	assert(not lobby.team_victory_banner(size))
+	assert(lobby.team_result_art_kind(size)=="neutral" and not lobby.team_victory_banner(size))
 	lobby.client.team_result=actual_result.duplicate(true);lobby.client.team_result.result.forfeited_seats=[size]
 	assert(not lobby.team_victory_banner(size))
-	lobby.client.team_result=actual_result
+	lobby.client.team_result=actual_result;lobby.update_team_art(result_art,size)
 
 	assert(lobby.client.profile.rating==1000)
 	var rank_card:=lobby.team_rows.find_child("TeamRankCard",true,false)
