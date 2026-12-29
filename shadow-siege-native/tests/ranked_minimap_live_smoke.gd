@@ -10,10 +10,17 @@ func verify_map(map:SiegeRankedMinimap,state:Dictionary)->void:
 	for i in range(state.towers.size()):
 		var tower:Dictionary=state.towers[i]
 		assert(rows[i].type=="guardian" and rows[i].point.is_equal_approx(map.map_point(Vector2(tower.x,tower.y))))
+	var expected:Dictionary={}
 	for i in range(state.enemies.size()):
 		var e:Dictionary=state.enemies[i];var marker:=rows[state.towers.size()+i]
 		assert(marker.type==("boss" if str(e.kind) in SiegeBattle.BOSS_TYPES else "hostile"))
 		assert(marker.point.is_equal_approx(map.map_point(Vector2(e.x,e.y))))
+		var route:Array=map.arena.routes[int(e.lane)]
+		var close:=float(e.progress)>=float(route.size()-1)-2.0
+		assert(marker.near_shrine==close)
+		if close:
+			var end:=Vector2(route[-1]);expected[end]=int(expected.get(end,0))+1
+	assert(map.shrine_threats(rows)==expected)
 	assert(rows[-1].point.is_equal_approx(map.map_point(Vector2(state.hero.x,state.hero.y))))
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;scene.set_process(false)
@@ -43,12 +50,16 @@ func run()->void:
 	# Genuine own defense can be lost while allied bots still have their
 	# independent armies. Switching observer must replace marker rows,
 	# not merge the old and new arrays or display rival positions.
+	var alerted:=false
 	for i in range(2400):
 		lobby.advance_team_practice(.25)
+		if not lobby.battle_state().enemies.is_empty():
+			verify_map(map,lobby.battle_state())
+			if not map.shrine_threats(map.marker_rows()).is_empty():alerted=true
 		if lobby.team_practice.game.board_for(0).phase=="build":lobby.ready_button.pressed.emit()
 		if not lobby.practice_active_allies().is_empty():break
 		if i%40==0:await process_frame
-	assert(lobby.in_match and lobby.team_practice.game.board_for(0).phase=="lost")
+	assert(alerted and lobby.in_match and lobby.team_practice.game.board_for(0).phase=="lost")
 	var own_gold:int=lobby.team_practice.game.board_for(0).gold
 	lobby.team_aid_button.pressed.emit()
 	var seat:=lobby.practice_spectator_seat
@@ -70,5 +81,5 @@ func run()->void:
 	if is_instance_valid(lobby.leave_dialog):lobby.leave_dialog.confirmed.emit()
 	await process_frame
 	scene.queue_free();await process_frame
-	print("NATIVE_LIVE_MINIMAP PASS true moving enemies, actual 125G guardian, hero position, allowed ally snapshot switch with no stale markers, read-only camera and campaign unchanged")
+	print("NATIVE_LIVE_MINIMAP PASS true moving enemies, actual 125G guardian, hero position, genuine shrine approach warning, allowed ally snapshot switch with no stale markers, read-only camera and campaign unchanged")
 	quit()

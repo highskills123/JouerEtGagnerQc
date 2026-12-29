@@ -5,6 +5,8 @@ extends Control
 signal focus_requested(focus:Vector2)
 var arena:SiegeRankedArena
 var viewport_region:=Rect2(Vector2.ZERO,Vector2.ONE)
+var reported_threat_count:int=-1
+const SHRINE_ALERT_STEPS:float=2.0
 func setup(board:SiegeRankedArena)->void:
 	arena=board;mouse_filter=Control.MOUSE_FILTER_STOP;clip_contents=true
 	z_index=5;tooltip_text="Tap the map to move the battle camera. No combat action."
@@ -23,13 +25,46 @@ func marker_rows()->Array[Dictionary]:
 	for tower in current.get("towers",[]):
 		rows.append({"type":"guardian","point":map_point(Vector2(float(tower.x),float(tower.y)))})
 	for enemy in current.get("enemies",[]):
-		rows.append({"type":"boss" if str(enemy.kind) in SiegeBattle.BOSS_TYPES else "hostile","point":map_point(Vector2(float(enemy.x),float(enemy.y)))})
+		var lane:=int(enemy.get("lane",0))
+		# Progress is the server-owned route distance, not a screen-distance
+		# estimate. Crossing a parallel road cannot incorrectly warn.
+		var route:Array=arena.routes[lane] if lane>=0 and lane<arena.routes.size() else []
+		var close:=route.size()>1 and float(enemy.get("progress",0.0))>=float(route.size()-1)-SHRINE_ALERT_STEPS
+		rows.append({"type":"boss" if str(enemy.kind) in SiegeBattle.BOSS_TYPES else "hostile","point":map_point(Vector2(float(enemy.x),float(enemy.y))),"near_shrine":close,"lane":lane})
 	var hero:Dictionary=current.get("hero",{})
 	if not hero.is_empty():rows.append({"type":"hero","point":map_point(Vector2(float(hero.x),float(hero.y)))})
 	return rows
-func draw_live_markers()->void:
-	for row in marker_rows():
+func shrine_threats(rows:Array[Dictionary])->Dictionary:
+	var threats:Dictionary={}
+	for row in rows:
+		if not bool(row.get("near_shrine",false)):continue
+		var route:Array=arena.routes[int(row.lane)]
+		var shrine:=Vector2(route[-1])
+		threats[shrine]=int(threats.get(shrine,0))+1
+	return threats
+func draw_shrine_alerts(rows:Array[Dictionary])->void:
+	var threats:=shrine_threats(rows)
+	var endpoints:Dictionary={}
+	var total:=0
+	for route in arena.routes:
+		if route.is_empty():continue
+		var end:=Vector2(route[-1])
+		if endpoints.has(end):continue
+		endpoints[end]=true
+		var p:=map_point(end)
+		var count:=int(threats.get(end,0));total+=count
+		if count>0:
+			draw_circle(p,6.8,Color(1.0,.26,.16,.32))
+			draw_arc(p,6.5,0,TAU,16,Color("#ff8a62"),1.8,true)
+		var diamond:=PackedVector2Array([p+Vector2(0,-3.7),p+Vector2(3.7,0),p+Vector2(0,3.7),p+Vector2(-3.7,0)])
+		draw_colored_polygon(diamond,Color("#ff9b62") if count>0 else Color("#d1e6ff"))
+	if OS.is_debug_build() and OS.has_feature("android") and total!=reported_threat_count:
+		reported_threat_count=total
+		print("SS_NATIVE_PVP_MINIMAP_THREAT_DRAW ",total)
+func draw_live_markers(rows:Array[Dictionary])->void:
+	for row in rows:
 		var p:Vector2=row.point
+		if bool(row.get("near_shrine",false)):draw_arc(p,4.6,0,TAU,16,Color("#fff1a0"),1.2,true)
 		match row.type:
 			"guardian":
 				draw_rect(Rect2(p-Vector2.ONE*3,Vector2.ONE*6),Color("#141220"))
@@ -71,7 +106,9 @@ func _draw()->void:
 		draw_rect(Rect2(map_point(Vector2(cell))-Vector2.ONE*1.8,Vector2.ONE*3.6),Color("#ef9aaa"))
 	var crop:=viewport_rect_on_map()
 	draw_rect(crop,Color(.96,.86,.61,.1))
-	draw_live_markers()
+	var rows:=marker_rows()
+	draw_shrine_alerts(rows)
+	draw_live_markers(rows)
 	draw_rect(crop,Color("#fff4d0"),false,2.0)
 	draw_rect(Rect2(Vector2(1,1),size-Vector2(2,2)),Color("#e2b878"),false,2.0)
 func _gui_input(event:InputEvent)->void:
