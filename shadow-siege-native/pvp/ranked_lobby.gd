@@ -114,6 +114,7 @@ var reported_aid_ready_wave:int=-1
 var team_details_button:Button
 var team_details:Control
 var team_detail_clock:Label
+var team_ping_status:Label
 var team_detail_close:Button
 var team_detail_values:Dictionary={}
 var team_status:Label
@@ -287,7 +288,7 @@ func style_ranked_action(b:Button)->void:
 	b.add_theme_stylebox_override("pressed",premium_button_frame(Color(1.28,1.16,.87)))
 	b.add_theme_stylebox_override("disabled",premium_button_frame(Color(.56,.58,.65)))
 func new_layout()->void:
-	team_details=null;team_detail_values.clear();practice_formation_badge=null;team_ping_panel=null;team_ping_banner=null;team_ping_buttons.clear();reported_ping_text=""
+	team_details=null;team_detail_values.clear();practice_formation_badge=null;team_ping_panel=null;team_ping_banner=null;team_ping_status=null;team_ping_buttons.clear();reported_ping_text=""
 	for node in get_children():remove_child(node);node.queue_free()
 	layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8)
 	add_child(layout);layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1389,7 +1390,7 @@ func close_team_details()->void:
 	if is_instance_valid(team_details):
 		# Release touch capture immediately, before the deferred node deletion.
 		team_details.hide();team_details.mouse_filter=Control.MOUSE_FILTER_IGNORE;team_details.queue_free()
-	team_details=null;team_detail_clock=null;team_detail_close=null;team_detail_values.clear();team_ping_buttons.clear()
+	team_details=null;team_detail_clock=null;team_detail_close=null;team_detail_values.clear();team_ping_status=null;team_ping_buttons.clear()
 	if OS.is_debug_build() and OS.has_feature("android") and in_match:
 		print("SS_NATIVE_TEAM_DETAILS_CLOSED")
 		report_pads.call_deferred()
@@ -1397,6 +1398,14 @@ func team_ping_enabled(s:Dictionary)->bool:
 	return in_match and team_battle and team_practice==null and s.get("ping_supported",false)==true
 func team_ping_can_send(s:Dictionary)->bool:
 	return team_ping_enabled(s) and battle_connected() and not battle_pending() and s.get("phase") in ["build","wave"] and not s.get("forfeited",false) and int(s.get("ping_wait_ticks",0))<=0
+func team_ping_availability(s:Dictionary)->String:
+	if not team_ping_enabled(s):return ""
+	if not battle_connected():return "RECONNECT"
+	if s.get("phase") not in ["build","wave"] or s.get("forfeited",false):return "UNAVAILABLE"
+	if battle_pending():return "ACTION PENDING"
+	var remaining:=maxi(0,int(s.get("ping_wait_ticks",0)))
+	if remaining>0:return "READY IN %ds"%ceili(float(remaining)/SiegeRankedDuel.TICK_RATE)
+	return "READY"
 func send_team_ping(kind:String)->void:
 	if kind not in TEAM_PING_LABELS or not team_ping_can_send(battle_state()):return
 	if battle_action("ping",{"kind":kind}):close_team_details()
@@ -1441,7 +1450,8 @@ func show_team_details()->void:
 			if int(member.team)!=side:continue
 			var seat:=int(member.seat);var row:=label("",17);row.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;row.custom_minimum_size.y=30;body.add_child(row);team_detail_values[seat]=row
 	if team_ping_enabled(s):
-		body.add_child(label("TACTICAL CALLOUT • ALLIES ONLY",17))
+		team_ping_status=label("",17);team_ping_status.custom_minimum_size.y=24;body.add_child(team_ping_status)
+		team_ping_status.tooltip_text="Only teammates see these signals. Four seconds between sends; no gold or rank cost."
 		var commands:=GridContainer.new();commands.columns=2;body.add_child(commands)
 		for kind in TEAM_PING_LABELS:
 			var command:=button(commands,TEAM_PING_LABELS[kind],send_team_ping.bind(kind))
@@ -1462,6 +1472,10 @@ func report_team_details()->void:
 func refresh_team_details(s:Dictionary)->void:
 	if not is_instance_valid(team_details):return
 	for command in team_ping_buttons.values():command.disabled=not team_ping_can_send(s)
+	if is_instance_valid(team_ping_status):
+		var available:=team_ping_availability(s)
+		team_ping_status.text="ALLIED CALLOUT • "+available
+		update_hud_tint(team_ping_status,Color("#9de9b5") if available=="READY" else Color("#ffd579"))
 	if is_instance_valid(team_detail_clock):
 		if s.get("phase")=="build":
 			var seconds:=ceili(float(s.get("build_ticks",0))/SiegeRankedDuel.TICK_RATE)

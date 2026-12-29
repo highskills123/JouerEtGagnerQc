@@ -46,7 +46,8 @@ func run()->void:
 		if int(c.team_state.seat)==1:ally=c
 	assert(ally!=null)
 	lobby.team_details_button.pressed.emit();await process_frame;await process_frame
-	assert(lobby.team_ping_buttons.size()==4)
+	assert(lobby.team_ping_buttons.size()==4 and lobby.team_ping_status.text=="ALLIED CALLOUT • READY")
+	assert(lobby.get_viewport_rect().encloses(lobby.team_ping_status.get_global_rect()))
 	for command in lobby.team_ping_buttons.values():assert(lobby.get_viewport_rect().encloses(command.get_global_rect()))
 	lobby.team_ping_buttons.gate_b.pressed.emit()
 	await until(func():return ally.team_state.get("team_pings",[]).size()==1,true)
@@ -67,6 +68,11 @@ func run()->void:
 	assert(lobby.client.team_state.gold==900)
 	lobby.team_details_button.pressed.emit();await process_frame
 	assert(lobby.team_ping_buttons.need_aid.disabled)
+	var exact_remaining:=ceili(float(lobby.client.team_state.ping_wait_ticks)/SiegeRankedDuel.TICK_RATE)
+	assert(exact_remaining in [1,2,3,4] and lobby.team_ping_status.text=="ALLIED CALLOUT • READY IN %ds"%exact_remaining)
+	await until(func():return lobby.team_ping_availability(lobby.client.team_state)=="READY",true)
+	assert(lobby.team_ping_status.text=="ALLIED CALLOUT • READY" and not lobby.team_ping_buttons.need_aid.disabled)
+
 	lobby.close_team_details();await process_frame
 	lobby.move_button.pressed.emit();tap(Vector2i(6,2));assert(ally.team_action("move",{"x":6,"y":2}))
 	await until(func():return not lobby.client.team_pending and not ally.team_pending,true)
@@ -104,6 +110,6 @@ func run()->void:
 	assert(share.contains("PERFECT TEAM DEFENSE • 20/20 shrine") and share.contains("Clockwork Gauntlet"))
 	var forfeit:Dictionary=lobby.client.team_result.duplicate(true);forfeit.result.forfeited_seats=[2]
 	assert(not lobby.team_result_share_text(forfeit).contains("PERFECT TEAM DEFENSE"))
-	print("NATIVE_TEAM_MIXED_UI PASS actual opt-in toggle, real Clockwork field, two perfect team defenses and Chronarch interruption, truthful map result, shared real gate marker and minimap clearing on new signal")
+	print("NATIVE_TEAM_MIXED_UI PASS actual opt-in toggle, real Clockwork field, two perfect team defenses and Chronarch interruption, truthful map result, shared real gate marker, minimap clearing, visible exact server cooldown and re-enabled controls")
 	for c in rivals:c.close()
 	server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame;quit()
