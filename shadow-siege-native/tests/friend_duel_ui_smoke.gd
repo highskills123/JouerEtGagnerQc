@@ -60,6 +60,7 @@ func run()->void:
 	assert(live and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY") and lobby.last_result.result_text.contains("UNRANKED") and lobby.last_result.result_text.contains("no RP"))
 	assert(lobby.client.profile.rating==1000 and rival.profile.rating==1000 and lobby.client.profile.wins==0 and scene.campaign.export_backup()==original)
 	assert(server.ladder.matches.is_empty())
+	assert(lobby.result_score_values.size()==3 and lobby.last_result.scores.has("own") and lobby.last_result.scores.has("rival"))
 	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("UNRANKED") and lobby.result_detail.text.contains("no RP change"))
 	assert(lobby.last_result.share_text.contains("Sakura Crossroads") and lobby.last_result.share_text.contains("UNRANKED • No RP change") and not lobby.last_result.share_text.contains("Friend Rival") and not lobby.last_result.share_text.contains("1000"))
 	assert(lobby.result_copy_button.visible);lobby.result_copy_button.pressed.emit();assert(lobby.result_copy_button.text=="COPIED ✓")

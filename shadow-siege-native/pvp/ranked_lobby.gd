@@ -23,6 +23,8 @@ var rank_progress:ProgressBar
 var result_panel:PanelContainer
 var result_title:Label
 var result_detail:Label
+var result_score_row:HBoxContainer
+var result_score_values:Dictionary={}
 var result_copy_button:Button
 var result_promotion_label:Label
 var ladder_scroll:ScrollContainer
@@ -288,12 +290,21 @@ func create_result_card()->void:
 	var lines:=VBoxContainer.new();lines.add_theme_constant_override("separation",2);result_panel.add_child(lines)
 	result_title=label(outcome,27);result_title.add_theme_color_override("font_color",color);lines.add_child(result_title)
 	result_detail=label(str(last_result.get("detail","")),19);lines.add_child(result_detail)
+	result_score_values.clear();result_score_row=null
+	var scores:Dictionary=last_result.get("scores",{})
+	if not scores.is_empty():
+		result_score_row=HBoxContainer.new();result_score_row.add_theme_constant_override("separation",5);lines.add_child(result_score_row)
+		for spec in [["WAVES",preload("res://assets/hud-wave.svg"),Color("#bcd6f3")],["SHRINE",preload("res://assets/hud-shrine.svg"),Color("#9de9b5")],["KOs",preload("res://assets/hud-ko.svg"),Color("#f19fa7")]]:
+			var index:=result_score_values.size()
+			add_result_score(spec[0],spec[1],spec[2],int(scores.own[index]),int(scores.rival[index]))
+		if OS.is_debug_build() and OS.has_feature("android"):report_result_scores.call_deferred(scores)
 	result_promotion_label=null
 	var rank_change:Dictionary=last_result.get("rank_change",{})
 	if not rank_change.is_empty():
 		var rank_row:=HBoxContainer.new();rank_row.alignment=BoxContainer.ALIGNMENT_CENTER;rank_row.add_theme_constant_override("separation",10);lines.add_child(rank_row)
 		var crest:=TextureRect.new();crest.texture=rank_crest(str(rank_change.to));crest.custom_minimum_size=Vector2(54,54);crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;rank_row.add_child(crest)
 		result_promotion_label=label(("PROMOTION • " if rank_change.promoted else "NEW RANK • ")+str(rank_change.to),23)
+		result_promotion_label.autowrap_mode=TextServer.AUTOWRAP_OFF
 		result_promotion_label.add_theme_color_override("font_color",Color("#ffe3a2") if rank_change.promoted else Color("#d7c5e0"));rank_row.add_child(result_promotion_label)
 	result_copy_button=null
 	var share_text:=str(last_result.get("share_text",""))
@@ -308,6 +319,25 @@ func create_result_card()->void:
 		result_copy_button.tooltip_text="Copy only your actual match score and result. Share it yourself."
 		report_touch.call_deferred("PVP_COPY_RESULT",result_copy_button)
 	result_panel.visible=not last_result.is_empty()
+func add_result_score(key:String,art:Texture2D,hue:Color,own:int,rival:int)->void:
+	var card:=PanelContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var frame:=StyleBoxFlat.new();frame.bg_color=Color("#1a1527").lerp(hue,.07);frame.border_color=hue.darkened(.45);frame.set_border_width_all(1);frame.set_corner_radius_all(6);frame.content_margin_left=4;frame.content_margin_right=4;frame.content_margin_top=2;frame.content_margin_bottom=2
+	card.add_theme_stylebox_override("panel",frame);result_score_row.add_child(card)
+	var row:=HBoxContainer.new();row.alignment=BoxContainer.ALIGNMENT_CENTER;row.add_theme_constant_override("separation",3);card.add_child(row)
+	var icon:=TextureRect.new();icon.texture=art;icon.custom_minimum_size=Vector2(23,23);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(icon)
+	var lines:=VBoxContainer.new();lines.add_theme_constant_override("separation",-2);row.add_child(lines)
+	var title:=label(key,13);title.autowrap_mode=TextServer.AUTOWRAP_OFF;title.add_theme_color_override("font_color",hue);lines.add_child(title)
+	var value:=label("%d – %d"%[own,rival],19);value.autowrap_mode=TextServer.AUTOWRAP_OFF;lines.add_child(value);result_score_values[key]=value
+	card.tooltip_text="Your score: %d • Rival: %d"%[own,rival]
+func report_result_scores(scores:Dictionary)->void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(result_score_row) or not result_score_row.is_visible_in_tree() or result_score_values.size()!=3:return
+	if not Rect2(Vector2.ZERO,get_viewport_rect().size).encloses(result_score_row.get_global_rect()):return
+	for i in range(3):
+		var key:String=["WAVES","SHRINE","KOs"][i]
+		if result_score_values[key].text!="%d – %d"%[int(scores.own[i]),int(scores.rival[i])]:return
+	print("SS_NATIVE_PVP_RESULT_SCORE_VISIBLE ",int(scores.own[0])," ",int(scores.rival[0])," ",int(scores.own[1])," ",int(scores.rival[1])," ",int(scores.own[2])," ",int(scores.rival[2]))
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=client.status+(" • MIXED ARENAS"+(" (UP TO 3)" if client.forge_requested else "") if client.mixed_requested and client.status=="Searching for opponent" else "")
@@ -759,13 +789,22 @@ func authoritative_rank_change(e:Dictionary,delta:int)->Dictionary:
 	var a:=TIER_CRESTS.find(before);var b:=TIER_CRESTS.find(after)
 	if a<0 or b<0 or a==b or ((b>a)!=(delta>0)):return {}
 	return {"from":before,"to":after,"promoted":b>a}
+func authoritative_score_details(e:Dictionary)->Dictionary:
+	var score:Dictionary=e.get("score",{})
+	var seat:=int(e.get("seat",-1))
+	if seat not in [0,1]:return {}
+	var own=score.get("score_a" if seat==0 else "score_b")
+	var rival=score.get("score_b" if seat==0 else "score_a")
+	if not own is Array or own.size()!=3 or not rival is Array or rival.size()!=3:return {}
+	for n in own+rival:
+		if not (n is int or n is float) or not is_finite(float(n)) or float(n)!=floorf(float(n)) or float(n)<0.0:return {}
+	return {"own":[int(own[0]),int(own[1]),int(own[2])],"rival":[int(rival[0]),int(rival[1]),int(rival[2])]}
 func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	var score:Dictionary=e.get("score",{})
-	var seat:int=int(e.get("seat",-1))
-	if seat not in [0,1]:return ""
-	var own=score.get("score_a" if seat==0 else "score_b")
-	var other=score.get("score_b" if seat==0 else "score_a")
-	if not own is Array or own.size()!=3 or not other is Array or other.size()!=3:return ""
+	var details:=authoritative_score_details(e)
+	if details.is_empty():return ""
+	var own:Array=details.own
+	var other:Array=details.rival
 	var map_name:=""
 	match score.get("ruleset"):
 		SiegeRankedDuel.RULESET:map_name="Sakura Crossroads"
@@ -796,7 +835,7 @@ func on_event(e:Dictionary)->void:
 			var detail:=("%+d RP • %d total"%[delta,int(client.profile.rating)]) if ranked else "UNRANKED — no RP change"
 			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
 			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
-			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta)}
+			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
 			show_lobby()
 			if ranked:client.request_ladder()
 		"ladder":

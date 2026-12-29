@@ -75,9 +75,15 @@ func run()->void:
 	assert(observed_grounded_hud and observed_boss_forecast)
 	assert(grounded==2 and not lobby.in_match and lobby.last_result.outcome=="VICTORY")
 	await until(func():return rival.match_id.is_empty() and lobby.client.profile.rating==1016)
+	assert(lobby.result_score_values.size()==3 and lobby.last_result.scores.own==[3,10,30] and lobby.result_score_values.SHRINE.text.begins_with("10 – ") and lobby.result_score_values.KOs.text.begins_with("30 – "))
+	await process_frame;await process_frame
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_score_row.get_global_rect()) and lobby.result_score_row.size.y<64)
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_panel.get_global_rect()))
 	assert(lobby.client.profile.rating==1016 and rival.profile.rating==984 and lobby.last_result.share_text.contains("Thunderforge") and lobby.last_result.share_text.contains("+16 RP") and server.ladder.matches.size()==1)
 	lobby.history_button.pressed.emit();await until(func():return not lobby.client.history.is_empty() and lobby.ladder_rows.get_child_count()>=2)
 	assert(lobby.ladder_rows.get_child(1).get_child(0).get_child(2).text=="ARENA • THUNDERFORGE")
+	var actual:Dictionary=lobby.client.history.rows[0]
+	for i in range(3):assert(int(lobby.last_result.scores.own[i])==int(actual.own_score[i]) and int(lobby.last_result.scores.rival[i])==int(actual.opponent_score[i]))
 	assert(scene.campaign.export_backup()==original)
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_FORGE_RANKED_UI PASS actual three-arena opt-in control, exact painted boss arena, real screen touch deployment and two groundings, genuine +16 RP and recorded Thunderforge history")

@@ -55,7 +55,10 @@ func run()->void:
 	assert(lobby.client.profile.rating>=1150 and lobby.client.profile.tier=="SILVER")
 	assert(lobby.last_result.rank_change=={"from":"BRONZE","to":"SILVER","promoted":true})
 	assert(lobby.result_promotion_label.is_visible_in_tree() and lobby.result_promotion_label.text=="PROMOTION • SILVER")
+	await process_frame;await process_frame
+	print("PROMOTION BOUNDS ",lobby.rank_badge_tier," ",lobby.result_promotion_label.get_global_rect()," viewport ",scene.get_viewport_rect().size," panel ",lobby.result_panel.get_global_rect())
 	assert(lobby.rank_badge_tier=="SILVER" and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_promotion_label.get_global_rect()))
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_panel.get_global_rect()) and lobby.result_promotion_label.size.y<64 and lobby.result_score_values.size()==3)
 	assert(lobby.authoritative_rank_change({"ranked":false,"seat":0,"result":{"previous_tier_a":"BRONZE"}},16).is_empty())
 	assert(lobby.authoritative_rank_change({"ranked":true,"seat":0,"result":{}},16).is_empty())
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
