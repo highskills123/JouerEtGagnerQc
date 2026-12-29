@@ -44,6 +44,12 @@ var team_queued:int=0
 var team_queue_info:Dictionary={}
 var team_match_id:String=""
 var team_state:Dictionary={}
+var team_watch_target:int=-1
+var team_watch_requested:int=-2 # no pending request
+var team_watch_state:Dictionary={}
+var team_watch_sound_id:int=0
+var team_watch_audio_seat:int=-1
+const WATCH_RENDER_FIELDS:Array[String]=["ruleset","tick","seat","team","team_size","phase","wave","gold","lives","kills","build_ticks","pending_lanes","active_lanes","forecast","towers","enemies","ward_links","sounds","hero","projectiles","effects","gate_pulses","ritual_arrivals","defeats","titan_arrivals"]
 var team_profiles:Array=[]
 var team_result:Dictionary={}
 var team_match_party:bool=false
@@ -101,6 +107,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		var port:=int(url.trim_prefix("ws://127.0.0.1:"))
 		if port<1 or port>65535:return ERR_INVALID_PARAMETER
 	if ws!=null and ws.get_ready_state()!=WebSocketPeer.STATE_CLOSED:return ERR_BUSY
+	reset_team_watch()
 	if url!=endpoint:
 		# Credentials never cross server origins. Private beta profiles persist
 		# in a separate per-endpoint namespace, not the local test store.
@@ -181,8 +188,66 @@ func cancel_team_party()->bool:
 func leave_team_queue()->bool:return authenticated and team_available and send({"op":"team_leave"})
 func request_team_ladder(size:int)->bool:return authenticated and team_available and size in [2,4] and send({"op":"team_ladder","size":size})
 func request_team_history(size:int)->bool:return authenticated and team_available and size in [2,4] and send({"op":"team_history","size":size})
+func exact_watch_int(value:Variant,lo:int,hi:int)->bool:
+	return (value is int or value is float) and is_finite(float(value)) and float(value)==floorf(float(value)) and float(value)>=lo and float(value)<=hi
+func team_watchable()->Array[int]:
+	var result:Array[int]=[]
+	var own:=team_state
+	if not authenticated or not connected or team_match_id.is_empty() or own.get("watch_supported",false)!=true or own.get("finished",false) or own.get("forfeited",false) or own.get("phase") not in ["won","lost"]:return result
+	var size:=int(own.get("team_size",0));var side:=int(own.get("team",-1));var seat:=int(own.get("seat",-1))
+	var list:Variant=own.get("watchable",[])
+	var members:Variant=own.get("members",[])
+	if size not in [2,4] or side not in [0,1] or not list is Array or not members is Array or members.size()!=size*2:return result
+	for value in list:
+		if not exact_watch_int(value,side*size,(side+1)*size-1):continue
+		var target:=int(value)
+		if target==seat or target in result:continue
+		var row:Variant=members[target]
+		if row is Dictionary and int(row.get("seat",-1))==target and int(row.get("team",-1))==side and row.get("phase") in ["build","wave"] and int(row.get("offline_ticks",0))==0:result.append(target)
+	return result
+func clear_watch_audio()->void:
+	team_watch_audio_seat=-1;team_watch_sound_id=0;queued_sounds.clear()
+func reset_team_watch()->void:
+	team_watch_target=-1;team_watch_requested=-2;team_watch_state={};clear_watch_audio()
+func request_team_watch(target:int)->bool:
+	if not authenticated or not connected or team_match_id.is_empty() or team_watch_requested!=-2 or team_state.get("watch_supported",false)!=true:return false
+	if target!=-1 and target not in team_watchable():return false
+	if target==-1 and team_watch_target<0:return false
+	if not send({"op":"team_watch","target":target}):return false
+	team_watch_requested=target;team_watch_state={};clear_watch_audio()
+	return true
+func valid_watch_projection(raw:Variant)->bool:
+	if not raw is Dictionary or team_watch_target not in team_watchable() or team_watch_requested!=-2:return false
+	for key in raw:
+		if key not in WATCH_RENDER_FIELDS:return false
+	var own:=team_state
+	if not exact_watch_int(raw.get("seat"),team_watch_target,team_watch_target) or not exact_watch_int(raw.get("tick"),int(own.tick),int(own.tick)) or raw.get("ruleset")!=own.ruleset or raw.get("phase") not in ["build","wave"] or not exact_watch_int(raw.get("team"),int(own.team),int(own.team)) or not exact_watch_int(raw.get("team_size"),int(own.team_size),int(own.team_size)):return false
+	for field in ["wave","gold","lives","kills","build_ticks"]:
+		if not exact_watch_int(raw.get(field),0,10000000):return false
+	for field in ["pending_lanes","active_lanes","forecast","towers","enemies","ward_links","sounds","projectiles","effects"]:
+		if not raw.get(field) is Array:return false
+	return raw.get("hero") is Dictionary
+func accept_team_watch_frame(raw:Variant)->void:
+	if team_watch_target>=0 and team_watch_target not in team_watchable():
+		team_watch_target=-1;team_watch_state={};clear_watch_audio()
+	if not valid_watch_projection(raw):
+		team_watch_state={}
+		return
+	team_watch_state=raw
+	var first:=team_watch_audio_seat!=team_watch_target
+	if first:clear_watch_audio();team_watch_audio_seat=team_watch_target
+	# Board-specific sound IDs may overlap. Discard old events on first
+	# view; never rewind or replay them when switching or returning.
+	for event in raw.sounds:
+		if not event is Dictionary or not event.get("kind") is String or not exact_watch_int(event.get("id"),1,10000000) or not exact_watch_int(event.get("tick"),0,int(raw.tick)):continue
+		var id:=int(event.id)
+		if id<=team_watch_sound_id:continue
+		team_watch_sound_id=id
+		if first or int(raw.tick)-int(event.tick)>18:continue
+		queued_sounds.append(str(event.kind))
+		if queued_sounds.size()>12:queued_sounds.pop_front()
 func team_action(op:String,fields:Dictionary={})->bool:
-	if not authenticated or team_match_id.is_empty() or team_pending or team_state.get("finished",false) or team_state.get("forfeited",false):return false
+	if not authenticated or team_match_id.is_empty() or team_pending or team_state.get("finished",false) or team_state.get("forfeited",false) or team_state.get("phase") not in ["build","wave"]:return false
 	var command:Dictionary={"op":op,"seq":team_next_seq}
 	for key in fields:
 		if key in ["op","seq"]:return false
@@ -256,7 +321,7 @@ func poll()->void:
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
 		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear();status="Disconnected — reconnect to selected server"
 		team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_party_advertised=false;team_party_available=false;team_queued_mixed=false;team_queued=0;team_queue_info.clear();team_pending=false
-		event_received.emit({"event":"disconnected"})
+		reset_team_watch();event_received.emit({"event":"disconnected"})
 func collect_sounds(snapshot:Dictionary,discard:bool=false)->void:
 	var tick:=int(snapshot.get("tick",0))
 	for sound in snapshot.get("sounds",[]):
@@ -320,18 +385,28 @@ func receive(value:Dictionary)->void:
 			var incoming=value.get("state",{})
 			if value.get("party",false) and (not team_party_available or team_party.is_empty()) and not value.get("reconnected",false):return
 			if not team_available or not valid_team_snapshot(incoming) or (not value.get("reconnected",false) and (team_queued!=int(incoming.team_size) or (incoming.ruleset!=SiegeRankedDuel.RULESET and not team_queued_mixed))):return
-			team_match_id=str(value.match_id);team_state=incoming;team_profiles=value.get("profiles",[]);team_queued=0;team_queue_info.clear();team_queued_mixed=false;team_pending=false;team_next_seq=int(incoming.next_seq);team_result={};team_match_party=bool(value.get("party",false));team_result_party_code=""
+			reset_team_watch();team_match_id=str(value.match_id);team_state=incoming;team_profiles=value.get("profiles",[]);team_queued=0;team_queue_info.clear();team_queued_mixed=false;team_pending=false;team_next_seq=int(incoming.next_seq);team_result={};team_match_party=bool(value.get("party",false));team_result_party_code=""
 			last_sound_id=0;queued_sounds.clear();collect_sounds(incoming,true)
 		"team_state":
 			var incoming=value.get("state",{})
 			if value.get("match_id")!=team_match_id or team_match_id.is_empty() or not valid_team_snapshot(incoming) or int(incoming.tick)<int(team_state.get("tick",0)) or int(incoming.seat)!=int(team_state.seat) or incoming.ruleset!=team_state.ruleset:return
-			team_state=incoming;team_next_seq=maxi(team_next_seq,int(incoming.next_seq));collect_sounds(incoming)
+			team_state=incoming;team_next_seq=maxi(team_next_seq,int(incoming.next_seq))
+			# Keep the local player's own action identity and sequence separate.
+			# While watching, advance/discard own sounds rather than mixing.
+			collect_sounds(incoming,team_watch_target>=0 or team_watch_requested!=-2)
+			accept_team_watch_frame(value.get("watch_state"))
+		"team_watch_ack":
+			if value.get("match_id")!=team_match_id or team_match_id.is_empty() or team_watch_requested==-2 or not exact_watch_int(value.get("target"),team_watch_requested,team_watch_requested):return
+			var target:=int(value.target)
+			if target>=0 and target not in team_watchable():
+				reset_team_watch();return
+			team_watch_target=target;team_watch_requested=-2;team_watch_state={};clear_watch_audio()
 		"team_action_ack":
 			if value.get("match_id")!=team_match_id or team_match_id.is_empty():return
 			team_pending=false;team_next_seq=maxi(team_next_seq,int(value.response.get("seq",team_next_seq)))
 		"team_match_end":
 			if value.get("match_id")!=team_match_id or team_match_id.is_empty() or int(value.get("seat",-1))!=int(team_state.seat):return
-			team_result=value;team_result_party_code=str(team_party.get("code","")) if team_match_party else "";team_match_party=false;team_profile=value.get("profile",{});team_standing={};team_match_id="";team_pending=false;team_state["finished"]=true
+			reset_team_watch();team_result=value;team_result_party_code=str(team_party.get("code","")) if team_match_party else "";team_match_party=false;team_profile=value.get("profile",{});team_standing={};team_match_id="";team_pending=false;team_state["finished"]=true
 		"arena_support":
 			if authenticated and moonbridge_supported and value.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 				moonbridge_acknowledged=true
@@ -414,9 +489,11 @@ func receive(value:Dictionary)->void:
 			status="Opponent reconnected"
 		"error":
 			pending=false;team_pending=false
+			if value.get("reason") in ["watch_not_available","watch_rate"]:team_watch_requested=-2
 			status="This arena requires an updated client." if value.get("reason")=="arena_update_required" else "Server: "+str(value.get("reason","error"))
 	event_received.emit(value)
 func close()->void:
+	reset_team_watch()
 	if ws!=null:ws.close(1000,"left local test")
 	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_party_advertised=false;team_party_available=false;team_queued_mixed=false;team_queued=0;team_queue_info.clear();team_pending=false
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
