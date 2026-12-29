@@ -96,7 +96,16 @@ func prewarm_effects()->void:
 	# Actual fixed ranked hero only; no extra art on Home/lobby.
 	texture("dragon-spirit-vfx");texture("sword-slash-hd")
 	for i in range(4):texture("akira-relocate-%d"%i)
+func reset_observed_board()->void:
+	# Enemy/tower IDs are local to one board. Never interpret a new
+	# teammate's same ID as a shield break or retained effect.
+	state={};titan_shield_memory.clear();titan_shatters.clear();ward_source_counts.clear()
+	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
+	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
+	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
+	team_aid_drawn_tick=-1
 func apply_snapshot(value:Dictionary)->void:
+	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
 	var incoming_tick:=int(value.get("tick",0))
 	var previous_tick:=int(state.get("tick",-1))
 	if incoming_tick>=previous_tick:

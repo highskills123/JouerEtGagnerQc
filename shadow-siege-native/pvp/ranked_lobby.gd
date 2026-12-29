@@ -27,6 +27,8 @@ var team_practice_last_draw_tick:int=0
 var team_practice_draws:int=0
 var team_practice_result_open:bool=false
 var practice_picker_open:bool=false
+var practice_spectator_seat:int=-1
+var practice_spectator_projectile:bool=false
 var practice_picker_size:int=2
 var practice_bot_level:String="standard"
 var practice_level_button:Button
@@ -289,7 +291,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_backup_open=false;practice_map_buttons.clear();practice_record_labels.clear()
+	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_backup_open=false;practice_spectator_seat=-1;practice_map_buttons.clear();practice_record_labels.clear()
 	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -842,6 +844,7 @@ func report_practice_picker()->void:
 func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
 	if size not in [2,4] or ruleset not in TEAM_PRACTICE.ARENAS or not can_start_team_practice():return
 	practice_picker_open=false;practice_map_buttons.clear();practice_record_labels.clear()
+	practice_spectator_seat=-1;practice_spectator_projectile=false
 	team_practice=TEAM_PRACTICE.new(catalog,size,0,ruleset,practice_bot_level)
 	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
@@ -946,6 +949,7 @@ func battle_state()->Dictionary:return team_practice_frame if team_practice!=nul
 func battle_pending()->bool:return false if team_practice!=null else (client.team_pending if team_battle else client.pending)
 func battle_action(op:String,fields:Dictionary={})->bool:
 	if team_practice!=null:
+		if practice_spectator_seat>=0:return false
 		if team_practice_suspended or is_instance_valid(leave_dialog):return false
 		var reply:Dictionary=team_practice.human_action(op,fields)
 		refresh_local_team_practice()
@@ -1280,7 +1284,23 @@ func eligible_aid_seats()->Array[int]:
 	return seats
 func send_team_aid(seat:int)->void:
 	if team_battle and seat in eligible_aid_seats():battle_action("support",{"ally":seat})
+func practice_active_allies()->Array[int]:
+	var seats:Array[int]=[]
+	if team_practice==null or team_practice.game.finished or not team_practice.game.board_for(0).phase in ["won","lost"]:return seats
+	for seat in range(1,team_practice.game.team_size):
+		if team_practice.game.board_for(seat).phase in ["build","wave"]:seats.append(seat)
+	return seats
+func cycle_practice_spectator()->void:
+	var seats:=practice_active_allies()
+	var i:=seats.find(practice_spectator_seat)+1
+	practice_spectator_seat=seats[i] if i<seats.size() else -1
+	practice_spectator_projectile=false
+	selected_cell=Vector2i(-1,-1);mode="build"
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRACTICE_WATCH ",practice_spectator_seat)
+	refresh_match()
 func select_team_aid()->void:
+	if team_practice!=null and team_practice.game.board_for(0).phase in ["won","lost"]:
+		cycle_practice_spectator();return
 	var targets:=eligible_aid_seats()
 	if targets.is_empty():return
 	if targets.size()==1:send_team_aid(targets[0]);return
@@ -1476,6 +1496,7 @@ func cycle_target()->void:
 	var priority:String=SiegeBattle.PRIORITIES[(SiegeBattle.PRIORITIES.find(t.priority)+1)%SiegeBattle.PRIORITIES.size()]
 	battle_action("priority",{"x":selected_cell.x,"y":selected_cell.y,"priority":priority})
 func tile_pressed(cell:Vector2i)->void:
+	if practice_spectator_seat>=0 or (team_practice!=null and team_practice.game.board_for(0).phase in ["won","lost"]):return
 	if battle_pending():return
 	if mode in ["move","cast"]:
 		if battle_action(mode,{"x":cell.x,"y":cell.y}):mode="build"
@@ -1613,7 +1634,12 @@ func rival_activity(s:Dictionary)->String:
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or battle_state().is_empty():return
 	var s:=battle_state()
-	refresh_combat_resources(s)
+	var observed:=s
+	if practice_spectator_seat>=0:
+		if practice_spectator_seat in practice_active_allies():
+			observed=team_practice.game.state_for(practice_spectator_seat)
+		else:practice_spectator_seat=-1
+	refresh_combat_resources(observed)
 	var o:Array=s.opponent_score
 	var rival:Dictionary=client.opponent_profile
 	if not team_battle:refresh_rival_score(rival,o)
@@ -1636,10 +1662,13 @@ func refresh_match()->void:
 		time_text=("%s • ALLY %d / RIVAL %d ACTIVE"%["TEAM EVEN" if lead==0 else "TEAM LEADS" if lead>0 else "RIVAL LEADS",active[own],active[1-own]])
 		opponent_summary.tooltip_text="\n".join(details)
 		refresh_team_details(s)
-	render_forecast(s)
-	arena.selected=selected_cell
-	arena.build_hint_kind=selected_kind if mode=="build" and battle_connected() and not battle_pending() else ""
-	arena.apply_snapshot(s)
+	render_forecast(observed)
+	arena.selected=selected_cell if practice_spectator_seat<0 else Vector2i(-1,-1)
+	arena.build_hint_kind=selected_kind if practice_spectator_seat<0 and mode=="build" and battle_connected() and not battle_pending() else ""
+	arena.apply_snapshot(observed)
+	if practice_spectator_seat>=0 and not practice_spectator_projectile and not observed.projectiles.is_empty():
+		practice_spectator_projectile=true
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRACTICE_WATCH_PROJECTILE ",practice_spectator_seat," ",observed.projectiles[0].kind)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var phase_key:String="%s %d"%[s.phase,int(s.wave)]
 		if phase_key!=reported_phase:
@@ -1714,6 +1743,14 @@ func refresh_match()->void:
 			if is_instance_valid(control):control.disabled=true
 		for control in roster.values():control.disabled=true
 		action_text="YOUR DEFENSE COMPLETE • TEAM STILL PLAYING"
+		var watchable:=practice_active_allies()
+		if not watchable.is_empty():
+			team_aid_button.disabled=false
+			team_aid_button.text="WATCH ALLY" if practice_spectator_seat<0 else ("NEXT ALLY" if watchable.find(practice_spectator_seat)<watchable.size()-1 else "OWN FIELD")
+			team_aid_button.tooltip_text="Watch an active bot teammate's true board. Read-only; no battle or rank actions."
+			if practice_spectator_seat>=0:
+				action_text="WATCHING "+str(team_practice.profiles[practice_spectator_seat].name).to_upper()+" • READ ONLY"
+				update_hud_tint(action_summary,Color("#9de9b5"))
 	action_summary.text=action_text
 func authoritative_rank_change(e:Dictionary,delta:int)->Dictionary:
 	if not bool(e.get("ranked",true)) or delta==0:return {}
