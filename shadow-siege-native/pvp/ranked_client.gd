@@ -6,6 +6,7 @@ signal event_received(event:Dictionary)
 var ws:WebSocketPeer
 var identity:Dictionary={}
 var profile:Dictionary={}
+var opponent_profile:Dictionary={}
 var standing:Dictionary={}
 var history:Dictionary={}
 var state:Dictionary={}
@@ -63,7 +64,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# Credentials never cross server origins. Private beta profiles persist
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
-		profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
+		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear()
@@ -154,6 +155,10 @@ func receive(value:Dictionary)->void:
 		"room_expired":room_code="";status="Friend room expired"
 		"match_start":
 			room_code="";match_ranked=bool(value.get("ranked",true))
+			var rival=value.get("opponent")
+			opponent_profile={}
+			if rival is Dictionary and rival.get("name") is String and rival.name.length()<=20 and rival.get("tier") is String and rival.tier in ["BRONZE","SILVER","GOLD","PLATINUM","DIAMOND","MASTER"]:
+				opponent_profile={"name":rival.name,"rating":int(rival.get("rating",0)),"tier":rival.tier}
 			match_id=str(value.match_id);last_tick=-1;pending=false
 			last_sound_id=0;queued_sounds.clear();collect_sounds(value.state,true)
 			next_seq=int(value.state.next_seq);state=value.state;last_tick=int(state.tick)
@@ -169,7 +174,7 @@ func receive(value:Dictionary)->void:
 			var side:="a" if int(value.seat)==0 else "b"
 			profile=value.result[side];state["finished"]=true
 			pending=false;status="Ranked result saved" if bool(value.get("ranked",true)) else "Friend duel complete • no ranking change"
-			match_id=""
+			match_id="";opponent_profile={}
 		"opponent_disconnected":status="Opponent disconnected — reconnect window"
 		"error":pending=false;status="Server: "+str(value.get("reason","error"))
 	event_received.emit(value)

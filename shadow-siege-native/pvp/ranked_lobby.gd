@@ -358,13 +358,28 @@ func tile_pressed(cell:Vector2i)->void:
 		selected_cell=cell
 		if own_tower(cell).is_empty():client.action("place",{"x":cell.x,"y":cell.y,"kind":selected_kind})
 	refresh_match()
+# Same progress ordering as the authoritative duel; this describes the
+# CURRENT score only, not a final result or a combat-time prediction.
+func score_lead(own:Array,rival:Array)->int:
+	for i in range(3):
+		if int(own[i])>int(rival[i]):return 1
+		if int(own[i])<int(rival[i]):return -1
+	return 0
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
 	var s:=client.state
 	combat_summary.text="WAVE %d/3  •  GOLD %d  •  SHRINE %d/10  •  KO %d"%[s.wave,s.gold,s.lives,s.kills]
 	var o:Array=s.opponent_score
-	opponent_summary.text="OPPONENT  •  Clears %d  •  Shrine %d/10  •  KO %d"%[o[0],o[1],o[2]]
-	time_summary.text="COMBAT TIME  %.1fs  •  RIVAL %.1fs"%[float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
+	var rival:Dictionary=client.opponent_profile
+	var rival_name:="OPPONENT" if rival.is_empty() else str(rival.name).to_upper()
+	opponent_summary.text="%s  •  Clears %d  •  Shrine %d/10  •  KO %d"%[rival_name,o[0],o[1],o[2]]
+	var lead:=score_lead(s.score,o)
+	var lead_text:="SCORE EVEN" if lead==0 else "SCORE LEAD" if lead>0 else "RIVAL LEADS"
+	var tint:=Color("#bcd6f3") if lead==0 else Color("#f8d38f") if lead>0 else Color("#e8a3bd")
+	time_summary.add_theme_color_override("font_color",tint)
+	time_summary.text="%s  •  %.1fs / %.1fs COMBAT"%[lead_text,float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
+	if not rival.is_empty() and client.match_ranked:
+		opponent_summary.tooltip_text="%s • %s %d RP"%[rival.name,rival.tier,rival.rating]
 	arena.selected=selected_cell;arena.apply_snapshot(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		for t in s.towers:

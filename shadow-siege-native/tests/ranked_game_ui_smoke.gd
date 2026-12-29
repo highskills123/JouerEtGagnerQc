@@ -49,6 +49,9 @@ func run()->void:
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(board.get_global_rect()))
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.spell_button.get_global_rect()))
 	assert(lobby.combat_summary.text.contains("720") and lobby.opponent_summary.text.contains("10/10"))
+	assert(lobby.client.opponent_profile=={"name":"Arena Beta","tier":"BRONZE","rating":1000})
+	assert(lobby.opponent_summary.text.contains("ARENA BETA") and lobby.time_summary.text.contains("SCORE EVEN"))
+	assert(lobby.score_lead([1,9,12],[1,8,50])==1 and lobby.score_lead([1,10,20],[2,1,1])==-1 and lobby.score_lead([1,10,20],[1,10,20])==0)
 	lobby.roster.spirit.pressed.emit()
 	var e:=InputEventScreenTouch.new();e.pressed=true;e.position=board.point(Vector2(1,3));board._gui_input(e)
 	await until(func():return lobby.client.state.towers.size()==1,1000,true)
@@ -68,13 +71,15 @@ func run()->void:
 	lobby.ready_button.pressed.emit();assert(opponent.action("ready"))
 	var live:=false
 	var actual_fx:=false
+	var observed_lead:=false
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):
 		await pump(true)
 		if not lobby.in_match:break
 		if board.state.enemies.size()>0:live=true
+		if lobby.time_summary.text.contains("SCORE LEAD"):observed_lead=true
 		if not board.state.projectiles.is_empty() or not board.state.effects.is_empty():actual_fx=true
 	assert(scene.combat_audio.played_total>0)
-	assert(live and actual_fx and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY"))
+	assert(live and actual_fx and observed_lead and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY"))
 	assert(lobby.client.profile.wins==1 and lobby.profile_label.text.contains("1016 RP"))
 	await until(func():return lobby.ladder_rows.get_child_count()==2 and lobby.client.standing.get("rating",0)==1016)
 	assert(lobby.rank_summary.text.contains("GLOBAL #1 / 2") and lobby.rank_summary.text.contains("134 RP TO SILVER") and is_equal_approx(lobby.rank_progress.value,16.0/150.0))
