@@ -65,6 +65,15 @@ func run()->void:
 	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("UNRANKED") and lobby.result_detail.text.contains("no RP change"))
 	assert(lobby.last_result.share_text.contains("Sakura Crossroads") and lobby.last_result.share_text.contains("UNRANKED • No RP change") and not lobby.last_result.share_text.contains("Friend Rival") and not lobby.last_result.share_text.contains("1000"))
 	assert(lobby.result_copy_button.visible);lobby.result_copy_button.pressed.emit();assert(lobby.result_copy_button.text=="COPIED ✓")
+	lobby.history_button.pressed.emit()
+	await until(func():return lobby.client.history.has("rows") and lobby.history_open)
+	await process_frame;await process_frame
+	assert(lobby.client.history.rows.is_empty() and not lobby.client.history.has("arena_records") and lobby.visible_empty_history())
+	assert(lobby.ladder_rows.get_child(0).get_node_or_null("ArenaRecordsJump")==null)
+	lobby.show_history({"rows":[],"legacy_count":0,"arena_records":{}})
+	await process_frame;await process_frame
+	assert(lobby.visible_empty_history())
+
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_FRIEND_UI PASS safe room creation/cancel, valid viewport, keyboard Back, real touch join/control, unranked victory and no ladder/campaign change")
 	quit()

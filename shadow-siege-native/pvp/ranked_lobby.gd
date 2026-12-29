@@ -517,7 +517,8 @@ func show_history(history:Dictionary)->void:
 	var legacy:=int(history.get("legacy_count",0))
 	if legacy>0:ladder_rows.add_child(label("%d earlier ranked results retained in your stats; order unavailable."%legacy,17))
 	var records=history.get("arena_records",{})
-	if records is Dictionary and records.get("rows",[]) is Array and not records.rows.is_empty():
+	var record_rows=records.get("rows",[]) if records is Dictionary else []
+	if record_rows is Array and not record_rows.is_empty():
 		var record_title:=label("YOUR ARENA RECORDS",22);record_title.add_theme_color_override("font_color",Color("#f8d38f"));ladder_rows.add_child(record_title)
 		var jump:=button(title_row,"ARENA STATS ↓",func():
 			if history_open and is_instance_valid(record_title) and is_instance_valid(ladder_scroll):
@@ -528,7 +529,7 @@ func show_history(history:Dictionary)->void:
 		jump.name="ArenaRecordsJump";jump.custom_minimum_size.y=40;jump.size_flags_horizontal=Control.SIZE_SHRINK_END;jump.add_theme_font_size_override("font_size",17)
 		jump.tooltip_text="Jump to your actual lifetime ranked arena records"
 		report_touch.call_deferred("PVP_ARENA_STATS",jump)
-		for record in records.rows:
+		for record in record_rows:
 			if not record is Dictionary or str(record.get("arena","")) not in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:continue
 			var card:=PanelContainer.new()
 			var frame:=StyleBoxFlat.new();frame.bg_color=Color("#22182d");frame.border_color=Color("#b5d9e0");frame.set_corner_radius_all(7);frame.border_width_left=3
@@ -544,13 +545,17 @@ func show_history(history:Dictionary)->void:
 		if int(records.get("unknown",0))>0:ladder_rows.add_child(label("%d ranked results have no recorded arena."%int(records.unknown),16))
 	if OS.is_debug_build() and OS.has_feature("android") and not client.endpoint_secure:
 		report_history.call_deferred(history)
+func visible_empty_history()->bool:
+	if not history_open or not is_instance_valid(ladder_rows) or not is_instance_valid(ladder_scroll) or not ladder_scroll.is_visible_in_tree() or ladder_rows.get_child_count()<2:return false
+	var empty_label:=ladder_rows.get_child(1) as Label
+	return empty_label!=null and empty_label.text.contains("No dated ranked results") and empty_label.is_visible_in_tree() and empty_label.get_global_rect().intersects(ladder_scroll.get_global_rect())
 func report_history(history:Dictionary)->void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not history_open or not is_instance_valid(ladder_rows) or not ladder_scroll.is_visible_in_tree():return
 	var rows:Array=history.get("rows",[])
 	if rows.is_empty():
-		if ladder_rows.get_child_count()>=2 and ladder_rows.get_child(1).text.contains("No dated ranked results"):
+		if visible_empty_history():
 			print("SS_NATIVE_PVP_HISTORY_VISIBLE 0")
 		return
 	if ladder_rows.get_child_count()<2:return
