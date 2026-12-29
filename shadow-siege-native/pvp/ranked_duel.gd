@@ -99,7 +99,7 @@ func state_for(seat:int)->Dictionary:
 	var own_enemies:Array[Dictionary]=[]
 	for e in b.enemies:
 		var pos:=b.point(e)
-		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress})
+		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress,"lane":e.lane})
 	var projectiles:Array[Dictionary]=[]
 	for arrow in b.arrows:
 		projectiles.append({"x":arrow.position.x,"y":arrow.position.y,"px":arrow.previous.x,"py":arrow.previous.y,"kind":arrow.source.type})

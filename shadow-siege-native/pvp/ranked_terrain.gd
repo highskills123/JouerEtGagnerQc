@@ -21,7 +21,7 @@ func draw_landmark(art:Texture2D,cell:Vector2,extent:float)->void:
 	draw_texture_rect(art,Rect2(point(cell)-Vector2.ONE*extent*.5,Vector2.ONE*extent),false)
 func _draw()->void:
 	draw_count+=1
-	if routes.is_empty():return
+	if routes.is_empty() or size.x<5.0 or size.y<5.0:return
 	draw_texture_rect(BG,Rect2(Vector2.ZERO,size),false)
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
@@ -55,6 +55,6 @@ func _draw()->void:
 		draw_landmark(PORTAL,r[0],unit*.91)
 		var at:=point(r[0])+Vector2(0,unit*.32)
 		draw_circle(at,unit*.16,Color("#21152f"))
-		draw_string(ThemeDB.fallback_font,at-Vector2(unit*.09,-unit*.065),String.chr(65+lane),HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(unit*.20),Color("#fff0d2"))
+		draw_string(ThemeDB.fallback_font,at-Vector2(unit*.09,-unit*.065),String.chr(65+lane),HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(1,roundi(unit*.20)),Color("#fff0d2"))
 		endings[r[-1]]=true
 	for cell in endings:draw_landmark(SHRINE,cell,unit*.91)

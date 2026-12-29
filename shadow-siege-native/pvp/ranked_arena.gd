@@ -5,6 +5,7 @@ extends Control
 signal tile_pressed(cell:Vector2i)
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
+const ENEMY_POSES={"scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
 const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
 var catalog:Dictionary={}
@@ -43,14 +44,28 @@ func unit_art(kind:String,pose:int)->Texture2D:
 	if not cached.has(key):
 		var a:=AtlasTexture.new();a.atlas=GUARDIAN_ATLAS;a.region=Rect2(0,row*64,64,64);cached[key]=a
 	return cached[key]
-func enemy_art(kind:String,progress:float)->Texture2D:
-	if kind=="scout":return texture("shadow-walk-%d"%posmod(int(progress*8),4))
+func enemy_art(kind:String,progress:float,shield:float=0.0)->Texture2D:
+	if ENEMY_POSES.has(kind):
+		var family:String=ENEMY_POSES[kind]
+		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
+		return texture("%s-%d"%[family,posmod(floori(progress*8.0),4)])
 	var row:int=catalog.enemyRows.find(kind)
 	if row<0:return null
 	var key:="enemy_"+kind
 	if not cached.has(key):
 		var a:=AtlasTexture.new();a.atlas=ENEMY_ATLAS;a.region=Rect2(0,row*64,64,64);cached[key]=a
 	return cached[key]
+func enemy_facing(enemy:Dictionary)->float:
+	if routes.is_empty():return 1.0
+	var lane:=clampi(int(enemy.get("lane",0)),0,routes.size()-1)
+	var route:Array=routes[lane]
+	if route.size()<2:return 1.0
+	var index:=clampi(floori(float(enemy.progress)),0,route.size()-2)
+	# Vertical turns retain the last horizontal direction instead of flickering.
+	for i in range(index,-1,-1):
+		var dx:float=route[i+1].x-route[i].x
+		if absf(dx)>.01:return signf(dx)
+	return 1.0
 func draw_actor(art:Texture2D,at:Vector2,extent:float)->void:
 	if art:draw_texture_rect(art,Rect2(at-Vector2.ONE*extent*.5,Vector2.ONE*extent),false)
 func _draw()->void:
@@ -66,7 +81,13 @@ func _draw()->void:
 			draw_circle(at+Vector2((i-1)*5,unit*.36),2.3,Color("#ffe0a0"))
 	for e in state.get("enemies",[]):
 		var at:=point(Vector2(e.x,e.y))
-		draw_actor(enemy_art(e.kind,float(e.progress)),at,unit*.76)
+		var extent:=unit*.88 if ENEMY_POSES.has(e.kind) else unit*.76
+		draw_circle(at+Vector2(0,unit*.25),unit*.24,Color(0,0,0,.48))
+		if float(e.shield)>0.0:
+			draw_arc(at,extent*.47,0,TAU,32,Color(.48,.82,1.0,.83),2.2,true)
+		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
+		draw_actor(enemy_art(e.kind,float(e.progress),float(e.shield)),Vector2.ZERO,extent)
+		draw_set_transform(Vector2.ZERO)
 		var bar:=Rect2(at-Vector2(unit*.27,unit*.38),Vector2(unit*.54,4))
 		draw_rect(bar,Color("#391b2c"))
 		bar.size.x*=clampf(float(e.hp)/maxf(1.0,float(e.max_hp)),0.0,1.0);draw_rect(bar,Color("#f2999f"))
