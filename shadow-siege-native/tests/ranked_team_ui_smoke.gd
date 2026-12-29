@@ -107,6 +107,9 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	var summary:=rank_card.find_child("TeamRankSummary",true,false) as Label
 	var bar:=rank_card.find_child("TeamRankProgress",true,false) as ProgressBar
 	assert(summary!=null and summary.text.contains("134 RP TO SILVER") and bar!=null and absf(bar.value-16.0/150.0)<.001)
+	await process_frame;await process_frame
+	assert(lobby.team_scroll.get_global_rect().encloses(summary.get_global_rect()))
+	assert(lobby.team_scroll.get_global_rect().encloses(copy.get_global_rect()))
 	lobby.team_history_button.pressed.emit()
 	await until(func():return lobby.team_history_open and int(lobby.client.team_history.get("team_size",0))==size)
 	assert(lobby.client.team_history.rows.size()==1 and lobby.client.team_history.rows[0].outcome=="win" and lobby.client.team_history.rows[0].delta==16)
