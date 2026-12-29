@@ -628,6 +628,18 @@ func selected_range()->float:
 	for t in state.get("towers",[]):
 		if Vector2i(int(t.x),int(t.y))==selected:return clampf(float(t.get("range",0.0)),0.0,10.0)
 	return 0.0
+func selected_upgrade_range()->float:
+	if state.get("phase")!="build":return 0.0
+	for t in state.get("towers",[]):
+		if Vector2i(int(t.x),int(t.y))!=selected:continue
+		var cost:=int(t.get("upgrade_cost",-1))
+		if cost<0 or int(state.get("gold",0))<cost:return 0.0
+		var preview=t.get("upgrade_preview",[])
+		if not preview is Array or preview.size()!=3:return 0.0
+		if not (preview[0] is int or preview[0] is float) or not is_finite(float(preview[0])):return 0.0
+		var reach:=float(preview[0])
+		return reach if reach>selected_range() and reach<=10.0 else 0.0
+	return 0.0
 func available_build_pads()->Array[Vector2i]:
 	var pads:Array[Vector2i]=[]
 	if build_hint_kind not in SiegeRankedDuel.KIT or not catalog.has("towers") or not is_instance_valid(terrain):return pads
@@ -652,6 +664,11 @@ func draw_selected_range()->void:
 	draw_set_transform(point(Vector2(selected)),0, tile_size())
 	draw_circle(Vector2.ZERO,radius,Color(.96,.76,.30,.075))
 	draw_arc(Vector2.ZERO,radius,0,TAU,64,Color(.98,.80,.42,.7),.026,true)
+	var upgraded:=selected_upgrade_range()
+	if upgraded>radius:
+		for i in range(8):
+			var start:=TAU*float(i)/8.0
+			draw_arc(Vector2.ZERO,upgraded,start,start+TAU*.088,8,Color(.52,.98,.88,.72),.022,true)
 	draw_set_transform(Vector2.ZERO)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var marker:="%d:%d:%.2f"%[selected.x,selected.y,radius]

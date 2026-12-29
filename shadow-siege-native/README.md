@@ -3080,3 +3080,6 @@ Chronarch and Tempest now use their actual native arrival event, position, lane,
 
 ### V1085 — Live ranked shrine integrity
 The actual shared shrine life pool now appears on its connected sanctuary as a ten-segment health ring. Real 10–7, 6–4 and 3–0 life states have distinct teal, amber and red bands; Cinematic adds a subdued low-health arc, Balanced retains the exact readout. No cached terrain redraw or client-side damage. Five focused source scenarios passed, including genuine leaks from full health to zero on two arenas, exact final three-life breach presentation, rated Clockwork win and previous 25 campaign landmarks.
+
+### V1086 — Real tactical upgrade preview
+During preparation, the server supplies the next range and interval computed with the same battle formulas and a read-only next-level copy. Selecting an affordable guardian upgrade previews the genuine expanded ellipse in thin teal dashes and range change in the existing summary, with attack interval in the tooltip. No combat snapshot bloat, no extra charge or hidden changes. Actual authorized upgrade matches the preview exactly; five focused tests passed, including true touch UI, old snapshot/range/refund, rated Clockwork victory, and all four arena build-pad hints checked against each legal placement.

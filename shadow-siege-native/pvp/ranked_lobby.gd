@@ -818,7 +818,7 @@ func refresh_match()->void:
 	ready_button.disabled=s.phase!="build" or client.pending
 	ready_button.text="READY %ds"%ceili(float(s.build_ticks)/30.0) if s.phase=="build" else str(s.phase).to_upper()
 	for b in [upgrade_button,sell_button,priority_button]:b.disabled=t.is_empty() or client.pending
-	upgrade_button.text="UPGRADE";sell_button.text="SELL"
+	upgrade_button.text="UPGRADE";upgrade_button.tooltip_text="";sell_button.text="SELL"
 	if not t.is_empty():
 		if t.has("upgrade_cost"):
 			var cost:=int(t.upgrade_cost)
@@ -834,6 +834,10 @@ func refresh_match()->void:
 		action_summary.text="%s • Tap a gold socket"%catalog.towers[selected_kind].name
 	if mode=="build" and not t.is_empty() and t.has("range"):
 		action_summary.text="%s Lv.%d • Range %.1f"%[catalog.towers[t.kind].name,int(t.level),float(t.range)]
+		var preview=t.get("upgrade_preview",[])
+		if preview is Array and preview.size()==3 and float(preview[0])>float(t.range):
+			action_summary.text+=" → %.1f"%float(preview[0])
+			upgrade_button.tooltip_text="Next level: range %.1f → %.1f • attack interval %.2fs → %.2fs"%[float(t.range),float(preview[0]),float(preview[1]),float(preview[2])]
 	var rival_offline:=int(s.get("opponent_offline_ticks",0))
 	if rival_offline>0:
 		time_summary.text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)

@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize()->void:call_deferred("run")
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	for ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET]:
+	for ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET]:
 		var duel:=SiegeRankedDuel.new(data,ruleset)
 		var b:=duel.boards[0]
 		var a:=SiegeRankedArena.new();a.setup(data,ruleset);root.add_child(a);a.size=Vector2(690,552);await process_frame
@@ -35,5 +35,5 @@ func run()->void:
 		b.gold=gold;a.apply_snapshot(duel.state_for(0));assert(a.build_pads.size()==expected.size()-1)
 		b.phase="lost";a.apply_snapshot(duel.state_for(0));assert(a.build_pads.is_empty())
 		a.queue_free();await process_frame
-	print("NATIVE_RANKED_BUILD_HINTS PASS exact snapshot marker locations agree with actual placement rules for every cell in all three arenas, hide on selected guardian, other modes, low gold and closed board; unchanged hints cached across 30 combat snapshots")
+	print("NATIVE_RANKED_BUILD_HINTS PASS exact snapshot marker locations agree with actual placement rules for every cell in all four arenas, hide on selected guardian, other modes, low gold and closed board; unchanged hints cached across 30 combat snapshots")
 	quit()

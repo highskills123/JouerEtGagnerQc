@@ -192,6 +192,11 @@ func state_for(seat:int)->Dictionary:
 			"tide":pose=b.tide_pose(t)
 			"glacier":pose=b.glacier_pose(t)
 		var row:Dictionary={"x":t.cell.x,"y":t.cell.y,"kind":t.type,"level":t.level,"priority":t.priority,"pose":pose,"range":b.guardian_range(t),"upgrade_cost":b.upgrade_price(Vector2i(t.cell)),"sell_value":b.sell_value(Vector2i(t.cell))}
+		# Read-only next-level preview uses the same live battle formulas.
+		# Only show preparation previews to keep combat snapshots lean.
+		if b.phase=="build" and int(row.upgrade_cost)>=0:
+			var next:=t.duplicate();next.level=int(t.level)+1
+			row["upgrade_preview"]=[b.guardian_range(next),b.guardian_interval(t),b.guardian_interval(next)]
 		# Right-facing is the existing default; transmit only actual left
 		# attack orientation to keep old observers and snapshots compatible.
 		if guardian_facing(b,t,pose)<0:row["face"]=-1
