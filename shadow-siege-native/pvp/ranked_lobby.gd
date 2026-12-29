@@ -43,6 +43,7 @@ var arena:SiegeRankedArena
 var combat_summary:Label
 var opponent_summary:Label
 var time_summary:Label
+var wave_forecast:Label
 var action_summary:Label
 var ready_button:Button
 var upgrade_button:Button
@@ -346,6 +347,7 @@ func show_match()->void:
 	combat_summary=label("",22);layout.add_child(combat_summary)
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
+	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
 	arena=SiegeRankedArena.new();arena.setup(catalog);arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
 	var roster_grid:=GridContainer.new();roster_grid.columns=4;layout.add_child(roster_grid)
@@ -408,6 +410,27 @@ func score_lead(own:Array,rival:Array)->int:
 		if int(own[i])>int(rival[i]):return 1
 		if int(own[i])<int(rival[i]):return -1
 	return 0
+func render_forecast(s:Dictionary)->void:
+	var pending:Array=s.get("pending_lanes",[])
+	var active:Array=s.get("active_lanes",[])
+	wave_forecast.visible=pending.size()==2
+	if not wave_forecast.visible:return # Older test server: no invented data.
+	var header:="NEXT W%d  •  A %d / B %d"%[int(s.wave)+1,int(pending[0]),int(pending[1])] if s.phase=="build" else "INCOMING  A %d / B %d"%[int(pending[0]),int(pending[1])]
+	var details:Array[String]=[]
+	if s.phase=="build":
+		var warnings:Array[String]=[]
+		# Prioritize real support, shield and heavy threats over basic scouts.
+		for kind in ["titan","warden","scarab","healer","hound","shield","armor","swift","scout"]:
+			for row in s.get("forecast",[]):
+				if row.type!=kind:continue
+				var name:String=str(catalog.enemies[kind].name)
+				details.append("%s ×%d • A %d / B %d"%[name,int(row.count),int(row.lanes[0]),int(row.lanes[1])])
+				if warnings.size()<2:warnings.append("%s ×%d"%[name,int(row.count)])
+		if not warnings.is_empty():header+="  •  "+" / ".join(warnings)
+	elif active.size()==2:
+		header+="  •  FIELD A %d / B %d"%[int(active[0]),int(active[1])]
+	wave_forecast.text=header
+	wave_forecast.tooltip_text="\n".join(details)
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
 	var s:=client.state
@@ -423,6 +446,7 @@ func refresh_match()->void:
 	time_summary.text="%s  •  %.1fs / %.1fs COMBAT"%[lead_text,float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
 	if not rival.is_empty() and client.match_ranked:
 		opponent_summary.tooltip_text="%s • %s %d RP"%[rival.name,rival.tier,rival.rating]
+	render_forecast(s)
 	arena.selected=selected_cell;arena.apply_snapshot(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		for t in s.towers:

@@ -62,6 +62,7 @@ func run()->void:
 	assert(lobby.combat_summary.text.contains("720") and lobby.opponent_summary.text.contains("10/10"))
 	assert(lobby.client.opponent_profile=={"name":"Arena Beta","tier":"BRONZE","rating":1000})
 	assert(lobby.opponent_summary.text.contains("ARENA BETA") and lobby.time_summary.text.contains("SCORE EVEN"))
+	assert(lobby.wave_forecast.visible and lobby.wave_forecast.text.contains("NEXT W1") and lobby.wave_forecast.text.contains("A 4 / B 4") and not lobby.wave_forecast.tooltip_text.is_empty())
 	assert(lobby.score_lead([1,9,12],[1,8,50])==1 and lobby.score_lead([1,10,20],[2,1,1])==-1 and lobby.score_lead([1,10,20],[1,10,20])==0)
 	lobby.roster.spirit.pressed.emit()
 	var e:=InputEventScreenTouch.new();e.pressed=true;e.position=board.point(Vector2(1,3));board._gui_input(e)
@@ -90,7 +91,9 @@ func run()->void:
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):
 		await pump(true)
 		if not lobby.in_match:break
-		if board.state.enemies.size()>0:live=true
+		if board.state.enemies.size()>0:
+			live=true
+			assert(lobby.wave_forecast.text.contains("INCOMING") and lobby.wave_forecast.text.contains("FIELD A"))
 		if lobby.time_summary.text.contains("SCORE LEAD"):observed_lead=true
 		if not board.state.projectiles.is_empty() or not board.state.effects.is_empty():actual_fx=true
 	assert(scene.combat_audio.played_total>0)

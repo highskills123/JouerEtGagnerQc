@@ -2925,3 +2925,6 @@ All eight fair-kit roster buttons show a tight original-art portrait cropped fro
 
 ### V1015 — live tactical range and honest upgrade/sale economy
 Ranked snapshots now carry each deployed guardian's actual server-calculated range, legal next upgrade price and real sell refund. Selecting a guardian displays a subtle range overlay accurately transformed for rectangular mobile tiles, its level and range, the exact affordable upgrade cost (or MAX), and expected refund. The test performs a real legal upgrade and sale, confirms actual gold and reach changes, and ensures the ring disappears when sold. Older peers lacking additive fields retain generic controls and no invented range; no client-side scoring or damage.
+
+### V1016 — authoritative competitive wave scouting
+Both players now see the actual upcoming monster counts per entrance, with the most important real queued threats prioritized during build. While a wave is active, the same server-owned route planner reports genuinely unspawned and active enemies per gate. The complete queued type breakdown is available as a detail tooltip. Forecasts are cached per build wave, no opponent formation is exposed, and older clients/servers can ignore the additive fields.
