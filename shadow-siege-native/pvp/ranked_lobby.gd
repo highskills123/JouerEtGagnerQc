@@ -14,6 +14,9 @@ var team_practice_suspended:bool=false
 var team_practice_last_draw_tick:int=0
 var team_practice_draws:int=0
 var team_practice_result_open:bool=false
+var practice_picker_open:bool=false
+var practice_picker_size:int=2
+var practice_map_buttons:Dictionary={}
 var practice_two_button:Button
 var practice_four_button:Button
 var catalog:Dictionary={}
@@ -269,7 +272,7 @@ func outcome_banner()->Texture2D:
 		return load("res://assets/pvp-victory-painted.webp")
 	return preload("res://assets/ranked-rivals-banner.webp")
 func show_lobby()->void:
-	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false
+	team_practice=null;team_practice_frame={};team_practice_result_open=false;team_practice_suspended=false;practice_picker_open=false;practice_map_buttons.clear()
 	in_match=false;team_screen=false;team_battle=false;party_open=false;result_presentation_active=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=outcome_banner()
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -324,8 +327,8 @@ func show_lobby()->void:
 	moonbridge_practice_button=button(practice_row,"MOONBRIDGE\nPRACTICE • NO RP",func():moonbridge_practice_requested.emit())
 	thunderforge_practice_button=button(practice_row,"THUNDERFORGE\nBOSS • NO RP",func():thunderforge_practice_requested.emit())
 	clockwork_practice_button=button(practice_row,"CLOCKWORK\nBOSS • NO RP",func():clockwork_practice_requested.emit())
-	practice_two_button=button(practice_row,"2v2 • AI TEAM\nPRACTICE • NO RP",func():start_team_practice(2))
-	practice_four_button=button(practice_row,"4v4 • AI TEAM\nPRACTICE • NO RP",func():start_team_practice(4))
+	practice_two_button=button(practice_row,"2v2 • AI TEAM\nPRACTICE • NO RP",func():show_practice_picker(2))
+	practice_four_button=button(practice_row,"4v4 • AI TEAM\nPRACTICE • NO RP",func():show_practice_picker(4))
 	for b in [practice_button,moonbridge_practice_button,thunderforge_practice_button,clockwork_practice_button,practice_two_button,practice_four_button]:
 		b.custom_minimum_size.y=48;b.add_theme_font_size_override("font_size",16)
 		style_ranked_action(b)
@@ -711,9 +714,32 @@ func arena_title(ruleset:String)->String:
 		_:return "Sakura"
 func can_start_team_practice()->bool:
 	return not in_match and not client.connected and not client.authenticated and not client.status.begins_with("Connecting") and client.status!="Searching for opponent" and client.team_queued==0 and client.team_party.is_empty() and client.match_id.is_empty() and client.team_match_id.is_empty() and client.room_code.is_empty()
-func start_team_practice(size:int)->void:
+func show_practice_picker(size:int)->void:
 	if size not in [2,4] or not can_start_team_practice():return
-	team_practice=TEAM_PRACTICE.new(catalog,size)
+	practice_picker_open=true;practice_picker_size=size;practice_map_buttons.clear();new_layout()
+	heading("%dv%d AI PRACTICE"%[size,size])
+	layout.add_child(label("CHOOSE YOUR BATTLEFIELD",26))
+	layout.add_child(label("Offline bot allies and rivals • equal resources • NO RP",18))
+	var grid:=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",10);grid.add_theme_constant_override("v_separation",12);layout.add_child(grid)
+	for spec in [
+		[SiegeRankedDuel.RULESET,"SAKURA","720 G • Two gates","crossroads","SAKURA"],
+		[SiegeRankedDuel.MOONBRIDGE_RULESET,"MOONBRIDGE","720 G • Titan","moonbridge","MOONBRIDGE"],
+		[SiegeRankedDuel.THUNDERFORGE_RULESET,"THUNDERFORGE","820 G • Tempest","thunderforge","THUNDERFORGE"],
+		[SiegeRankedDuel.CLOCKWORK_RULESET,"CLOCKWORK","900 G • Chronarch","clockwork","CLOCKWORK"]
+	]:
+		var ruleset:String=spec[0]
+		var card:=VBoxContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.add_theme_constant_override("separation",4);grid.add_child(card)
+		var picture:=TextureRect.new();picture.name="PracticeArenaArt";picture.texture=load("res://assets/ranked-%s-thumb.webp"%spec[3]);picture.custom_minimum_size.y=224
+		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;card.add_child(picture)
+		var choose:=button(card,str(spec[1])+"\n"+str(spec[2]),func():start_team_practice(size,ruleset))
+		choose.custom_minimum_size.y=76;choose.add_theme_font_size_override("font_size",20);style_ranked_action(choose)
+		practice_map_buttons[ruleset]=choose
+		report_touch.call_deferred("PVP_AI_MAP_"+str(spec[4]),choose)
+	layout.add_child(label("All four arenas use their real competitive terrain and enemies.",18))
+func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
+	if size not in [2,4] or ruleset not in TEAM_PRACTICE.ARENAS or not can_start_team_practice():return
+	practice_picker_open=false;practice_map_buttons.clear()
+	team_practice=TEAM_PRACTICE.new(catalog,size,0,ruleset)
 	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
 	show_match()
@@ -748,12 +774,13 @@ func show_team_practice_result()->void:
 	var art:=TextureRect.new();art.texture=load("res://assets/pvp-team-victory-painted.webp") if winner==0 else load("res://assets/pvp-team-banner.webp")
 	art.custom_minimum_size.y=230;art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;layout.add_child(art)
 	layout.add_child(label("%dv%d • OFFLINE • NO RP"%[size,size],24))
+	layout.add_child(label(arena_title(str(r.ruleset)).to_upper(),20))
 	var a:Array=r.team_scores[0];var b:Array=r.team_scores[1]
 	layout.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],21))
 	var decision:=team_decision_text(e)
 	if not decision.is_empty():layout.add_child(label(decision,18))
 	layout.add_child(label("Practice opponents are bots. No online rank or campaign progress changed.",18))
-	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size));style_ranked_primary(replay)
+	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size,str(r.ruleset)));style_ranked_primary(replay)
 	var back:=button(layout,"BACK TO PVP",show_lobby);style_ranked_action(back)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_RESULT ",size," ",winner)
 func team_profiles_for_battle()->Array:
@@ -1570,7 +1597,7 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	if not times.is_empty():message+="\nActive combat %.1fs–%.1fs"%[float(times.own)/SiegeRankedDuel.TICK_RATE,float(times.rival)/SiegeRankedDuel.TICK_RATE]
 	return message
 func on_event(e:Dictionary)->void:
-	if team_practice!=null:return
+	if team_practice!=null or practice_picker_open:return
 	var event_kind:=str(e.get("event"))
 	if event_kind=="team_match_start":
 		team_screen=true;team_battle=true;party_open=false;show_match()
@@ -1697,7 +1724,7 @@ func finish_result_presentation()->void:
 	if ranked:client.request_ladder()
 func request_leave()->void:
 	if is_instance_valid(team_details):close_team_details();return
-	if team_practice_result_open:show_lobby();return
+	if team_practice_result_open or practice_picker_open:show_lobby();return
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
 		if team_screen:

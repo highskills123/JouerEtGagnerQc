@@ -5,6 +5,13 @@ func play(lobby:SiegeRankedLobby,size:int)->void:
 	assert(button.is_visible_in_tree() and not button.disabled and button.text.contains("AI TEAM") and button.text.contains("NO RP"))
 	assert(lobby.get_viewport_rect().encloses(button.get_global_rect()))
 	button.pressed.emit();await process_frame;await process_frame
+	assert(lobby.practice_picker_open and lobby.practice_map_buttons.size()==4 and not lobby.in_match)
+	for choice in lobby.practice_map_buttons.values():
+		assert(choice.is_visible_in_tree() and lobby.get_viewport_rect().encloses(choice.get_global_rect()))
+		var art:TextureRect=choice.get_parent().get_node("PracticeArenaArt")
+		assert(art.texture.get_size()==Vector2(480,384) and lobby.get_viewport_rect().encloses(art.get_global_rect()))
+	lobby.practice_map_buttons[SiegeRankedDuel.RULESET].pressed.emit()
+	await process_frame;await process_frame
 	assert(lobby.in_match and lobby.team_battle and lobby.team_practice!=null and lobby.battle_state().offline_practice)
 	assert(lobby.client.ws==null and lobby.client.identity.is_empty() and lobby.client.team_match_id.is_empty())
 	assert(lobby.team_profiles_for_battle().size()==size*2 and lobby.get_viewport_rect().encloses(lobby.arena.get_global_rect()))
@@ -56,6 +63,12 @@ func run()->void:
 	await play(lobby,2)
 	await play(lobby,4)
 	lobby.practice_two_button.pressed.emit();await process_frame
+	assert(lobby.practice_picker_open)
+	lobby.request_leave();await process_frame
+	assert(not lobby.practice_picker_open and lobby.practice_two_button.visible)
+	lobby.practice_four_button.pressed.emit();await process_frame
+	lobby.practice_map_buttons[SiegeRankedDuel.CLOCKWORK_RULESET].pressed.emit();await process_frame
+	assert(lobby.in_match and lobby.battle_state().ruleset==SiegeRankedDuel.CLOCKWORK_RULESET and int(lobby.battle_state().gold)==900)
 	lobby.request_leave();assert(is_instance_valid(lobby.leave_dialog) and lobby.leave_dialog.dialog_text.contains("offline rehearsal"))
 	var frozen_tick:int=lobby.team_practice.game.tick
 	lobby.advance_team_practice(.25);assert(lobby.team_practice.game.tick==frozen_tick)
