@@ -9,6 +9,7 @@ func run()->void:
 	var lobby:SiegeRankedLobby=scene.ranked_lobby;lobby.set_process(false)
 	lobby.practice_four_button.pressed.emit();await process_frame
 	lobby.practice_map_buttons[SiegeRankedDuel.RULESET].pressed.emit();await process_frame;await process_frame
+	assert(lobby.practice_formation_badge.text=="FORMATION\n1 / 4" and lobby.get_viewport_rect().encloses(lobby.practice_formation_badge.get_global_rect()))
 	var board:=lobby.arena;var camera:Control=lobby.arena_camera
 	assert(board.size==camera.size and camera.zoom==1.0 and lobby.get_viewport_rect().encloses(camera.get_global_rect()))
 	var old_size:Vector2=board.size

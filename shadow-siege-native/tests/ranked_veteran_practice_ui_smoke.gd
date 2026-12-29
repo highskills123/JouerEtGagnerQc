@@ -16,6 +16,7 @@ func run()->void:
 		lobby.roster.spirit.pressed.emit()
 		var touch:=InputEventScreenTouch.new();touch.pressed=true;touch.position=lobby.arena.point(Vector2(cell))
 		lobby.arena._gui_input(touch);lobby.advance_team_practice(1.0/30.0)
+	assert(lobby.practice_formation_badge.text=="FORMATION\n1 / 4" and lobby.get_viewport_rect().encloses(lobby.practice_formation_badge.get_global_rect()))
 	lobby.ready_button.pressed.emit()
 	for i in range(1400):
 		lobby.advance_team_practice(.25)
@@ -40,6 +41,7 @@ func run()->void:
 	assert(labeled and replay!=null and replay.is_visible_in_tree())
 	replay.pressed.emit();await process_frame;await process_frame
 	assert(lobby.in_match and lobby.team_practice.bot_level=="veteran" and lobby.team_practice.game.ruleset==SiegeRankedDuel.RULESET and lobby.team_practice.seed==1 and lobby.battle_state().practice_variant==2)
+	assert(lobby.practice_formation_badge.text=="FORMATION\n2 / 4" and lobby.get_viewport_rect().encloses(lobby.practice_formation_badge.get_global_rect()))
 	assert(lobby.team_practice.accepted_bot_casts.is_empty() and lobby.team_practice.game.board_for(0).gold==720)
 	lobby.request_leave();lobby.leave_dialog.confirmed.emit();await process_frame
 	assert(lobby.team_practice==null and not lobby.in_match and scene.campaign.export_backup()==old)
