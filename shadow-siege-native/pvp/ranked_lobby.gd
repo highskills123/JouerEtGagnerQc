@@ -512,9 +512,14 @@ func show_history(history:Dictionary)->void:
 	if records is Dictionary and records.get("rows",[]) is Array and not records.rows.is_empty():
 		var record_title:=label("YOUR ARENA RECORDS",22);record_title.add_theme_color_override("font_color",Color("#f8d38f"));ladder_rows.add_child(record_title)
 		var jump:=button(title_row,"ARENA STATS ↓",func():
-			if history_open and is_instance_valid(record_title) and is_instance_valid(ladder_scroll):ladder_scroll.ensure_control_visible(record_title))
+			if history_open and is_instance_valid(record_title) and is_instance_valid(ladder_scroll):
+				ladder_scroll.ensure_control_visible(record_title)
+				if OS.is_debug_build() and OS.has_feature("android"):
+					await get_tree().process_frame;await get_tree().process_frame
+					if history_open and is_instance_valid(record_title) and record_title.get_global_rect().intersects(ladder_scroll.get_global_rect()):print("SS_NATIVE_PVP_ARENA_RECORDS_VISIBLE"))
 		jump.name="ArenaRecordsJump";jump.custom_minimum_size.y=40;jump.size_flags_horizontal=Control.SIZE_SHRINK_END;jump.add_theme_font_size_override("font_size",17)
 		jump.tooltip_text="Jump to your actual lifetime ranked arena records"
+		report_touch.call_deferred("PVP_ARENA_STATS",jump)
 		for record in records.rows:
 			if not record is Dictionary or str(record.get("arena","")) not in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:continue
 			var card:=PanelContainer.new()

@@ -1,4 +1,4 @@
-name: Shadow Siege native Android V1090
+name: Shadow Siege native Android V1100
 on:
   push:
     branches: [shadow-siege]
@@ -57,18 +57,18 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/ss-native/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V1090-Test.apk"
+          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V1100-Test.apk"
       - name: Verify signed APK, identity, Godot libraries and packaged resources
         run: |
           set -euo pipefail
-          apk=ShadowSiege-Native-V1090-Test.apk
+          apk=ShadowSiege-Native-V1100-Test.apk
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee Native-apk-verification.txt
           "$tools/aapt" dump badging "$apk" | tee -a Native-apk-verification.txt
-          grep -F "package: name='com.shadow.siege.nativev1090test' versionCode='1090'" Native-apk-verification.txt
+          grep -F "package: name='com.shadow.siege.nativev1100test' versionCode='1100'" Native-apk-verification.txt
           python - <<'PY'
           import zipfile
-          with zipfile.ZipFile('ShadowSiege-Native-V1090-Test.apk') as z:
+          with zipfile.ZipFile('ShadowSiege-Native-V1100-Test.apk') as z:
               entries=z.namelist()
               for arch in ('arm64-v8a','x86_64'):
                   assert any(x.startswith('lib/'+arch+'/') and 'godot' in x and x.endswith('.so') for x in entries), arch
@@ -87,15 +87,18 @@ jobs:
               for name in ['tempest-king-painted','pvp-victory-painted','chronarch-painted']+['chronarch-ritual-%d'%i for i in range(4)]+['tempest-king-action-%d'%i for i in range(4)]+['obsidian-titan-fractured-%d'%i for i in range(4)]:
                   frames=[e for e in z.infolist() if '/'+name+'.webp-' in e.filename and e.filename.endswith('.ctex')]
                   assert len(frames)==1 and frames[0].file_size>100_000, name
+              for name in ['cog-revenant-painted','hourglass-sprite-painted']+['cog-revenant-walk-%d'%i for i in range(4)]+['hourglass-sprite-action-%d'%i for i in range(4)]:
+                  frames=[e for e in z.infolist() if '/'+name+'.webp-' in e.filename and e.filename.endswith('.ctex')]
+                  assert len(frames)==1 and 30_000<frames[0].file_size<2_000_000, name
           print('native Godot libraries and assets verified')
           PY
           python shadow-siege-native/tests/apk_map_payload.py "$apk" | tee -a Native-apk-verification.txt
           sha256sum "$apk" >> Native-apk-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: |
-            ShadowSiege-Native-V1090-Test.apk
+            ShadowSiege-Native-V1100-Test.apk
             Native-source-verification.txt
             Native-apk-verification.txt
           if-no-files-found: error
@@ -107,12 +110,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Install and touch the real native game on Android 14
@@ -139,18 +142,18 @@ jobs:
             adb shell dumpsys activity configurations > android-emulator-config-before.txt
             adb shell wm size
             adb shell wm density
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             python -u shadow-siege-native/tests/android_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Android-full-evidence
+          name: ShadowSiege-Native-V1100-Android-full-evidence
           path: android-native-evidence/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Android-evidence
+          name: ShadowSiege-Native-V1100-Android-evidence
           path: |
             android-native-evidence/verification.txt
             android-native-evidence/visual-performance-log.txt
@@ -179,12 +182,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Real Rift Watch victory, boss and mobile Options
@@ -204,13 +207,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
-            python -u shadow-siege-native/tests/android_v1090_rift_boss.py
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
+            python -u shadow-siege-native/tests/android_v1100_rift_boss.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-rift-boss-evidence
-          path: android-v1090-rift-boss-evidence/
+          name: ShadowSiege-Native-V1100-Focused-rift-boss-evidence
+          path: android-v1100-rift-boss-evidence/
           if-no-files-found: warn
   focused_ui_mastery_boss:
     name: Focused native enemy inspection, mastery, scout and boss focus
@@ -221,12 +224,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Real enemy inspection, mastery transfer and actual boss camera and defeat
@@ -246,13 +249,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
-            python -u shadow-siege-native/tests/android_v1090_ui_mastery_boss.py
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
+            python -u shadow-siege-native/tests/android_v1100_ui_mastery_boss.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-ui-mastery-boss-evidence
-          path: android-v1090-ui-mastery-boss-evidence/
+          name: ShadowSiege-Native-V1100-Focused-ui-mastery-boss-evidence
+          path: android-v1100-ui-mastery-boss-evidence/
           if-no-files-found: warn
   focused_mirror_court:
     name: Focused native original Mirror Court and genuine Empress ward
@@ -263,12 +266,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Actual Mirror Court art, four conjuration poses and perfect win
@@ -288,13 +291,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
-            python -u shadow-siege-native/tests/android_v1090_mirror_court.py
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
+            python -u shadow-siege-native/tests/android_v1100_mirror_court.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-mirror-court-evidence
-          path: android-v1090-mirror-court-evidence/
+          name: ShadowSiege-Native-V1100-Focused-mirror-court-evidence
+          path: android-v1100-mirror-court-evidence/
           if-no-files-found: warn
   focused_jade_throne:
     name: Focused native original Jade Throne and genuine Sovereign rituals
@@ -305,12 +308,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Actual Jade Throne art, four ritual poses, heal and perfect interruptions
@@ -330,16 +333,16 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
-            python -u shadow-siege-native/tests/android_v1090_jade_throne.py
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
+            python -u shadow-siege-native/tests/android_v1100_jade_throne.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-jade-throne-evidence
-          path: android-v1090-jade-throne-evidence/
+          name: ShadowSiege-Native-V1100-Focused-jade-throne-evidence
+          path: android-v1100-jade-throne-evidence/
           if-no-files-found: warn
   focused_density:
-    name: Focused actual 1090p terrain density and combat
+    name: Focused actual 1080p terrain density and combat
     needs: apk
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -347,15 +350,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
-      - name: Actual restored Sakura formation on 1090p emulator
+      - name: Actual restored Sakura formation on 1080p emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -364,7 +367,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 1090x1920
+            adb shell wm size 1080x1920
             adb shell wm density 360
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -372,13 +375,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
-            python -u shadow-siege-native/tests/android_v1090_density.py
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
+            python -u shadow-siege-native/tests/android_v1100_density.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-density-evidence
-          path: android-v1090-density-evidence/
+          name: ShadowSiege-Native-V1100-Focused-density-evidence
+          path: android-v1100-density-evidence/
           if-no-files-found: warn
   pacing:
     name: Recording-free emulator pacing comparison
@@ -390,7 +393,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Download immutable signed V950 baseline
         shell: bash
@@ -403,7 +406,7 @@ jobs:
           echo '08a48fd3aa08707cf508ff8d43a5d255b51a9e9e180011655f754081a8bae3bd  /tmp/exact-v950.zip' | sha256sum -c
           unzip -q /tmp/exact-v950.zip -d baseline
           (cd baseline && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V950-Test.apk$' Native-apk-verification.txt | sha256sum -c)
-          (cd delivered && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c)
+          (cd delivered && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c)
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Compare the exact APKs on the same emulator without recording
@@ -424,12 +427,12 @@ jobs:
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
             adb install baseline/ShadowSiege-Native-V950-Test.apk
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
-            bash shadow-siege-native/tests/android_pacing_pair.sh com.shadow.siege.nativev950test com.shadow.siege.nativev1090test
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
+            bash shadow-siege-native/tests/android_pacing_pair.sh com.shadow.siege.nativev950test com.shadow.siege.nativev1100test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-V950-V1090-pacing-evidence
+          name: ShadowSiege-V950-V1100-pacing-evidence
           path: pacing-evidence/
           if-no-files-found: warn
   focused_ranked_pvp:
@@ -441,12 +444,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -477,13 +480,13 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             bash shadow-siege-native/tests/android_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-pvp-evidence
-          path: android-v1090-pvp-evidence/
+          name: ShadowSiege-Native-V1100-Focused-pvp-evidence
+          path: android-v1100-pvp-evidence/
           if-no-files-found: warn
   focused_friend_pvp:
     name: Actual Android private friend-room duel without rating change
@@ -494,12 +497,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -530,13 +533,13 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             bash shadow-siege-native/tests/android_friend_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-friend-evidence
-          path: android-v1090-friend-evidence/
+          name: ShadowSiege-Native-V1100-Focused-friend-evidence
+          path: android-v1100-friend-evidence/
           if-no-files-found: warn
   focused_moonbridge_pvp:
     name: Actual Android Moonbridge practice, room choice and unranked combat
@@ -547,12 +550,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -583,13 +586,13 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             bash shadow-siege-native/tests/android_moonbridge_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-moonbridge-evidence
-          path: android-v1090-moonbridge-evidence/
+          name: ShadowSiege-Native-V1100-Focused-moonbridge-evidence
+          path: android-v1100-moonbridge-evidence/
           if-no-files-found: warn
   focused_mixed_ranked_pvp:
     name: Actual Android mixed ranked Moonbridge victory and history
@@ -600,12 +603,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -636,13 +639,13 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             bash shadow-siege-native/tests/android_mixed_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-mixed-pvp-evidence
-          path: android-v1090-mixed-pvp-evidence/
+          name: ShadowSiege-Native-V1100-Focused-mixed-pvp-evidence
+          path: android-v1100-mixed-pvp-evidence/
           if-no-files-found: warn
   focused_tactical_pvp:
     name: Actual Android tactical PvP Warden and Titan reactive effects
@@ -653,12 +656,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -689,13 +692,13 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             bash shadow-siege-native/tests/android_tactical_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-tactical-pvp-evidence
-          path: android-v1090-tactical-pvp-evidence/
+          name: ShadowSiege-Native-V1100-Focused-tactical-pvp-evidence
+          path: android-v1100-tactical-pvp-evidence/
           if-no-files-found: warn
   focused_forge_ranked_pvp:
     name: Actual Android Thunderforge ranked Tempest boss victory
@@ -706,12 +709,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -742,13 +745,13 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             bash shadow-siege-native/tests/android_forge_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-forge-pvp-evidence
-          path: android-v1090-forge-pvp-evidence/
+          name: ShadowSiege-Native-V1100-Focused-forge-pvp-evidence
+          path: android-v1100-forge-pvp-evidence/
           if-no-files-found: warn
   focused_clockwork_ranked_pvp:
     name: Actual Android Clockwork ranked Chronarch boss victory
@@ -759,12 +762,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1090-Test
+          name: ShadowSiege-Native-V1100-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1090-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1100-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -795,11 +798,11 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1090-Test.apk
+            adb install delivered/ShadowSiege-Native-V1100-Test.apk
             bash shadow-siege-native/tests/android_clockwork_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1090-Focused-clockwork-pvp-evidence
-          path: android-v1090-clockwork-pvp-evidence/
+          name: ShadowSiege-Native-V1100-Focused-clockwork-pvp-evidence
+          path: android-v1100-clockwork-pvp-evidence/
           if-no-files-found: warn

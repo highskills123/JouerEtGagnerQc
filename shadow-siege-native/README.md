@@ -3119,3 +3119,7 @@ V1097: cache exact legal build-pad candidates across unchanged combat snapshots,
 V1098: avoid redundant combat HUD theme invalidations and intermediate resets of actual upgrade, sale, selection and reconnect messages. Five focused tests pass; 30 unchanged real snapshots produce zero HUD theme-change signals.
 
 V1099: private ranked-history header offers a compact Arena Stats jump only when real records exist. The first recent-match card stays in its original location, and a real Clockwork winner can jump directly to the recorded perfect-win statistics. Five focused tests pass.
+
+### V1100 — Clockwork specialists and private competitive records
+
+Original four-pose Cog Revenant walking and Hourglass Sprite action sets, actual dash/slow and alternating-guardian counter cues, exact cached build pads, reduced HUD invalidations, and a direct private arena-statistics jump. The 1080×1920 verification target is restored; distinct signed APK identity and 15 Android jobs are required. Local source suite ran 547 checks: the sole stale Cog-vs-Hourglass canvas-size expectation was corrected to match the newer elongated sprite, then that exact test passed. All other 546 checks passed unchanged. This is source verification, not a physical-phone or public-server result.

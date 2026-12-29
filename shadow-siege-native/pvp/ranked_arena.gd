@@ -802,6 +802,10 @@ func _draw()->void:
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
 		var rendered_enemy:=enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",e.get("chrono_pose",e.get("hourglass_pose",-1)))))
 		draw_actor(rendered_enemy,Vector2.ZERO,extent)
+		if OS.is_debug_build() and OS.has_feature("android") and e.kind in ["cog","hourglass"] and rendered_enemy!=null:
+			var path:=rendered_enemy.resource_path.get_file()
+			if (path.begins_with("cog-revenant-walk-") or path.begins_with("hourglass-sprite-action-")) and not guardian_fx_queued.has("draw_"+path):
+				guardian_fx_queued["draw_"+path]=true;print("SS_NATIVE_PVP_SPECIALIST_ART_DRAW ",path)
 		draw_set_transform(Vector2.ZERO)
 		if e.kind=="cog":draw_cog_guard(e,at,extent)
 		if e.kind=="hourglass":

@@ -10,7 +10,12 @@ func run()->void:
 	var art:Texture2D=f.enemy_texture("cog")
 	assert(art==arena.texture("cog-revenant-painted") and art==scene.enemy_portrait("cog"))
 	assert(art.get_size()==Vector2(896,896) and art.get_image().get_pixel(0,0).a==0.0)
-	assert(arena.enemy_extent("cog",60)>arena.enemy_extent("hourglass",60))
+	# The newer elongated Hourglass action sheet needs a slightly wider
+	# transparent canvas. Cog must remain distinct and larger than scouts,
+	# while neither specialist obscures the actual Clockwork boss.
+	assert(arena.enemy_extent("cog",60)>arena.enemy_extent("scout",60))
+	assert(arena.enemy_extent("cog",60)<arena.enemy_extent("chronarch",60))
+	assert(not is_equal_approx(arena.enemy_extent("cog",60),arena.enemy_extent("hourglass",60)))
 	assert(scene.enemy_preview_family("cog")=="cog")
 	var unique:Dictionary={}
 	for pose in range(4):
