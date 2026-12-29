@@ -1905,6 +1905,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 			for kind in SiegeRankedDuel.KIT:battle.guardian_access[kind]=true
 			battle.guardian_capacity=12
 			battle.selected_type="spirit"
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PRACTICE_START ",battle.gold," ",battle.lives," ",battle.guardian_access.size())
 		if OS.is_debug_build():print("SS_NATIVE_CROSSROADS_START ",battle.hero_id," ",battle.alternate_path.size())
 	elif rift_trial:
 		battle.configure_rift_trial()

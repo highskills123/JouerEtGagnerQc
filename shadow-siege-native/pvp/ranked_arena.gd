@@ -18,6 +18,8 @@ var selected:Vector2i=Vector2i(-1,-1)
 var cached:Dictionary={}
 var terrain:SiegeRankedTerrain
 var dynamic_draw_count:int=0
+var move_reported:Dictionary={}
+var range_reported:Dictionary={}
 func setup(data:Dictionary)->void:
 	catalog=data
 	var layout:=SiegeBattle.new(catalog,0,"normal","akira")
@@ -184,6 +186,11 @@ func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 			draw_set_transform(at,0,Vector2(-1 if movement.target[0]<movement.origin[0] else 1,1))
 			draw_actor(motion_art,Vector2.ZERO,unit*1.38)
 			draw_set_transform(Vector2.ZERO)
+			if OS.is_debug_build() and OS.has_feature("android"):
+				var marker:="%d:%d:%d"%[int(hero.x),int(hero.y),int(movement.pose)]
+				if not move_reported.has(marker):
+					move_reported[marker]=true
+					print("SS_NATIVE_PVP_HERO_MOVE_DRAW ",int(hero.x)," ",int(hero.y)," ",int(movement.pose))
 			return
 	draw_actor(unit_art("hero",int(hero.get("pose",-1))),at,unit*1.24)
 func selected_range()->float:
@@ -199,6 +206,10 @@ func draw_selected_range()->void:
 	draw_circle(Vector2.ZERO,radius,Color(.96,.76,.30,.075))
 	draw_arc(Vector2.ZERO,radius,0,TAU,64,Color(.98,.80,.42,.7),.026,true)
 	draw_set_transform(Vector2.ZERO)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var marker:="%d:%d:%.2f"%[selected.x,selected.y,radius]
+		if not range_reported.has(marker):
+			range_reported[marker]=true;print("SS_NATIVE_PVP_RANGE_DRAW ",selected.x," ",selected.y," ",radius)
 func _draw()->void:
 	if catalog.is_empty():return
 	dynamic_draw_count+=1
