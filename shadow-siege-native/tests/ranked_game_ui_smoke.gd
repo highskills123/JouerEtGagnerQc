@@ -52,6 +52,13 @@ func run()->void:
 	assert(board.size.x>500 and board.size.y>=410)
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(board.get_global_rect()))
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.spell_button.get_global_rect()))
+	for kind in SiegeRankedDuel.KIT:
+		var card:Button=lobby.roster[kind]
+		assert(card.icon is AtlasTexture and card.icon.region.has_area())
+		assert(card.icon.atlas==board.unit_art(kind,-1) and card.get_theme_constant("icon_max_width")==54)
+		assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(card.get_global_rect()))
+		assert(card.tooltip_text.contains(scene.catalog.towers[kind].name))
+	assert(lobby.spell_button.get_theme_stylebox("normal") is StyleBoxTexture)
 	assert(lobby.combat_summary.text.contains("720") and lobby.opponent_summary.text.contains("10/10"))
 	assert(lobby.client.opponent_profile=={"name":"Arena Beta","tier":"BRONZE","rating":1000})
 	assert(lobby.opponent_summary.text.contains("ARENA BETA") and lobby.time_summary.text.contains("SCORE EVEN"))

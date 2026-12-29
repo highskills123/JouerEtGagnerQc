@@ -2919,3 +2919,6 @@ The arena lobby now opens with original illustrated red-and-lunar samurai rivals
 
 ### V1013 — coherent painted dual-lane road layers
 The static competitive terrain now computes the exact union of both real lane paths, paints all connected road foundations before placing unique stone textures, and renders shared tiles in warm gold. The former second-lane solid strip could obscure the first lane's already-painted stone at the convergence; the new ordered passes preserve the complete textured route and cover every actual road cell once. Path geometry, blocked cells, targeting, and static cache reuse remain unchanged.
+
+### V1014 — readable competitive guardian portraits and forged action frames
+All eight fair-kit roster buttons show a tight original-art portrait cropped from the actual sprite's alpha bounds, without changing combat sprites or poses. Larger icons, shorter names, full-name/role tooltips, role-colored frames and a clear selected gold border make mobile deployment easier to read. Hero and battle actions use the existing original nine-slice ornate frames. The true cost, eligibility, placement/targeting, two rows of controls, and portrait viewport are preserved.

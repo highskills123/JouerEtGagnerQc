@@ -119,6 +119,28 @@ func style_ranked_primary(b:Button)->void:
 	b.add_theme_stylebox_override("disabled",premium_button_frame(Color(.56,.58,.65)))
 	b.add_theme_color_override("font_color",Color("#ffe6b0"))
 	b.add_theme_font_size_override("font_size",25)
+func role_tint(kind:String)->Color:
+	match str(catalog.get("roles",{}).get(kind,"damage")):
+		"control":return Color("#80d9ef")
+		"support":return Color("#9de9b5")
+		_:return Color("#f0a466")
+func roster_frame(kind:String,state:String)->StyleBoxFlat:
+	var hue:=role_tint(kind)
+	var frame:=StyleBoxFlat.new()
+	frame.bg_color=Color("#1c1b2a").lerp(hue,.12)
+	frame.border_color=hue.darkened(.35)
+	frame.set_border_width_all(2);frame.border_width_top=4;frame.set_corner_radius_all(7)
+	frame.content_margin_left=5;frame.content_margin_right=5
+	frame.content_margin_top=3;frame.content_margin_bottom=3
+	if state=="pressed":frame.border_color=Color("#ffe09a");frame.bg_color=Color("#463144")
+	elif state=="hover":frame.border_color=hue.lightened(.15)
+	elif state=="disabled":frame.border_color=hue.darkened(.62);frame.bg_color=Color("#171522")
+	return frame
+func style_ranked_action(b:Button)->void:
+	b.add_theme_stylebox_override("normal",premium_button_frame(Color.WHITE))
+	b.add_theme_stylebox_override("hover",premium_button_frame(Color(1.13,1.08,1.0)))
+	b.add_theme_stylebox_override("pressed",premium_button_frame(Color(1.28,1.16,.87)))
+	b.add_theme_stylebox_override("disabled",premium_button_frame(Color(.56,.58,.65)))
 func new_layout()->void:
 	for node in get_children():remove_child(node);node.queue_free()
 	layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8)
@@ -330,9 +352,12 @@ func show_match()->void:
 	roster.clear()
 	for kind in SiegeRankedDuel.KIT:
 		var spec:Dictionary=catalog.towers[kind]
-		var b:=button(roster_grid,"%s\n%d G"%[spec.name,spec.cost],func():selected_kind=kind;selected_cell=Vector2i(-1,-1);mode="build";refresh_match())
+		var short_name:String={"blade":"Blade","frost":"Frost","spirit":"Archer","flame":"Ember","prism":"Prism","tide":"Tide","glacier":"Glacier","thunder":"Thunder"}.get(kind,spec.name)
+		var b:=button(roster_grid,"%s\n%d G"%[short_name,spec.cost],func():selected_kind=kind;selected_cell=Vector2i(-1,-1);mode="build";refresh_match())
 		b.custom_minimum_size=Vector2(0,82);b.add_theme_font_size_override("font_size",16);b.toggle_mode=true
-		b.icon=arena.unit_art(kind,-1);b.expand_icon=true;b.add_theme_constant_override("icon_max_width",38)
+		b.icon=arena.roster_portrait(kind);b.expand_icon=true;b.add_theme_constant_override("icon_max_width",54)
+		b.tooltip_text="%s • %s • %d G"%[spec.name,str(catalog.get("roles",{}).get(kind,"damage")).capitalize(),int(spec.cost)]
+		for state in ["normal","hover","pressed","disabled"]:b.add_theme_stylebox_override(state,roster_frame(kind,state))
 		roster[kind]=b
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	ready_button=button(actions,"READY",func():client.action("ready"))
@@ -342,6 +367,7 @@ func show_match()->void:
 	var hero_row:=HBoxContainer.new();layout.add_child(hero_row)
 	move_button=button(hero_row,"MOVE HERO",func():mode="move" if mode!="move" else "build";refresh_match())
 	spell_button=button(hero_row,"DRAGON SLASH",func():mode="cast" if mode!="cast" else "build";refresh_match())
+	for action in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button]:style_ranked_action(action)
 	action_summary=label("",20);layout.add_child(action_summary)
 	refresh_match()
 	report_touch.call_deferred("PVP_READY",ready_button)

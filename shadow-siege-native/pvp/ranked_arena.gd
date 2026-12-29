@@ -50,6 +50,23 @@ func unit_art(kind:String,pose:int)->Texture2D:
 	if not cached.has(key):
 		var a:=AtlasTexture.new();a.atlas=GUARDIAN_ATLAS;a.region=Rect2(0,row*64,64,64);cached[key]=a
 	return cached[key]
+# Roster portraits crop only the existing original sprite alpha bounds,
+# not the in-battle art, its animation frames or rendered combat scale.
+func roster_portrait(kind:String)->Texture2D:
+	var key:="roster_"+kind
+	if cached.has(key):return cached[key]
+	var source:=unit_art(kind,-1)
+	if source==null:return null
+	var img:=source.get_image()
+	if img==null:return source
+	if img.is_compressed() and img.decompress()!=OK:return source
+	var used:=img.get_used_rect()
+	if not used.has_area():return source
+	var crop:=AtlasTexture.new()
+	crop.atlas=source;crop.region=Rect2(used.grow(5).intersection(Rect2i(Vector2i.ZERO,img.get_size())))
+	crop.filter_clip=true
+	cached[key]=crop
+	return crop
 func enemy_art(kind:String,progress:float,shield:float=0.0)->Texture2D:
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
