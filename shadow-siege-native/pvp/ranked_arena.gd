@@ -21,6 +21,7 @@ var dynamic_draw_count:int=0
 var move_reported:Dictionary={}
 var range_reported:Dictionary={}
 var titan_shield_memory:Dictionary={}
+var ward_source_counts:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -45,7 +46,34 @@ func apply_snapshot(value:Dictionary)->void:
 	var previous_tick:=int(state.get("tick",-1))
 	if incoming_tick>=previous_tick:
 		update_titan_shatters(value)
-	state=value;queue_redraw()
+	state=value
+	ward_source_counts.clear()
+	for link in value.get("ward_links",[]):
+		var source:=int(link.from_id)
+		ward_source_counts[source]=int(ward_source_counts.get(source,0))+1
+	queue_redraw()
+func warden_visual(e:Dictionary)->Dictionary:
+	if e.get("kind")!="warden":return {}
+	var state_name:=str(e.get("ward_state",""))
+	var n:=int(ward_source_counts.get(int(e.id),0))
+	if n>0:return {"status":"linked","count":n}
+	if state_name in ["frozen","muted"]:return {"status":state_name,"count":0}
+	return {"status":"idle","count":0}
+func draw_warden_status(e:Dictionary,at:Vector2,unit:float)->void:
+	var visual:=warden_visual(e)
+	match str(visual.get("status","")):
+		"linked":
+			var radius:=unit*.46
+			draw_circle(at,radius,Color(1.0,.73,.25,.12))
+			draw_arc(at,radius,0,TAU,32,Color(1.0,.78,.34,.88),2.5,true)
+			draw_arc(at,radius+unit*.07,0,TAU,32,Color(1.0,.9,.62,.4),1.5,true)
+		"muted","frozen":
+			var ice:bool=visual.status=="frozen"
+			var tint:=Color("#8edfff") if ice else Color("#c6a7ef")
+			var radius:=unit*.45
+			for i in range(4):
+				draw_arc(at,radius,float(i)*PI*.5,float(i)*PI*.5+PI*.30,12,Color(tint,.8),2,true)
+			draw_line(at+Vector2(-unit*.23,unit*.23),at+Vector2(unit*.23,-unit*.23),Color(tint,.95),2.6,true)
 func update_titan_shatters(snapshot:Dictionary)->void:
 	var tick:=int(snapshot.get("tick",0))
 	var next:Dictionary={}
@@ -281,6 +309,7 @@ func _draw()->void:
 	for e in state.get("enemies",[]):
 		var at:=point(Vector2(e.x,e.y))
 		var extent:=enemy_extent(e.kind,unit)
+		if e.kind=="warden":draw_warden_status(e,at,unit)
 		draw_circle(at+Vector2(0,unit*.25),unit*.24,Color(0,0,0,.48))
 		if float(e.shield)>0.0:
 			draw_arc(at,extent*.47,0,TAU,32,Color(.48,.82,1.0,.83),2.2,true)
