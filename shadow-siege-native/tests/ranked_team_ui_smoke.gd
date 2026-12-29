@@ -41,13 +41,30 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	lobby.ready_button.pressed.emit()
 	for c in group:assert(c.team_action("ready"))
 	var live:=false
+	var aided:=false
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):
 		await pump(true)
 		if not lobby.in_match:break
 		if not lobby.arena.state.get("projectiles",[]).is_empty():live=true
+		if not aided and not lobby.eligible_aid_seats().is_empty():
+			assert(lobby.team_aid_button.visible and not lobby.team_aid_button.disabled)
+			var target:int=lobby.eligible_aid_seats()[0]
+			var authoritative:RefCounted=server.team_matches[lobby.client.team_match_id].game
+			var before_gold:int=authoritative.board_for(0).gold
+			var before_ally:int=authoritative.board_for(target).gold
+			lobby.team_aid_button.pressed.emit()
+			if size==4:
+				assert(lobby.team_aid_menu.item_count>=2)
+				lobby.team_aid_menu.id_pressed.emit(target);lobby.team_aid_menu.hide()
+			await until(func():return lobby.client.team_state.support.get("last",{}).get("to",-1)==float(target),true)
+			await until(func():return seats[target].team_state.support.get("last",{}).get("from",-1)==0,true)
+			assert(int(lobby.client.team_state.gold)==before_gold-75 and int(seats[target].team_state.gold)==before_ally+60)
+			assert(lobby.action_summary.text.contains("AID SENT") and lobby.team_aid_button.disabled)
+			aided=true
+
 		var width:=lobby.opponent_summary.get_theme_font("font").get_string_size(lobby.opponent_summary.text,HORIZONTAL_ALIGNMENT_LEFT,-1,lobby.opponent_summary.get_theme_font_size("font_size")).x
 		assert(width<=lobby.opponent_summary.size.x)
-	assert(live and lobby.team_screen and not lobby.in_match and lobby.client.team_result.result.winner==0 and lobby.client.team_result.delta==16)
+	assert(live and aided and lobby.team_screen and not lobby.in_match and lobby.client.team_result.result.winner==0 and lobby.client.team_result.delta==16)
 	await until(func():return int(lobby.client.team_profile.get("team_size",0))==size and lobby.client.team_ladder_rows.size()==size*2)
 	assert(lobby.team_rows.get_child(0).text.contains("TEAM VICTORY") and lobby.team_rows.get_child(0).text.contains("+16 TEAM RP"))
 	assert(lobby.client.profile.rating==1000)

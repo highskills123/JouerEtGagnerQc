@@ -57,6 +57,8 @@ var team_size_choice:int=2
 var team_two_button:Button
 var team_four_button:Button
 var team_cancel_button:Button
+var team_aid_button:Button
+var team_aid_menu:PopupMenu
 var team_status:Label
 var team_rows:VBoxContainer
 var team_scroll:ScrollContainer
@@ -699,6 +701,27 @@ func report_team_result(e:Dictionary)->void:
 	if result_label==null or not result_label.is_visible_in_tree() or not is_instance_valid(team_scroll) or not result_label.get_global_rect().intersects(team_scroll.get_global_rect()) or not result_label.text.contains("TEAM RP"):return
 	var r:Dictionary=e.result
 	print("SS_NATIVE_TEAM_RESULT_VISIBLE ",int(r.team_size)," ",int(r.winner)," ",int(e.seat)," ",int(e.delta))
+func eligible_aid_seats()->Array[int]:
+	var seats:Array[int]=[]
+	if not team_battle:return seats
+	var support=battle_state().get("support",{})
+	if not support is Dictionary:return seats
+	var targets=support.get("targets",[])
+	if not targets is Array:return seats
+	for target in targets:
+		if target is int or target is float:seats.append(int(target))
+	return seats
+func send_team_aid(seat:int)->void:
+	if team_battle and seat in eligible_aid_seats():battle_action("support",{"ally":seat})
+func select_team_aid()->void:
+	var targets:=eligible_aid_seats()
+	if targets.is_empty():return
+	if targets.size()==1:send_team_aid(targets[0]);return
+	team_aid_menu.clear()
+	for seat in targets:
+		var name_text:String=str(client.team_profiles[seat].name) if seat>=0 and seat<client.team_profiles.size() else "Ally %d"%(seat+1)
+		team_aid_menu.add_item("Aid "+name_text,seat)
+	team_aid_menu.popup_on_parent(Rect2i(Vector2i(team_aid_button.get_global_rect().position)-Vector2i(0,120),Vector2i(280,120)))
 func show_match()->void:
 	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE TEAM %dv%d"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0))] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
 	create_combat_resources()
@@ -731,6 +754,13 @@ func show_match()->void:
 	var hero_row:=HBoxContainer.new();layout.add_child(hero_row)
 	move_button=button(hero_row,"MOVE HERO",func():mode="move" if mode!="move" else "build";refresh_match())
 	spell_button=button(hero_row,"DRAGON SLASH",func():mode="cast" if mode!="cast" else "build";refresh_match())
+	team_aid_button=null;team_aid_menu=null
+	if team_battle:
+		team_aid_button=button(hero_row,"AID ALLY • 75G",select_team_aid);team_aid_button.add_theme_font_size_override("font_size",17)
+		team_aid_button.tooltip_text="Send 60 gold to a teammate for 75 gold after a cleared wave. Once sent and received per player per preparation."
+		style_ranked_action(team_aid_button)
+		team_aid_menu=PopupMenu.new();team_aid_button.add_child(team_aid_menu);team_aid_menu.id_pressed.connect(send_team_aid)
+
 	for action in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button]:style_ranked_action(action)
 	action_summary=label("",20);layout.add_child(action_summary)
 	refresh_match()
@@ -1030,8 +1060,19 @@ func refresh_match()->void:
 	if not client.connected:action_text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
 	upgrade_button.disabled=upgrade_disabled;upgrade_button.text=upgrade_text;upgrade_button.tooltip_text=upgrade_tip;sell_button.text=sell_text
 	time_summary.text=time_text;update_hud_tint(time_summary,tint)
+	if team_battle and is_instance_valid(team_aid_button):
+		var support=s.get("support",{})
+		team_aid_button.visible=support is Dictionary and support.has("cost")
+		team_aid_button.disabled=battle_pending() or not client.connected or eligible_aid_seats().is_empty()
+		var last=support.get("last",{}) if support is Dictionary else {}
+		if mode=="build" and last is Dictionary and not last.is_empty() and int(s.tick)-int(last.get("tick",0))<=90:
+			if int(last.get("from",-1))==int(s.seat):action_text="AID SENT • -%d G"%int(last.cost)
+			elif int(last.get("to",-1))==int(s.seat):action_text="ALLY AID • +%d G"%int(last.grant)
+			update_hud_tint(action_summary,Color("#9de9b5"))
+		else:update_hud_tint(action_summary,Color("#f9e5ca"))
 	if team_battle and s.phase in ["won","lost"]:
-		for control in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button]:control.disabled=true
+		for control in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button,team_aid_button]:
+			if is_instance_valid(control):control.disabled=true
 		for control in roster.values():control.disabled=true
 		action_text="YOUR DEFENSE COMPLETE • TEAM STILL PLAYING"
 	action_summary.text=action_text
