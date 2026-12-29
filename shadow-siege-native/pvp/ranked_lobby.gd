@@ -1746,6 +1746,7 @@ func refresh_match()->void:
 			if not reported_towers.has(key):
 				reported_towers[key]=true
 				print("SS_NATIVE_PVP_PLACED ",int(t.x)," ",int(t.y)," ",t.kind)
+				print("SS_NATIVE_PVP_PLACEMENT_GOLD ",int(s.gold))
 			if reported_priority.get(key,"")!=t.priority:
 				reported_priority[key]=t.priority;print("SS_NATIVE_PVP_PRIORITY ",int(t.x)," ",int(t.y)," ",t.priority)
 			if int(reported_level.get(key,0))!=int(t.level):
