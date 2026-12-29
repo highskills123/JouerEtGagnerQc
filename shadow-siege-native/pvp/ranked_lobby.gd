@@ -103,6 +103,22 @@ func button(parent:Control,text:String,callback:Callable)->Button:
 	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",20)
 	b.pressed.connect(callback);parent.add_child(b);return b
+func premium_button_frame(tint:Color)->StyleBoxTexture:
+	var frame:=StyleBoxTexture.new()
+	frame.texture=preload("res://assets/battle-frame-ornate.webp")
+	frame.texture_margin_left=28;frame.texture_margin_right=28
+	frame.texture_margin_top=18;frame.texture_margin_bottom=18
+	frame.content_margin_left=10;frame.content_margin_right=10
+	frame.content_margin_top=4;frame.content_margin_bottom=4
+	frame.modulate_color=tint
+	return frame
+func style_ranked_primary(b:Button)->void:
+	b.add_theme_stylebox_override("normal",premium_button_frame(Color(1.35,1.14,.84)))
+	b.add_theme_stylebox_override("hover",premium_button_frame(Color(1.54,1.33,.95)))
+	b.add_theme_stylebox_override("pressed",premium_button_frame(Color(1.7,1.42,.87)))
+	b.add_theme_stylebox_override("disabled",premium_button_frame(Color(.56,.58,.65)))
+	b.add_theme_color_override("font_color",Color("#ffe6b0"))
+	b.add_theme_font_size_override("font_size",25)
 func new_layout()->void:
 	for node in get_children():remove_child(node);node.queue_free()
 	layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8)
@@ -113,7 +129,7 @@ func heading(title:String)->void:
 	var name:=label(title,34);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(name)
 func show_lobby()->void:
 	in_match=false;friend_open=false;history_open=false;new_layout();heading("PVP ARENA")
-	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-crossroads-thumb.webp")
+	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-rivals-banner.webp")
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
 	layout.add_child(label("PRESEASON 2 • 1 vs 1",27))
@@ -145,6 +161,7 @@ func show_lobby()->void:
 	register_button=button(layout,"CREATE TEST PLAYER",func():
 		client.register_player(name_field.text.strip_edges(),invite_field.text);refresh_lobby())
 	queue_button=button(layout,"FIND 1 vs 1 DUEL",func():client.request_queue())
+	style_ranked_primary(queue_button)
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
 	friend_button=button(layout,"PLAY WITH A FRIEND",func():
 		friend_open=not friend_open

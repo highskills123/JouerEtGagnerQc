@@ -2913,3 +2913,6 @@ The side-by-side native test package com.shadow.siege.nativev1010test adds the p
 
 ### V1011 — live competitive opponent and score lead
 The actual server-issued opponent profile is now visible during a duel, showing the selected player's displayed identity rather than an anonymous label; only name, rank tier and starting RP are retained on the client. The HUD indicates the current lead using the exact authoritative wave/shrine/kill score ordering and keeps active combat times visible. It never predicts the winner or treats time as a tiebreak until the server finishes. Opponent identity is replaced on reconnect and cleared on match completion or origin change.
+
+### V1012 — signature PvP rival key art
+The arena lobby now opens with original illustrated red-and-lunar samurai rivals in a moonlit tournament hall rather than a cropped empty floor texture. The original source is 2172×724, the archival 4096×1365 derivative is explicitly enlarged, and the detailed 1536×512 runtime header is formatted for the actual portrait lobby. A gold nine-slice primary duel button makes the gameplay entry unmistakable. The same real connections, friend flow, ranked history, and viewport bounds remain in place.

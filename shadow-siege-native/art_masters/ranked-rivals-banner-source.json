@@ -1,0 +1,18 @@
+{
+  "title": "Shadow Siege: Rivals at Midnight",
+  "source_size": [
+    2172,
+    724
+  ],
+  "source_sha256": "f15b7b5eec07576afc466cfd9d636f65e29b9cc0810584de1473737460ad0829",
+  "runtime_size": [
+    1536,
+    512
+  ],
+  "archive_size": [
+    4096,
+    1365
+  ],
+  "archive_is_upscaled": true,
+  "source": "Original generated art for Shadow Siege; no external character assets; unmodified source preserved separately."
+}
