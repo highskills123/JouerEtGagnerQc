@@ -10,6 +10,7 @@ const PRACTICE_PREVIEW=preload("res://pvp/practice_map_preview.gd")
 const TEAM_PRACTICE_RECORD=preload("res://pvp/team_practice_record.gd")
 var practice_record:RefCounted
 var practice_record_labels:Dictionary={}
+var practice_result_members:Dictionary={}
 var practice_backup_open:bool=false
 var practice_backup_button:Button
 var practice_backup_text:TextEdit
@@ -885,6 +886,7 @@ func show_team_practice_result()->void:
 	layout.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2])],21))
 	var decision:=team_decision_text(e)
 	if not decision.is_empty():layout.add_child(label(decision,18))
+	add_practice_result_members(size)
 	var mastery:=label(("NEW PERSONAL BEST • " if new_best else "LOCAL RECORD • ")+practice_record_text(row) if saved else ("PRACTICE RECORD NOT SAVED • old record preserved"),18)
 	mastery.name="PracticeResultRecord";mastery.add_theme_color_override("font_color",Color("#f8d38f") if saved else Color("#f19fa7"));layout.add_child(mastery)
 	layout.add_child(label("Practice opponents are bots. No online rank or campaign progress changed.",18))
@@ -895,6 +897,35 @@ func show_team_practice_result()->void:
 		print("SS_NATIVE_LOCAL_TEAM_PRACTICE_RESULT ",size," ",winner)
 		print("SS_NATIVE_AI_RECORD ",size," ",str(e.bot_level)," ",int(row.plays)," ",int(row.wins)," ",saved)
 		report_practice_result_art.call_deferred(art,winner)
+## Actual personal contribution from completed boards, not an estimated
+## share of the team aggregate. Both teams remain explicitly bot practice.
+func add_practice_result_members(size:int)->void:
+	practice_result_members.clear()
+	var grid:=GridContainer.new();grid.name="PracticeTeamContributions";grid.columns=2
+	grid.add_theme_constant_override("h_separation",8);grid.add_theme_constant_override("v_separation",5);layout.add_child(grid)
+	for team in range(2):
+		var column:=label("YOUR TEAM" if team==0 else "RIVAL TEAM",19)
+		column.size_flags_horizontal=Control.SIZE_EXPAND_FILL;column.autowrap_mode=TextServer.AUTOWRAP_OFF
+		column.add_theme_color_override("font_color",Color("#9de9b5") if team==0 else Color("#f19fa7"));grid.add_child(column)
+	for i in range(size):
+		for team in range(2):
+			var seat:=i+team*size
+			var score:Array=team_practice.game.seat_score(seat)
+			var shell:=PanelContainer.new();shell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			var frame:=StyleBoxFlat.new()
+			frame.bg_color=Color("#26322f") if seat==0 else Color("#1c1c2d")
+			frame.border_color=Color("#91d6ac") if seat==0 else (Color("#3a6c5b") if team==0 else Color("#714659"))
+			frame.set_border_width_all(1);frame.set_corner_radius_all(7)
+			frame.content_margin_left=8;frame.content_margin_right=8;frame.content_margin_top=5;frame.content_margin_bottom=5
+			shell.add_theme_stylebox_override("panel",frame);grid.add_child(shell)
+			var row:=HBoxContainer.new();row.add_theme_constant_override("separation",8);shell.add_child(row)
+			var member:=label(str(team_practice.profiles[seat].name).to_upper(),16)
+			member.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;member.size_flags_horizontal=Control.SIZE_EXPAND_FILL;member.autowrap_mode=TextServer.AUTOWRAP_OFF;member.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+			row.add_child(member)
+			var scores:=label("%dW • %dHP • %dKO"%[int(score[0]),int(score[1]),int(score[2])],17)
+			scores.autowrap_mode=TextServer.AUTOWRAP_OFF;scores.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+			scores.add_theme_color_override("font_color",Color("#f8d38f") if int(score[1])==10 else Color("#ded1e8"))
+			row.add_child(scores);practice_result_members[seat]={"shell":shell,"name":member,"score":scores}
 func report_practice_result_art(art:TextureRect,winner:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(art) or not art.is_visible_in_tree() or not get_viewport_rect().encloses(art.get_global_rect()):return

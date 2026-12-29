@@ -55,6 +55,16 @@ func play(lobby:SiegeRankedLobby,size:int)->void:
 		if i%30==0:await process_frame
 	assert(live and lobby.team_practice_result_open and not lobby.in_match and not lobby.team_battle)
 	assert(lobby.team_practice.game.finished and lobby.team_practice.result().ranked==false)
+	await process_frame;await process_frame
+	assert(lobby.practice_result_members.size()==size*2)
+	var sums:Array=[[0,0,0],[0,0,0]]
+	for seat in range(size*2):
+		var member:Dictionary=lobby.practice_result_members[seat];var score:Array=lobby.team_practice.game.seat_score(seat)
+		assert(member.name.text==str(lobby.team_practice.profiles[seat].name).to_upper())
+		assert(member.score.text=="%dW • %dHP • %dKO"%[int(score[0]),int(score[1]),int(score[2])])
+		assert(lobby.get_viewport_rect().encloses(member.shell.get_global_rect()))
+		for j in range(3):sums[int(seat>=size)][j]+=score[j]
+	assert(sums==lobby.team_practice.game.result.team_scores)
 	assert(lobby.client.team_result.is_empty() and lobby.client.identity.is_empty() and lobby.client.ws==null)
 	var has_no_rp:=false
 	for node in lobby.layout.get_children():
