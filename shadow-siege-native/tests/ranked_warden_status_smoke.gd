@@ -15,6 +15,8 @@ func run()->void:
 	var linked:=false
 	var suppressed:=false
 	var shattered:=false
+	var fractured:=false
+	var fx_seen:Dictionary={}
 	for i in range(SiegeRankedDuel.MAX_TICKS):
 		var b:=d.boards[0]
 		if b.phase=="build" and b.wave>started:
@@ -28,7 +30,9 @@ func run()->void:
 		var snap:=d.state_for(0)
 		arena.apply_snapshot(snap)
 		if not arena.titan_shatters.is_empty():shattered=true
+		for fx in snap.effects:fx_seen[fx.kind]=int(fx_seen.get(fx.kind,0))+1
 		for e in snap.enemies:
+			if e.kind=="titan" and float(e.shield)<=0.0 and arena.enemy_art(e.kind,float(e.progress),float(e.shield)).resource_path.contains("titan-fractured"):fractured=true
 			if e.kind!="warden":continue
 			var status:=arena.warden_visual(e)
 			var actual_links:=0
@@ -42,7 +46,9 @@ func run()->void:
 				if status.status=="muted":suppressed=true
 		if b.phase in ["won","lost"]:break
 	print("ACTUAL WARD STATUS ",linked," ",suppressed," ",d.boards[0].phase," ",d.boards[0].lives)
-	assert(linked and suppressed and shattered and d.boards[0].phase=="won")
+	assert(linked and suppressed and shattered and fractured and d.boards[0].phase=="won")
+	for kind in ["prism_beam","tide_pulse","glacier_strike"]:assert(int(fx_seen.get(kind,0))>=6,str(fx_seen))
+	print("ACTUAL GUARDIAN EFFECT TICKS ",fx_seen)
 	arena.queue_free();await process_frame
 	print("NATIVE_PVP_WARDEN_STATUS PASS real competitive wave ward links, true Prism suppression removes links and changes visual state, true Titan shield shatter, actual legal victory")
 	quit()
