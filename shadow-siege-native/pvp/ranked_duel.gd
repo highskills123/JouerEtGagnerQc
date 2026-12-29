@@ -241,6 +241,12 @@ func state_for(seat:int)->Dictionary:
 	var hero_visual:Dictionary={"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)}
 	if hero_facing(b)<0:hero_visual["face"]=-1
 	var snapshot:Dictionary={"ruleset":ruleset,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":hero_visual,"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	# Optional, own-board only: genuine queued spawns set the battle timer.
+	var gate_pulses:Array[Array]=[]
+	for lane in range(2):
+		var remaining:=float(b.gate_spawn_pulses.get(lane,0.0))
+		if remaining>0.0:gate_pulses.append([lane,remaining])
+	if not gate_pulses.is_empty():snapshot["gate_pulses"]=gate_pulses
 	var defeats:=defeat_visuals(b)
 	if not defeats.is_empty():snapshot["defeats"]=defeats
 	var arrivals:=recent_titan_arrivals(seat)

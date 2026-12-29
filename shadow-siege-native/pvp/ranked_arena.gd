@@ -6,6 +6,7 @@ signal tile_pressed(cell:Vector2i)
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
 const DRAGON_RING_ART=preload("res://assets/fx/dragon-ring-balanced.svg")
+const GATE_PULSE_ART=preload("res://assets/fx/gate-spawn-pulse.svg")
 const PROJECTILE_ART={"spirit":preload("res://assets/arrow-projectile-hd.webp"),"frost":preload("res://assets/frost-bolt-hd.webp"),"flame":preload("res://assets/flame-bolt-hd.webp") }
 const ENEMY_POSES={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
@@ -39,6 +40,7 @@ var shrine_impact_reported:bool=false
 var facing_reported:Dictionary={}
 var guardian_cue_reported:Dictionary={}
 var defeat_reported:Dictionary={}
+var gate_pulse_reported:Dictionary={}
 var final_visual_active:bool=false
 var final_visual_rows:Array=[]
 var final_shrine_rows:Array=[]
@@ -558,11 +560,40 @@ func draw_selected_range()->void:
 		var marker:="%d:%d:%.2f"%[selected.x,selected.y,radius]
 		if not range_reported.has(marker):
 			range_reported[marker]=true;print("SS_NATIVE_PVP_RANGE_DRAW ",selected.x," ",selected.y," ",radius)
+# No client-side timer: the exact remaining authoritative gate pulse
+# is carried by the snapshot and expires with the real wave spawn.
+func gate_pulse_rows()->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	var seen:Dictionary={}
+	for raw in state.get("gate_pulses",[]):
+		if not raw is Array or raw.size()!=2:continue
+		if not (raw[0] is int or raw[0] is float) or not (raw[1] is int or raw[1] is float):continue
+		if not is_finite(float(raw[0])) or not is_finite(float(raw[1])):continue
+		if float(raw[0])!=floorf(float(raw[0])):continue
+		var lane:=int(raw[0]);var remaining:=float(raw[1])
+		if lane<0 or lane>=routes.size() or routes[lane].is_empty() or seen.has(lane) or remaining<=0.0 or remaining>SiegeBattle.GATE_SPAWN_PULSE_TIME+.0001:continue
+		seen[lane]=true
+		result.append({"lane":lane,"cell":routes[lane][0],"alpha":clampf(remaining/SiegeBattle.GATE_SPAWN_PULSE_TIME,0.0,1.0)})
+	return result
+func gate_pulse_tint(lane:int)->Color:
+	match state.get("ruleset"):
+		SiegeRankedDuel.CLOCKWORK_RULESET:return Color("#8ffbf0") if lane==0 else Color("#ffd191")
+		SiegeRankedDuel.THUNDERFORGE_RULESET:return Color("#ffbd76") if lane==0 else Color("#b6efff")
+		SiegeRankedDuel.MOONBRIDGE_RULESET:return Color("#b6efff") if lane==0 else Color("#adc7ff")
+		_:return Color("#ffd0ef") if lane==0 else Color("#b6efff")
+func draw_gate_pulses(unit:float)->void:
+	for row in gate_pulse_rows():
+		var at:=point(row.cell);var alpha:=float(row.alpha)
+		var radius:=unit*(.20+(1.0-alpha)*.48)
+		draw_texture_rect(GATE_PULSE_ART,Rect2(at-Vector2.ONE*radius,Vector2.ONE*(radius*2.0)),false,Color(gate_pulse_tint(int(row.lane)),alpha*(1.0 if cinematic_fx() else .78)))
+		if OS.is_debug_build() and OS.has_feature("android") and not gate_pulse_reported.has(int(row.lane)):
+			gate_pulse_reported[int(row.lane)]=true;print("SS_NATIVE_PVP_GATE_SPAWN_DRAW ",int(row.lane))
 func _draw()->void:
 	if catalog.is_empty():return
 	dynamic_draw_count+=1
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
+	draw_gate_pulses(unit)
 	draw_selected_range()
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
