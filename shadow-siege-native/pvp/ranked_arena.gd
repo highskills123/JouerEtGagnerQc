@@ -978,6 +978,11 @@ func camera_release(pointer:int,pos:Vector2)->void:
 	if tap:emit_grid_tap(pos)
 	else:camera_gesture_finished.emit()
 func _gui_input(event:InputEvent)->void:
+	# Android delivers screen touch and an emulated mouse pair for one
+	# finger. The synthetic pair must not look like a second pointer.
+	# Actual touch below remains authoritative; real desktop mouse is kept.
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION:
+		accept_event();return
 	if not camera_touch:
 		if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
 			emit_grid_tap(event.position);accept_event()

@@ -75,6 +75,8 @@ func _draw()->void:
 	draw_rect(crop,Color("#fff4d0"),false,2.0)
 	draw_rect(Rect2(Vector2(1,1),size-Vector2(2,2)),Color("#e2b878"),false,2.0)
 func _gui_input(event:InputEvent)->void:
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION:
+		accept_event();return
 	if (event is InputEventScreenTouch and event.pressed and not event.canceled) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
 		var rect:=map_rect()
 		if rect.has_point(event.position):focus_requested.emit(((event.position-rect.position)/rect.size).clamp(Vector2.ZERO,Vector2.ONE))
