@@ -25,6 +25,7 @@ var terrain:SiegeRankedTerrain
 var dynamic_draw_count:int=0
 var move_reported:Dictionary={}
 var range_reported:Dictionary={}
+var upgrade_range_reported:Dictionary={}
 var titan_shield_memory:Dictionary={}
 var ward_source_counts:Dictionary={}
 var ward_reported:Dictionary={}
@@ -669,6 +670,10 @@ func draw_selected_range()->void:
 		for i in range(8):
 			var start:=TAU*float(i)/8.0
 			draw_arc(Vector2.ZERO,upgraded,start,start+TAU*.088,8,Color(.52,.98,.88,.72),.022,true)
+		if OS.is_debug_build() and OS.has_feature("android"):
+			var key:="%d:%d:%.2f"%[selected.x,selected.y,upgraded]
+			if not upgrade_range_reported.has(key):
+				upgrade_range_reported[key]=true;print("SS_NATIVE_PVP_UPGRADE_PREVIEW_DRAW ",selected.x," ",selected.y," ",upgraded)
 	draw_set_transform(Vector2.ZERO)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var marker:="%d:%d:%.2f"%[selected.x,selected.y,radius]

@@ -30,6 +30,7 @@ var result_score_values:Dictionary={}
 var result_copy_button:Button
 var result_replay_button:Button
 var result_promotion_label:Label
+var result_time_label:Label
 var ladder_scroll:ScrollContainer
 var name_field:LineEdit
 var connect_button:Button
@@ -324,6 +325,13 @@ func create_result_card()->void:
 			var index:=result_score_values.size()
 			add_result_score(spec[0],spec[1],spec[2],int(scores.own[index]),int(scores.rival[index]))
 		if OS.is_debug_build() and OS.has_feature("android"):report_result_scores.call_deferred(scores)
+	result_time_label=null
+	var times:Dictionary=last_result.get("combat_time",{})
+	if not times.is_empty():
+		result_time_label=label("ACTIVE COMBAT • YOU %.1fs / RIVAL %.1fs"%[float(times.own)/SiegeRankedDuel.TICK_RATE,float(times.rival)/SiegeRankedDuel.TICK_RATE],16)
+		result_time_label.add_theme_color_override("font_color",Color("#d0c4e6"));lines.add_child(result_time_label)
+		result_time_label.tooltip_text="Active combat only; placement time, queue and reconnection excluded."
+		if OS.is_debug_build() and OS.has_feature("android"):report_result_time.call_deferred(times)
 	result_promotion_label=null
 	var rank_change:Dictionary=last_result.get("rank_change",{})
 	if not rank_change.is_empty():
@@ -376,6 +384,11 @@ func report_result_scores(scores:Dictionary)->void:
 		var key:String=["WAVES","SHRINE","KOs"][i]
 		if result_score_values[key].text!="%d – %d"%[int(scores.own[i]),int(scores.rival[i])]:return
 	print("SS_NATIVE_PVP_RESULT_SCORE_VISIBLE ",int(scores.own[0])," ",int(scores.rival[0])," ",int(scores.own[1])," ",int(scores.rival[1])," ",int(scores.own[2])," ",int(scores.rival[2]))
+func report_result_time(times:Dictionary)->void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(result_time_label) and result_time_label.is_visible_in_tree() and Rect2(Vector2.ZERO,get_viewport_rect().size).encloses(result_time_label.get_global_rect()):
+		print("SS_NATIVE_PVP_RESULT_TIME_VISIBLE ",int(times.own)," ",int(times.rival))
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=client.status+(" • MIXED ARENAS"+(" (UP TO 4)" if client.clockwork_requested else (" (UP TO 3)" if client.forge_requested else "")) if client.mixed_requested and client.status=="Searching for opponent" else "")
@@ -877,6 +890,15 @@ func authoritative_score_details(e:Dictionary)->Dictionary:
 	for n in own+rival:
 		if not (n is int or n is float) or not is_finite(float(n)) or float(n)!=floorf(float(n)) or float(n)<0.0:return {}
 	return {"own":[int(own[0]),int(own[1]),int(own[2])],"rival":[int(rival[0]),int(rival[1]),int(rival[2])]}
+func authoritative_combat_time(e:Dictionary)->Dictionary:
+	var score:Dictionary=e.get("score",{})
+	var seat:=int(e.get("seat",-1))
+	if seat not in [0,1]:return {}
+	var own=score.get("combat_ticks_a" if seat==0 else "combat_ticks_b")
+	var rival=score.get("combat_ticks_b" if seat==0 else "combat_ticks_a")
+	for n in [own,rival]:
+		if not (n is int or n is float) or not is_finite(float(n)) or float(n)!=floorf(float(n)) or float(n)<0.0 or float(n)>SiegeRankedDuel.MAX_TICKS:return {}
+	return {"own":int(own),"rival":int(rival)}
 func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	var score:Dictionary=e.get("score",{})
 	var details:=authoritative_score_details(e)
@@ -893,7 +915,10 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	var ranked:bool=bool(e.get("ranked",true))
 	var rating:="RANKED • %+d RP (%d total)"%[delta,int(client.profile.rating)] if ranked else "UNRANKED • No RP change"
 	# No opponent identity, match ID, room code, connection or credentials.
-	return "Shadow Siege • "+map_name+"\n"+outcome+" • "+rating+"\nWaves %d–%d • Shrine %d–%d • Kills %d–%d"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2])]
+	var message:="Shadow Siege • "+map_name+"\n"+outcome+" • "+rating+"\nWaves %d–%d • Shrine %d–%d • Kills %d–%d"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2])]
+	var times:=authoritative_combat_time(e)
+	if not times.is_empty():message+="\nActive combat %.1fs–%.1fs"%[float(times.own)/SiegeRankedDuel.TICK_RATE,float(times.rival)/SiegeRankedDuel.TICK_RATE]
+	return message
 func on_event(e:Dictionary)->void:
 	match str(e.get("event")):
 		"match_start":
@@ -914,7 +939,7 @@ func on_event(e:Dictionary)->void:
 			var detail:=("%+d RP • %d total"%[delta,int(client.profile.rating)]) if ranked else "UNRANKED — no RP change"
 			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
 			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
-			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"pool":client.active_ranked_pool if ranked else 0,"endpoint":client.endpoint,"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
+			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"pool":client.active_ranked_pool if ranked else 0,"endpoint":client.endpoint,"combat_time":authoritative_combat_time(e),"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
 			for kind in client.drain_sounds():
 				if is_instance_valid(audio_bus):audio_bus.play_event(kind)
 			if client.final_snapshot_received and is_instance_valid(arena) and client.state.get("phase") in ["won","lost"]:

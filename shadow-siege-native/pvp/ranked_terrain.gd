@@ -129,3 +129,4 @@ func _draw()->void:
 	if not connected_paint_reported and OS.is_debug_build() and OS.has_feature("android"):
 		connected_paint_reported=true
 		print("SS_NATIVE_PVP_CONNECTED_ROADS_DRAW ",arena_ruleset_id," ",road_connections.size()," ",blocked.size()," ",blocked_art.resource_path.get_file())
+		print("SS_NATIVE_PVP_LANDMARKS_DRAW ",arena_ruleset_id," ",portal_art.resource_path.get_file()," ",shrine_art.resource_path.get_file())

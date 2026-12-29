@@ -80,6 +80,13 @@ func run()->void:
 	await until(func():return rival.match_id.is_empty(),true)
 	print("CLOCKWORK RANKED UI RESULT ",lobby.client.profile.rating," ",rival.profile.rating," ",lobby.last_result," ",server.ladder.matches.size())
 	assert(lobby.client.profile.rating==1016 and rival.profile.rating==984 and lobby.last_result.share_text.contains("Clockwork Gauntlet") and lobby.last_result.share_text.contains("RANKED") and server.ladder.matches.size()==1)
+	var recorded:Dictionary=server.ladder.matches.values()[0]
+	var own_tick:int=recorded.result.combat_ticks_a if recorded.a==lobby.client.identity.id else recorded.result.combat_ticks_b
+	var rival_tick:int=recorded.result.combat_ticks_b if recorded.a==lobby.client.identity.id else recorded.result.combat_ticks_a
+	assert(lobby.last_result.combat_time=={"own":own_tick,"rival":rival_tick})
+	assert(lobby.result_time_label.visible and lobby.result_time_label.text.contains("%.1fs"%[float(own_tick)/30.0]) and lobby.last_result.share_text.contains("Active combat"))
+	assert(lobby.authoritative_combat_time({"seat":0,"score":{}}).is_empty())
+	assert(lobby.authoritative_combat_time({"seat":0,"score":{"combat_ticks_a":-1,"combat_ticks_b":12}}).is_empty())
 	assert(scene.campaign.export_backup()==original)
 	assert(lobby.last_result.pool==4 and lobby.result_replay_button.visible and not lobby.result_replay_button.disabled)
 	await process_frame;await process_frame
