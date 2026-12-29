@@ -40,6 +40,17 @@ func run()->void:
 	assert(rivals[2].join_team_party(rivals[1].team_party.code))
 	await until(func():return rivals[1].team_party.members.size()==2)
 	assert(not lobby.party_queue_button.disabled)
+	# A true socket close while this squad leader is in the lobby must not
+	# silently leave stale enabled actions. Resume the same authenticated party.
+	var old_peer:int=server.peer_for(lobby.client.identity.id)
+	server.peers[old_peer].ws.close(1000,"test squad lobby interruption")
+	await until(func():return lobby.party_reconnecting)
+	assert(lobby.party_queue_button.disabled and lobby.party_leave_button.disabled and lobby.party_status.text.contains("Reconnecting squad"))
+	for i in range(1800):
+		lobby._process(0.1);await pump()
+		if not lobby.party_reconnecting and lobby.client.team_party_available:break
+	assert(not lobby.party_reconnecting and lobby.client.team_party.code==code and server.peer_for(lobby.client.identity.id)!=old_peer)
+	assert(not lobby.party_queue_button.disabled and not lobby.party_leave_button.disabled)
 	lobby.party_copy_button.pressed.emit();assert(lobby.party_copy_button.text=="COPIED ✓")
 	lobby.party_queue_button.pressed.emit();await until(func():return lobby.client.team_party.queued,true)
 	assert(lobby.party_cancel_button.visible and lobby.party_queue_button.disabled)
@@ -68,5 +79,5 @@ func run()->void:
 	assert(lobby.team_screen and not lobby.party_open)
 	for c in rivals:c.close()
 	server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
-	print("NATIVE_TEAM_PARTY_UI PASS actual squad room controls, copy/join, cancel and real independent party match, same party retained after victory and safe leave")
+	print("NATIVE_TEAM_PARTY_UI PASS actual squad room controls, copy/join, cancel and real independent party match, actual lobby disconnect/reconnect, same party retained after victory and safe leave")
 	quit()

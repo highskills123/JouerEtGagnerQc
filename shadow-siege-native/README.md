@@ -3175,3 +3175,5 @@ V1122: additive negotiated private squad matchmaking over actual authenticated W
 V1123: standalone native Squad With Friends screen with real 2/4-person code create, join, copy, member/leader status, full-squad search and any-member cancel. Real actual touchscreen party battle returns to the same squad with victory and RP, then safe voluntary leave. No external contact or public service.
 
 V1124: explicit squad search cancellation notice on real teammate disconnection or departure, no silent waiting. Actual four/eight-client party regression proves queue cancellation while a member reconnects to the same code, then active-match reconnect restores the exact seat/authoritative tick and finishes normally. Core and native squad UI tests pass.
+
+V1125: squad lobby automatically reconnects the same authenticated seat after a real socket drop, with bounded retries, explicit status/retry and disabled queue, invite and leave controls while the server state is stale. Real native squad leader UI disconnect, same-code recovery and eventual victory verified; solo duel UI also passes.

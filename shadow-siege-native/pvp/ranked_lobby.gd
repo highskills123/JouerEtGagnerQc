@@ -69,6 +69,8 @@ var party_queue_button:Button
 var party_cancel_button:Button
 var party_leave_button:Button
 var party_mix_button:Button
+var party_reconnect_button:Button
+var party_reconnecting:bool=false
 var team_mixed_button:Button
 var team_two_button:Button
 var team_four_button:Button
@@ -157,11 +159,12 @@ func _ready()->void:
 func _process(delta:float)->void:
 	client.poll()
 	if result_presentation_active:return
-	if in_match and not client.connected and reconnect_attempts<6:
+	if (in_match or (party_open and party_reconnecting)) and not client.connected and reconnect_attempts<6:
 		reconnect_after-=delta
 		if reconnect_after<=0 and (client.ws==null or client.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED):
 			reconnect_attempts+=1;reconnect_after=2.0
 			client.reconnect()
+			if party_open:refresh_party_lobby()
 func _exit_tree()->void:
 	if client:client.close()
 func label(text:String,pixels:int=24)->Label:
@@ -726,31 +729,37 @@ func show_party_lobby()->void:
 	party_queue_button=button(layout,"FIND RIVAL SQUAD",func():client.queue_team_party(team_mixed_choice));style_ranked_primary(party_queue_button)
 	party_cancel_button=button(layout,"CANCEL SQUAD SEARCH",func():client.cancel_team_party())
 	party_leave_button=button(layout,"LEAVE SQUAD",func():client.leave_team_party())
+	party_reconnect_button=button(layout,"RECONNECT SQUAD",func():
+		reconnect_attempts=0;reconnect_after=0.0;party_reconnecting=true;refresh_party_lobby())
 	refresh_party_lobby()
 func refresh_party_lobby()->void:
 	if not party_open or in_match or not is_instance_valid(party_status):return
 	var p:=client.team_party;var joined:=not p.is_empty()
+	var available:=client.team_party_available and not party_reconnecting
+	party_reconnect_button.visible=party_reconnecting and reconnect_attempts>=6
+	party_reconnect_button.disabled=not party_reconnect_button.visible
 	party_create_row.visible=not joined;party_code_field.visible=not joined;party_join_button.visible=not joined
-	party_create_row.get_child(0).disabled=not client.team_party_available;party_create_row.get_child(1).disabled=not client.team_party_available;party_join_button.disabled=not client.team_party_available
+	party_create_row.get_child(0).disabled=not available;party_create_row.get_child(1).disabled=not available;party_join_button.disabled=not available
 	for child in party_members.get_children():party_members.remove_child(child);child.queue_free()
 	for control in [party_copy_button,party_mix_button,party_queue_button,party_cancel_button,party_leave_button]:control.visible=joined
 	if not joined:
-		party_status.text="Create a squad or join with a code";return
+		party_status.text="Create a squad or join with a code" if available else "Connecting to squad service…";return
 	var rows:Array=p.members;var waiting:bool=p.queued;var active:bool=p.active;var size:=int(p.size)
 	party_status.text="%dv%d • %d/%d • CODE %s"%[size,size,rows.size(),size,str(p.code)]
-	if waiting:party_status.text+="\nSearching for a rival squad…"
+	if party_reconnecting:party_status.text+="\nReconnecting squad… (%d/6)"%reconnect_attempts if reconnect_attempts<6 else "\nSquad disconnected. Tap Reconnect."
+	elif waiting:party_status.text+="\nSearching for a rival squad…"
 	if active:party_status.text+="\nSquad battle in progress"
 	if not str(p.get("notice","")).is_empty():party_status.text+="\n"+str(p.notice)
 	for row in rows:
 		var name_text:String=str(row.name)+(" • YOU" if row.you else "")+(" ★" if row.leader else "")
-		var member:=label(name_text+(" • ONLINE" if row.online else " • OFFLINE"),18)
-		member.add_theme_color_override("font_color",Color("#9de9b5") if row.online else Color("#e8a3bd"));party_members.add_child(member)
-	party_copy_button.text="COPY INVITE CODE"
-	party_mix_button.visible=client.team_mixed_available and bool(p.leader);party_mix_button.disabled=waiting or active
+		var member:=label(name_text+(" • RECONNECTING" if party_reconnecting else (" • ONLINE" if row.online else " • OFFLINE")),18)
+		member.add_theme_color_override("font_color",Color("#e2c18c") if party_reconnecting else (Color("#9de9b5") if row.online else Color("#e8a3bd")));party_members.add_child(member)
+	party_copy_button.text="COPY INVITE CODE";party_copy_button.disabled=not available
+	party_mix_button.visible=client.team_mixed_available and bool(p.leader);party_mix_button.disabled=not available or waiting or active
 	party_mix_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
-	party_queue_button.disabled=not bool(p.leader) or rows.size()!=size or not rows.all(func(row):return row.online) or waiting or active
+	party_queue_button.disabled=not available or not bool(p.leader) or rows.size()!=size or not rows.all(func(row):return row.online) or waiting or active
 	party_queue_button.text="FIND RIVAL SQUAD" if bool(p.leader) else "LEADER STARTS SEARCH"
-	party_cancel_button.visible=waiting;party_leave_button.disabled=active
+	party_cancel_button.visible=waiting;party_cancel_button.disabled=not available;party_leave_button.disabled=not available or active
 	if not client.team_result.is_empty() and int(client.team_result.result.team_size)==size:
 		var result:Dictionary=client.team_result.result;var seat:=int(client.team_result.seat);var own:=0 if seat<size else 1
 		var caption:="DRAW" if int(result.winner)<0 else ("VICTORY" if int(result.winner)==own else "DEFEAT")
@@ -1321,12 +1330,17 @@ func on_event(e:Dictionary)->void:
 				else:show_team_lobby();client.request_team_ladder(team_size_choice)
 				if not party_open and OS.is_debug_build() and OS.has_feature("android"):report_team_result.call_deferred(e)
 			"team_support":
+				if not in_match and party_open:
+					if not bool(e.get("party_member",false)):
+						party_reconnecting=false;reconnect_attempts=0
+					refresh_party_lobby();return
 				if not in_match:
 					refresh_team_lobby();client.request_team_ladder(team_size_choice)
 					report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button)
 				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TEAM_READY")
 			"team_party_state","team_party_left","team_party_expired":
-				if party_open:refresh_party_lobby()
+				if party_open:
+					party_reconnecting=false;reconnect_attempts=0;refresh_party_lobby()
 				elif not in_match:refresh_team_lobby()
 			"team_queued","team_queue_left","team_ladder","team_history":
 				refresh_team_lobby()
@@ -1334,7 +1348,10 @@ func on_event(e:Dictionary)->void:
 				if OS.is_debug_build() and OS.has_feature("android") and event_kind=="team_history":report_team_history.call_deferred(e)
 			"disconnected":
 				if in_match:refresh_match();reconnect_after=0.0
-				elif party_open:refresh_party_lobby()
+				elif party_open:
+					if not client.team_party.is_empty() and not party_reconnecting:
+						party_reconnecting=true;reconnect_attempts=0;reconnect_after=0.0
+					refresh_party_lobby()
 				else:refresh_team_lobby()
 			"error":
 				if in_match:refresh_match()
@@ -1427,7 +1444,7 @@ func request_leave()->void:
 			if party_open:
 				if is_instance_valid(party_code_field) and party_code_field.has_focus():party_code_field.release_focus();DisplayServer.virtual_keyboard_hide();return
 				if client.team_party.get("queued",false):client.cancel_team_party()
-				show_team_lobby();return
+				party_reconnecting=false;show_team_lobby();return
 			if team_history_open:team_history_open=false;client.request_team_ladder(team_size_choice);refresh_team_lobby();return
 			if client.team_queued>0:client.leave_team_queue()
 			show_lobby();return
