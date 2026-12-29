@@ -73,6 +73,7 @@ func run()->void:
 		if not lobby.in_match:break
 		if board.state.enemies.size()>0:live=true
 		if not board.state.projectiles.is_empty() or not board.state.effects.is_empty():actual_fx=true
+	assert(scene.combat_audio.played_total>0)
 	assert(live and actual_fx and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY"))
 	assert(lobby.client.profile.wins==1 and lobby.profile_label.text.contains("1016 RP"))
 	await until(func():return lobby.ladder_rows.get_child_count()==2 and lobby.client.standing.get("rating",0)==1016)

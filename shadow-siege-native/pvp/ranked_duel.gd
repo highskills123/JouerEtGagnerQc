@@ -20,6 +20,8 @@ var action_count:Array[int]=[0,0]
 var finished:bool=false
 var winner:int=-2 # -2 active, -1 draw, 0/1 winning seat
 var result:Dictionary={}
+var sound_events:Array[Array]=[[],[]]
+var sound_serial:Array[int]=[0,0]
 
 func _init(catalog:Dictionary)->void:
 	for seat in range(2):
@@ -28,8 +30,19 @@ func _init(catalog:Dictionary)->void:
 		b.guardian_access={}
 		for kind in KIT:b.guardian_access[kind]=true
 		b.guardian_capacity=12
+		b.combat_sound.connect(capture_sound.bind(seat))
 		boards.append(b)
 
+func capture_sound(kind:String,seat:int)->void:
+	if seat<0 or seat>1:return
+	sound_serial[seat]+=1
+	sound_events[seat].append({"id":sound_serial[seat],"tick":tick,"kind":kind})
+	if sound_events[seat].size()>16:sound_events[seat].pop_front()
+func recent_sounds(seat:int)->Array:
+	var recent:Array=[]
+	for event in sound_events[seat]:
+		if tick-int(event.tick)<=18:recent.append(event)
+	return recent
 func exact_int(value:Variant,lo:int,hi:int)->bool:
 	if value is int:return value>=lo and value<=hi
 	if value is float:return is_finite(value) and value==floor(value) and value>=lo and value<=hi
@@ -122,7 +135,7 @@ func state_for(seat:int)->Dictionary:
 				contacts.append([p.x,p.y])
 			visual["hero_spell"]="akira";visual["contacts"]=contacts;visual["hit_total"]=fx.get("hit_total",0)
 		effects.append(visual)
-	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame()},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
 # Called only by the authoritative session server after the reconnect grace.
 # No network command can invoke this operation.
 func forfeit(seat:int)->void:

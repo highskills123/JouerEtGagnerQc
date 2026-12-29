@@ -2895,3 +2895,6 @@ Four distinct original heavy-stomp frames give the existing armored Titan a larg
 
 ### V1005 — authentic Dragon Slash and melee effect artwork in PvP
 The ranked arena reuses the original painted Dragon Spirit, rune ring and sword crescent artwork, tied solely to server-reported real hero/guardian attacks. A true Akira cast now carries a bounded list of actual hit contacts and the real effect lifetime, with a synchronized ring, eruption and contact sparks; empty or unrelated skill effects never trigger the original dragon visual. Art prewarms only once a real arena is entered. No local damage or altered combat rules.
+
+### V1006 — real server-synchronized ranked combat sound
+The authoritative battle's existing combat sound signal now produces bounded, seat-specific event IDs in ranked snapshots. Clients consume each event only once, ignore stale events and discard reconnect history. The native ranked lobby reuses the same original non-melodic combat SFX and saved mute/volume settings as campaign, with the existing per-family audio rate limits. Genuine placements, attacks, skill impacts and shield breaks now sound in ranked combat without local simulated damage or replaying every snapshot.

@@ -11,6 +11,8 @@ var state:Dictionary={}
 var match_id:String=""
 var match_ranked:bool=true
 var room_code:String=""
+var last_sound_id:int=0
+var queued_sounds:Array[String]=[]
 var connected:bool=false
 var authenticated:bool=false
 var pending:bool=false
@@ -63,7 +65,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		profile={};standing={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
-	connected=false;authenticated=false;pending=false;room_code=""
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear()
 	status="Connecting to private beta" if secure else "Connecting to local test server"
 	# Default Godot certificate/hostname verification is mandatory. Never
 	# use client_unsafe or self-signed bypasses for a remote server.
@@ -117,6 +119,21 @@ func poll()->void:
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
 		connected=false;authenticated=false;pending=false;room_code="";status="Disconnected — reconnect to selected server"
 		event_received.emit({"event":"disconnected"})
+func collect_sounds(snapshot:Dictionary,discard:bool=false)->void:
+	var tick:=int(snapshot.get("tick",0))
+	for sound in snapshot.get("sounds",[]):
+		if not sound is Dictionary or not sound.get("kind") is String:continue
+		var id:=int(sound.get("id",0))
+		if id<=last_sound_id:continue
+		last_sound_id=id
+		var age:=tick-int(sound.get("tick",0))
+		if discard or age<0 or age>18:continue
+		queued_sounds.append(str(sound.kind))
+		if queued_sounds.size()>12:queued_sounds.pop_front()
+func drain_sounds()->Array[String]:
+	var result:=queued_sounds.duplicate()
+	queued_sounds.clear()
+	return result
 func receive(value:Dictionary)->void:
 	var kind= value.get("event")
 	match kind:
@@ -135,11 +152,12 @@ func receive(value:Dictionary)->void:
 		"match_start":
 			room_code="";match_ranked=bool(value.get("ranked",true))
 			match_id=str(value.match_id);last_tick=-1;pending=false
+			last_sound_id=0;queued_sounds.clear();collect_sounds(value.state,true)
 			next_seq=int(value.state.next_seq);state=value.state;last_tick=int(state.tick)
 			status=("Live private beta duel" if endpoint_secure else "Live ranked test duel") if match_ranked else "Live unranked friend duel"
 		"state":
 			if value.match_id!=match_id or int(value.state.tick)<last_tick:return
-			state=value.state;last_tick=int(state.tick);next_seq=maxi(next_seq,int(state.next_seq))
+			state=value.state;last_tick=int(state.tick);next_seq=maxi(next_seq,int(state.next_seq));collect_sounds(state)
 		"action_ack":
 			pending=false
 			next_seq=maxi(next_seq,int(value.response.get("seq",next_seq)))
@@ -154,4 +172,4 @@ func receive(value:Dictionary)->void:
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
-	connected=false;authenticated=false;pending=false;room_code=""
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear()

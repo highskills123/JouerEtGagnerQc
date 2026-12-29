@@ -3,6 +3,7 @@ extends Control
 signal exit_requested
 var catalog:Dictionary={}
 var client:SiegeRankedClient
+var audio_bus:Node
 var server_port:int=9080
 var identity_path:String="user://pvp-dev-identity-v2.json"
 var layout:VBoxContainer
@@ -314,7 +315,10 @@ func on_event(e:Dictionary)->void:
 			show_match()
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_MATCH ",int(e.state.seat)," ",int(e.state.gold)," ",int(e.state.lives))
 		"state","action_ack","opponent_disconnected":
-			if in_match:refresh_match()
+			if in_match:
+				for kind in client.drain_sounds():
+					if is_instance_valid(audio_bus):audio_bus.play_event(kind)
+				refresh_match()
 		"match_end":
 			var win:=int(e.result.winner);var seat:=int(e.seat)
 			var delta:=int(e.result.delta_a) if seat==0 else int(e.result.delta_b)

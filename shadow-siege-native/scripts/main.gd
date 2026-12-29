@@ -760,6 +760,7 @@ func show_ranked_lobby()->void:
 	clear_ui()
 	ranked_lobby=SiegeRankedLobby.new()
 	ranked_lobby.setup(catalog)
+	ranked_lobby.audio_bus=combat_audio
 	ranked_lobby.exit_requested.connect(show_mode_menu)
 	root_box.add_child(ranked_lobby)
 func select_adventure_difficulty(key:String)->void:
