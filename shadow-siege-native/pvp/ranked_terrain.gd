@@ -15,8 +15,11 @@ var routes:Array[Array]=[]
 var blocked:Dictionary={}
 var road_coverage:Dictionary={}
 var draw_count:int=0
+var arena_ruleset_id:String=SiegeRankedDuel.RULESET
+var art_reported:bool=false
 func setup(new_routes:Array[Array],new_blocked:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET])
+	arena_ruleset_id=arena_ruleset
 	if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:
 		background=load(MOONBRIDGE_BG_PATH)
 		road_art=load("res://assets/frost-road-stone-hd.webp")
@@ -40,6 +43,9 @@ func _draw()->void:
 	draw_count+=1
 	if routes.is_empty() or size.x<5.0 or size.y<5.0:return
 	draw_texture_rect(background,Rect2(Vector2.ZERO,size),false)
+	if not art_reported and OS.is_debug_build() and OS.has_feature("android"):
+		art_reported=true
+		print("SS_NATIVE_PVP_ARENA_DRAW ",arena_ruleset_id," ",background.get_width()," ",background.get_height()," ",road_coverage.size())
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
 	# Paint ALL connected road foundations first. A later lane must never

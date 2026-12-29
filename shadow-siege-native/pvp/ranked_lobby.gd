@@ -430,11 +430,17 @@ func report_pads()->void:
 	await get_tree().process_frame
 	await get_tree().create_timer(.3).timeout
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree():return
-	for cell in [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
+	var pads:Array[Vector2i]=[Vector2i(3,2),Vector2i(4,5),Vector2i(6,3),Vector2i(6,4),Vector2i(7,2)] if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]
+	for cell in pads:
+		if arena.blocked.has(cell) or arena.terrain.road_coverage.has(cell):continue
 		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
 		print("SS_NATIVE_TOUCH PVP_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
 	var road:=arena.get_screen_transform()*arena.point(Vector2(4,0))
-	print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
+	if arena.terrain.road_coverage.has(Vector2i(4,0)):print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
+	var visible_cards:=0
+	for card in resource_cards.values():
+		if card.is_visible_in_tree() and Rect2(Vector2.ZERO,get_viewport_rect().size).encloses(card.get_global_rect()):visible_cards+=1
+	if visible_cards==4:print("SS_NATIVE_PVP_RESOURCE_HUD ",visible_cards)
 func own_tower(cell:Vector2i)->Dictionary:
 	for t in client.state.get("towers",[]):
 		if int(t.x)==cell.x and int(t.y)==cell.y:return t
@@ -570,9 +576,13 @@ func on_event(e:Dictionary)->void:
 				reconnect_after=0.0
 	if not in_match:
 		if e.get("event")=="registered" and is_instance_valid(invite_field):invite_field.text=""
+		if OS.is_debug_build() and OS.has_feature("android"):
+			if e.get("event")=="arena_support" and client.moonbridge_acknowledged:print("SS_NATIVE_PVP_ARENA_CAPABILITY moonbridge")
+			if e.get("event")=="room_created":print("SS_NATIVE_PVP_ROOM_MAP ",client.room_ruleset)
+			if e.get("event")=="room_left":print("SS_NATIVE_PVP_ROOM_CANCELLED")
 		if e.get("event") in ["registered","authenticated"]:client.request_ladder()
 		refresh_lobby()
-		if e.get("event") in ["connected","registered","authenticated","arena_support","queue_left"]:
+		if e.get("event") in ["connected","registered","authenticated","arena_support","queue_left","room_created","room_left","room_expired"]:
 			report_lobby_targets()
 			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
 		if e.get("event") in ["room_created","room_left","room_expired","ladder","history"]:report_lobby_targets()

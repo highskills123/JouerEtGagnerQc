@@ -5,10 +5,12 @@ var deadline:int
 var queued:bool=false
 var ready_sent:bool=false
 var friend_mode:bool=false
+var moonbridge_mode:bool=false
 func _initialize()->void:call_deferred("start")
 func start()->void:
 	Engine.max_fps=60
-	friend_mode="--friend" in OS.get_cmdline_user_args()
+	moonbridge_mode="--moonbridge" in OS.get_cmdline_user_args()
+	friend_mode=moonbridge_mode or "--friend" in OS.get_cmdline_user_args()
 	client=SiegeRankedClient.new("user://pvp-ci-opponent.json")
 	client.event_received.connect(received)
 	deadline=Time.get_ticks_msec()+300000
@@ -17,10 +19,16 @@ func received(e:Dictionary)->void:
 	match str(e.get("event")):
 		"connected":client.register_player("CI Friend" if friend_mode else "CI Opponent")
 		"registered":
+			if moonbridge_mode:return # wait for the authenticated arena acknowledgement
 			if friend_mode:client.create_room()
 			else:client.request_queue();print("PVP_CI_OPPONENT_QUEUED")
+		"arena_support":
+			if moonbridge_mode and client.moonbridge_acknowledged and not queued:
+				queued=true
+				if not client.create_room(SiegeRankedDuel.MOONBRIDGE_RULESET):quit(1)
 		"room_created":print("PVP_CI_FRIEND_ROOM ",e.code)
 		"match_start":
+			if moonbridge_mode and (e.state.ruleset!=SiegeRankedDuel.MOONBRIDGE_RULESET or bool(e.get("ranked",true))):quit(1);return
 			client.action("ready");ready_sent=true
 			print("PVP_CI_OPPONENT_REAL_MATCH ",int(e.state.seat))
 		"match_end":
