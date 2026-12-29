@@ -1,0 +1,51 @@
+{
+  "generator": "original built-in image generation",
+  "alpha_preserved": true,
+  "note": "original transparent raster, separate mobile scaled texture and enlarged archival long edge; not native 4K",
+  "assets": [
+    {
+      "kind": "portal",
+      "original_library_id": "libfile_1f8cdcef8cf08191a84ce6fb6ae4c112",
+      "original_pixels": [
+        1312,
+        1199
+      ],
+      "original_sha256": "00259a0830c358eea75a838efc93db5d4be7464beceec75cbe96c09e9a4cb9c6",
+      "mobile_path": "assets/clockwork-portal-landmark-hd.webp",
+      "mobile_pixels": [
+        768,
+        768
+      ],
+      "mobile_sha256": "455c8d977c82cce7bcd4e415dd6eb518c37088137ba8b8df88b155711c3d2111",
+      "archive_path": "art_masters/clockwork-portal-landmark-4k.webp",
+      "archive_pixels": [
+        4096,
+        3743
+      ],
+      "archive_sha256": "780ee14d7f93c92d5feb89930e5e0ed84f030abaa8dbc1fb305b5c0ddd3124a7",
+      "archive_is_lanczos_enlargement": true
+    },
+    {
+      "kind": "shrine",
+      "original_library_id": "libfile_705968ad7af481919ecbb26fbc796817",
+      "original_pixels": [
+        1287,
+        1222
+      ],
+      "original_sha256": "30576643106fbe605dbe23480ecef5a0ec4c0557f68f0cc50046246a2df35026",
+      "mobile_path": "assets/clockwork-shrine-landmark-hd.webp",
+      "mobile_pixels": [
+        768,
+        768
+      ],
+      "mobile_sha256": "071afb696dc5e6dc0b297a9e7ef6f9d466e68ca945f6a30af07edad5cdad029a",
+      "archive_path": "art_masters/clockwork-shrine-landmark-4k.webp",
+      "archive_pixels": [
+        4096,
+        3889
+      ],
+      "archive_sha256": "686772d0b2bc538b6453bb8df320f630da25190483738440370d684542749b98",
+      "archive_is_lanczos_enlargement": true
+    }
+  ]
+}

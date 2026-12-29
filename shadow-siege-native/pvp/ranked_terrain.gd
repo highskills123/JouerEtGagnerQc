@@ -31,8 +31,8 @@ func setup(new_routes:Array[Array],new_blocked:Dictionary,arena_ruleset:String=S
 		background=load(CLOCKWORK_BG_PATH)
 		blocked_art=load("res://assets/obstacle-cargo.webp")
 		road_art=load("res://assets/road-stone-hd.webp")
-		portal_art=load("res://assets/jade-portal-landmark-hd.webp")
-		shrine_art=load("res://assets/jade-shrine-landmark-hd.webp")
+		portal_art=load("res://assets/clockwork-portal-landmark-hd.webp")
+		shrine_art=load("res://assets/clockwork-shrine-landmark-hd.webp")
 	elif arena_ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
 		background=load(THUNDERFORGE_BG_PATH)
 		blocked_art=load("res://assets/obstacle-rock.webp")

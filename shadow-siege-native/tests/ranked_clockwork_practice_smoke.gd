@@ -26,6 +26,10 @@ func run()->void:
 	assert(art!=null and art.get_size()==Vector2(1402,1122) and scene.field.backdrop==art)
 	var arena:=SiegeRankedArena.new();arena.setup(scene.catalog,SiegeRankedDuel.CLOCKWORK_RULESET);root.add_child(arena)
 	assert(arena.terrain.background==art and arena.routes[0]==b.path and arena.routes[1]==b.alternate_path)
+	assert(scene.field.realm_portal_key=="clockwork" and scene.field.realm_shrine_key=="clockwork")
+	assert(arena.terrain.portal_art==scene.field.realm_portal_art and arena.terrain.shrine_art==scene.field.realm_shrine_art)
+	for landmark in [arena.terrain.portal_art,arena.terrain.shrine_art]:
+		assert(landmark.get_size()==Vector2(768,768) and landmark.get_image().get_pixel(0,0).a==0.0)
 	arena.queue_free()
 	assert(b.move_hero(Vector2i(6,2)))
 	for t in [[3,2,"frost"],[4,2,"spirit"],[1,1,"spirit"],[6,4,"tide"],[0,4,"spirit"],[4,5,"blade"],[8,1,"prism"]]:assert(b.place(Vector2i(t[0],t[1]),t[2]))
@@ -44,7 +48,7 @@ func run()->void:
 	scene.start(13,true);await process_frame
 	assert(scene.clockwork_trial and not scene.clockwork_practice and not scene.ranked_practice)
 	scene.start(0);await process_frame
-	assert(not scene.clockwork_practice and not scene.field.clockwork_arena and scene.field.backdrop_path==scene.field.PAINTED_REALMS[0])
+	assert(not scene.clockwork_practice and not scene.field.clockwork_arena and scene.field.backdrop_path==scene.field.PAINTED_REALMS[0] and scene.field.realm_portal_key=="sakura" and scene.field.realm_shrine_key=="sakura")
 	scene.queue_free();await process_frame
 	print("NATIVE_CLOCKWORK_PRACTICE PASS native offline painted arena selection, actual fair fixed kit and Chronarch interrupted twice, perfect 10/10 30/30, PvP return and all saves unchanged")
 	quit()
