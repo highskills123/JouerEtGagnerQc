@@ -34,6 +34,22 @@ var leave_dialog:SiegeConfirmDialog
 var last_result:Dictionary={}
 var reconnect_after:float=0.0
 var reconnect_attempts:int=0
+var reported_towers:Dictionary={}
+var reported_projectile:bool=false
+var reported_effect:bool=false
+func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
+	if not OS.is_debug_build() or not OS.has_feature("android"):return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(.3).timeout
+	if not is_instance_valid(control) or not control.is_inside_tree() or not control.is_visible_in_tree():return
+	var pos:=control.size*.5 if local.x<0 else local
+	var screen:Vector2=control.get_screen_transform()*pos
+	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
+func report_lobby_targets()->void:
+	if not is_instance_valid(connect_button):return
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button]]:
+		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v1.json")->void:
 	catalog=data;server_port=port;identity_path=path
 func _ready()->void:
@@ -82,6 +98,7 @@ func show_lobby()->void:
 	connect_button=button(layout,"CONNECT LOCAL TEST SERVER",func():client.connect_local(server_port))
 	name_field=LineEdit.new();name_field.placeholder_text="Test player name (3–20 letters/numbers)";name_field.max_length=20
 	name_field.custom_minimum_size.y=58;layout.add_child(name_field)
+	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();report_lobby_targets())
 	register_button=button(layout,"CREATE TEST PLAYER",func():client.register_player(name_field.text.strip_edges()))
 	queue_button=button(layout,"FIND 1 vs 1 DUEL",func():client.request_queue())
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
@@ -91,7 +108,7 @@ func show_lobby()->void:
 	ladder_rows=VBoxContainer.new();ladder_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(ladder_rows)
 	if not last_result.is_empty():ladder_rows.add_child(label("Last match recorded • "+str(last_result.get("result_text","")),20))
 	else:ladder_rows.add_child(label("Connect to see real ladder standings.",20))
-	refresh_lobby()
+	refresh_lobby();report_lobby_targets()
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=client.status
@@ -109,7 +126,7 @@ func show_ladder(rows:Array)->void:
 	for row in rows:
 		ladder_rows.add_child(label("#%d  %s • %s %d RP • %dW/%dL/%dD"%[row.position,row.name,row.tier,row.rating,row.wins,row.losses,row.draws],20))
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL")
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL")
 	combat_summary=label("",22);layout.add_child(combat_summary)
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	arena=SiegeRankedArena.new();arena.setup(catalog);arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -132,6 +149,18 @@ func show_match()->void:
 	spell_button=button(hero_row,"DRAGON SLASH",func():mode="cast" if mode!="cast" else "build";refresh_match())
 	action_summary=label("",20);layout.add_child(action_summary)
 	refresh_match()
+	report_touch.call_deferred("PVP_READY",ready_button)
+	for kind in roster:report_touch.call_deferred("PVP_ROSTER_"+kind.to_upper(),roster[kind])
+	report_pads.call_deferred()
+func report_pads()->void:
+	if not OS.is_debug_build() or not OS.has_feature("android"):return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(.3).timeout
+	if not is_instance_valid(arena) or not arena.is_visible_in_tree():return
+	for cell in [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
+		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
+		print("SS_NATIVE_TOUCH PVP_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
 func own_tower(cell:Vector2i)->Dictionary:
 	for t in client.state.get("towers",[]):
 		if int(t.x)==cell.x and int(t.y)==cell.y:return t
@@ -158,6 +187,16 @@ func refresh_match()->void:
 	var o:Array=s.opponent_score
 	opponent_summary.text="OPPONENT  •  Clears %d  •  Shrine %d/10  •  KO %d"%[o[0],o[1],o[2]]
 	arena.selected=selected_cell;arena.apply_snapshot(s)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		for t in s.towers:
+			var key:="%d_%d"%[t.x,t.y]
+			if not reported_towers.has(key):
+				reported_towers[key]=true
+				print("SS_NATIVE_PVP_PLACED ",int(t.x)," ",int(t.y)," ",t.kind)
+		if not reported_projectile and not s.projectiles.is_empty():
+			reported_projectile=true;print("SS_NATIVE_PVP_PROJECTILE ",s.projectiles[0].kind)
+		if not reported_effect and not s.effects.is_empty():
+			reported_effect=true;print("SS_NATIVE_PVP_REAL_EFFECT ",s.effects[0].kind)
 	var t:=own_tower(selected_cell)
 	for kind in roster:
 		roster[kind].set_pressed_no_signal(kind==selected_kind)
@@ -173,12 +212,15 @@ func refresh_match()->void:
 	if not client.connected:action_summary.text="Connection lost • reconnecting to local server"
 func on_event(e:Dictionary)->void:
 	match str(e.get("event")):
-		"match_start":show_match()
+		"match_start":
+			show_match()
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_MATCH ",int(e.state.seat)," ",int(e.state.gold)," ",int(e.state.lives))
 		"state","action_ack","opponent_disconnected":
 			if in_match:refresh_match()
 		"match_end":
 			var win:=int(e.result.winner);var seat:=int(e.seat)
 			var delta:=int(e.result.delta_a) if seat==0 else int(e.result.delta_b)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_RESULT ",win," ",seat," ",delta," ",int(client.profile.rating))
 			last_result={"result_text":("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+" • %+d RP"%delta}
 			show_lobby();client.request_ladder()
 		"ladder":
@@ -187,7 +229,12 @@ func on_event(e:Dictionary)->void:
 			if in_match:
 				refresh_match()
 				reconnect_after=0.0
-	if not in_match:refresh_lobby()
+	if not in_match:
+		refresh_lobby()
+		if e.get("event") in ["connected","registered","authenticated","queue_left"]:
+			report_lobby_targets()
+			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
+		if e.get("event")=="ladder" and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_LADDER ",e.rows.size())
 func request_leave()->void:
 	if not in_match:exit_requested.emit();return
 	if is_instance_valid(leave_dialog):return

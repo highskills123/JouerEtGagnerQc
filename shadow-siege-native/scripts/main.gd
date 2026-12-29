@@ -2653,6 +2653,10 @@ func toggle_pause()->void:
 func handle_native_back()->void:
 	if not is_node_ready():return
 	if is_instance_valid(ranked_lobby):
+		if is_instance_valid(ranked_lobby.name_field) and ranked_lobby.name_field.has_focus():
+			ranked_lobby.name_field.release_focus();DisplayServer.virtual_keyboard_hide();ranked_lobby.report_lobby_targets()
+			if OS.is_debug_build():print("SS_NATIVE_PVP_BACK text_preserved")
+			return
 		if is_instance_valid(ranked_lobby.leave_dialog):ranked_lobby.leave_dialog.resolve(false)
 		else:ranked_lobby.request_leave()
 		return

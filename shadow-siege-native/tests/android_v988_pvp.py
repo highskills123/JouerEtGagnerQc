@@ -1,0 +1,61 @@
+"""Actual Android Godot client connected to independent authoritative local server and test opponent."""
+from pathlib import Path
+import subprocess,time,re,atexit
+PACKAGE="com.shadow.siege.nativev988test"
+OUT=Path("android-v988-pvp-evidence");OUT.mkdir(exist_ok=True)
+def adb(*args):return subprocess.check_output(["adb",*args])
+assert adb("shell","getprop","ro.kernel.qemu").strip()==b"1" or adb("shell","getprop","ro.boot.qemu").strip()==b"1"
+def logs():return adb("logcat","-d","-v","brief").decode(errors="replace")
+def wait(pattern,timeout=60,count=1):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        m=list(re.finditer(pattern,logs()))
+        if len(m)>=count:return m[-1]
+        time.sleep(.15)
+    raise AssertionError("Missing actual evidence: "+pattern)
+def tap(name,count=1):
+    m=wait(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",count=count)
+    adb("shell","input","tap",*m.groups())
+def shot(name):(OUT/(name+".png")).write_bytes(adb("exec-out","screencap","-p"))
+@atexit.register
+def preserve():
+    try:shot("99-final-screen");(OUT/"logcat.txt").write_text(logs())
+    except Exception as e:print("Diagnostic:",repr(e))
+adb("shell","am","force-stop",PACKAGE)
+assert b"Success" in adb("shell","pm","clear",PACKAGE)
+adb("logcat","-c")
+assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PACKAGE+"/com.godot.game.GodotAppLauncher")
+tap("MODES");tap("RANKED_PVP");tap("PVP_CONNECT");tap("PVP_NAME")
+adb("shell","input","text","Android%sAlpha")
+before=len(re.findall(r"SS_NATIVE_TOUCH PVP_REGISTER (\d+) (\d+)",logs()))
+adb("shell","input","keyevent","KEYCODE_ENTER")
+tap("PVP_REGISTER",before+1)
+wait("SS_NATIVE_PVP_PROFILE 1000 BRONZE")
+shot("01-real-android-ranked-profile")
+tap("PVP_QUEUE")
+m=wait(r"SS_NATIVE_PVP_MATCH ([01]) 720 10",timeout=90);seat=int(m.group(1))
+shot("02-real-network-duel")
+tap("PVP_ROSTER_SPIRIT")
+for x,y in [(1,3),(4,2),(4,4),(5,3),(5,4)]:
+    tap(f"PVP_PAD_{x}_{y}")
+    wait(f"SS_NATIVE_PVP_PLACED {x} {y} spirit",timeout=10)
+shot("03-real-authoritative-placement")
+# Actual hardware Back must show safe leave panel, then cancel without loss.
+adb("shell","input","keyevent","KEYCODE_BACK");time.sleep(.8);shot("04-live-confirmation")
+adb("shell","input","keyevent","KEYCODE_BACK");time.sleep(.6)
+remote="/sdcard/v988-pvp-actual.mp4"
+proc=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","4000000","--time-limit","45",remote],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+try:
+    tap("PVP_READY")
+    wait("SS_NATIVE_PVP_PROJECTILE spirit",timeout=60)
+    wait(r"SS_NATIVE_PVP_REAL_EFFECT \w+",timeout=30)
+    shot("05-live-server-combat")
+    result=wait(r"SS_NATIVE_PVP_RESULT ([01]) ([01]) (-?\d+) (\d+)",timeout=160)
+    assert int(result.group(1))==seat==int(result.group(2)) and int(result.group(3))==16 and int(result.group(4))==1016
+    wait("SS_NATIVE_PVP_LADDER 2")
+    shot("06-genuine-ranked-victory-and-ladder")
+finally:
+    proc.wait(timeout=70);adb("pull",remote,str(OUT/"07-real-local-ranked-duel.mp4"))
+    (OUT/"logcat.txt").write_text(logs())
+assert (OUT/"07-real-local-ranked-duel.mp4").stat().st_size>10000
+(OUT/"verification.txt").write_text("PASS: actual installed Android client joins a real independent WebSocket opponent through loopback dev server; server authoritative placements, live arrow and impact, safe Back/cancel, real winner and 1016 Elo. No public deployment. Emulator only.\n")

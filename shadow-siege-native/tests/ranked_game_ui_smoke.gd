@@ -32,7 +32,10 @@ func run()->void:
 	opponent=SiegeRankedClient.new("user://ranked-ui-opponent.json")
 	lobby.connect_button.pressed.emit();assert(opponent.connect_local(server.port())==OK)
 	await until(func():return lobby.client.connected and opponent.connected)
-	lobby.name_field.text="Arena Alpha";lobby.register_button.pressed.emit()
+	lobby.name_field.text="Arena Alpha";lobby.name_field.grab_focus();await process_frame
+	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
+	assert(is_instance_valid(scene.ranked_lobby) and lobby.name_field.text=="Arena Alpha" and not lobby.name_field.has_focus())
+	lobby.register_button.pressed.emit()
 	assert(opponent.register_player("Arena Beta"))
 	await until(func():return lobby.client.authenticated and opponent.authenticated)
 	assert(lobby.profile_label.text.contains("1000 RP"))
