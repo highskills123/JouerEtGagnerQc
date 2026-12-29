@@ -36,6 +36,9 @@ var team_opt_in:bool=false
 var team_available:bool=false
 var team_mixed_advertised:bool=false
 var team_mixed_available:bool=false
+var team_party_advertised:bool=false
+var team_party_available:bool=false
+var team_party:Dictionary={}
 var team_queued_mixed:bool=false
 var team_queued:int=0
 var team_match_id:String=""
@@ -99,9 +102,9 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0;active_ranked_pool=0
-		team_opt_in=false;team_match_id="";team_state={};team_result={};team_profiles=[];team_profile={};team_ladder_rows=[];team_history={};team_next_seq=0
+		team_opt_in=false;team_match_id="";team_state={};team_result={};team_profiles=[];team_profile={};team_ladder_rows=[];team_history={};team_party={};team_next_seq=0
 	endpoint=url;endpoint_secure=secure
-	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
+	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_party_advertised=false;team_party_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
 	ws=WebSocketPeer.new()
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
 	status="Connecting to private beta" if secure else "Connecting to local test server"
@@ -142,18 +145,33 @@ func negotiate_teams(value:Dictionary)->void:
 	var modes=value.get("team_modes",[])
 	team_advertised=modes is Array and (2 in modes or 2.0 in modes) and (4 in modes or 4.0 in modes)
 	team_mixed_advertised=team_advertised and value.get("team_mixed")==true
+	team_party_advertised=team_advertised and value.get("team_party")==true
 	if team_opt_in and team_advertised:enable_teams()
 func enable_teams()->bool:
 	if not authenticated or not team_advertised:return false
 	team_opt_in=true
 	var payload:Dictionary={"op":"team_support","protocol":"team-match-v1"}
 	if team_mixed_advertised:payload["mixed"]=true
+	if team_party_advertised:payload["party"]=true
 	return send(payload)
 func request_team_queue(size:int,mixed:bool=false)->bool:
-	if not authenticated or not team_available or size not in [2,4] or not team_match_id.is_empty() or not match_id.is_empty() or not room_code.is_empty() or (mixed and not team_mixed_available):return false
+	if not authenticated or not team_available or size not in [2,4] or not team_match_id.is_empty() or not match_id.is_empty() or not room_code.is_empty() or not team_party.is_empty() or (mixed and not team_mixed_available):return false
 	var payload:Dictionary={"op":"team_queue","size":size}
 	if mixed:payload["mixed"]=true
 	return send(payload)
+func create_team_party(size:int)->bool:
+	return authenticated and team_party_available and size in [2,4] and team_party.is_empty() and send({"op":"team_party_create","size":size})
+func join_team_party(code:String)->bool:
+	return authenticated and team_party_available and team_party.is_empty() and send({"op":"team_party_join","code":code.strip_edges().to_upper()})
+func leave_team_party()->bool:
+	return authenticated and team_party_available and not team_party.is_empty() and send({"op":"team_party_leave"})
+func queue_team_party(mixed:bool=false)->bool:
+	if not authenticated or not team_party_available or team_party.is_empty() or not team_party.get("leader",false) or (mixed and not team_mixed_available):return false
+	var payload:Dictionary={"op":"team_party_queue"}
+	if mixed:payload["mixed"]=true
+	return send(payload)
+func cancel_team_party()->bool:
+	return authenticated and team_party_available and team_party.get("queued",false) and send({"op":"team_party_cancel"})
 func leave_team_queue()->bool:return authenticated and team_available and send({"op":"team_leave"})
 func request_team_ladder(size:int)->bool:return authenticated and team_available and size in [2,4] and send({"op":"team_ladder","size":size})
 func request_team_history(size:int)->bool:return authenticated and team_available and size in [2,4] and send({"op":"team_history","size":size})
@@ -231,7 +249,7 @@ func poll()->void:
 			if value is Dictionary:receive(value)
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
 		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear();status="Disconnected — reconnect to selected server"
-		team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
+		team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_party_advertised=false;team_party_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
 		event_received.emit({"event":"disconnected"})
 func collect_sounds(snapshot:Dictionary,discard:bool=false)->void:
 	var tick:=int(snapshot.get("tick",0))
@@ -262,9 +280,17 @@ func receive(value:Dictionary)->void:
 			negotiate_arenas(value);negotiate_teams(value)
 		"team_support":
 			if not authenticated or not team_opt_in or value.get("protocol")!="team-match-v1":return
-			team_available=true;team_mixed_available=team_mixed_advertised and value.get("mixed")==true
+			team_available=true;team_mixed_available=team_mixed_advertised and value.get("mixed")==true;team_party_available=team_party_advertised and value.get("party")==true
+			if not value.get("party_member",false):team_party={}
 			if not value.get("resumable",false):
 				team_match_id="";team_state={};team_pending=false
+		"team_party_state":
+			if not team_party_available or not value.get("party") is Dictionary:return
+			team_party=value.party
+			team_queued=int(team_party.size) if team_party.get("queued",false) else 0
+			team_queued_mixed=team_party.get("queued",false) and team_party.get("mixed",false)
+		"team_party_left","team_party_expired":
+			team_party={};team_queued=0;team_queued_mixed=false
 		"team_queued":team_queued=int(value.get("size",0));team_queued_mixed=value.get("mixed")==true
 		"team_queue_left":team_queued=0;team_queued_mixed=false
 		"team_ladder":
@@ -275,6 +301,7 @@ func receive(value:Dictionary)->void:
 			team_history=value.history
 		"team_match_start":
 			var incoming=value.get("state",{})
+			if value.get("party",false) and (not team_party_available or team_party.is_empty()) and not value.get("reconnected",false):return
 			if not team_available or not valid_team_snapshot(incoming) or (not value.get("reconnected",false) and (team_queued!=int(incoming.team_size) or (incoming.ruleset!=SiegeRankedDuel.RULESET and not team_queued_mixed))):return
 			team_match_id=str(value.match_id);team_state=incoming;team_profiles=value.get("profiles",[]);team_queued=0;team_queued_mixed=false;team_pending=false;team_next_seq=int(incoming.next_seq);team_result={}
 			last_sound_id=0;queued_sounds.clear();collect_sounds(incoming,true)
@@ -374,5 +401,5 @@ func receive(value:Dictionary)->void:
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
-	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
+	team_advertised=false;team_available=false;team_mixed_advertised=false;team_mixed_available=false;team_party_advertised=false;team_party_available=false;team_queued_mixed=false;team_queued=0;team_pending=false
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()

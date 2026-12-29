@@ -4,6 +4,7 @@ extends RefCounted
 ## authentication, TLS/rate limits and operational deployment are separate.
 const TeamMatch=preload("res://pvp/ranked_team_match.gd")
 const TeamLadder=preload("res://pvp/ranked_team_ladder.gd")
+const TeamParty=preload("res://pvp/ranked_team_party.gd")
 const MAX_PEERS:int=16
 const MAX_PACKET:int=4096
 const RECONNECT_TICKS:int=30*15
@@ -22,6 +23,7 @@ var matches:Dictionary={}
 var team_matches:Dictionary={}
 var team_queue:Dictionary={}
 var team_rotation:Dictionary={2:0,4:0}
+var party_registry=TeamParty.new()
 var team_ladder:RefCounted
 var rooms:Dictionary={}
 var next_peer:int=1
@@ -57,7 +59,7 @@ func port()->int:return tcp.get_local_port()
 func stop()->void:
 	for id in peers:
 		peers[id].ws.close(1000,"dev server stopped")
-	peers.clear();queue.clear();mixed_queue.clear();forge_queue.clear();clockwork_queue.clear();matches.clear();team_matches.clear();team_queue.clear();rooms.clear();tcp.stop()
+	peers.clear();queue.clear();mixed_queue.clear();forge_queue.clear();clockwork_queue.clear();matches.clear();team_matches.clear();team_queue.clear();party_registry=TeamParty.new();rooms.clear();tcp.stop()
 func send_to(id:int,payload:Dictionary)->void:
 	if not peers.has(id):return
 	var ws:WebSocketPeer=peers[id].ws
@@ -116,7 +118,7 @@ func poll_network()->void:
 		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
-		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"clockwork":false,"clockwork_ranked":false,"queue_status":false,"team_support":false,"team_mixed":false}
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0,"moonbridge":false,"mixed_ranked":false,"thunderforge":false,"forge_ranked":false,"clockwork":false,"clockwork_ranked":false,"queue_status":false,"team_support":false,"team_mixed":false,"team_party":false}
 		next_peer+=1
 	for id in peers.keys():
 		var ws:WebSocketPeer=peers[id].ws
@@ -144,6 +146,9 @@ func disconnect_peer(id:int)->void:
 	var account:=str(peers[id].account)
 	queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);clockwork_queue.erase(id);team_queue.erase(id);remove_room(account);peers.erase(id)
 	if account.is_empty():return
+	var party_code:String=party_registry.code_for(account)
+	if not party_code.is_empty():
+		party_registry.cancel(account,server_tick);broadcast_party(party_code)
 	var team_mid:=team_match_for(account)
 	if not team_mid.is_empty():
 		var tm:Dictionary=team_matches[team_mid];var team_seat:int=tm.accounts.find(account)
@@ -178,24 +183,51 @@ func handle(id:int,raw:Dictionary)->void:
 			var credentials:=ladder.register(raw.name)
 			if credentials.is_empty():send_error(id,"registration_failed");return
 			attach_account(id,credentials.id)
-			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true,"team_modes":[2,4] if team_ladder.healthy else [],"team_mixed":team_ladder.healthy})
+			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true,"team_modes":[2,4] if team_ladder.healthy else [],"team_mixed":team_ladder.healthy,"team_party":team_ladder.healthy})
 		else:
 			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or peer_for(raw.id)>=0:
 				authentication_error(id,"auth_denied");return
 			attach_account(id,raw.id)
-			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true,"team_modes":[2,4] if team_ladder.healthy else [],"team_mixed":team_ladder.healthy})
+			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id),"arena_rulesets":AVAILABLE_ARENAS,"ranked_mixed":true,"ranked_forge":true,"ranked_clockwork":true,"queue_status":true,"team_modes":[2,4] if team_ladder.healthy else [],"team_mixed":team_ladder.healthy,"team_party":team_ladder.healthy})
 		return
 	if account.is_empty():send_error(id,"auth_required");return
 	match op:
 		"team_support":
-			if (raw.size()!=2 and (raw.size()!=3 or raw.get("mixed")!=true)) or raw.get("protocol")!=TeamMatch.TEAM_PROTOCOL or not team_ladder.healthy:send_error(id,"team_update_required");return
+			var mixed:bool=raw.get("mixed")==true;var party:bool=raw.get("party")==true
+			if raw.size()!=2+int(mixed)+int(party) or raw.get("protocol")!=TeamMatch.TEAM_PROTOCOL or not team_ladder.healthy:send_error(id,"team_update_required");return
 			p["team_support"]=true
-			if raw.get("mixed")==true:p["team_mixed"]=true
-			send_to(id,{"event":"team_support","protocol":TeamMatch.TEAM_PROTOCOL,"modes":[2,4],"mixed":bool(p.team_mixed),"resumable":team_resumable(account,id)})
+			if mixed:p["team_mixed"]=true
+			if party:p["team_party"]=true
+			send_to(id,{"event":"team_support","protocol":TeamMatch.TEAM_PROTOCOL,"modes":[2,4],"mixed":bool(p.team_mixed),"party":bool(p.team_party),"party_member":not party_registry.code_for(account).is_empty(),"resumable":team_resumable(account,id)})
 			resume_team(id,account)
+			if p.team_party and not party_registry.code_for(account).is_empty():broadcast_party(party_registry.code_for(account))
+		"team_party_create":
+			if raw.size()!=2 or not valid_team_size(raw.get("size")) or not can_enter_party(id,account):send_error(id,"party_not_available");return
+			var party:Dictionary=party_registry.create(account,int(raw.get("size")),server_tick)
+			if party.is_empty():send_error(id,"party_not_available");return
+			broadcast_party(party.code)
+		"team_party_join":
+			if raw.size()!=2 or not raw.get("code") is String or not can_enter_party(id,account):send_error(id,"party_not_available");return
+			var party:Dictionary=party_registry.join(account,raw.code,server_tick)
+			if party.is_empty():send_error(id,"party_not_available");return
+			broadcast_party(party.code)
+		"team_party_leave":
+			if raw.size()!=1 or not p.get("team_party",false):send_error(id,"party_not_available");return
+			var left:Dictionary=party_registry.leave(account,server_tick)
+			send_to(id,{"event":"team_party_left"})
+			if not left.is_empty():broadcast_party(left.code)
+		"team_party_queue":
+			var mixed:bool=raw.get("mixed")==true
+			if raw.size()!=1+int(mixed) or not p.get("team_party",false):send_error(id,"party_not_available");return
+			var party:Dictionary=party_registry.party_for(account)
+			if party.is_empty() or not full_party_online(party,mixed) or not party_registry.queue(account,mixed,server_tick):send_error(id,"party_not_available");return
+			broadcast_party(party.code)
+		"team_party_cancel":
+			if raw.size()!=1 or not p.get("team_party",false) or not party_registry.cancel(account,server_tick):send_error(id,"party_not_available");return
+			broadcast_party(party_registry.code_for(account))
 		"team_queue":
 			var size=raw.get("size");var mixed:bool=raw.get("mixed")==true
-			if raw.size()!=2+int(mixed) or (mixed and not p.get("team_mixed",false)) or not valid_team_size(size) or not p.get("team_support",false) or not team_ladder.healthy or queue.has(id) or not match_for(account).is_empty() or not team_match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"team_not_available");return
+			if raw.size()!=2+int(mixed) or (mixed and not p.get("team_mixed",false)) or not valid_team_size(size) or not p.get("team_support",false) or not team_ladder.healthy or queue.has(id) or not party_registry.code_for(account).is_empty() or not match_for(account).is_empty() or not team_match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"team_not_available");return
 			if not team_queue.has(id):team_queue[id]={"size":int(size),"since":server_tick,"mixed":mixed}
 			send_to(id,{"event":"team_queued","size":team_queue[id]["size"],"mixed":team_queue[id].mixed})
 		"team_leave":
@@ -244,7 +276,7 @@ func handle(id:int,raw:Dictionary)->void:
 		"queue","queue_mixed":
 			var wants_forge:bool=op=="queue_mixed" and raw.get("forge")==true
 			var wants_clockwork:bool=wants_forge and raw.get("clockwork")==true
-			if raw.size()!=1+int(wants_forge)+int(wants_clockwork) or team_queue.has(id) or not team_match_for(account).is_empty() or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			if raw.size()!=1+int(wants_forge)+int(wants_clockwork) or team_queue.has(id) or not party_registry.code_for(account).is_empty() or not team_match_for(account).is_empty() or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
 			if wants_clockwork and not bool(p.get("clockwork_ranked",false)):send_error(id,"arena_update_required");return
 			if wants_forge and not bool(p.get("forge_ranked",false)):send_error(id,"arena_update_required");return
 			if op=="queue_mixed" and not bool(p.get("mixed_ranked",false)):send_error(id,"arena_update_required");return
@@ -261,7 +293,7 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			queue.erase(id);mixed_queue.erase(id);forge_queue.erase(id);clockwork_queue.erase(id);send_to(id,{"event":"queue_left"})
 		"create_room":
-			if (raw.size()!=1 and (raw.size()!=2 or not raw.has("ruleset"))) or queue.has(id) or team_queue.has(id) or not team_match_for(account).is_empty() or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			if (raw.size()!=1 and (raw.size()!=2 or not raw.has("ruleset"))) or queue.has(id) or team_queue.has(id) or not party_registry.code_for(account).is_empty() or not team_match_for(account).is_empty() or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
 			var ruleset=raw.get("ruleset",SiegeRankedDuel.RULESET)
 			if not ruleset is String or not peer_supports_arena(id,ruleset):send_error(id,"arena_update_required");return
 			var code:=crypto.generate_random_bytes(6).hex_encode().to_upper()
@@ -272,12 +304,12 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			remove_room(account);send_to(id,{"event":"room_left"})
 		"join_room":
-			if raw.size()!=2 or not raw.get("code") is String or queue.has(id) or team_queue.has(id) or not team_match_for(account).is_empty() or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			if raw.size()!=2 or not raw.get("code") is String or queue.has(id) or team_queue.has(id) or not party_registry.code_for(account).is_empty() or not team_match_for(account).is_empty() or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
 			var code:String=raw.code
 			if not valid_room_code(code) or not rooms.has(code):send_error(id,"room_unavailable");return
 			var owner:String=rooms[code].account
 			var other:=peer_for(owner)
-			if rooms[code].expires<=server_tick or owner==account or other<0 or not team_match_for(owner).is_empty() or team_queue.has(other) or not match_for(owner).is_empty() or queue.has(other):send_error(id,"room_unavailable");return
+			if rooms[code].expires<=server_tick or owner==account or other<0 or not party_registry.code_for(owner).is_empty() or not team_match_for(owner).is_empty() or team_queue.has(other) or not match_for(owner).is_empty() or queue.has(other):send_error(id,"room_unavailable");return
 			var ruleset:String=rooms[code].get("ruleset",SiegeRankedDuel.RULESET)
 			if not peer_supports_arena(id,ruleset) or not peer_supports_arena(other,ruleset):send_error(id,"arena_update_required");return
 			if begin_match(other,id,false,ruleset):rooms.erase(code)
@@ -373,7 +405,7 @@ func advance_tick()->void:
 	for code in rooms.keys():
 		if int(rooms[code].expires)<=server_tick:
 			send_to(peer_for(rooms[code].account),{"event":"room_expired"});rooms.erase(code)
-	match_queue();match_team_queue()
+	expire_parties();match_queue();match_team_queue();match_party_queue()
 	if server_tick%30==0:
 		for peer in queue:send_queue_status(int(peer))
 	for mid in matches.keys():
@@ -428,7 +460,7 @@ func team_peer(m:Dictionary,seat:int)->int:
 	var peer:=peer_for(m.accounts[seat])
 	return peer if supports_team_match(peer,m) else -1
 func supports_team_match(peer:int,m:Dictionary)->bool:
-	return peer>=0 and peers.has(peer) and peers[peer].get("team_support",false) and (m.game.ruleset==SiegeRankedDuel.RULESET or peers[peer].get("team_mixed",false))
+	return peer>=0 and peers.has(peer) and peers[peer].get("team_support",false) and (m.game.ruleset==SiegeRankedDuel.RULESET or peers[peer].get("team_mixed",false)) and (m.get("parties",[]).is_empty() or peers[peer].get("team_party",false))
 func team_state(m:Dictionary,seat:int)->Dictionary:
 	var state:Dictionary=m.game.state_for(seat)
 	for member in state.members:
@@ -437,7 +469,7 @@ func team_state(m:Dictionary,seat:int)->Dictionary:
 func send_team_start(mid:String,m:Dictionary,seat:int,reconnected:bool)->void:
 	var profiles:Array[Dictionary]=[]
 	for account in m.accounts:profiles.append(team_ladder.profile(m.game.team_size,account))
-	send_to(team_peer(m,seat),{"event":"team_match_start","match_id":mid,"state":team_state(m,seat),"profiles":profiles,"reconnected":reconnected})
+	send_to(team_peer(m,seat),{"event":"team_match_start","match_id":mid,"state":team_state(m,seat),"profiles":profiles,"reconnected":reconnected,"party":not m.get("parties",[]).is_empty()})
 func team_resumable(account:String,peer:int)->bool:
 	var mid:=team_match_for(account)
 	if mid.is_empty():return false
@@ -511,19 +543,86 @@ func advance_teams()->void:
 		for seat in m.offline:
 			if int(m.offline[seat])<=server_tick:game.forfeit_seat(int(seat))
 			else:all_expired=false
-		if all_expired:team_matches.erase(mid);continue
+		if all_expired:release_match_parties(m);team_matches.erase(mid);continue
 		game.advance_tick()
 		if game.finished:
 			# A match with no connected players is never used to farm rating.
 			var present:=false
 			for seat in range(m.accounts.size()):
 				if team_peer(m,seat)>=0:present=true;break
-			if not present:team_matches.erase(mid);continue
+			if not present:release_match_parties(m);team_matches.erase(mid);continue
 			var result:Dictionary=team_ladder.record_match(mid,m.accounts,game)
 			for seat in range(m.accounts.size()):
 				var peer:=team_peer(m,seat)
 				if result.is_empty():send_error(peer,"team_result_not_persisted")
 				else:send_to(peer,{"event":"team_match_end","match_id":mid,"seat":seat,"result":game.result,"delta":result.deltas[seat],"profile":team_ladder.profile(game.team_size,m.accounts[seat])})
-			team_matches.erase(mid)
+			release_match_parties(m);team_matches.erase(mid)
 		elif server_tick%SNAPSHOT_EVERY==0:
 			for seat in range(m.accounts.size()):send_to(team_peer(m,seat),{"event":"team_state","match_id":mid,"state":team_state(m,seat)})
+
+func can_enter_party(peer:int,account:String)->bool:
+	return peers.has(peer) and peers[peer].get("team_party",false) and party_registry.code_for(account).is_empty() and not queue.has(peer) and not team_queue.has(peer) and match_for(account).is_empty() and team_match_for(account).is_empty() and room_for(account).is_empty()
+func party_view(row:Dictionary,viewer:String)->Dictionary:
+	var public_members:Array[Dictionary]=[]
+	for account in row.accounts:
+		var peer:=peer_for(account)
+		public_members.append({"name":ladder.public_profile(account).name,"online":peer>=0 and peers[peer].get("team_party",false),"leader":account==row.leader,"you":account==viewer})
+	return {"code":row.code,"size":row.size,"members":public_members,"leader":viewer==row.leader,"queued":int(row.queued_since)>=0,"mixed":row.mixed,"active":row.active}
+func broadcast_party(code:String)->void:
+	if not party_registry.parties.has(code):return
+	var row:Dictionary=party_registry.parties[code]
+	for account in row.accounts:
+		var peer:=peer_for(account)
+		if peer>=0 and peers[peer].get("team_party",false):send_to(peer,{"event":"team_party_state","party":party_view(row,account)})
+func full_party_online(row:Dictionary,mixed:bool=false)->bool:
+	if row.accounts.size()!=int(row.size) or bool(row.active):return false
+	for account in row.accounts:
+		var peer:=peer_for(account)
+		if peer<0 or not peers[peer].get("team_party",false) or (mixed and not peers[peer].get("team_mixed",false)) or queue.has(peer) or team_queue.has(peer) or not match_for(account).is_empty() or not team_match_for(account).is_empty() or not room_for(account).is_empty():return false
+	return true
+func expire_parties()->void:
+	for expired in party_registry.expire(server_tick):
+		for account in expired.accounts:send_to(peer_for(account),{"event":"team_party_expired"})
+func party_rating(row:Dictionary)->float:
+	var total:=0.0
+	for account in row.accounts:total+=float(team_ladder.profile(int(row.size),account).rating)
+	return total/float(row.size)
+func match_party_queue()->void:
+	var codes:Array=party_registry.parties.keys()
+	for i in range(codes.size()):
+		var a:String=codes[i]
+		if not party_registry.parties.has(a):continue
+		var first:Dictionary=party_registry.parties[a]
+		if int(first.queued_since)<0 or not full_party_online(first,bool(first.mixed)):continue
+		var best:="";var gap:=1000000.0
+		for j in range(i+1,codes.size()):
+			var b:String=codes[j]
+			if not party_registry.parties.has(b):continue
+			var second:Dictionary=party_registry.parties[b]
+			if int(second.queued_since)<0 or int(second.size)!=int(first.size) or not full_party_online(second,bool(second.mixed)):continue
+			var elapsed:=maxi(server_tick-int(first.queued_since),server_tick-int(second.queued_since))
+			var diff:=absf(party_rating(first)-party_rating(second))
+			if diff<=search_radius(elapsed) and diff<gap:best=b;gap=diff
+		if not best.is_empty():begin_party_match(a,best)
+func begin_party_match(a:String,b:String)->bool:
+	if a==b or not party_registry.parties.has(a) or not party_registry.parties.has(b):return false
+	var first:Dictionary=party_registry.parties[a];var second:Dictionary=party_registry.parties[b]
+	var size:=int(first.size)
+	if int(second.size)!=size or int(first.queued_since)<0 or int(second.queued_since)<0 or not full_party_online(first,bool(first.mixed)) or not full_party_online(second,bool(second.mixed)):return false
+	var mixed:bool=first.mixed and second.mixed
+	var arena:String=SiegeRankedDuel.RULESET
+	if mixed:arena=[SiegeRankedDuel.CLOCKWORK_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.RULESET][int(team_rotation[size])%4]
+	var mid:=crypto.generate_random_bytes(16).hex_encode()
+	if mid.length()!=32 or team_matches.has(mid) or team_ladder.matches.has(mid) or matches.has(mid):return false
+	var accounts:Array[String]=[]
+	accounts.assign(party_registry.start_match(a,server_tick)+party_registry.start_match(b,server_tick))
+	if accounts.size()!=size*2:
+		party_registry.finish_match(a,server_tick);party_registry.finish_match(b,server_tick);return false
+	team_matches[mid]={"game":TeamMatch.new(catalog,size,arena),"accounts":accounts,"offline":{},"parties":[a,b]}
+	if mixed:team_rotation[size]=int(team_rotation[size])+1
+	for seat in range(accounts.size()):send_team_start(mid,team_matches[mid],seat,false)
+	broadcast_party(a);broadcast_party(b)
+	return true
+func release_match_parties(m:Dictionary)->void:
+	for code in m.get("parties",[]):
+		party_registry.finish_match(str(code),server_tick);broadcast_party(str(code))
