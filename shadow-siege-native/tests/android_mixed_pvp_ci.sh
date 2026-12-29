@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p android-v1150-mixed-pvp-evidence
+mkdir -p android-v1160-mixed-pvp-evidence
 server_data=$(mktemp -d)
 opponent_data=$(mktemp -d)
 server_pid=
@@ -11,15 +11,15 @@ cleanup(){
   test -z "$server_pid" || kill "$server_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
-env XDG_DATA_HOME="$server_data" XDG_CONFIG_HOME="$server_data" XDG_CACHE_HOME="$server_data" godot --headless --path shadow-siege-native --script res://pvp/dev_server.gd -- 9080 >android-v1150-mixed-pvp-evidence/server.log 2>&1 &
+env XDG_DATA_HOME="$server_data" XDG_CONFIG_HOME="$server_data" XDG_CACHE_HOME="$server_data" godot --headless --path shadow-siege-native --script res://pvp/dev_server.gd -- 9080 >android-v1160-mixed-pvp-evidence/server.log 2>&1 &
 server_pid=$!
-for _ in $(seq 1 100); do grep -q SHADOW_SIEGE_PVP_DEV_READY android-v1150-mixed-pvp-evidence/server.log && break; sleep .1; done
-grep -q SHADOW_SIEGE_PVP_DEV_READY android-v1150-mixed-pvp-evidence/server.log
+for _ in $(seq 1 100); do grep -q SHADOW_SIEGE_PVP_DEV_READY android-v1160-mixed-pvp-evidence/server.log && break; sleep .1; done
+grep -q SHADOW_SIEGE_PVP_DEV_READY android-v1160-mixed-pvp-evidence/server.log
 adb reverse tcp:9080 tcp:9080
-env XDG_DATA_HOME="$opponent_data" XDG_CONFIG_HOME="$opponent_data" XDG_CACHE_HOME="$opponent_data" godot --headless --path shadow-siege-native --script res://pvp/dev_opponent.gd -- --mixed-ranked >android-v1150-mixed-pvp-evidence/opponent.log 2>&1 &
+env XDG_DATA_HOME="$opponent_data" XDG_CONFIG_HOME="$opponent_data" XDG_CACHE_HOME="$opponent_data" godot --headless --path shadow-siege-native --script res://pvp/dev_opponent.gd -- --mixed-ranked >android-v1160-mixed-pvp-evidence/opponent.log 2>&1 &
 opponent_pid=$!
-for _ in $(seq 1 100); do grep -q PVP_CI_OPPONENT_QUEUED android-v1150-mixed-pvp-evidence/opponent.log && break; sleep .1; done
-grep -q PVP_CI_OPPONENT_QUEUED android-v1150-mixed-pvp-evidence/opponent.log
-python -u shadow-siege-native/tests/android_v1150_mixed_pvp.py
+for _ in $(seq 1 100); do grep -q PVP_CI_OPPONENT_QUEUED android-v1160-mixed-pvp-evidence/opponent.log && break; sleep .1; done
+grep -q PVP_CI_OPPONENT_QUEUED android-v1160-mixed-pvp-evidence/opponent.log
+python -u shadow-siege-native/tests/android_v1160_mixed_pvp.py
 wait "$opponent_pid";opponent_pid=
-grep -q PVP_CI_OPPONENT_REAL_RESULT android-v1150-mixed-pvp-evidence/opponent.log
+grep -q PVP_CI_OPPONENT_REAL_RESULT android-v1160-mixed-pvp-evidence/opponent.log

@@ -778,6 +778,7 @@ func toggle_practice_level()->void:
 	if not practice_picker_open:return
 	practice_bot_level="veteran" if practice_bot_level=="standard" else "standard"
 	refresh_practice_level();refresh_practice_records()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_AI_LEVEL ",practice_bot_level)
 func show_practice_backup()->void:
 	if not practice_picker_open or not can_start_team_practice():return
 	practice_picker_open=false;practice_backup_open=true;practice_map_buttons.clear();practice_record_labels.clear();new_layout()
@@ -787,14 +788,23 @@ func show_practice_backup()->void:
 	practice_backup_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY;practice_backup_text.text=practice_record.export_backup();layout.add_child(practice_backup_text)
 	practice_backup_notice=label("Copy your record before installing another test APK." if not practice_backup_text.text.is_empty() else ("No practice record earned yet." if practice_record.warning.is_empty() else practice_record.warning),20);layout.add_child(practice_backup_notice)
 	practice_backup_copy=button(layout,"COPY PRACTICE RECORD",copy_practice_record);style_ranked_action(practice_backup_copy);practice_backup_copy.disabled=practice_backup_text.text.is_empty()
-	var paste:=button(layout,"PASTE PRACTICE RECORD",func():practice_backup_text.text=DisplayServer.clipboard_get());style_ranked_action(paste)
+	var edit_row:=HBoxContainer.new();layout.add_child(edit_row)
+	var paste:=button(edit_row,"PASTE RECORD",paste_practice_record);style_ranked_action(paste)
+	var clear_field:=button(edit_row,"CLEAR FIELD",func():practice_backup_text.text="");style_ranked_action(clear_field)
+	report_touch.call_deferred("PVP_AI_BACKUP_CLEAR",clear_field)
 	practice_backup_restore=button(layout,"RESTORE PRACTICE RECORD",restore_practice_record);style_ranked_primary(practice_backup_restore)
 	report_touch.call_deferred("PVP_AI_BACKUP_TEXT",practice_backup_text);report_touch.call_deferred("PVP_AI_BACKUP_COPY",practice_backup_copy);report_touch.call_deferred("PVP_AI_BACKUP_PASTE",paste);report_touch.call_deferred("PVP_AI_BACKUP_RESTORE",practice_backup_restore)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_AI_BACKUP_READY ",not practice_backup_text.text.is_empty())
 func copy_practice_record()->void:
 	var value:String=practice_record.export_backup()
 	if value.is_empty():practice_backup_notice.text="No valid earned practice record.";return
 	DisplayServer.clipboard_set(value);practice_backup_notice.text="Practice record copied."
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_AI_BACKUP_COPIED")
+func paste_practice_record()->void:
+	practice_backup_text.text=DisplayServer.clipboard_get()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_AI_BACKUP_PASTED")
 func show_practice_import_result(result:Dictionary)->void:
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_AI_BACKUP_RESULT ",result.get("reason","invalid"))
 	if result.get("ok",false):
 		practice_backup_notice.text="Practice record unchanged." if result.reason=="unchanged" else "Practice record restored and saved."
 		practice_backup_text.text=practice_record.export_backup();practice_backup_copy.disabled=practice_backup_text.text.is_empty()
@@ -814,9 +824,11 @@ func restore_practice_record()->void:
 		show_practice_import_result(practice_record.import_backup(value,true)))
 	practice_restore_dialog.canceled.connect(func():
 		practice_restore_dialog.queue_free();practice_restore_dialog=null
-		practice_backup_notice.text="Current practice record kept.")
+		practice_backup_notice.text="Current practice record kept."
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_AI_BACKUP_CANCELLED"))
 	add_child(practice_restore_dialog);practice_restore_dialog.popup_centered()
 	report_touch.call_deferred("PVP_AI_BACKUP_CONFIRM",practice_restore_dialog.get_ok_button());report_touch.call_deferred("PVP_AI_BACKUP_CANCEL",practice_restore_dialog.get_cancel_button())
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_AI_BACKUP_CONFIRM_READY")
 func report_practice_picker()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not practice_picker_open:return
@@ -879,7 +891,15 @@ func show_team_practice_result()->void:
 	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size,str(r.ruleset)));style_ranked_primary(replay)
 	var back:=button(layout,"BACK TO PVP",show_lobby);style_ranked_action(back)
 	report_touch.call_deferred("PVP_AI_BACK",back);report_touch.call_deferred("PVP_AI_REPLAY",replay)
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_RESULT ",size," ",winner)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_LOCAL_TEAM_PRACTICE_RESULT ",size," ",winner)
+		print("SS_NATIVE_AI_RECORD ",size," ",str(e.bot_level)," ",int(row.plays)," ",int(row.wins)," ",saved)
+		report_practice_result_art.call_deferred(art,winner)
+func report_practice_result_art(art:TextureRect,winner:int)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(art) or not art.is_visible_in_tree() or not get_viewport_rect().encloses(art.get_global_rect()):return
+	var kind:="victory" if winner==0 else "defeat" if winner==1 else "neutral"
+	if art.texture!=null and art.texture.resource_path==team_result_art_path(kind):print("SS_NATIVE_AI_RESULT_ART ",kind," ",art.texture.get_width()," ",art.texture.get_height())
 func team_profiles_for_battle()->Array:
 	return team_practice.profiles if team_practice!=null else client.team_profiles
 func battle_connected()->bool:return team_practice!=null or client.connected

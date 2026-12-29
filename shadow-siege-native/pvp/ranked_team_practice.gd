@@ -119,6 +119,7 @@ func run_bot(seat:int)->void:
 		var target:=veteran_cast_cell(board)
 		if target.x>=0 and bot_action(seat,"cast",{"x":target.x,"y":target.y}):
 			accepted_bot_casts[seat]=int(accepted_bot_casts.get(seat,0))+1
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_VETERAN_CAST ",seat," ",game.tick)
 		return
 	if board.phase!="build":return
 	var plan:Dictionary=bot_plans.get(seat,{})
@@ -132,6 +133,7 @@ func run_bot(seat:int)->void:
 			var before:=board.gold;var other_before:int=game.board_for(ally).gold
 			if bot_action(seat,"support",{"ally":ally}):
 				accepted_bot_aid.append({"from":seat,"to":ally,"wave":board.wave,"cost":before-board.gold,"grant":game.board_for(ally).gold-other_before})
+				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_VETERAN_AID ",seat," ",ally," ",board.wave)
 				plan.next=game.tick+BOT_ACTION_INTERVAL
 				return
 	var i:=int(plan.index)
