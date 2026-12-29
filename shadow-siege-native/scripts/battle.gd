@@ -1469,6 +1469,12 @@ func update_astral(e:Dictionary,dt:float)->void:
 		e.boss_phase+=1;e.astral_charge=2.6
 		boss_notice="Move hero within 2.4 tiles!"
 		add_fx(point(e),point(e),Color("#d9b7ff"),"skill",0.65,2.4)
+static func chronarch_action_pose(e:Dictionary)->int:
+	if e.get("type")!="chronarch":return -1
+	var charge:=float(e.get("chrono_charge",0.0))
+	if charge>0.0:return 0 if charge>1.9 else (1 if charge>.9 else 2)
+	if float(e.get("chrono_recover",0.0))>0.0:return 3
+	return -1
 func update_chronarch(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
 	e.chrono_recover=maxf(0.0,e.chrono_recover-dt)

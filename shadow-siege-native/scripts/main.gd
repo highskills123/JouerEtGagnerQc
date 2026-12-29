@@ -1311,6 +1311,7 @@ func show_enemy_preview(id:String)->void:
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ENEMY_ART_PREVIEW ",id," ",enemy_preview_art.texture.get_size())
 func enemy_preview_family(id:String)->String:
 	if id=="tempest":return "tempest_charge"
+	if id=="chronarch":return "chronarch_charge"
 	if id=="monarch":return "monarch_charge"
 	if id=="rimedragon":return "dragon_charge"
 	if id=="sphinx":return "sphinx_charge"

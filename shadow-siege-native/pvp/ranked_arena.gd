@@ -218,7 +218,7 @@ func prewarm_titan_art()->void:
 		texture("obsidian-titan-fractured-%d"%i)
 func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
-	if kind=="chronarch":return texture("chronarch-painted")
+	if kind=="chronarch":return texture("chronarch-ritual-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("chronarch-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
@@ -586,7 +586,7 @@ func _draw()->void:
 			if e.kind=="titan":
 				draw_arc(at,extent*.52,-PI*.5,-PI*.5+TAU*titan_shield_fraction(e),32,Color(.75,.91,1.0,.95),3.0,true)
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
-		var rendered_enemy:=enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",-1)))
+		var rendered_enemy:=enemy_art(e.kind,float(e.progress),float(e.shield),int(e.get("tempest_pose",e.get("chrono_pose",-1))))
 		draw_actor(rendered_enemy,Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
 		if e.kind=="titan" and float(e.shield)<=0.0 and rendered_enemy!=null and rendered_enemy.resource_path.contains("titan-fractured") and OS.is_debug_build() and OS.has_feature("android"):

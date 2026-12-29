@@ -213,6 +213,7 @@ func state_for(seat:int)->Dictionary:
 		if e.type=="tempest":
 			row["tempest_pose"]=SiegeBattle.tempest_action_pose(e)
 			row["tempest_fx"]=[float(e.tempest_charge),float(e.tempest_dash),float(e.get("tempest_ground_fx",0.0))]
+		if e.type=="chronarch":row["chrono_pose"]=SiegeBattle.chronarch_action_pose(e)
 		if e.type=="warden":
 			row["ward_state"]="frozen" if e.freeze>0.0 else ("muted" if e.ward_muted>0.0 else "active")
 		own_enemies.append(row)

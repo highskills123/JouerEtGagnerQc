@@ -15,6 +15,9 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 				elif t[0]==4 and t[1]==2:kind="spirit"
 			assert(submit(d,seat,"place",{"kind":kind,"x":t[0],"y":t[1]}))
 	var started:Array[int]=[0,0]
+	var poses:Dictionary={}
+	var field=load("res://scripts/field.gd").new()
+	var arena:=SiegeRankedArena.new();arena.setup(data,SiegeRankedDuel.CLOCKWORK_RULESET)
 	for seat in range(2):assert(submit(d,seat,"ready"))
 	for i in range(SiegeRankedDuel.MAX_TICKS):
 		for seat in range(2):
@@ -27,7 +30,21 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 					assert(submit(d,seat,"upgrade",{"x":3,"y":2}))
 				assert(submit(d,seat,"ready"))
 		d.advance_tick()
+		for seat in range(2):
+			var snap:=d.state_for(seat)
+			for e in d.boards[seat].enemies:
+				if e.type!="chronarch":continue
+				var pose:=SiegeBattle.chronarch_action_pose(e)
+				if pose<0 or poses.has(pose):continue
+				for row in snap.enemies:
+					if int(row.id)==int(e.id):
+						assert(int(row.chrono_pose)==pose)
+						var art:=arena.enemy_art("chronarch",float(row.progress),float(row.shield),pose)
+						assert(art==field.chronarch_action_texture(e) and art.get_size()==Vector2(896,896) and art.resource_path.ends_with("chronarch-ritual-%d.webp"%pose))
+						poses[pose]=true
 		if d.finished:break
+	assert(poses.size()==4,str(poses))
+	field.free();arena.free()
 	return d
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))

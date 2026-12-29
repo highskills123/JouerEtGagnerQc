@@ -1,0 +1,55 @@
+{
+  "original": {
+    "dimensions": [
+      1214,
+      1295
+    ],
+    "sha256": "4b3815caaa11c956fd582ebaf478fda9129058091e0512cd587ad9a7ec7d2087",
+    "bytes": 2362853,
+    "library_file": "Chronarch_Ritual_Original.png"
+  },
+  "runtime_frames": [
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "143c208593286175fc125ebbc7a98e06b40fbc693862353a4517c9102ab5bea0",
+      "bytes": 187946
+    },
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "f9a80f853a9d2fe0c084409b309490677d51ee425741610d9656a9db818fb890",
+      "bytes": 215478
+    },
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "d7dbc1c16d507017818d961ef44c2d71a29718ffc21d0808842b80afc5f1d5ed",
+      "bytes": 267922
+    },
+    {
+      "dimensions": [
+        896,
+        896
+      ],
+      "sha256": "a8321a1257590107e25868cdb6b39d4cac0172030a69c32e0fb9de2cbb0039c8",
+      "bytes": 204728
+    }
+  ],
+  "native_4k": false,
+  "note": "Four distinct original ritual poses extracted by alpha components with common scale and foot-centered 828/896 baseline. Runtime 896 mobile canvases and enlarged archival 4096px-long-edge derivative, not native 4K.",
+  "upscaled_4k_master": {
+    "dimensions": [
+      3840,
+      4096
+    ],
+    "sha256": "ba41562ec9923feddf041f62faf8b747fdae9da48f701aff45d4f6f4974af6bb",
+    "bytes": 2885854
+  }
+}
