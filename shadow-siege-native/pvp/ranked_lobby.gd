@@ -860,6 +860,19 @@ func refresh_rival_score(rival:Dictionary,score:Array)->void:
 		opponent_summary.tooltip_text+=" • "+rival_rank_text.text
 		if not reported_rival_rank and rival_rank_row.is_visible_in_tree() and OS.is_debug_build() and OS.has_feature("android"):
 			reported_rival_rank=true;print("SS_NATIVE_PVP_RIVAL_RANK_VISIBLE ",tier," ",int(rival.rating))
+# Optional coarse authoritative rival activity. Older servers omit
+# these fields: never invent a wave or status from combat time.
+func rival_activity(s:Dictionary)->String:
+	var phase:Variant=s.get("opponent_phase")
+	var wave:Variant=s.get("opponent_wave")
+	if not phase is String or not (wave is int or wave is float):return ""
+	if not is_finite(float(wave)) or float(wave)!=floorf(float(wave)) or int(wave)<0 or int(wave)>3:return ""
+	match phase:
+		"build":return "RIVAL BUILD %d"%(int(wave)+1) if int(wave)<3 else ""
+		"wave":return "RIVAL WAVE %d"%int(wave) if int(wave)>0 else ""
+		"won":return "RIVAL CLEAR"
+		"lost":return "RIVAL ENDED"
+		_:return ""
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
 	var s:=client.state
@@ -871,6 +884,8 @@ func refresh_match()->void:
 	var lead_text:="SCORE EVEN" if lead==0 else "SCORE LEAD" if lead>0 else "RIVAL LEADS"
 	var tint:=Color("#bcd6f3") if lead==0 else Color("#f8d38f") if lead>0 else Color("#e8a3bd")
 	var time_text:="%s  •  %.1fs / %.1fs COMBAT"%[lead_text,float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
+	var activity:=rival_activity(s)
+	if not activity.is_empty():time_text+="  •  "+activity
 	render_forecast(s)
 	arena.selected=selected_cell
 	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not client.pending else ""

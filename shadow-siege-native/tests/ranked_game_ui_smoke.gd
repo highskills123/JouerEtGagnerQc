@@ -66,6 +66,10 @@ func run()->void:
 		assert(card.is_visible_in_tree() and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(card.get_global_rect()))
 	assert(lobby.client.opponent_profile=={"name":"Arena Beta","tier":"BRONZE","rating":1000})
 	assert(lobby.opponent_summary.text.contains("ARENA BETA") and lobby.time_summary.text.contains("SCORE EVEN"))
+	assert(lobby.client.state.opponent_phase=="build" and int(lobby.client.state.opponent_wave)==0 and lobby.time_summary.text.contains("RIVAL BUILD 1"))
+	assert(lobby.rival_activity({})=="" and lobby.rival_activity({"opponent_phase":"wave","opponent_wave":4})=="")
+	assert(lobby.rival_activity({"opponent_phase":"build","opponent_wave":2.5})=="" and lobby.rival_activity({"opponent_phase":"invalid","opponent_wave":1})=="")
+
 	assert(lobby.rival_rank_row.visible and lobby.rival_rank_crest.texture==lobby.rank_crest("BRONZE") and lobby.rival_rank_text.text=="BRONZE 1000 RP")
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.rival_rank_row.get_global_rect()))
 	lobby.refresh_rival_score({"name":"MaximumTwentyCharUsr","tier":"DIAMOND","rating":1830},[3,10,30])
@@ -111,6 +115,8 @@ func run()->void:
 	var live:=false
 	var actual_fx:=false
 	var observed_lead:=false
+	var observed_rival_wave:=false
+	var observed_rival_end:=false
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):
 		await pump(true)
 		if not lobby.in_match:break
@@ -118,9 +124,16 @@ func run()->void:
 			live=true
 			assert(lobby.wave_forecast.text.contains("INCOMING") and lobby.wave_forecast.text.contains("FIELD A"))
 		if lobby.time_summary.text.contains("SCORE LEAD"):observed_lead=true
+		if lobby.client.state.get("opponent_phase")=="wave":
+			assert(lobby.time_summary.text.contains("RIVAL WAVE %d"%int(lobby.client.state.opponent_wave)))
+			observed_rival_wave=true
+		if lobby.client.state.get("opponent_phase")=="lost":
+			assert(lobby.time_summary.text.contains("RIVAL ENDED"));observed_rival_end=true
+		var time_width:=lobby.time_summary.get_theme_font("font").get_string_size(lobby.time_summary.text,HORIZONTAL_ALIGNMENT_LEFT,-1,lobby.time_summary.get_theme_font_size("font_size")).x
+		assert(time_width<=lobby.time_summary.size.x)
 		if not board.state.projectiles.is_empty() or not board.state.effects.is_empty():actual_fx=true
 	assert(scene.combat_audio.played_total>0)
-	assert(live and actual_fx and observed_lead and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY"))
+	assert(live and actual_fx and observed_lead and observed_rival_wave and observed_rival_end and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY"))
 	assert(lobby.client.profile.wins==1 and lobby.profile_label.text.contains("1016 RP"))
 	await until(func():return lobby.ladder_rows.get_child_count()==2 and lobby.client.standing.get("rating",0)==1016)
 	assert(lobby.rank_summary.text.contains("GLOBAL #1 / 2") and lobby.rank_summary.text.contains("134 RP TO SILVER") and is_equal_approx(lobby.rank_progress.value,16.0/150.0))

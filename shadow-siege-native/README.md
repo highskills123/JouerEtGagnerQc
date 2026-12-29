@@ -3123,3 +3123,5 @@ V1099: private ranked-history header offers a compact Arena Stats jump only when
 ### V1100 — Clockwork specialists and private competitive records
 
 Original four-pose Cog Revenant walking and Hourglass Sprite action sets, actual dash/slow and alternating-guardian counter cues, exact cached build pads, reduced HUD invalidations, and a direct private arena-statistics jump. The 1080×1920 verification target is restored; distinct signed APK identity and 15 Android jobs are required. Local source suite ran 547 checks: the sole stale Cog-vs-Hourglass canvas-size expectation was corrected to match the newer elongated sprite, then that exact test passed. All other 546 checks passed unchanged. This is source verification, not a physical-phone or public-server result.
+
+V1101: show the rival’s actual coarse build, wave or terminal phase alongside live score and combat time. Only public phase and wave are shared, never rival placement or resources; old servers remain supported without invented status. Three focused tests pass, including actual independent rivals, all observed phases and HUD width.
