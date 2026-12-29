@@ -747,7 +747,7 @@ func show_practice_picker(size:int)->void:
 	if OS.is_debug_build() and OS.has_feature("android"):report_practice_picker.call_deferred()
 func refresh_practice_level()->void:
 	if not is_instance_valid(practice_level_button):return
-	practice_level_button.text=("VETERAN AI • tactical spells" if practice_bot_level=="veteran" else "STANDARD AI • learn formations")+"   ⇄\nOffline • equal resources • NO RP"
+	practice_level_button.text=("VETERAN AI • spells + team aid" if practice_bot_level=="veteran" else "STANDARD AI • learn formations")+"   ⇄\nOffline • equal resources • NO RP"
 	practice_level_button.tooltip_text="Tap to change difficulty for every ally and rival bot; no changes to gold, health or online rating."
 func toggle_practice_level()->void:
 	if not practice_picker_open:return
@@ -1115,6 +1115,11 @@ func report_team_result(e:Dictionary)->void:
 	if result_label==null or not result_label.is_visible_in_tree() or not is_instance_valid(team_scroll) or not result_label.get_global_rect().intersects(team_scroll.get_global_rect()) or not result_label.text.contains("TEAM RP"):return
 	var r:Dictionary=e.result
 	print("SS_NATIVE_TEAM_RESULT_VISIBLE ",int(r.team_size)," ",int(r.winner)," ",int(e.seat)," ",int(e.delta))
+func aid_partner_name(seat:int)->String:
+	var profiles:=team_profiles_for_battle()
+	if seat<0 or seat>=profiles.size():return "Teammate"
+	var name_text:=str(profiles[seat].get("name","Teammate")).strip_edges().replace("\n"," ").replace("\r"," ")
+	return name_text.left(17)+("…" if name_text.length()>17 else "") if not name_text.is_empty() else "Teammate"
 func eligible_aid_seats()->Array[int]:
 	var seats:Array[int]=[]
 	if not team_battle:return seats
@@ -1552,8 +1557,8 @@ func refresh_match()->void:
 
 		var last=support.get("last",{}) if support is Dictionary else {}
 		if mode=="build" and last is Dictionary and not last.is_empty() and int(s.tick)-int(last.get("tick",0))<=90:
-			if int(last.get("from",-1))==int(s.seat):action_text="AID SENT • -%d G"%int(last.cost)
-			elif int(last.get("to",-1))==int(s.seat):action_text="ALLY AID • +%d G"%int(last.grant)
+			if int(last.get("from",-1))==int(s.seat):action_text="AID SENT • -%d G • %s"%[int(last.cost),aid_partner_name(int(last.get("to",-1)))]
+			elif int(last.get("to",-1))==int(s.seat):action_text="ALLY AID • +%d G • %s"%[int(last.grant),aid_partner_name(int(last.get("from",-1)))]
 			update_hud_tint(action_summary,Color("#9de9b5"))
 		else:update_hud_tint(action_summary,Color("#f9e5ca"))
 	if team_battle and s.phase in ["won","lost"]:
