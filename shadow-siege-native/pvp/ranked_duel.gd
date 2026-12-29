@@ -182,6 +182,11 @@ func state_for(seat:int)->Dictionary:
 		# Right-facing is the existing default; transmit only actual left
 		# attack orientation to keep old observers and snapshots compatible.
 		if guardian_facing(b,t,pose)<0:row["face"]=-1
+		var cue:Dictionary=b.guardian_cues.get(int(t.id),{})
+		if not cue.is_empty() and float(cue.time)>0.0:
+			# Real legal deployment or upgrade only, aged by authoritative
+			# build/combat ticks. No stale cue after sale or expiry.
+			row["cue"]=[str(cue.kind),float(cue.time)]
 		own_towers.append(row)
 	var own_enemies:Array[Dictionary]=[]
 	var ward_links:Array[Dictionary]=[]

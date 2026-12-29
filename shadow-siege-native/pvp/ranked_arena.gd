@@ -34,6 +34,7 @@ var titan_shatters:Array[Dictionary]=[]
 var titan_family_queued:bool=false
 var guardian_fx_reported:Dictionary={}
 var facing_reported:Dictionary={}
+var guardian_cue_reported:Dictionary={}
 var guardian_fx_queued:Dictionary={}
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -246,6 +247,32 @@ func enemy_facing(enemy:Dictionary)->float:
 	return 1.0
 func draw_actor(art:Texture2D,at:Vector2,extent:float)->void:
 	if art:draw_texture_rect(art,actor_rect(at,extent),false)
+func guardian_cue_visual(t:Dictionary)->Dictionary:
+	var cue=t.get("cue",[])
+	if not cue is Array or cue.size()!=2 or cue[0] not in ["deploy","upgrade"] or not (cue[1] is float or cue[1] is int):return {}
+	var remaining:=float(cue[1])
+	if not is_finite(remaining) or remaining<=0.0 or remaining>SiegeBattle.GUARDIAN_CUE_TIME+.001:return {}
+	return {"kind":str(cue[0]),"alpha":clampf(remaining/SiegeBattle.GUARDIAN_CUE_TIME,0.0,1.0)}
+func guardian_cue_offset(t:Dictionary,unit:float)->Vector2:
+	var cue:=guardian_cue_visual(t)
+	return Vector2(0,-unit*.14*float(cue.alpha)) if cue.get("kind")=="deploy" else Vector2.ZERO
+func draw_ranked_guardian_cue(t:Dictionary,at:Vector2,unit:float)->void:
+	var cue:=guardian_cue_visual(t)
+	if cue.is_empty():return
+	var alpha:=float(cue.alpha);var age:=1.0-alpha
+	var ink:=Color("#ffe09b") if cue.kind=="upgrade" else Color(str(catalog.towers[t.kind].color)).lightened(.44)
+	var base:=at+Vector2(0,unit*.25)
+	var radius:=unit*(.25+age*.50)
+	draw_arc(base,radius,0,TAU,28,Color(ink,alpha*.9),2.6,true)
+	draw_arc(base,radius*.65,0,TAU,24,Color(ink,alpha*.42),unit*.06,true)
+	if cue.kind=="upgrade":
+		for i in range(3):
+			var pos:=base+Vector2((i-1)*unit*.17,-unit*(.28+age*.50))
+			draw_line(pos+Vector2(-unit*.08,unit*.08),pos,Color(ink,alpha),2.2,true)
+			draw_line(pos,pos+Vector2(unit*.08,unit*.08),Color(ink,alpha),2.2,true)
+	if not guardian_cue_reported.has(cue.kind) and OS.is_debug_build() and OS.has_feature("android"):
+		guardian_cue_reported[cue.kind]=true
+		print("SS_NATIVE_PVP_GUARDIAN_CUE_DRAW ",cue.kind," ",str(t.kind)," ",int(t.level))
 func actor_facing(actor:Dictionary)->int:
 	return -1 if int(actor.get("pose",-1))>=0 and actor.get("face")==-1 else 1
 func draw_actor_facing(art:Texture2D,at:Vector2,extent:float,actor:Dictionary,kind:String)->void:
@@ -443,7 +470,8 @@ func _draw()->void:
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
 		draw_circle(at+Vector2(0,unit*.26),unit*.30,Color(0,0,0,.58))
-		draw_actor_facing(unit_art(t.kind,int(t.pose)),at,guardian_extent(t.kind,unit),t,str(t.kind))
+		draw_ranked_guardian_cue(t,at,unit)
+		draw_actor_facing(unit_art(t.kind,int(t.pose)),at+guardian_cue_offset(t,unit),guardian_extent(t.kind,unit),t,str(t.kind))
 		for i in range(int(t.level)):
 			draw_circle(at+Vector2((i-1)*5,unit*.36),2.3,Color("#ffe0a0"))
 	for link in state.get("ward_links",[]):
