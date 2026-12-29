@@ -20,7 +20,9 @@ func verify_map(map:SiegeRankedMinimap,state:Dictionary)->void:
 		assert(marker.near_shrine==close)
 		if close:
 			var end:=Vector2(route[-1]);expected[end]=int(expected.get(end,0))+1
-	assert(map.shrine_threats(rows)==expected)
+	assert(map.shrine_threats(rows)==expected and map.arena.shrine_approach_cells()==expected)
+	for shrine in map.arena.shrine_health_rows():
+		assert(int(shrine.incoming)==int(expected.get(Vector2(shrine.cell),0)))
 	assert(rows[-1].point.is_equal_approx(map.map_point(Vector2(state.hero.x,state.hero.y))))
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;scene.set_process(false)

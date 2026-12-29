@@ -6,7 +6,6 @@ signal focus_requested(focus:Vector2)
 var arena:SiegeRankedArena
 var viewport_region:=Rect2(Vector2.ZERO,Vector2.ONE)
 var reported_threat_count:int=-1
-const SHRINE_ALERT_STEPS:float=2.0
 func setup(board:SiegeRankedArena)->void:
 	arena=board;mouse_filter=Control.MOUSE_FILTER_STOP;clip_contents=true
 	z_index=5;tooltip_text="Tap the map to move the battle camera. No combat action."
@@ -28,8 +27,7 @@ func marker_rows()->Array[Dictionary]:
 		var lane:=int(enemy.get("lane",0))
 		# Progress is the server-owned route distance, not a screen-distance
 		# estimate. Crossing a parallel road cannot incorrectly warn.
-		var route:Array=arena.routes[lane] if lane>=0 and lane<arena.routes.size() else []
-		var close:=route.size()>1 and float(enemy.get("progress",0.0))>=float(route.size()-1)-SHRINE_ALERT_STEPS
+		var close:=arena.enemy_near_shrine(enemy)
 		rows.append({"type":"boss" if str(enemy.kind) in SiegeBattle.BOSS_TYPES else "hostile","point":map_point(Vector2(float(enemy.x),float(enemy.y))),"near_shrine":close,"lane":lane})
 	var hero:Dictionary=current.get("hero",{})
 	if not hero.is_empty():rows.append({"type":"hero","point":map_point(Vector2(float(hero.x),float(hero.y)))})

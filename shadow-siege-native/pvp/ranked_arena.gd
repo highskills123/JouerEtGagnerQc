@@ -11,6 +11,8 @@ var reported_skill_ring:String=""
 var reported_gate_callout:String=""
 var online_observer:bool=false
 var online_projectile_draw_seat:int=-1
+var reported_shrine_approach:int=-1
+const SHRINE_ALERT_STEPS:float=2.0
 const TEAM_PING_KINDS:Array[String]=["gate_a","gate_b","need_aid","nice_defense"]
 var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
 var camera_dragged:bool=false
@@ -116,7 +118,7 @@ func reset_observed_board()->void:
 	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
-	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1
+	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1;reported_shrine_approach=-1
 	snapshot_changed.emit()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
@@ -567,6 +569,18 @@ func draw_ranked_sword(fx:Dictionary,unit:float)->void:
 	draw_circle(z,unit*(.07+.08*(1.0-life)),Color(1,.73,.38,life*.65))
 # Shrine status is a visual readout of the authoritative shared life
 # pool, never a modification of the cached terrain or a guessed damage event.
+func enemy_near_shrine(enemy:Dictionary)->bool:
+	var lane:=int(enemy.get("lane",-1));var value:Variant=enemy.get("progress")
+	if lane<0 or lane>=routes.size() or not (value is int or value is float) or not is_finite(float(value)):return false
+	var route:Array=routes[lane]
+	return route.size()>1 and float(value)>=float(route.size()-1)-SHRINE_ALERT_STEPS
+func shrine_approach_cells()->Dictionary:
+	var result:Dictionary={}
+	for enemy in state.get("enemies",[]):
+		if not enemy is Dictionary or not enemy_near_shrine(enemy):continue
+		var end:=Vector2(routes[int(enemy.lane)][-1])
+		result[end]=int(result.get(end,0))+1
+	return result
 func shrine_health_rows()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	var raw=state.get("lives")
@@ -575,14 +589,16 @@ func shrine_health_rows()->Array[Dictionary]:
 	var lives:=int(raw)
 	var tint:=Color("#9de9e8") if lives>6 else (Color("#ffd191") if lives>3 else Color("#ff846e"))
 	var seen:Dictionary={}
+	var approach:=shrine_approach_cells()
 	for route in routes:
 		if route.is_empty():continue
 		var cell:=Vector2i(route[-1])
 		if seen.has(cell):continue
 		seen[cell]=true
-		result.append({"cell":cell,"lives":lives,"tint":tint,"critical":lives<=3})
+		result.append({"cell":cell,"lives":lives,"tint":tint,"critical":lives<=3,"incoming":int(approach.get(Vector2(cell),0))})
 	return result
 func draw_ranked_shrine_status(unit:float)->void:
+	var incoming_total:=0
 	for row in shrine_health_rows():
 		var at:=point(Vector2(row.cell))
 		var lives:=int(row.lives);var tint:Color=row.tint
@@ -595,8 +611,25 @@ func draw_ranked_shrine_status(unit:float)->void:
 		if row.critical and lives>0 and cinematic_fx():
 			var pulse:=.42+.23*sin(float(state.get("tick",0))*.18)
 			draw_arc(at,radius*1.12,0,TAU,32,Color(tint,pulse),1.5,true)
+		var incoming:=int(row.incoming)
+		if incoming>0 and lives>0:
+			incoming_total+=incoming
+			# The true last-two-route-step approach is different from damage:
+			# add a warm outward rim without changing the health segment tint.
+			var alert_radius:=unit*.59
+			var pulse:=.68+.24*sin(float(state.get("tick",0))*.18) if cinematic_fx() else .84
+			draw_arc(at,alert_radius,0,TAU,32,Color(1.0,.28,.16,pulse),maxf(2.0,unit*.065),true)
+			var font:=ThemeDB.fallback_font;var pixels:=maxi(12,roundi(unit*.20))
+			var caption:="! %d"%incoming
+			var width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
+			var badge:=Vector2(clampf(at.x-width*.5-6,3.0,maxf(3.0,size.x-width-15)),clampf(at.y-alert_radius-pixels-8,3.0,maxf(3.0,size.y-pixels-11)))
+			draw_rect(Rect2(badge,Vector2(width+12,pixels+7)),Color(.14,.06,.10,.94))
+			draw_rect(Rect2(badge,Vector2(width+12,pixels+7)),Color("#ff9270"),false,1.2)
+			draw_string(font,badge+Vector2(6,pixels),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,Color("#ffcf9f"))
 		if OS.is_debug_build() and OS.has_feature("android") and not shrine_health_reported.has(lives):
 			shrine_health_reported[lives]=true;print("SS_NATIVE_PVP_SHRINE_RING ",lives," ",int(row.critical))
+	if OS.is_debug_build() and OS.has_feature("android") and incoming_total!=reported_shrine_approach:
+		reported_shrine_approach=incoming_total;print("SS_NATIVE_PVP_SHRINE_APPROACH_DRAW ",incoming_total)
 func shrine_impact_info(fx:Dictionary,unit:float)->Dictionary:
 	if fx.get("kind")!="shrine_hit" or not (fx.get("loss") is int or fx.get("loss") is float):return {}
 	var loss:=float(fx.loss)
