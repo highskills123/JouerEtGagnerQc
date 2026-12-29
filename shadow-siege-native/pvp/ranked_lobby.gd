@@ -27,6 +27,8 @@ var lobby_art:TextureRect
 var secure_mode:bool=false
 var register_button:Button
 var queue_button:Button
+var mixed_queue_button:Button
+var queue_row:HBoxContainer
 var cancel_queue_button:Button
 var ladder_button:Button
 var history_button:Button
@@ -82,7 +84,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_QUEUE_MIXED",mixed_queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -191,8 +193,12 @@ func show_lobby()->void:
 	invite_field.custom_minimum_size.y=58;layout.add_child(invite_field)
 	register_button=button(layout,"CREATE TEST PLAYER",func():
 		client.register_player(name_field.text.strip_edges(),invite_field.text);refresh_lobby())
-	queue_button=button(layout,"FIND 1 vs 1 DUEL",func():client.request_queue())
-	style_ranked_primary(queue_button)
+	queue_row=HBoxContainer.new();queue_row.add_theme_constant_override("separation",8);layout.add_child(queue_row)
+	queue_button=button(queue_row,"FIND 1 vs 1 DUEL",func():client.request_queue())
+	mixed_queue_button=button(queue_row,"RANKED MIXED",func():client.request_queue_mixed())
+	mixed_queue_button.tooltip_text="Moonbridge and Sakura alternate when both rivals choose Mixed. Otherwise Sakura. Same seasonal rating."
+	style_ranked_primary(queue_button);style_ranked_action(mixed_queue_button)
+	mixed_queue_button.add_theme_font_size_override("font_size",21)
 	practice_row=HBoxContainer.new();practice_row.add_theme_constant_override("separation",8);layout.add_child(practice_row)
 	practice_button=button(practice_row,"SAKURA PRACTICE\nOFFLINE • NO RP",func():practice_requested.emit())
 	moonbridge_practice_button=button(practice_row,"MOONBRIDGE PRACTICE\nOFFLINE • NO RP",func():moonbridge_practice_requested.emit())
@@ -245,7 +251,7 @@ func create_result_card()->void:
 	result_panel.visible=not last_result.is_empty()
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
-	status_label.text=client.status
+	status_label.text=client.status+(" • MIXED ARENAS" if client.mixed_requested and client.status=="Searching for opponent" else "")
 	connect_button.disabled=client.connected or client.status.begins_with("Connecting")
 	connect_button.visible=not client.authenticated
 	secure_toggle.visible=not client.authenticated
@@ -267,8 +273,12 @@ func refresh_lobby()->void:
 	friend_button.text="BACK TO RANKED" if friend_open else "PLAY WITH A FRIEND"
 	friend_panel.visible=client.authenticated and friend_open
 	# Only one matchmaking workflow is visible/active at a time.
+	queue_row.visible=not friend_open
 	queue_button.visible=not friend_open
 	queue_button.disabled=not client.authenticated or waiting or hosting
+	queue_button.text="RANKED SAKURA" if client.ranked_mixed_available else "FIND 1 vs 1 DUEL"
+	mixed_queue_button.visible=not friend_open and client.authenticated and client.ranked_mixed_available
+	mixed_queue_button.disabled=waiting or hosting
 	practice_row.visible=not friend_open
 	practice_button.visible=not friend_open;moonbridge_practice_button.visible=not friend_open
 	practice_button.disabled=waiting or hosting;moonbridge_practice_button.disabled=waiting or hosting
@@ -394,7 +404,7 @@ func refresh_combat_resources(s:Dictionary)->void:
 	resource_values.KO.text=str(int(s.kills))
 	resource_values.SHRINE.add_theme_color_override("font_color",Color("#f19fa7") if int(s.lives)<=3 else Color("#f9e5ca"))
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL" if client.match_ranked else ("MOONBRIDGE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "FRIEND DUEL"))
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("MOONBRIDGE • RANKED" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "LIVE DUEL") if client.match_ranked else ("MOONBRIDGE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "FRIEND DUEL"))
 	create_combat_resources()
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
