@@ -6,11 +6,22 @@ const BG=preload("res://assets/ranked-crossroads-painted.webp")
 const ROAD=preload("res://assets/sakura-road-stone-hd.webp")
 const PORTAL=preload("res://assets/sakura-portal-landmark-hd.webp")
 const SHRINE=preload("res://assets/sakura-shrine-landmark-hd.webp")
+const MOONBRIDGE_BG_PATH="res://assets/ranked-moonbridge-painted.webp"
+var background:Texture2D=BG
+var road_art:Texture2D=ROAD
+var portal_art:Texture2D=PORTAL
+var shrine_art:Texture2D=SHRINE
 var routes:Array[Array]=[]
 var blocked:Dictionary={}
 var road_coverage:Dictionary={}
 var draw_count:int=0
-func setup(new_routes:Array[Array],new_blocked:Dictionary)->void:
+func setup(new_routes:Array[Array],new_blocked:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
+	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET])
+	if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:
+		background=load(MOONBRIDGE_BG_PATH)
+		road_art=load("res://assets/frost-road-stone-hd.webp")
+		portal_art=load("res://assets/frost-portal-landmark-hd.webp")
+		shrine_art=load("res://assets/frost-shrine-landmark-hd.webp")
 	routes=new_routes.duplicate(true);blocked=new_blocked.duplicate()
 	road_coverage.clear()
 	for lane in range(routes.size()):
@@ -28,7 +39,7 @@ func draw_landmark(art:Texture2D,cell:Vector2,extent:float)->void:
 func _draw()->void:
 	draw_count+=1
 	if routes.is_empty() or size.x<5.0 or size.y<5.0:return
-	draw_texture_rect(BG,Rect2(Vector2.ZERO,size),false)
+	draw_texture_rect(background,Rect2(Vector2.ZERO,size),false)
 	var tile:=tile_size()
 	var unit:=minf(tile.x,tile.y)
 	# Paint ALL connected road foundations first. A later lane must never
@@ -46,9 +57,9 @@ func _draw()->void:
 		var tint:=Color(.92,.81,.78,1.0) if mask==1 else Color(.73,.88,1.0,1.0) if mask==2 else Color(1.0,.92,.75,1.0)
 		var trim:=Color(.58,.39,.39,.78) if mask==1 else Color(.45,.65,.72,.78) if mask==2 else Color(.79,.62,.41,.88)
 		var target:=Rect2(Vector2(cell)*tile,tile).grow(-unit*.025)
-		var tex:=ROAD.get_size()
+		var tex:=road_art.get_size()
 		var region:=Rect2(Vector2(posmod(cell.x*193+cell.y*67,512),posmod(cell.x*83+cell.y*127,512))/512.0*tex*.45,tex*.52)
-		draw_texture_rect_region(ROAD,target,region,tint)
+		draw_texture_rect_region(road_art,target,region,tint)
 		draw_rect(target,trim,false,1.2)
 	for cell in blocked:
 		var at:=point(Vector2(cell))
@@ -61,9 +72,9 @@ func _draw()->void:
 	for lane in range(routes.size()):
 		var r:Array=routes[lane]
 		if r.is_empty():continue
-		draw_landmark(PORTAL,r[0],unit*.91)
+		draw_landmark(portal_art,r[0],unit*.91)
 		var at:=point(r[0])+Vector2(0,unit*.32)
 		draw_circle(at,unit*.16,Color("#21152f"))
 		draw_string(ThemeDB.fallback_font,at-Vector2(unit*.09,-unit*.065),String.chr(65+lane),HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(1,roundi(unit*.20)),Color("#fff0d2"))
 		endings[r[-1]]=true
-	for cell in endings:draw_landmark(SHRINE,cell,unit*.91)
+	for cell in endings:draw_landmark(shrine_art,cell,unit*.91)

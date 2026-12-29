@@ -20,16 +20,18 @@ var terrain:SiegeRankedTerrain
 var dynamic_draw_count:int=0
 var move_reported:Dictionary={}
 var range_reported:Dictionary={}
-func setup(data:Dictionary)->void:
+func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
+	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET])
 	catalog=data
-	var layout:=SiegeBattle.new(catalog,0,"normal","akira")
-	layout.configure_crossroads_trial()
+	var layout:=SiegeBattle.new(catalog,1 if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else 0,"normal","akira")
+	if arena_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:layout.configure_moonbridge_trial()
+	else:layout.configure_crossroads_trial()
 	routes=[layout.path,layout.alternate_path]
 	blocked=layout.blocked_cells.duplicate()
 	custom_minimum_size=Vector2(0,410)
 	clip_contents=true
 	mouse_filter=Control.MOUSE_FILTER_STOP
-	terrain=SiegeRankedTerrain.new();add_child(terrain);terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);terrain.setup(routes,blocked)
+	terrain=SiegeRankedTerrain.new();add_child(terrain);terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);terrain.setup(routes,blocked,arena_ruleset)
 	prewarm_effects.call_deferred()
 func prewarm_effects()->void:
 	# Actual fixed ranked hero only; no extra art on Home/lobby.

@@ -2068,7 +2068,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	field_view.clip_contents=true
 	root_box.add_child(field_view)
-	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.jade_throne=jade_trial;field.visual_quality=visual_quality;field_view.add_child(field)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.jade_throne=jade_trial;field.moonbridge_arena=moonbridge_practice;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
 	boss_danger_edge=TextureRect.new()

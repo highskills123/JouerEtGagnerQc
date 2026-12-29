@@ -1,0 +1,29 @@
+{
+  "original": {
+    "dimensions": [
+      1402,
+      1122
+    ],
+    "sha256": "50eab04894a889c3edcf7c805cf0b47fff4901a52024621ac180c1cd4e39a65c",
+    "bytes": 3015848,
+    "library_file": "Moonbridge_Original.png"
+  },
+  "runtime": {
+    "dimensions": [
+      1402,
+      1122
+    ],
+    "sha256": "e0051fb34853028061d6acc79714c6fa6d18ef3d4af717c9a8e8bfc147abd365",
+    "bytes": 569952
+  },
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      3278
+    ],
+    "sha256": "0f75065dbb03f8b4e21b96a3a40412761def14d0a8cdd7bd668a0df015c32048",
+    "bytes": 1538734
+  },
+  "native_4k": false,
+  "note": "Original built-in image generation, runtime source resolution, enlarged archival master not native 4K."
+}
