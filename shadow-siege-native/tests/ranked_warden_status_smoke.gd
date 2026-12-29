@@ -14,18 +14,20 @@ func run()->void:
 	var started:=0
 	var linked:=false
 	var suppressed:=false
+	var shattered:=false
 	for i in range(SiegeRankedDuel.MAX_TICKS):
 		var b:=d.boards[0]
 		if b.phase=="build" and b.wave>started:
 			started=b.wave
 			if b.wave==1:
-				assert(place(d,5,3,"flame"));place(d,8,0,"spirit")
+				assert(place(d,5,3,"flame"))
 			elif b.wave==2:
-				assert(place(d,8,2,"glacier"));d.submit(0,{"op":"upgrade","seq":d.next_seq[0],"x":7,"y":0})
+				assert(place(d,8,2,"glacier"));assert(d.submit(0,{"op":"upgrade","seq":d.next_seq[0],"x":7,"y":0}).ok)
 			assert(d.submit(0,{"op":"ready","seq":d.next_seq[0]}).ok)
 		d.advance_tick()
 		var snap:=d.state_for(0)
 		arena.apply_snapshot(snap)
+		if not arena.titan_shatters.is_empty():shattered=true
 		for e in snap.enemies:
 			if e.kind!="warden":continue
 			var status:=arena.warden_visual(e)
@@ -40,7 +42,7 @@ func run()->void:
 				if status.status=="muted":suppressed=true
 		if b.phase in ["won","lost"]:break
 	print("ACTUAL WARD STATUS ",linked," ",suppressed," ",d.boards[0].phase," ",d.boards[0].lives)
-	assert(linked and suppressed and d.boards[0].phase=="won")
+	assert(linked and suppressed and shattered and d.boards[0].phase=="won")
 	arena.queue_free();await process_frame
-	print("NATIVE_PVP_WARDEN_STATUS PASS real competitive wave ward links, true Prism suppression removes links and changes visual state, actual legal victory")
+	print("NATIVE_PVP_WARDEN_STATUS PASS real competitive wave ward links, true Prism suppression removes links and changes visual state, true Titan shield shatter, actual legal victory")
 	quit()

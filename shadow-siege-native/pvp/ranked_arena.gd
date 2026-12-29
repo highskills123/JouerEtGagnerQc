@@ -22,6 +22,8 @@ var move_reported:Dictionary={}
 var range_reported:Dictionary={}
 var titan_shield_memory:Dictionary={}
 var ward_source_counts:Dictionary={}
+var ward_reported:Dictionary={}
+var titan_reported:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -61,6 +63,10 @@ func warden_visual(e:Dictionary)->Dictionary:
 	return {"status":"idle","count":0}
 func draw_warden_status(e:Dictionary,at:Vector2,unit:float)->void:
 	var visual:=warden_visual(e)
+	if visual.get("status") in ["linked","muted","frozen"] and OS.is_debug_build() and OS.has_feature("android"):
+		var key:="%d:%s"%[int(e.id),visual.status]
+		if not ward_reported.has(key):
+			ward_reported[key]=true;print("SS_NATIVE_PVP_WARDEN_DRAW ",visual.status)
 	match str(visual.get("status","")):
 		"linked":
 			var radius:=unit*.46
@@ -96,6 +102,8 @@ func draw_titan_shatters(unit:float)->void:
 	for fx in titan_shatters:
 		var age:=clampf(float(tick-int(fx.tick))/TITAN_SHATTER_TICKS,0.0,1.0)
 		var at:=point(fx.at)
+		if OS.is_debug_build() and OS.has_feature("android") and not titan_reported.has(int(fx.id)):
+			titan_reported[int(fx.id)]=true;print("SS_NATIVE_PVP_TITAN_SHATTER_DRAW ",int(fx.id))
 		var opacity:=1.0-age
 		var radius:=unit*(.34+age*.75)
 		draw_arc(at,radius,0,TAU,40,Color(.70,.88,1.0,opacity*.75),maxf(1.5,unit*.045),true)

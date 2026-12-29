@@ -81,6 +81,9 @@ var reconnect_attempts:int=0
 var reported_towers:Dictionary={}
 var reported_projectile:bool=false
 var reported_effect:bool=false
+var reported_phase:String=""
+var reported_priority:Dictionary={}
+var reported_level:Dictionary={}
 func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
 	if not OS.is_debug_build() or not OS.has_feature("android"):return
 	await get_tree().process_frame
@@ -452,7 +455,7 @@ func refresh_combat_resources(s:Dictionary)->void:
 	resource_values.KO.text=str(int(s.kills))
 	resource_values.SHRINE.add_theme_color_override("font_color",Color("#f19fa7") if int(s.lives)<=3 else Color("#f9e5ca"))
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("MOONBRIDGE • RANKED" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "LIVE DUEL") if client.match_ranked else ("MOONBRIDGE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "FRIEND DUEL"))
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("MOONBRIDGE • RANKED" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "LIVE DUEL") if client.match_ranked else ("MOONBRIDGE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "FRIEND DUEL"))
 	create_combat_resources()
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
@@ -483,6 +486,8 @@ func show_match()->void:
 	refresh_match()
 	report_touch.call_deferred("PVP_READY",ready_button)
 	report_touch.call_deferred("PVP_MOVE",move_button)
+	report_touch.call_deferred("PVP_PRIORITY",priority_button)
+	report_touch.call_deferred("PVP_UPGRADE",upgrade_button)
 	for kind in roster:report_touch.call_deferred("PVP_ROSTER_"+kind.to_upper(),roster[kind])
 	report_pads.call_deferred()
 # Shared with the native regression suite. Construct a typed list explicitly:
@@ -496,6 +501,14 @@ func mobile_pad_targets()->Array[Vector2i]:
 	var legal:Array[Vector2i]=[]
 	if not is_instance_valid(arena):return legal
 	for cell in pads:
+		if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):legal.append(cell)
+	return legal
+func mobile_tactical_targets()->Array[Vector2i]:
+	if client.state.get("ruleset")!=SiegeRankedDuel.RULESET:return mobile_pad_targets()
+	var candidates:Array[Vector2i]=[Vector2i(4,2),Vector2i(5,2),Vector2i(7,2),Vector2i(7,0),Vector2i(2,3),Vector2i(4,3),Vector2i(5,3),Vector2i(8,0),Vector2i(8,2)]
+	var legal:Array[Vector2i]=[]
+	if not is_instance_valid(arena):return legal
+	for cell in candidates:
 		if not arena.blocked.has(cell) and not arena.terrain.road_coverage.has(cell):legal.append(cell)
 	return legal
 func visible_resource_card_count()->int:
@@ -512,6 +525,9 @@ func report_pads()->void:
 	for cell in mobile_pad_targets():
 		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
 		print("SS_NATIVE_TOUCH PVP_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
+	for cell in mobile_tactical_targets():
+		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
+		print("SS_NATIVE_TOUCH PVP_TACTICAL_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
 	var road:=arena.get_screen_transform()*arena.point(Vector2(4,0))
 	if arena.terrain.road_coverage.has(Vector2i(4,0)):print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
 	var visible_cards:=visible_resource_card_count()
@@ -581,11 +597,18 @@ func refresh_match()->void:
 	render_forecast(s)
 	arena.selected=selected_cell;arena.apply_snapshot(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
+		var phase_key:String="%s %d"%[s.phase,int(s.wave)]
+		if phase_key!=reported_phase:
+			reported_phase=phase_key;print("SS_NATIVE_PVP_PHASE ",phase_key)
 		for t in s.towers:
 			var key:="%d_%d"%[t.x,t.y]
 			if not reported_towers.has(key):
 				reported_towers[key]=true
 				print("SS_NATIVE_PVP_PLACED ",int(t.x)," ",int(t.y)," ",t.kind)
+			if reported_priority.get(key,"")!=t.priority:
+				reported_priority[key]=t.priority;print("SS_NATIVE_PVP_PRIORITY ",int(t.x)," ",int(t.y)," ",t.priority)
+			if int(reported_level.get(key,0))!=int(t.level):
+				reported_level[key]=int(t.level);print("SS_NATIVE_PVP_LEVEL ",int(t.x)," ",int(t.y)," ",int(t.level))
 		if not reported_projectile and not s.projectiles.is_empty():
 			reported_projectile=true;print("SS_NATIVE_PVP_PROJECTILE ",s.projectiles[0].kind)
 		if not reported_effect and not s.effects.is_empty():
