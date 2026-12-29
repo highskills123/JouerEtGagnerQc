@@ -596,20 +596,44 @@ func render_forecast(s:Dictionary)->void:
 	if not wave_forecast.visible:return # Older test server: no invented data.
 	var header:="NEXT W%d  •  A %d / B %d"%[int(s.wave)+1,int(pending[0]),int(pending[1])] if s.phase=="build" else "INCOMING  A %d / B %d"%[int(pending[0]),int(pending[1])]
 	var details:Array[String]=[]
+	var forecast_tint:=Color("#b5d9e0")
 	if s.phase=="build":
 		var warnings:Array[String]=[]
 		# Prioritize real support, shield and heavy threats over basic scouts.
-		for kind in ["titan","warden","scarab","healer","hound","shield","armor","swift","scout"]:
+		for kind in ["tempest","titan","warden","scarab","healer","hound","shield","armor","swift","scout"]:
 			for row in s.get("forecast",[]):
 				if row.type!=kind:continue
 				var name:String=str(catalog.enemies[kind].name)
 				details.append("%s ×%d • A %d / B %d"%[name,int(row.count),int(row.lanes[0]),int(row.lanes[1])])
 				if warnings.size()<2:warnings.append("%s ×%d"%[name,int(row.count)])
-		if not warnings.is_empty():header+="  •  "+" / ".join(warnings)
+		var tempest_forecast:=false
+		for row in s.get("forecast",[]):
+			if row.type=="tempest":
+				tempest_forecast=true
+				header+=" • TEMPEST ×%d • SLOW/FREEZE"%int(row.count)
+				details.append("Ground Tempest’s charge or dash with slow or freeze.")
+				forecast_tint=Color("#ffc18c")
+				break
+		if not tempest_forecast and not warnings.is_empty():header+="  •  "+" / ".join(warnings)
 	elif active.size()==2:
-		header+="  •  FIELD A %d / B %d"%[int(active[0]),int(active[1])]
+		var boss_hint:=""
+		for e in s.get("enemies",[]):
+			if e.get("kind")!="tempest":continue
+			var fx:Array=e.get("tempest_fx",[])
+			if fx.size()!=3:continue
+			if float(fx[2])>0.0:
+				boss_hint="TEMPEST GROUNDED!";forecast_tint=Color("#9de4ff")
+			elif float(fx[0])>0.0:
+				boss_hint="TEMPEST CHARGE %.1fs • SLOW!"%float(fx[0]);forecast_tint=Color("#ffb678")
+			elif float(fx[1])>0.0:
+				boss_hint="TEMPEST DASH • SLOW!";forecast_tint=Color("#ffb678")
+			if not boss_hint.is_empty():break
+		var live_counts:="FIELD A %d / B %d"%[int(active[0]),int(active[1])]
+		header+="  •  "+(live_counts if boss_hint.is_empty() else boss_hint)
+		details.append(live_counts)
 	wave_forecast.text=header
 	wave_forecast.tooltip_text="\n".join(details)
+	wave_forecast.add_theme_color_override("font_color",forecast_tint)
 func refresh_rival_score(rival:Dictionary,score:Array)->void:
 	var rival_name:="OPPONENT" if rival.is_empty() else str(rival.name).to_upper()
 	# Keep the live score and actual rank readable even with 20-character names.

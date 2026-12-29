@@ -47,20 +47,32 @@ func run()->void:
 	lobby.ready_button.pressed.emit();assert(rival.action("ready"))
 	var prepared:Array[int]=[]
 	var grounded:=0
+	var observed_grounded_hud:=false
+	var observed_boss_forecast:=false
 	for i in range(SiegeRankedDuel.MAX_TICKS+100):
 		await pump(true)
 		if not lobby.in_match:break
 		var s:=lobby.client.state
 		var board:SiegeBattle=server.matches[lobby.client.match_id].duel.boards[int(s.seat)]
 		grounded=maxi(grounded,board.tempest_grounded)
+		for e in s.enemies:
+			if e.kind!="tempest":continue
+			var fx:Array=e.get("tempest_fx",[])
+			if fx.size()==3 and float(fx[2])>0.0:
+				assert(lobby.wave_forecast.text.contains("TEMPEST GROUNDED"))
+				observed_grounded_hud=true
 		if s.phase=="build" and int(s.wave)>0 and int(s.wave) not in prepared:
 			prepared.append(int(s.wave))
 			if int(s.wave)==1:await deploy(Vector2i(3,4),"flame")
 			elif int(s.wave)==2:
+				assert(lobby.wave_forecast.text.contains("TEMPEST ×1") and lobby.wave_forecast.text.contains("SLOW/FREEZE"))
+				assert(lobby.wave_forecast.tooltip_text.contains("Tempest King") and lobby.wave_forecast.tooltip_text.contains("charge or dash"))
+				observed_boss_forecast=true
 				await deploy(Vector2i(9,3),"glacier")
 				tap_cell(Vector2i(7,2));lobby.upgrade_button.pressed.emit();await until(func():return not lobby.client.pending,true)
 			lobby.ready_button.pressed.emit()
 		if rival.state.phase=="build" and not rival.pending:rival.action("ready")
+	assert(observed_grounded_hud and observed_boss_forecast)
 	assert(grounded==2 and not lobby.in_match and lobby.last_result.outcome=="VICTORY")
 	await until(func():return rival.match_id.is_empty() and lobby.client.profile.rating==1016)
 	assert(lobby.client.profile.rating==1016 and rival.profile.rating==984 and lobby.last_result.share_text.contains("Thunderforge") and lobby.last_result.share_text.contains("+16 RP") and server.ladder.matches.size()==1)
