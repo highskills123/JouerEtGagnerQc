@@ -2371,6 +2371,22 @@ const AMBIENT_STAMPS={
 var ambient_mesh:MultiMesh
 var ambient_update_key:Array=[]
 var ambient_update_count:int=0
+var ambient_phase_params:Array[PackedFloat64Array]=[]
+var ambient_angle_params:Array[PackedFloat64Array]=[]
+func ensure_ambient_params()->void:
+	if not ambient_phase_params.is_empty():return
+	for i in range(12):
+		var seed:=float(i+1)
+		ambient_phase_params.append(PackedFloat64Array([seed*0.417,0.025+fposmod(seed,4.0)*0.008,seed*0.618,0.012+fposmod(seed,3.0)*0.007]))
+		ambient_angle_params.append(PackedFloat64Array([0.40+fposmod(seed,3.0)*0.10,0.65+fposmod(seed*0.33,0.7)]))
+func ambient_components(i:int,t:float,reverse:bool)->Vector4:
+	var p:=ambient_phase_params[i]
+	var seed:=float(i+1)
+	var phase:=fposmod(p[0]+t*p[1],1.0)
+	var drift:=fposmod(p[2]+t*p[3]+sin(t*0.7+seed)*0.017,1.0)
+	if reverse:phase=1.0-phase
+	var fade:=sin(phase*PI)*sin(drift*PI)
+	return Vector4(drift,phase,seed+t*ambient_angle_params[i][0],0.22*fade)
 func ensure_ambient_mesh()->void:
 	if ambient_mesh:return
 	var quad:=QuadMesh.new()
@@ -2390,12 +2406,17 @@ func update_ambient_mesh(t:float)->void:
 	ambient_update_key=key;ambient_update_count+=1
 	ambient_mesh.visible_instance_count=budget
 	var unit:=minf(size.x/10,size.y/8)
+	ensure_ambient_params()
+	var theme:Array=AMBIENT_THEMES[clampi(realm_index,0,24)]
+	var reverse:bool=theme[0] in ["ember","bubble"]
+	var rotating:bool=theme[0]=="petal"
+	var tint:=Color(theme[1])
 	for i in range(budget):
-		var mote:=ambient_mote(i,t)
-		var diameter:float=unit*0.126*mote.scale
-		var angle:float=mote.angle if mote.kind=="petal" else 0.0
-		ambient_mesh.set_instance_transform_2d(i,Transform2D(angle,Vector2.ONE*diameter,0.0,mote.position))
-		ambient_mesh.set_instance_color(i,mote.color)
+		var sample:=ambient_components(i,t,reverse)
+		var diameter:float=unit*0.126*ambient_angle_params[i][1]
+		var angle:float=sample.z if rotating else 0.0
+		ambient_mesh.set_instance_transform_2d(i,Transform2D(angle,Vector2.ONE*diameter,0.0,Vector2(sample.x,sample.y)*size))
+		ambient_mesh.set_instance_color(i,Color(tint,sample.w))
 func draw_map_atmosphere()->void:
 	if battle.phase!="wave":return
 	if not atmosphere_reported and OS.is_debug_build() and OS.has_feature("android"):
