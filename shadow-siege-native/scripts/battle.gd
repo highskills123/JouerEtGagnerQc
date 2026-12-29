@@ -298,6 +298,26 @@ func configure_crossroads_trial()->void:
 	for p in [Vector2(5,1),Vector2(6,1),Vector2(7,1),Vector2(8,1),Vector2(9,1)]:alternate_path.append(p)
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 	for x in range(5):blocked_cells[Vector2i(x,1)]=true
+func configure_moonbridge_trial()->void:
+	# The Moon District bridge is an independent competitive ruleset, never a
+	# mutation of a campaign layout, save, or the established Crossroads.
+	map=map.duplicate(true)
+	map.name="Moonbridge"
+	map.waves=3
+	map.scale=1.60
+	map.waveQueues=[
+		["scout","swift","armor","shield","swift","scout","armor","healer"],
+		["armor","hound","scout","shield","healer","swift","warden","armor","scout","hound"],
+		["warden","armor","healer","swift","shield","hound","armor","scarab","titan","swift","warden","titan"]
+	]
+	gold=720
+	max_lives=10;lives=max_lives
+	# The long market route uses the original Moon District road. The north
+	# bridge has a quicker approach and merges at the final bend.
+	for p in [Vector2(9,0),Vector2(8,0),Vector2(7,0),Vector2(6,0),Vector2(6,1),Vector2(6,2),Vector2(5,2),Vector2(5,3),Vector2(5,4),Vector2(5,5),Vector2(6,5),Vector2(7,5),Vector2(7,4),Vector2(7,3),Vector2(8,3),Vector2(9,3)]:
+		alternate_path.append(p);path_cells[Vector2i(p)]=true
+	for p in [Vector2i(0,0),Vector2i(8,1),Vector2i(9,2),Vector2i(0,5),Vector2i(8,6)]:
+		blocked_cells[p]=true
 func enemy_route(e:Dictionary)->Array[Vector2]:
 	return alternate_path if not alternate_path.is_empty() and int(e.get("lane",0))==1 else path
 func active_lane_counts()->Array[int]:

@@ -3,6 +3,8 @@ extends RefCounted
 ## Authoritative shared-rules duel core. Only the server owns these boards.
 ## No campaign, purchase, cosmetic or device-supplied score enters a match.
 const RULESET:String="crossroads-ranked-v2"
+const MOONBRIDGE_RULESET:String="moonbridge-ranked-v1"
+var ruleset:String=RULESET
 const SEASON:String="preseason-2"
 const TICK_RATE:int=30
 const MAX_TICKS:int=TICK_RATE*300
@@ -25,10 +27,15 @@ var sound_serial:Array[int]=[0,0]
 var scout_wave:Array[int]=[-1,-1]
 var scout_data:Array[Array]=[[],[]]
 
-func _init(catalog:Dictionary)->void:
+func _init(catalog:Dictionary,arena_ruleset:String=RULESET)->void:
+	# Only a trusted server/isolated practice constructor may select this.
+	# Matchmaking still defaults to Crossroads; clients cannot request a map.
+	assert(arena_ruleset in [RULESET,MOONBRIDGE_RULESET])
+	ruleset=arena_ruleset
 	for seat in range(2):
-		var b:=SiegeBattle.new(catalog.duplicate(true),0,"normal","akira")
-		b.configure_crossroads_trial()
+		var b:=SiegeBattle.new(catalog.duplicate(true),1 if ruleset==MOONBRIDGE_RULESET else 0,"normal","akira")
+		if ruleset==MOONBRIDGE_RULESET:b.configure_moonbridge_trial()
+		else:b.configure_crossroads_trial()
 		b.guardian_access={}
 		for kind in KIT:b.guardian_access[kind]=true
 		b.guardian_capacity=12
@@ -156,13 +163,13 @@ func state_for(seat:int)->Dictionary:
 				contacts.append([p.x,p.y])
 			visual["hero_spell"]="akira";visual["contacts"]=contacts;visual["hit_total"]=fx.get("hit_total",0)
 		effects.append(visual)
-	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	return {"ruleset":ruleset,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)},"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
 # Called only by the authoritative session server after the reconnect grace.
 # No network command can invoke this operation.
 func forfeit(seat:int)->void:
 	if finished or seat not in [0,1]:return
 	finished=true;winner=1-seat
-	result={"ruleset":RULESET,"season":SEASON,"score_a":score_for(0),"score_b":score_for(1),"winner":winner,"tick":tick,"reason":"disconnect_forfeit"}
+	result={"ruleset":ruleset,"season":SEASON,"score_a":score_for(0),"score_b":score_for(1),"winner":winner,"tick":tick,"reason":"disconnect_forfeit"}
 func advance_tick()->void:
 	if finished:return
 	tick+=1
@@ -188,4 +195,4 @@ func advance_tick()->void:
 		if winner==-1 and boards[0].phase=="won" and boards[1].phase=="won" and combat_ticks[0]!=combat_ticks[1]:
 			winner=0 if combat_ticks[0]<combat_ticks[1] else 1
 			reason="combat_time"
-		result={"ruleset":RULESET,"season":SEASON,"score_a":a,"score_b":b,"winner":winner,"tick":tick,"reason":reason,"combat_ticks_a":combat_ticks[0],"combat_ticks_b":combat_ticks[1]}
+		result={"ruleset":ruleset,"season":SEASON,"score_a":a,"score_b":b,"winner":winner,"tick":tick,"reason":reason,"combat_ticks_a":combat_ticks[0],"combat_ticks_b":combat_ticks[1]}
