@@ -4,6 +4,7 @@ extends RefCounted
 ## No campaign, purchase, cosmetic or device-supplied score enters a match.
 const RULESET:String="crossroads-ranked-v2"
 const MOONBRIDGE_RULESET:String="moonbridge-ranked-v1"
+const THUNDERFORGE_RULESET:String="thunderforge-ranked-v1"
 var ruleset:String=RULESET
 const SEASON:String="preseason-2"
 const TICK_RATE:int=30
@@ -33,11 +34,13 @@ const TITAN_ARRIVAL_TICKS:int=27
 func _init(catalog:Dictionary,arena_ruleset:String=RULESET)->void:
 	# Only a trusted server/isolated practice constructor may select this.
 	# Matchmaking still defaults to Crossroads; clients cannot request a map.
-	assert(arena_ruleset in [RULESET,MOONBRIDGE_RULESET])
+	assert(arena_ruleset in [RULESET,MOONBRIDGE_RULESET,THUNDERFORGE_RULESET])
 	ruleset=arena_ruleset
 	for seat in range(2):
-		var b:=SiegeBattle.new(catalog.duplicate(true),1 if ruleset==MOONBRIDGE_RULESET else 0,"normal","akira")
-		if ruleset==MOONBRIDGE_RULESET:b.configure_moonbridge_trial()
+		var realm:int=2 if ruleset==THUNDERFORGE_RULESET else (1 if ruleset==MOONBRIDGE_RULESET else 0)
+		var b:=SiegeBattle.new(catalog.duplicate(true),realm,"normal","akira")
+		if ruleset==THUNDERFORGE_RULESET:b.configure_thunderforge_trial()
+		elif ruleset==MOONBRIDGE_RULESET:b.configure_moonbridge_trial()
 		else:b.configure_crossroads_trial()
 		b.guardian_access={}
 		for kind in KIT:b.guardian_access[kind]=true

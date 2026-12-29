@@ -318,6 +318,24 @@ func configure_moonbridge_trial()->void:
 		alternate_path.append(p);path_cells[Vector2i(p)]=true
 	for p in [Vector2i(0,0),Vector2i(8,1),Vector2i(9,2),Vector2i(0,5),Vector2i(8,6)]:
 		blocked_cells[p]=true
+func configure_thunderforge_trial()->void:
+	# Independent experimental competitive arena. Neither legacy map,
+	# campaign data nor any previously distributed network ruleset changes.
+	map=map.duplicate(true)
+	map.name="Thunderforge"
+	map.waves=3
+	map.scale=1.50
+	map.waveQueues=[
+		["scout","swift","armor","shield","swift","scout","armor","healer"],
+		["armor","hound","scout","shield","healer","swift","warden","armor","scout","hound"],
+		["warden","armor","healer","swift","shield","hound","armor","scarab","titan","swift","warden","tempest"]
+	]
+	gold=820
+	max_lives=10;lives=max_lives
+	for x in range(7):alternate_path.append(Vector2(x,0))
+	for p in [Vector2(6,1),Vector2(6,2),Vector2(6,3),Vector2(6,4),Vector2(7,4),Vector2(7,5),Vector2(8,5),Vector2(8,4),Vector2(8,3),Vector2(8,2),Vector2(9,2)]:alternate_path.append(p)
+	for p in alternate_path:path_cells[Vector2i(p)]=true
+	for p in [Vector2i(1,2),Vector2i(3,3),Vector2i(4,3),Vector2i(7,1),Vector2i(9,4)]:blocked_cells[p]=true
 func enemy_route(e:Dictionary)->Array[Vector2]:
 	return alternate_path if not alternate_path.is_empty() and int(e.get("lane",0))==1 else path
 func active_lane_counts()->Array[int]:
