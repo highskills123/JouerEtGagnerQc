@@ -480,11 +480,12 @@ func team_peer(m:Dictionary,seat:int)->int:
 	return peer if supports_team_match(peer,m) else -1
 func supports_team_match(peer:int,m:Dictionary)->bool:
 	return peer>=0 and peers.has(peer) and peers[peer].get("team_support",false) and (m.game.ruleset==SiegeRankedDuel.RULESET or peers[peer].get("team_mixed",false)) and (m.get("parties",[]).is_empty() or peers[peer].get("team_party",false))
-func team_state(m:Dictionary,seat:int)->Dictionary:
-	var state:Dictionary=m.game.state_for(seat)
+func add_team_offline_ticks(m:Dictionary,state:Dictionary)->Dictionary:
 	for member in state.members:
 		member["offline_ticks"]=maxi(0,int(m.offline.get(int(member.seat),server_tick))-server_tick)
 	return state
+func team_state(m:Dictionary,seat:int)->Dictionary:
+	return add_team_offline_ticks(m,m.game.state_for(seat))
 func send_team_start(mid:String,m:Dictionary,seat:int,reconnected:bool)->void:
 	var profiles:Array[Dictionary]=[]
 	for account in m.accounts:profiles.append(team_ladder.profile(m.game.team_size,account))
@@ -577,7 +578,14 @@ func advance_teams()->void:
 				else:send_to(peer,{"event":"team_match_end","match_id":mid,"seat":seat,"result":game.result,"delta":result.deltas[seat],"profile":team_ladder.profile(game.team_size,m.accounts[seat])})
 			release_match_parties(m);team_matches.erase(mid)
 		elif server_tick%SNAPSHOT_EVERY==0:
-			for seat in range(m.accounts.size()):send_to(team_peer(m,seat),{"event":"team_state","match_id":mid,"state":team_state(m,seat)})
+			var seats:Array[int]=[]
+			var active_peers:Dictionary={}
+			for seat in range(m.accounts.size()):
+				var peer:=team_peer(m,seat)
+				if peer>=0:seats.append(seat);active_peers[seat]=peer
+			var frames:Dictionary=game.states_for_seats(seats)
+			for seat in seats:
+				send_to(active_peers[seat],{"event":"team_state","match_id":mid,"state":add_team_offline_ticks(m,frames[seat])})
 
 func can_enter_party(peer:int,account:String)->bool:
 	return peers.has(peer) and peers[peer].get("team_party",false) and party_registry.code_for(account).is_empty() and not queue.has(peer) and not team_queue.has(peer) and match_for(account).is_empty() and team_match_for(account).is_empty() and room_for(account).is_empty()

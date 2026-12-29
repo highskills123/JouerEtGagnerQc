@@ -105,28 +105,44 @@ func all_cleared(team:int)->bool:
 func member_summary(seat:int)->Dictionary:
 	var b:=board_for(seat)
 	return {"seat":seat,"team":team_of(seat),"score":seat_score(seat),"phase":"forfeit" if forfeited.has(seat) else b.phase,"wave":b.wave}
-func state_for(seat:int)->Dictionary:
-	if not valid_seat(seat):return {}
+# Shared public data depends on the current authoritative tick. Build once
+# for each requested team when emitting a snapshot batch. Never retain it
+# across ticks or actions, and never expose rival-only private fields.
+func shared_team_state(team:int)->Dictionary:
+	var members:Array[Dictionary]=[]
+	for i in range(team_size*2):
+		var summary:=member_summary(i)
+		if team_of(i)==team and summary.phase=="build":
+			summary["build_ticks"]=lanes[i%team_size].build_left[team_of(i)]
+		members.append(summary)
+	return {"team_scores":[team_score(0),team_score(1)],"team_combat_ticks":[team_combat_ticks(0),team_combat_ticks(1)],"members":members}
+func seat_state(seat:int,shared:Dictionary)->Dictionary:
 	var state:=lanes[seat%team_size].state_for(team_of(seat))
 	# The paired board's local match result is not the team result.
 	state["seat"]=seat;state["tick"]=tick;state["finished"]=finished;state["winner"]=winner
 	state["score"]=seat_score(seat);state["opponent_score"]=seat_score((seat+team_size)%(team_size*2))
 	state["team_protocol"]=TEAM_PROTOCOL;state["team_size"]=team_size;state["team"]=team_of(seat)
-	state["team_scores"]=[team_score(0),team_score(1)]
-	state["team_combat_ticks"]=[team_combat_ticks(0),team_combat_ticks(1)]
-	var members:Array[Dictionary]=[]
-	for i in range(team_size*2):
-		var summary:=member_summary(i)
-		# Allies can coordinate preparation without exposing their private
-		# formations, resources, or the rival's remaining countdown.
-		if team_of(i)==team_of(seat) and summary.phase=="build":
-			summary["build_ticks"]=lanes[i%team_size].build_left[team_of(i)]
-		members.append(summary)
-	state["members"]=members
+	# Snapshots must remain independently mutable (offline grace, transport)
+	# even if they came from the same shared frame.
+	state["team_scores"]=shared.team_scores.duplicate(true)
+	state["team_combat_ticks"]=shared.team_combat_ticks.duplicate()
+	state["members"]=shared.members.duplicate(true)
 	state["forfeited"]=forfeited.has(seat)
 	state["support"]={"cost":SUPPORT_COST,"grant":SUPPORT_GRANT,"targets":support_targets(seat),"status":support_status(seat)}
 	if support_last.has(seat):state["support"]["last"]=support_last[seat].duplicate()
 	return state
+func state_for(seat:int)->Dictionary:
+	if not valid_seat(seat):return {}
+	return seat_state(seat,shared_team_state(team_of(seat)))
+func states_for_seats(seats:Array[int])->Dictionary:
+	var result:Dictionary={}
+	var common:Dictionary={}
+	for seat in seats:
+		if not valid_seat(seat) or result.has(seat):continue
+		var team:=team_of(seat)
+		if not common.has(team):common[team]=shared_team_state(team)
+		result[seat]=seat_state(seat,common[team])
+	return result
 func forfeit_seat(seat:int)->void:
 	# Trusted session only after reconnect grace. Preserve actual completed
 	# waves and kills, zero the abandoning shrine, never stop anyone else's board.
