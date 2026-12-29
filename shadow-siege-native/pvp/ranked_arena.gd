@@ -7,6 +7,7 @@ signal pan_requested(delta:Vector2)
 signal camera_gesture_finished
 signal snapshot_changed
 var camera_touch:bool=false
+var reported_skill_ring:String=""
 var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
 var camera_dragged:bool=false
 var camera_delta:=Vector2.ZERO
@@ -111,7 +112,7 @@ func reset_observed_board()->void:
 	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
-	team_aid_drawn_tick=-1
+	team_aid_drawn_tick=-1;reported_skill_ring=""
 	snapshot_changed.emit()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
@@ -671,8 +672,30 @@ func move_art(hero:Dictionary)->Texture2D:
 	if movement.is_empty() or int(hero.get("pose",-1))>=0:return null
 	var pose:=clampi(int(movement.get("pose",0)),0,3)
 	return texture("akira-relocate-%d"%pose)
+func hero_skill_fraction()->float:
+	if state.get("phase")!="wave":return -1.0
+	var hero:Dictionary=state.get("hero",{})
+	if not hero.has("skill_cd"):return -1.0
+	var cooldown:=float(catalog.heroes.akira.cooldown)
+	if cooldown<=0.0:return -1.0
+	return 1.0-clampf(float(hero.skill_cd)/cooldown,0.0,1.0)
+func draw_hero_skill_ring(at:Vector2,unit:float)->void:
+	var fraction:=hero_skill_fraction()
+	if fraction<0.0:return
+	# Measured from the authoritative, fixed Akira cooldown. UI does not
+	# advance time, predict availability, or alter the server's cast rules.
+	var ready:=fraction>=1.0
+	var base:=at+Vector2(0,unit*.20)
+	var radius:=unit*.37
+	draw_arc(base,radius,0,TAU,28,Color(.10,.08,.14,.83),maxf(2.5,unit*.055),true)
+	if fraction>0.0:draw_arc(base,radius,-PI*.5,-PI*.5+TAU*fraction,28,Color("#ffdc85") if ready else Color("#7acbe9"),maxf(1.6,unit*.035),true)
+	if ready:draw_arc(base,radius+2.3,0,TAU,28,Color(1.0,.74,.32,.28),1.5,true)
+	var phase:="ready" if ready else "recovering"
+	if OS.is_debug_build() and OS.has_feature("android") and phase!=reported_skill_ring:
+		reported_skill_ring=phase;print("SS_NATIVE_PVP_HERO_SKILL_RING ",phase)
 func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 	var at:=point(Vector2(hero.x,hero.y))
+	draw_hero_skill_ring(at,unit)
 	var movement:Dictionary=hero.get("movement",{})
 	var motion_art:=move_art(hero)
 	if not movement.is_empty():
