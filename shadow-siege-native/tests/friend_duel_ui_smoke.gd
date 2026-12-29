@@ -60,6 +60,7 @@ func run()->void:
 	assert(live and not lobby.in_match and lobby.last_result.result_text.contains("VICTORY") and lobby.last_result.result_text.contains("UNRANKED") and lobby.last_result.result_text.contains("no RP"))
 	assert(lobby.client.profile.rating==1000 and rival.profile.rating==1000 and lobby.client.profile.wins==0 and scene.campaign.export_backup()==original)
 	assert(server.ladder.matches.is_empty())
+	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("UNRANKED") and lobby.result_detail.text.contains("no RP change"))
 	rival.close();server.stop();scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_FRIEND_UI PASS safe room creation/cancel, valid viewport, keyboard Back, real touch join/control, unranked victory and no ladder/campaign change")
 	quit()

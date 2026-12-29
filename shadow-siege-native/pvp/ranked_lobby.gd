@@ -11,6 +11,9 @@ var status_label:Label
 var profile_label:Label
 var rank_summary:Label
 var rank_progress:ProgressBar
+var result_panel:PanelContainer
+var result_title:Label
+var result_detail:Label
 var ladder_scroll:ScrollContainer
 var name_field:LineEdit
 var connect_button:Button
@@ -110,7 +113,7 @@ func show_lobby()->void:
 	in_match=false;friend_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-crossroads-thumb.webp")
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	lobby_art.custom_minimum_size.y=210;layout.add_child(lobby_art)
+	lobby_art.custom_minimum_size.y=165 if not last_result.is_empty() else 210;layout.add_child(lobby_art)
 	layout.add_child(label("PRESEASON 2 • 1 vs 1",27))
 	network_notice=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(network_notice)
 	status_label=label(client.status,21);layout.add_child(status_label)
@@ -121,6 +124,7 @@ func show_lobby()->void:
 	var rank_bg:=StyleBoxFlat.new();rank_bg.bg_color=Color("#191222");rank_bg.set_corner_radius_all(6)
 	rank_progress.add_theme_stylebox_override("background",rank_bg)
 	layout.add_child(rank_progress)
+	create_result_card()
 	secure_toggle=button(layout,"SERVER: LOCAL TEST",func():
 		secure_mode=not secure_mode;refresh_lobby())
 	secure_toggle.custom_minimum_size.y=54
@@ -161,9 +165,21 @@ func show_lobby()->void:
 	ladder_scroll=ScrollContainer.new();ladder_scroll.custom_minimum_size.y=170;ladder_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(ladder_scroll)
 	ladder_rows=VBoxContainer.new();ladder_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;ladder_scroll.add_child(ladder_rows)
-	if not last_result.is_empty():ladder_rows.add_child(label("Last match recorded • "+str(last_result.get("result_text","")),20))
-	else:ladder_rows.add_child(label("Connect to see real ladder standings.",20))
+	ladder_rows.add_child(label("Open season ladder standings." if client.authenticated else "Connect to see real ladder standings.",20))
 	refresh_lobby();report_lobby_targets()
+func create_result_card()->void:
+	result_panel=PanelContainer.new();layout.add_child(result_panel)
+	var panel_style:=StyleBoxFlat.new()
+	var outcome:=str(last_result.get("outcome",""))
+	var color:=Color("#f8d38f") if outcome=="VICTORY" else Color("#e8a3bd") if outcome=="DEFEAT" else Color("#bcd6f3")
+	panel_style.bg_color=Color("#24192e") if outcome=="VICTORY" else Color("#21192b")
+	panel_style.border_color=color;panel_style.set_border_width_all(2);panel_style.set_corner_radius_all(10)
+	panel_style.content_margin_top=7;panel_style.content_margin_bottom=7
+	result_panel.add_theme_stylebox_override("panel",panel_style)
+	var lines:=VBoxContainer.new();lines.add_theme_constant_override("separation",2);result_panel.add_child(lines)
+	result_title=label(outcome,27);result_title.add_theme_color_override("font_color",color);lines.add_child(result_title)
+	result_detail=label(str(last_result.get("detail","")),19);lines.add_child(result_detail)
+	result_panel.visible=not last_result.is_empty()
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=client.status
@@ -195,6 +211,7 @@ func refresh_lobby()->void:
 	ladder_button.disabled=not client.authenticated
 	lobby_art.visible=(not secure_mode or client.authenticated) and not friend_open
 	ladder_scroll.visible=not friend_open
+	result_panel.visible=not friend_open and not last_result.is_empty()
 	friend_invite_label.visible=hosting
 	friend_invite_label.text="ROOM CODE • "+client.room_code+"
 Share with your friend • expires in 5 minutes" if hosting else ""
@@ -325,9 +342,11 @@ func on_event(e:Dictionary)->void:
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_RESULT ",win," ",seat," ",delta," ",int(client.profile.rating))
 			var ranked:bool=e.get("ranked",true)
 			if not ranked and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_FRIEND_RESULT ",win," ",seat," ",delta," ",int(client.profile.rating))
-			var result_text:=("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+(" • %+d RP"%delta if ranked else " • UNRANKED — no RP change")
-			if e.score.get("reason")=="combat_time":result_text+=" • Faster clear"
-			last_result={"result_text":result_text}
+			var outcome:="DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT")
+			var detail:=("%+d RP • %d total"%[delta,int(client.profile.rating)]) if ranked else "UNRANKED — no RP change"
+			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
+			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
+			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked}
 			show_lobby()
 			if ranked:client.request_ladder()
 		"ladder":

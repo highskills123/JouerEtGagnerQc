@@ -2898,3 +2898,6 @@ The ranked arena reuses the original painted Dragon Spirit, rune ring and sword 
 
 ### V1006 — real server-synchronized ranked combat sound
 The authoritative battle's existing combat sound signal now produces bounded, seat-specific event IDs in ranked snapshots. Clients consume each event only once, ignore stale events and discard reconnect history. The native ranked lobby reuses the same original non-melodic combat SFX and saved mute/volume settings as campaign, with the existing per-family audio rate limits. Genuine placements, attacks, skill impacts and shield breaks now sound in ranked combat without local simulated damage or replaying every snapshot.
+
+### V1007 — persistent competitive result presentation
+The PvP screen now keeps a native framed victory/defeat/draw result card separate from the asynchronously refreshed ladder. The card shows the actual signed RP change and total or unranked result, correctly distinguishes faster-clear tiebreak/forfeit reasons, and remains readable within the Android-style portrait viewport. The own-row standings still update independently; no fabricated rank or victory.

@@ -79,6 +79,8 @@ func run()->void:
 	await until(func():return lobby.ladder_rows.get_child_count()==2 and lobby.client.standing.get("rating",0)==1016)
 	assert(lobby.rank_summary.text.contains("GLOBAL #1 / 2") and lobby.rank_summary.text.contains("134 RP TO SILVER") and is_equal_approx(lobby.rank_progress.value,16.0/150.0))
 	assert(lobby.ladder_rows.get_child(0).text.contains("YOU"))
+	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("+16 RP") and lobby.result_detail.text.contains("1016 total"))
+	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_panel.get_global_rect()))
 	assert(scene.campaign.export_backup()==original and scene.battle==null)
 	scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await process_frame
 	assert(not is_instance_valid(scene.ranked_lobby) and scene.battle==null)
