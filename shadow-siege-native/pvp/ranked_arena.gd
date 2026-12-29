@@ -5,6 +5,7 @@ extends Control
 signal tile_pressed(cell:Vector2i)
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
+const PROJECTILE_ART={"spirit":preload("res://assets/arrow-projectile-hd.webp"),"frost":preload("res://assets/frost-bolt-hd.webp"),"flame":preload("res://assets/flame-bolt-hd.webp") }
 const ENEMY_POSES={"scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
 const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
@@ -68,6 +69,26 @@ func enemy_facing(enemy:Dictionary)->float:
 	return 1.0
 func draw_actor(art:Texture2D,at:Vector2,extent:float)->void:
 	if art:draw_texture_rect(art,Rect2(at-Vector2.ONE*extent*.5,Vector2.ONE*extent),false)
+func projectile_art(kind:String)->Texture2D:
+	return PROJECTILE_ART.get(kind,PROJECTILE_ART.spirit)
+func projectile_direction(p:Dictionary)->Vector2:
+	var motion:=point(Vector2(p.x,p.y))-point(Vector2(p.px,p.py))
+	if motion.length_squared()>.0001:return motion.normalized()
+	var fallback:=point(Vector2(p.get("tx",p.x),p.get("ty",p.y)))-point(Vector2(p.get("ox",p.px),p.get("oy",p.py)))
+	return fallback.normalized() if fallback.length_squared()>.0001 else Vector2.RIGHT
+func draw_ranked_projectile(p:Dictionary,unit:float)->void:
+	var tip:=point(Vector2(p.x,p.y))
+	var previous:=point(Vector2(p.px,p.py))
+	var shot:=str(p.kind)
+	var art:=projectile_art(shot)
+	var length:=unit*(.96 if shot=="flame" else .87 if shot=="frost" else .78)
+	var height:=length*float(art.get_height())/float(art.get_width())
+	var direction:=projectile_direction(p)
+	var ink:=Color("#9de9ff") if shot=="frost" else Color("#ffa15c") if shot=="flame" else Color("#ffdea9")
+	draw_line(previous,tip,Color(ink,.58),maxf(1.0,unit*.05),true)
+	draw_set_transform(tip,direction.angle())
+	draw_texture_rect(art,Rect2(Vector2(-length*.91,-height*.5),Vector2(length,height)),false)
+	draw_set_transform(Vector2.ZERO)
 func _draw()->void:
 	if catalog.is_empty():return
 	dynamic_draw_count+=1
@@ -94,8 +115,7 @@ func _draw()->void:
 	var hero=state.get("hero",{})
 	if not hero.is_empty():draw_actor(unit_art("hero",int(hero.get("pose",-1))),point(Vector2(hero.x,hero.y)),unit*1.24)
 	for p in state.get("projectiles",[]):
-		draw_line(point(Vector2(p.px,p.py)),point(Vector2(p.x,p.y)),Color("#ffdea9") if p.kind=="spirit" else Color("#9de9ff") if p.kind=="frost" else Color("#ffa15c"),4,true)
-		draw_circle(point(Vector2(p.x,p.y)),3,Color("#fff3dd"))
+		draw_ranked_projectile(p,unit)
 	for fx in state.get("effects",[]):
 		var ink:=Color.from_string(str(fx.color),Color.WHITE)
 		ink.a=clampf(float(fx.time)/maxf(.01,float(fx.duration)),0.0,1.0)*.8

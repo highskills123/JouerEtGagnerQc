@@ -102,7 +102,7 @@ func state_for(seat:int)->Dictionary:
 		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"progress":e.progress,"lane":e.lane})
 	var projectiles:Array[Dictionary]=[]
 	for arrow in b.arrows:
-		projectiles.append({"x":arrow.position.x,"y":arrow.position.y,"px":arrow.previous.x,"py":arrow.previous.y,"kind":arrow.source.type})
+		projectiles.append({"x":arrow.position.x,"y":arrow.position.y,"px":arrow.previous.x,"py":arrow.previous.y,"kind":arrow.source.type,"tx":arrow.target.x,"ty":arrow.target.y,"ox":arrow.origin.x,"oy":arrow.origin.y})
 	var effects:Array[Dictionary]=[]
 	for fx in b.attack_fx:
 		effects.append({"x":fx.origin.x,"y":fx.origin.y,"tx":fx.target.x,"ty":fx.target.y,"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius})

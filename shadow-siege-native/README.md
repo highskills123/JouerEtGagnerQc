@@ -2856,3 +2856,6 @@ Ranked PvP has its own original gilded obsidian tournament court, with quiet pla
 
 ### V992 — real ranked monster animation and ward clarity
 Six original illustrated enemy families now use their four genuine movement poses, directly indexed by the authoritative server's movement progress. The visual direction follows the real server lane and route, with stable turns. Shielded enemies display a real ward ring and Sentinel art switches to the broken-ward animation only when the server reports zero shield. No combat, score, rating or ruleset change.
+
+### V993 — authentic ranked projectiles
+The original painted arrow, ice bolt and ember bolt now follow the actual server's projectile snapshots and measured motion, with a real origin-to-target fallback when a freshly spawned shot has not moved yet. No decorative projectile timer or local damage simulation. This presentation change preserves ranked rules and scores.
