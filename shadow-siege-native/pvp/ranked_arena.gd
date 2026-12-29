@@ -35,6 +35,8 @@ var tempest_draw_phase:Dictionary={}
 var chronarch_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 var titan_family_queued:bool=false
+var ritual_family_queued:Dictionary={}
+var ritual_family_ready:Dictionary={}
 var guardian_fx_reported:Dictionary={}
 var shrine_impact_reported:bool=false
 var facing_reported:Dictionary={}
@@ -81,6 +83,12 @@ func apply_snapshot(value:Dictionary)->void:
 		for warning in value.get("forecast",[]):
 			if warning.get("type")=="titan":
 				titan_family_queued=true;prewarm_titan_art.call_deferred();break
+	if value.get("phase")=="build":
+		for warning in value.get("forecast",[]):
+			var kind:=str(warning.get("type",""))
+			if kind in ["tempest","chronarch"] and not ritual_family_queued.has(kind):
+				ritual_family_queued[kind]=true
+				prewarm_ritual_art.call_deferred(kind)
 	for tower in value.get("towers",[]):
 		var key:String={"glacier":"glacier-slash-vfx","tide":"tide-pulse-painted"}.get(str(tower.kind),"")
 		if not key.is_empty() and not guardian_fx_queued.has(key):
@@ -219,6 +227,20 @@ func prewarm_titan_art()->void:
 	for i in range(4):
 		texture("obsidian-titan-walk-%d"%i)
 		texture("obsidian-titan-fractured-%d"%i)
+# A genuine upcoming boss forecast is the trigger. Load at most one
+# original texture per idle frame instead of decoding all five on first attack.
+func prewarm_ritual_art(kind:String)->void:
+	if kind not in ["tempest","chronarch"] or not is_inside_tree():return
+	var prefix:="tempest-king" if kind=="tempest" else "chronarch"
+	var action:="tempest-king-action" if kind=="tempest" else "chronarch-ritual"
+	var names:Array[String]=[prefix+"-painted"]
+	for i in range(4):names.append(action+"-%d"%i)
+	for name in names:
+		if not is_inside_tree():return
+		texture(name)
+		await get_tree().process_frame
+	ritual_family_ready[kind]=true
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_BOSS_ART_PREWARM ",kind," ",names.size())
 func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
 	if kind=="chronarch":return texture("chronarch-ritual-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("chronarch-painted")
