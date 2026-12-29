@@ -26,7 +26,7 @@ func create(account:String,size:int,tick:int)->Dictionary:
 	if not account_valid(account) or size not in VALID_SIZES or members.has(account) or parties.size()>=MAX_PARTIES:return {}
 	var code:=crypto.generate_random_bytes(6).hex_encode().to_upper()
 	if not code_valid(code) or parties.has(code):return {}
-	var row:Dictionary={"code":code,"size":size,"leader":account,"accounts":[account],"expires":tick+TTL_TICKS,"queued_since":-1,"mixed":false,"active":false,"notice":""}
+	var row:Dictionary={"code":code,"size":size,"leader":account,"accounts":[account],"expires":tick+TTL_TICKS,"queued_since":-1,"mixed":false,"mixed_votes":[],"active":false,"notice":""}
 	parties[code]=row;members[account]=code
 	return row.duplicate(true)
 func join(account:String,code:String,tick:int)->Dictionary:
@@ -41,17 +41,28 @@ func leave(account:String,tick:int)->Dictionary:
 	var row:Dictionary=parties[code]
 	var affected:Array=row.accounts.duplicate()
 	var canceled:bool=int(row.queued_since)>=0
-	row.accounts.erase(account);members.erase(account);row.queued_since=-1;row.mixed=false
+	row.accounts.erase(account);row.mixed_votes.erase(account);members.erase(account);row.queued_since=-1;row.mixed=false
 	if row.accounts.is_empty():parties.erase(code)
 	else:
 		if row.leader==account:row.leader=row.accounts[0]
 		row.expires=tick+TTL_TICKS;row.notice="Squad search cancelled: a member left." if canceled else "A squad member left."
 	return {"code":code,"affected":affected,"canceled":canceled}
+func set_mixed(account:String,enabled:bool,tick:int)->bool:
+	var row:=party_for(account)
+	if row.is_empty() or bool(row.active) or int(row.queued_since)>=0 or int(row.expires)<=tick:return false
+	if enabled and account not in row.mixed_votes:row.mixed_votes.append(account)
+	elif not enabled:row.mixed_votes.erase(account)
+	row.expires=tick+TTL_TICKS;row.notice=""
+	return true
+func all_mixed(row:Dictionary)->bool:
+	return row.accounts.size()==int(row.size) and row.accounts.all(func(account):return account in row.mixed_votes)
 func queue(account:String,mixed:bool,tick:int)->bool:
 	var row:=party_for(account)
 	if row.is_empty() or row.leader!=account or bool(row.active) or row.accounts.size()!=int(row.size) or int(row.expires)<=tick:return false
 	# First request deliberately keeps its original choice and wait time.
-	if int(row.queued_since)<0:row.queued_since=tick;row.mixed=mixed;row.expires=tick+TTL_TICKS;row.notice=""
+	if int(row.queued_since)<0:
+		if mixed and not all_mixed(row):return false
+		row.queued_since=tick;row.mixed=mixed;row.expires=tick+TTL_TICKS;row.notice=""
 	return true
 func cancel(account:String,tick:int,notice:String="Squad search cancelled.")->bool:
 	var row:=party_for(account)

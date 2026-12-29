@@ -725,8 +725,10 @@ func show_party_lobby()->void:
 		party_code_field.release_focus();DisplayServer.virtual_keyboard_hide();client.join_team_party(party_code_field.text))
 	party_copy_button=button(layout,"COPY INVITE CODE",func():
 		if not client.team_party.is_empty():DisplayServer.clipboard_set(str(client.team_party.code));party_copy_button.text="COPIED ✓")
-	party_mix_button=button(layout,"SAKURA ONLY",func():team_mixed_choice=not team_mixed_choice;refresh_party_lobby());party_mix_button.custom_minimum_size.y=42;style_ranked_action(party_mix_button)
-	party_queue_button=button(layout,"FIND RIVAL SQUAD",func():client.queue_team_party(team_mixed_choice));style_ranked_primary(party_queue_button)
+	party_mix_button=button(layout,"SAKURA ONLY",func():
+		if client.team_party.has("mixed_ready"):client.set_team_party_mixed(not bool(client.team_party.get("my_mixed",false)))
+		else:team_mixed_choice=not team_mixed_choice;refresh_party_lobby());party_mix_button.custom_minimum_size.y=42;style_ranked_action(party_mix_button)
+	party_queue_button=button(layout,"FIND RIVAL SQUAD",func():client.queue_team_party(bool(client.team_party.get("my_mixed",team_mixed_choice))));style_ranked_primary(party_queue_button)
 	party_cancel_button=button(layout,"CANCEL SQUAD SEARCH",func():client.cancel_team_party())
 	party_leave_button=button(layout,"LEAVE SQUAD",func():client.leave_team_party())
 	party_reconnect_button=button(layout,"RECONNECT SQUAD",func():
@@ -760,9 +762,10 @@ func refresh_party_lobby()->void:
 		if OS.is_debug_build() and OS.has_feature("android"):report_party_view.call_deferred()
 		return
 	var rows:Array=p.members;var waiting:bool=p.queued;var active:bool=p.active;var size:=int(p.size)
+	var vote_supported:=p.has("mixed_ready");var my_vote:=bool(p.get("my_mixed",team_mixed_choice))
 	party_status.text="%dv%d • %d/%d • CODE %s"%[size,size,rows.size(),size,str(p.code)]
 	if party_reconnecting:party_status.text+="\nReconnecting squad… (%d/6)"%reconnect_attempts if reconnect_attempts<6 else "\nSquad disconnected. Tap Reconnect."
-	elif waiting:party_status.text+="\nSearching for a rival squad…"
+	elif waiting:party_status.text+="\nSearching for a rival squad… "+("MIXED" if p.mixed else "SAKURA")
 	if active:party_status.text+="\nSquad battle in progress"
 	if not str(p.get("notice","")).is_empty():party_status.text+="\n"+str(p.notice)
 	for index in range(size):
@@ -772,14 +775,15 @@ func refresh_party_lobby()->void:
 		var row:Dictionary=rows[index]
 		var name_text:String="%02d   •   %s"%[index+1,str(row.name)]+(" • YOU" if row.you else "")+(" ★ CAPTAIN" if row.leader else "")
 		var status_text:=" • RECONNECTING" if party_reconnecting else (" • ONLINE" if row.online else " • OFFLINE")
+		if vote_supported and row.get("mixed",false):status_text+=" • MIXED"
 		var tint:=Color("#e2c18c") if party_reconnecting else (Color("#9de9b5") if row.online else Color("#e8a3bd"))
 		if row.leader and row.online and not party_reconnecting:tint=Color("#f3d393")
 		party_members.add_child(squad_card(name_text+status_text,tint,Color("#272039") if row.leader else Color("#1e2537")))
 	party_copy_button.text="COPY INVITE CODE";party_copy_button.disabled=not available
-	party_mix_button.visible=client.team_mixed_available and bool(p.leader);party_mix_button.disabled=not available or waiting or active
-	party_mix_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
-	party_queue_button.disabled=not available or not bool(p.leader) or rows.size()!=size or not rows.all(func(row):return row.online) or waiting or active
-	party_queue_button.text="FIND RIVAL SQUAD" if bool(p.leader) else "LEADER STARTS SEARCH"
+	party_mix_button.visible=client.team_mixed_available and (vote_supported or bool(p.leader));party_mix_button.disabled=not available or waiting or active
+	party_mix_button.text=("ALLOW MIXED" if my_vote else "SAKURA ONLY")+" • %d/%d OPTED IN"%[int(p.get("mixed_count",0)),size] if vote_supported else ("MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY")
+	party_queue_button.disabled=not available or not bool(p.leader) or rows.size()!=size or not rows.all(func(row):return row.online) or waiting or active or (vote_supported and my_vote and not bool(p.mixed_ready))
+	party_queue_button.text=("WAITING FOR MIXED CONSENT" if vote_supported and my_vote and not bool(p.mixed_ready) else "FIND RIVAL SQUAD") if bool(p.leader) else "LEADER STARTS SEARCH"
 	party_cancel_button.visible=waiting;party_cancel_button.disabled=not available;party_leave_button.disabled=not available or active
 	if not client.team_result.is_empty() and client.team_result_party_code==str(p.code) and int(client.team_result.result.team_size)==size:
 		var result:Dictionary=client.team_result.result;var seat:=int(client.team_result.seat);var own:=0 if seat<size else 1

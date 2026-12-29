@@ -216,6 +216,9 @@ func handle(id:int,raw:Dictionary)->void:
 			var left:Dictionary=party_registry.leave(account,server_tick)
 			send_to(id,{"event":"team_party_left"})
 			if not left.is_empty():broadcast_party(left.code)
+		"team_party_mixed":
+			if raw.size()!=2 or not raw.get("enabled") is bool or not p.get("team_party",false) or not p.get("team_mixed",false) or not party_registry.set_mixed(account,bool(raw.enabled),server_tick):send_error(id,"party_not_available");return
+			broadcast_party(party_registry.code_for(account))
 		"team_party_queue":
 			var mixed:bool=raw.get("mixed")==true
 			if raw.size()!=1+int(mixed) or not p.get("team_party",false):send_error(id,"party_not_available");return
@@ -566,8 +569,8 @@ func party_view(row:Dictionary,viewer:String)->Dictionary:
 	var public_members:Array[Dictionary]=[]
 	for account in row.accounts:
 		var peer:=peer_for(account)
-		public_members.append({"name":ladder.public_profile(account).name,"online":peer>=0 and peers[peer].get("team_party",false),"leader":account==row.leader,"you":account==viewer})
-	return {"code":row.code,"size":row.size,"members":public_members,"leader":viewer==row.leader,"queued":int(row.queued_since)>=0,"mixed":row.mixed,"active":row.active,"notice":str(row.get("notice",""))}
+		public_members.append({"name":ladder.public_profile(account).name,"online":peer>=0 and peers[peer].get("team_party",false),"leader":account==row.leader,"you":account==viewer,"mixed":account in row.mixed_votes})
+	return {"code":row.code,"size":row.size,"members":public_members,"leader":viewer==row.leader,"queued":int(row.queued_since)>=0,"mixed":row.mixed,"mixed_ready":party_registry.all_mixed(row),"mixed_count":row.mixed_votes.size(),"my_mixed":viewer in row.mixed_votes,"active":row.active,"notice":str(row.get("notice",""))}
 func broadcast_party(code:String)->void:
 	if not party_registry.parties.has(code):return
 	var row:Dictionary=party_registry.parties[code]

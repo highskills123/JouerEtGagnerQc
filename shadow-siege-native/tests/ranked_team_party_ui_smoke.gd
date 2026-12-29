@@ -42,6 +42,14 @@ func run()->void:
 	assert(rivals[2].join_team_party(rivals[1].team_party.code))
 	await until(func():return rivals[1].team_party.members.size()==2)
 	assert(not lobby.party_queue_button.disabled)
+	lobby.party_mix_button.pressed.emit();await until(func():return lobby.client.team_party.my_mixed)
+	assert(lobby.party_queue_button.disabled and lobby.party_queue_button.text.contains("CONSENT"))
+	assert(rivals[0].set_team_party_mixed(true));await until(func():return lobby.client.team_party.mixed_ready)
+	assert(not lobby.party_queue_button.disabled and lobby.party_mix_button.text.contains("2/2"))
+	assert(rivals[0].set_team_party_mixed(false));await until(func():return not lobby.client.team_party.mixed_ready)
+	assert(lobby.party_queue_button.disabled)
+	lobby.party_mix_button.pressed.emit();await until(func():return not lobby.client.team_party.my_mixed)
+	assert(not lobby.party_queue_button.disabled)
 	# A true socket close while this squad leader is in the lobby must not
 	# silently leave stale enabled actions. Resume the same authenticated party.
 	var old_peer:int=server.peer_for(lobby.client.identity.id)

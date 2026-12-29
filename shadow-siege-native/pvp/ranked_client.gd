@@ -167,8 +167,10 @@ func join_team_party(code:String)->bool:
 	return authenticated and team_party_available and team_party.is_empty() and send({"op":"team_party_join","code":code.strip_edges().to_upper()})
 func leave_team_party()->bool:
 	return authenticated and team_party_available and not team_party.is_empty() and send({"op":"team_party_leave"})
+func set_team_party_mixed(enabled:bool)->bool:
+	return authenticated and team_party_available and team_mixed_available and not team_party.is_empty() and team_party.has("mixed_ready") and not team_party.get("queued",false) and not team_party.get("active",false) and send({"op":"team_party_mixed","enabled":enabled})
 func queue_team_party(mixed:bool=false)->bool:
-	if not authenticated or not team_party_available or team_party.is_empty() or not team_party.get("leader",false) or (mixed and not team_mixed_available):return false
+	if not authenticated or not team_party_available or team_party.is_empty() or not team_party.get("leader",false) or (mixed and (not team_mixed_available or not team_party.get("mixed_ready",true))):return false
 	var payload:Dictionary={"op":"team_party_queue"}
 	if mixed:payload["mixed"]=true
 	return send(payload)
