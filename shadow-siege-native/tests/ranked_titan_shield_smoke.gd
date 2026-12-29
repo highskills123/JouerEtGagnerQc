@@ -29,12 +29,14 @@ func run()->void:
 		for e in snap.enemies:
 			if e.kind=="titan" and e.shield>0:
 				assert(e.max_shield>=e.shield and arena.titan_shield_fraction(e)>0.0 and arena.titan_shield_fraction(e)<=1.0)
+				assert(arena.enemy_art(e.kind,float(e.progress),float(e.shield)).resource_path.contains("titan-walk"))
 				shielded[int(e.id)]=true;incoming_shield=true
 		arena.apply_snapshot(snap)
 		for fx in arena.titan_shatters:
 			for e in snap.enemies:
 				if int(e.id)==int(fx.id) and e.kind=="titan" and e.shield==0.0 and shielded.has(int(e.id)):
 					assert(arena.titan_shield_fraction(e)==0.0)
+					assert(arena.enemy_art(e.kind,float(e.progress),float(e.shield)).resource_path.contains("titan-fractured"))
 					var count:=arena.titan_shatters.size()
 					arena.apply_snapshot(snap);assert(arena.titan_shatters.size()==count)
 					observed=true

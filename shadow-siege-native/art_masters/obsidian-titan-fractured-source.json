@@ -1,0 +1,55 @@
+{
+  "original": {
+    "dimensions": [
+      1263,
+      1246
+    ],
+    "sha256": "cef31cc544293d2caa32885561792a994b4518e0ff8a15bf6d6daae02bd56e16",
+    "bytes": 2182440,
+    "library_file": "Obsidian_Titan_Fractured_Original.png"
+  },
+  "runtime_frames": [
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "89e16b0fb8d0586076d2affff7c84d5419c74d89916c08b2bba25ca672a3af64",
+      "bytes": 148620
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "f861e887c773a95a712816abe156c71f7fb286cafdac0e2a715cd255888862ca",
+      "bytes": 135318
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "316ea686c0aacfcc4560d2b5598a385ca417606df66d695a450668f8a39f7302",
+      "bytes": 153632
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "sha256": "a2b412ac651e306e28487cf5dcc0f02d2ddc6179cd8cc15f8aac451aa120c0cb",
+      "bytes": 157652
+    }
+  ],
+  "native_4k": false,
+  "note": "Four distinct painted fractured walking poses extracted from original alpha connected components, proportional common scale and baseline 684/768, 768px runtime frames are enlarged derivatives. 4096px sheet is an enlarged archival derivative.",
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4041
+    ],
+    "sha256": "54f9d1b06a6b03507b58bdeac2907419c7ce5e16f4c283c9c5592a41c913b1fe",
+    "bytes": 2166536
+  }
+}

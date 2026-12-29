@@ -29,6 +29,7 @@ var titan_reported:Dictionary={}
 var arrival_reported:Dictionary={}
 var tempest_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
+var titan_family_queued:bool=false
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
@@ -55,6 +56,10 @@ func apply_snapshot(value:Dictionary)->void:
 	if incoming_tick>=previous_tick:
 		update_titan_shatters(value)
 	state=value
+	if not titan_family_queued and value.get("phase")=="build":
+		for warning in value.get("forecast",[]):
+			if warning.get("type")=="titan":
+				titan_family_queued=true;prewarm_titan_art.call_deferred();break
 	build_pads=available_build_pads()
 	ward_source_counts.clear()
 	for link in value.get("ward_links",[]):
@@ -183,11 +188,17 @@ func roster_portrait(kind:String)->Texture2D:
 	crop.filter_clip=true
 	cached[key]=crop
 	return crop
+func prewarm_titan_art()->void:
+	# Only during a real forecast of Titan-bearing waves, not Home/lobby.
+	for i in range(4):
+		texture("obsidian-titan-walk-%d"%i)
+		texture("obsidian-titan-fractured-%d"%i)
 func enemy_art(kind:String,progress:float,shield:float=0.0,action_pose:int=-1)->Texture2D:
 	if kind=="tempest":return texture("tempest-king-action-%d"%action_pose) if action_pose>=0 and action_pose<4 else texture("tempest-king-painted")
 	if ENEMY_POSES.has(kind):
 		var family:String=ENEMY_POSES[kind]
 		if kind=="shield" and shield<=0.0:family="sentinel-unwarded"
+		if kind=="titan" and shield<=0.0:family="obsidian-titan-fractured"
 		return texture("%s-%d"%[family,posmod(floori(progress*8.0),4)])
 	var row:int=catalog.enemyRows.find(kind)
 	if row<0:return null
