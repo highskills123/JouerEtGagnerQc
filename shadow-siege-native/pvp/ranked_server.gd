@@ -15,8 +15,19 @@ var server_tick:int=0
 var catalog:Dictionary
 var ladder:SiegeRankedLadder
 var crypto:=Crypto.new()
+var invite_hash:String=""
 func _init(data:Dictionary,store:SiegeRankedLadder)->void:
 	catalog=data;ladder=store
+func require_beta_invite(code:String)->bool:
+	if code.length()<32 or code.length()>128:return false
+	invite_hash=code.sha256_text();return true
+func valid_invite(code:Variant)->bool:
+	if invite_hash.is_empty():return code==null
+	if not code is String or code.length()<32 or code.length()>128:return false
+	var hash_text:String=str(code).sha256_text()
+	var mismatch:=0
+	for i in range(64):mismatch|=hash_text.unicode_at(i)^invite_hash.unicode_at(i)
+	return mismatch==0
 func start(port:int=0)->Error:
 	if not ladder.healthy:return ERR_FILE_CORRUPT
 	return tcp.listen(port,"127.0.0.1")
@@ -55,7 +66,7 @@ func poll_network()->void:
 		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
 		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
 		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
-		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick}
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick,"request_window":server_tick,"request_count":0,"auth_failures":0}
 		next_peer+=1
 	for id in peers.keys():
 		var ws:WebSocketPeer=peers[id].ws
@@ -90,21 +101,31 @@ func disconnect_peer(id:int)->void:
 		m.offline[seat]=server_tick+RECONNECT_TICKS
 		var other:=peer_for(m.accounts[1-seat])
 		send_to(other,{"event":"opponent_disconnected","grace_ticks":RECONNECT_TICKS})
+func authentication_error(id:int,reason:String)->void:
+	peers[id].auth_failures=int(peers[id].auth_failures)+1
+	send_error(id,reason)
+	if int(peers[id].auth_failures)>=3:peers[id].ws.close(1008,"authentication limit")
 func handle(id:int,raw:Dictionary)->void:
+	var p:Dictionary=peers[id]
+	if server_tick-int(p.request_window)>=30:p.request_window=server_tick;p.request_count=0
+	p.request_count=int(p.request_count)+1
+	if p.request_count>50:p.ws.close(1008,"request rate");return
 	var op=raw.get("op")
 	if not op is String:send_error(id,"bad_op");return
 	var account:=str(peers[id].account)
 	if op=="register" or op=="auth":
 		if not account.is_empty() or raw.get("ruleset")!=SiegeRankedDuel.RULESET:send_error(id,"auth_denied");return
 		if op=="register":
-			if raw.size()!=3 or not raw.get("name") is String:send_error(id,"bad_registration");return
+			var expected_size:=3 if invite_hash.is_empty() else 4
+			if raw.size()!=expected_size or not raw.get("name") is String or not valid_invite(raw.get("invite")):
+				authentication_error(id,"invitation_or_registration_invalid");return
 			var credentials:=ladder.register(raw.name)
 			if credentials.is_empty():send_error(id,"registration_failed");return
 			attach_account(id,credentials.id)
 			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id)})
 		else:
 			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or peer_for(raw.id)>=0:
-				send_error(id,"auth_denied");return
+				authentication_error(id,"auth_denied");return
 			attach_account(id,raw.id)
 			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id)})
 		return

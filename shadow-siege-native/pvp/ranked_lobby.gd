@@ -10,6 +10,12 @@ var status_label:Label
 var profile_label:Label
 var name_field:LineEdit
 var connect_button:Button
+var secure_toggle:Button
+var secure_endpoint:LineEdit
+var invite_field:LineEdit
+var network_notice:Label
+var lobby_art:TextureRect
+var secure_mode:bool=false
 var register_button:Button
 var queue_button:Button
 var cancel_queue_button:Button
@@ -63,7 +69,7 @@ func _process(delta:float)->void:
 		reconnect_after-=delta
 		if reconnect_after<=0 and (client.ws==null or client.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED):
 			reconnect_attempts+=1;reconnect_after=2.0
-			client.connect_local(server_port)
+			client.reconnect()
 func _exit_tree()->void:
 	if client:client.close()
 func label(text:String,pixels:int=24)->Label:
@@ -88,18 +94,30 @@ func heading(title:String)->void:
 	var name:=label(title,34);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(name)
 func show_lobby()->void:
 	in_match=false;new_layout();heading("RANKED DUEL")
-	var art:=TextureRect.new();art.texture=preload("res://assets/sakura-gate-painted.webp")
-	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.custom_minimum_size.y=210;layout.add_child(art)
+	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/sakura-gate-painted.webp")
+	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	lobby_art.custom_minimum_size.y=210;layout.add_child(lobby_art)
 	layout.add_child(label("PRESEASON • 1 vs 1",27))
-	var notice:=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(notice)
+	network_notice=label("LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.",20);layout.add_child(network_notice)
 	status_label=label(client.status,21);layout.add_child(status_label)
 	profile_label=label("",22);layout.add_child(profile_label)
-	connect_button=button(layout,"CONNECT LOCAL TEST SERVER",func():client.connect_local(server_port))
+	secure_toggle=button(layout,"SERVER: LOCAL TEST",func():
+		secure_mode=not secure_mode;refresh_lobby())
+	secure_toggle.custom_minimum_size.y=54
+	secure_endpoint=LineEdit.new();secure_endpoint.placeholder_text="wss://your-beta-domain/pvp";secure_endpoint.max_length=180
+	secure_endpoint.custom_minimum_size.y=58;layout.add_child(secure_endpoint)
+	if client.endpoint_secure:secure_endpoint.text=client.endpoint;secure_mode=true
+	connect_button=button(layout,"CONNECT LOCAL TEST SERVER",func():
+		if secure_mode:client.connect_secure(secure_endpoint.text.strip_edges())
+		else:client.connect_local(server_port)
+		refresh_lobby())
 	name_field=LineEdit.new();name_field.placeholder_text="Test player name (3–20 letters/numbers)";name_field.max_length=20
 	name_field.custom_minimum_size.y=58;layout.add_child(name_field)
 	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();report_lobby_targets())
-	register_button=button(layout,"CREATE TEST PLAYER",func():client.register_player(name_field.text.strip_edges()))
+	invite_field=LineEdit.new();invite_field.placeholder_text="Private beta invitation";invite_field.secret=true;invite_field.max_length=128
+	invite_field.custom_minimum_size.y=58;layout.add_child(invite_field)
+	register_button=button(layout,"CREATE TEST PLAYER",func():
+		client.register_player(name_field.text.strip_edges(),invite_field.text);refresh_lobby())
 	queue_button=button(layout,"FIND 1 vs 1 DUEL",func():client.request_queue())
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
 	ladder_button=button(layout,"SEASON LADDER",func():client.request_ladder())
@@ -113,6 +131,15 @@ func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=client.status
 	connect_button.disabled=client.connected or client.status.begins_with("Connecting")
+	secure_toggle.disabled=connect_button.disabled
+	secure_toggle.text="SERVER: PRIVATE BETA" if secure_mode else "SERVER: LOCAL TEST"
+	secure_endpoint.visible=secure_mode and not client.authenticated
+	secure_endpoint.editable=not connect_button.disabled
+	lobby_art.visible=not secure_mode
+	network_notice.text=("PRIVATE BETA • Requires your server address and invite.\nNo public server activated." if secure_mode else "LOCAL DEVELOPMENT SERVER — NOT PUBLIC ONLINE\nIdentical hero, resources and guardians. No paid advantages.")
+	connect_button.text="CONNECT SECURE BETA" if secure_mode else "CONNECT LOCAL TEST SERVER"
+	invite_field.visible=secure_mode and not client.authenticated
+	register_button.text="CREATE BETA PLAYER" if secure_mode else "CREATE TEST PLAYER"
 	name_field.visible=not client.authenticated;register_button.visible=not client.authenticated
 	register_button.disabled=not client.connected
 	queue_button.disabled=not client.authenticated or client.status=="Searching for opponent"
@@ -230,6 +257,7 @@ func on_event(e:Dictionary)->void:
 				refresh_match()
 				reconnect_after=0.0
 	if not in_match:
+		if e.get("event")=="registered" and is_instance_valid(invite_field):invite_field.text=""
 		refresh_lobby()
 		if e.get("event") in ["connected","registered","authenticated","queue_left"]:
 			report_lobby_targets()

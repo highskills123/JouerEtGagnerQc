@@ -1,7 +1,7 @@
 class_name SiegeRankedClient
 extends RefCounted
 ## A real network client, no client-side score calculation or simulation.
-## Development endpoint is fixed to loopback; public connection disabled.
+## Default development loopback; opt-in certificate-verified private WSS beta.
 signal event_received(event:Dictionary)
 var ws:WebSocketPeer
 var identity:Dictionary={}
@@ -15,26 +15,67 @@ var next_seq:int=0
 var status:String="Disconnected"
 var last_tick:int=-1
 var identity_path:String
+var base_identity_path:String
+var endpoint:String=""
+var endpoint_secure:bool=false
 func _init(path:String="user://pvp-dev-identity-v1.json")->void:
-	identity_path=path
+	base_identity_path=path
+	load_identity(path)
+func load_identity(path:String)->void:
+	identity_path=path;identity={}
 	if FileAccess.file_exists(path):
 		var f:=FileAccess.open(path,FileAccess.READ)
 		if f and f.get_length()<4096:
 			var data=JSON.parse_string(f.get_as_text())
 			if data is Dictionary and data.get("id") is String and data.get("token") is String and data.id.length()==32 and data.token.length()==64:identity=data
+static func valid_secure_endpoint(url:String)->bool:
+	if url.length()>180 or url.strip_edges()!=url:return false
+	# Domain, optional explicit HTTPS port, strictly named endpoint; never
+	# permit embedded credentials, query tokens, plain WS, or an IP literal.
+	var re:=RegEx.new()
+	if re.compile("^wss://(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}(?::443)?/pvp$")!=OK:return false
+	return re.search(url)!=null
+func identity_path_for(url:String,secure:bool)->String:
+	return base_identity_path+"."+url.sha256_text().substr(0,24) if secure else base_identity_path
 func connect_local(port:int=9080)->Error:
 	if port<1 or port>65535:return ERR_INVALID_PARAMETER
+	return connect_endpoint("ws://127.0.0.1:%d" % port,false)
+func connect_secure(url:String)->Error:
+	if not valid_secure_endpoint(url):status="Use a valid wss://domain/pvp beta endpoint";return ERR_INVALID_PARAMETER
+	return connect_endpoint(url,true)
+func reconnect()->Error:
+	if endpoint.is_empty():return ERR_UNCONFIGURED
+	return connect_endpoint(endpoint,endpoint_secure)
+func connect_endpoint(url:String,secure:bool)->Error:
+	if secure and not valid_secure_endpoint(url):return ERR_INVALID_PARAMETER
+	if not secure:
+		if not url.begins_with("ws://127.0.0.1:") or not url.trim_prefix("ws://127.0.0.1:").is_valid_int():return ERR_INVALID_PARAMETER
+		var port:=int(url.trim_prefix("ws://127.0.0.1:"))
+		if port<1 or port>65535:return ERR_INVALID_PARAMETER
 	if ws!=null and ws.get_ready_state()!=WebSocketPeer.STATE_CLOSED:return ERR_BUSY
+	if url!=endpoint:
+		# Credentials never cross server origins. Private beta profiles persist
+		# in a separate per-endpoint namespace, not the local test store.
+		load_identity(identity_path_for(url,secure))
+		profile={};state={};match_id="";last_tick=-1;next_seq=0
+	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
-	connected=false;authenticated=false;pending=false;status="Connecting to local test server"
-	var err:=ws.connect_to_url("ws://127.0.0.1:%d" % port)
+	connected=false;authenticated=false;pending=false
+	status="Connecting to private beta" if secure else "Connecting to local test server"
+	# Default Godot certificate/hostname verification is mandatory. Never
+	# use client_unsafe or self-signed bypasses for a remote server.
+	var err:=ws.connect_to_url(url,TLSOptions.client() if secure else null)
 	if err!=OK:status="Connection failed"
 	return err
 func send(payload:Dictionary)->bool:
 	return connected and ws.get_ready_state()==WebSocketPeer.STATE_OPEN and ws.send_text(JSON.stringify(payload))==OK
-func register_player(name:String)->bool:
+func register_player(name:String,invite:String="")->bool:
 	if authenticated:return false
-	return send({"op":"register","name":name,"ruleset":SiegeRankedDuel.RULESET})
+	var payload:Dictionary={"op":"register","name":name,"ruleset":SiegeRankedDuel.RULESET}
+	if endpoint_secure:
+		if invite.length()<32 or invite.length()>128:status="Private beta invitation required";return false
+		payload["invite"]=invite
+	return send(payload)
 func authenticate_saved()->bool:
 	if identity.is_empty():return false
 	return send({"op":"auth","ruleset":SiegeRankedDuel.RULESET,"id":identity.id,"token":identity.token})
@@ -59,7 +100,7 @@ func poll()->void:
 	ws.poll()
 	if ws.get_ready_state()==WebSocketPeer.STATE_OPEN:
 		if not connected:
-			connected=true;status="Connected to local test server"
+			connected=true;status="Connected to private beta" if endpoint_secure else "Connected to local test server"
 			event_received.emit({"event":"connected"})
 			if not identity.is_empty():authenticate_saved()
 		while ws.get_available_packet_count()>0:
@@ -68,7 +109,7 @@ func poll()->void:
 			var value=JSON.parse_string(packet.get_string_from_utf8())
 			if value is Dictionary:receive(value)
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
-		connected=false;authenticated=false;pending=false;status="Disconnected — reconnect locally"
+		connected=false;authenticated=false;pending=false;status="Disconnected — reconnect to selected server"
 		event_received.emit({"event":"disconnected"})
 func receive(value:Dictionary)->void:
 	var kind= value.get("event")
@@ -77,14 +118,14 @@ func receive(value:Dictionary)->void:
 			identity={"id":value.id,"token":value.token}
 			save_identity()
 			authenticated=true;profile=value.profile
-			status="Local profile ready"
-		"authenticated":authenticated=true;profile=value.profile;status="Local profile ready"
+			status="Beta profile ready" if endpoint_secure else "Local profile ready"
+		"authenticated":authenticated=true;profile=value.profile;status="Beta profile ready" if endpoint_secure else "Local profile ready"
 		"queued":status="Searching for opponent"
 		"queue_left":status="Queue cancelled"
 		"match_start":
 			match_id=str(value.match_id);last_tick=-1;pending=false
 			next_seq=int(value.state.next_seq);state=value.state;last_tick=int(state.tick)
-			status="Live ranked test duel"
+			status="Live private beta duel" if endpoint_secure else "Live ranked test duel"
 		"state":
 			if value.match_id!=match_id or int(value.state.tick)<last_tick:return
 			state=value.state;last_tick=int(state.tick);next_seq=maxi(next_seq,int(state.next_seq))
@@ -98,7 +139,7 @@ func receive(value:Dictionary)->void:
 			pending=false;status="Ranked result saved"
 			match_id=""
 		"opponent_disconnected":status="Opponent disconnected — reconnect window"
-		"error":pending=false;status="Local server: "+str(value.get("reason","error"))
+		"error":pending=false;status="Server: "+str(value.get("reason","error"))
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
