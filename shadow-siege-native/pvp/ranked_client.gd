@@ -18,6 +18,8 @@ var moonbridge_supported:bool=false
 var moonbridge_acknowledged:bool=false
 var thunderforge_supported:bool=false
 var thunderforge_acknowledged:bool=false
+var ranked_forge_available:bool=false
+var forge_requested:bool=false
 var ranked_mixed_available:bool=false
 var mixed_requested:bool=false
 var last_sound_id:int=0
@@ -74,7 +76,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
-	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false
 	status="Connecting to private beta" if secure else "Connecting to local test server"
 	# Default Godot certificate/hostname verification is mandatory. Never
 	# use client_unsafe or self-signed bypasses for a remote server.
@@ -94,17 +96,22 @@ func authenticate_saved()->bool:
 	if identity.is_empty():return false
 	return send({"op":"auth","ruleset":SiegeRankedDuel.RULESET,"id":identity.id,"token":identity.token})
 func negotiate_arenas(value:Dictionary)->void:
-	moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false
+	moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false
 	var advertised=value.get("arena_rulesets",[])
 	if advertised is Array and SiegeRankedDuel.MOONBRIDGE_RULESET in advertised:
 		var request:Dictionary={"op":"arena_support","ruleset":SiegeRankedDuel.MOONBRIDGE_RULESET}
 		if value.get("ranked_mixed")==true:request["ranked_mixed"]=true
 		moonbridge_supported=send(request)
 	if advertised is Array and SiegeRankedDuel.THUNDERFORGE_RULESET in advertised:
-		thunderforge_supported=send({"op":"arena_support","ruleset":SiegeRankedDuel.THUNDERFORGE_RULESET})
+		var forge_request:Dictionary={"op":"arena_support","ruleset":SiegeRankedDuel.THUNDERFORGE_RULESET}
+		if value.get("ranked_forge")==true:forge_request["ranked_forge"]=true
+		thunderforge_supported=send(forge_request)
 func request_queue()->bool:return authenticated and send({"op":"queue"})
-func request_queue_mixed()->bool:
+func request_queue_mixed(include_forge:bool=false)->bool:
 	if not authenticated or not ranked_mixed_available:return false
+	if include_forge:
+		if not ranked_forge_available:return false
+		return send({"op":"queue_mixed","forge":true})
 	return send({"op":"queue_mixed"})
 func leave_queue()->bool:return authenticated and send({"op":"leave_queue"})
 func create_room(ruleset:String=SiegeRankedDuel.RULESET)->bool:
@@ -144,7 +151,7 @@ func poll()->void:
 			var value=JSON.parse_string(packet.get_string_from_utf8())
 			if value is Dictionary:receive(value)
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
-		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false;status="Disconnected — reconnect to selected server"
+		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;status="Disconnected — reconnect to selected server"
 		event_received.emit({"event":"disconnected"})
 func collect_sounds(snapshot:Dictionary,discard:bool=false)->void:
 	var tick:=int(snapshot.get("tick",0))
@@ -177,11 +184,13 @@ func receive(value:Dictionary)->void:
 			if authenticated and moonbridge_supported and value.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 				moonbridge_acknowledged=true
 				ranked_mixed_available=value.get("ranked_mixed")==true
-			elif authenticated and thunderforge_supported and value.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:thunderforge_acknowledged=true
+			elif authenticated and thunderforge_supported and value.get("ruleset")==SiegeRankedDuel.THUNDERFORGE_RULESET:
+				thunderforge_acknowledged=true
+				ranked_forge_available=value.get("ranked_forge")==true
 		"ladder":standing=value.get("standing",{})
 		"history":history=value.get("history",{})
-		"queued":status="Searching for opponent";mixed_requested=value.get("mixed")==true
-		"queue_left":status="Queue cancelled";mixed_requested=false
+		"queued":status="Searching for opponent";mixed_requested=value.get("mixed")==true;forge_requested=value.get("forge")==true
+		"queue_left":status="Queue cancelled";mixed_requested=false;forge_requested=false
 		"room_created":room_code=str(value.code);room_ruleset=str(value.get("ruleset",SiegeRankedDuel.RULESET));status="Friend room open"
 		"room_left":room_code="";status="Friend room cancelled"
 		"room_expired":room_code="";status="Friend room expired"
@@ -191,8 +200,10 @@ func receive(value:Dictionary)->void:
 			if incoming.ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET:
 				if not moonbridge_acknowledged:return
 				if bool(value.get("ranked",true)) and (not ranked_mixed_available or (not mixed_requested and not bool(value.get("reconnected",false)))):return
-			if incoming.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET and (not thunderforge_acknowledged or bool(value.get("ranked",true))):return
-			mixed_requested=false
+			if incoming.ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET:
+				if not thunderforge_acknowledged:return
+				if bool(value.get("ranked",true)) and (not ranked_forge_available or (not forge_requested and not bool(value.get("reconnected",false)))):return
+			mixed_requested=false;forge_requested=false
 			room_code="";match_ranked=bool(value.get("ranked",true))
 			var rival=value.get("opponent")
 			opponent_profile={}
@@ -227,4 +238,4 @@ func receive(value:Dictionary)->void:
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
-	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_mixed_available=false;mixed_requested=false
+	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false
