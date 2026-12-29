@@ -92,6 +92,12 @@ func state_for(seat:int)->Dictionary:
 		var pos:=b.point(e)
 		own_enemies.append({"id":e.id,"kind":e.type,"x":pos.x,"y":pos.y,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield})
 	return {"ruleset":RULESET,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"hero":{"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd},"score":score_for(seat),"opponent_score":score_for(1-seat),"finished":finished,"winner":winner}
+# Called only by the authoritative session server after the reconnect grace.
+# No network command can invoke this operation.
+func forfeit(seat:int)->void:
+	if finished or seat not in [0,1]:return
+	finished=true;winner=1-seat
+	result={"ruleset":RULESET,"season":SEASON,"score_a":score_for(0),"score_b":score_for(1),"winner":winner,"tick":tick,"reason":"disconnect_forfeit"}
 func advance_tick()->void:
 	if finished:return
 	tick+=1

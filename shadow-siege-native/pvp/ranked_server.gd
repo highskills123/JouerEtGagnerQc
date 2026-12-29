@@ -1,0 +1,188 @@
+class_name SiegeRankedServer
+extends RefCounted
+## Loopback development service. Never binds a public interface; production
+## authentication, TLS/rate limits and operational deployment are separate.
+const MAX_PEERS:int=16
+const MAX_PACKET:int=4096
+const RECONNECT_TICKS:int=30*15
+const SNAPSHOT_EVERY:int=6
+var tcp:=TCPServer.new()
+var peers:Dictionary={}
+var queue:Dictionary={}
+var matches:Dictionary={}
+var next_peer:int=1
+var server_tick:int=0
+var catalog:Dictionary
+var ladder:SiegeRankedLadder
+var crypto:=Crypto.new()
+func _init(data:Dictionary,store:SiegeRankedLadder)->void:
+	catalog=data;ladder=store
+func start(port:int=0)->Error:
+	if not ladder.healthy:return ERR_FILE_CORRUPT
+	return tcp.listen(port,"127.0.0.1")
+func port()->int:return tcp.get_local_port()
+func stop()->void:
+	for id in peers:
+		peers[id].ws.close(1000,"dev server stopped")
+	peers.clear();queue.clear();matches.clear();tcp.stop()
+func send_to(id:int,payload:Dictionary)->void:
+	if not peers.has(id):return
+	var ws:WebSocketPeer=peers[id].ws
+	if ws.get_ready_state()!=WebSocketPeer.STATE_OPEN:return
+	if ws.get_current_outbound_buffered_amount()>100000:
+		ws.close(1008,"slow dev client");return
+	ws.send_text(JSON.stringify(payload))
+func send_error(id:int,reason:String)->void:send_to(id,{"event":"error","reason":reason})
+func peer_for(account:String)->int:
+	for id in peers:
+		if peers[id].account==account and peers[id].ws.get_ready_state()==WebSocketPeer.STATE_OPEN:return int(id)
+	return -1
+func match_for(account:String)->String:
+	for id in matches:
+		if account in matches[id].accounts:return str(id)
+	return ""
+func attach_account(peer:int,account:String)->void:
+	peers[peer].account=account
+	var mid:=match_for(account)
+	if not mid.is_empty():
+		var m:Dictionary=matches[mid]
+		var seat:int=m.accounts.find(account)
+		m.offline.erase(seat)
+		send_to(peer,{"event":"match_start","match_id":mid,"state":m.duel.state_for(seat),"opponent":ladder.public_profile(m.accounts[1-seat]),"reconnected":true})
+func poll_network()->void:
+	while tcp.is_connection_available():
+		var stream:=tcp.take_connection()
+		if peers.size()>=MAX_PEERS:stream.disconnect_from_host();continue
+		var ws:=WebSocketPeer.new();ws.inbound_buffer_size=8192;ws.outbound_buffer_size=131072
+		if ws.accept_stream(stream)!=OK:stream.disconnect_from_host();continue
+		peers[next_peer]={"ws":ws,"account":"","connected_tick":server_tick}
+		next_peer+=1
+	for id in peers.keys():
+		var ws:WebSocketPeer=peers[id].ws
+		ws.poll()
+		match ws.get_ready_state():
+			WebSocketPeer.STATE_OPEN:
+				if peers[id].account.is_empty() and server_tick-int(peers[id].connected_tick)>300:
+					ws.close(1008,"authentication timeout");continue
+				if ws.get_available_packet_count()>16:
+					ws.close(1008,"too many packets");continue
+				while ws.get_available_packet_count()>0:
+					var packet:=ws.get_packet()
+					if packet.size()>MAX_PACKET or not ws.was_string_packet():
+						ws.close(1008,"invalid packet");break
+					var raw=JSON.parse_string(packet.get_string_from_utf8())
+					if not raw is Dictionary:
+						send_error(int(id),"bad_json");continue
+					handle(int(id),raw)
+			WebSocketPeer.STATE_CLOSED:
+				disconnect_peer(int(id))
+			WebSocketPeer.STATE_CONNECTING:
+				if server_tick-int(peers[id].connected_tick)>150:ws.close(1008,"handshake timeout")
+func disconnect_peer(id:int)->void:
+	if not peers.has(id):return
+	var account:=str(peers[id].account)
+	queue.erase(id);peers.erase(id)
+	if account.is_empty():return
+	var mid:=match_for(account)
+	if not mid.is_empty():
+		var m:Dictionary=matches[mid]
+		var seat:int=m.accounts.find(account)
+		m.offline[seat]=server_tick+RECONNECT_TICKS
+		var other:=peer_for(m.accounts[1-seat])
+		send_to(other,{"event":"opponent_disconnected","grace_ticks":RECONNECT_TICKS})
+func handle(id:int,raw:Dictionary)->void:
+	var op=raw.get("op")
+	if not op is String:send_error(id,"bad_op");return
+	var account:=str(peers[id].account)
+	if op=="register" or op=="auth":
+		if not account.is_empty() or raw.get("ruleset")!=SiegeRankedDuel.RULESET:send_error(id,"auth_denied");return
+		if op=="register":
+			if raw.size()!=3 or not raw.get("name") is String:send_error(id,"bad_registration");return
+			var credentials:=ladder.register(raw.name)
+			if credentials.is_empty():send_error(id,"registration_failed");return
+			attach_account(id,credentials.id)
+			send_to(id,{"event":"registered","id":credentials.id,"token":credentials.token,"profile":ladder.public_profile(credentials.id)})
+		else:
+			if raw.size()!=4 or not raw.get("id") is String or not raw.get("token") is String or not ladder.authenticate(raw.id,raw.token) or peer_for(raw.id)>=0:
+				send_error(id,"auth_denied");return
+			attach_account(id,raw.id)
+			send_to(id,{"event":"authenticated","profile":ladder.public_profile(raw.id)})
+		return
+	if account.is_empty():send_error(id,"auth_required");return
+	match op:
+		"queue":
+			if raw.size()!=1 or not match_for(account).is_empty():send_error(id,"not_available");return
+			if not queue.has(id):queue[id]=server_tick
+			send_to(id,{"event":"queued","profile":ladder.public_profile(account)})
+		"leave_queue":
+			if raw.size()!=1:send_error(id,"bad_fields");return
+			queue.erase(id);send_to(id,{"event":"queue_left"})
+		"ladder":
+			if raw.size()!=1:send_error(id,"bad_fields");return
+			send_to(id,{"event":"ladder","season":SiegeRankedDuel.SEASON,"rows":ladder.leaderboard()})
+		"action":
+			var mid:=match_for(account)
+			if raw.size()!=2 or mid.is_empty():send_error(id,"no_match");return
+			var m:Dictionary=matches[mid]
+			var seat:int=m.accounts.find(account)
+			var response:Dictionary=m.duel.submit(seat,raw.get("command"))
+			send_to(id,{"event":"action_ack","response":response})
+		_:
+			send_error(id,"unknown_action")
+func match_queue()->void:
+	var ids:=queue.keys()
+	for i in range(ids.size()):
+		var a:=int(ids[i])
+		if not queue.has(a) or not peers.has(a):continue
+		var account_a:=str(peers[a].account)
+		var rating_a:=int(ladder.public_profile(account_a).rating)
+		var best:=-1
+		var best_gap:=1000000
+		for j in range(i+1,ids.size()):
+			var b:=int(ids[j])
+			if not queue.has(b) or not peers.has(b):continue
+			var account_b:=str(peers[b].account)
+			if account_a==account_b:continue
+			var rating_b:=int(ladder.public_profile(account_b).rating)
+			var elapsed:=maxi(server_tick-int(queue[a]),server_tick-int(queue[b]))
+			var radius:=mini(600,100+50*int(elapsed/(30*10)))
+			var gap:=absi(rating_a-rating_b)
+			if gap<=radius and gap<best_gap:best_gap=gap;best=b
+		if best<0:continue
+		var account_b:=str(peers[best].account)
+		var mid:=crypto.generate_random_bytes(16).hex_encode()
+		if mid.length()!=32 or matches.has(mid) or ladder.matches.has(mid):continue
+		var duel:=SiegeRankedDuel.new(catalog)
+		var accounts:Array[String]=[account_a,account_b]
+		matches[mid]={"duel":duel,"accounts":accounts,"offline":{}}
+		queue.erase(a);queue.erase(best)
+		send_to(a,{"event":"match_start","match_id":mid,"state":duel.state_for(0),"opponent":ladder.public_profile(account_b),"reconnected":false})
+		send_to(best,{"event":"match_start","match_id":mid,"state":duel.state_for(1),"opponent":ladder.public_profile(account_a),"reconnected":false})
+func advance_tick()->void:
+	server_tick+=1
+	match_queue()
+	for mid in matches.keys():
+		var m:Dictionary=matches[mid]
+		var duel:SiegeRankedDuel=m.duel
+		# Both dropped: no ladder changes. Otherwise the server continues
+		# real play during one reconnect window and eventually adjudicates.
+		var expired:Array[int]=[]
+		for seat in m.offline:
+			if int(m.offline[seat])<=server_tick:expired.append(int(seat))
+		if expired.size()>0:
+			if m.offline.size()==2:
+				matches.erase(mid);continue
+			duel.forfeit(expired[0])
+		duel.advance_tick()
+		if duel.finished:
+			if m.offline.size()==2:
+				matches.erase(mid);continue
+			var result:=ladder.record_match(mid,m.accounts[0],m.accounts[1],duel)
+			for seat in range(2):
+				var peer:=peer_for(m.accounts[seat])
+				if result.is_empty():send_error(peer,"result_not_persisted")
+				else:send_to(peer,{"event":"match_end","match_id":mid,"result":result,"score":duel.result,"seat":seat})
+			matches.erase(mid)
+		elif server_tick%SNAPSHOT_EVERY==0:
+			for seat in range(2):
+				send_to(peer_for(m.accounts[seat]),{"event":"state","match_id":mid,"state":duel.state_for(seat)})
