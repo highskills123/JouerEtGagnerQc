@@ -7,6 +7,7 @@ var ws:WebSocketPeer
 var identity:Dictionary={}
 var profile:Dictionary={}
 var standing:Dictionary={}
+var history:Dictionary={}
 var state:Dictionary={}
 var match_id:String=""
 var match_ranked:bool=true
@@ -62,7 +63,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# Credentials never cross server origins. Private beta profiles persist
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
-		profile={};standing={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
+		profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear()
@@ -90,6 +91,7 @@ func create_room()->bool:return authenticated and send({"op":"create_room"})
 func leave_room()->bool:return authenticated and send({"op":"leave_room"})
 func join_room(code:String)->bool:return authenticated and send({"op":"join_room","code":code.strip_edges().to_upper()})
 func request_ladder()->bool:return authenticated and send({"op":"ladder"})
+func request_history()->bool:return authenticated and send({"op":"history"})
 func action(op:String,fields:Dictionary={})->bool:
 	if not authenticated or match_id.is_empty() or pending or state.get("finished",false):return false
 	var command:Dictionary={"op":op,"seq":next_seq}
@@ -144,6 +146,7 @@ func receive(value:Dictionary)->void:
 			status="Beta profile ready" if endpoint_secure else "Local profile ready"
 		"authenticated":authenticated=true;profile=value.profile;status="Beta profile ready" if endpoint_secure else "Local profile ready"
 		"ladder":standing=value.get("standing",{})
+		"history":history=value.get("history",{})
 		"queued":status="Searching for opponent"
 		"queue_left":status="Queue cancelled"
 		"room_created":room_code=str(value.code);status="Friend room open"

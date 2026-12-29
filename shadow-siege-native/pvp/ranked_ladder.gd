@@ -9,6 +9,7 @@ const K:int=32
 const MAX_FILE_BYTES:int=8*1024*1024
 const MAX_PLAYERS:int=5000
 const MAX_MATCHES:int=50000
+const HISTORY_LIMIT:int=12
 var path:String
 var players:Dictionary={}
 var matches:Dictionary={}
@@ -107,6 +108,35 @@ func personal_standing(id:String)->Dictionary:
 	if rating>=1900:upper=1900
 	var total:=int(p.wins)+int(p.losses)+int(p.draws)
 	return {"position":position,"population":players.size(),"rating":rating,"tier":tier(rating),"lower":lower,"next_threshold":upper,"next_tier":tier(upper),"remaining":maxi(0,upper-rating),"played":total,"wins":int(p.wins),"losses":int(p.losses),"draws":int(p.draws)}
+# Existing schema-1 matches have no trustworthy chronology because their
+# random keys are serialized in lexicographic order. Keep them for Elo and
+# report their count, but never invent dates or a recent order.
+func personal_history(id:String)->Dictionary:
+	if not players.has(id):return {"rows":[],"legacy_count":0}
+	var rows:Array[Dictionary]=[]
+	var legacy_count:=0
+	for entry in matches.values():
+		if not entry is Dictionary or (entry.get("a")!=id and entry.get("b")!=id):continue
+		var ordinal=entry.get("ordinal")
+		if not (ordinal is int or ordinal is float) or not is_finite(float(ordinal)) or ordinal!=floorf(float(ordinal)) or ordinal<1 or ordinal>MAX_MATCHES:
+			legacy_count+=1;continue
+		var own_a:bool=entry.a==id
+		var other:Dictionary=public_profile(str(entry.get("b") if own_a else entry.get("a")))
+		var result=entry.get("result")
+		if other.is_empty() or not result is Dictionary:continue
+		var own_score=result.get("score_a" if own_a else "score_b")
+		var other_score=result.get("score_b" if own_a else "score_a")
+		if not own_score is Array or own_score.size()!=3 or not other_score is Array or other_score.size()!=3:continue
+		var winner:=int(result.get("winner",-1))
+		var outcome:="draw" if winner==-1 else ("win" if winner==(0 if own_a else 1) else "loss")
+		var delta:=int(entry.get("delta",0))*(1 if own_a else -1)
+		rows.append({"ordinal":int(ordinal),"opponent":other.name,"outcome":outcome,"delta":delta,"rating_after":int(entry.get("rating_a" if own_a else "rating_b",0)),"own_score":[int(own_score[0]),int(own_score[1]),int(own_score[2])],"opponent_score":[int(other_score[0]),int(other_score[1]),int(other_score[2])],"reason":str(result.get("reason","score"))})
+	rows.sort_custom(func(a:Dictionary,b:Dictionary):return a.ordinal>b.ordinal)
+	rows.resize(mini(HISTORY_LIMIT,rows.size()))
+	# Do not send global sequence values, match IDs, or either account ID.
+	for row in rows:row.erase("ordinal")
+	return {"rows":rows,"legacy_count":legacy_count}
+
 func expected(a:int,b:int)->float:return 1.0/(1.0+pow(10.0,float(b-a)/400.0))
 # Only the trusted matchmaking service calls this with its own duel object.
 # No endpoint accepts a caller-supplied result, seat, match id, or rating.
@@ -127,6 +157,6 @@ func record_match(match_id:String,a:String,b:String,duel:SiegeRankedDuel)->Dicti
 		next[a].wins=int(next[a].wins)+1;next[b].losses=int(next[b].losses)+1
 	else:
 		next[a].losses=int(next[a].losses)+1;next[b].wins=int(next[b].wins)+1
-	results[match_id]={"a":a,"b":b,"result":duel.result.duplicate(true),"delta":delta}
+	results[match_id]={"a":a,"b":b,"result":duel.result.duplicate(true),"delta":delta,"ordinal":matches.size()+1,"rating_a":int(next[a].rating),"rating_b":int(next[b].rating)}
 	if not persist(next,results):return {}
 	return {"match_id":match_id,"winner":duel.winner,"delta_a":delta,"delta_b":-delta,"a":public_profile(a),"b":public_profile(b)}

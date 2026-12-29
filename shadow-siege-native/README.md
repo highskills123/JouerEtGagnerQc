@@ -2901,3 +2901,6 @@ The authoritative battle's existing combat sound signal now produces bounded, se
 
 ### V1007 — persistent competitive result presentation
 The PvP screen now keeps a native framed victory/defeat/draw result card separate from the asynchronously refreshed ladder. The card shows the actual signed RP change and total or unranked result, correctly distinguishes faster-clear tiebreak/forfeit reasons, and remains readable within the Android-style portrait viewport. The own-row standings still update independently; no fabricated rank or victory.
+
+### V1008 — private real ranked match history
+Authenticated players can retrieve up to twelve of their own most recent persisted ranked results, with genuine outcome, opponent name, signed RP, rating after the match, score and finish reason. New results store a private ordinal for reliable chronological ordering; older schema-1 results retain their Elo and are counted separately without invented chronology. No match/account ID, token, or other player's history is exposed; private friend duels remain excluded.

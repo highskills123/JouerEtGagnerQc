@@ -172,6 +172,9 @@ func handle(id:int,raw:Dictionary)->void:
 		"ladder":
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			send_to(id,{"event":"ladder","season":SiegeRankedDuel.SEASON,"rows":ladder.leaderboard(),"standing":ladder.personal_standing(account)})
+		"history":
+			if raw.size()!=1:send_error(id,"bad_fields");return
+			send_to(id,{"event":"history","season":SiegeRankedDuel.SEASON,"history":ladder.personal_history(account)})
 		"action":
 			var mid:=match_for(account)
 			if raw.size()!=2 or mid.is_empty():send_error(id,"no_match");return

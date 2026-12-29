@@ -41,6 +41,7 @@ func run()->void:
 	var a:=TestClient.new();var b:=TestClient.new();clients=[a,b]
 	a.open(server.port());b.open(server.port());wait_open(a);wait_open(b)
 	a.send({"op":"queue"});assert(wait_event(a,"error").reason=="auth_required")
+	a.send({"op":"history"});assert(wait_event(a,"error").reason=="auth_required")
 	a.send({"op":"register","name":"Aki Socket","ruleset":SiegeRankedDuel.RULESET})
 	b.send({"op":"register","name":"Yuki Socket","ruleset":SiegeRankedDuel.RULESET})
 	var ac:=wait_event(a,"registered");var bc:=wait_event(b,"registered")
@@ -95,6 +96,17 @@ func run()->void:
 	a.send({"op":"ladder"});var ladder:=wait_event(a,"ladder")
 	assert(ladder.rows.size()==2 and ladder.rows[0].name=="Aki Socket" and ladder.rows[0].rating==1016)
 	assert(not ladder.rows[0].has("token_hash") and not ladder.rows[0].has("id"))
+	# Real authenticated history contains only own results and no credentials.
+	a.send({"op":"history","id":bc.id});assert(wait_event(a,"error").reason=="bad_fields")
+	a.send({"op":"history"});reconnect.send({"op":"history"})
+	var ah:Dictionary=wait_event(a,"history").history
+	var bh:Dictionary=wait_event(reconnect,"history").history
+	assert(ah.rows.size()==1 and bh.rows.size()==1 and ah.legacy_count==0)
+	assert(ah.rows[0].opponent=="Yuki Socket" and ah.rows[0].outcome=="win" and ah.rows[0].delta==16 and ah.rows[0].rating_after==1016)
+	assert(bh.rows[0].opponent=="Aki Socket" and bh.rows[0].outcome=="loss" and bh.rows[0].delta==-16 and bh.rows[0].rating_after==984)
+	assert(ah.rows[0].own_score==bh.rows[0].opponent_score)
+	for row in [ah.rows[0],bh.rows[0]]:
+		assert(row.size()==7 and not row.has("id") and not row.has("ordinal") and not row.has("match_id") and not row.has("token_hash"))
 	# Second ranked match: a real disconnect expires without forged client score.
 	a.send({"op":"queue"});reconnect.send({"op":"queue"})
 	wait_event(a,"queued");wait_event(reconnect,"queued");pump(true)
@@ -108,8 +120,18 @@ func run()->void:
 		if forfeited.is_empty():forfeited=a.find_event("match_end")
 		if not forfeited.is_empty():break
 	assert(not forfeited.is_empty() and forfeited.score.reason=="disconnect_forfeit" and forfeited.result.winner==am2.state.seat)
+	a.send({"op":"history"});var recent:Dictionary=wait_event(a,"history").history
+	assert(recent.rows.size()==2 and recent.rows[0].reason=="disconnect_forfeit" and recent.rows[1].reason!="disconnect_forfeit")
+	assert(recent.rows[0].rating_after==1016+recent.rows[0].delta)
 	server.stop()
 	var saved:=SiegeRankedLadder.new("user://network-ladder-smoke.json")
 	assert(saved.healthy and saved.public_profile(ac.id).wins==2 and saved.public_profile(bc.id).losses==2)
+	var persisted:=saved.personal_history(ac.id)
+	assert(persisted.legacy_count==recent.legacy_count and persisted.rows.size()==recent.rows.size())
+	for i in range(persisted.rows.size()):
+		for key in ["opponent","outcome","delta","rating_after","reason"]:
+			assert(persisted.rows[i][key]==recent.rows[i][key])
+		for key in ["own_score","opponent_score"]:
+			for j in range(3):assert(int(persisted.rows[i][key][j])==int(recent.rows[i][key][j]))
 	print("NATIVE_RANKED_NETWORK PASS real loopback WebSocket peers, auth, rating match, real legal actions and score, reconnect, expired disconnect forfeit, persistent Elo and public ladder")
 	quit()
