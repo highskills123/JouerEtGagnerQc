@@ -6,6 +6,7 @@ signal event_received(event:Dictionary)
 var ws:WebSocketPeer
 var identity:Dictionary={}
 var profile:Dictionary={}
+var standing:Dictionary={}
 var state:Dictionary={}
 var match_id:String=""
 var match_ranked:bool=true
@@ -59,7 +60,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# Credentials never cross server origins. Private beta profiles persist
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
-		profile={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
+		profile={};standing={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
 	connected=false;authenticated=false;pending=false;room_code=""
@@ -125,6 +126,7 @@ func receive(value:Dictionary)->void:
 			authenticated=true;profile=value.profile
 			status="Beta profile ready" if endpoint_secure else "Local profile ready"
 		"authenticated":authenticated=true;profile=value.profile;status="Beta profile ready" if endpoint_secure else "Local profile ready"
+		"ladder":standing=value.get("standing",{})
 		"queued":status="Searching for opponent"
 		"queue_left":status="Queue cancelled"
 		"room_created":room_code=str(value.code);status="Friend room open"

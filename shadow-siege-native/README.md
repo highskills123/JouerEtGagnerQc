@@ -2868,3 +2868,6 @@ Authenticated players may open a server-generated, single-use 12-hex-character r
 
 ### V996 — native friend-duel search and code screen
 Authenticated players can choose a private friend room from a compact secondary section in the PvP arena, create/copy a one-use code, join with a code, or cancel. Ranked and friend controls are mutually exclusive; Back closes the code keyboard or cancels the room before leaving. The real battle header and result clearly say unranked and no RP change, never imply a rated result. Existing ranked ladder stays separate.
+
+### V997 — exact personal ladder standing
+The authoritative ladder returns each authenticated player's exact personal position and population, even below the displayed top 100, using the same rating/name tie ordering. Current tier, next threshold, RP remaining, and true games/wins/losses/draws are derived from persisted server records, without exposing identities or token hashes. No change to rating calculation.

@@ -90,6 +90,23 @@ func leaderboard(limit:int=100)->Array[Dictionary]:
 	rows.resize(mini(clampi(limit,0,100),rows.size()))
 	for i in range(rows.size()):rows[i]["position"]=i+1
 	return rows
+func personal_standing(id:String)->Dictionary:
+	if not players.has(id):return {}
+	var p:Dictionary=players[id]
+	var rating:=int(p.rating)
+	var position:=1
+	# Exactly the same ordering as the public top 100, even if this player
+	# is below the displayed cutoff. No identifier or credential is returned.
+	for other in players.values():
+		if int(other.rating)>rating or (int(other.rating)==rating and str(other.name).to_lower()<str(p.name).to_lower()):position+=1
+	var lower:=INITIAL_RATING
+	var upper:=1150
+	for threshold in [1150,1300,1500,1700,1900]:
+		if rating>=threshold:lower=threshold
+		else:upper=threshold;break
+	if rating>=1900:upper=1900
+	var total:=int(p.wins)+int(p.losses)+int(p.draws)
+	return {"position":position,"population":players.size(),"rating":rating,"tier":tier(rating),"lower":lower,"next_threshold":upper,"next_tier":tier(upper),"remaining":maxi(0,upper-rating),"played":total,"wins":int(p.wins),"losses":int(p.losses),"draws":int(p.draws)}
 func expected(a:int,b:int)->float:return 1.0/(1.0+pow(10.0,float(b-a)/400.0))
 # Only the trusted matchmaking service calls this with its own duel object.
 # No endpoint accepts a caller-supplied result, seat, match id, or rating.

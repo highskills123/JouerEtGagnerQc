@@ -160,7 +160,7 @@ func handle(id:int,raw:Dictionary)->void:
 			else:send_error(id,"room_unavailable")
 		"ladder":
 			if raw.size()!=1:send_error(id,"bad_fields");return
-			send_to(id,{"event":"ladder","season":SiegeRankedDuel.SEASON,"rows":ladder.leaderboard()})
+			send_to(id,{"event":"ladder","season":SiegeRankedDuel.SEASON,"rows":ladder.leaderboard(),"standing":ladder.personal_standing(account)})
 		"action":
 			var mid:=match_for(account)
 			if raw.size()!=2 or mid.is_empty():send_error(id,"no_match");return
