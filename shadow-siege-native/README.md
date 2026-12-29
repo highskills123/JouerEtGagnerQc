@@ -3115,3 +3115,5 @@ The actual native timer now selects a distinct painted idle float, curled charge
 The actual next-wave forecast now lists both Clockwork specialists and their lane counts, concise slow/freeze and alternate-guardian counters, and authentic live Sprite charge/dash or Cog guard status. Chronarch and Tempest boss warnings retain precedence; no fabricated countdowns. The actual fourth-arena UI checked the wave-two line fully fits the viewport. Six focused tests passed: real backline perfect victory with live charge/dash warnings, actual guarded Cog in perfect formations, actual rated Clockwork and Forge, original forecast and base touch UI.
 
 V1097: cache exact legal build-pad candidates across unchanged combat snapshots, invalidating on actual placement, selection, affordability or phase changes; five focused source tests passed.
+
+V1098: avoid redundant combat HUD theme invalidations and intermediate resets of actual upgrade, sale, selection and reconnect messages. Five focused tests pass; 30 unchanged real snapshots produce zero HUD theme-change signals.

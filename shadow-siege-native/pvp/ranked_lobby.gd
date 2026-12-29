@@ -597,12 +597,17 @@ func create_combat_resources()->void:
 	resource_card(row,"GOLD",preload("res://assets/hud-gold.svg"),Color("#f4c780"))
 	resource_card(row,"SHRINE",preload("res://assets/hud-shrine.svg"),Color("#9de9b5"))
 	resource_card(row,"KO",preload("res://assets/hud-ko.svg"),Color("#f19fa7"))
+# Avoid repeated theme invalidation on unchanged server snapshots.
+# Only the final actual displayed value is applied to each control.
+func update_hud_tint(control:Control,tint:Color)->void:
+	if not control.has_theme_color_override("font_color") or control.get_theme_color("font_color")!=tint:
+		control.add_theme_color_override("font_color",tint)
 func refresh_combat_resources(s:Dictionary)->void:
 	resource_values.WAVE.text="%d/3"%int(s.wave)
 	resource_values.GOLD.text=str(int(s.gold))
 	resource_values.SHRINE.text="%d/10"%int(s.lives)
 	resource_values.KO.text=str(int(s.kills))
-	resource_values.SHRINE.add_theme_color_override("font_color",Color("#f19fa7") if int(s.lives)<=3 else Color("#f9e5ca"))
+	update_hud_tint(resource_values.SHRINE,Color("#f19fa7") if int(s.lives)<=3 else Color("#f9e5ca"))
 func arena_title(ruleset:String)->String:
 	match ruleset:
 		SiegeRankedDuel.MOONBRIDGE_RULESET:return "Moonbridge"
@@ -822,7 +827,7 @@ func render_forecast(s:Dictionary)->void:
 		details.append(live_counts)
 	wave_forecast.text=header
 	wave_forecast.tooltip_text="\n".join(details)
-	wave_forecast.add_theme_color_override("font_color",forecast_tint)
+	update_hud_tint(wave_forecast,forecast_tint)
 	if OS.is_debug_build() and OS.has_feature("android") and wave_forecast.is_visible_in_tree():
 		var key:="forecast" if header.contains("TEMPEST ×") else ("grounded" if header.contains("TEMPEST GROUNDED!") else ("charge" if header.contains("TEMPEST CHARGE") else ("dash" if header.contains("TEMPEST DASH") else "")))
 		if not key.is_empty() and not reported_boss_hud.has(key):
@@ -855,8 +860,7 @@ func refresh_match()->void:
 	var lead:=score_lead(s.score,o)
 	var lead_text:="SCORE EVEN" if lead==0 else "SCORE LEAD" if lead>0 else "RIVAL LEADS"
 	var tint:=Color("#bcd6f3") if lead==0 else Color("#f8d38f") if lead>0 else Color("#e8a3bd")
-	time_summary.add_theme_color_override("font_color",tint)
-	time_summary.text="%s  •  %.1fs / %.1fs COMBAT"%[lead_text,float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
+	var time_text:="%s  •  %.1fs / %.1fs COMBAT"%[lead_text,float(s.combat_ticks)/30.0,float(s.opponent_combat_ticks)/30.0]
 	render_forecast(s)
 	arena.selected=selected_cell
 	arena.build_hint_kind=selected_kind if mode=="build" and client.connected and not client.pending else ""
@@ -884,32 +888,37 @@ func refresh_match()->void:
 		roster[kind].disabled=client.pending or int(s.gold)<int(catalog.towers[kind].cost)
 	ready_button.disabled=s.phase!="build" or client.pending
 	ready_button.text="READY %ds"%ceili(float(s.build_ticks)/30.0) if s.phase=="build" else str(s.phase).to_upper()
-	for b in [upgrade_button,sell_button,priority_button]:b.disabled=t.is_empty() or client.pending
-	upgrade_button.text="UPGRADE";upgrade_button.tooltip_text="";sell_button.text="SELL"
+	var actions_disabled:=t.is_empty() or client.pending
+	sell_button.disabled=actions_disabled;priority_button.disabled=actions_disabled
+	var upgrade_disabled:=actions_disabled
+	var upgrade_text:="UPGRADE";var upgrade_tip:="";var sell_text:="SELL"
 	if not t.is_empty():
 		if t.has("upgrade_cost"):
 			var cost:=int(t.upgrade_cost)
-			upgrade_button.text="MAX LV" if cost<0 else "UP %d G"%cost
-			upgrade_button.disabled=upgrade_button.disabled or cost<0 or int(s.gold)<cost
-		if t.has("sell_value"):sell_button.text="SELL +%d"%int(t.sell_value)
+			upgrade_text="MAX LV" if cost<0 else "UP %d G"%cost
+			upgrade_disabled=upgrade_disabled or cost<0 or int(s.gold)<cost
+		if t.has("sell_value"):sell_text="SELL +%d"%int(t.sell_value)
 	priority_button.text="TARGET" if t.is_empty() else str(t.priority).to_upper()
 	move_button.text="CANCEL MOVE" if mode=="move" else "MOVE HERO"
 	spell_button.text="CANCEL SKILL" if mode=="cast" else ("SKILL %.0fs"%ceilf(float(s.hero.skill_cd)) if float(s.hero.skill_cd)>0 else "DRAGON SLASH")
 	spell_button.disabled=(s.phase!="wave" or float(s.hero.skill_cd)>0 or client.pending) and mode!="cast"
-	action_summary.text="Tap a road to move" if mode=="move" else ("Tap a target for Dragon Slash" if mode=="cast" else ("Selected %s Lv.%d"%[catalog.towers[t.kind].name,t.level] if not t.is_empty() else "Select a guardian and tap an open pad"))
+	var action_text:="Tap a road to move" if mode=="move" else ("Tap a target for Dragon Slash" if mode=="cast" else ("Selected %s Lv.%d"%[catalog.towers[t.kind].name,t.level] if not t.is_empty() else "Select a guardian and tap an open pad"))
 	if mode=="build" and t.is_empty() and not client.pending and not arena.build_pads.is_empty():
-		action_summary.text="%s • Tap a gold socket"%catalog.towers[selected_kind].name
+		action_text="%s • Tap a gold socket"%catalog.towers[selected_kind].name
 	if mode=="build" and not t.is_empty() and t.has("range"):
-		action_summary.text="%s Lv.%d • Range %.1f"%[catalog.towers[t.kind].name,int(t.level),float(t.range)]
+		action_text="%s Lv.%d • Range %.1f"%[catalog.towers[t.kind].name,int(t.level),float(t.range)]
 		var preview=t.get("upgrade_preview",[])
 		if preview is Array and preview.size()==3 and float(preview[0])>float(t.range):
-			action_summary.text+=" → %.1f"%float(preview[0])
-			upgrade_button.tooltip_text="Next level: range %.1f → %.1f • attack interval %.2fs → %.2fs"%[float(t.range),float(preview[0]),float(preview[1]),float(preview[2])]
+			action_text+=" → %.1f"%float(preview[0])
+			upgrade_tip="Next level: range %.1f → %.1f • attack interval %.2fs → %.2fs"%[float(t.range),float(preview[0]),float(preview[1]),float(preview[2])]
 	var rival_offline:=int(s.get("opponent_offline_ticks",0))
 	if rival_offline>0:
-		time_summary.text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)
-		time_summary.add_theme_color_override("font_color",Color("#ffc18c"))
-	if not client.connected:action_summary.text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
+		time_text="RIVAL RECONNECTING • %ds"%ceili(float(rival_offline)/SiegeRankedDuel.TICK_RATE)
+		tint=Color("#ffc18c")
+	if not client.connected:action_text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
+	upgrade_button.disabled=upgrade_disabled;upgrade_button.text=upgrade_text;upgrade_button.tooltip_text=upgrade_tip;sell_button.text=sell_text
+	time_summary.text=time_text;update_hud_tint(time_summary,tint)
+	action_summary.text=action_text
 func authoritative_rank_change(e:Dictionary,delta:int)->Dictionary:
 	if not bool(e.get("ranked",true)) or delta==0:return {}
 	var seat:=int(e.get("seat",-1))
