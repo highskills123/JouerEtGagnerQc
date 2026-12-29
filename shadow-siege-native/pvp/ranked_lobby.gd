@@ -30,6 +30,7 @@ var team_practice_result_open:bool=false
 var practice_picker_open:bool=false
 var practice_spectator_seat:int=-1
 var practice_spectator_projectile:bool=false
+var practice_watch_reported:bool=false
 var practice_picker_size:int=2
 var practice_bot_level:String="standard"
 var practice_level_button:Button
@@ -845,12 +846,14 @@ func report_practice_picker()->void:
 func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET,variant:int=0)->void:
 	if size not in [2,4] or ruleset not in TEAM_PRACTICE.ARENAS or not can_start_team_practice():return
 	practice_picker_open=false;practice_map_buttons.clear();practice_record_labels.clear()
-	practice_spectator_seat=-1;practice_spectator_projectile=false
+	practice_spectator_seat=-1;practice_spectator_projectile=false;practice_watch_reported=false
 	team_practice=TEAM_PRACTICE.new(catalog,size,variant,ruleset,practice_bot_level)
 	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_sound_seat=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
 	show_match()
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_START ",size," ",ruleset)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_LOCAL_TEAM_PRACTICE_START ",size," ",ruleset)
+		print("SS_NATIVE_AI_FORMATION ",team_practice.seed+1)
 func play_practice_observed_sounds(observed:Dictionary)->void:
 	var seat:=int(observed.get("seat",0))
 	var switched:=seat!=team_practice_sound_seat
@@ -862,7 +865,9 @@ func play_practice_observed_sounds(observed:Dictionary)->void:
 		team_practice_sound_id=id
 		# On changing boards, discard existing recent audio rather than
 		# replaying old impacts from the newly watched ally.
-		if not switched and is_instance_valid(audio_bus) and int(observed.tick)-int(snd.get("tick",0))<=18:audio_bus.play_event(str(snd.kind))
+		if not switched and is_instance_valid(audio_bus) and int(observed.tick)-int(snd.get("tick",0))<=18:
+			audio_bus.play_event(str(snd.kind))
+			if seat>0 and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRACTICE_WATCH_SOUND ",seat," ",str(snd.kind))
 func refresh_local_team_practice()->void:
 	team_practice_frame=team_practice.state()
 	team_practice_last_draw_tick=int(team_practice_frame.tick);team_practice_draws+=1
@@ -912,6 +917,7 @@ func show_team_practice_result()->void:
 		print("SS_NATIVE_LOCAL_TEAM_PRACTICE_RESULT ",size," ",winner)
 		print("SS_NATIVE_AI_RECORD ",size," ",str(e.bot_level)," ",int(row.plays)," ",int(row.wins)," ",saved)
 		report_practice_result_art.call_deferred(art,winner)
+		report_practice_contributions.call_deferred(size,debrief)
 ## Actual personal contribution from completed boards, not an estimated
 ## share of the team aggregate. Both teams remain explicitly bot practice.
 func practice_debrief_text(info:Dictionary)->String:
@@ -946,6 +952,15 @@ func add_practice_result_members(size:int)->void:
 			scores.autowrap_mode=TextServer.AUTOWRAP_OFF;scores.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 			scores.add_theme_color_override("font_color",Color("#f8d38f") if int(score[1])==10 else Color("#ded1e8"))
 			row.add_child(scores);practice_result_members[seat]={"shell":shell,"name":member,"score":scores}
+func report_practice_contributions(size:int,debrief:Dictionary)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not team_practice_result_open or practice_result_members.size()!=size*2:return
+	for member in practice_result_members.values():
+		if not is_instance_valid(member.shell) or not member.shell.is_visible_in_tree() or not get_viewport_rect().encloses(member.shell.get_global_rect()):return
+	var info:Label=layout.get_node_or_null("PracticeFieldDebrief")
+	if not is_instance_valid(info) or not get_viewport_rect().encloses(info.get_global_rect()):return
+	print("SS_NATIVE_AI_CONTRIBUTIONS ",size*2)
+	print("SS_NATIVE_AI_DEBRIEF ",int(debrief.get("loss",0))," ",int(debrief.get("gate",-1))," ",str(debrief.get("enemy","none")))
 func report_practice_result_art(art:TextureRect,winner:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(art) or not art.is_visible_in_tree() or not get_viewport_rect().encloses(art.get_global_rect()):return
@@ -1758,6 +1773,8 @@ func refresh_match()->void:
 			team_aid_button.disabled=false
 			team_aid_button.text="WATCH ALLY" if practice_spectator_seat<0 else ("NEXT ALLY" if watchable.find(practice_spectator_seat)<watchable.size()-1 else "OWN FIELD")
 			team_aid_button.tooltip_text="Watch an active bot teammate's true board. Read-only; no battle or rank actions."
+			if OS.is_debug_build() and OS.has_feature("android") and not practice_watch_reported:
+				practice_watch_reported=true;report_touch.call_deferred("PVP_PRACTICE_WATCH",team_aid_button)
 			if practice_spectator_seat>=0:
 				action_text="WATCHING "+str(team_practice.profiles[practice_spectator_seat].name).to_upper()+" • READ ONLY"
 				update_hud_tint(action_summary,Color("#9de9b5"))
