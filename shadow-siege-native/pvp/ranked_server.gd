@@ -525,21 +525,31 @@ func balanced_seats(ids:Array[int],size:int)->Array[int]:
 func match_team_queue()->void:
 	for size in [2,4]:
 		var pool:Array[int]=[]
+		var ratings:Dictionary={}
 		for peer in team_queue:
-			if peers.has(peer) and int(team_queue[peer]["size"])==size:pool.append(int(peer))
+			if peers.has(peer) and int(team_queue[peer]["size"])==size:
+				pool.append(int(peer))
+				ratings[peer]=int(team_ladder.profile(size,peers[peer].account).rating)
 		if pool.size()<size*2:continue
-		var anchor:=pool[0];var rating:=int(team_ladder.profile(size,peers[anchor].account).rating)
-		var eligible:Array[int]=[]
-		for peer in pool:
-			var elapsed:=maxi(server_tick-int(team_queue[anchor].since),server_tick-int(team_queue[peer].since))
-			if absi(rating-int(team_ladder.profile(size,peers[peer].account).rating))<=search_radius(elapsed):eligible.append(peer)
-			if eligible.size()==size*2:break
-		if eligible.size()==size*2:
+		# Keep oldest compatible anchor first, but an unmatched outlier
+		# must not block otherwise eligible groups behind it. A skipped
+		# player keeps the exact queue timestamp and expanding radius.
+		pool.sort_custom(func(a:int,b:int):return a<b if team_queue[a].since==team_queue[b].since else int(team_queue[a].since)<int(team_queue[b].since))
+		for anchor in pool:
+			var eligible:Array[int]=[anchor]
+			for peer in pool:
+				if peer==anchor:continue
+				var elapsed:=maxi(server_tick-int(team_queue[anchor].since),server_tick-int(team_queue[peer].since))
+				if absi(int(ratings[anchor])-int(ratings[peer]))<=search_radius(elapsed):eligible.append(peer)
+				if eligible.size()==size*2:break
+			if eligible.size()!=size*2:continue
 			# Every participant must explicitly opt into the expanded map pool.
 			var mixed:bool=eligible.all(func(peer):return team_queue[peer].mixed and peers[peer].team_mixed)
 			var arena:String=SiegeRankedDuel.RULESET
 			if mixed:arena=[SiegeRankedDuel.CLOCKWORK_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.RULESET][int(team_rotation[size])%4]
-			if begin_team_match(balanced_seats(eligible,size),size,arena) and mixed:team_rotation[size]=int(team_rotation[size])+1
+			if begin_team_match(balanced_seats(eligible,size),size,arena):
+				if mixed:team_rotation[size]=int(team_rotation[size])+1
+				break # Preserve one new match per team size per server tick.
 func begin_team_match(ids:Array[int],size:int,arena:String=SiegeRankedDuel.RULESET)->bool:
 	if not team_ladder.healthy or not valid_team_size(size) or ids.size()!=size*2 or arena not in AVAILABLE_ARENAS:return false
 	var accounts:Array[String]=[]
