@@ -31,6 +31,8 @@ var arrival_reported:Dictionary={}
 var tempest_draw_phase:Dictionary={}
 var titan_shatters:Array[Dictionary]=[]
 var titan_family_queued:bool=false
+var guardian_fx_reported:Dictionary={}
+var guardian_fx_queued:Dictionary={}
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
 	assert(arena_ruleset in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET])
@@ -62,6 +64,10 @@ func apply_snapshot(value:Dictionary)->void:
 		for warning in value.get("forecast",[]):
 			if warning.get("type")=="titan":
 				titan_family_queued=true;prewarm_titan_art.call_deferred();break
+	for tower in value.get("towers",[]):
+		var key:String={"glacier":"glacier-slash-vfx","tide":"tide-pulse-painted"}.get(str(tower.kind),"")
+		if not key.is_empty() and not guardian_fx_queued.has(key):
+			guardian_fx_queued[key]=true;texture.call_deferred(key)
 	build_pads=available_build_pads()
 	if is_instance_valid(build_overlay):build_overlay.update_cells(build_pads)
 	ward_source_counts.clear()
@@ -294,6 +300,57 @@ func draw_ranked_sword(fx:Dictionary,unit:float)->void:
 	draw_texture_rect(texture("sword-slash-hd"),Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,life))
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(z,unit*(.07+.08*(1.0-life)),Color(1,.73,.38,life*.65))
+func guardian_effect_art(fx:Dictionary)->Texture2D:
+	match str(fx.get("kind","")):
+		"glacier_strike":return texture("glacier-slash-vfx")
+		"tide_pulse":
+			if float(fx.get("radius",0.0))>0.0:return texture("tide-pulse-painted")
+	return null
+func guardian_effect_points(fx:Dictionary)->Array[Vector2]:
+	return [point(Vector2(fx.x,fx.y)),point(Vector2(fx.tx,fx.ty))]
+func draw_ranked_guardian_fx(fx:Dictionary,unit:float)->bool:
+	var kind:=str(fx.get("kind",""))
+	if kind not in ["glacier_strike","tide_pulse","prism_beam","thunder_cast","thunder_jump"]:return false
+	var points:=guardian_effect_points(fx);var a:=points[0];var z:=points[1]
+	var life:=effect_alpha(fx);var d:Vector2=(z-a).normalized()
+	if d==Vector2.ZERO:d=Vector2.RIGHT
+	match kind:
+		"glacier_strike":
+			var art:=guardian_effect_art(fx)
+			if art==null:return false
+			var extent:=maxf(unit*1.25,minf(a.distance_to(z)*1.5,unit*2.8))*(1.0+(1.0-life)*.15)
+			draw_set_transform(z-d*extent*.20,d.angle()+PI*.75)
+			draw_texture_rect(art,Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,life))
+			draw_set_transform(Vector2.ZERO)
+			draw_circle(z,unit*(.06+.08*(1-life)),Color("#bcefff",life*.56))
+		"tide_pulse":
+			var art:=guardian_effect_art(fx)
+			if art==null:return false
+			var start:=a+d*unit*.40
+			draw_line(start,z,Color(.29,.75,.97,life*.28),unit*.20,true)
+			draw_line(start,z,Color(.69,.96,1.0,life),2.3,true)
+			var radius:=float(fx.radius)
+			var extent:=tile_size()*radius*2.0*(.20+.80*(1.0-life))
+			draw_texture_rect(art,Rect2(z-extent*.5,extent),false,Color(1,1,1,life*.76))
+			draw_set_transform(z,0,tile_size())
+			draw_arc(Vector2.ZERO,radius,0,TAU,36,Color(.49,.88,1.0,life*.32),.025,true)
+			draw_set_transform(Vector2.ZERO)
+		"prism_beam":
+			var start:=a+d*unit*.40
+			draw_line(start,z,Color(.25,.88,.78,life*.33),unit*.32,true)
+			draw_line(start,z,Color("#8af6dc",life),maxf(3.0,unit*.11),true)
+			draw_line(start,z,Color(1,1,1,life),2.2,true)
+			draw_circle(z,unit*(.12+.22*(1.0-life)),Color("#d5ffed",life*.7))
+		"thunder_cast","thunder_jump":
+			var v:=z-a;var side:=d.orthogonal()*unit*(.11+.08*life)
+			var bolt:=PackedVector2Array([a,a+v*.23+side,a+v*.42-side,a+v*.66+side*.72,a+v*.82-side*.5,z])
+			draw_polyline(bolt,Color(1,.65,.17,life*.35),unit*.22,true)
+			draw_polyline(bolt,Color(1,.87,.34,life),maxf(2.8,unit*.07),true)
+			draw_polyline(bolt,Color(1,.99,.82,life),1.7,true)
+			draw_circle(z,unit*.06+2.0*life,Color(1,.95,.54,life))
+	if not guardian_fx_reported.has(kind) and OS.is_debug_build() and OS.has_feature("android"):
+		guardian_fx_reported[kind]=true;print("SS_NATIVE_PVP_GUARDIAN_FX_DRAW ",kind)
+	return true
 func move_art(hero:Dictionary)->Texture2D:
 	var movement:Dictionary=hero.get("movement",{})
 	if movement.is_empty() or int(hero.get("pose",-1))>=0:return null
@@ -425,6 +482,7 @@ func _draw()->void:
 			if ranked_spell_art(fx):draw_ranked_spell(fx,unit)
 			else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*float(fx.radius),0,TAU,48,ink,3,true)
 		elif fx.kind=="hero" or fx.kind=="blade":draw_ranked_sword(fx,unit)
+		elif draw_ranked_guardian_fx(fx,unit):pass
 		elif Vector2(fx.x,fx.y).distance_to(Vector2(fx.tx,fx.ty))>.05:draw_line(point(Vector2(fx.x,fx.y)),point(Vector2(fx.tx,fx.ty)),ink,3,true)
 		else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*.25,0,TAU,24,ink,2,true)
 	if selected.x>=0:draw_rect(Rect2(Vector2(selected)*tile,tile).grow(-2),Color("#ffdda4"),false,3)
