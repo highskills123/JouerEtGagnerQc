@@ -5,6 +5,7 @@ extends Control
 signal tile_pressed(cell:Vector2i)
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
+const DRAGON_RING_ART=preload("res://assets/fx/dragon-ring-balanced.svg")
 const PROJECTILE_ART={"spirit":preload("res://assets/arrow-projectile-hd.webp"),"frost":preload("res://assets/frost-bolt-hd.webp"),"flame":preload("res://assets/flame-bolt-hd.webp") }
 const ENEMY_POSES={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
@@ -26,6 +27,10 @@ func setup(data:Dictionary)->void:
 	custom_minimum_size=Vector2(0,410)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	terrain=SiegeRankedTerrain.new();add_child(terrain);terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);terrain.setup(routes,blocked)
+	prewarm_effects.call_deferred()
+func prewarm_effects()->void:
+	# Actual fixed ranked hero only; no extra art on Home/lobby.
+	texture("dragon-spirit-vfx");texture("sword-slash-hd")
 func apply_snapshot(value:Dictionary)->void:state=value;queue_redraw()
 func tile_size()->Vector2:return size/Vector2(10,8)
 func point(v:Vector2)->Vector2:return (v+Vector2(.5,.5))*tile_size()
@@ -93,6 +98,42 @@ func draw_ranked_projectile(p:Dictionary,unit:float)->void:
 	draw_set_transform(tip,direction.angle())
 	draw_texture_rect(art,Rect2(Vector2(-length*.91,-height*.5),Vector2(length,height)),false)
 	draw_set_transform(Vector2.ZERO)
+func ranked_spell_art(fx:Dictionary)->Texture2D:
+	if fx.get("kind","")!="skill" or fx.get("hero_spell","")!="akira":return null
+	return texture("dragon-spirit-vfx")
+func effect_alpha(fx:Dictionary)->float:
+	return clampf(float(fx.time)/maxf(.01,float(fx.duration)),0.0,1.0)
+func draw_ranked_spell(fx:Dictionary,unit:float)->void:
+	var art:=ranked_spell_art(fx)
+	if not art:return
+	var life:=effect_alpha(fx)
+	var radius:=float(fx.radius)*unit
+	var origin:=point(Vector2(fx.tx,fx.ty))
+	var travel:=1.0-life
+	var extent:=radius*(1.20+.88*travel)
+	draw_set_transform(origin,travel*1.1)
+	draw_texture_rect(DRAGON_RING_ART,Rect2(-Vector2.ONE*radius*1.10,Vector2.ONE*radius*2.20),false,Color(1,1,1,life*.82))
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,minf(1.0,life*1.25)))
+	draw_set_transform(Vector2.ZERO)
+	if life>.3:
+		var flare:=clampf((life-.3)/.7,0.0,1.0)
+		var contacts:Array=fx.get("contacts",[])
+		for i in range(mini(6,contacts.size())):
+			var hit:=point(Vector2(contacts[i][0],contacts[i][1]))
+			var r:=unit*(.11+travel*.26)
+			draw_circle(hit,r,Color(1,.48,.18,.30*flare))
+			draw_arc(hit,r,0,TAU,20,Color(1,.83,.47,flare),2,true)
+func draw_ranked_sword(fx:Dictionary,unit:float)->void:
+	var a:=point(Vector2(fx.x,fx.y));var z:=point(Vector2(fx.tx,fx.ty))
+	var direction:=(z-a).normalized()
+	if direction==Vector2.ZERO:direction=Vector2.RIGHT
+	var life:=effect_alpha(fx)
+	var extent:=maxf(unit*1.25,minf(a.distance_to(z)*1.5,unit*2.8))*(1.0+(1.0-life)*.15)
+	var anchor:=z-direction*extent*.20
+	draw_set_transform(anchor,direction.angle()+PI*.75)
+	draw_texture_rect(texture("sword-slash-hd"),Rect2(-Vector2.ONE*extent*.5,Vector2.ONE*extent),false,Color(1,1,1,life))
+	draw_set_transform(Vector2.ZERO)
+	draw_circle(z,unit*(.07+.08*(1.0-life)),Color(1,.73,.38,life*.65))
 func _draw()->void:
 	if catalog.is_empty():return
 	dynamic_draw_count+=1
@@ -129,7 +170,10 @@ func _draw()->void:
 	for fx in state.get("effects",[]):
 		var ink:=Color.from_string(str(fx.color),Color.WHITE)
 		ink.a=clampf(float(fx.time)/maxf(.01,float(fx.duration)),0.0,1.0)*.8
-		if fx.kind=="skill":draw_arc(point(Vector2(fx.tx,fx.ty)),unit*float(fx.radius),0,TAU,48,ink,3,true)
+		if fx.kind=="skill":
+			if ranked_spell_art(fx):draw_ranked_spell(fx,unit)
+			else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*float(fx.radius),0,TAU,48,ink,3,true)
+		elif fx.kind=="hero" or fx.kind=="blade":draw_ranked_sword(fx,unit)
 		elif Vector2(fx.x,fx.y).distance_to(Vector2(fx.tx,fx.ty))>.05:draw_line(point(Vector2(fx.x,fx.y)),point(Vector2(fx.tx,fx.ty)),ink,3,true)
 		else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*.25,0,TAU,24,ink,2,true)
 	if selected.x>=0:draw_rect(Rect2(Vector2(selected)*tile,tile).grow(-2),Color("#ffdda4"),false,3)

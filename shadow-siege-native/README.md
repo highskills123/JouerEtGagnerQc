@@ -2892,3 +2892,6 @@ Original four-pose Lantern Warden art replaces the static glyph in campaign and 
 
 ### V1004 — original Obsidian Titan heavy gait
 Four distinct original heavy-stomp frames give the existing armored Titan a larger, readable silhouette in campaign and ranked combat; the same art appears in Codex and lazy wave prewarm. The real shield state still drives the visible ward ring. The 1312×1199 transparent source is preserved, the 4096-pixel-long archival master is enlarged, and 768px runtime canvases keep original cell detail. Stats, targeting, movement/collision and balance are unchanged.
+
+### V1005 — authentic Dragon Slash and melee effect artwork in PvP
+The ranked arena reuses the original painted Dragon Spirit, rune ring and sword crescent artwork, tied solely to server-reported real hero/guardian attacks. A true Akira cast now carries a bounded list of actual hit contacts and the real effect lifetime, with a synchronized ring, eruption and contact sparks; empty or unrelated skill effects never trigger the original dragon visual. Art prewarms only once a real arena is entered. No local damage or altered combat rules.
