@@ -3066,7 +3066,7 @@ func _draw()->void:
 		if e.oracle_charge>0:draw_oracle_seal(pos,e,enemy_size)
 		elif e.oracle_surge>0:draw_arc(pos,enemy_size*0.83,0,TAU,32,Color("#ffce85"),4,true)
 		if e.sphinx_charge>0:draw_opal_riddle(pos,e,enemy_size)
-		if e.chrono_charge>0:draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.chrono_charge/2.8,36,Color("#ffd191"),5,true)
+		if e.type=="chronarch":SiegeChronarchFX.draw(self,pos,Vector2(dx,dy),enemy_size,e.chrono_charge,e.chrono_sources.size(),float(e.get("chrono_break_fx",0.0)),float(e.get("chrono_lock_fx",0.0)))
 		if e.astral_charge>0:
 			draw_arc(pos,enemy_size*0.72,-PI/2,-PI/2+TAU*e.astral_charge/2.6,36,Color("#f1d8ff"),5,true)
 			var astral_ring:=PackedVector2Array()

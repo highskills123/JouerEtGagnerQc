@@ -604,6 +604,9 @@ func _draw()->void:
 					if tempest_draw_phase.get(int(e.id),"")!=phase:
 						tempest_draw_phase[int(e.id)]=phase
 						if not phase.is_empty():print("SS_NATIVE_PVP_TEMPEST_FX_DRAW ",phase)
+		if e.kind=="chronarch":
+			var fx:Array=e.get("chrono_fx",[])
+			if fx.size()==4:SiegeChronarchFX.draw(self,at,tile,extent*.72,float(fx[0]),int(fx[1]),float(fx[2]),float(fx[3]))
 		var bar:=enemy_bar_rect(at,extent,unit)
 		if e.kind=="titan" and float(e.shield)>0.0:
 			var ward:=Rect2(bar.position+Vector2(0,bar.size.y+1.0),bar.size)

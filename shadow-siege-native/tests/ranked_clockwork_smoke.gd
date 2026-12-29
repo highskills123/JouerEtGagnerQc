@@ -16,6 +16,7 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 			assert(submit(d,seat,"place",{"kind":kind,"x":t[0],"y":t[1]}))
 	var started:Array[int]=[0,0]
 	var poses:Dictionary={}
+	var phases:Dictionary={}
 	var field=load("res://scripts/field.gd").new()
 	var arena:=SiegeRankedArena.new();arena.setup(data,SiegeRankedDuel.CLOCKWORK_RULESET)
 	for seat in range(2):assert(submit(d,seat,"ready"))
@@ -35,15 +36,20 @@ func fight(data:Dictionary,variant:bool=false)->SiegeRankedDuel:
 			for e in d.boards[seat].enemies:
 				if e.type!="chronarch":continue
 				var pose:=SiegeBattle.chronarch_action_pose(e)
-				if pose<0 or poses.has(pose):continue
 				for row in snap.enemies:
 					if int(row.id)==int(e.id):
+						var fx:Array=row.chrono_fx
+						assert(fx==[float(e.chrono_charge),e.chrono_sources.size(),float(e.get("chrono_break_fx",0.0)),float(e.get("chrono_lock_fx",0.0))])
+						var phase:=SiegeChronarchFX.phase(fx[0],fx[2],fx[3])
+						if phase!="":phases[phase]=true
+						if pose<0 or poses.has(pose):continue
 						assert(int(row.chrono_pose)==pose)
 						var art:=arena.enemy_art("chronarch",float(row.progress),float(row.shield),pose)
 						assert(art==field.chronarch_action_texture(e) and art.get_size()==Vector2(896,896) and art.resource_path.ends_with("chronarch-ritual-%d.webp"%pose))
 						poses[pose]=true
 		if d.finished:break
 	assert(poses.size()==4,str(poses))
+	assert(phases.has("charge") and phases.has("interrupted") and phases.has("locked"),str(phases))
 	field.free();arena.free()
 	return d
 func run()->void:

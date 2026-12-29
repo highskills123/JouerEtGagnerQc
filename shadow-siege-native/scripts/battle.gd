@@ -1477,11 +1477,14 @@ static func chronarch_action_pose(e:Dictionary)->int:
 	return -1
 func update_chronarch(e:Dictionary,dt:float)->void:
 	if e.hp<=0:return
+	e.chrono_break_fx=maxf(0.0,float(e.get("chrono_break_fx",0.0))-dt)
+	e.chrono_lock_fx=maxf(0.0,float(e.get("chrono_lock_fx",0.0))-dt)
 	e.chrono_recover=maxf(0.0,e.chrono_recover-dt)
 	if e.chrono_charge>0:
 		if e.chrono_sources.size()>=3:
 			e.chrono_charge=0.0;e.chrono_recover=1.2
 			chronolocks_broken+=1
+			e.chrono_break_fx=.65
 			boss_notice="Time lock interrupted!"
 			add_fx(point(e),point(e),Color("#fff5cd"),"skill",0.5,2.4)
 		else:
@@ -1490,6 +1493,7 @@ func update_chronarch(e:Dictionary,dt:float)->void:
 				for t in towers:
 					if Vector2(t.cell).distance_to(point(e))<=2.4:t.time_lock=maxf(t.time_lock,2.2)
 				e.chrono_recover=1.2
+				e.chrono_lock_fx=.75
 				boss_notice="Nearby guardians locked for 2.2s!"
 				add_fx(point(e),point(e),Color("#ffd191"),"skill",0.7,2.4)
 	elif e.chrono_recover<=0 and e.boss_phase<2 and e.hp<=e.max_hp*(0.65 if e.boss_phase==0 else 0.30):
