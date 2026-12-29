@@ -69,6 +69,7 @@ var final_visual_rows:Array=[]
 var final_shrine_rows:Array=[]
 var final_visual_reported:bool=false
 var guardian_fx_queued:Dictionary={}
+var team_aid_drawn_tick:int=-1
 const TITAN_SHATTER_TICKS:int=18
 func cinematic_fx()->bool:return visual_quality!="balanced"
 func defeat_mote_count(boss:bool)->int:return (10 if boss else 5) if cinematic_fx() else (4 if boss else 2)
@@ -825,6 +826,11 @@ func draw_team_aid(unit:float)->void:
 	var w:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
 	var text_pos:=Vector2(clampf(at.x-w*.5,2.0,maxf(2.0,size.x-w-2)),maxf(float(pixels),at.y-unit*(.56+progress*.3)))
 	draw_string(font,text_pos,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,Color(ink,alpha))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var event_tick:=int(state.support.last.tick)
+		if team_aid_drawn_tick!=event_tick:
+			team_aid_drawn_tick=event_tick;print("SS_NATIVE_TEAM_AID_DRAW ",int(info.amount))
+
 func _draw()->void:
 	if catalog.is_empty():return
 	dynamic_draw_count+=1

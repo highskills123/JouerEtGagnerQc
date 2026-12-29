@@ -63,6 +63,7 @@ var team_four_button:Button
 var team_cancel_button:Button
 var team_aid_button:Button
 var team_aid_menu:PopupMenu
+var reported_aid_ready_wave:int=-1
 var team_details_button:Button
 var team_details:Control
 var team_detail_values:Dictionary={}
@@ -689,7 +690,12 @@ func show_team_lobby()->void:
 	team_scroll=ScrollContainer.new();team_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;team_scroll.custom_minimum_size.y=170;layout.add_child(team_scroll)
 	team_rows=VBoxContainer.new();team_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_scroll.add_child(team_rows)
 	refresh_team_lobby()
-	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button)
+	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button);report_touch.call_deferred("PVP_TEAM_HISTORY",team_history_button)
+	if OS.is_debug_build() and OS.has_feature("android"):report_team_art.call_deferred(art)
+func report_team_art(art:TextureRect)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if is_instance_valid(art) and art.is_visible_in_tree() and art.texture.resource_path.ends_with("pvp-team-banner.webp"):
+		print("SS_NATIVE_TEAM_ART_VISIBLE ",art.texture.get_width()," ",art.texture.get_height())
 func refresh_team_lobby()->void:
 	if not team_screen or in_match or not is_instance_valid(team_status):return
 	var waiting:=client.team_queued>0
@@ -726,6 +732,13 @@ func refresh_team_lobby()->void:
 		team_rows.add_child(label("YOU • %s %d RP • %dW/%dL/%dD"%[client.team_profile.tier,int(client.team_profile.rating),int(client.team_profile.wins),int(client.team_profile.losses),int(client.team_profile.draws)],18))
 		for row in client.team_ladder_rows:team_rows.add_child(ladder_entry(row))
 	else:team_rows.add_child(label("Select a ladder to see ranked teams.",18))
+func report_team_history(e:Dictionary)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not team_history_open or not team_screen or in_match or not is_instance_valid(team_rows):return
+	var heading_text:="%dv%d • MY RANKED MATCHES"%[team_size_choice,team_size_choice]
+	for row in team_rows.get_children():
+		if row is Label and row.text==heading_text and row.is_visible_in_tree() and row.get_global_rect().intersects(team_scroll.get_global_rect()):
+			print("SS_NATIVE_TEAM_HISTORY_VISIBLE ",int(e.get("size",0))," ",e.history.rows.size());return
 func report_team_result(e:Dictionary)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not team_screen or in_match or not is_instance_valid(team_rows) or team_rows.get_child_count()<2:return
@@ -777,6 +790,14 @@ func show_team_details()->void:
 			var seat:=int(member.seat);var row:=label("",17);row.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;row.custom_minimum_size.y=30;body.add_child(row);team_detail_values[seat]=row
 	var close:=button(body,"BACK TO BATTLE",close_team_details);close.custom_minimum_size.y=46;style_ranked_primary(close)
 	refresh_team_details(s)
+	if OS.is_debug_build() and OS.has_feature("android"):report_team_details.call_deferred()
+func report_team_details()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(team_details):return
+	var count:=0
+	for row in team_detail_values.values():
+		if row.is_visible_in_tree() and Rect2(Vector2.ZERO,get_viewport_rect().size).encloses(row.get_global_rect()):count+=1
+	print("SS_NATIVE_TEAM_DETAILS_VISIBLE ",count)
 func refresh_team_details(s:Dictionary)->void:
 	if not is_instance_valid(team_details):return
 	for member in s.get("members",[]):
@@ -789,7 +810,7 @@ func refresh_team_details(s:Dictionary)->void:
 		var score:Array=member.score
 		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
+	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")))
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
 	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
@@ -836,6 +857,7 @@ func show_match()->void:
 	for action in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button]:style_ranked_action(action)
 	action_summary=label("",20);layout.add_child(action_summary)
 	refresh_match()
+	if team_battle:report_touch.call_deferred("PVP_TEAMS",team_details_button)
 	report_touch.call_deferred("PVP_READY",ready_button)
 	report_touch.call_deferred("PVP_MOVE",move_button)
 	report_touch.call_deferred("PVP_PRIORITY",priority_button)
@@ -1139,6 +1161,9 @@ func refresh_match()->void:
 		team_aid_button.disabled=battle_pending() or not client.connected or eligible_aid_seats().is_empty()
 		var aid_status:String=str(support.get("status","ready")) if support is Dictionary else "closed"
 		team_aid_button.text=str({"ready":"AID 75→60G","first_clear":"AID • CLEAR W1","preparation":"AID • NEXT BUILD","used":"AID USED","gold":"AID • NEED 75G","ally_wait":"AID • WAIT ALLY","closed":"AID CLOSED"}.get(aid_status,"AID 75→60G"))
+		if OS.is_debug_build() and OS.has_feature("android") and not team_aid_button.disabled and reported_aid_ready_wave!=int(s.wave):
+			reported_aid_ready_wave=int(s.wave);report_touch.call_deferred("PVP_TEAM_AID",team_aid_button);print("SS_NATIVE_TEAM_AID_READY ",int(s.wave))
+
 
 		var last=support.get("last",{}) if support is Dictionary else {}
 		if mode=="build" and last is Dictionary and not last.is_empty() and int(s.tick)-int(last.get("tick",0))<=90:
@@ -1230,11 +1255,14 @@ func on_event(e:Dictionary)->void:
 				team_size_choice=int(e.result.team_size);show_team_lobby();client.request_team_ladder(team_size_choice)
 				if OS.is_debug_build() and OS.has_feature("android"):report_team_result.call_deferred(e)
 			"team_support":
-				if not in_match:refresh_team_lobby();client.request_team_ladder(team_size_choice)
+				if not in_match:
+					refresh_team_lobby();client.request_team_ladder(team_size_choice)
+					report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button)
 				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TEAM_READY")
 			"team_queued","team_queue_left","team_ladder","team_history":
 				refresh_team_lobby()
 				if OS.is_debug_build() and OS.has_feature("android") and event_kind=="team_ladder":print("SS_NATIVE_TEAM_LADDER ",int(e.get("size",0))," ",int(e.profile.rating)," ",e.rows.size()," SOLO ",int(client.profile.rating))
+				if OS.is_debug_build() and OS.has_feature("android") and event_kind=="team_history":report_team_history.call_deferred(e)
 			"disconnected":
 				if in_match:refresh_match();reconnect_after=0.0
 				else:refresh_team_lobby()
