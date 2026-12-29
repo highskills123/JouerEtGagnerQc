@@ -47,7 +47,8 @@ var friend_copy:Button
 var friend_open:bool=false
 var ladder_rows:VBoxContainer
 var arena:SiegeRankedArena
-var combat_summary:Label
+var resource_values:Dictionary={}
+var resource_cards:Dictionary={}
 var opponent_summary:Label
 var time_summary:Label
 var wave_forecast:Label
@@ -364,9 +365,34 @@ func show_ladder(rows:Array)->void:
 		if row.name==client.profile.get("name",""):
 			entry.text+=" • YOU";entry.add_theme_color_override("font_color",Color("#ffe3a2"))
 		ladder_rows.add_child(entry)
+func resource_card(parent:Control,key:String,icon:Texture2D,hue:Color)->void:
+	var card:=PanelContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.custom_minimum_size.y=48
+	var frame:=StyleBoxFlat.new()
+	frame.bg_color=Color("#171322").lerp(hue,.10);frame.border_color=hue.darkened(.35);frame.set_border_width_all(1);frame.border_width_top=3;frame.set_corner_radius_all(7)
+	frame.content_margin_left=5;frame.content_margin_right=5;frame.content_margin_top=2;frame.content_margin_bottom=2
+	card.add_theme_stylebox_override("panel",frame);parent.add_child(card)
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",4);card.add_child(row)
+	var emblem:=TextureRect.new();emblem.texture=icon;emblem.custom_minimum_size=Vector2(27,27);emblem.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(emblem)
+	var text:=VBoxContainer.new();text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;text.add_theme_constant_override("separation",-3);row.add_child(text)
+	var title:=label(key,13);title.add_theme_color_override("font_color",hue);text.add_child(title)
+	var value:=label("—",21);text.add_child(value)
+	resource_cards[key]=card;resource_values[key]=value
+func create_combat_resources()->void:
+	resource_cards.clear();resource_values.clear()
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",5);layout.add_child(row)
+	resource_card(row,"WAVE",preload("res://assets/hud-wave.svg"),Color("#bcd6f3"))
+	resource_card(row,"GOLD",preload("res://assets/hud-gold.svg"),Color("#f4c780"))
+	resource_card(row,"SHRINE",preload("res://assets/hud-shrine.svg"),Color("#9de9b5"))
+	resource_card(row,"KO",preload("res://assets/hud-ko.svg"),Color("#f19fa7"))
+func refresh_combat_resources(s:Dictionary)->void:
+	resource_values.WAVE.text="%d/3"%int(s.wave)
+	resource_values.GOLD.text=str(int(s.gold))
+	resource_values.SHRINE.text="%d/10"%int(s.lives)
+	resource_values.KO.text=str(int(s.kills))
+	resource_values.SHRINE.add_theme_color_override("font_color",Color("#f19fa7") if int(s.lives)<=3 else Color("#f9e5ca"))
 func show_match()->void:
 	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL" if client.match_ranked else ("MOONBRIDGE DUEL" if client.state.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET else "FRIEND DUEL"))
-	combat_summary=label("",22);layout.add_child(combat_summary)
+	create_combat_resources()
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
@@ -459,7 +485,7 @@ func render_forecast(s:Dictionary)->void:
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.state.is_empty():return
 	var s:=client.state
-	combat_summary.text="WAVE %d/3  •  GOLD %d  •  SHRINE %d/10  •  KO %d"%[s.wave,s.gold,s.lives,s.kills]
+	refresh_combat_resources(s)
 	var o:Array=s.opponent_score
 	var rival:Dictionary=client.opponent_profile
 	var rival_name:="OPPONENT" if rival.is_empty() else str(rival.name).to_upper()

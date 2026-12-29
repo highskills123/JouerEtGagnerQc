@@ -59,7 +59,9 @@ func run()->void:
 		assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(card.get_global_rect()))
 		assert(card.tooltip_text.contains(scene.catalog.towers[kind].name))
 	assert(lobby.spell_button.get_theme_stylebox("normal") is StyleBoxTexture)
-	assert(lobby.combat_summary.text.contains("720") and lobby.opponent_summary.text.contains("10/10"))
+	assert(lobby.resource_values.GOLD.text=="720" and lobby.resource_values.SHRINE.text=="10/10" and lobby.opponent_summary.text.contains("10/10"))
+	for card in lobby.resource_cards.values():
+		assert(card.is_visible_in_tree() and Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(card.get_global_rect()))
 	assert(lobby.client.opponent_profile=={"name":"Arena Beta","tier":"BRONZE","rating":1000})
 	assert(lobby.opponent_summary.text.contains("ARENA BETA") and lobby.time_summary.text.contains("SCORE EVEN"))
 	assert(lobby.wave_forecast.visible and lobby.wave_forecast.text.contains("NEXT W1") and lobby.wave_forecast.text.contains("A 4 / B 4") and not lobby.wave_forecast.tooltip_text.is_empty())
