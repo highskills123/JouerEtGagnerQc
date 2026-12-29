@@ -171,6 +171,9 @@ func seat_state(seat:int,shared:Dictionary)->Dictionary:
 	state["forfeited"]=forfeited.has(seat)
 	state["support"]={"cost":SUPPORT_COST,"grant":SUPPORT_GRANT,"targets":support_targets(seat),"status":support_status(seat)}
 	if support_last.has(seat):state["support"]["last"]=support_last[seat].duplicate()
+	state["ping_supported"]=true
+	var own_ping:Dictionary=ping_last.get(seat,{})
+	if not own_ping.is_empty():state["ping_wait_ticks"]=maxi(0,PING_INTERVAL-(tick-int(own_ping.tick)))
 	var pings:=pings_for(team_of(seat))
 	if not pings.is_empty():state["team_pings"]=pings
 	return state

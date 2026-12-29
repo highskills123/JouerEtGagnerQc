@@ -45,6 +45,22 @@ func run()->void:
 	for c in rivals:
 		if int(c.team_state.seat)==1:ally=c
 	assert(ally!=null)
+	lobby.team_details_button.pressed.emit();await process_frame;await process_frame
+	assert(lobby.team_ping_buttons.size()==4)
+	for command in lobby.team_ping_buttons.values():assert(lobby.get_viewport_rect().encloses(command.get_global_rect()))
+	lobby.team_ping_buttons.gate_b.pressed.emit()
+	await until(func():return ally.team_state.get("team_pings",[]).size()==1,true)
+	assert(ally.team_state.team_pings[0].kind=="gate_b" and not is_instance_valid(lobby.team_details))
+	await until(func():return lobby.team_ping_panel.visible,true)
+	assert(lobby.team_ping_banner.text=="YOU • GATE B" and lobby.team_ping_panel.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+	await process_frame
+	assert(lobby.arena_camera.get_global_rect().encloses(lobby.team_ping_panel.get_global_rect()) and lobby.team_ping_panel.size.x>=210.0)
+	assert(ally.team_action("ping",{"kind":"need_aid"}))
+	await until(func():return lobby.team_ping_banner.text=="ALLY 2 • NEED AID",true)
+	assert(lobby.client.team_state.gold==900)
+	lobby.team_details_button.pressed.emit();await process_frame
+	assert(lobby.team_ping_buttons.need_aid.disabled)
+	lobby.close_team_details();await process_frame
 	lobby.move_button.pressed.emit();tap(Vector2i(6,2));assert(ally.team_action("move",{"x":6,"y":2}))
 	await until(func():return not lobby.client.team_pending and not ally.team_pending,true)
 	for row in [[3,2,"frost"],[4,2,"spirit"],[1,1,"spirit"],[6,4,"tide"],[0,4,"spirit"],[4,5,"blade"],[8,1,"prism"]]:

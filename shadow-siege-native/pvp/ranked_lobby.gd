@@ -143,6 +143,11 @@ var arena:SiegeRankedArena
 var arena_camera:Control
 var arena_zoom_button:Button
 var practice_formation_badge:Label
+var team_ping_panel:PanelContainer
+var team_ping_banner:Label
+var team_ping_buttons:Dictionary={}
+var reported_ping_text:String=""
+const TEAM_PING_LABELS:Dictionary={"gate_a":"GATE A","gate_b":"GATE B","need_aid":"NEED AID","nice_defense":"NICE DEFENSE"}
 var resource_values:Dictionary={}
 var resource_cards:Dictionary={}
 var opponent_summary:Label
@@ -272,7 +277,7 @@ func style_ranked_action(b:Button)->void:
 	b.add_theme_stylebox_override("pressed",premium_button_frame(Color(1.28,1.16,.87)))
 	b.add_theme_stylebox_override("disabled",premium_button_frame(Color(.56,.58,.65)))
 func new_layout()->void:
-	team_details=null;team_detail_values.clear();practice_formation_badge=null
+	team_details=null;team_detail_values.clear();practice_formation_badge=null;team_ping_panel=null;team_ping_banner=null;team_ping_buttons.clear();reported_ping_text=""
 	for node in get_children():remove_child(node);node.queue_free()
 	layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8)
 	add_child(layout);layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1373,10 +1378,48 @@ func close_team_details()->void:
 	if is_instance_valid(team_details):
 		# Release touch capture immediately, before the deferred node deletion.
 		team_details.hide();team_details.mouse_filter=Control.MOUSE_FILTER_IGNORE;team_details.queue_free()
-	team_details=null;team_detail_clock=null;team_detail_close=null;team_detail_values.clear()
+	team_details=null;team_detail_clock=null;team_detail_close=null;team_detail_values.clear();team_ping_buttons.clear()
 	if OS.is_debug_build() and OS.has_feature("android") and in_match:
 		print("SS_NATIVE_TEAM_DETAILS_CLOSED")
 		report_pads.call_deferred()
+func team_ping_enabled(s:Dictionary)->bool:
+	return in_match and team_battle and team_practice==null and s.get("ping_supported",false)==true
+func team_ping_can_send(s:Dictionary)->bool:
+	return team_ping_enabled(s) and battle_connected() and not battle_pending() and s.get("phase") in ["build","wave"] and not s.get("forfeited",false) and int(s.get("ping_wait_ticks",0))<=0
+func send_team_ping(kind:String)->void:
+	if kind not in TEAM_PING_LABELS or not team_ping_can_send(battle_state()):return
+	if battle_action("ping",{"kind":kind}):close_team_details()
+func team_ping_text(s:Dictionary)->String:
+	if not team_ping_enabled(s):return ""
+	var chosen:Dictionary={}
+	var size:=int(s.get("team_size",0));var side:=int(s.get("team",-1));var now:=int(s.get("tick",0))
+	if size not in [2,4] or side not in [0,1]:return ""
+	var raw:Variant=s.get("team_pings",[])
+	if not raw is Array:return ""
+	for row in raw:
+		if not row is Dictionary:continue
+		var seat:=int(row.get("seat",-1));var event_tick:=int(row.get("tick",-1));var kind:String=str(row.get("kind",""))
+		if seat<side*size or seat>=(side+1)*size or event_tick<0 or event_tick>now or now-event_tick>=90 or not TEAM_PING_LABELS.has(kind):continue
+		if chosen.is_empty() or event_tick>=int(chosen.tick):chosen=row
+	if chosen.is_empty():return ""
+	var seat:=int(chosen.seat)
+	return "%s • %s"%["YOU" if seat==int(s.get("seat",-1)) else "ALLY %d"%(seat%size+1),TEAM_PING_LABELS[str(chosen.kind)]]
+func create_team_ping_banner()->void:
+	if not team_ping_enabled(battle_state()):return
+	team_ping_panel=PanelContainer.new();team_ping_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	team_ping_panel.position=Vector2(9,9);team_ping_panel.z_index=7;team_ping_panel.custom_minimum_size=Vector2(210,35)
+	team_ping_panel.add_theme_stylebox_override("panel",premium_button_frame(Color(.87,.94,1.0)))
+	arena_camera.add_child(team_ping_panel)
+	team_ping_banner=label("",17);team_ping_banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	team_ping_banner.autowrap_mode=TextServer.AUTOWRAP_OFF
+	team_ping_banner.add_theme_color_override("font_color",Color("#d0f5e8"))
+	team_ping_panel.add_child(team_ping_banner);team_ping_panel.hide()
+func refresh_team_ping_banner(s:Dictionary)->void:
+	if not is_instance_valid(team_ping_panel):return
+	var value:=team_ping_text(s)
+	team_ping_banner.text=value;team_ping_panel.visible=not value.is_empty()
+	if OS.is_debug_build() and OS.has_feature("android") and value!=reported_ping_text:
+		reported_ping_text=value;print("SS_NATIVE_TEAM_PING_BANNER ",value)
 func show_team_details()->void:
 	if not team_battle or not in_match or is_instance_valid(team_details):return
 	var s:=battle_state()
@@ -1395,10 +1438,18 @@ func show_team_details()->void:
 		for member in s.members:
 			if int(member.team)!=side:continue
 			var seat:=int(member.seat);var row:=label("",17);row.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;row.custom_minimum_size.y=30;body.add_child(row);team_detail_values[seat]=row
+	if team_ping_enabled(s):
+		body.add_child(label("TACTICAL CALLOUT • ALLIES ONLY",17))
+		var commands:=GridContainer.new();commands.columns=2;body.add_child(commands)
+		for kind in TEAM_PING_LABELS:
+			var command:=button(commands,TEAM_PING_LABELS[kind],send_team_ping.bind(kind))
+			command.custom_minimum_size.y=36;command.add_theme_font_size_override("font_size",16);style_ranked_action(command)
+			team_ping_buttons[kind]=command
 	team_detail_close=button(body,"BACK TO BATTLE",close_team_details);team_detail_close.custom_minimum_size.y=46;style_ranked_primary(team_detail_close)
 	refresh_team_details(s)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		report_team_details.call_deferred();report_touch.call_deferred("PVP_TEAM_DETAILS_CLOSE",team_detail_close)
+		for kind in team_ping_buttons:report_touch.call_deferred("PVP_TEAM_PING_"+str(kind).to_upper(),team_ping_buttons[kind])
 func report_team_details()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(team_details):return
@@ -1408,6 +1459,7 @@ func report_team_details()->void:
 	print("SS_NATIVE_TEAM_DETAILS_VISIBLE ",count)
 func refresh_team_details(s:Dictionary)->void:
 	if not is_instance_valid(team_details):return
+	for command in team_ping_buttons.values():command.disabled=not team_ping_can_send(s)
 	if is_instance_valid(team_detail_clock):
 		if s.get("phase")=="build":
 			var seconds:=ceili(float(s.get("build_ticks",0))/SiegeRankedDuel.TICK_RATE)
@@ -1448,6 +1500,7 @@ func show_match()->void:
 	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)))
 	arena_camera=ARENA_CAMERA.new();arena_camera.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(arena_camera);arena_camera.setup(arena);arena.tile_pressed.connect(tile_pressed)
+	create_team_ping_banner()
 	arena_camera.map_navigated.connect(func():
 		if OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_PVP_MINIMAP_NAV ",roundi(arena.position.x)," ",roundi(arena.position.y));report_pads.call_deferred())
@@ -1747,6 +1800,7 @@ func refresh_match()->void:
 		time_text=("%s • ALLY %d / RIVAL %d ACTIVE"%["TEAM EVEN" if lead==0 else "TEAM LEADS" if lead>0 else "RIVAL LEADS",active[own],active[1-own]])
 		opponent_summary.tooltip_text="\n".join(details)
 		refresh_team_details(s)
+		refresh_team_ping_banner(s)
 	render_forecast(observed)
 	arena.selected=selected_cell if practice_spectator_seat<0 else Vector2i(-1,-1)
 	arena.build_hint_kind=selected_kind if practice_spectator_seat<0 and mode=="build" and battle_connected() and not battle_pending() else ""
