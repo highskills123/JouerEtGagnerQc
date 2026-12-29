@@ -31,6 +31,18 @@ var mixed_requested:bool=false
 var queue_status_available:bool=false
 var queue_status_supported:bool=false
 var queue_info:Dictionary={}
+var team_advertised:bool=false
+var team_opt_in:bool=false
+var team_available:bool=false
+var team_queued:int=0
+var team_match_id:String=""
+var team_state:Dictionary={}
+var team_profiles:Array=[]
+var team_result:Dictionary={}
+var team_ladder_rows:Array=[]
+var team_profile:Dictionary={}
+var team_pending:bool=false
+var team_next_seq:int=0
 var last_sound_id:int=0
 var queued_sounds:Array[String]=[]
 var connected:bool=false
@@ -83,7 +95,9 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
 		profile={};opponent_profile={};standing={};history={};state={};match_id="";room_code="";last_tick=-1;next_seq=0;active_ranked_pool=0
+		team_opt_in=false;team_match_id="";team_state={};team_result={};team_profiles=[];team_profile={};team_ladder_rows=[];team_next_seq=0
 	endpoint=url;endpoint_secure=secure
+	team_advertised=false;team_available=false;team_queued=0;team_pending=false
 	ws=WebSocketPeer.new()
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
 	status="Connecting to private beta" if secure else "Connecting to local test server"
@@ -120,6 +134,31 @@ func negotiate_arenas(value:Dictionary)->void:
 		var clock_request:Dictionary={"op":"arena_support","ruleset":SiegeRankedDuel.CLOCKWORK_RULESET}
 		if value.get("ranked_clockwork")==true:clock_request["ranked_clockwork"]=true
 		clockwork_supported=send(clock_request)
+func negotiate_teams(value:Dictionary)->void:
+	var modes=value.get("team_modes",[])
+	team_advertised=modes is Array and (2 in modes or 2.0 in modes) and (4 in modes or 4.0 in modes)
+	if team_opt_in and team_advertised:enable_teams()
+func enable_teams()->bool:
+	if not authenticated or not team_advertised:return false
+	team_opt_in=true
+	return send({"op":"team_support","protocol":"team-match-v1"})
+func request_team_queue(size:int)->bool:
+	return authenticated and team_available and size in [2,4] and team_match_id.is_empty() and match_id.is_empty() and room_code.is_empty() and send({"op":"team_queue","size":size})
+func leave_team_queue()->bool:return authenticated and team_available and send({"op":"team_leave"})
+func request_team_ladder(size:int)->bool:return authenticated and team_available and size in [2,4] and send({"op":"team_ladder","size":size})
+func team_action(op:String,fields:Dictionary={})->bool:
+	if not authenticated or team_match_id.is_empty() or team_pending or team_state.get("finished",false) or team_state.get("forfeited",false):return false
+	var command:Dictionary={"op":op,"seq":team_next_seq}
+	for key in fields:
+		if key in ["op","seq"]:return false
+		command[key]=fields[key]
+	if send({"op":"team_action","command":command}):team_pending=true;return true
+	return false
+func valid_team_snapshot(incoming:Variant)->bool:
+	if not incoming is Dictionary or incoming.get("team_protocol")!="team-match-v1":return false
+	var size:=int(incoming.get("team_size",0));var seat:=int(incoming.get("seat",-1))
+	var members= incoming.get("members",[])
+	return size in [2,4] and seat>=0 and seat<size*2 and incoming.get("team")==float(0 if seat<size else 1) and incoming.get("ruleset")==SiegeRankedDuel.RULESET and members is Array and members.size()==size*2
 func request_queue()->bool:return authenticated and send({"op":"queue"})
 func request_queue_mixed(include_forge:bool=false,include_clockwork:bool=false)->bool:
 	if not authenticated or not ranked_mixed_available:return false
@@ -181,6 +220,7 @@ func poll()->void:
 			if value is Dictionary:receive(value)
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
 		connected=false;authenticated=false;pending=false;room_code="";moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear();status="Disconnected — reconnect to selected server"
+		team_advertised=false;team_available=false;team_queued=0;team_pending=false
 		event_received.emit({"event":"disconnected"})
 func collect_sounds(snapshot:Dictionary,discard:bool=false)->void:
 	var tick:=int(snapshot.get("tick",0))
@@ -205,10 +245,35 @@ func receive(value:Dictionary)->void:
 			save_identity()
 			authenticated=true;profile=value.profile
 			status="Beta profile ready" if endpoint_secure else "Local profile ready"
-			negotiate_arenas(value)
+			negotiate_arenas(value);negotiate_teams(value)
 		"authenticated":
 			authenticated=true;profile=value.profile;status="Beta profile ready" if endpoint_secure else "Local profile ready"
-			negotiate_arenas(value)
+			negotiate_arenas(value);negotiate_teams(value)
+		"team_support":
+			if not authenticated or not team_opt_in or value.get("protocol")!="team-match-v1":return
+			team_available=true
+			if not value.get("resumable",false):
+				team_match_id="";team_state={};team_pending=false
+		"team_queued":team_queued=int(value.get("size",0))
+		"team_queue_left":team_queued=0
+		"team_ladder":
+			if not team_available or int(value.get("size",0)) not in [2,4]:return
+			team_ladder_rows=value.get("rows",[]);team_profile=value.get("profile",{})
+		"team_match_start":
+			var incoming=value.get("state",{})
+			if not team_available or not valid_team_snapshot(incoming) or (not value.get("reconnected",false) and team_queued!=int(incoming.team_size)):return
+			team_match_id=str(value.match_id);team_state=incoming;team_profiles=value.get("profiles",[]);team_queued=0;team_pending=false;team_next_seq=int(incoming.next_seq);team_result={}
+			last_sound_id=0;queued_sounds.clear();collect_sounds(incoming,true)
+		"team_state":
+			var incoming=value.get("state",{})
+			if value.get("match_id")!=team_match_id or team_match_id.is_empty() or not valid_team_snapshot(incoming) or int(incoming.tick)<int(team_state.get("tick",0)) or int(incoming.seat)!=int(team_state.seat):return
+			team_state=incoming;team_next_seq=maxi(team_next_seq,int(incoming.next_seq));collect_sounds(incoming)
+		"team_action_ack":
+			if value.get("match_id")!=team_match_id or team_match_id.is_empty():return
+			team_pending=false;team_next_seq=maxi(team_next_seq,int(value.response.get("seq",team_next_seq)))
+		"team_match_end":
+			if value.get("match_id")!=team_match_id or team_match_id.is_empty() or int(value.get("seat",-1))!=int(team_state.seat):return
+			team_result=value;team_profile=value.get("profile",{});team_match_id="";team_pending=false;team_state["finished"]=true
 		"arena_support":
 			if authenticated and moonbridge_supported and value.get("ruleset")==SiegeRankedDuel.MOONBRIDGE_RULESET:
 				moonbridge_acknowledged=true
@@ -290,9 +355,10 @@ func receive(value:Dictionary)->void:
 			state["opponent_offline_ticks"]=0
 			status="Opponent reconnected"
 		"error":
-			pending=false
+			pending=false;team_pending=false
 			status="This arena requires an updated client." if value.get("reason")=="arena_update_required" else "Server: "+str(value.get("reason","error"))
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
+	team_advertised=false;team_available=false;team_queued=0;team_pending=false
 	connected=false;authenticated=false;pending=false;room_code="";queued_sounds.clear();moonbridge_supported=false;moonbridge_acknowledged=false;thunderforge_supported=false;thunderforge_acknowledged=false;clockwork_supported=false;clockwork_acknowledged=false;ranked_clockwork_available=false;clockwork_requested=false;ranked_forge_available=false;forge_requested=false;ranked_mixed_available=false;mixed_requested=false;queue_status_available=false;queue_status_supported=false;queue_info.clear()
