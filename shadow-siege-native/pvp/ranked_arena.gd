@@ -35,6 +35,7 @@ var titan_family_queued:bool=false
 var guardian_fx_reported:Dictionary={}
 var facing_reported:Dictionary={}
 var guardian_cue_reported:Dictionary={}
+var defeat_reported:Dictionary={}
 var guardian_fx_queued:Dictionary={}
 const TITAN_SHATTER_TICKS:int=18
 func setup(data:Dictionary,arena_ruleset:String=SiegeRankedDuel.RULESET)->void:
@@ -273,6 +274,38 @@ func draw_ranked_guardian_cue(t:Dictionary,at:Vector2,unit:float)->void:
 	if not guardian_cue_reported.has(cue.kind) and OS.is_debug_build() and OS.has_feature("android"):
 		guardian_cue_reported[cue.kind]=true
 		print("SS_NATIVE_PVP_GUARDIAN_CUE_DRAW ",cue.kind," ",str(t.kind)," ",int(t.level))
+func defeat_visual(row:Variant)->Dictionary:
+	if not row is Array or row.size()!=10 or not catalog.get("enemies",{}).has(str(row[0])):return {}
+	var left:=float(row[6]);var duration:=float(row[7])
+	if not is_finite(left) or not is_finite(duration) or left<=0 or duration<=0 or left>duration+.001 or duration>SiegeBattle.BOSS_DEFEAT_FX_TIME+.001:return {}
+	var kind:=str(row[0])
+	var boss:=bool(row[8])
+	if boss!=(kind in SiegeBattle.BOSS_TYPES):return {}
+	return {"kind":kind,"id":int(row[1]),"x":float(row[2]),"y":float(row[3]),"progress":float(row[4]),"lane":int(row[5]),"alpha":clampf(left/duration,0.0,1.0),"boss":boss,"shield":float(row[9])}
+func draw_ranked_defeat(row:Variant,unit:float)->void:
+	var g:=defeat_visual(row)
+	if g.is_empty():return
+	var at:=point(Vector2(g.x,g.y))
+	var alpha:=float(g.alpha);var age:=1.0-alpha
+	var art:=enemy_art(g.kind,float(g.progress),float(g.shield))
+	var extent:=enemy_extent(g.kind,unit)*(.72+.28*alpha)
+	var pos:=at+Vector2(0,-unit*.22*age)
+	var hue:=Color("#ffe2a0") if g.boss else Color(str(catalog.enemies[g.kind].color)).lightened(.28)
+	if art!=null:
+		draw_set_transform(pos,0,Vector2(enemy_facing(g),1))
+		draw_texture_rect(art,actor_rect(Vector2.ZERO,extent),false,Color(1,1,1,alpha*.56))
+		draw_set_transform(Vector2.ZERO)
+	var radius:=unit*(.18+age*.60)*(1.7 if g.boss else 1.0)
+	if g.boss:
+		draw_circle(at,radius,Color(hue,alpha*.14))
+		draw_arc(at,radius,0,TAU,36,Color(hue,alpha*.86),3,true)
+		draw_arc(at,radius*.64,0,TAU,24,Color(hue,alpha*.5),2,true)
+	for i in range(10 if g.boss else 5):
+		var phi:=TAU*float(i)/(10.0 if g.boss else 5.0)+float(int(g.id)%5)*.31
+		var mote:=at+Vector2(cos(phi),sin(phi))*radius+Vector2(0,-unit*age*.28)
+		draw_circle(mote,maxf(1.0,unit*.052*alpha),Color(hue,alpha*.8))
+	if not defeat_reported.has(g.kind) and OS.is_debug_build() and OS.has_feature("android"):
+		defeat_reported[g.kind]=true;print("SS_NATIVE_PVP_DEFEAT_DRAW ",str(g.kind)," ",int(g.boss))
 func actor_facing(actor:Dictionary)->int:
 	return -1 if int(actor.get("pose",-1))>=0 and actor.get("face")==-1 else 1
 func draw_actor_facing(art:Texture2D,at:Vector2,extent:float,actor:Dictionary,kind:String)->void:
@@ -530,6 +563,7 @@ func _draw()->void:
 		elif draw_ranked_guardian_fx(fx,unit):pass
 		elif Vector2(fx.x,fx.y).distance_to(Vector2(fx.tx,fx.ty))>.05:draw_line(point(Vector2(fx.x,fx.y)),point(Vector2(fx.tx,fx.ty)),ink,3,true)
 		else:draw_arc(point(Vector2(fx.tx,fx.ty)),unit*.25,0,TAU,24,ink,2,true)
+	for ghost in state.get("defeats",[]):draw_ranked_defeat(ghost,unit)
 	if selected.x>=0:draw_rect(Rect2(Vector2(selected)*tile,tile).grow(-2),Color("#ffdda4"),false,3)
 func _gui_input(event:InputEvent)->void:
 	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):

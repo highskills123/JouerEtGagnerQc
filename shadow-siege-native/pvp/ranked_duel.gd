@@ -165,6 +165,17 @@ static func guardian_facing(b:SiegeBattle,t:Dictionary,pose:int)->int:
 	return 1
 static func hero_facing(b:SiegeBattle)->int:
 	return -1 if not b.hero_swing.is_empty() and float(b.hero_swing.target.x)<float(b.hero_swing.origin.x) else 1
+const PVP_DEFEAT_LIMIT:int=8
+func defeat_visuals(b:SiegeBattle)->Array:
+	var result:Array=[]
+	# Boss death cannot be hidden by multiple simultaneous small enemies.
+	for boss_first in [true,false]:
+		for i in range(b.defeat_fx.size()-1,-1,-1):
+			var g:Dictionary=b.defeat_fx[i]
+			if bool(g.boss)!=boss_first or float(g.time)<=0.0:continue
+			result.append([str(g.type),int(g.id),float(g.position.x),float(g.position.y),float(g.progress),int(g.lane),float(g.time),float(g.duration),bool(g.boss),float(g.get("shield",0.0))])
+			if result.size()>=PVP_DEFEAT_LIMIT:return result
+	return result
 func state_for(seat:int)->Dictionary:
 	if seat<0 or seat>1:return {}
 	var b:=boards[seat]
@@ -224,6 +235,8 @@ func state_for(seat:int)->Dictionary:
 	var hero_visual:Dictionary={"x":b.hero_cell.x,"y":b.hero_cell.y,"skill_cd":b.skill_cd,"pose":b.swing_frame(),"movement":relocation_state(b)}
 	if hero_facing(b)<0:hero_visual["face"]=-1
 	var snapshot:Dictionary={"ruleset":ruleset,"season":SEASON,"tick":tick,"seat":seat,"phase":b.phase,"wave":b.wave,"gold":b.gold,"lives":b.lives,"kills":b.kills,"build_ticks":build_left[seat],"pending_lanes":b.upcoming_lane_counts(),"active_lanes":b.active_lane_counts(),"forecast":queued_forecast(seat),"next_seq":next_seq[seat],"towers":own_towers,"enemies":own_enemies,"ward_links":ward_links,"sounds":recent_sounds(seat),"hero":hero_visual,"projectiles":projectiles,"effects":effects,"score":score_for(seat),"opponent_score":score_for(1-seat),"combat_ticks":combat_ticks[seat],"opponent_combat_ticks":combat_ticks[1-seat],"finished":finished,"winner":winner}
+	var defeats:=defeat_visuals(b)
+	if not defeats.is_empty():snapshot["defeats"]=defeats
 	var arrivals:=recent_titan_arrivals(seat)
 	if not arrivals.is_empty():snapshot["titan_arrivals"]=arrivals
 	return snapshot
@@ -248,6 +261,8 @@ func advance_tick()->void:
 			b.step(1.0/TICK_RATE)
 			observe_titan_arrivals(seat,b)
 			if b.phase=="build":build_left[seat]=BUILD_TICKS
+		elif b.phase in ["won","lost"]:
+			b.tick_fx(1.0/TICK_RATE) # Visual-only expiry while the rival still plays.
 	var terminal:=boards[0].phase in ["won","lost"] and boards[1].phase in ["won","lost"]
 	if terminal or tick>=MAX_TICKS:
 		finished=true

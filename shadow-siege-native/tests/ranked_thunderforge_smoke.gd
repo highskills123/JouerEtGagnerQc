@@ -48,6 +48,8 @@ func run()->void:
 	print("THUNDERFORGE VARIED ",varied.result," grounded ",varied.boards[0].tempest_grounded," / ",varied.boards[1].tempest_grounded)
 	assert(varied.finished and varied.result.score_a==[3,10,30] and varied.result.score_b==[3,10,30] and varied.result.reason=="combat_time")
 	assert(varied.boards[0].tempest_grounded==2 and varied.boards[1].tempest_grounded==2)
+	assert(absi(varied.combat_ticks[0]-varied.combat_ticks[1])>30 and varied.boards[varied.winner].defeat_fx.is_empty())
+	assert(not varied.boards[1-varied.winner].defeat_fx.is_empty())
 	assert(SiegeRankedDuel.THUNDERFORGE_RULESET in SiegeRankedServer.AVAILABLE_ARENAS)
 	print("NATIVE_THUNDERFORGE PASS actual identical lawful perfect defenses, real Tempest King grounded twice per seat, independent arena, existing competitive rulesets unchanged")
 	quit()
