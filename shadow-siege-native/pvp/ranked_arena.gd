@@ -6,7 +6,7 @@ signal tile_pressed(cell:Vector2i)
 const GUARDIAN_ATLAS=preload("res://assets/td-guardian-atlas.svg")
 const ENEMY_ATLAS=preload("res://assets/td-enemy-atlas.svg")
 const PROJECTILE_ART={"spirit":preload("res://assets/arrow-projectile-hd.webp"),"frost":preload("res://assets/frost-bolt-hd.webp"),"flame":preload("res://assets/flame-bolt-hd.webp") }
-const ENEMY_POSES={"scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
+const ENEMY_POSES={"hound":"eclipse-hound-walk","scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
 const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
 const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
 var catalog:Dictionary={}
@@ -102,7 +102,7 @@ func _draw()->void:
 			draw_circle(at+Vector2((i-1)*5,unit*.36),2.3,Color("#ffe0a0"))
 	for e in state.get("enemies",[]):
 		var at:=point(Vector2(e.x,e.y))
-		var extent:=unit*.88 if ENEMY_POSES.has(e.kind) else unit*.76
+		var extent:=unit*1.12 if e.kind=="hound" else unit*.88 if ENEMY_POSES.has(e.kind) else unit*.76
 		draw_circle(at+Vector2(0,unit*.25),unit*.24,Color(0,0,0,.48))
 		if float(e.shield)>0.0:
 			draw_arc(at,extent*.47,0,TAU,32,Color(.48,.82,1.0,.83),2.2,true)

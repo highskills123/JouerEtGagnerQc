@@ -2859,3 +2859,6 @@ Six original illustrated enemy families now use their four genuine movement pose
 
 ### V993 — authentic ranked projectiles
 The original painted arrow, ice bolt and ember bolt now follow the actual server's projectile snapshots and measured motion, with a real origin-to-target fallback when a freshly spawned shot has not moved yet. No decorative projectile timer or local damage simulation. This presentation change preserves ranked rules and scores.
+
+### V994 — original Eclipse Hound
+A newly illustrated obsidian Eclipse Hound has four genuine running poses, used by both campaign and ranked combat directly from real movement progress. Codex portrait/movement preview and lazy wave prewarming reuse the same art. The original transparent sheet is 1536×1024; the 4096×2731 sheet is an enlarged archival master, and 768×768 mobile textures preserve the original cell detail. Existing hound stats and tactics are unchanged.
