@@ -29,6 +29,16 @@ func _init(catalog:Dictionary,size:int,training_seed:int=0,ruleset:String=SiegeR
 	profiles.append({"name":"YOU","bot":false})
 	for seat in range(1,size*2):
 		profiles.append({"name":("Ally bot %d"%seat) if seat<size else ("Rival bot %d"%(seat-size+1)),"bot":true})
+static func preview_geometry(catalog:Dictionary,ruleset:String)->Dictionary:
+	assert(ruleset in ARENAS)
+	var realm:=13 if ruleset==SiegeRankedDuel.CLOCKWORK_RULESET else (2 if ruleset==SiegeRankedDuel.THUNDERFORGE_RULESET else (1 if ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else 0))
+	var board:=SiegeBattle.new(catalog.duplicate(true),realm,"normal","akira")
+	match ruleset:
+		SiegeRankedDuel.MOONBRIDGE_RULESET:board.configure_moonbridge_trial()
+		SiegeRankedDuel.THUNDERFORGE_RULESET:board.configure_thunderforge_trial()
+		SiegeRankedDuel.CLOCKWORK_RULESET:board.configure_clockwork_competitive()
+		_:board.configure_crossroads_trial()
+	return {"routes":[board.path.duplicate(),board.alternate_path.duplicate()],"blocked":board.blocked_cells.duplicate()}
 func state()->Dictionary:
 	var s:Dictionary=game.state_for(HUMAN_SEAT)
 	s["offline_practice"]=true

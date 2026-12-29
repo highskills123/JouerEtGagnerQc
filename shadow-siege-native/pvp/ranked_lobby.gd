@@ -6,6 +6,7 @@ signal moonbridge_practice_requested
 signal thunderforge_practice_requested
 signal clockwork_practice_requested
 const TEAM_PRACTICE=preload("res://pvp/ranked_team_practice.gd")
+const PRACTICE_PREVIEW=preload("res://pvp/practice_map_preview.gd")
 var team_practice:RefCounted
 var team_practice_frame:Dictionary={}
 var team_practice_accumulator:float=0.0
@@ -191,8 +192,10 @@ func _notification(what:int)->void:
 	if team_practice==null:return
 	if what==NOTIFICATION_APPLICATION_PAUSED:
 		team_practice_suspended=true;team_practice_accumulator=0.0
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PAUSED ",team_practice.game.tick)
 	elif what==NOTIFICATION_APPLICATION_RESUMED:
 		team_practice_suspended=false;team_practice_accumulator=0.0
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_RESUMED ",team_practice.game.tick)
 func _exit_tree()->void:
 	if client:client.close()
 func label(text:String,pixels:int=24)->Label:
@@ -729,13 +732,23 @@ func show_practice_picker(size:int)->void:
 	]:
 		var ruleset:String=spec[0]
 		var card:=VBoxContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card.add_theme_constant_override("separation",4);grid.add_child(card)
-		var picture:=TextureRect.new();picture.name="PracticeArenaArt";picture.texture=load("res://assets/ranked-%s-thumb.webp"%spec[3]);picture.custom_minimum_size.y=224
-		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;card.add_child(picture)
+		var picture:=PRACTICE_PREVIEW.new();picture.name="PracticeArenaArt";picture.custom_minimum_size.y=224;card.add_child(picture)
+		picture.setup(load("res://assets/ranked-%s-thumb.webp"%spec[3]),TEAM_PRACTICE.preview_geometry(catalog,ruleset))
 		var choose:=button(card,str(spec[1])+"\n"+str(spec[2]),func():start_team_practice(size,ruleset))
 		choose.custom_minimum_size.y=76;choose.add_theme_font_size_override("font_size",20);style_ranked_action(choose)
 		practice_map_buttons[ruleset]=choose
 		report_touch.call_deferred("PVP_AI_MAP_"+str(spec[4]),choose)
-	layout.add_child(label("All four arenas use their real competitive terrain and enemies.",18))
+	layout.add_child(label("Gold and blue paths show the two real gates. Pink squares are blocked.",18))
+	if OS.is_debug_build() and OS.has_feature("android"):report_practice_picker.call_deferred()
+func report_practice_picker()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not practice_picker_open:return
+	var count:=0
+	for choice in practice_map_buttons.values():
+		if not is_instance_valid(choice) or not get_viewport_rect().encloses(choice.get_global_rect()):continue
+		var art=choice.get_parent().get_node("PracticeArenaArt")
+		if art.routes.size()==2 and art.texture.get_size()==Vector2(480,384) and get_viewport_rect().encloses(art.get_global_rect()):count+=1
+	print("SS_NATIVE_PRACTICE_PICKER ",count)
 func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
 	if size not in [2,4] or ruleset not in TEAM_PRACTICE.ARENAS or not can_start_team_practice():return
 	practice_picker_open=false;practice_map_buttons.clear()
@@ -743,7 +756,7 @@ func start_team_practice(size:int,ruleset:String=SiegeRankedDuel.RULESET)->void:
 	team_practice_frame=team_practice.state();team_practice_accumulator=0.0;team_practice_sound_id=0;team_practice_result_open=false;team_practice_suspended=false;team_practice_last_draw_tick=0;team_practice_draws=0
 	team_screen=true;team_battle=true;party_open=false;friend_open=false
 	show_match()
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_START ",size)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_START ",size," ",ruleset)
 func refresh_local_team_practice()->void:
 	team_practice_frame=team_practice.state()
 	team_practice_last_draw_tick=int(team_practice_frame.tick);team_practice_draws+=1
@@ -782,6 +795,7 @@ func show_team_practice_result()->void:
 	layout.add_child(label("Practice opponents are bots. No online rank or campaign progress changed.",18))
 	var replay:=button(layout,"PLAY AGAIN",func():start_team_practice(size,str(r.ruleset)));style_ranked_primary(replay)
 	var back:=button(layout,"BACK TO PVP",show_lobby);style_ranked_action(back)
+	report_touch.call_deferred("PVP_AI_BACK",back);report_touch.call_deferred("PVP_AI_REPLAY",replay)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_LOCAL_TEAM_PRACTICE_RESULT ",size," ",winner)
 func team_profiles_for_battle()->Array:
 	return team_practice.profiles if team_practice!=null else client.team_profiles

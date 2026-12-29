@@ -8,8 +8,11 @@ func play(lobby:SiegeRankedLobby,size:int)->void:
 	assert(lobby.practice_picker_open and lobby.practice_map_buttons.size()==4 and not lobby.in_match)
 	for choice in lobby.practice_map_buttons.values():
 		assert(choice.is_visible_in_tree() and lobby.get_viewport_rect().encloses(choice.get_global_rect()))
-		var art:TextureRect=choice.get_parent().get_node("PracticeArenaArt")
+		var art=choice.get_parent().get_node("PracticeArenaArt")
 		assert(art.texture.get_size()==Vector2(480,384) and lobby.get_viewport_rect().encloses(art.get_global_rect()))
+		assert(art.routes.size()==2 and art.content_rect().has_area())
+		for route in art.routes:
+			for cell in route:assert(art.content_rect().has_point(art.route_point(Vector2(cell))))
 	lobby.practice_map_buttons[SiegeRankedDuel.RULESET].pressed.emit()
 	await process_frame;await process_frame
 	assert(lobby.in_match and lobby.team_battle and lobby.team_practice!=null and lobby.battle_state().offline_practice)

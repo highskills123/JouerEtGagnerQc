@@ -5,6 +5,8 @@ func play(data:Dictionary,size:int,ruleset:String,gold:int,boss:String)->void:
 	var practice=Practice.new(data,size,0,ruleset)
 	var game:RefCounted=practice.game
 	assert(game.ruleset==ruleset and practice.state().gold==gold)
+	var geo:Dictionary=Practice.preview_geometry(data,ruleset)
+	assert(geo.routes[0]==game.board_for(0).path and geo.routes[1]==game.board_for(0).alternate_path and geo.blocked==game.board_for(0).blocked_cells)
 	for seat in range(size*2):assert(game.board_for(seat).gold==gold)
 	for row in practice.formation_for(0):
 		assert(practice.human_action("place",{"x":row[0],"y":row[1],"kind":row[2]}).ok)
