@@ -6,10 +6,12 @@ const MAX_PEERS:int=16
 const MAX_PACKET:int=4096
 const RECONNECT_TICKS:int=30*15
 const SNAPSHOT_EVERY:int=2
+const ROOM_TICKS:int=30*300
 var tcp:=TCPServer.new()
 var peers:Dictionary={}
 var queue:Dictionary={}
 var matches:Dictionary={}
+var rooms:Dictionary={}
 var next_peer:int=1
 var server_tick:int=0
 var catalog:Dictionary
@@ -35,7 +37,7 @@ func port()->int:return tcp.get_local_port()
 func stop()->void:
 	for id in peers:
 		peers[id].ws.close(1000,"dev server stopped")
-	peers.clear();queue.clear();matches.clear();tcp.stop()
+	peers.clear();queue.clear();matches.clear();rooms.clear();tcp.stop()
 func send_to(id:int,payload:Dictionary)->void:
 	if not peers.has(id):return
 	var ws:WebSocketPeer=peers[id].ws
@@ -59,7 +61,7 @@ func attach_account(peer:int,account:String)->void:
 		var m:Dictionary=matches[mid]
 		var seat:int=m.accounts.find(account)
 		m.offline.erase(seat)
-		send_to(peer,{"event":"match_start","match_id":mid,"state":m.duel.state_for(seat),"opponent":ladder.public_profile(m.accounts[1-seat]),"reconnected":true})
+		send_to(peer,{"event":"match_start","match_id":mid,"state":m.duel.state_for(seat),"opponent":ladder.public_profile(m.accounts[1-seat]),"reconnected":true,"ranked":m.get("ranked",true)})
 func poll_network()->void:
 	while tcp.is_connection_available():
 		var stream:=tcp.take_connection()
@@ -92,7 +94,7 @@ func poll_network()->void:
 func disconnect_peer(id:int)->void:
 	if not peers.has(id):return
 	var account:=str(peers[id].account)
-	queue.erase(id);peers.erase(id)
+	queue.erase(id);remove_room(account);peers.erase(id)
 	if account.is_empty():return
 	var mid:=match_for(account)
 	if not mid.is_empty():
@@ -132,12 +134,30 @@ func handle(id:int,raw:Dictionary)->void:
 	if account.is_empty():send_error(id,"auth_required");return
 	match op:
 		"queue":
-			if raw.size()!=1 or not match_for(account).is_empty():send_error(id,"not_available");return
+			if raw.size()!=1 or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
 			if not queue.has(id):queue[id]=server_tick
 			send_to(id,{"event":"queued","profile":ladder.public_profile(account)})
 		"leave_queue":
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			queue.erase(id);send_to(id,{"event":"queue_left"})
+		"create_room":
+			if raw.size()!=1 or queue.has(id) or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			var code:=crypto.generate_random_bytes(6).hex_encode().to_upper()
+			if code.length()!=12 or rooms.has(code):send_error(id,"room_unavailable");return
+			rooms[code]={"account":account,"expires":server_tick+ROOM_TICKS}
+			send_to(id,{"event":"room_created","code":code,"expires_ticks":ROOM_TICKS})
+		"leave_room":
+			if raw.size()!=1:send_error(id,"bad_fields");return
+			remove_room(account);send_to(id,{"event":"room_left"})
+		"join_room":
+			if raw.size()!=2 or not raw.get("code") is String or queue.has(id) or not match_for(account).is_empty() or not room_for(account).is_empty():send_error(id,"not_available");return
+			var code:String=raw.code
+			if not valid_room_code(code) or not rooms.has(code):send_error(id,"room_unavailable");return
+			var owner:String=rooms[code].account
+			var other:=peer_for(owner)
+			if rooms[code].expires<=server_tick or owner==account or other<0 or not match_for(owner).is_empty() or queue.has(other):send_error(id,"room_unavailable");return
+			if begin_match(other,id,false):rooms.erase(code)
+			else:send_error(id,"room_unavailable")
 		"ladder":
 			if raw.size()!=1:send_error(id,"bad_fields");return
 			send_to(id,{"event":"ladder","season":SiegeRankedDuel.SEASON,"rows":ladder.leaderboard()})
@@ -150,6 +170,32 @@ func handle(id:int,raw:Dictionary)->void:
 			send_to(id,{"event":"action_ack","response":response})
 		_:
 			send_error(id,"unknown_action")
+func room_for(account:String)->String:
+	for code in rooms:
+		if rooms[code].account==account:return str(code)
+	return ""
+func remove_room(account:String)->void:
+	var code:=room_for(account)
+	if not code.is_empty():rooms.erase(code)
+func valid_room_code(code:String)->bool:
+	if code.length()!=12:return false
+	for i in range(code.length()):
+		if code[i] not in "0123456789ABCDEF":return false
+	return true
+func begin_match(a:int,b:int,ranked:bool)->bool:
+	if not peers.has(a) or not peers.has(b) or a==b:return false
+	var account_a:=str(peers[a].account);var account_b:=str(peers[b].account)
+	if account_a.is_empty() or account_b.is_empty() or account_a==account_b:return false
+	if not match_for(account_a).is_empty() or not match_for(account_b).is_empty():return false
+	var mid:=crypto.generate_random_bytes(16).hex_encode()
+	if mid.length()!=32 or matches.has(mid) or ladder.matches.has(mid):return false
+	var duel:=SiegeRankedDuel.new(catalog)
+	var accounts:Array[String]=[account_a,account_b]
+	matches[mid]={"duel":duel,"accounts":accounts,"offline":{},"ranked":ranked}
+	queue.erase(a);queue.erase(b)
+	send_to(a,{"event":"match_start","match_id":mid,"state":duel.state_for(0),"opponent":ladder.public_profile(account_b),"reconnected":false,"ranked":ranked})
+	send_to(b,{"event":"match_start","match_id":mid,"state":duel.state_for(1),"opponent":ladder.public_profile(account_a),"reconnected":false,"ranked":ranked})
+	return true
 func match_queue()->void:
 	var ids:=queue.keys()
 	for i in range(ids.size()):
@@ -170,17 +216,12 @@ func match_queue()->void:
 			var gap:=absi(rating_a-rating_b)
 			if gap<=radius and gap<best_gap:best_gap=gap;best=b
 		if best<0:continue
-		var account_b:=str(peers[best].account)
-		var mid:=crypto.generate_random_bytes(16).hex_encode()
-		if mid.length()!=32 or matches.has(mid) or ladder.matches.has(mid):continue
-		var duel:=SiegeRankedDuel.new(catalog)
-		var accounts:Array[String]=[account_a,account_b]
-		matches[mid]={"duel":duel,"accounts":accounts,"offline":{}}
-		queue.erase(a);queue.erase(best)
-		send_to(a,{"event":"match_start","match_id":mid,"state":duel.state_for(0),"opponent":ladder.public_profile(account_b),"reconnected":false})
-		send_to(best,{"event":"match_start","match_id":mid,"state":duel.state_for(1),"opponent":ladder.public_profile(account_a),"reconnected":false})
+		begin_match(a,best,true)
 func advance_tick()->void:
 	server_tick+=1
+	for code in rooms.keys():
+		if int(rooms[code].expires)<=server_tick:
+			send_to(peer_for(rooms[code].account),{"event":"room_expired"});rooms.erase(code)
 	match_queue()
 	for mid in matches.keys():
 		var m:Dictionary=matches[mid]
@@ -198,11 +239,12 @@ func advance_tick()->void:
 		if duel.finished:
 			if m.offline.size()==2:
 				matches.erase(mid);continue
-			var result:=ladder.record_match(mid,m.accounts[0],m.accounts[1],duel)
+			var ranked:bool=m.get("ranked",true)
+			var result:Dictionary=ladder.record_match(mid,m.accounts[0],m.accounts[1],duel) if ranked else {"match_id":mid,"winner":duel.winner,"delta_a":0,"delta_b":0,"a":ladder.public_profile(m.accounts[0]),"b":ladder.public_profile(m.accounts[1])}
 			for seat in range(2):
 				var peer:=peer_for(m.accounts[seat])
 				if result.is_empty():send_error(peer,"result_not_persisted")
-				else:send_to(peer,{"event":"match_end","match_id":mid,"result":result,"score":duel.result,"seat":seat})
+				else:send_to(peer,{"event":"match_end","match_id":mid,"result":result,"score":duel.result,"seat":seat,"ranked":ranked})
 			matches.erase(mid)
 		elif server_tick%SNAPSHOT_EVERY==0:
 			for seat in range(2):

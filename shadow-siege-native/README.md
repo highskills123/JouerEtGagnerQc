@@ -2862,3 +2862,6 @@ The original painted arrow, ice bolt and ember bolt now follow the actual server
 
 ### V994 — original Eclipse Hound
 A newly illustrated obsidian Eclipse Hound has four genuine running poses, used by both campaign and ranked combat directly from real movement progress. Codex portrait/movement preview and lazy wave prewarming reuse the same art. The original transparent sheet is 1536×1024; the 4096×2731 sheet is an enlarged archival master, and 768×768 mobile textures preserve the original cell detail. Existing hound stats and tactics are unchanged.
+
+### V995 — invitation-only unranked friend duels
+Authenticated players may open a server-generated, single-use 12-hex-character room code valid for five minutes, or join a friend's room. Room membership and rated queue are mutually exclusive. Rooms expire, cancel and clear on disconnection; no lobby or code is publicly listed. Friend battles use the same authoritative gameplay, reconnect and outcome logic but never record an Elo result or change wins/losses/rating. Ranked matchmaking is unchanged. Client protocol supports the room lifecycle; in-game room controls follow separately.

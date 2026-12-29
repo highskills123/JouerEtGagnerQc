@@ -8,6 +8,8 @@ var identity:Dictionary={}
 var profile:Dictionary={}
 var state:Dictionary={}
 var match_id:String=""
+var match_ranked:bool=true
+var room_code:String=""
 var connected:bool=false
 var authenticated:bool=false
 var pending:bool=false
@@ -57,10 +59,10 @@ func connect_endpoint(url:String,secure:bool)->Error:
 		# Credentials never cross server origins. Private beta profiles persist
 		# in a separate per-endpoint namespace, not the local test store.
 		load_identity(identity_path_for(url,secure))
-		profile={};state={};match_id="";last_tick=-1;next_seq=0
+		profile={};state={};match_id="";room_code="";last_tick=-1;next_seq=0
 	endpoint=url;endpoint_secure=secure
 	ws=WebSocketPeer.new()
-	connected=false;authenticated=false;pending=false
+	connected=false;authenticated=false;pending=false;room_code=""
 	status="Connecting to private beta" if secure else "Connecting to local test server"
 	# Default Godot certificate/hostname verification is mandatory. Never
 	# use client_unsafe or self-signed bypasses for a remote server.
@@ -81,6 +83,9 @@ func authenticate_saved()->bool:
 	return send({"op":"auth","ruleset":SiegeRankedDuel.RULESET,"id":identity.id,"token":identity.token})
 func request_queue()->bool:return authenticated and send({"op":"queue"})
 func leave_queue()->bool:return authenticated and send({"op":"leave_queue"})
+func create_room()->bool:return authenticated and send({"op":"create_room"})
+func leave_room()->bool:return authenticated and send({"op":"leave_room"})
+func join_room(code:String)->bool:return authenticated and send({"op":"join_room","code":code.strip_edges().to_upper()})
 func request_ladder()->bool:return authenticated and send({"op":"ladder"})
 func action(op:String,fields:Dictionary={})->bool:
 	if not authenticated or match_id.is_empty() or pending or state.get("finished",false):return false
@@ -109,7 +114,7 @@ func poll()->void:
 			var value=JSON.parse_string(packet.get_string_from_utf8())
 			if value is Dictionary:receive(value)
 	elif connected or (ws.get_ready_state()==WebSocketPeer.STATE_CLOSED and status.begins_with("Connecting")):
-		connected=false;authenticated=false;pending=false;status="Disconnected — reconnect to selected server"
+		connected=false;authenticated=false;pending=false;room_code="";status="Disconnected — reconnect to selected server"
 		event_received.emit({"event":"disconnected"})
 func receive(value:Dictionary)->void:
 	var kind= value.get("event")
@@ -122,10 +127,14 @@ func receive(value:Dictionary)->void:
 		"authenticated":authenticated=true;profile=value.profile;status="Beta profile ready" if endpoint_secure else "Local profile ready"
 		"queued":status="Searching for opponent"
 		"queue_left":status="Queue cancelled"
+		"room_created":room_code=str(value.code);status="Friend room open"
+		"room_left":room_code="";status="Friend room cancelled"
+		"room_expired":room_code="";status="Friend room expired"
 		"match_start":
+			room_code="";match_ranked=bool(value.get("ranked",true))
 			match_id=str(value.match_id);last_tick=-1;pending=false
 			next_seq=int(value.state.next_seq);state=value.state;last_tick=int(state.tick)
-			status="Live private beta duel" if endpoint_secure else "Live ranked test duel"
+			status=("Live private beta duel" if endpoint_secure else "Live ranked test duel") if match_ranked else "Live unranked friend duel"
 		"state":
 			if value.match_id!=match_id or int(value.state.tick)<last_tick:return
 			state=value.state;last_tick=int(state.tick);next_seq=maxi(next_seq,int(state.next_seq))
@@ -136,11 +145,11 @@ func receive(value:Dictionary)->void:
 			if value.match_id!=match_id:return
 			var side:="a" if int(value.seat)==0 else "b"
 			profile=value.result[side];state["finished"]=true
-			pending=false;status="Ranked result saved"
+			pending=false;status="Ranked result saved" if bool(value.get("ranked",true)) else "Friend duel complete • no ranking change"
 			match_id=""
 		"opponent_disconnected":status="Opponent disconnected — reconnect window"
 		"error":pending=false;status="Server: "+str(value.get("reason","error"))
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")
-	connected=false;authenticated=false;pending=false
+	connected=false;authenticated=false;pending=false;room_code=""
