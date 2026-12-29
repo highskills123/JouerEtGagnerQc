@@ -85,9 +85,20 @@ func enemy_art(kind:String,progress:float,shield:float=0.0)->Texture2D:
 		var a:=AtlasTexture.new();a.atlas=ENEMY_ATLAS;a.region=Rect2(0,row*64,64,64);cached[key]=a
 	return cached[key]
 func enemy_extent(kind:String,unit:float)->float:
-	if kind=="titan":return unit*1.34
-	if kind=="hound":return unit*1.12
-	return unit*.88 if ENEMY_POSES.has(kind) else unit*.76
+	if kind=="titan":return unit*1.50
+	if kind=="hound":return unit*1.26
+	return unit*1.05 if ENEMY_POSES.has(kind) else unit*.88
+func guardian_extent(kind:String,unit:float)->float:
+	return unit*1.25 if PAINTED.has(kind) else unit*.99
+func hero_extent(unit:float,moving:bool=false)->float:
+	return unit*(1.56 if moving else 1.48)
+func actor_rect(at:Vector2,extent:float)->Rect2:
+	# Stable atlas canvas across all poses; larger silhouettes without
+	# cropping animation frames or shifting their true gameplay anchor.
+	return Rect2(at-Vector2(extent*.5,extent*.65),Vector2.ONE*extent)
+func enemy_bar_rect(at:Vector2,extent:float,unit:float)->Rect2:
+	# Keep the health bar above the scaled character, within the field.
+	return Rect2(Vector2(at.x-unit*.28,maxf(1.0,at.y-extent*.48)),Vector2(unit*.56,maxf(3.0,unit*.055)))
 func enemy_facing(enemy:Dictionary)->float:
 	if routes.is_empty():return 1.0
 	var lane:=clampi(int(enemy.get("lane",0)),0,routes.size()-1)
@@ -100,7 +111,7 @@ func enemy_facing(enemy:Dictionary)->float:
 		if absf(dx)>.01:return signf(dx)
 	return 1.0
 func draw_actor(art:Texture2D,at:Vector2,extent:float)->void:
-	if art:draw_texture_rect(art,Rect2(at-Vector2.ONE*extent*.5,Vector2.ONE*extent),false)
+	if art:draw_texture_rect(art,actor_rect(at,extent),false)
 func projectile_art(kind:String)->Texture2D:
 	return PROJECTILE_ART.get(kind,PROJECTILE_ART.spirit)
 func projectile_direction(p:Dictionary)->Vector2:
@@ -182,11 +193,11 @@ func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 			draw_line(a,echo,Color(1,.68,.30,alpha*.42),unit*.11,true)
 			if motion_art:
 				draw_set_transform(echo,0,Vector2(-1 if z.x<a.x else 1,1))
-				draw_texture_rect(motion_art,Rect2(-Vector2.ONE*unit*.62,Vector2.ONE*unit*1.24),false,Color(1,1,1,alpha*.28))
+				draw_texture_rect(motion_art,actor_rect(Vector2.ZERO,hero_extent(unit,true)),false,Color(1,1,1,alpha*.28))
 				draw_set_transform(Vector2.ZERO)
 		if motion_art:
 			draw_set_transform(at,0,Vector2(-1 if movement.target[0]<movement.origin[0] else 1,1))
-			draw_actor(motion_art,Vector2.ZERO,unit*1.38)
+			draw_actor(motion_art,Vector2.ZERO,hero_extent(unit,true))
 			draw_set_transform(Vector2.ZERO)
 			if OS.is_debug_build() and OS.has_feature("android"):
 				var marker:="%d:%d:%d"%[int(hero.x),int(hero.y),int(movement.pose)]
@@ -194,7 +205,7 @@ func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 					move_reported[marker]=true
 					print("SS_NATIVE_PVP_HERO_MOVE_DRAW ",int(hero.x)," ",int(hero.y)," ",int(movement.pose))
 			return
-	draw_actor(unit_art("hero",int(hero.get("pose",-1))),at,unit*1.24)
+	draw_actor(unit_art("hero",int(hero.get("pose",-1))),at,hero_extent(unit))
 func selected_range()->float:
 	for t in state.get("towers",[]):
 		if Vector2i(int(t.x),int(t.y))==selected:return clampf(float(t.get("range",0.0)),0.0,10.0)
@@ -221,7 +232,7 @@ func _draw()->void:
 	for t in state.get("towers",[]):
 		var at:=point(Vector2(t.x,t.y))
 		draw_circle(at+Vector2(0,unit*.26),unit*.30,Color(0,0,0,.58))
-		draw_actor(unit_art(t.kind,int(t.pose)),at,unit*.99)
+		draw_actor(unit_art(t.kind,int(t.pose)),at,guardian_extent(t.kind,unit))
 		for i in range(int(t.level)):
 			draw_circle(at+Vector2((i-1)*5,unit*.36),2.3,Color("#ffe0a0"))
 	for link in state.get("ward_links",[]):
@@ -239,7 +250,7 @@ func _draw()->void:
 		draw_set_transform(at,0.0,Vector2(enemy_facing(e),1))
 		draw_actor(enemy_art(e.kind,float(e.progress),float(e.shield)),Vector2.ZERO,extent)
 		draw_set_transform(Vector2.ZERO)
-		var bar:=Rect2(at-Vector2(unit*.27,unit*.38),Vector2(unit*.54,4))
+		var bar:=enemy_bar_rect(at,extent,unit)
 		draw_rect(bar,Color("#391b2c"))
 		bar.size.x*=clampf(float(e.hp)/maxf(1.0,float(e.max_hp)),0.0,1.0);draw_rect(bar,Color("#f2999f"))
 	var hero=state.get("hero",{})
