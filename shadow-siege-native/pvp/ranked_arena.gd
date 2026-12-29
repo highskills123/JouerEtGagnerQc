@@ -4,6 +4,7 @@ extends Control
 ## clock, attacks, kills, scoring, or resource changes on the client.
 signal tile_pressed(cell:Vector2i)
 signal pan_requested(delta:Vector2)
+signal camera_gesture_finished
 var camera_touch:bool=false
 var camera_pointer:int=-2 # -2 none, -1 mouse, >=0 screen touch
 var camera_dragged:bool=false
@@ -972,6 +973,7 @@ func camera_release(pointer:int,pos:Vector2)->void:
 	var tap:=not camera_dragged
 	camera_pointer=-2;camera_dragged=false;camera_delta=Vector2.ZERO
 	if tap:emit_grid_tap(pos)
+	else:camera_gesture_finished.emit()
 func _gui_input(event:InputEvent)->void:
 	if not camera_touch:
 		if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):

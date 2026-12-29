@@ -7,6 +7,7 @@ signal thunderforge_practice_requested
 signal clockwork_practice_requested
 const TEAM_PRACTICE=preload("res://pvp/ranked_team_practice.gd")
 const PRACTICE_PREVIEW=preload("res://pvp/practice_map_preview.gd")
+const ARENA_CAMERA=preload("res://pvp/ranked_camera.gd")
 const TEAM_PRACTICE_RECORD=preload("res://pvp/team_practice_record.gd")
 var practice_record:RefCounted
 var practice_record_labels:Dictionary={}
@@ -139,6 +140,8 @@ var friend_copy:Button
 var friend_open:bool=false
 var ladder_rows:VBoxContainer
 var arena:SiegeRankedArena
+var arena_camera:Control
+var arena_zoom_button:Button
 var resource_values:Dictionary={}
 var resource_cards:Dictionary={}
 var opponent_summary:Label
@@ -207,6 +210,7 @@ func _process(delta:float)->void:
 			client.reconnect()
 			if party_open:refresh_party_lobby()
 func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(arena):arena.cancel_camera_gesture()
 	if team_practice==null:return
 	if what==NOTIFICATION_APPLICATION_PAUSED:
 		team_practice_suspended=true;team_practice_accumulator=0.0
@@ -1416,14 +1420,19 @@ func show_match()->void:
 	rival_rank_row.hide()
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26
 	team_details_button=null
+	var team_bar:=HBoxContainer.new();team_bar.add_theme_constant_override("separation",5);layout.add_child(team_bar)
+	time_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_bar.add_child(time_summary)
+	arena_zoom_button=button(team_bar,"ZOOM +",toggle_arena_zoom);arena_zoom_button.custom_minimum_size=Vector2(78,32);arena_zoom_button.size_flags_horizontal=Control.SIZE_SHRINK_END;arena_zoom_button.add_theme_font_size_override("font_size",15);style_ranked_action(arena_zoom_button)
+	arena_zoom_button.tooltip_text="Zoom into the real arena. Drag to look around, tap and release to act."
 	if team_battle:
-		var team_bar:=HBoxContainer.new();layout.add_child(team_bar)
-		time_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_bar.add_child(time_summary)
 		team_details_button=button(team_bar,"TEAMS",show_team_details);team_details_button.custom_minimum_size=Vector2(86,32);team_details_button.size_flags_horizontal=Control.SIZE_SHRINK_END;team_details_button.add_theme_font_size_override("font_size",15);style_ranked_action(team_details_button)
-	else:layout.add_child(time_summary)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
-	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)));arena.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	layout.add_child(arena);arena.tile_pressed.connect(tile_pressed)
+	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)))
+	arena_camera=ARENA_CAMERA.new();arena_camera.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	layout.add_child(arena_camera);arena_camera.setup(arena);arena.tile_pressed.connect(tile_pressed)
+	arena.camera_gesture_finished.connect(func():
+		if OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_PVP_CAMERA_PAN ",roundi(arena.position.x)," ",roundi(arena.position.y));report_pads.call_deferred())
 	var roster_grid:=GridContainer.new();roster_grid.columns=4;layout.add_child(roster_grid)
 	roster.clear()
 	for kind in SiegeRankedDuel.KIT:
@@ -1454,12 +1463,24 @@ func show_match()->void:
 	action_summary=label("",20);layout.add_child(action_summary)
 	refresh_match()
 	if team_battle:report_touch.call_deferred("PVP_TEAMS",team_details_button)
+	report_touch.call_deferred("PVP_ZOOM",arena_zoom_button)
 	report_touch.call_deferred("PVP_READY",ready_button)
 	report_touch.call_deferred("PVP_MOVE",move_button)
 	report_touch.call_deferred("PVP_PRIORITY",priority_button)
 	report_touch.call_deferred("PVP_UPGRADE",upgrade_button)
 	for kind in roster:report_touch.call_deferred("PVP_ROSTER_"+kind.to_upper(),roster[kind])
 	report_pads.call_deferred()
+func toggle_arena_zoom()->void:
+	if not in_match or not is_instance_valid(arena_camera):return
+	var enabled:bool=arena_camera.zoom<=1.0
+	var focus:=Vector2(.5,.5)
+	if selected_cell.x>=0:focus=(Vector2(selected_cell)+Vector2(.5,.5))/Vector2(10,8)
+	elif not arena.state.get("hero",{}).is_empty():focus=(Vector2(float(arena.state.hero.x),float(arena.state.hero.y))+Vector2(.5,.5))/Vector2(10,8)
+	arena_camera.set_zoom(enabled,focus)
+	arena_zoom_button.text="ZOOM −" if enabled else "ZOOM +"
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_PVP_CAMERA_ZOOM ",roundi(arena_camera.zoom*100)," ",roundi(arena.size.x)," ",roundi(arena.size.y))
+		report_pads.call_deferred()
 # Shared with the native regression suite. Construct a typed list explicitly:
 # a conditional array literal is untyped at runtime on Godot 4.8 Android.
 func mobile_pad_targets()->Array[Vector2i]:
@@ -1507,17 +1528,19 @@ func report_pads()->void:
 	await get_tree().create_timer(.3).timeout
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree():return
 	for cell in mobile_pad_targets():
+		if is_instance_valid(arena_camera) and not arena_camera.visible_cell(cell):continue
 		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
 		print("SS_NATIVE_TOUCH PVP_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
 	for cell in mobile_tactical_targets():
+		if is_instance_valid(arena_camera) and not arena_camera.visible_cell(cell):continue
 		var p:Vector2=arena.get_screen_transform()*arena.point(Vector2(cell))
 		print("SS_NATIVE_TOUCH PVP_TACTICAL_PAD_",cell.x,"_",cell.y," ",roundi(p.x)," ",roundi(p.y))
 	var road:=arena.get_screen_transform()*arena.point(Vector2(4,0))
-	if arena.terrain.road_coverage.has(Vector2i(4,0)):print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
-	if arena.terrain.road_coverage.has(Vector2i(8,3)):
+	if arena.terrain.road_coverage.has(Vector2i(4,0)) and (not is_instance_valid(arena_camera) or arena_camera.visible_cell(Vector2i(4,0))):print("SS_NATIVE_TOUCH PVP_ROAD_4_0 ",roundi(road.x)," ",roundi(road.y))
+	if arena.terrain.road_coverage.has(Vector2i(8,3)) and (not is_instance_valid(arena_camera) or arena_camera.visible_cell(Vector2i(8,3))):
 		var forge_road:=arena.get_screen_transform()*arena.point(Vector2(8,3))
 		print("SS_NATIVE_TOUCH PVP_ROAD_8_3 ",roundi(forge_road.x)," ",roundi(forge_road.y))
-	if arena.terrain.road_coverage.has(Vector2i(6,2)):
+	if arena.terrain.road_coverage.has(Vector2i(6,2)) and (not is_instance_valid(arena_camera) or arena_camera.visible_cell(Vector2i(6,2))):
 		var clock_road:=arena.get_screen_transform()*arena.point(Vector2(6,2))
 		print("SS_NATIVE_TOUCH PVP_ROAD_6_2 ",roundi(clock_road.x)," ",roundi(clock_road.y))
 	var visible_cards:=visible_resource_card_count()
@@ -1989,6 +2012,7 @@ func request_leave()->void:
 			practice_backup_text.release_focus();DisplayServer.virtual_keyboard_hide();return
 		show_practice_picker(practice_picker_size,practice_bot_level);return
 	if is_instance_valid(team_details):close_team_details();return
+	if in_match and not is_instance_valid(leave_dialog) and is_instance_valid(arena_camera) and arena_camera.zoom>1.0:toggle_arena_zoom();return
 	if team_practice_result_open or practice_picker_open:show_lobby();return
 	if result_presentation_active:finish_result_presentation();return
 	if not in_match:
