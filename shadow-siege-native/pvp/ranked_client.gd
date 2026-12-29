@@ -202,7 +202,9 @@ func receive(value:Dictionary)->void:
 			if value.get("match_id")!=match_id:return
 			state["opponent_offline_ticks"]=0
 			status="Opponent reconnected"
-		"error":pending=false;status="Server: "+str(value.get("reason","error"))
+		"error":
+			pending=false
+			status="This arena requires an updated client." if value.get("reason")=="arena_update_required" else "Server: "+str(value.get("reason","error"))
 	event_received.emit(value)
 func close()->void:
 	if ws!=null:ws.close(1000,"left local test")

@@ -39,6 +39,8 @@ var friend_panel:VBoxContainer
 var friend_code_field:LineEdit
 var friend_invite_label:Label
 var friend_create:Button
+var friend_moonbridge:Button
+var friend_create_row:HBoxContainer
 var friend_join:Button
 var friend_cancel:Button
 var friend_copy:Button
@@ -79,7 +81,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
 func report_lobby_targets()->void:
 	if not is_instance_valid(connect_button):return
-	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_CANCEL",friend_cancel]]:
+	for pair in [["PVP_CONNECT",connect_button],["PVP_NAME",name_field],["PVP_REGISTER",register_button],["PVP_QUEUE",queue_button],["PVP_LADDER",ladder_button],["PVP_HISTORY",history_button],["PVP_PRACTICE",practice_button],["PVP_MOONBRIDGE_PRACTICE",moonbridge_practice_button],["PVP_FRIEND",friend_button],["PVP_FRIEND_CODE",friend_code_field],["PVP_FRIEND_JOIN",friend_join],["PVP_FRIEND_CREATE",friend_create],["PVP_FRIEND_MOONBRIDGE",friend_moonbridge],["PVP_FRIEND_CANCEL",friend_cancel]]:
 		report_touch.call_deferred(pair[0],pair[1])
 func setup(data:Dictionary,port:int=9080,path:String="user://pvp-dev-identity-v2.json")->void:
 	catalog=data;server_port=port;identity_path=path
@@ -204,9 +206,13 @@ func show_lobby()->void:
 		refresh_lobby();report_lobby_targets())
 	friend_panel=VBoxContainer.new();friend_panel.add_theme_constant_override("separation",8);layout.add_child(friend_panel)
 	friend_panel.add_child(label("FRIEND DUEL • UNRANKED",23))
-	friend_panel.add_child(label("Same fair arena. No ranking points or stats awarded.",18))
+	friend_panel.add_child(label("Both players get the same arena and kit. No ranking points.",18))
 	friend_invite_label=label("",20);friend_panel.add_child(friend_invite_label)
-	friend_create=button(friend_panel,"CREATE PRIVATE ROOM",func():client.create_room())
+	friend_create_row=HBoxContainer.new();friend_create_row.add_theme_constant_override("separation",8);friend_panel.add_child(friend_create_row)
+	friend_create=button(friend_create_row,"CREATE SAKURA",func():client.create_room())
+	friend_moonbridge=button(friend_create_row,"CREATE MOONBRIDGE",func():client.create_room(SiegeRankedDuel.MOONBRIDGE_RULESET))
+	for b in [friend_create,friend_moonbridge]:
+		b.add_theme_font_size_override("font_size",18);style_ranked_action(b)
 	friend_code_field=LineEdit.new();friend_code_field.placeholder_text="12-character room code";friend_code_field.max_length=12;friend_code_field.custom_minimum_size.y=58;friend_panel.add_child(friend_code_field)
 	friend_code_field.text_submitted.connect(func(_value):friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide())
 	var friend_actions:=HBoxContainer.new();friend_panel.add_child(friend_actions)
@@ -274,9 +280,11 @@ func refresh_lobby()->void:
 	ladder_scroll.visible=not friend_open
 	result_panel.visible=not friend_open and not last_result.is_empty()
 	friend_invite_label.visible=hosting
-	friend_invite_label.text="ROOM CODE • "+client.room_code+"
-Share with your friend • expires in 5 minutes" if hosting else ""
+	friend_invite_label.text=("MOONBRIDGE" if client.room_ruleset==SiegeRankedDuel.MOONBRIDGE_RULESET else "SAKURA")+" • ROOM CODE "+client.room_code+"\nShare with your friend • expires in 5 minutes" if hosting else ""
+	friend_create_row.visible=not hosting
 	friend_create.visible=not hosting
+	friend_create.text="CREATE SAKURA" if client.moonbridge_acknowledged else "CREATE PRIVATE ROOM"
+	friend_moonbridge.visible=not hosting and client.moonbridge_acknowledged
 	friend_code_field.visible=not hosting
 	friend_join.visible=not hosting
 	friend_copy.visible=hosting
@@ -538,7 +546,7 @@ func on_event(e:Dictionary)->void:
 		if e.get("event")=="registered" and is_instance_valid(invite_field):invite_field.text=""
 		if e.get("event") in ["registered","authenticated"]:client.request_ladder()
 		refresh_lobby()
-		if e.get("event") in ["connected","registered","authenticated","queue_left"]:
+		if e.get("event") in ["connected","registered","authenticated","arena_support","queue_left"]:
 			report_lobby_targets()
 			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
 		if e.get("event") in ["room_created","room_left","room_expired","ladder","history"]:report_lobby_targets()
