@@ -887,6 +887,9 @@ func show_team_practice_result()->void:
 	var decision:=team_decision_text(e)
 	if not decision.is_empty():layout.add_child(label(decision,18))
 	add_practice_result_members(size)
+	var debrief:Dictionary=team_practice.personal_debrief()
+	var advice:=label(practice_debrief_text(debrief),18);advice.name="PracticeFieldDebrief"
+	advice.add_theme_color_override("font_color",Color("#a9d7c4"));layout.add_child(advice)
 	var mastery:=label(("NEW PERSONAL BEST • " if new_best else "LOCAL RECORD • ")+practice_record_text(row) if saved else ("PRACTICE RECORD NOT SAVED • old record preserved"),18)
 	mastery.name="PracticeResultRecord";mastery.add_theme_color_override("font_color",Color("#f8d38f") if saved else Color("#f19fa7"));layout.add_child(mastery)
 	layout.add_child(label("Practice opponents are bots. No online rank or campaign progress changed.",18))
@@ -899,6 +902,11 @@ func show_team_practice_result()->void:
 		report_practice_result_art.call_deferred(art,winner)
 ## Actual personal contribution from completed boards, not an estimated
 ## share of the team aggregate. Both teams remain explicitly bot practice.
+func practice_debrief_text(info:Dictionary)->String:
+	if info.is_empty():return ""
+	if int(info.loss)==0:return "FIELD DEBRIEF • PERFECT SHRINE\n"+str(info.tip)
+	var lane:="Gate A/B balanced" if int(info.gate)<0 else "Gate %s • %d/%d HP lost"%["A" if int(info.gate)==0 else "B",int(info.gate_loss),int(info.loss)]
+	return "FIELD DEBRIEF • "+lane+"\n"+str(info.enemy_name)+" • "+str(int(info.enemy_loss))+" HP lost. "+str(info.tip)
 func add_practice_result_members(size:int)->void:
 	practice_result_members.clear()
 	var grid:=GridContainer.new();grid.name="PracticeTeamContributions";grid.columns=2

@@ -19,7 +19,7 @@ func run()->void:
 	for scenario in [[2,SiegeRankedDuel.RULESET],[4,SiegeRankedDuel.CLOCKWORK_RULESET]]:
 		var p=Practice.new(data,int(scenario[0]),0,str(scenario[1]),"standard")
 		var g:RefCounted=p.game;var own:SiegeBattle=g.board_for(0)
-		assert(own.shrine_escape_summary().enemy_loss.is_empty())
+		assert(own.shrine_escape_summary().enemy_loss.is_empty() and p.personal_debrief().is_empty())
 		# No towers: actual route leaks, potentially simultaneous terminal
 		# arrivals; every HP lost is counted once, with no negative health.
 		assert(p.human_action("ready").ok)
@@ -30,6 +30,10 @@ func run()->void:
 		assert(g.finished and own.phase=="lost" and own.lives==0)
 		for seat in range(g.team_size*2):verify(g.board_for(seat))
 		assert(sum_loss(own.shrine_loss_by_gate)==10)
+		var debrief:Dictionary=p.personal_debrief()
+		assert(debrief.loss==10 and debrief.gate==1 and debrief.gate_loss==own.shrine_loss_by_gate[1])
+		assert(debrief.enemy_loss==own.shrine_loss_by_enemy[debrief.enemy] and debrief.enemy_loss==own.shrine_loss_by_enemy.values().max())
+		assert(debrief.enemy_name==data.enemies[debrief.enemy].name and not str(debrief.tip).is_empty())
 		print("SHRINE_ESCAPE_ACTUAL ",scenario," human ",own.shrine_escape_summary()," team score ",g.result.team_scores)
 	print("NATIVE_SHRINE_ESCAPE_ANALYTICS PASS real route leaks and exact clamped shrine damage for all boards, copied private telemetry, no score or save changes")
 	quit()

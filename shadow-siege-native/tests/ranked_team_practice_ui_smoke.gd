@@ -65,6 +65,12 @@ func play(lobby:SiegeRankedLobby,size:int)->void:
 		assert(lobby.get_viewport_rect().encloses(member.shell.get_global_rect()))
 		for j in range(3):sums[int(seat>=size)][j]+=score[j]
 	assert(sums==lobby.team_practice.game.result.team_scores)
+	var debrief:Dictionary=lobby.team_practice.personal_debrief()
+	var advice:Label=lobby.layout.get_node("PracticeFieldDebrief")
+	assert(debrief.loss==lobby.team_practice.game.board_for(0).max_lives-lobby.team_practice.game.board_for(0).lives)
+	assert(advice.text==lobby.practice_debrief_text(debrief) and lobby.get_viewport_rect().encloses(advice.get_global_rect()))
+	for child in lobby.layout.get_children():
+		if child is Button:assert(lobby.get_viewport_rect().encloses(child.get_global_rect()))
 	assert(lobby.client.team_result.is_empty() and lobby.client.identity.is_empty() and lobby.client.ws==null)
 	var has_no_rp:=false
 	for node in lobby.layout.get_children():

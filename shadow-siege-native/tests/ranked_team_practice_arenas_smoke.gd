@@ -38,6 +38,7 @@ func play(data:Dictionary,size:int,ruleset:String,gold:int,boss:String)->void:
 		if game.finished:break
 	assert(game.finished and saw_arrow and saw_bot and saw_boss)
 	assert(practice.result().result.ruleset==ruleset and not practice.result().ranked)
+	assert(game.board_for(0).lives==game.board_for(0).max_lives and practice.personal_debrief().loss==0 and practice.personal_debrief().enemy=="")
 	print("TEAM_PRACTICE_ARENA ",size,"v",size," ",ruleset," ",practice.result().result.team_scores," boss=",boss)
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))

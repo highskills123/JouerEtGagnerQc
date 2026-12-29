@@ -54,6 +54,32 @@ func state()->Dictionary:
 func result()->Dictionary:
 	if not game.finished:return {}
 	return {"ranked":false,"offline_practice":true,"bot_level":bot_level,"seat":HUMAN_SEAT,"result":game.result.duplicate(true)}
+## Local post-match coaching based only on real own shrine damage.
+## Suggestions use guardians actually available in the ranked kit.
+func personal_debrief()->Dictionary:
+	if not game.finished:return {}
+	var board:SiegeBattle=game.board_for(HUMAN_SEAT)
+	var report:=board.shrine_escape_summary()
+	var total:=int(report.gate_loss[0])+int(report.gate_loss[1])
+	if total==0:return {"loss":0,"gate":-1,"enemy":"","enemy_loss":0,"tip":"No shrine damage. Try clearing the waves faster if the team score is tied."}
+	var enemy:=""
+	var worst:=0
+	for kind in report.enemy_loss:
+		var amount:=int(report.enemy_loss[kind])
+		if amount>worst or (amount==worst and str(kind)<enemy):
+			enemy=str(kind);worst=amount
+	var gate:=-1 if report.gate_loss[0]==report.gate_loss[1] else (0 if report.gate_loss[0]>report.gate_loss[1] else 1)
+	var tip:="Overlap guardians at bends on both routes."
+	match enemy:
+		"swift","hound","hourglass":tip="Place Frost or Tide near the pressure gate to slow fast enemies."
+		"shield","warden":tip="Mix Prism and Frost to counter shielding near the pressure gate."
+		"armor":tip="Use Spirit Archers against armored enemies, backed by control."
+		"healer","binder":tip="Set a damage guardian to Support priority to remove enemy helpers."
+		"titan":tip="Overlap upgraded damage and control guardians; reserve Dragon Slash for the heavy foe."
+		"tempest":tip="Place Frost or Tide on the boss route to interrupt its dash."
+		"chronarch":tip="Use three distinct guardians' attacks to interrupt the Chronarch countdown."
+		"cog":tip="Mix different guardian damage types against adaptive armor."
+	return {"loss":total,"gate":gate,"gate_loss":int(report.gate_loss[gate]) if gate>=0 else 0,"enemy":enemy,"enemy_name":str(board.data.enemies[enemy].name),"enemy_loss":worst,"tip":tip}
 func human_action(op:String,fields:Dictionary={})->Dictionary:
 	var command:=fields.duplicate(true)
 	command["op"]=op;command["seq"]=game.next_sequence(HUMAN_SEAT)
