@@ -89,6 +89,13 @@ func run()->void:
 	var rival_tick:int=recorded.result.combat_ticks_b if recorded.a==lobby.client.identity.id else recorded.result.combat_ticks_a
 	assert(lobby.last_result.combat_time=={"own":own_tick,"rival":rival_tick})
 	assert(lobby.result_time_label.visible and lobby.result_time_label.text.contains("%.1fs"%[float(own_tick)/30.0]) and lobby.last_result.share_text.contains("Active combat"))
+	assert(lobby.last_result.perfect_defense and lobby.result_title.text=="VICTORY • PERFECT DEFENSE" and lobby.last_result.share_text.contains("PERFECT DEFENSE • 10/10 shrine"))
+	var authentic={"ranked":true,"seat":int(recorded.a!=lobby.client.identity.id),"result":{"winner":recorded.result.winner},"score":recorded.result.duplicate(true)}
+	assert(lobby.perfect_ranked_victory(authentic))
+	authentic.score.reason="disconnect_forfeit";assert(not lobby.perfect_ranked_victory(authentic))
+	authentic.score.reason="score";authentic.ranked=false;assert(not lobby.perfect_ranked_victory(authentic))
+	authentic.ranked=true;authentic.result.winner=-1;assert(not lobby.perfect_ranked_victory(authentic))
+
 	assert(lobby.authoritative_combat_time({"seat":0,"score":{}}).is_empty())
 	assert(lobby.authoritative_combat_time({"seat":0,"score":{"combat_ticks_a":-1,"combat_ticks_b":12}}).is_empty())
 	assert(scene.campaign.export_backup()==original)

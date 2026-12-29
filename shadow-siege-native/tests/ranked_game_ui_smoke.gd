@@ -146,7 +146,7 @@ func run()->void:
 	assert(first_rank.get_node("Row/Info/Player").text.contains("YOU") and first_rank.get_node("Row/Position").text=="#1")
 	assert(first_rank.get_node("Row/Crest").texture==lobby.rank_crest("BRONZE") and first_rank.get_node("Row/Rating").text.contains("1016 RP"))
 	assert(first_rank.get_node("Row/Info/Record").text=="1W / 0L / 0D")
-	assert(lobby.result_panel.visible and lobby.result_title.text=="VICTORY" and lobby.result_detail.text.contains("+16 RP") and lobby.result_detail.text.contains("1016 total"))
+	assert(lobby.result_panel.visible and lobby.result_title.text.begins_with("VICTORY") and lobby.result_detail.text.contains("+16 RP") and lobby.result_detail.text.contains("1016 total"))
 	assert(Rect2(Vector2.ZERO,scene.get_viewport_rect().size).encloses(lobby.result_panel.get_global_rect()))
 	assert(scene.campaign.export_backup()==original and scene.battle==null)
 	# Open private result history through the real native button and wait for

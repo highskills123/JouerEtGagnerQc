@@ -315,7 +315,7 @@ func create_result_card()->void:
 	panel_style.content_margin_top=7;panel_style.content_margin_bottom=7
 	result_panel.add_theme_stylebox_override("panel",panel_style)
 	var lines:=VBoxContainer.new();lines.add_theme_constant_override("separation",2);result_panel.add_child(lines)
-	result_title=label(outcome,27);result_title.add_theme_color_override("font_color",color);lines.add_child(result_title)
+	result_title=label(outcome+(" • PERFECT DEFENSE" if last_result.get("perfect_defense",false)==true else ""),27);result_title.add_theme_color_override("font_color",color);lines.add_child(result_title)
 	result_detail=label(str(last_result.get("detail","")),19);lines.add_child(result_detail)
 	result_score_values.clear();result_score_row=null
 	var scores:Dictionary=last_result.get("scores",{})
@@ -981,6 +981,17 @@ func authoritative_combat_time(e:Dictionary)->Dictionary:
 	for n in [own,rival]:
 		if not (n is int or n is float) or not is_finite(float(n)) or float(n)!=floorf(float(n)) or float(n)<0.0 or float(n)>SiegeRankedDuel.MAX_TICKS:return {}
 	return {"own":int(own),"rival":int(rival)}
+# Cosmetic victory recognition only, never inferred from a disconnect,
+# practice or a partial match. The four ranked rulesets all have exactly
+# three waves, 10 shrine lives and 30 queued enemies.
+func perfect_ranked_victory(e:Dictionary)->bool:
+	if e.get("ranked",false)!=true:return false
+	var score=e.get("score",{})
+	if not score is Dictionary or score.get("reason") not in ["score","combat_time"]:return false
+	if score.get("ruleset") not in [SiegeRankedDuel.RULESET,SiegeRankedDuel.MOONBRIDGE_RULESET,SiegeRankedDuel.THUNDERFORGE_RULESET,SiegeRankedDuel.CLOCKWORK_RULESET]:return false
+	var seat:=int(e.get("seat",-1))
+	if seat not in [0,1] or e.get("result",{}).get("winner",-2)!=seat:return false
+	return authoritative_score_details(e).get("own",[])==[3,10,30]
 func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	var score:Dictionary=e.get("score",{})
 	var details:=authoritative_score_details(e)
@@ -998,6 +1009,7 @@ func result_share_text(e:Dictionary,outcome:String,delta:int)->String:
 	var rating:="RANKED • %+d RP (%d total)"%[delta,int(client.profile.rating)] if ranked else "UNRANKED • No RP change"
 	# No opponent identity, match ID, room code, connection or credentials.
 	var message:="Shadow Siege • "+map_name+"\n"+outcome+" • "+rating+"\nWaves %d–%d • Shrine %d–%d • Kills %d–%d"%[int(own[0]),int(other[0]),int(own[1]),int(other[1]),int(own[2]),int(other[2])]
+	if perfect_ranked_victory(e):message+="\nPERFECT DEFENSE • 10/10 shrine"
 	var times:=authoritative_combat_time(e)
 	if not times.is_empty():message+="\nActive combat %.1fs–%.1fs"%[float(times.own)/SiegeRankedDuel.TICK_RATE,float(times.rival)/SiegeRankedDuel.TICK_RATE]
 	return message
@@ -1021,7 +1033,7 @@ func on_event(e:Dictionary)->void:
 			var detail:=("%+d RP • %d total"%[delta,int(client.profile.rating)]) if ranked else "UNRANKED — no RP change"
 			if e.score.get("reason")=="combat_time":detail+=" • Faster clear" if win==seat else " • Rival cleared faster"
 			elif e.score.get("reason")=="disconnect_forfeit":detail+=" • Disconnect forfeit"
-			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"pool":client.active_ranked_pool if ranked else 0,"endpoint":client.endpoint,"combat_time":authoritative_combat_time(e),"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e)}
+			last_result={"result_text":outcome+" • "+detail,"outcome":outcome,"detail":detail,"ranked":ranked,"pool":client.active_ranked_pool if ranked else 0,"endpoint":client.endpoint,"combat_time":authoritative_combat_time(e),"share_text":result_share_text(e,outcome,delta),"rank_change":authoritative_rank_change(e,delta),"scores":authoritative_score_details(e),"perfect_defense":perfect_ranked_victory(e)}
 			for kind in client.drain_sounds():
 				if is_instance_valid(audio_bus):audio_bus.play_event(kind)
 			if client.final_snapshot_received and is_instance_valid(arena) and client.state.get("phase") in ["won","lost"]:
