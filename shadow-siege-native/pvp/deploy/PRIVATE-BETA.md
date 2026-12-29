@@ -12,7 +12,10 @@ server-only scoring, idempotent persistent Elo, and reconnect grace. It binds
   reverse proxy with a /pvp WebSocket endpoint and TLS; the Android client
   rejects plain remote WS addresses and never disables certificate checks.
 - A dedicated service user and private persistent Godot user data directory
-  (separate from campaign data and any other app), with backups.
+  (separate from campaign data and any other app), with backups of both the
+  identity/solo ladder JSON and its separate `*.teams` ladder JSON. Stop the
+  service before a consistent restore of the paired files; never overwrite a
+  healthy live store with an unverified backup.
 - Set SHADOW_SIEGE_PVP_INVITE to a randomly generated 32–128-character
   secret in the service's private environment, not source control, logs,
   the APK or public documentation. Share only with intended beta testers.
@@ -51,8 +54,9 @@ WSS endpoint. New testers need the invite; previously enrolled
 test identities reconnect using a server-specific bearer token.
 
 Acceptance before opening the beta: verify certificate/name, reject incorrect
-invites, test two phones on different networks and actual 1v1, verify Elo and
-reconnect/forfeit persistence after restart, observe latency and resource
+invites, test phones on different networks and actual 1v1, 2v2 and 4v4, including
+private invited squads, verify separate Elo and reconnect/forfeit persistence
+after restart, observe latency and resource
 usage, and exercise limits/abuse. This is an invite-only beta, not yet a
 globally scalable production service. Public launch needs stronger account
 recovery, privacy controls, moderation, anti-abuse and operations review.
@@ -64,5 +68,12 @@ active tick duration, and successful real snapshot message/byte counts. The
 metrics are internal process logs only, not a public endpoint, and contain no
 player names, tokens, invites or room codes. A slow active simulation tick means
 over the 33.3 ms 30 Hz budget. Compare separate intervals when sizing the host;
-the local accelerated load test is not an internet-latency or production-scale
-claim. The configured 16-peer cap remains unchanged.
+the local accelerated load tests are not internet-latency or production-scale
+claims. The configured 16-peer cap remains unchanged. Separate aggregate
+2v2/4v4 queue and active-match counts, private squad/queued/active counts, and
+team-only snapshot counters make it possible to size the beta without logging
+player identities or codes. Two simultaneous 4v4 matches use the entire cap;
+reserve headroom for reconnections and avoid promising more concurrent games.
+The illustrative proxy per-IP cap of four can intentionally limit people behind
+one shared IP; review the actual household/LAN test population with the owner
+before changing proxy limits. No public endpoint has been enabled.

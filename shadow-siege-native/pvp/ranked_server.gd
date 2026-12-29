@@ -37,6 +37,9 @@ const AVAILABLE_ARENAS:Array[String]=[SiegeRankedDuel.RULESET,SiegeRankedDuel.MO
 var state_messages:int=0
 var state_bytes:int=0
 var max_state_bytes:int=0
+var team_state_messages:int=0
+var team_state_bytes:int=0
+var max_team_state_bytes:int=0
 var active_tick_count:int=0
 var slow_tick_count:int=0
 var max_tick_us:int=0
@@ -71,6 +74,8 @@ func send_to(id:int,payload:Dictionary)->void:
 	if sent==OK and payload.get("event") in ["state","team_state"]:
 		var size_bytes:=encoded.to_utf8_buffer().size()
 		state_messages+=1;state_bytes+=size_bytes;max_state_bytes=maxi(max_state_bytes,size_bytes)
+		if payload.event=="team_state":
+			team_state_messages+=1;team_state_bytes+=size_bytes;max_team_state_bytes=maxi(max_team_state_bytes,size_bytes)
 func send_error(id:int,reason:String)->void:send_to(id,{"event":"error","reason":reason})
 func peer_for(account:String)->int:
 	for id in peers:
@@ -402,7 +407,17 @@ func match_queue()->void:
 			elif both_forge:forge_rotation+=1
 			elif both_mixed:mixed_rotation+=1
 func private_metrics()->Dictionary:
-	return {"peers":peers.size(),"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes}
+	var queued_2:=0;var queued_4:=0;var matches_2:=0;var matches_4:=0;var party_queued:=0;var party_active:=0
+	for entry in team_queue.values():
+		if int(entry.size)==2:queued_2+=1
+		elif int(entry.size)==4:queued_4+=1
+	for entry in team_matches.values():
+		if int(entry.game.team_size)==2:matches_2+=1
+		elif int(entry.game.team_size)==4:matches_4+=1
+	for party in party_registry.parties.values():
+		if int(party.queued_since)>=0:party_queued+=1
+		if bool(party.active):party_active+=1
+	return {"peers":peers.size(),"queued":queue.size(),"rooms":rooms.size(),"matches":matches.size(),"team_queued_2":queued_2,"team_queued_4":queued_4,"team_matches_2":matches_2,"team_matches_4":matches_4,"parties":party_registry.parties.size(),"party_queued":party_queued,"party_active":party_active,"server_ticks":server_tick,"active_ticks":active_tick_count,"slow_ticks":slow_tick_count,"max_tick_us":max_tick_us,"state_messages":state_messages,"state_bytes":state_bytes,"max_state_bytes":max_state_bytes,"team_state_messages":team_state_messages,"team_state_bytes":team_state_bytes,"max_team_state_bytes":max_team_state_bytes}
 func advance_tick()->void:
 	var started:=Time.get_ticks_usec()
 	server_tick+=1
