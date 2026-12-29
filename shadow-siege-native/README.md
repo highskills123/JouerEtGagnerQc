@@ -2865,3 +2865,6 @@ A newly illustrated obsidian Eclipse Hound has four genuine running poses, used 
 
 ### V995 — invitation-only unranked friend duels
 Authenticated players may open a server-generated, single-use 12-hex-character room code valid for five minutes, or join a friend's room. Room membership and rated queue are mutually exclusive. Rooms expire, cancel and clear on disconnection; no lobby or code is publicly listed. Friend battles use the same authoritative gameplay, reconnect and outcome logic but never record an Elo result or change wins/losses/rating. Ranked matchmaking is unchanged. Client protocol supports the room lifecycle; in-game room controls follow separately.
+
+### V996 — native friend-duel search and code screen
+Authenticated players can choose a private friend room from a compact secondary section in the PvP arena, create/copy a one-use code, join with a code, or cancel. Ranked and friend controls are mutually exclusive; Back closes the code keyboard or cancels the room before leaving. The real battle header and result clearly say unranked and no RP change, never imply a rated result. Existing ranked ladder stays separate.

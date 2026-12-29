@@ -20,6 +20,15 @@ var register_button:Button
 var queue_button:Button
 var cancel_queue_button:Button
 var ladder_button:Button
+var friend_button:Button
+var friend_panel:VBoxContainer
+var friend_code_field:LineEdit
+var friend_invite_label:Label
+var friend_create:Button
+var friend_join:Button
+var friend_cancel:Button
+var friend_copy:Button
+var friend_open:bool=false
 var ladder_rows:VBoxContainer
 var arena:SiegeRankedArena
 var combat_summary:Label
@@ -94,7 +103,7 @@ func heading(title:String)->void:
 	var back:=button(head,"‹ BACK",request_leave);back.custom_minimum_size=Vector2(105,56);back.size_flags_horizontal=0
 	var name:=label(title,34);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;head.add_child(name)
 func show_lobby()->void:
-	in_match=false;new_layout();heading("RANKED DUEL")
+	in_match=false;friend_open=false;new_layout();heading("PVP ARENA")
 	lobby_art=TextureRect.new();lobby_art.texture=preload("res://assets/ranked-crossroads-thumb.webp")
 	lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	lobby_art.custom_minimum_size.y=210;layout.add_child(lobby_art)
@@ -121,6 +130,23 @@ func show_lobby()->void:
 		client.register_player(name_field.text.strip_edges(),invite_field.text);refresh_lobby())
 	queue_button=button(layout,"FIND 1 vs 1 DUEL",func():client.request_queue())
 	cancel_queue_button=button(layout,"CANCEL SEARCH",func():client.leave_queue())
+	friend_button=button(layout,"PLAY WITH A FRIEND",func():
+		friend_open=not friend_open
+		if not friend_open and not client.room_code.is_empty():client.leave_room()
+		refresh_lobby())
+	friend_panel=VBoxContainer.new();friend_panel.add_theme_constant_override("separation",8);layout.add_child(friend_panel)
+	friend_panel.add_child(label("FRIEND DUEL • UNRANKED",23))
+	friend_panel.add_child(label("Same fair arena. No ranking points or stats awarded.",18))
+	friend_invite_label=label("",20);friend_panel.add_child(friend_invite_label)
+	friend_create=button(friend_panel,"CREATE PRIVATE ROOM",func():client.create_room())
+	friend_code_field=LineEdit.new();friend_code_field.placeholder_text="12-character room code";friend_code_field.max_length=12;friend_code_field.custom_minimum_size.y=58;friend_panel.add_child(friend_code_field)
+	friend_code_field.text_submitted.connect(func(_value):friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide())
+	var friend_actions:=HBoxContainer.new();friend_panel.add_child(friend_actions)
+	friend_join=button(friend_actions,"JOIN ROOM",func():
+		friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide();client.join_room(friend_code_field.text))
+	friend_copy=button(friend_actions,"COPY CODE",func():
+		if not client.room_code.is_empty():DisplayServer.clipboard_set(client.room_code))
+	friend_cancel=button(friend_actions,"CANCEL ROOM",func():client.leave_room())
 	ladder_button=button(layout,"SEASON LADDER",func():client.request_ladder())
 	var scroll:=ScrollContainer.new();scroll.custom_minimum_size.y=170;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.add_child(scroll)
@@ -143,9 +169,27 @@ func refresh_lobby()->void:
 	register_button.text="CREATE BETA PLAYER" if secure_mode else "CREATE TEST PLAYER"
 	name_field.visible=not client.authenticated;register_button.visible=not client.authenticated
 	register_button.disabled=not client.connected
-	queue_button.disabled=not client.authenticated or client.status=="Searching for opponent"
-	cancel_queue_button.visible=client.status=="Searching for opponent"
+	var waiting:=client.status=="Searching for opponent"
+	var hosting:=not client.room_code.is_empty()
+	friend_button.visible=client.authenticated
+	friend_button.disabled=waiting
+	friend_button.text="BACK TO RANKED" if friend_open else "PLAY WITH A FRIEND"
+	friend_panel.visible=client.authenticated and friend_open
+	# Only one matchmaking workflow is visible/active at a time.
+	queue_button.visible=not friend_open
+	queue_button.disabled=not client.authenticated or waiting or hosting
+	cancel_queue_button.visible=waiting
+	ladder_button.visible=not friend_open
 	ladder_button.disabled=not client.authenticated
+	lobby_art.visible=not secure_mode and not friend_open
+	friend_invite_label.visible=hosting
+	friend_invite_label.text="ROOM CODE • "+client.room_code+"
+Share with your friend • expires in 5 minutes" if hosting else ""
+	friend_create.visible=not hosting
+	friend_code_field.visible=not hosting
+	friend_join.visible=not hosting
+	friend_copy.visible=hosting
+	friend_cancel.visible=hosting
 	var p:=client.profile
 	profile_label.text="" if p.is_empty() else "%s • %s %d RP • %dW/%dL/%dD"%[p.name,p.tier,p.rating,p.wins,p.losses,p.draws]
 func show_ladder(rows:Array)->void:
@@ -154,7 +198,7 @@ func show_ladder(rows:Array)->void:
 	for row in rows:
 		ladder_rows.add_child(label("#%d  %s • %s %d RP • %dW/%dL/%dD"%[row.position,row.name,row.tier,row.rating,row.wins,row.losses,row.draws],20))
 func show_match()->void:
-	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL")
+	in_match=true;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading("LIVE DUEL" if client.match_ranked else "FRIEND DUEL")
 	combat_summary=label("",22);layout.add_child(combat_summary)
 	opponent_summary=label("",21);layout.add_child(opponent_summary)
 	time_summary=label("",18);time_summary.custom_minimum_size.y=26;layout.add_child(time_summary)
@@ -251,10 +295,12 @@ func on_event(e:Dictionary)->void:
 			var win:=int(e.result.winner);var seat:=int(e.seat)
 			var delta:=int(e.result.delta_a) if seat==0 else int(e.result.delta_b)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_RESULT ",win," ",seat," ",delta," ",int(client.profile.rating))
-			var result_text:=("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+" • %+d RP"%delta
+			var ranked:bool=e.get("ranked",true)
+			var result_text:=("DRAW" if win<0 else ("VICTORY" if win==seat else "DEFEAT"))+(" • %+d RP"%delta if ranked else " • UNRANKED — no RP change")
 			if e.score.get("reason")=="combat_time":result_text+=" • Faster clear"
 			last_result={"result_text":result_text}
-			show_lobby();client.request_ladder()
+			show_lobby()
+			if ranked:client.request_ladder()
 		"ladder":
 			if not in_match:show_ladder(e.rows)
 		"disconnected":
@@ -269,9 +315,16 @@ func on_event(e:Dictionary)->void:
 			if client.authenticated and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_PROFILE ",int(client.profile.rating)," ",client.profile.tier)
 		if e.get("event")=="ladder" and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_LADDER ",e.rows.size())
 func request_leave()->void:
-	if not in_match:exit_requested.emit();return
+	if not in_match:
+		if is_instance_valid(friend_code_field) and friend_code_field.has_focus():
+			friend_code_field.release_focus();DisplayServer.virtual_keyboard_hide();return
+		if friend_open:
+			friend_open=false
+			if not client.room_code.is_empty():client.leave_room()
+			refresh_lobby();return
+		exit_requested.emit();return
 	if is_instance_valid(leave_dialog):return
-	leave_dialog=SiegeConfirmDialog.new();leave_dialog.title="Leave ranked duel?"
+	leave_dialog=SiegeConfirmDialog.new();leave_dialog.title="Leave ranked duel?" if client.match_ranked else "Leave friend duel?"
 	leave_dialog.dialog_text="The server continues the match. Reconnect within 15 seconds or the duel may be forfeited."
 	leave_dialog.ok_button_text="LEAVE";leave_dialog.cancel_button_text="STAY"
 	leave_dialog.confirmed.connect(func():exit_requested.emit())
