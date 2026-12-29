@@ -26,6 +26,7 @@ var accepted_bot_actions:int=0
 var seed:int
 var bot_level:String
 var accepted_bot_casts:Dictionary={}
+var accepted_bot_aid:Array[Dictionary]=[]
 func _init(catalog:Dictionary,size:int,training_seed:int=0,ruleset:String=SiegeRankedDuel.RULESET,level:String="standard")->void:
 	assert(size in [2,4] and ruleset in ARENAS and level in BOT_LEVELS)
 	bot_level=level
@@ -89,6 +90,27 @@ func veteran_cast_cell(board:SiegeBattle)->Vector2i:
 		if weight>score or (is_equal_approx(weight,score) and best.x>=0 and (cell.y*10+cell.x)<(best.y*10+best.x)):
 			best=cell;score=weight
 	return best
+func cheapest_upgrade(board:SiegeBattle)->int:
+	var cheapest:=-1
+	for t in board.towers:
+		var price:=board.upgrade_price(Vector2i(t.cell))
+		if price>0 and (cheapest<0 or price<cheapest):cheapest=price
+	return cheapest
+## Send earned gold only when it unlocks an actual ally upgrade, while
+## retaining enough for at least one legal upgrade on the donor's board.
+## Both teams use this same rule; the real support command owns all limits.
+func veteran_aid_target(seat:int)->int:
+	var own:SiegeBattle=game.board_for(seat)
+	var reserve:=cheapest_upgrade(own)
+	if own.phase!="build" or reserve<0 or own.gold<reserve+Team.SUPPORT_COST:return -1
+	var best:=-1;var best_lives:=100000;var best_gap:=100000
+	for ally in game.support_targets(seat):
+		var board:SiegeBattle=game.board_for(ally)
+		var need:=cheapest_upgrade(board)-board.gold
+		if need<=0 or need>Team.SUPPORT_GRANT:continue
+		if board.lives<best_lives or (board.lives==best_lives and need<best_gap):
+			best=ally;best_lives=board.lives;best_gap=need
+	return best
 func run_bot(seat:int)->void:
 	var board:SiegeBattle=game.board_for(seat)
 	if board.phase=="wave" and bot_level=="veteran":
@@ -103,6 +125,14 @@ func run_bot(seat:int)->void:
 		plan={"wave":board.wave,"index":0,"next":game.tick+15+seat*3,"action_limit":formation_for(seat).size() if board.wave==0 else 2}
 		bot_plans[seat]=plan
 	if game.tick<int(plan.next):return
+	if bot_level=="veteran" and board.wave>0:
+		var ally:=veteran_aid_target(seat)
+		if ally>=0:
+			var before:=board.gold;var other_before:int=game.board_for(ally).gold
+			if bot_action(seat,"support",{"ally":ally}):
+				accepted_bot_aid.append({"from":seat,"to":ally,"wave":board.wave,"cost":before-board.gold,"grant":game.board_for(ally).gold-other_before})
+				plan.next=game.tick+BOT_ACTION_INTERVAL
+				return
 	var i:=int(plan.index)
 	var limit:=int(plan.action_limit)
 	if i>=limit:
