@@ -23,13 +23,13 @@ func play(data:Dictionary,kind:String)->void:
 		assert(a.actors.guardian_texture(row).resource_path.ends_with("draft-%s-cast-%d.webp"%[kind,pose]))
 		seen[pose]=true
 		for fx in a.state.effects:
-			if fx.kind==("draft_nova_impact" if kind=="nova" else "draft_gale_impact"):hit=true
+			if fx.kind=="draft_"+kind+"_impact":hit=true
 		if seen.size()==4 and hit:break
 	assert(seen.size()==4 and hit)
 	a.queue_free();await process_frame
 	print("DRAFT GENUINE PAINTED CAST ",kind," four actual battle phases, distinct texture bytes and actual hit FX")
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	await play(data,"nova");await play(data,"gale")
-	print("NATIVE_RUNE_DRAFT_CAST_ART PASS real Nova/Gale wind-up, impact and recovery art driven by actual combat; original sheets and enlarged masters separately retained")
+	await play(data,"nova");await play(data,"gale");await play(data,"bell");await play(data,"moon")
+	print("NATIVE_RUNE_DRAFT_CAST_ART PASS real Nova/Gale/Bell/Moon wind-up, impact and recovery art driven by actual combat; original sheets and enlarged masters separately retained")
 	quit()

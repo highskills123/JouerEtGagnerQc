@@ -17,7 +17,7 @@
     384,
     744
   ],
-  "shared_scale": 0.8663366336633663,
+  "shared_scale": 1.180327868852459,
   "frames": [
     {
       "pose": "idle",
@@ -31,11 +31,12 @@
         530,
         562
       ],
-      "source_ground_x": 327,
+      "source_ground_x": 252,
       "runtime_offset": [
-        101,
-        257
-      ]
+        87,
+        81
+      ],
+      "runtime_ground_x": 384
     },
     {
       "pose": "windup",
@@ -49,11 +50,12 @@
         583,
         532
       ],
-      "source_ground_x": 286,
+      "source_ground_x": 265,
       "runtime_offset": [
-        136,
-        283
-      ]
+        56,
+        116
+      ],
+      "runtime_ground_x": 369
     },
     {
       "pose": "impact",
@@ -67,11 +69,12 @@
         610,
         571
       ],
-      "source_ground_x": 404,
+      "source_ground_x": 253,
       "runtime_offset": [
-        34,
-        249
-      ]
+        24,
+        70
+      ],
+      "runtime_ground_x": 323
     },
     {
       "pose": "recovery",
@@ -85,11 +88,13 @@
         560,
         580
       ],
-      "source_ground_x": 342,
+      "source_ground_x": 270,
       "runtime_offset": [
-        88,
-        242
-      ]
+        65,
+        59
+      ],
+      "runtime_ground_x": 384
     }
-  ]
+  ],
+  "horizontal_anchor_clamped_to_preserve_entire_weapon": true
 }

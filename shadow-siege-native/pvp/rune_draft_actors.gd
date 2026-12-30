@@ -1,13 +1,13 @@
 class_name SiegeRuneDraftActors
 extends SiegeSharedActors
-## Original newly painted guardians use true static idle illustrations
-## and model-driven attack effects. Existing animated families retain
-## their actual battle pose; never make up an attack frame.
+## Original guardian families use actual pose/state where available.
+## Other painted guardians remain static idle with genuine model-driven
+## effects, never invented contact or fabricated pose transitions.
 const DRAFT_IDLE:Dictionary={"nova":"draft-nova-painted","gale":"draft-gale-painted","bell":"draft-bell-painted","sun":"draft-sun-painted","moon":"draft-moon-painted","warder":"draft-warder-painted","weaver":"draft-weaver-painted","dial":"draft-dial-painted"}
 const ADDITIONAL_POSES:Dictionary={"etcher":"etcher-hd","quill":"runic-quill-hd","exorcist":"seal-monk-hd"}
 func guardian_texture(t:Dictionary)->Texture2D:
 	var kind:=str(t.kind)
-	if kind in ["nova","gale"] and int(t.pose)>=0:return texture("draft-%s-cast-%d"%[kind,clampi(int(t.pose),0,3)])
+	if kind in ["nova","gale","bell","moon"] and int(t.pose)>=0:return texture("draft-%s-cast-%d"%[kind,clampi(int(t.pose),0,3)])
 	if DRAFT_IDLE.has(kind):return texture(DRAFT_IDLE[kind])
 	if ADDITIONAL_POSES.has(kind):return texture("%s-%d"%[ADDITIONAL_POSES[kind],clampi(int(t.pose),0,3)])
 	return super(t)
@@ -24,7 +24,7 @@ func draw_tower(t:Dictionary)->void:
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("draft-tower:"+str(t.kind)):
 		reported["draft-tower:"+str(t.kind)]=true
 		print("SS_NATIVE_DRAFT_TOWER_DRAW ",t.kind)
-	if OS.is_debug_build() and OS.has_feature("android") and t.kind in ["nova","gale"]:
+	if OS.is_debug_build() and OS.has_feature("android") and t.kind in ["nova","gale","bell","moon"]:
 		var key:="draft-cast:%s:%d"%[t.kind,int(t.pose)]
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_DRAFT_CAST_DRAW ",t.kind," ",int(t.pose))
 func draw_enemy(e:Dictionary)->void:
@@ -34,7 +34,7 @@ func draw_enemy(e:Dictionary)->void:
 		print("SS_NATIVE_DRAFT_BOSS_DRAW ",e.kind," ",int(e.id))
 
 func effect(fx:Dictionary)->void:
-	if fx.kind not in ["draft_nova_impact","draft_gale_impact"]:super(fx);return
+	if fx.kind not in ["draft_nova_impact","draft_gale_impact","draft_bell_impact","draft_moon_impact","moon"]:super(fx);return
 	var origin:=at(fx.origin);var target:=at(fx.target)
 	if not visible(origin,tile*2) and not visible(target,tile*2):return
 	var alpha:=clampf(float(fx.time)/float(fx.duration),0,1);var ink:=Color.from_string(str(fx.color),Color.WHITE)
@@ -48,11 +48,27 @@ func effect(fx:Dictionary)->void:
 		for i in range(8):
 			var d:=Vector2.from_angle(TAU*float(i)/8.0)
 			draw_line(target+d*radius*.45,target+d*radius*(.72+.28*(1-alpha)),Color(ink,alpha*.8),maxf(1.0,tile*.025),true)
-	else:
+	elif fx.kind=="draft_gale_impact":
 		var art:=texture("sora-gale-vfx");var d:=target-origin
 		draw_set_transform(target,d.angle())
 		draw_texture_rect(art,Rect2(-Vector2.ONE*tile*.66,Vector2.ONE*tile*1.32),false,Color(1,1,1,alpha))
 		draw_set_transform(Vector2.ZERO)
 		draw_line(origin,target,Color(ink,alpha*.40),maxf(1.3,tile*.06),true)
+	elif fx.kind=="draft_bell_impact":
+		# Echo rings expand from the fixed actual impact point, never
+		# follow an escaped target.
+		var radius:=tile*float(fx.radius)
+		for offset in [0.0,.25,.50]:
+			var t:=clampf(1.0-alpha+offset,0,1)
+			draw_arc(target,radius*(.25+.75*t),0,TAU,44,Color(ink,alpha*(1-offset)),maxf(1.3,tile*.05),true)
+		draw_circle(target,radius*.12,Color(1,1,1,alpha))
+	else:
+		var d:=target-origin
+		var width:=tile*(1.55 if fx.kind=="moon" else .8)
+		var art:=texture("moon-etch-sigil")
+		draw_set_transform(target,d.angle() if fx.kind!="moon" else (1-alpha)*1.3)
+		draw_texture_rect(art,Rect2(-Vector2.ONE*width*.5,Vector2.ONE*width),false,Color(1,1,1,alpha))
+		draw_set_transform(Vector2.ZERO)
+		draw_line(origin,target,Color(ink,alpha*.55),maxf(1.4,tile*.04),true)
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has(str(fx.kind)):
 		reported[str(fx.kind)]=true;print("SS_NATIVE_DRAFT_ACTUAL_IMPACT_DRAW ",fx.kind)

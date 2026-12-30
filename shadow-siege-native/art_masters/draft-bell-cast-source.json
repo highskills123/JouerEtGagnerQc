@@ -1,0 +1,100 @@
+{
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "source_sha256": "8826029fdedb0651eda40af747f74f57232d8115613b290cb985af074cc63663",
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    768,
+    768
+  ],
+  "fixed_ground_anchor": [
+    384,
+    744
+  ],
+  "shared_scale": 1.1904761904761905,
+  "frames": [
+    {
+      "pose": "idle",
+      "source_component_bbox": [
+        76,
+        7,
+        519,
+        593
+      ],
+      "cropped_source_dimensions": [
+        443,
+        586
+      ],
+      "source_ground_x": 215,
+      "runtime_offset": [
+        128,
+        46
+      ],
+      "runtime_ground_x": 384
+    },
+    {
+      "pose": "windup",
+      "source_component_bbox": [
+        646,
+        13,
+        1192,
+        589
+      ],
+      "cropped_source_dimensions": [
+        546,
+        576
+      ],
+      "source_ground_x": 260,
+      "runtime_offset": [
+        74,
+        58
+      ],
+      "runtime_ground_x": 384
+    },
+    {
+      "pose": "impact",
+      "source_component_bbox": [
+        14,
+        637,
+        594,
+        1217
+      ],
+      "cropped_source_dimensions": [
+        580,
+        580
+      ],
+      "source_ground_x": 250,
+      "runtime_offset": [
+        54,
+        54
+      ],
+      "runtime_ground_x": 352
+    },
+    {
+      "pose": "recovery",
+      "source_component_bbox": [
+        656,
+        633,
+        1237,
+        1221
+      ],
+      "cropped_source_dimensions": [
+        581,
+        588
+      ],
+      "source_ground_x": 233,
+      "runtime_offset": [
+        52,
+        44
+      ],
+      "runtime_ground_x": 329
+    }
+  ],
+  "horizontal_anchor_clamped_to_preserve_entire_weapon": true
+}
