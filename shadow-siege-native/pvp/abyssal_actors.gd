@@ -10,6 +10,9 @@ func enemy_texture(e:Dictionary)->Texture2D:
 	return super(e)
 func draw_enemy(e:Dictionary)->void:
 	super(e)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var lane_key:="abyssal-lane:%d"%int(e.lane)
+		if not reported.has(lane_key):reported[lane_key]=true;print("SS_NATIVE_ABYSSAL_LANE_DRAW ",int(e.lane))
 	if not e.get("abyssal_oracle",false):return
 	var center:=at(e.at);var left:=float(e.seal_left)
 	if left>0:

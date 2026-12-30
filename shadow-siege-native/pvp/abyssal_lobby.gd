@@ -40,6 +40,12 @@ var speed:float=1.0
 var accumulator:float=0.0
 var message:String=""
 var leave_dialog:ConfirmationDialog
+var roster_prev:Button
+var roster_next:Button
+var reported_phase:String=""
+var reported_state:String=""
+var generation:int=0
+var spell_report:float=-100.0
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
 func _process(delta:float)->void:advance(delta)
@@ -87,10 +93,12 @@ func show_selection()->void:
 func refresh_selection()->void:
 	for id in hero_buttons:hero_buttons[id].set_pressed_no_signal(id==chosen)
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
+	if debug_android():report_selection.call_deferred()
 func start_battle()->void:
 	battle=SiegeAbyssalBattle.new(catalog,chosen,heroic);record_saved=false;clear_layout();header("ABYSSAL • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;speed=1;accumulator=0
 	message="Choose a guardian and tap a free tile. Prepare both gates."
+	reported_phase="";reported_state="";generation+=1;spell_report=-100.0
 	hud=label("",21);layout.add_child(hud)
 	intel=label("",19);layout.add_child(intel)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -101,13 +109,14 @@ func start_battle()->void:
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),16)
 	arena=SiegeAbyssalArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	button(row,"‹",func():roster.scroll_horizontal-=maxi(160,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	roster_prev=button(row,"‹",func():roster.scroll_horizontal-=maxi(160,int(roster.size.x)-80),23);roster_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)
 	var cards:=HBoxContainer.new();roster.add_child(cards);roster_buttons.clear()
 	for kind in SiegeAbyssalBattle.KIT:
 		var c:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
 		c.toggle_mode=true;c.custom_minimum_size=Vector2(172,73);c.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",50);roster_buttons[kind]=c
-	button(row,"›",func():roster.scroll_horizontal+=maxi(160,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	roster_next=button(row,"›",func():roster.scroll_horizontal+=maxi(160,int(roster.size.x)-80),23);roster_next.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	if debug_android():roster.get_h_scroll_bar().value_changed.connect(func(_v):schedule_controls())
 	reward_row=HBoxContainer.new();layout.add_child(reward_row)
 	repair_button=button(reward_row,"REPAIR +3 SHRINE",func():salvage("repair"),18,true)
 	reinforce_button=button(reward_row,"REINFORCE +180 G",func():salvage("reinforce"),18,true)
@@ -121,7 +130,9 @@ func select_cell(at:Vector2i)->void:
 	if paused or suspended:return
 	cell=at
 	if aiming:
-		if battle.cast(at):aiming=false;message="Hero spell cast."
+		if battle.cast(at):
+			aiming=false;message="Hero spell cast."
+			if debug_android():print("SS_NATIVE_ABYSSAL_SPELL ",battle.wave," ",at.x," ",at.y)
 		else:message="Spell not ready or no eligible target."
 	else:message="Selected guardian." if not battle.tower_at(at).is_empty() else "Selected free ground. Confirm BUILD."
 	refresh()
@@ -129,6 +140,7 @@ func buy()->void:
 	if battle.place(cell,selected_kind):
 		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind)
 		message="Built "+str(catalog.towers[selected_kind].name)+"."
+		if debug_android():print("SS_NATIVE_ABYSSAL_BUILT ",selected_kind," ",battle.towers.size()," ",battle.gold)
 	else:message="Choose legal free ground and enough gold."
 	refresh()
 func upgrade()->void:
@@ -138,7 +150,9 @@ func sell()->void:
 	if battle.sell(cell):message="Guardian sold."
 	refresh()
 func salvage(kind:String)->void:
-	if battle.salvage(kind):message="Boss-wave reward claimed."
+	if battle.salvage(kind):
+		message="Boss-wave reward claimed."
+		if debug_android():print("SS_NATIVE_ABYSSAL_SALVAGE ",battle.cleared," ",kind," ",battle.gold," ",battle.lives)
 	refresh()
 func next_wave()->void:
 	if battle.phase=="lost":show_selection();return
@@ -157,6 +171,7 @@ func advance(delta:float)->void:
 	if battle.phase in ["build","lost"]:
 		record_saved=records.record_abyssal(battle)
 		if record_saved:message+=" • Best saved."
+		if debug_android():print("SS_NATIVE_ABYSSAL_RECORD ",battle.cleared," ",record_saved," ",battle.lives," ",battle.kills)
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
@@ -183,6 +198,7 @@ func refresh()->void:
 	speed_button.text="%d×"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	for id in roster_buttons:roster_buttons[id].set_pressed_no_signal(id==selected_kind)
 	notice.text=message
+	if debug_android():report_state()
 func request_back()->void:
 	if battle==null or battle.phase=="lost":back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
@@ -193,3 +209,59 @@ func request_back()->void:
 		back_requested.emit())
 	leave_dialog.canceled.connect(func():paused=prior;leave_dialog.queue_free();leave_dialog=null;refresh())
 	leave_dialog.popup_centered()
+
+func debug_android()->bool:return OS.is_debug_build() and OS.has_feature("android")
+func report_point(name:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
+	if not is_instance_valid(control) or not control.is_visible_in_tree():return
+	var p:Vector2=control.get_screen_transform()*(control.size*.5 if local.x<0 else local)
+	print("SS_NATIVE_TOUCH ",name," ",roundi(p.x)," ",roundi(p.y))
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if battle!=null:return
+	for id in hero_buttons:report_point("ABYSSAL_HERO_"+str(id).to_upper(),hero_buttons[id])
+	report_point("ABYSSAL_STORY",story_button);report_point("ABYSSAL_HEROIC",heroic_button);report_point("ABYSSAL_PLAY",play_button)
+func recommended_cell()->Vector2i:
+	if battle==null or battle.phase!="build" or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity:return Vector2i(-1,-1)
+	var best:=Vector2i(-1,-1);var score:=0.0;var reach:=float(catalog.towers[selected_kind].range)
+	for x in range(battle.board_extent().x):
+		for y in range(battle.board_extent().y):
+			var p:=Vector2i(x,y)
+			if not arena.build_hint(p) or not arena.visible_cell(p):continue
+			var n:=0.0
+			for route in [battle.path,battle.alternate_path]:
+				for i in range(route.size()):
+					if Vector2(p).distance_to(route[i])<=reach:n+=1.0+float(route.size()-i)*.001
+			if n>score:score=n;best=p
+	return best
+func schedule_controls()->void:
+	if not is_instance_valid(arena):return
+	generation+=1;report_controls.call_deferred(generation)
+func report_controls(token:int)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if token!=generation or battle==null or not is_instance_valid(arena):return
+	print("SS_NATIVE_ABYSSAL_CONTROLS ",token," ",battle.wave," ",roster.scroll_horizontal)
+	report_point("ABYSSAL_WAVE",wave_button);report_point("ABYSSAL_BUILD",build_button);report_point("ABYSSAL_SPELL",spell_button)
+	report_point("ABYSSAL_SPEED",speed_button);report_point("ABYSSAL_PAUSE",pause_button)
+	report_point("ABYSSAL_PREV",roster_prev);report_point("ABYSSAL_NEXT",roster_next)
+	report_point("ABYSSAL_REINFORCE",reinforce_button);report_point("ABYSSAL_REPAIR",repair_button)
+	for id in roster_buttons:
+		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("ABYSSAL_ROSTER_"+str(id).to_upper(),roster_buttons[id])
+	var best:=recommended_cell()
+	if best.x>=0:
+		print("SS_NATIVE_ABYSSAL_HINT ",battle.wave," ",selected_kind," ",battle.towers.size()," ",battle.gold)
+		report_point("ABYSSAL_BEST",arena,arena.point(Vector2(best)))
+func report_state()->void:
+	var phase_key:="%s %d"%[battle.phase,battle.wave]
+	if phase_key!=reported_phase:
+		reported_phase=phase_key
+		print("SS_NATIVE_ABYSSAL_PHASE ",phase_key," ",battle.gold," ",battle.lives," ",battle.cleared)
+		schedule_controls()
+	if battle.phase=="build":
+		var key:="%d:%s:%d:%d:%d:%d:%s"%[battle.wave,selected_kind,battle.gold,battle.towers.size(),cell.x,cell.y,str(battle.reward_pending)]
+		if key!=reported_state:reported_state=key;schedule_controls()
+	elif battle.phase=="wave" and battle.skill_cd<=0 and battle.elapsed-spell_report>.5 and not battle.enemies.is_empty():
+		var target:Dictionary=battle.enemies[0]
+		for e in battle.enemies:
+			if battle.threat_progress(e)>battle.threat_progress(target):target=e
+		var p:=Vector2i(battle.point(target).round());spell_report=battle.elapsed
+		if arena.visible_cell(p):report_point("ABYSSAL_SPELL_TARGET",arena,arena.point(Vector2(p)))
