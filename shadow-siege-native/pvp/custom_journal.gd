@@ -45,6 +45,7 @@ func caption(id:String)->String:
 		"wars:2":return "TOWER WARS • 2v2"
 		"wars:4":return "TOWER WARS • 4v4"
 		"maze":return "MAZE TD • LABYRINTH BASTION"
+		"maze:heroic":return "MAZE TD • HEROIC LABYRINTH"
 	var parts:=id.split(":")
 	if parts.size()==3 and parts[0]=="draft" and parts[1]=="daily":return "RUNE DRAFT DAILY • "+str(parts[2]).to_upper()
 	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()

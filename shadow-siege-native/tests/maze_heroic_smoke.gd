@@ -41,5 +41,11 @@ func run()->void:
 			while buy(b,"spirit"):pass
 		elif b.phase!="won":break
 	assert(b.phase=="won" and b.wave==8 and b.lives>0 and b.longest_route>start_path and seen.has("archivist") and seen.has("tempest") and seen.has("sovereign"))
+	var record:=SiegeCustomRecords.new("user://maze-heroic-proof.json")
+	assert(record.record_solo(b) and not record.record_solo(b))
+	assert(record.get_record("maze:heroic").wins==1 and record.get_record("maze:heroic").best_waves==8 and record.get_record("maze").plays==0)
+	assert(record.get_record("maze:heroic").best_route==b.longest_route and record.get_record("maze:heroic").best_lives==12)
+	assert(SiegeCustomRecords.new("user://maze-heroic-proof.json").get_record("maze:heroic")==record.get_record("maze:heroic"))
+	assert(not record.update("maze:heroic","win",8,15,100,30,0,100))
 	print("NATIVE_MAZE_HEROIC PASS real eight-wave legal victory with additional pillars, harder waves, paid route construction and actual boss pressure")
 	quit()
