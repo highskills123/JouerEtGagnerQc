@@ -12,6 +12,11 @@ godot = shutil.which("godot") or os.environ.get("GODOT_BIN")
 if not godot:
     raise SystemExit("Pinned Godot executable unavailable")
 tests = sorted((project / "tests").glob("*smoke.gd"))
+# Eight full waves with eight independent WebSocket clients and an actual
+# reconnect is materially heavier than the ordinary models. Preserve every
+# assertion and bound that specific proof on contended headless runners.
+NETWORK_TIMEOUTS = {"grand_economy_room_network_smoke.gd": 180}
+
 log_root = Path(tempfile.mkdtemp(prefix="native-source-tests-", dir=os.environ.get("RUNNER_TEMP")))
 def run(test):
     folder = log_root / test.stem
@@ -21,7 +26,7 @@ def run(test):
     try:
         with logfile.open("w") as out:
             result = subprocess.run([godot, "--headless", "--path", str(project), "--script", "res://tests/" + test.name],
-                                    stdout=out, stderr=subprocess.STDOUT, env=env, timeout=120)
+                                    stdout=out, stderr=subprocess.STDOUT, env=env, timeout=NETWORK_TIMEOUTS.get(test.name, 120))
         status = result.returncode
     except subprocess.TimeoutExpired:
         status = 124

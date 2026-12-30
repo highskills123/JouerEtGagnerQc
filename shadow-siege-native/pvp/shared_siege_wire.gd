@@ -19,9 +19,10 @@ static func player_name(v:Variant)->bool:
 		if not (c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122 or c in [32,45,95]):return false
 	return true
 static func private_room(v:Variant)->bool:
-	if not v is Dictionary or v.size()!=6+int(v.has("marathon"))+int(v.has("economy")) or not SiegeSharedPrivateRoom.valid_code(v.get("code")) or not integer(v.get("team_size"),2,4) or int(v.team_size) not in [2,4] or not v.get("grand") is bool or (v.grand and int(v.team_size)!=4) or not v.get("full") is bool or not v.get("can_start") is bool:return false
+	if not v is Dictionary or v.size()!=6+int(v.has("marathon"))+int(v.has("economy"))+int(v.has("grand_economy")) or not SiegeSharedPrivateRoom.valid_code(v.get("code")) or not integer(v.get("team_size"),2,4) or int(v.team_size) not in [2,4] or not v.get("grand") is bool or (v.grand and int(v.team_size)!=4) or not v.get("full") is bool or not v.get("can_start") is bool:return false
 	if v.has("marathon") and (not v.marathon is bool or not v.marathon or not v.grand):return false
 	if v.has("economy") and (not v.economy is bool or not v.economy or v.grand or v.has("marathon")):return false
+	if v.has("grand_economy") and (not v.grand_economy is bool or not v.grand_economy or not v.grand or int(v.team_size)!=4 or v.has("marathon") or v.has("economy")):return false
 	var count:=int(v.team_size)
 	if not v.get("members") is Array or v.members.size()!=2*count:return false
 	var mine:=0;var hosts:=0;var filled:=0;var i:=0;var own_host:=false

@@ -12,6 +12,7 @@ func enable_shared()->bool:
 	shared_opt_in=true
 	var request:Dictionary={"op":"shared_support","protocol":SiegeSharedProjection.PROTOCOL,"tower_wars_protocol":SiegeTowerWarsLabServer.WARS_PROTOCOL}
 	if economy_advertised:request["economy"]=true
+	if economy_advertised and grand_economy_advertised:request["grand_economy"]=true
 	return send(request)
 func receive(value:Dictionary)->void:
 	var event:String=str(value.get("event",""))

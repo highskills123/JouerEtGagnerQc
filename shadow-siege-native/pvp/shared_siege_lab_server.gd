@@ -18,9 +18,11 @@ func send_to(id:int,payload:Dictionary)->void:
 		payload["shared_private_rooms"]=true
 		if supports_grand():payload["shared_grand"]=true;payload["shared_marathon"]=true
 		if supports_economy():payload["shared_economy"]=true
+		if supports_grand_economy():payload["shared_grand_economy"]=true
 	super(id,payload)
 func supports_grand()->bool:return true
 func supports_economy()->bool:return false
+func supports_grand_economy()->bool:return false
 func stop()->void:
 	shared_queue.clear();grand_queue.clear();shared_matches.clear();private_rooms.clear();super()
 func private_room_for(account:String)->SiegeSharedPrivateRoom:
@@ -49,7 +51,7 @@ func shared_match_for(account:String)->String:
 func shared_peer(row:Dictionary,seat:int)->int:
 	if row.offline.has(seat) or row.game.forfeited.has(seat):return -1
 	var peer:=peer_for(row.accounts[seat])
-	return peer if peer>=0 and bool(peers[peer].get("shared_enabled",false)) and (not row.game.grand_marathon or peers[peer].get("marathon_enabled",false)) and (not row.game is SiegeWarEconomyMatch or peers[peer].get("economy_enabled",false)) else -1
+	return peer if peer>=0 and bool(peers[peer].get("shared_enabled",false)) and (not row.game.grand_marathon or peers[peer].get("marathon_enabled",false)) and (not row.game is SiegeWarEconomyMatch or peers[peer].get("economy_enabled",false)) and (not row.game is SiegeGrandEconomyMatch or peers[peer].get("grand_economy_enabled",false)) else -1
 func shared_state(row:Dictionary,seat:int)->Dictionary:
 	var snap:=SiegeSharedProjection.snapshot(row.game,seat)
 	var side:int=row.game.team_of(seat)
@@ -84,10 +86,11 @@ func handle(id:int,raw:Dictionary)->void:
 	var mid:=shared_match_for(account)
 	match op:
 		"shared_support":
-			if raw.size()!=2+int(raw.has("marathon"))+int(raw.has("economy")) or raw.get("protocol")!=SiegeSharedProjection.PROTOCOL or (raw.has("marathon") and (not raw.marathon is bool or not raw.marathon or not supports_grand())):send_error(id,"shared_update_required");return
+			if raw.size()!=2+int(raw.has("marathon"))+int(raw.has("economy"))+int(raw.has("grand_economy")) or raw.get("protocol")!=SiegeSharedProjection.PROTOCOL or (raw.has("marathon") and (not raw.marathon is bool or not raw.marathon or not supports_grand())):send_error(id,"shared_update_required");return
 			if raw.has("economy") and (not raw.economy is bool or not raw.economy or not supports_economy() or raw.has("marathon")):send_error(id,"shared_update_required");return
-			p["marathon_enabled"]=raw.get("marathon",false);p["economy_enabled"]=raw.get("economy",false)
-			if not mid.is_empty() and ((shared_matches[mid].game.grand_marathon and not p.marathon_enabled) or (shared_matches[mid].game is SiegeWarEconomyMatch and not p.economy_enabled)):send_error(id,"shared_update_required");return
+			if raw.has("grand_economy") and (not raw.grand_economy is bool or not raw.grand_economy or not supports_grand_economy() or raw.get("economy",false)!=true or raw.has("marathon")):send_error(id,"shared_update_required");return
+			p["marathon_enabled"]=raw.get("marathon",false);p["economy_enabled"]=raw.get("economy",false);p["grand_economy_enabled"]=raw.get("grand_economy",false)
+			if not mid.is_empty() and ((shared_matches[mid].game.grand_marathon and not p.marathon_enabled) or (shared_matches[mid].game is SiegeWarEconomyMatch and not p.economy_enabled) or (shared_matches[mid].game is SiegeGrandEconomyMatch and not p.grand_economy_enabled)):send_error(id,"shared_update_required");return
 			var was_enabled:=bool(p.get("shared_enabled",false))
 			p["shared_enabled"]=true
 			var resume:=false;var seat:=-1
@@ -110,19 +113,20 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=1 or not p.get("shared_enabled",false):send_error(id,"shared_not_available");return
 			shared_queue.erase(id);grand_queue.erase(id);send_to(id,{"event":"shared_left"})
 		"shared_room_create":
-			if raw.size()!=3+int(raw.has("marathon"))+int(raw.has("economy")) or not room_available(id,account,mid) or not valid_team_size(raw.get("size")) or not raw.get("grand") is bool or (raw.grand and (int(raw["size"])!=4 or not supports_grand())) or private_rooms.size()>=MAX_PRIVATE_ROOMS:send_error(id,"room_not_available");return
+			if raw.size()!=3+int(raw.has("marathon"))+int(raw.has("economy"))+int(raw.has("grand_economy")) or not room_available(id,account,mid) or not valid_team_size(raw.get("size")) or not raw.get("grand") is bool or (raw.grand and (int(raw["size"])!=4 or (not supports_grand() and not raw.has("grand_economy")))) or private_rooms.size()>=MAX_PRIVATE_ROOMS:send_error(id,"room_not_available");return
 			if raw.has("marathon") and (not raw.marathon is bool or not raw.marathon or not raw.grand or not p.get("marathon_enabled",false)):send_error(id,"room_not_available");return
 			if raw.has("economy") and (not raw.economy is bool or not raw.economy or raw.grand or raw.has("marathon") or not p.get("economy_enabled",false)):send_error(id,"room_not_available");return
+			if raw.has("grand_economy") and (not raw.grand_economy is bool or not raw.grand_economy or not raw.grand or int(raw["size"])!=4 or not supports_grand_economy() or not p.get("grand_economy_enabled",false) or raw.has("marathon") or raw.has("economy")):send_error(id,"room_not_available");return
 			var code:=""
 			for attempt in range(8):
 				code=crypto.generate_random_bytes(4).hex_encode().to_upper()
 				if not private_rooms.has(code):break
 			if private_rooms.has(code):send_error(id,"room_not_available");return
-			var room:=SiegeSharedPrivateRoom.new(code,int(raw["size"]),raw.grand,account,raw.get("marathon",false),raw.get("economy",false));private_rooms[code]=room;broadcast_room(room)
+			var room:=SiegeSharedPrivateRoom.new(code,int(raw["size"]),raw.grand,account,raw.get("marathon",false),raw.get("economy",false),raw.get("grand_economy",false));private_rooms[code]=room;broadcast_room(room)
 		"shared_room_join":
 			if raw.size()!=3 or not room_available(id,account,mid) or not SiegeSharedPrivateRoom.valid_code(raw.get("code")) or not SiegeSharedWire.integer(raw.get("side"),-1,1) or not private_rooms.has(raw.code):send_error(id,"room_not_available");return
 			var room:SiegeSharedPrivateRoom=private_rooms[raw.code]
-			if (room.marathon and not p.get("marathon_enabled",false)) or (room.economy and not p.get("economy_enabled",false)):send_error(id,"shared_update_required");return
+			if (room.marathon and not p.get("marathon_enabled",false)) or (room.economy and not p.get("economy_enabled",false)) or (room.grand_economy and not p.get("grand_economy_enabled",false)):send_error(id,"shared_update_required");return
 			if not room.join(account,int(raw.side)):send_error(id,"room_slot_unavailable");return
 			broadcast_room(room)
 		"shared_room_move":
@@ -137,9 +141,9 @@ func handle(id:int,raw:Dictionary)->void:
 			if raw.size()!=1 or room==null or not p.get("shared_enabled",false) or not room.can_start(account):send_error(id,"room_not_ready");return
 			for member in room.slots:
 				var peer:=peer_for(member)
-				if peer<0 or not peers[peer].get("shared_enabled",false) or not shared_match_for(member).is_empty() or shared_queue.has(peer) or (room.marathon and not peers[peer].get("marathon_enabled",false)) or (room.economy and not peers[peer].get("economy_enabled",false)):send_error(id,"room_not_ready");return
+				if peer<0 or not peers[peer].get("shared_enabled",false) or not shared_match_for(member).is_empty() or shared_queue.has(peer) or (room.marathon and not peers[peer].get("marathon_enabled",false)) or (room.economy and not peers[peer].get("economy_enabled",false)) or (room.grand_economy and not peers[peer].get("grand_economy_enabled",false)):send_error(id,"room_not_ready");return
 			var members:=room.start(account)
-			var mid_new:=launch_shared_match(members,room.team_size,room.grand,room.code,room.marathon,room.economy)
+			var mid_new:=launch_shared_match(members,room.team_size,room.grand,room.code,room.marathon,room.economy,room.grand_economy)
 			if mid_new.is_empty():room.started=false;send_error(id,"room_not_available");return
 			private_rooms.erase(room.code)
 		"shared_action":
@@ -170,10 +174,10 @@ func start_shared_group(size:int,grand:bool)->void:
 	var mid:=launch_shared_match(accounts,size,grand)
 	if not mid.is_empty():
 		for peer in group:shared_queue.erase(peer);grand_queue.erase(peer)
-func launch_shared_match(accounts:Array[String],size:int,grand:bool,room_code:String="",marathon:bool=false,economy:bool=false)->String:
+func launch_shared_match(accounts:Array[String],size:int,grand:bool,room_code:String="",marathon:bool=false,economy:bool=false,grand_economy:bool=false)->String:
 	var mid:=crypto.generate_random_bytes(16).hex_encode()
 	if shared_matches.has(mid):return ""
-	var game:SiegeSharedMatch=SiegeWarEconomyMatch.new(catalog,size) if economy else (SiegeSharedMatch.new(catalog,4,true,marathon) if grand else make_shared_match(size))
+	var game:SiegeSharedMatch=SiegeGrandEconomyMatch.new(catalog) if grand_economy else (SiegeWarEconomyMatch.new(catalog,size) if economy else (SiegeSharedMatch.new(catalog,4,true,marathon) if grand else make_shared_match(size)))
 	var names:Array[String]=[]
 	for account in accounts:names.append(str(ladder.public_profile(account).name))
 	var row:Dictionary={"accounts":accounts,"names":names,"game":game,"offline":{}}
@@ -185,6 +189,7 @@ func launch_shared_match(accounts:Array[String],size:int,grand:bool,room_code:St
 				var starting:Dictionary={"event":"shared_room_starting","code":room_code,"size":size,"grand":grand}
 				if marathon:starting["marathon"]=true
 				if economy:starting["economy"]=true
+				if grand_economy:starting["grand_economy"]=true
 				send_to(peer,starting)
 	for seat in range(size*2):send_shared_start(mid,row,seat,false)
 	return mid

@@ -6,6 +6,7 @@ var shared_advertised:bool=false
 var grand_advertised:bool=false
 var marathon_advertised:bool=false
 var economy_advertised:bool=false
+var grand_economy_advertised:bool=false
 var grand_queued:bool=false
 var private_room_advertised:bool=false
 var private_room:Dictionary={}
@@ -23,7 +24,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 	if secure:return ERR_UNAVAILABLE
 	if url!=endpoint:
 		shared_opt_in=false;clear_shared_match();shared_result={}
-	shared_enabled=false;shared_advertised=false;shared_pending=false;shared_queued=0;grand_advertised=false;marathon_advertised=false;economy_advertised=false;grand_queued=false;private_room_advertised=false;private_room={};private_room_starting=false
+	shared_enabled=false;shared_advertised=false;shared_pending=false;shared_queued=0;grand_advertised=false;marathon_advertised=false;economy_advertised=false;grand_economy_advertised=false;grand_queued=false;private_room_advertised=false;private_room={};private_room_starting=false
 	return super(url,secure)
 func clear_shared_match()->void:
 	shared_match_id="";shared_geometry={};shared_state={};shared_pending=false;shared_next_seq=0
@@ -46,6 +47,8 @@ func create_private_room(size:int,grand:bool=false,marathon:bool=false,economy:b
 	if marathon:request["marathon"]=true
 	if economy:request["economy"]=true
 	return send(request)
+func create_grand_economy_room()->bool:
+	return room_idle() and economy_advertised and grand_economy_advertised and send({"op":"shared_room_create","size":4,"grand":true,"grand_economy":true})
 func join_private_room(code:String,side:int=-1)->bool:
 	var clean:=code.strip_edges().to_upper()
 	return room_idle() and SiegeSharedPrivateRoom.valid_code(clean) and side in [-1,0,1] and send({"op":"shared_room_join","code":clean,"side":side})
@@ -74,6 +77,7 @@ func receive(value:Dictionary)->void:
 		private_room_advertised=shared_advertised and value.get("shared_private_rooms")==true
 		marathon_advertised=grand_advertised and value.get("shared_marathon")==true
 		economy_advertised=shared_advertised and value.get("shared_economy")==true
+		grand_economy_advertised=economy_advertised and value.get("shared_grand_economy")==true
 		if shared_opt_in and shared_advertised:enable_shared()
 		return
 	if kind not in ["shared_support","shared_queued","shared_left","shared_start","shared_state","shared_ack","shared_end","shared_room","shared_room_left","shared_room_starting"]:
@@ -97,7 +101,8 @@ func receive(value:Dictionary)->void:
 		"shared_left":shared_queued=0;grand_queued=false
 		"shared_room":
 			if not shared_enabled or not private_room_advertised or not shared_match_id.is_empty() or shared_queued>0 or not SiegeSharedWire.private_room(value.get("room")):return
-			if value.room.grand and not grand_advertised:return
+			if value.room.grand and not grand_advertised and not value.room.get("grand_economy",false):return
+			if value.room.get("grand_economy",false) and not grand_economy_advertised:return
 			if value.room.get("marathon",false) and not marathon_advertised:return
 			if value.room.get("economy",false) and not economy_advertised:return
 			if not private_room.is_empty() and private_room.code!=value.room.code:return
@@ -105,21 +110,23 @@ func receive(value:Dictionary)->void:
 		"shared_room_left":
 			private_room={};private_room_starting=false
 		"shared_room_starting":
-			if not shared_enabled or private_room.is_empty() or not private_room.full or value.get("code")!=private_room.code or not valid_integer(value.get("size"),int(private_room.team_size),int(private_room.team_size)) or not value.get("grand") is bool or value.grand!=private_room.grand or value.get("marathon",false)!=private_room.get("marathon",false) or value.get("economy",false)!=private_room.get("economy",false):return
+			if not shared_enabled or private_room.is_empty() or not private_room.full or value.get("code")!=private_room.code or not valid_integer(value.get("size"),int(private_room.team_size),int(private_room.team_size)) or not value.get("grand") is bool or value.grand!=private_room.grand or value.get("marathon",false)!=private_room.get("marathon",false) or value.get("economy",false)!=private_room.get("economy",false) or value.get("grand_economy",false)!=private_room.get("grand_economy",false):return
 			private_room_starting=true
 		"shared_start":
 			var incoming=value.get("state")
 			if not shared_enabled or value.get("ranked")!=false or not value.get("match_id") is String or str(value.match_id).length()!=32 or not incoming is Dictionary or not valid_integer(incoming.get("team_size"),2,4) or not SiegeSharedWire.geometry(value.get("geometry"),int(incoming.team_size)) or not SiegeSharedWire.frame(incoming,value.geometry):return
 			var grand:bool=incoming.get("grand",false)==true
-			if grand and not grand_advertised:return
+			var grand_economy:bool=incoming.get("tower_wars",{}).get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET
+			if grand_economy and not grand_economy_advertised:return
+			if grand and not grand_advertised and not grand_economy:return
 			var marathon:bool=incoming.get("marathon",false)==true
 			if marathon and not marathon_advertised:return
 			var economy:bool=incoming.get("tower_wars",{}).get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET
 			if economy and not economy_advertised:return
 			if not value.get("reconnected",false):
 				if private_room_starting:
-					if private_room.is_empty() or int(incoming.team_size)!=int(private_room.team_size) or grand!=private_room.grand or marathon!=private_room.get("marathon",false) or economy!=private_room.get("economy",false) or not private_room.members.any(func(m):return m.you and int(m.team)==int(incoming.team) and int(m.seat)==int(incoming.seat)):return
-				elif marathon or economy or int(incoming.team_size)!=shared_queued or grand!=grand_queued:return
+					if private_room.is_empty() or int(incoming.team_size)!=int(private_room.team_size) or grand!=private_room.grand or marathon!=private_room.get("marathon",false) or economy!=private_room.get("economy",false) or grand_economy!=private_room.get("grand_economy",false) or not private_room.members.any(func(m):return m.you and int(m.team)==int(incoming.team) and int(m.seat)==int(incoming.seat)):return
+				elif marathon or economy or grand_economy or int(incoming.team_size)!=shared_queued or grand!=grand_queued:return
 			private_room={};private_room_starting=false
 			shared_match_id=str(value.match_id);shared_geometry=value.geometry;shared_state=incoming;shared_next_seq=int(incoming.next_seq);shared_queued=0;grand_queued=false;shared_pending=false;shared_result={}
 		"shared_state","shared_end":
@@ -130,7 +137,7 @@ func receive(value:Dictionary)->void:
 			if kind=="shared_end":
 				shared_result=value.result;shared_match_id="";shared_pending=false
 		"shared_ack":
-			if value.get("match_id")!=shared_match_id or shared_match_id.is_empty() or not valid_integer(value.get("next_seq"),shared_next_seq,(SiegeSharedMatch.MARATHON_MAX_TICKS if shared_state.get("marathon",false) else (SiegeWarEconomyMatch.ECONOMY_TICKS if shared_state.get("tower_wars",{}).get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else SiegeSharedMatch.MAX_TICKS))*SiegeSharedMatch.ACTIONS_PER_TICK) or not value.get("response") is Dictionary:return
+			if value.get("match_id")!=shared_match_id or shared_match_id.is_empty() or not valid_integer(value.get("next_seq"),shared_next_seq,(SiegeGrandEconomyMatch.GRAND_ECONOMY_TICKS if shared_state.get("tower_wars",{}).get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET else (SiegeSharedMatch.MARATHON_MAX_TICKS if shared_state.get("marathon",false) else (SiegeWarEconomyMatch.ECONOMY_TICKS if shared_state.get("tower_wars",{}).get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else SiegeSharedMatch.MAX_TICKS)))*SiegeSharedMatch.ACTIONS_PER_TICK) or not value.get("response") is Dictionary:return
 			shared_next_seq=int(value.next_seq);shared_pending=false
 	event_received.emit(value)
 func poll()->void:
