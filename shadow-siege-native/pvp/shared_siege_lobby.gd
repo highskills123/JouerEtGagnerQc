@@ -585,6 +585,7 @@ func report_match()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not in_match or not is_instance_valid(arena):return
 	print("SS_NATIVE_SHARED_MATCH ",int(client.shared_state.team_size)," ",int(client.shared_state.seat)," ",arena.extent.x," ",arena.extent.y," ",int(client.shared_state.team))
+	if client.shared_state.get("marathon",false) and is_instance_valid(wave_label) and wave_label.text.ends_with("/8"):print("SS_NATIVE_SHARED_MARATHON_HUD 8")
 	report.call_deferred("SHARED_ZOOM",zoom_button);report.call_deferred("SHARED_READY",ready_button)
 	var cell:=arena.shrine+Vector2i(-1,-1)
 	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
