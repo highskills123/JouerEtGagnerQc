@@ -1,0 +1,111 @@
+class_name SiegeSharedWire
+extends RefCounted
+## Validate every rendered lab frame before a mobile view can read it.
+## Authenticated remote data is still data, not trusted Godot objects.
+const KINDS:Array[String]=["scout","swift","armor","healer","hound","shield","warden","scarab","sovereign"]
+const CUES:Array[String]=["deploy","upgrade"]
+static func number(v:Variant,lo:float,hi:float)->bool:
+	return (v is int or v is float) and is_finite(float(v)) and float(v)>=lo and float(v)<=hi
+static func integer(v:Variant,lo:int,hi:int)->bool:return number(v,lo,hi) and floorf(float(v))==float(v)
+static func point(v:Variant,extent:Array,exact:bool=false,margin:float=0.0)->bool:
+	if not v is Array or v.size()!=2:return false
+	if exact:return integer(v[0],0,int(extent[0])-1) and integer(v[1],0,int(extent[1])-1)
+	return number(v[0],-margin,float(extent[0])-1+margin) and number(v[1],-margin,float(extent[1])-1+margin)
+static func short_string(v:Variant,max_len:int=48)->bool:return v is String and not v.is_empty() and v.length()<=max_len
+static func id(v:Variant)->bool:return integer(v,1,100000)
+static func counts(v:Variant,size:int,hi:int)->bool:
+	if not v is Array or v.size()!=size:return false
+	for x in v:
+		if not integer(x,0,hi):return false
+	return true
+static func score(v:Variant,max_lives:int)->bool:
+	return v is Array and v.size()==3 and integer(v[0],0,3) and integer(v[1],0,max_lives) and integer(v[2],0,100000)
+static func geometry(g:Variant,size:int)->bool:
+	if size not in [2,4] or not g is Dictionary or g.get("protocol")!=SiegeSharedProjection.PROTOCOL or not integer(g.get("team_size"),size,size) or not short_string(g.get("name")) or not g.get("extent") is Array or not g.get("routes") is Array:return false
+	var extent:=[17,13] if size==2 else [21,21]
+	if g.extent.size()!=2 or not integer(g.extent[0],extent[0],extent[0]) or not integer(g.extent[1],extent[1],extent[1]) or g.routes.size()!=size:return false
+	if not integer(g.get("max_lives"),size*10,size*10) or not integer(g.get("waves"),3,3):return false
+	var shrine=g.get("shrine");var sx:=int((extent[0]-1)/2);var sy:=int((extent[1]-1)/2)
+	if not point(shrine,extent,true) or int(shrine[0])!=sx or int(shrine[1])!=sy:return false
+	var entrances:Dictionary={};var length:=-1
+	for route in g.routes:
+		if not route is Array or route.size()<2 or route.size()>80 or (length>=0 and route.size()!=length):return false
+		length=route.size()
+		var seen:Dictionary={}
+		for p in route:
+			if not point(p,extent,true):return false
+			var cell:=Vector2i(int(p[0]),int(p[1]))
+			if seen.has(cell):return false
+			seen[cell]=true
+		if route[-1]!=shrine:return false
+		var entry:=Vector2i(int(route[0][0]),int(route[0][1]))
+		if entrances.has(entry) or (entry.x not in [0,int(extent[0])-1] and entry.y not in [0,int(extent[1])-1]):return false
+		entrances[entry]=true
+		for i in range(1,route.size()):
+			if absf(float(route[i][0])-float(route[i-1][0]))+absf(float(route[i][1])-float(route[i-1][1]))!=1.0:return false
+	return true
+static func frame(s:Variant,g:Dictionary)->bool:
+	if not s is Dictionary or s.get("protocol")!=SiegeSharedProjection.PROTOCOL or not integer(s.get("team_size"),2,4) or int(s.team_size) not in [2,4]:return false
+	var size:=int(s.team_size);var extent:Array=g.get("extent",[])
+	if extent.size()!=2 or g.get("team_size")!=size or not integer(s.get("seat"),0,size-1) or not integer(s.get("team"),0,1) or not integer(s.get("tick"),0,SiegeSharedMatch.MAX_TICKS) or not integer(s.get("next_seq"),0,SiegeSharedMatch.MAX_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
+	if s.get("phase") not in ["build","wave","finished"] or s.get("board_phase") not in ["build","wave","won","lost"] or not s.get("finished") is bool or s.finished!=(s.phase=="finished"):return false
+	if not integer(s.get("winner"),-2,1) or (s.finished and int(s.winner)==-2) or (not s.finished and int(s.winner)!=-2):return false
+	if not integer(s.get("wave"),0,3) or not integer(s.get("gold"),0,1000000) or not integer(s.get("max_lives"),size*10,size*10) or not integer(s.get("lives"),0,size*10) or not integer(s.get("kills"),0,100000) or not integer(s.get("build_ticks"),0,SiegeSharedMatch.BUILD_TICKS):return false
+	if not counts(s.get("pending_lanes"),size,128) or not counts(s.get("active_lanes"),size,128) or not score(s.get("own_score"),size*10) or not score(s.get("rival_score"),size*10):return false
+	var cleared:=int(s.wave) if s.board_phase in ["build","won"] else maxi(0,int(s.wave)-1)
+	if int(s.own_score[0])!=cleared or int(s.own_score[1])!=int(s.lives) or int(s.own_score[2])!=int(s.kills):return false
+	if not s.get("members") is Array or s.members.size()!=size:return false
+	var seen_members:Dictionary={}
+	for row in s.members:
+		if not row is Dictionary or not integer(row.get("seat"),0,size-1) or seen_members.has(int(row.seat)) or not row.get("ready") is bool or not row.get("forfeited") is bool or not integer(row.get("offline_ticks",0),0,SiegeRankedServer.RECONNECT_TICKS):return false
+		seen_members[int(row.seat)]=true
+	var road:Dictionary={}
+	for route in g.routes:
+		for p in route:road[Vector2i(int(p[0]),int(p[1]))]=true
+	if not s.get("towers") is Array or s.towers.size()>size*SiegeSharedBoard.PLAYER_TOWER_CAP:return false
+	var seen_cells:Dictionary={};var seen_ids:Dictionary={};var owner_counts:Array[int]=[];owner_counts.resize(size);owner_counts.fill(0)
+	for t in s.towers:
+		if not t is Dictionary or not id(t.get("id")) or seen_ids.has(int(t.id)) or not integer(t.get("owner"),0,size-1) or not point(t.get("cell"),extent,true) or t.get("kind") not in SiegeRankedDuel.KIT or not integer(t.get("level"),1,5) or t.get("priority") not in SiegeBattle.PRIORITIES or not integer(t.get("pose"),-1,3) or (not integer(t.get("face"),-1,1) or int(t.face)==0) or not number(t.get("range"),0.0,12.0):return false
+		var cell:=Vector2i(int(t.cell[0]),int(t.cell[1]))
+		if seen_cells.has(cell) or road.has(cell):return false
+		seen_cells[cell]=true;seen_ids[int(t.id)]=true
+		owner_counts[int(t.owner)]+=1
+		if owner_counts[int(t.owner)]>SiegeSharedBoard.PLAYER_TOWER_CAP:return false
+		if int(t.owner)==int(s.seat):
+			if not integer(t.get("upgrade_cost"),-1,100000) or not integer(t.get("sell_value"),0,100000):return false
+		elif t.has("upgrade_cost") or t.has("sell_value"):return false
+		if t.has("cue"):
+			var cue=t.cue
+			if not cue is Array or cue.size()!=2 or cue[0] not in CUES or not number(cue[1],0.0,SiegeBattle.GUARDIAN_CUE_TIME):return false
+	if not s.get("enemies") is Array or s.enemies.size()>128:return false
+	seen_ids.clear()
+	for e in s.enemies:
+		if not e is Dictionary or not id(e.get("id")) or seen_ids.has(int(e.id)) or e.get("kind") not in KINDS or not integer(e.get("lane"),0,size-1) or not point(e.get("at"),extent) or not number(e.get("max_hp"),1.0,1000000.0) or not number(e.get("hp"),0.0,float(e.max_hp)+.02) or not number(e.get("shield"),0.0,1000000.0) or not e.get("frozen") is bool or not number(e.get("progress"),0.0,g.routes[int(e.lane)].size()-1+.001):return false
+		seen_ids[int(e.id)]=true
+		if e.kind=="sovereign" and (not integer(e.get("ritual_pose"),-1,3) or not number(e.get("ritual_left"),0.0,3.0)):return false
+	if not s.get("projectiles") is Array or s.projectiles.size()>256:return false
+	for p in s.projectiles:
+		if not p is Dictionary or p.get("kind") not in ["spirit","frost","flame"]:return false
+		for key in ["at","previous","origin","target"]:
+			if not point(p.get(key),extent,false,2.0):return false
+	if not s.get("effects") is Array or s.effects.size()>96:return false
+	for fx in s.effects:
+		if not fx is Dictionary or not short_string(fx.get("kind")) or not point(fx.get("origin"),extent,false,2.0) or not point(fx.get("target"),extent,false,2.0) or not number(fx.get("duration"),.01,20.0) or not number(fx.get("time"),0.0,float(fx.duration)+.001) or not number(fx.get("radius"),0.0,12.0) or not short_string(fx.get("color"),8):return false
+		if fx.has("loss") and (fx.kind!="shrine_hit" or not integer(fx.loss,1,size*10)):return false
+	for key in ["defeats","arrivals"]:
+		var rows=s.get(key)
+		if not rows is Array or rows.size()>(40 if key=="defeats" else 3):return false
+		for fx in rows:
+			if not fx is Dictionary or not id(fx.get("id")) or fx.get("kind") not in KINDS or not point(fx.get("at"),extent) or not integer(fx.get("lane"),0,size-1) or not number(fx.get("time"),0.0,2.0):return false
+			if key=="defeats" and (not fx.get("boss") is bool or not number(fx.get("duration"),.01,2.0)):return false
+	if not s.get("gate_pulses") is Array or s.gate_pulses.size()>size:return false
+	var gates:Dictionary={}
+	for gate in s.gate_pulses:
+		if not gate is Array or gate.size()!=2 or not integer(gate[0],0,size-1) or gates.has(int(gate[0])) or not number(gate[1],0.0,1.0):return false
+		gates[int(gate[0])]=true
+	var guard=s.get("shrine_guardian")
+	if not guard is Dictionary or not point(guard.get("at"),extent) or not integer(guard.get("pose"),-1,3) or (not integer(guard.get("face"),-1,1) or int(guard.face)==0):return false
+	return JSON.stringify(s).to_utf8_buffer().size()<SiegeSharedProjection.MAX_FRAME_BYTES
+static func result(r:Variant,s:Dictionary)->bool:
+	if not r is Dictionary or not s.get("finished",false) or r.get("team_size")!=s.team_size or r.get("winner")!=s.winner or r.get("ticks")!=s.tick or r.get("reason") not in ["battle_complete","timeout","team_forfeit","invalid_state"] or not r.get("team_scores") is Array or r.team_scores.size()!=2:return false
+	return r.team_scores[int(s.team)]==s.own_score and r.team_scores[1-int(s.team)]==s.rival_score

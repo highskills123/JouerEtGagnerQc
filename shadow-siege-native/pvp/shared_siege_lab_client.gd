@@ -36,28 +36,6 @@ func shared_action(op:String,extra:Dictionary={})->bool:
 	shared_pending=true;return true
 func valid_integer(value:Variant,lo:int,hi:int)->bool:
 	return (value is int or value is float) and is_finite(float(value)) and float(value)==floorf(float(value)) and value>=lo and value<=hi
-func valid_geometry(g:Variant,size:int)->bool:
-	if not g is Dictionary or g.get("protocol")!=SiegeSharedProjection.PROTOCOL or g.get("team_size")!=size or not g.get("extent") is Array or not g.get("routes") is Array:return false
-	var expected:=[17,13] if size==2 else [21,21]
-	var shrine=g.get("shrine")
-	if g.extent.size()!=2 or not valid_integer(g.extent[0],expected[0],expected[0]) or not valid_integer(g.extent[1],expected[1],expected[1]) or g.routes.size()!=size or not shrine is Array or shrine.size()!=2:return false
-	var sx:=int((expected[0]-1)/2);var sy:=int((expected[1]-1)/2)
-	if not valid_integer(shrine[0],sx,sx) or not valid_integer(shrine[1],sy,sy):return false
-	for route in g.routes:
-		if not route is Array or route.size()<2 or route.size()>80 or route[-1]!=g.shrine:return false
-		for p in route:
-			if not p is Array or p.size()!=2 or not valid_integer(p[0],0,expected[0]-1) or not valid_integer(p[1],0,expected[1]-1):return false
-		for i in range(1,route.size()):
-			if absf(float(route[i][0])-float(route[i-1][0]))+absf(float(route[i][1])-float(route[i-1][1]))!=1.0:return false
-	return true
-func valid_frame(s:Variant)->bool:
-	if not s is Dictionary or s.get("protocol")!=SiegeSharedProjection.PROTOCOL or not valid_integer(s.get("team_size"),2,4) or int(s.team_size) not in [2,4]:return false
-	var size:=int(s.team_size)
-	if not valid_integer(s.get("seat"),0,size-1) or not valid_integer(s.get("team"),0,1) or not valid_integer(s.get("tick"),0,SiegeSharedMatch.MAX_TICKS) or not valid_integer(s.get("next_seq"),0,SiegeSharedMatch.MAX_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
-	if not s.get("towers") is Array or s.towers.size()>size*SiegeSharedBoard.PLAYER_TOWER_CAP or not s.get("enemies") is Array or s.enemies.size()>128 or not s.get("members") is Array or s.members.size()!=size:return false
-	for key in ["projectiles","effects","defeats","arrivals","gate_pulses","own_score","rival_score"]:
-		if not s.get(key) is Array:return false
-	return true
 func receive(value:Dictionary)->void:
 	var kind=value.get("event")
 	if kind in ["registered","authenticated"]:
@@ -71,22 +49,23 @@ func receive(value:Dictionary)->void:
 	match kind:
 		"shared_support":
 			if not shared_opt_in or not shared_advertised or value.get("protocol")!=SiegeSharedProjection.PROTOCOL or value.get("ranked")!=false:return
+			if not value.get("resumable") is bool or not valid_integer(value.get("queued_size"),0,4) or int(value.queued_size) not in [0,2,4]:return
 			shared_enabled=true
-			if not value.get("resumable",false):clear_shared_match()
-			shared_queued=int(value.get("queued_size",0))
+			if not value.resumable:clear_shared_match()
+			shared_queued=int(value.queued_size)
 		"shared_queued":
 			if not shared_enabled or not shared_match_id.is_empty() or not valid_integer(value.get("size"),2,4) or int(value["size"]) not in [2,4]:return
 			shared_queued=int(value["size"])
 		"shared_left":shared_queued=0
 		"shared_start":
 			var incoming=value.get("state")
-			if not shared_enabled or value.get("ranked")!=false or not value.get("match_id") is String or str(value.match_id).length()!=32 or not valid_frame(incoming) or not valid_geometry(value.get("geometry"),int(incoming.team_size)):return
+			if not shared_enabled or value.get("ranked")!=false or not value.get("match_id") is String or str(value.match_id).length()!=32 or not incoming is Dictionary or not valid_integer(incoming.get("team_size"),2,4) or not SiegeSharedWire.geometry(value.get("geometry"),int(incoming.team_size)) or not SiegeSharedWire.frame(incoming,value.geometry):return
 			if not value.get("reconnected",false) and int(incoming.team_size)!=shared_queued:return
 			shared_match_id=str(value.match_id);shared_geometry=value.geometry;shared_state=incoming;shared_next_seq=int(incoming.next_seq);shared_queued=0;shared_pending=false;shared_result={}
 		"shared_state","shared_end":
 			var incoming=value.get("state")
-			if shared_match_id.is_empty() or value.get("match_id")!=shared_match_id or not valid_frame(incoming) or int(incoming.tick)<int(shared_state.tick) or incoming.seat!=shared_state.seat or incoming.team!=shared_state.team or incoming.team_size!=shared_state.team_size:return
-			if kind=="shared_end" and (value.get("ranked")!=false or not value.get("result") is Dictionary or not incoming.get("finished",false)):return
+			if shared_match_id.is_empty() or value.get("match_id")!=shared_match_id or not SiegeSharedWire.frame(incoming,shared_geometry) or int(incoming.tick)<int(shared_state.tick) or incoming.seat!=shared_state.seat or incoming.team!=shared_state.team or incoming.team_size!=shared_state.team_size:return
+			if kind=="shared_end" and (value.get("ranked")!=false or not SiegeSharedWire.result(value.get("result"),incoming)):return
 			shared_state=incoming;shared_next_seq=maxi(shared_next_seq,int(incoming.next_seq))
 			if kind=="shared_end":
 				shared_result=value.result;shared_match_id="";shared_pending=false
