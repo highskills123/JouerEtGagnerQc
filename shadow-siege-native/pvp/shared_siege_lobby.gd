@@ -82,6 +82,8 @@ var reported_priority_key:String=""
 var selection_label:Label
 var selected_kind:String="spirit"
 var selected_cell:=Vector2i(-1,-1)
+var reported_grand_selection:String=""
+var reported_grand_build:String=""
 var in_match:bool=false
 var retry_after:float=0.0
 var retry_count:int=0
@@ -508,6 +510,15 @@ func refresh_match()->void:
 	priority_button.text="TGT "+str(t.get("priority","first")).to_upper() if yours else "TARGET"
 	upgrade_button.disabled=not active or not yours or int(t.get("upgrade_cost",-1))<0 or int(s.gold)<int(t.get("upgrade_cost",999999))
 	sell_button.disabled=not active or not yours
+	if OS.is_debug_build() and OS.has_feature("android") and income_view.get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET and s.phase=="build":
+		var build_key:="%d %d"%[int(s.wave),int(s.gold)]
+		if build_key!=reported_grand_build:reported_grand_build=build_key;print("SS_NATIVE_GRAND_ECONOMY_BUILD_GOLD ",build_key)
+		if yours and upgrade_button.is_visible_in_tree():
+			var selection_key:="%d %d %d %d %d %d %s"%[int(s.wave),selected_cell.x,selected_cell.y,int(t.level),int(t.get("upgrade_cost",-1)),int(s.gold),str(not upgrade_button.disabled)]
+			if selection_key!=reported_grand_selection:
+				reported_grand_selection=selection_key;print("SS_NATIVE_GRAND_ECONOMY_SELECTED ",selection_key)
+				if not upgrade_button.disabled:report.call_deferred("SHARED_GRAND_UPGRADE",upgrade_button)
+		else:reported_grand_selection=""
 	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),int(t.get("upgrade_cost",-1)),yours)
 	if yours:
 		upgrade_button.text="UPGRADE %d G"%int(t.get("upgrade_cost",0)) if int(t.get("upgrade_cost",-1))>=0 else "MAX TIER"
@@ -720,6 +731,7 @@ func report_lobby()->void:
 		if OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_TEAM_DEBRIEF ",match_debrief.result_mode," ",match_debrief.headline.text," ",match_debrief.own_label.text," / ",match_debrief.rival_label.text)
 			if is_instance_valid(lobby_art) and lobby_art.texture!=null and lobby_art.texture.resource_path==ECONOMY_KEYART:print("SS_NATIVE_ECONOMY_KEYART_RESULT ",int(lobby_art.texture.get_width())," ",int(lobby_art.texture.get_height()))
+			if is_instance_valid(lobby_art) and lobby_art.texture!=null and lobby_art.texture.resource_path==SiegeSharedTerrain.GRAND_ECONOMY_ART:print("SS_NATIVE_GRAND_ECONOMY_RESULT_ART ",int(lobby_art.texture.get_width())," ",int(lobby_art.texture.get_height()))
 		report.call_deferred("SHARED_COPY_RESULT",match_debrief.copy_button)
 		if is_instance_valid(match_debrief.replay_button):report.call_deferred("SHARED_REPLAY_RESULT",match_debrief.replay_button)
 	for pair in [["SHARED_CONNECT",connect_button],["SHARED_NAME",name_field],["SHARED_REGISTER",register_button],["SHARED_QUEUE_2",two_button],["SHARED_QUEUE_4",four_button],["SHARED_CANCEL",cancel_button]]:
