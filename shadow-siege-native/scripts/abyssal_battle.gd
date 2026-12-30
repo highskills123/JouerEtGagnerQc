@@ -45,6 +45,7 @@ func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 	alternating_pressure=true;hero_cell=Vector2(SHRINE)
 	guardian_access={}
 	for kind in KIT:guardian_access[kind]=true
+	prepare_pressure(1)
 func board_extent()->Vector2i:return EXTENT
 func move_hero(_cell:Vector2i)->bool:return false
 func place(cell:Vector2i,kind:String)->bool:return phase=="build" and super(cell,kind)
@@ -76,17 +77,23 @@ func wave_queue(number:int)->Array:
 		result.append(kind)
 	if number>0 and number%5==0:result.append(BOSSES[posmod(floori(float(number)/5.0)-1,BOSSES.size())])
 	return result
+## Heroic layers real late pressure onto the ordinary linear wave-health
+## scale. Bound the bonus for predictable mobile pacing; no artificial end.
+func prepare_pressure(number:int)->void:
+	var late:=maxi(0,number-5)
+	map.scale=minf(2.8,1.35*(1.0+.07*late)) if heroic else 1.0
+	difficulty.speed=minf(1.45,1.15+.02*late) if heroic else 1.0
 func begin_wave()->bool:
 	if phase!="build" or reward_pending:return false
 	# Keep precisely one future slot beyond the next wave. Base battle
 	# completion therefore always returns to preparation, never a fake win.
-	map.waves=wave+2
+	map.waves=wave+2;prepare_pressure(wave+1)
 	return super()
 func step(dt:float)->void:
 	var previous:=phase
 	super(dt)
 	if previous=="wave" and phase=="build":
-		cleared=wave;last_clear_lives=lives;last_clear_kills=kills
+		cleared=wave;last_clear_lives=lives;last_clear_kills=kills;prepare_pressure(wave+1)
 		if wave%5==0:reward_pending=true
 		changed.emit()
 func salvage(kind:String)->bool:

@@ -180,6 +180,7 @@ func refresh()->void:
 	var is_build:=battle.phase=="build";var active:=battle.phase=="wave";var n:=battle.wave+1 if is_build else battle.wave
 	var pressure:=battle.upcoming_lane_counts()
 	intel.text="WAVE %d • %s • G1 %d / G2 %d%s"%[n,battle.omen(n),pressure[0],pressure[1]," • BOSS" if n%5==0 else ""]
+	if battle.heroic and is_build:intel.text+=" • HP ×%.2f / SPD ×%.2f"%[float(battle.map.scale),float(battle.difficulty.speed)]
 	if battle.phase=="lost":intel.text="ENDLESS RESULT • %d survived"%battle.cleared
 	if active:
 		for e in battle.enemies:
