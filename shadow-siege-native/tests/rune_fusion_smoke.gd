@@ -6,6 +6,11 @@ func run()->void:
 	var original:=SiegeRuneDraftBattle.new(catalog,20261230,false)
 	assert(b.offers==original.offers and b.gold==650 and original.gold==520)
 	assert(b.map.name=="Runeforge Fusion" and original.map.name=="Runeforge Draft")
+	assert(b.path.size()==33 and b.path.size()>original.path.size() and b.path_cells.size()==33)
+	for i in range(1,b.path.size()):
+		assert(absi(int(b.path[i].x-b.path[i-1].x))+absi(int(b.path[i].y-b.path[i-1].y))==1)
+	assert(b.hero_cell==b.path[-1] and original.map.path!=b.map.path)
+	assert(not b.place(Vector2i(b.path[1]),"spirit"))
 	assert(b.choose_guardian(b.offers[0]))
 	var a:=Vector2i(1,3);var c:=Vector2i(2,3);var d:=Vector2i(3,3);var e:=Vector2i(4,3)
 	for cell in [a,c,d,e]:assert(b.place(cell,"spirit"))

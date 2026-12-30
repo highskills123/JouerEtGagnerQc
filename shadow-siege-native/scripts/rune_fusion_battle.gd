@@ -10,6 +10,24 @@ func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false)->void:
 	map.name="Runeforge Fusion"
 	gold=650
 	guardian_capacity=12 if hard else 16
+	# A different real connected route creates narrower merge neighborhoods
+	# and more turns than classic Draft, not merely a new background.
+	var cells:=fusion_route()
+	path.clear();path_cells.clear();map.path=[];alternate_path.clear()
+	for p in cells:path.append(Vector2(p));path_cells[p]=true;map.path.append([p.x,p.y])
+	hero_cell=path[-1]
+	map.scale=2.18 if hard else 1.15
+	difficulty.speed=1.32 if hard else 1.0
+static func fusion_route()->Array[Vector2i]:
+	var cells:Array[Vector2i]=[]
+	for x in range(4):cells.append(Vector2i(x,4))
+	for y in range(5,9):cells.append(Vector2i(3,y))
+	for x in range(4,8):cells.append(Vector2i(x,8))
+	for y in range(7,0,-1):cells.append(Vector2i(7,y))
+	for x in range(8,12):cells.append(Vector2i(x,1))
+	for y in range(2,8):cells.append(Vector2i(11,y))
+	for x in range(12,16):cells.append(Vector2i(x,7))
+	return cells
 func upgrade_price_for_tower(_t:Dictionary)->int:return -1
 func upgrade(_cell:Vector2i)->bool:return false
 func can_fuse(anchor:Vector2i,donor:Vector2i)->bool:

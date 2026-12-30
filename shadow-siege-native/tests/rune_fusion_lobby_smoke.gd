@@ -63,8 +63,8 @@ func run()->void:
 	l.seed_entry.text="738";l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	var b:=l.battle as SiegeRuneFusionBattle
 	assert(b!=null and l.hud.text.contains("FORGED 0") and b.guardian_capacity==16)
-	assert(l.arena.terrain.art.resource_path==SiegeRuneDraftTerrain.FUSION_ART and l.arena.terrain.art.get_width()==1536 and b.path.size()==SiegeRuneDraftBattle.draft_route().size())
-	for i in range(b.path.size()):assert(Vector2i(b.path[i])==SiegeRuneDraftBattle.draft_route()[i])
+	assert(l.arena.terrain.art.resource_path==SiegeRuneDraftTerrain.FUSION_ART and l.arena.terrain.art.get_width()==1536 and b.path.size()==33 and b.path.size()>SiegeRuneDraftBattle.draft_route().size())
+	for i in range(b.path.size()):assert(Vector2i(b.path[i])==SiegeRuneFusionBattle.fusion_route()[i])
 	var checked_cancel:=false
 	for wave in range(8):
 		assert(b.phase=="build" and l.wave_button.disabled)
