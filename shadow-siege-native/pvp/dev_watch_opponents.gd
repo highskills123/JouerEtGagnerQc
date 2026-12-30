@@ -77,19 +77,27 @@ func play_board(c:SiegeRankedClient)->void:
 					if int(member.seat)<c.team_profiles.size() and c.team_profiles[int(member.seat)].name=="Android Watch":
 						human_ended=member.phase in ["won","lost"];break
 				if not human_ended:continue
-				# Give the installed observer a chance to tap the enabled control.
-				if int(state.wave)==1:await create_timer(4.0).timeout
-				state=c.team_state
-				if state.get("phase")!="build" or c.team_pending:continue
 			elif int(state.wave)==0:continue
-			prepared.append(int(state.wave))
-			if allied and int(state.wave)>0:
-				var command:Dictionary={"kind":"flame","x":3,"y":3} if int(state.wave)==1 else {"kind":"thunder","x":7,"y":2}
+			var wave:=int(state.wave)
+			prepared.append(wave)
+			# Only actual legal new placements, once each. At later waves
+			# do not attempt to place Thunder on its occupied pad again.
+			if allied and wave in [1,2]:
+				var command:Dictionary={"kind":"flame","x":3,"y":3} if wave==1 else {"kind":"thunder","x":7,"y":2}
 				if not c.team_action("place",command):fail("Team fixture later placement failed");return
 				while c.team_pending and not failed:await process_frame
-				if int(state.wave)==2:
+				if wave==2 and c.team_state.get("phase")=="build" and int(c.team_state.wave)==wave:
 					if not c.team_action("upgrade",{"x":3,"y":2}):fail("Team fixture upgrade failed");return
 					while c.team_pending and not failed:await process_frame
+			# Only the CI ally chooses to use its ordinary remaining build
+			# window; no altered simulation speed, timers, packets or scores.
+			# Keep the genuine live field available on slower Android runners.
+			if allied and c.team_state.get("phase")=="build" and int(c.team_state.wave)==wave:
+				print("WATCH_CI_OBSERVE_WINDOW ",team_size," ",int(c.team_state.seat)," ",wave," ",int(c.team_state.build_ticks))
+				while not failed and not c.team_match_id.is_empty() and c.team_state.get("phase")=="build" and int(c.team_state.wave)==wave and int(c.team_state.build_ticks)>4*SiegeRankedDuel.TICK_RATE:
+					await process_frame
+			if failed or c.team_match_id.is_empty():return
+			if c.team_state.get("phase")!="build" or int(c.team_state.wave)!=wave or c.team_pending:continue
 			if not c.team_action("ready"):fail("Team fixture later ready failed");return
 func _process(_delta:float)->bool:
 	for c in clients:c.poll()
