@@ -2,11 +2,14 @@ class_name SiegeSharedLobby
 extends Control
 ## Native private shared-siege lab interface. No public matchmaking or RP.
 signal back_requested
+signal private_wars_requested
 var catalog:Dictionary={}
 var server_port:int=9081
 var identity_path:String="user://shared-lab-identity-v1.json"
 var practice_mode:bool=false
 var tower_wars_mode:bool=false
+var private_wars_button:Button
+var reported_wars_receipt:String=""
 var send_button:Button
 var send_panel:VBoxContainer
 var send_info:Label
@@ -51,14 +54,14 @@ var reported_towers:int=-1
 var reported_own_towers:int=-1
 var reported_phase:String=""
 var reported_zoom:int=-1
-func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json",offline:bool=false,wars:bool=false)->void:
-	catalog=data;server_port=port;identity_path=path;tower_wars_mode=wars;practice_mode=offline or wars
+func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json",offline:bool=false,wars:bool=false,network_wars:bool=false)->void:
+	catalog=data;server_port=port;identity_path=path;tower_wars_mode=wars or network_wars;practice_mode=offline or (wars and not network_wars)
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
 	if practice_mode:
 		client=SiegeTowerWarsPracticeClient.new("user://tower-wars-offline-unused-identity.json") if tower_wars_mode else SiegeSharedPracticeClient.new("user://shared-offline-unused-identity.json")
 		(client as SiegeSharedPracticeClient).initialize_practice(catalog)
-	else:client=SiegeSharedLabClient.new(identity_path)
+	else:client=SiegeTowerWarsLabClient.new(identity_path) if tower_wars_mode else SiegeSharedLabClient.new(identity_path)
 	client.event_received.connect(on_event)
 	show_lobby()
 func _process(delta:float)->void:
@@ -102,8 +105,8 @@ func header(caption:String)->void:
 func show_lobby()->void:
 	in_match=false;clear_layout();header("TOWER WARS" if tower_wars_mode else "CONVERGENCE CITADEL")
 	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
-	layout.add_child(label("TOWER WARS • OFFLINE" if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
-	layout.add_child(label("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
+	layout.add_child(label(("TOWER WARS • OFFLINE" if practice_mode else "TOWER WARS • PRIVATE LOCAL TEST") if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
+	layout.add_child(label(("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if practice_mode else "Defend your shared shrine and send paid enemies to real rival players. Private local host required. No ranking points.") if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
 	status_label=label("",20);layout.add_child(status_label)
 	name_field=LineEdit.new();name_field.placeholder_text="Choose a local test name";name_field.max_length=20;name_field.custom_minimum_size.y=55;layout.add_child(name_field)
 	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();register_name())
@@ -113,11 +116,13 @@ func show_lobby()->void:
 	two_button=button(row,"2v2 • 17×13",func():queue_size(2),22,true)
 	four_button=button(row,"4v4 • 21×21",func():queue_size(4),22,true)
 	cancel_button=button(layout,"CANCEL SEARCH",func():client.leave_shared_queue())
+	if tower_wars_mode and practice_mode:private_wars_button=button(layout,"PRIVATE LOCAL TOWER WARS TEST",func():private_wars_requested.emit(),20)
+	else:private_wars_button=null
 	if not client.shared_result.is_empty():
 		var r:=client.shared_result;var side:=int(client.shared_state.get("team",-2))
 		var caption:="DRAW" if int(r.winner)<0 else ("VICTORY" if int(r.winner)==side else "DEFEAT")
 		var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",frame(Color("#292034"),Color("#dfb879")));layout.add_child(card)
-		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label("LAST SHARED MATCH • "+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
+		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label(("LAST TOWER WARS MATCH • " if tower_wars_mode else "LAST SHARED MATCH • ")+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
 		if side in [0,1] and r.has("team_combat_ticks"):
 			box.add_child(label("Combat %.1fs / %.1fs%s"%[float(r.team_combat_ticks[side])/30.0,float(r.team_combat_ticks[1-side])/30.0," • CLEAR TIME DECIDED" if r.reason=="combat_time" else ""],18))
 		if practice_mode and client is SiegeSharedPracticeClient and client.records!=null:
@@ -142,7 +147,7 @@ func enable_after_auth()->void:
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=last_status if not last_status.is_empty() else client.status
-	if client.shared_enabled:status_label.text="Offline AI rehearsal • choose team size" if practice_mode else ("SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else "Local shared server ready • unranked")
+	if client.shared_enabled:status_label.text="Offline AI rehearsal • choose team size" if practice_mode else ("SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else ("Local Tower Wars server ready • unranked" if tower_wars_mode else "Local shared server ready • unranked"))
 	var awaiting:=client.connected and not client.authenticated
 	name_field.visible=awaiting;register_button.visible=awaiting
 	connect_button.visible=not client.connected;connect_button.disabled=client.ws!=null and client.ws.get_ready_state()!=WebSocketPeer.STATE_CLOSED and not client.connected
@@ -206,7 +211,7 @@ func show_match()->void:
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
-	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt=""
 	refresh_match();report_match.call_deferred()
 func select_kind(kind:String)->void:
 	if kind not in SiegeRankedDuel.KIT:return
@@ -251,7 +256,7 @@ func refresh_match()->void:
 	ready_button.disabled=not active or s.phase!="build" or bool(s.members[int(s.seat)].ready)
 	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
 	reconnect_button.visible=not client.connected
-	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else "Private shared siege • Unranked") if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
+	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else ("Private Tower Wars • Unranked" if tower_wars_mode else "Private shared siege • Unranked")) if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
 	if practice_mode and is_instance_valid(pause_button):pause_button.text="RESUME" if (client as SiegeSharedPracticeClient).paused else "PAUSE"
 	if tower_wars_mode:refresh_send_panel(active)
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -279,15 +284,19 @@ func choose_send_gate(index:int)->void:
 	send_gate=index;refresh_match()
 func send_monster(kind:String)->void:
 	if not tower_wars_mode or not SiegeTowerWarsMatch.PRICES.has(kind):return
-	var ok:=client.shared_action("send",{"kind":kind,"gate":send_gate})
-	if ok and OS.is_debug_build() and OS.has_feature("android"):
-		var last:Dictionary=client.shared_state.tower_wars.last
-		print("SS_NATIVE_TOWER_WARS_SEND ",last.kind," ",int(last.gate)," ",int(last.cost)," ",int(client.shared_state.gold))
+	client.shared_action("send",{"kind":kind,"gate":send_gate})
+	# Network action is only a request; render/report a receipt after the
+	# authoritative server frame confirms the actual payment.
 	refresh_match()
 func refresh_send_panel(active:bool)->void:
 	if not is_instance_valid(send_button) or not is_instance_valid(send_panel):return
 	var s:=client.shared_state;var wars:Dictionary=s.get("tower_wars",{})
 	if wars.is_empty():send_button.disabled=true;send_panel.hide();return
+	if OS.is_debug_build() and OS.has_feature("android") and not wars.last.is_empty() and int(wars.last.wave)==int(wars.next_wave) and int(wars.used)>0:
+		var receipt_key:="%s:%d"%[str(wars.last),int(wars.used)]
+		if receipt_key!=reported_wars_receipt:
+			reported_wars_receipt=receipt_key
+			print("SS_NATIVE_TOWER_WARS_SEND ",wars.last.kind," ",int(wars.last.gate)," ",int(wars.last.cost)," ",int(s.gold))
 	send_button.disabled=not active or not bool(wars.available)
 	send_button.text="SEND %d/2"%int(wars.used) if s.phase=="build" and int(wars.next_wave) in [2,3] else "SEND • W2+"
 	if s.phase!="build":send_panel.hide()
@@ -336,7 +345,7 @@ func on_event(e:Dictionary)->void:
 			if in_match and is_instance_valid(arena):arena.apply_frame(client.shared_state);refresh_match()
 		"shared_ack":refresh_match()
 		"shared_end":
-			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_RESULT ",("wars" if tower_wars_mode else ("offline" if practice_mode else "lab"))," ",JSON.stringify(client.shared_result))
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_RESULT ",(("wars" if practice_mode else "wars_lab") if tower_wars_mode else ("offline" if practice_mode else "lab"))," ",JSON.stringify(client.shared_result))
 			show_lobby()
 		"disconnected":
 			last_status="Local test server disconnected";retry_after=0.0
@@ -353,6 +362,7 @@ func report_lobby()->void:
 	if in_match:return
 	for pair in [["SHARED_CONNECT",connect_button],["SHARED_NAME",name_field],["SHARED_REGISTER",register_button],["SHARED_QUEUE_2",two_button],["SHARED_QUEUE_4",four_button],["SHARED_CANCEL",cancel_button]]:
 		if is_instance_valid(pair[1]):report.call_deferred(pair[0],pair[1])
+	if is_instance_valid(private_wars_button):report.call_deferred("WARS_PRIVATE",private_wars_button)
 func report_match()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return
 	await get_tree().process_frame;await get_tree().process_frame

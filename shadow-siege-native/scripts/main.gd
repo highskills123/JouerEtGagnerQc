@@ -846,6 +846,12 @@ func show_shared_lobby(offline:bool=false,wars:bool=false)->void:
 	shared_lobby=SiegeSharedLobby.new()
 	shared_lobby.setup(catalog,9081,"user://shared-lab-identity-v1.json",offline,wars)
 	shared_lobby.back_requested.connect(show_custom_games)
+	shared_lobby.private_wars_requested.connect(show_tower_wars_lab)
+	root_box.add_child(shared_lobby)
+func show_tower_wars_lab()->void:
+	battle=null;clear_ui()
+	shared_lobby=SiegeSharedLobby.new();shared_lobby.setup(catalog,9083,"user://tower-wars-lab-identity-v1.json",false,false,true)
+	shared_lobby.back_requested.connect(func():show_shared_lobby(true,true))
 	root_box.add_child(shared_lobby)
 func show_ranked_lobby()->void:
 	battle=null

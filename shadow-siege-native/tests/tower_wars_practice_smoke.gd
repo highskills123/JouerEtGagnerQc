@@ -64,6 +64,10 @@ func run()->void:
 	assert(lobby.tower_wars_mode and lobby.practice_mode and not lobby.connect_button.visible)
 	await play(lobby,2);await play(lobby,4)
 	assert(scene.campaign.export_backup()==stable)
+	assert(is_instance_valid(lobby.private_wars_button) and scene.get_viewport_rect().encloses(lobby.private_wars_button.get_global_rect()))
+	lobby.private_wars_button.pressed.emit();await process_frame;await process_frame
+	assert(scene.shared_lobby.tower_wars_mode and not scene.shared_lobby.practice_mode and scene.shared_lobby.client is SiegeTowerWarsLabClient and scene.shared_lobby.server_port==9083)
+	scene.handle_native_back();await process_frame;assert(scene.shared_lobby.practice_mode and scene.shared_lobby.tower_wars_mode)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_TOWER_WARS_PRACTICE PASS actual separate native offline mode, real paid sends and AI opponents, genuine result")
 	quit()
