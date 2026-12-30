@@ -62,7 +62,9 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 			assert(lobby.shrine_label.text.contains("%d NEAR"%lobby.arena.shrine_threat_count))
 		for lane in range(lobby.arena.threat_lanes.size()):
 			var threats:int=lobby.arena.threat_lanes[lane]
-			assert(lobby.gate_buttons[lane].text==("%d !%d"%[lane+1,threats] if threats>0 else str(lane+1)))
+			var waiting:=int(c.shared_state.pending_lanes[lane])
+			var forecast:="%d →%d"%[lane+1,waiting] if c.shared_state.phase=="build" and c.shared_state.board_phase=="build" and waiting>0 else str(lane+1)
+			assert(lobby.gate_buttons[lane].text==("%d !%d"%[lane+1,threats] if threats>0 else forecast))
 		if c.shared_state.enemies.any(func(e):return e.kind=="sovereign"):
 			seen_boss=true
 			if lobby.arena.active_boss_count>0:assert(lobby.rival_label.text.contains("BOSS • G"))

@@ -61,6 +61,14 @@ func run()->void:
 	lobby.room_start_button.pressed.emit();await until(func():return lobby.in_match and peers.all(func(c):return not c.shared_match_id.is_empty()))
 	assert(lobby.arena.extent==Vector2i(27,27) and lobby.client.shared_state.tower_wars.ruleset==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET and lobby.wave_label.text=="WAVE\n0/8" and not lobby.private_view and lobby.client.private_room.is_empty())
 	assert(lobby.arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ECONOMY_ART and lobby.arena.terrain.art.get_size()==Vector2(1536,1536))
+	var queue:Array=lobby.client.shared_state.pending_lanes
+	assert(queue.size()==model.upcoming_lane_counts().size())
+	for lane in range(queue.size()):assert(int(queue[lane])==model.upcoming_lane_counts()[lane])
+	var total:=0
+	for lane in range(queue.size()):
+		total+=int(queue[lane]);assert(lobby.gate_buttons[lane].text=="%d →%d"%[lane+1,int(queue[lane])])
+	assert(lobby.status_label.text.contains("NEXT WAVE: %d enemies"%total))
+	assert(viewport.encloses(lobby.status_label.get_global_rect()))
 	var start_gold:int=lobby.client.shared_state.gold
 	var initial_board:=lobby.arena.board_rect
 	tap(SiegeSharedLobby.touch_report_pads(27)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)

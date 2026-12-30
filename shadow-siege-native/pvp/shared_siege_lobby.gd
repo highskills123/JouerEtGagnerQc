@@ -84,6 +84,7 @@ var selected_kind:String="spirit"
 var selected_cell:=Vector2i(-1,-1)
 var reported_grand_selection:String=""
 var reported_grand_build:String=""
+var reported_wave_forecast:String=""
 var in_match:bool=false
 var retry_after:float=0.0
 var retry_count:int=0
@@ -428,7 +429,7 @@ func show_match()->void:
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
-	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_income_key="";reported_raid_key="";reported_income_offer="";reported_signal_key="";reported_priority_key=""
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_income_key="";reported_raid_key="";reported_income_offer="";reported_signal_key="";reported_priority_key="";reported_wave_forecast=""
 	refresh_match();report_match.call_deferred()
 func select_kind(kind:String)->void:
 	if kind not in SiegeRankedDuel.KIT:return
@@ -498,10 +499,14 @@ func refresh_match()->void:
 		var threats:int=arena.threat_lanes[i] if i<arena.threat_lanes.size() else 0
 		var queued:int=arena.raid_queued_lanes[i] if i<arena.raid_queued_lanes.size() else 0
 		var live:int=arena.raid_live_lanes[i] if i<arena.raid_live_lanes.size() else 0
-		gate_buttons[i].text="%d !%d"%[i+1,threats] if threats>0 else ("%d +%d"%[i+1,queued] if queued>0 else ("%d ×%d"%[i+1,live] if live>0 else str(i+1)))
+		# The accepted server queue includes ordinary enemies and paid raids.
+		# Never add the raid count twice or reveal the rival's private queue.
+		var waiting:=int(s.pending_lanes[i]);var active_enemies:=int(s.active_lanes[i])
+		var forecast:="%d →%d"%[i+1,waiting] if s.phase=="build" and s.board_phase=="build" and waiting>0 else str(i+1)
+		gate_buttons[i].text="%d !%d"%[i+1,threats] if threats>0 else ("%d +%d"%[i+1,queued] if queued>0 else ("%d ×%d"%[i+1,live] if live>0 else forecast))
 		var bosses:int=arena.boss_lanes[i] if i<arena.boss_lanes.size() else 0
 		gate_buttons[i].add_theme_color_override("font_color",Color("#f7cf82") if bosses>0 else (Color("#ffad90") if threats>0 or live>0 or queued>0 else SiegeSharedTerrain.COLORS[i]))
-		gate_buttons[i].tooltip_text="Gate %d • %d enemies near shrine%s%s%s"%[i+1,threats,(" • %d active Sovereign"%bosses) if bosses>0 else "",(" • %d incoming next wave"%queued) if queued>0 else "",(" • %d active raiders"%live) if live>0 else ""]
+		gate_buttons[i].tooltip_text="Gate %d • %d enemies queued (includes raids) • %d active • %d enemies near shrine%s%s%s"%[i+1,waiting,active_enemies,threats,(" • %d active Sovereign"%bosses) if bosses>0 else "",(" • %d incoming next wave"%queued) if queued>0 else "",(" • %d active raiders"%live) if live>0 else ""]
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty() and (not practice_mode or not (client as SiegeSharedPracticeClient).paused)
 	var t:=selected_tower();var yours:=not t.is_empty() and int(t.owner)==int(s.seat)
@@ -539,6 +544,17 @@ func refresh_match()->void:
 	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
 	reconnect_button.visible=not client.connected
 	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else ("Private Tower Wars • Unranked" if tower_wars_mode else "Private shared siege • Unranked")) if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
+	if client.connected and s.phase=="build" and s.board_phase=="build" and not s.finished:
+		var total:=0
+		for count in s.pending_lanes:total+=int(count)
+		status_label.text="NEXT WAVE: %d enemies • %s • Unranked"%[total,"Offline AI" if practice_mode else "Private"]
+		var counts:Array[String]=[]
+		for count in s.pending_lanes:counts.append(str(int(count)))
+		var forecast_key:="%d %d %s"%[int(s.wave)+1,total," ".join(counts)]
+		if OS.is_debug_build() and OS.has_feature("android") and status_label.is_visible_in_tree() and forecast_key!=reported_wave_forecast:
+			reported_wave_forecast=forecast_key
+			print("SS_NATIVE_SHARED_WAVE_FORECAST ",forecast_key)
+	else:reported_wave_forecast=""
 	if practice_mode and is_instance_valid(pause_button):pause_button.text="RESUME" if (client as SiegeSharedPracticeClient).paused else "PAUSE"
 	if tower_wars_mode:refresh_send_panel(active)
 	signal_button.visible=s.has("pings");signal_button.disabled=not active or not s.has("pings")
