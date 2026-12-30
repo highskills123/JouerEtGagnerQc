@@ -5,6 +5,8 @@ signal back_requested
 var catalog:Dictionary={}
 var server_port:int=9081
 var identity_path:String="user://shared-lab-identity-v1.json"
+var practice_mode:bool=false
+var pause_button:Button
 var client:SiegeSharedLabClient
 var layout:VBoxContainer
 var status_label:Label
@@ -39,14 +41,20 @@ var retry_count:int=0
 var leave_dialog:ConfirmationDialog
 var last_status:String=""
 var reported_towers:int=-1
-func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json")->void:
-	catalog=data;server_port=port;identity_path=path
+func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json",offline:bool=false)->void:
+	catalog=data;server_port=port;identity_path=path;practice_mode=offline
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
-	client=SiegeSharedLabClient.new(identity_path);client.event_received.connect(on_event)
+	if practice_mode:
+		client=SiegeSharedPracticeClient.new("user://shared-offline-unused-identity.json")
+		(client as SiegeSharedPracticeClient).initialize_practice(catalog)
+	else:client=SiegeSharedLabClient.new(identity_path)
+	client.event_received.connect(on_event)
 	show_lobby()
 func _process(delta:float)->void:
 	if client==null:return
+	if client is SiegeSharedPracticeClient:
+		client.advance_local(delta);return
 	client.poll()
 	if in_match and not client.connected:
 		retry_after-=delta
@@ -57,6 +65,9 @@ func _exit_tree()->void:
 	if client!=null:client.close()
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(arena):arena.cancel_gesture()
+	if client is SiegeSharedPracticeClient:
+		if what==NOTIFICATION_APPLICATION_PAUSED:client.set_suspended(true)
+		elif what==NOTIFICATION_APPLICATION_RESUMED:client.set_suspended(false)
 func frame(fill:Color,border:Color)->StyleBoxFlat:
 	var box:=StyleBoxFlat.new();box.bg_color=fill;box.border_color=border;box.set_border_width_all(1);box.set_corner_radius_all(9)
 	box.content_margin_left=9;box.content_margin_right=9;box.content_margin_top=5;box.content_margin_bottom=5
@@ -81,8 +92,8 @@ func header(caption:String)->void:
 func show_lobby()->void:
 	in_match=false;clear_layout();header("CONVERGENCE CITADEL")
 	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
-	layout.add_child(label("SHARED SIEGE • PRIVATE TEST",25))
-	layout.add_child(label("One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only.",20))
+	layout.add_child(label("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST",25))
+	layout.add_child(label("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only.",20))
 	status_label=label("",20);layout.add_child(status_label)
 	name_field=LineEdit.new();name_field.placeholder_text="Choose a local test name";name_field.max_length=20;name_field.custom_minimum_size.y=55;layout.add_child(name_field)
 	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();register_name())
@@ -116,7 +127,7 @@ func enable_after_auth()->void:
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=last_status if not last_status.is_empty() else client.status
-	if client.shared_enabled:status_label.text="SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else "Local shared server ready • unranked"
+	if client.shared_enabled:status_label.text="Offline AI rehearsal • choose team size" if practice_mode else ("SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else "Local shared server ready • unranked")
 	var awaiting:=client.connected and not client.authenticated
 	name_field.visible=awaiting;register_button.visible=awaiting
 	connect_button.visible=not client.connected;connect_button.disabled=client.ws!=null and client.ws.get_ready_state()!=WebSocketPeer.STATE_CLOSED and not client.connected
@@ -161,6 +172,8 @@ func show_match()->void:
 	upgrade_button=button(actions,"UPGRADE",func():tower_action("upgrade"),18)
 	sell_button=button(actions,"SELL",func():tower_action("sell"),18)
 	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),22,true)
+	if practice_mode:pause_button=button(actions,"PAUSE",toggle_practice_pause,19)
+	else:pause_button=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
 	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1
@@ -189,14 +202,14 @@ func refresh_match()->void:
 	rival_label.text=score_caption(s.own_score,s.rival_score)
 	for member in s.members:
 		var seat:=int(member.seat)
-		var caption:="P%d"%[seat+1]+(" YOU" if seat==int(s.seat) else "")
+		var caption:="P%d"%[seat+1]+(" YOU" if seat==int(s.seat) else (" AI" if practice_mode else ""))
 		if member.forfeited:caption+=" • OUT"
 		elif int(member.get("offline_ticks",0))>0:caption+=" • LOST"
 		elif member.ready:caption+=" ✓"
 		member_labels[seat].text=caption
 	zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
-	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty()
+	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty() and (not practice_mode or not (client as SiegeSharedPracticeClient).paused)
 	var t:=selected_tower();var yours:=not t.is_empty() and int(t.owner)==int(s.seat)
 	upgrade_button.visible=yours;sell_button.visible=yours
 	upgrade_button.disabled=not active or not yours or int(t.get("upgrade_cost",-1))<0 or int(s.gold)<int(t.get("upgrade_cost",999999))
@@ -208,18 +221,26 @@ func refresh_match()->void:
 	ready_button.disabled=not active or s.phase!="build" or bool(s.members[int(s.seat)].ready)
 	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
 	reconnect_button.visible=not client.connected
-	status_label.text="Private shared siege • Unranked" if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
+	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else "Private shared siege • Unranked") if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
+	if practice_mode and is_instance_valid(pause_button):pause_button.text="RESUME" if (client as SiegeSharedPracticeClient).paused else "PAUSE"
 	if OS.is_debug_build() and OS.has_feature("android") and reported_towers!=s.towers.size():
 		reported_towers=s.towers.size();print("SS_NATIVE_SHARED_TOWERS ",int(s.team_size)," ",reported_towers," ",int(s.gold))
+func toggle_practice_pause()->void:
+	if not practice_mode or not client is SiegeSharedPracticeClient:return
+	client.set_paused(not client.paused);refresh_match()
 func request_back()->void:
 	if not in_match:
 		client.close();back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
 	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave shared siege?"
-	leave_dialog.dialog_text="Your team continues. You can reconnect within the short grace period. This local test has no ranked points."
+	leave_dialog.dialog_text="Leave this offline rehearsal? The current match will be discarded." if practice_mode else "Your team continues. You can reconnect within the short grace period. This local test has no ranked points."
+	var was_paused:=practice_mode and (client as SiegeSharedPracticeClient).paused
+	if practice_mode:client.set_paused(true)
 	add_child(leave_dialog)
 	leave_dialog.confirmed.connect(func():client.close();back_requested.emit())
-	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null)
+	leave_dialog.canceled.connect(func():
+		if practice_mode:client.set_paused(was_paused)
+		leave_dialog.queue_free();leave_dialog=null;refresh_match())
 	leave_dialog.popup_centered()
 func on_event(e:Dictionary)->void:
 	match str(e.get("event","")):

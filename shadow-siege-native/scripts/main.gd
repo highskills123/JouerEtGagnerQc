@@ -771,7 +771,7 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	# The former decorative preview becomes a real game-mode entry,
 	# without adding anything to the intentionally uncluttered home.
-	var custom:=btn(root_box,"CUSTOM GAMES • SHARED SIEGE\n2v2 / 4v4 • PRIVATE LAB",show_custom_games)
+	var custom:=btn(root_box,"CUSTOM GAMES • SHARED SIEGE\n2v2 / 4v4 • OFFLINE + PRIVATE LAB",show_custom_games)
 	custom.custom_minimum_size=Vector2(0,106)
 	custom.add_theme_font_size_override("font_size",22)
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
@@ -786,15 +786,19 @@ func show_custom_games()->void:
 	root_box.add_child(text_label("CONVERGENCE CITADEL",29))
 	var detail:=text_label("One shared shrine. Two or four defenders on one continuous battlefield.",22)
 	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(detail)
-	var lab:=btn(root_box,"SHARED SIEGE • 2v2 / 4v4\nPRIVATE LOCAL TEST • UNRANKED",show_shared_lobby)
+	var practice:=btn(root_box,"SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • AI ALLIES AND RIVALS",func():show_shared_lobby(true))
+	practice.custom_minimum_size=Vector2(0,92);practice.add_theme_font_size_override("font_size",22)
+	practice.add_theme_stylebox_override("normal",make_style(Color("#31454b"),Color("#9dd7cc"),14))
+	report_touch_target.call_deferred("CUSTOM_SHARED_PRACTICE",practice)
+	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • UNRANKED",show_shared_lobby)
 	lab.custom_minimum_size=Vector2(0,100);lab.add_theme_font_size_override("font_size",23)
 	report_touch_target.call_deferred("CUSTOM_SHARED_LAB",lab)
-	var notice_label:=text_label("Requires a separate local test server. No public matchmaking or ranked points.",18)
+	var notice_label:=text_label("Offline rehearsal needs no connection. The private test requires a local server; neither changes rankings.",18)
 	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(notice_label)
-func show_shared_lobby()->void:
+func show_shared_lobby(offline:bool=false)->void:
 	battle=null;clear_ui()
 	shared_lobby=SiegeSharedLobby.new()
-	shared_lobby.setup(catalog)
+	shared_lobby.setup(catalog,9081,"user://shared-lab-identity-v1.json",offline)
 	shared_lobby.back_requested.connect(show_custom_games)
 	root_box.add_child(shared_lobby)
 func show_ranked_lobby()->void:

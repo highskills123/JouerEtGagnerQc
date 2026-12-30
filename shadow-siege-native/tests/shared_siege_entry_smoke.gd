@@ -15,7 +15,7 @@ func run()->void:
 	assert(find_button(scene,"RANKED PVP")!=null and scene.home_training_hall.is_visible_in_tree())
 	custom.pressed.emit();await process_frame;await process_frame
 	assert(scene.custom_games_open and scene.battle==null)
-	var lab:=find_button(scene,"SHARED SIEGE");assert(lab!=null and scene.get_viewport_rect().encloses(lab.get_global_rect()))
+	var lab:=find_button(scene,"SHARED SIEGE • PRIVATE LOCAL TEST");assert(lab!=null and scene.get_viewport_rect().encloses(lab.get_global_rect()))
 	lab.pressed.emit();await process_frame;await process_frame
 	assert(is_instance_valid(scene.shared_lobby) and not scene.shared_lobby.in_match and scene.shared_lobby.connect_button.visible and scene.shared_lobby.two_button.disabled)
 	assert(scene.get_viewport_rect().encloses(scene.shared_lobby.connect_button.get_global_rect()))
