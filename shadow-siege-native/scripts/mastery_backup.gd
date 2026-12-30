@@ -39,5 +39,9 @@ static func snapshot(trials:Array,daily:RefCounted,survival:RefCounted)->Diction
 	for row in trials:
 		var journal:RefCounted=row[3]
 		if not journal.warning.is_empty():return {}
+		# A newly added optional trial with no earned record need not
+		# manufacture a new zero entry in an older exact backup. As soon
+		# as it earns a clear its full independent record is exported.
+		if row.size()>4 and row[4]==true and journal.clears==0 and journal.perfect==0:continue
 		records[str(int(row[0]))]={"clears":journal.clears,"perfect":journal.perfect}
 	return {"schema":SCHEMA,"trials":records,"days":daily.days.duplicate(true),"survival":survival.best}

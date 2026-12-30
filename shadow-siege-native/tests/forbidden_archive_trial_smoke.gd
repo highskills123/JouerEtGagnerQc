@@ -12,6 +12,7 @@ func run()->void:
 	var old_daily=scene.daily_rotation_catalog().map(func(row):return int(row[0]))
 	assert(old_daily.size()==18 and 31 not in old_daily and 35 not in old_daily)
 	var before:=PACK.snapshot(scene.training_catalog(),scene.daily_record,scene.survival_record)
+	assert(not before.trials.has("35"))
 	var legacy:=before.duplicate(true);legacy.trials.erase("35")
 	var ids:Array=scene.training_catalog().map(func(row):return int(row[0]))
 	assert(PACK.decode(JSON.stringify(legacy),ids,old_daily)==legacy)

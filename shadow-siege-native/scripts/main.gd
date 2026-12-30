@@ -928,7 +928,7 @@ func training_catalog()->Array:
 		[30,"THREEFOLD SEALS","Akira • Interrupt all three Oracle seals",oracle_journal],
 		[16,"EMBERGLASS COURT","Akira • Defeat Rime Dragon and ignite both breaths",emberglass_journal],
 		[31,"RIFT WATCH","Ren • Expose four Duelists with overlapping guardians",rift_journal],
-		[35,"FORBIDDEN ARCHIVE","Ren • Break both seals and both time locks",forbidden_archive_journal]
+		[35,"FORBIDDEN ARCHIVE","Ren • Break both seals and both time locks",forbidden_archive_journal,true]
 	]
 func daily_rotation_catalog()->Array:
 	# Preserve the original 18-day cycle and earned dates when a training trial is added.
@@ -2284,6 +2284,10 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		report_touch_target.call_deferred("RIFT_ROSTER_BLADE",roster_buttons.blade)
 		for label in [["RIFT_PAD_A",Vector2i(1,3)],["RIFT_PAD_B",Vector2i(4,3)],["RIFT_PAD_C",Vector2i(5,3)],["RIFT_PAD_D",Vector2i(5,2)],["RIFT_PAD_E",Vector2i(7,2)]]:
 			report_touch_target.call_deferred(label[0],field,label[1])
+	if forbidden_archive_trial:
+		for cell in [Vector2i(5,1),Vector2i(1,3),Vector2i(3,3),Vector2i(3,4),Vector2i(5,3),Vector2i(7,5),Vector2i(7,2),Vector2i(9,4),Vector2i(2,6),Vector2i(9,2),Vector2i(7,7),Vector2i(0,2)]:
+			report_touch_target.call_deferred("FORBIDDEN_PAD_%d_%d" % [cell.x,cell.y],field,cell)
+		report_touch_target.call_deferred("FORBIDDEN_FAR_GATE",field,Vector2i(0,7))
 	if jade_trial:
 		for cell in [Vector2i(2,4),Vector2i(2,5),Vector2i(3,5),Vector2i(3,4),Vector2i(3,3),Vector2i(5,3),Vector2i(0,4)]:
 			report_touch_target.call_deferred("JADE_PAD_%d_%d" % [cell.x,cell.y],field,cell)
@@ -2873,6 +2877,7 @@ func finish_battle_result(won:bool)->void:
 		var success:=won and battle.archive_seals_broken>=2 and battle.chronolocks_broken>=2
 		if success and not training_saved:training_saved=forbidden_archive_journal.record_success(battle.lives,battle.max_lives)
 		title_label.text=("TRIAL COMPLETE • Forbidden Archive mastered" if training_saved else "TRIAL COMPLETE • Record not saved") if success else ("TRIAL • Break both seals and both time locks" if won else "TRIAL FAILED • Try again")
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_FORBIDDEN_ARCHIVE_RESULT ",won," ",battle.lives," ",battle.archive_seals_broken," ",battle.chronolocks_broken," ",training_saved)
 		return
 	if archive_trial:
 		var success:=won and battle.archive_seals_broken>=2
@@ -3046,6 +3051,8 @@ func _tile(cell:Vector2i)->void:
 		if placed and OS.is_debug_build():print("SS_NATIVE_PLACED ",cell.x," ",cell.y)
 		if placed and mirror_trial and OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_MIRROR_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
+		if placed and forbidden_archive_trial and OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_FORBIDDEN_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
 		if placed and jade_trial and OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_JADE_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
 	update_hud()
