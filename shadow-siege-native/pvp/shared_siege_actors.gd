@@ -1,0 +1,145 @@
+class_name SiegeSharedActors
+extends Node2D
+## Dynamic draw layer for the actual validated shared network frame.
+## The ground/camera is separate; no client-side damage or score simulation.
+var state:Dictionary={}
+var routes:Array[PackedVector2Array]=[]
+var board_rect:=Rect2()
+var tile:float=0.0
+var viewport_size:=Vector2.ZERO
+var textures:Dictionary={}
+var frame_count:int=0
+func setup(g:Dictionary)->void:
+	routes.clear()
+	for raw in g.routes:
+		var route:=PackedVector2Array()
+		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
+		routes.append(route)
+	state={};queue_redraw()
+func set_view(rect:Rect2,unit:float,view:Vector2)->void:
+	if rect==board_rect and is_equal_approx(unit,tile) and viewport_size==view:return
+	board_rect=rect;tile=unit;viewport_size=view;queue_redraw()
+func set_frame(value:Dictionary)->void:
+	state=value;frame_count+=1;queue_redraw()
+func texture(name:String)->Texture2D:
+	if not textures.has(name):textures[name]=load("res://assets/"+name+".webp")
+	return textures[name]
+func guardian_texture(t:Dictionary)->Texture2D:
+	var kind:=str(t.kind);var pose:=int(t.pose)
+	if not SiegeRankedArena.PAINTED.has(kind):return null
+	if pose>=0 and SiegeRankedArena.POSES.has(kind) and not (kind=="prism" and pose==0):
+		return texture(str(SiegeRankedArena.POSES[kind])+"-%d"%pose)
+	return texture(str(SiegeRankedArena.PAINTED[kind]))
+func enemy_texture(e:Dictionary)->Texture2D:
+	var kind:=str(e.kind)
+	if kind=="sovereign":
+		var pose:=int(e.get("ritual_pose",-1))
+		return texture("jade-sovereign-ritual-%d"%pose) if pose>=0 else texture("jade-sovereign-painted")
+	if not SiegeRankedArena.ENEMY_POSES.has(kind):return null
+	var family:=str(SiegeRankedArena.ENEMY_POSES[kind])
+	if kind=="shield" and float(e.get("shield",0))<=0.0:family="sentinel-unwarded"
+	var pose:=posmod(floori(float(e.get("progress",0))*8.0),4)
+	return texture("%s-%d"%[family,pose])
+func at(raw:Array)->Vector2:return board_rect.position+(Vector2(float(raw[0]),float(raw[1]))+Vector2(.5,.5))*tile
+func visible(point:Vector2,radius:float)->bool:return Rect2(Vector2.ZERO,viewport_size).grow(radius).has_point(point)
+func visible_tower_rows()->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	for t in state.get("towers",[]):
+		if visible(at(t.cell),tile*1.2):rows.append(t)
+	return rows
+func visible_enemy_rows()->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	for e in state.get("enemies",[]):
+		if visible(at(e.at),tile*1.4):rows.append(e)
+	return rows
+func actor(art:Texture2D,point:Vector2,body:float,face:int=1,tint:Color=Color.WHITE)->void:
+	if art==null:return
+	draw_set_transform(point,0,Vector2(face,1))
+	draw_texture_rect(art,Rect2(-Vector2.ONE*body*.5,Vector2.ONE*body),false,tint)
+	draw_set_transform(Vector2.ZERO)
+func label_at(point:Vector2,caption:String,ink:Color,font_size:int)->void:
+	var font:=ThemeDB.fallback_font;var width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	draw_string_outline(font,point-Vector2(width*.5,0),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,3,Color("#11111b"))
+	draw_string(font,point-Vector2(width*.5,0),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,ink)
+func draw_tower(t:Dictionary)->void:
+	var point:=at(t.cell);var owner:=int(t.owner);var ink:=SiegeSharedTerrain.COLORS[owner];var yours:=owner==int(state.seat)
+	draw_circle(point+Vector2(0,tile*.24),tile*.39,Color("#131522"))
+	draw_arc(point+Vector2(0,tile*.24),tile*.38,0,TAU,26,Color(ink,.95 if yours else .68),maxf(1.3,tile*.055),true)
+	var body:=tile*(1.55 if t.kind=="prism" else 1.42)
+	actor(guardian_texture(t),point-Vector2(0,tile*.10),body,int(t.face))
+	var tag:=str(owner+1)+" • "+str(int(t.level))
+	var height:=maxi(10,roundi(tile*.22))
+	label_at(point+Vector2(0,tile*.56),tag,ink,height)
+	if t.has("cue"):
+		var alpha:=clampf(float(t.cue[1])/.5,0.0,1.0)
+		draw_arc(point,tile*(.47+(1.0-alpha)*.23),0,TAU,28,Color(ink,alpha),maxf(1.2,tile*.055),true)
+func enemy_face(e:Dictionary)->int:
+	var lane:=int(e.get("lane",0))
+	if lane<0 or lane>=routes.size():return 1
+	var route:=routes[lane];var step:=clampi(floori(float(e.get("progress",0))),0,route.size()-2)
+	for i in range(step,-1,-1):
+		var d:=route[i+1]-route[i]
+		if absf(d.x)>.001:return -1 if d.x<0 else 1
+	return 1
+func draw_enemy(e:Dictionary)->void:
+	var point:=at(e.at);var boss:bool=e.kind=="sovereign";var body:=tile*(1.75 if boss else 1.28)
+	draw_circle(point+Vector2(0,tile*.16),tile*(.46 if boss else .30),Color("#34202a"))
+	if float(e.shield)>0:draw_arc(point,tile*(.61 if boss else .39),0,TAU,25,Color("#a4d9ff"),maxf(1.3,tile*.045),true)
+	if boss and int(e.get("ritual_pose",-1))>=0:
+		var pulse:=1.0-clampf(float(e.ritual_left)/2.6,0.0,1.0)
+		draw_arc(point,tile*(.74+pulse*.55),0,TAU,40,Color(.67,1.0,.78,.65),maxf(2.0,tile*.07),true)
+	actor(enemy_texture(e),point,body,enemy_face(e),Color("#c7ecff") if e.frozen else Color.WHITE)
+	var bar_width:=tile*(1.0 if boss else .68);var bar_height:=maxf(3.0,tile*.075)
+	var bar:=Rect2(point-Vector2(bar_width*.5,body*.47),Vector2(bar_width,bar_height))
+	draw_rect(bar,Color("#281628"));draw_rect(Rect2(bar.position,Vector2(bar.size.x*clampf(float(e.hp)/float(e.max_hp),0,1),bar_height)),Color("#df6d93") if boss else Color("#9ee7a6"))
+func draw_projectile(p:Dictionary)->void:
+	var tip:=at(p.at);var previous:=at(p.previous)
+	if not visible(tip,tile):return
+	var motion:=tip-previous
+	if motion.length_squared()<.0001:motion=at(p.target)-at(p.origin)
+	if motion.length_squared()<.0001:motion=Vector2.RIGHT
+	var ink:=Color("#99eaff") if p.kind=="frost" else Color("#ffab68") if p.kind=="flame" else Color("#ffdf9a")
+	var art:Texture2D=SiegeRankedArena.PROJECTILE_ART[p.kind]
+	var length:=tile*.85;var height:=length*float(art.get_height())/float(art.get_width())
+	draw_line(previous,tip,Color(ink,.68),maxf(1.0,tile*.045),true)
+	draw_set_transform(tip,motion.angle())
+	draw_texture_rect(art,Rect2(Vector2(-length*.90,-height*.5),Vector2(length,height)),false)
+	draw_set_transform(Vector2.ZERO)
+func effect(fx:Dictionary)->void:
+	var from:=at(fx.origin);var target:=at(fx.target)
+	if not visible(from,tile*3) and not visible(target,tile*3):return
+	var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0);var ink:=Color.from_string(str(fx.color),Color("#ffc590"))
+	if fx.kind=="shrine_hit":
+		draw_arc(target,tile*(.65+(1.0-alpha)*.65),0,TAU,34,Color("#ff856d",alpha),maxf(2.0,tile*.07),true)
+		if fx.has("loss"):label_at(target-Vector2(0,tile*.85),"-%d"%int(fx.loss),Color("#ffad91"),maxi(13,roundi(tile*.32)))
+	elif fx.kind=="prism_beam" or fx.kind=="thunder_cast":
+		draw_line(from,target,Color(ink,alpha*.3),tile*.15,true);draw_line(from,target,Color(ink,alpha),maxf(2.0,tile*.04),true)
+		draw_circle(target,tile*.10,Color(1,1,1,alpha),true,-1.0,true)
+	elif float(fx.radius)>0.01:
+		draw_arc(target,tile*float(fx.radius)*(.75+(1-alpha)*.25),0,TAU,28,Color(ink,alpha*.8),maxf(1.5,tile*.045),true)
+	else:
+		draw_line(from,target,Color(ink,alpha*.65),maxf(1.3,tile*.045),true)
+		draw_circle(target,tile*.15,Color(ink,alpha),true,-1.0,true)
+func _draw()->void:
+	if tile<=0 or state.is_empty():return
+	for g in state.gate_pulses:
+		var gate:=routes[int(g[0])][0]
+		var point:=at([gate.x,gate.y]);var alpha:=clampf(float(g[1])/.46,0.0,1.0)
+		if visible(point,tile):draw_arc(point,tile*(.55+(1-alpha)*.4),0,TAU,32,Color(SiegeSharedTerrain.COLORS[int(g[0])],alpha),maxf(1.5,tile*.06),true)
+	for t in visible_tower_rows():draw_tower(t)
+	for arrival in state.arrivals:
+		var point:=at(arrival.at);var alpha:=clampf(float(arrival.time)/.78,0.0,1.0)
+		if visible(point,tile*2):draw_arc(point,tile*(.6+(1-alpha)*.9),0,TAU,36,Color("#ffe3a1",alpha),maxf(2.0,tile*.07),true)
+	for e in visible_enemy_rows():draw_enemy(e)
+	var guard:Dictionary=state.shrine_guardian;var guardian_at:=at(guard.at)
+	if visible(guardian_at,tile*1.4):
+		var pose:=int(guard.pose);var art:=texture("akira-swing-%d"%pose) if pose>=0 else texture("akira-painted")
+		actor(art,guardian_at,tile*1.45,int(guard.face))
+	for fx in state.defeats:
+		var point:=at(fx.at);var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0)
+		if visible(point,tile*1.4):
+			var ghost:Dictionary=fx.duplicate();ghost["progress"]=0.0;ghost["shield"]=0.0;ghost["ritual_pose"]=-1
+			actor(enemy_texture(ghost),point+Vector2(0,-tile*.28*(1.0-alpha)),tile*(1.7 if fx.boss else 1.2),1,Color(1,1,1,alpha*.7))
+			draw_arc(point,tile*(.18+(1-alpha)*.55),0,TAU,25,Color("#ffd5a5",alpha),maxf(1.0,tile*.04),true)
+	for p in state.projectiles:draw_projectile(p)
+	for fx in state.effects:effect(fx)

@@ -13,6 +13,7 @@ var extent:=Vector2i.ZERO
 var shrine:=Vector2i.ZERO
 var road:Dictionary={}
 var terrain:SiegeSharedTerrain
+var actors:SiegeSharedActors
 var zoom_index:int=0
 var focus:=Vector2.ZERO
 var board_rect:=Rect2()
@@ -34,11 +35,16 @@ func setup(g:Dictionary)->bool:
 	if terrain==null:
 		terrain=SiegeSharedTerrain.new();terrain.show_behind_parent=true;add_child(terrain)
 	terrain.setup(g)
+	if actors==null:
+		actors=SiegeSharedActors.new();actors.show_behind_parent=true;add_child(actors)
+	actors.setup(g)
 	update_camera();return true
 func apply_frame(s:Dictionary)->bool:
 	if geometry.is_empty() or not SiegeSharedWire.frame(s,geometry):return false
 	if not state.is_empty() and (int(s.tick)<int(state.tick) or s.team!=state.team or s.seat!=state.seat or s.team_size!=state.team_size):return false
-	state=s.duplicate(true);queue_redraw();snapshot_changed.emit();return true
+	state=s.duplicate(true)
+	if is_instance_valid(actors):actors.set_frame(state)
+	queue_redraw();snapshot_changed.emit();return true
 func clamp_origin(origin:Vector2,board_size:Vector2)->Vector2:
 	var result:=origin
 	if board_size.x<=size.x:result.x=(size.x-board_size.x)*.5
@@ -54,6 +60,7 @@ func update_camera()->void:
 	board_rect=Rect2(origin,board_size)
 	focus=(size*.5-origin)/tile-Vector2(.5,.5)
 	if is_instance_valid(terrain):terrain.set_view(board_rect,tile)
+	if is_instance_valid(actors):actors.set_view(board_rect,tile,size)
 	queue_redraw();camera_changed.emit()
 func set_zoom(index:int,at:Vector2=Vector2(-1,-1))->void:
 	if extent.x<=0:return
