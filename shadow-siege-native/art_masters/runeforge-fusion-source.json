@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1586,
+    992
+  ],
+  "master_dimensions": [
+    4096,
+    2562
+  ],
+  "runtime_dimensions": [
+    1536,
+    961
+  ],
+  "source_sha256": "095ca92db57d4e665f2077c4924c66065dcba55f898002c9a85b9aa44ada97ef",
+  "master_is_upscaled": true,
+  "master_note": "Original generated illustration with 4096-pixel long-edge enlarged derivative, not native 4K. Underlying real route and tactical cell geometry are unchanged."
+}

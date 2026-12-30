@@ -57,12 +57,14 @@ func run()->void:
 	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
 	find_button(scene,"RUNE DRAFT").pressed.emit();await process_frame;await process_frame
 	var l:SiegeRuneDraftLobby=scene.rune_draft_lobby;var view:Rect2=scene.get_viewport_rect()
-	assert(not l.fusion_selected and l.private_button.visible and view.encloses(l.fusion_button.get_global_rect()))
-	l.fusion_button.pressed.emit();assert(l.fusion_selected and not l.private_button.visible and l.play_button.text=="PLAY RUNE FUSION")
+	assert(not l.fusion_selected and l.private_button.visible and view.encloses(l.fusion_button.get_global_rect()) and l.selection_art.texture.resource_path==SiegeRuneDraftTerrain.DRAFT_ART)
+	l.fusion_button.pressed.emit();assert(l.fusion_selected and not l.private_button.visible and l.play_button.text=="PLAY RUNE FUSION" and l.selection_art.texture.resource_path==SiegeRuneDraftTerrain.FUSION_ART)
 	await process_frame;assert(view.encloses(l.play_button.get_global_rect()) and view.encloses(l.fusion_button.get_global_rect()))
 	l.seed_entry.text="738";l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	var b:=l.battle as SiegeRuneFusionBattle
 	assert(b!=null and l.hud.text.contains("FORGED 0") and b.guardian_capacity==16)
+	assert(l.arena.terrain.art.resource_path==SiegeRuneDraftTerrain.FUSION_ART and l.arena.terrain.art.get_width()==1536 and b.path.size()==SiegeRuneDraftBattle.draft_route().size())
+	for i in range(b.path.size()):assert(Vector2i(b.path[i])==SiegeRuneDraftBattle.draft_route()[i])
 	var checked_cancel:=false
 	for wave in range(8):
 		assert(b.phase=="build" and l.wave_button.disabled)

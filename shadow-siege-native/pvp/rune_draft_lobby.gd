@@ -24,6 +24,7 @@ var fusion_selected:bool=false
 var fusion_aiming:bool=false
 var fusion_anchor:=Vector2i(-1,-1)
 var selection_intro:Label
+var selection_art:TextureRect
 var heroic:bool=false
 var seed_value:int=1
 var paused:bool=false
@@ -89,7 +90,7 @@ func header(caption:String)->void:
 	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 func show_selection()->void:
 	battle=null;clear_layout();header("RUNE DRAFT")
-	var art:=TextureRect.new();art.texture=load(SiegeRuneDraftTerrain.DRAFT_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=280;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	selection_art=TextureRect.new();selection_art.texture=load(SiegeRuneDraftTerrain.FUSION_ART if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART);selection_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
 	layout.add_child(label("Eight waves • Draft one of three guardians each preparation",24))
 	selection_intro=label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
 	var row:=HBoxContainer.new();layout.add_child(row)
@@ -121,6 +122,7 @@ func refresh_daily_status()->void:
 func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	fusion_button.set_pressed_no_signal(fusion_selected)
+	selection_art.texture=load(SiegeRuneDraftTerrain.FUSION_ART if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART)
 	fusion_button.text="RUNE FUSION • MERGE MATCHING GUARDIANS" if fusion_selected else "CLASSIC DRAFT • NORMAL UPGRADES"
 	play_button.text="PLAY RUNE FUSION" if fusion_selected else "PLAY RUNE DRAFT"
 	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws."
