@@ -147,7 +147,10 @@ func start()->void:
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
-	arena=SiegeRuneDraftArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
+	arena=SiegeRuneDraftArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle)
+	if debug_android() and battle is SiegeRuneFusionBattle and arena.terrain.art!=null:
+		print("SS_NATIVE_FUSION_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height()," ",battle.path.size())
+	arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	var row:=HBoxContainer.new();layout.add_child(row)
 	button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
@@ -198,7 +201,11 @@ func select_cell(at:Vector2i)->void:
 			aiming=false;message="Shrine defender spell cast."
 			if debug_android():print("SS_NATIVE_DRAFT_SPELL ",battle.wave," ",at.x," ",at.y)
 		else:message="No eligible targets or cooldown."
-	else:message="Selected cell. Confirm BUILD, upgrade or sell."
+	else:
+		if battle is SiegeRuneFusionBattle:
+			var neighbors:=(battle as SiegeRuneFusionBattle).fusion_neighbors(cell)
+			message="Matching adjacent guardians: %d • Tap FUSE to combine."%neighbors.size() if not neighbors.is_empty() else "Place matching same-tier guardians next to each other."
+		else:message="Selected cell. Confirm BUILD, upgrade or sell."
 	refresh()
 func buy()->void:
 	if fusion_aiming:return
@@ -214,7 +221,10 @@ func upgrade()->void:
 			fusion_aiming=false;fusion_anchor=Vector2i(-1,-1);message="Fusion cancelled."
 		elif not (battle as SiegeRuneFusionBattle).fusion_neighbors(cell).is_empty():
 			fusion_aiming=true;fusion_anchor=cell;message="Tap a glowing matching guardian to fuse into this anchor."
-		refresh();return
+			if debug_android():print("SS_NATIVE_FUSION_AIM ",cell.x," ",cell.y," ",int((battle as SiegeRuneFusionBattle).fused_count))
+		refresh()
+		if debug_android():report_controls.call_deferred()
+		return
 	if battle.phase=="build" and battle.upgrade(cell):message="Guardian upgraded."
 	refresh()
 func sell()->void:
@@ -324,8 +334,26 @@ func recommended_cell()->Vector2i:
 			var hits:float=0
 			for point in battle.path:
 				if Vector2(p).distance_to(point)<=reach:hits+=1
+			if battle is SiegeRuneFusionBattle:
+				for delta in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+					var neighbor:=battle.tower_at(p+delta)
+					if not neighbor.is_empty() and neighbor.type==selected_kind and int(neighbor.level)==1:hits+=3
 			if hits>score:score=hits;best=p
 	return best
+func report_fusion_ready()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not battle is SiegeRuneFusionBattle or battle.phase!="build" or not is_instance_valid(arena):return
+	var b:=battle as SiegeRuneFusionBattle
+	print("SS_NATIVE_FUSION_BUILD_STATE ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count)
+	if not fusion_aiming:
+		for t in b.towers:
+			var at:=Vector2i(t.cell)
+			var neighbors:=b.fusion_neighbors(at)
+			if not arena.visible_cell(at) or not neighbors.any(func(n):return arena.visible_cell(n)):continue
+			print("SS_NATIVE_FUSION_PAIR ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count," ",at.x," ",at.y)
+			report_point("FUSION_PAIR_ANCHOR",arena,arena.point(Vector2(at)))
+			break
+	print("SS_NATIVE_FUSION_BUILD_END ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count)
 func report_state()->void:
 	var phase_key:="%s %d"%[battle.phase,battle.wave]
 	if phase_key!=debug_phase:
@@ -335,6 +363,7 @@ func report_state()->void:
 	if key!=debug_state:
 		debug_state=key;report_controls.call_deferred()
 		report_hint.call_deferred()
+		if battle is SiegeRuneFusionBattle:report_fusion_ready.call_deferred()
 	if battle.phase=="wave" and battle.skill_cd<=0 and battle.elapsed-debug_tick>.4 and not battle.enemies.is_empty():
 		debug_tick=battle.elapsed;var target:Dictionary=battle.enemies[0]
 		for e in battle.enemies:
