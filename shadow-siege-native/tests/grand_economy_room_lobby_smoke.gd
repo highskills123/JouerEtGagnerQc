@@ -84,6 +84,11 @@ func run()->void:
 	assert(lobby.ready_button.get_theme_stylebox("normal").texture==SiegeSharedLobby.SHARED_HUD_FRAME)
 	var start_gold:int=lobby.client.shared_state.gold
 	var initial_board:=lobby.arena.board_rect
+	lobby.member_labels[0].pressed.emit()
+	assert(lobby.arena.zoom_index==1 and not lobby.arena.placement_guide_cells().is_empty())
+	assert(lobby.client.shared_state.gold==start_gold and lobby.client.shared_state.towers.is_empty())
+	lobby.zoom_button.pressed.emit();lobby.zoom_button.pressed.emit()
+	assert(lobby.arena.zoom_index==0 and lobby.arena.board_rect==initial_board)
 	tap(SiegeSharedLobby.touch_report_pads(27)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)
 	assert(lobby.client.shared_state.gold==start_gold-125 and lobby.arena.formation_count(0)==1)
 	assert(server.private_rooms.is_empty() and server.shared_matches.size()==1)
@@ -94,6 +99,8 @@ func run()->void:
 	var actual_board:SiegeSharedBoard=match_row.game.boards[0]
 	var actual_tower:=actual_board.tower_at(actual_cell)
 	var presented:=lobby.arena.current_selected_range()
+	var summon:=lobby.arena.actors.summon_burst_view(int(state.id))
+	assert(not summon.is_empty() and summon.owner==0 and summon.kind=="spirit" and summon.point.is_equal_approx(lobby.arena.point(Vector2(actual_cell))))
 	assert(presented.id==state.id and presented.cell==actual_cell and is_equal_approx(presented.range,actual_board.guardian_range(actual_tower)) and is_equal_approx(presented.range,float(state.range)))
 	var unique:Dictionary={}
 	for lane in range(4):
@@ -117,6 +124,8 @@ func run()->void:
 	await until(func():return not lobby.client.shared_pending and int(lobby.client.shared_state.towers[0].level)==2)
 	await process_frame
 	var upgraded:=lobby.arena.current_selected_range()
+	var burst:=lobby.arena.actors.upgrade_burst_view(int(state.id))
+	assert(not burst.is_empty() and burst.owner==0 and burst.level==2 and burst.point.is_equal_approx(lobby.arena.point(Vector2(actual_cell))))
 	assert(upgraded.level==2 and float(upgraded.range)>float(presented.range) and lobby.arena.selected_range_updates==updates+1 and int(lobby.client.shared_state.gold)<before_upgrade and is_equal_approx(upgraded.range,actual_board.guardian_range(actual_board.tower_at(actual_cell))))
 	lobby.roster_buttons.blade.pressed.emit();await process_frame
 	assert(lobby.arena.current_selected_range().is_empty() and not lobby.selection_label.text.contains("R "))

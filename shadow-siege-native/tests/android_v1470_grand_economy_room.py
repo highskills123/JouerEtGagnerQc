@@ -35,11 +35,22 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         wait("SS_NATIVE_SHARED_MATCH 4 0 27 27 0");wait("SS_NATIVE_GRAND_ECONOMY_ART res://assets/grand-ember-exchange-painted.webp 1536 1536 8")
         wait("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/ember-road-stone-hd.webp 1024 1024 92 93");wait("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW grand-ember-exchange-painted.webp 28 4")
         wait("SS_NATIVE_SHARED_LANDMARKS_DRAW grand-ember-exchange-painted.webp ember-shrine-landmark-hd.webp 4 "+",".join(["ember-portal-landmark-hd.webp"]*4))
+        wait(re.escape("SS_NATIVE_SHARED_HUD_ART res://assets/hud-gold.svg res://assets/hud-shrine.svg res://assets/hud-wave.svg"))
+        wait(re.escape("SS_NATIVE_SHARED_ACTION_ART res://assets/actions/march.svg res://assets/actions/tactical-map.svg res://assets/actions/team-signal.svg"))
+        wait("SS_NATIVE_SHARED_HUD_METERS 40 40 0 8")
+        wait("SS_NATIVE_SHARED_WAVE_FORECAST 1 24 6 6 6 6")
+        tap("SHARED_PLAYER_0");wait("SS_NATIVE_SHARED_SECTOR 0")
+        guides=wait(r"SS_NATIVE_SHARED_PLACEMENT_GUIDE 0 1 (\d+) (\d+)")
+        assert int(guides.group(1))+int(guides.group(2))>0
+        shot("00b-real-route-side-build-guides")
+        tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 2 ");tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 0 ")
         for i in range(4):
             tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
             if i==0:
                 reach=wait(r"SS_NATIVE_SHARED_RANGE_DRAW (\d+) 0 3 11 1 2650 (\d+)")
                 assert int(reach.group(2))>0
+                guardian_id=int(reach.group(1))
+                wait(fr"SS_NATIVE_SHARED_SUMMON_FX_DRAW {guardian_id} 0 spirit [0-2]")
                 shot("00a-real-selected-server-range")
         # Only the Android account's legal purchases and actual independent
         # allied owners can cause this visible network board.
@@ -54,6 +65,8 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         wait("SS_NATIVE_SHARED_PHASE build 1")
         wait(re.escape("SS_NATIVE_SHARED_RAID_WARNING RAID W2 • G1+1"))
         wait("SS_NATIVE_SHARED_RAID_GATE_DRAW 0 1")
+        wait("SS_NATIVE_SHARED_WAVE_FORECAST 2 25 7 6 6 6")
+        wait("SS_NATIVE_SHARED_HUD_METERS 40 40 1 8")
         shot("02b-real-incoming-gate-badge")
         tap("SHARED_SEND")
         wait(r"SS_NATIVE_ECONOMY_OFFER Ash Hound 145 G • \+20/W .*6 payouts left")
@@ -81,7 +94,8 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
                 wait(fr"SS_NATIVE_GRAND_ECONOMY_SELECTED {w} 3 11 {tier+1} -?\d+ \d+ (?:true|false)")
                 if not range_upgrade_seen:
                     updated=wait(fr"SS_NATIVE_SHARED_RANGE_DRAW (\d+) 0 3 11 {tier+1} (\d+) (\d+)")
-                    assert int(updated.group(2))>=2850 and int(updated.group(3))>0
+                    assert int(updated.group(1))==guardian_id and int(updated.group(2))>=2850 and int(updated.group(3))>0
+                    wait(fr"SS_NATIVE_SHARED_UPGRADE_FX_DRAW {guardian_id} 0 {tier+1} [0-2]")
                     shot("03c-real-upgraded-server-range");range_upgrade_seen=True
             tap("SHARED_READY")
         prepare(2)
@@ -114,4 +128,4 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         if video is not None:
             video.wait(timeout=80);adb("pull",path,str(OUT/"05-real-network-wars-combat.mp4"))
             assert (OUT/"05-real-network-wars-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning; actual selected server guardian radius and route cells drawn before and after paid tier upgrade. Original material and themed actual landmarks, genuine gate spawn and boss arrival presentation. No public service.\n")
+(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning; actual selected server guardian radius and route cells drawn before and after paid tier upgrade. Original material and themed actual landmarks, genuine gate spawn and boss arrival presentation. Actual ornate HUD, exact cleared-wave meter, real 24→25 enemy forecast, legal guide render, paid summon and paid upgrade visual markers on the exact guardian. No public service.\n")

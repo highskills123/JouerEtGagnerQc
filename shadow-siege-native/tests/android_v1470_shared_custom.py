@@ -25,6 +25,10 @@ def open_mode(name,size):
     fresh();tap("MODES");tap("CUSTOM_GAMES");tap(name);tap(f"SHARED_QUEUE_{size}")
     dims="21 21" if size==4 else "17 13"
     wait(fr"SS_NATIVE_SHARED_MATCH {size} 0 {dims} 0")
+    wait(re.escape("SS_NATIVE_SHARED_HUD_ART res://assets/hud-gold.svg res://assets/hud-shrine.svg res://assets/hud-wave.svg"))
+    wait(re.escape("SS_NATIVE_SHARED_ACTION_ART res://assets/actions/march.svg res://assets/actions/tactical-map.svg res://assets/actions/team-signal.svg"))
+    wait(fr"SS_NATIVE_SHARED_HUD_METERS {size*10} {size*10} 0 3")
+    wait(fr"SS_NATIVE_SHARED_WAVE_FORECAST 1 {size*4} "+" ".join(["4"]*size))
 def record(name):
     path="/sdcard/"+name+".mp4"
     p=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -87,4 +91,4 @@ try:
 finally:
     finish(p,path,"08-real-tower-wars-combat")
     (OUT/"tower-wars-logcat.txt").write_text(logs())
-(OUT/"verification.txt").write_text("PASS: installed offline shared 4v4 actual 21x21 map, 4 allied owners, real arrows and boss, native zoom/gate/touch/clock controls; distinct 2v2 Tower Wars with actual paid Hound and Scout dispatch to chosen gates, true incoming dispatched enemy and actual unranked result. AI participants explicitly offline. Android 14 emulator.\n")
+(OUT/"verification.txt").write_text("PASS: installed offline shared 4v4 actual 21x21 map, 4 allied owners, real arrows and boss, native zoom/gate/touch/clock controls; distinct 2v2 Tower Wars with actual paid Hound and Scout dispatch to chosen gates, true incoming dispatched enemy and actual unranked result. AI participants explicitly offline. Genuine original HUD/action artwork, exact starting sanctuary/cleared waves and 16/8 enemy forecasts. Android 14 emulator.\n")
