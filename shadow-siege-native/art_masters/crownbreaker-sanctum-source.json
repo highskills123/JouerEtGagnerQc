@@ -1,0 +1,17 @@
+{
+  "source_dimensions": [
+    1619,
+    971
+  ],
+  "source_sha256": "858e79c41e1b7a53605b359b6d5b6aeebc66a278be7c760a16aced9a6c88e61b",
+  "master_dimensions": [
+    4096,
+    2457
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    1536,
+    921
+  ],
+  "route": "native geometry, not painted"
+}

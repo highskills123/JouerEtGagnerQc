@@ -1,0 +1,49 @@
+class_name SiegeCrownbreakerActors
+extends SiegeRuneDraftActors
+## All existing original native bosses retain their own real action art.
+## The old Prism Oracle still has a static boss body and a model-driven
+## timed seal until its distinct new attack illustrations are supplied.
+func _init()->void:diagnostic_prefix="CROWN"
+func prewarm_boss(kind:String)->void:
+	var families:Dictionary={"tempest":"tempest-king-action","sovereign":"jade-sovereign-ritual","archivist":"archivist-hd","empress":"mirror-manifest","chronarch":"chronarch-ritual"}
+	if families.has(kind):
+		for pose in range(4):texture("%s-%d"%[families[kind],pose])
+	var idle:Dictionary={"tempest":"tempest-king-painted","sovereign":"jade-sovereign-painted","empress":"mirror-empress-painted","chronarch":"chronarch-painted","prismoracle":"prism-oracle-painted"}
+	if idle.has(kind):texture(idle[kind])
+func enemy_texture(e:Dictionary)->Texture2D:
+	var kind:=str(e.kind);var pose:=int(e.get("action_pose",-1))
+	match kind:
+		"empress":return texture("mirror-manifest-%d"%pose) if pose>=0 else texture("mirror-empress-painted")
+		"chronarch":return texture("chronarch-ritual-%d"%pose) if pose>=0 else texture("chronarch-painted")
+		"prismoracle":return texture("prism-oracle-painted")
+		"reflection":return texture("crown-reflection-painted")
+		"husk":return texture("mirror-husk-walk-%d"%posmod(floori(float(e.progress)*8.0),4))
+		"splinter":return texture("mirror-splinter-painted")
+		"cog":return texture("cog-revenant-walk-%d"%posmod(floori(float(e.progress)*8.0),4))
+		"opal":return texture("opal-float-%d"%posmod(floori(float(e.progress)*8.0),4))
+		"nullscribe":return texture("null-scribe-hd-0")
+	return super(e)
+func draw_enemy(e:Dictionary)->void:
+	super(e)
+	if not e.get("crown_boss",false):return
+	var p:=at(e.at);var left:=float(e.get("charge_left",0.0));var duration:=float(e.get("charge_max",1.0));var ink:=Color("#ffd69b")
+	if left>0 and duration>0:
+		var progress:=clampf(left/duration,0,1);var r:=tile*.95
+		draw_arc(p,r,0,TAU,40,Color("#554765"),maxf(1.2,tile*.045),true)
+		draw_arc(p,r,-PI*.5,-PI*.5+TAU*progress,40,ink,maxf(1.8,tile*.06),true)
+		if e.kind=="prismoracle":
+			var sigil:=texture("threefold-seal-sigil")
+			var width:=tile*2.0
+			draw_set_transform(p,(1-progress)*.6);draw_texture_rect(sigil,Rect2(-Vector2.ONE*width*.5,Vector2.ONE*width),false,Color(1,1,1,.45));draw_set_transform(Vector2.ZERO)
+		var required:=clampi(int(e.get("charge_required",0)),0,4)
+		for i in range(required):
+			var at:=p+Vector2((float(i)-float(required-1)*.5)*tile*.20,-tile*1.15)
+			draw_circle(at,maxf(2.0,tile*.065),Color("#eaf8bd") if i<int(e.get("charge_contacts",0)) else Color("#8774a7"))
+	if int(e.get("ward_guards",0))>0:
+		var ward:=int(e.ward_guards)
+		for i in range(ward):
+			var at:=p+Vector2((float(i)-float(ward-1)*.5)*tile*.26,-tile*.95)
+			var r:=tile*.09;draw_colored_polygon(PackedVector2Array([at+Vector2(0,-r),at+Vector2(r,0),at+Vector2(0,r),at+Vector2(-r,0)]),Color("#e0aaff"))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="crown-boss:%s:%d"%[e.kind,int(e.get("action_pose",-1))]
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_CROWN_BOSS_DRAW ",e.kind," ",int(e.get("action_pose",-1)))
