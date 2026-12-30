@@ -1,0 +1,17 @@
+{
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "source_sha256": "5e423182404c80d46d59bdbe88a453ebffb735cc78a1c2c7d824ceb89f650fc3",
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "art": "Original square 27x27 fortress floor, actual roads and shrine drawn by native geometry"
+}

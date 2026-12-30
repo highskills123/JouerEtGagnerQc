@@ -3,6 +3,7 @@ extends SiegeRankedServer
 ## Deliberately separate loopback-only, unranked lab service. The normal
 ## ranked server, its queues and all ranking persistence remain untouched.
 var shared_queue:Dictionary={}
+var grand_queue:Dictionary={}
 var shared_matches:Dictionary={}
 const SHARED_SNAPSHOT_EVERY:int=3
 func send_to(id:int,payload:Dictionary)->void:
@@ -12,9 +13,11 @@ func send_to(id:int,payload:Dictionary)->void:
 		payload=payload.duplicate()
 		for key in ["arena_rulesets","ranked_mixed","ranked_forge","ranked_clockwork","queue_status","team_modes","team_mixed","team_party"]:payload.erase(key)
 		payload["shared_protocol"]=SiegeSharedProjection.PROTOCOL
+		if supports_grand():payload["shared_grand"]=true
 	super(id,payload)
+func supports_grand()->bool:return true
 func stop()->void:
-	shared_queue.clear();shared_matches.clear();super()
+	shared_queue.clear();grand_queue.clear();shared_matches.clear();super()
 func shared_match_for(account:String)->String:
 	for mid in shared_matches:
 		if account in shared_matches[mid].accounts:return str(mid)
@@ -63,17 +66,21 @@ func handle(id:int,raw:Dictionary)->void:
 			if not mid.is_empty():
 				seat=shared_matches[mid].accounts.find(account)
 				resume=can_resume(shared_matches[mid],seat) or (was_enabled and shared_peer(shared_matches[mid],seat)==id)
-			send_to(id,{"event":"shared_support","protocol":SiegeSharedProjection.PROTOCOL,"modes":[2,4],"resumable":resume,"queued_size":int(shared_queue.get(id,0)),"ranked":false})
+			send_to(id,{"event":"shared_support","protocol":SiegeSharedProjection.PROTOCOL,"modes":[2,4],"resumable":resume,"queued_size":int(shared_queue.get(id,0)),"grand_supported":supports_grand(),"queued_grand":grand_queue.has(id),"ranked":false})
 			if resume:
 				shared_matches[mid].offline.erase(seat)
 				send_shared_start(mid,shared_matches[mid],seat,true)
 		"shared_queue":
 			if not p.get("shared_enabled",false) or raw.size()!=2 or not mid.is_empty() or not valid_team_size(raw.get("size")):send_error(id,"shared_not_available");return
 			if not shared_queue.has(id):shared_queue[id]=int(raw["size"])
-			send_to(id,{"event":"shared_queued","size":int(shared_queue[id]),"ranked":false})
+			send_to(id,{"event":"shared_queued","size":int(shared_queue[id]),"grand":grand_queue.has(id),"ranked":false})
+		"shared_grand_queue":
+			if not supports_grand() or not p.get("shared_enabled",false) or raw.size()!=1 or not mid.is_empty() or shared_queue.has(id):send_error(id,"grand_not_available");return
+			shared_queue[id]=4;grand_queue[id]=true
+			send_to(id,{"event":"shared_queued","size":4,"grand":true,"ranked":false})
 		"shared_leave":
 			if raw.size()!=1 or not p.get("shared_enabled",false):send_error(id,"shared_not_available");return
-			shared_queue.erase(id);send_to(id,{"event":"shared_left"})
+			shared_queue.erase(id);grand_queue.erase(id);send_to(id,{"event":"shared_left"})
 		"shared_action":
 			if not p.get("shared_enabled",false) or raw.size()!=3 or not raw.has("command") or mid.is_empty() or raw.get("match_id")!=mid:send_error(id,"shared_not_available");return
 			var row:Dictionary=shared_matches[mid];var seat:int=row.accounts.find(account)
@@ -83,31 +90,34 @@ func handle(id:int,raw:Dictionary)->void:
 		_:send_error(id,"shared_lab_only")
 func make_shared_match(size:int)->SiegeSharedMatch:return SiegeSharedMatch.new(catalog,size)
 func start_shared_matches()->void:
-	for size in [2,4]:
-		var group:Array[int]=[]
-		for peer in shared_queue:
-			if int(shared_queue[peer])!=size or not peers.has(peer):continue
-			var account:=str(peers[peer].account)
-			if account.is_empty() or not shared_match_for(account).is_empty() or peer_for(account)!=peer or not peers[peer].get("shared_enabled",false):continue
-			group.append(int(peer))
-			if group.size()==size*2:break
-		if group.size()!=size*2:continue
-		# One deterministic FIFO group, alternate assignment. This is an
-		# unranked isolated test pool; no skill or ranked RP claim.
-		var accounts:Array[String]=[]
-		for side in range(2):
-			for i in range(size):accounts.append(str(peers[group[i*2+side]].account))
-		var mid:=crypto.generate_random_bytes(16).hex_encode()
-		if shared_matches.has(mid):continue
-		var row:Dictionary={"accounts":accounts,"game":make_shared_match(size),"offline":{}}
-		shared_matches[mid]=row
-		for peer in group:shared_queue.erase(peer)
-		for seat in range(size*2):send_shared_start(mid,row,seat,false)
+	for size in [2,4]:start_shared_group(size,false)
+	if supports_grand():start_shared_group(4,true)
+func start_shared_group(size:int,grand:bool)->void:
+	var group:Array[int]=[]
+	for peer in shared_queue:
+		if int(shared_queue[peer])!=size or not peers.has(peer) or grand_queue.has(peer)!=grand:continue
+		var account:=str(peers[peer].account)
+		if account.is_empty() or not shared_match_for(account).is_empty() or peer_for(account)!=peer or not peers[peer].get("shared_enabled",false):continue
+		group.append(int(peer))
+		if group.size()==size*2:break
+	if group.size()!=size*2:return
+	# Separate opt-in queue; older standard clients never enter a grand
+	# geometry. Both pools remain authenticated, loopback and unranked.
+	var accounts:Array[String]=[]
+	for side in range(2):
+		for i in range(size):accounts.append(str(peers[group[i*2+side]].account))
+	var mid:=crypto.generate_random_bytes(16).hex_encode()
+	if shared_matches.has(mid):return
+	var game:=SiegeSharedMatch.new(catalog,4,true) if grand else make_shared_match(size)
+	var row:Dictionary={"accounts":accounts,"game":game,"offline":{}}
+	shared_matches[mid]=row
+	for peer in group:shared_queue.erase(peer);grand_queue.erase(peer)
+	for seat in range(size*2):send_shared_start(mid,row,seat,false)
 func disconnect_peer(id:int)->void:
 	if not peers.has(id):return
 	var account:=str(peers[id].account)
 	var owns_connection:=not account.is_empty() and int(account_peer_index.get(account,-1))==id
-	shared_queue.erase(id)
+	shared_queue.erase(id);grand_queue.erase(id)
 	if owns_connection:
 		var mid:=shared_match_for(account)
 		if not mid.is_empty():

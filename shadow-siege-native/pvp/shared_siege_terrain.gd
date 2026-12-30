@@ -3,6 +3,7 @@ extends Node2D
 ## Static background and authentic connected route layer. Redrawn on
 ## geometry/camera changes only, never on every network snapshot.
 const ART="res://assets/convergence-citadel-painted.webp"
+const GRAND_ART="res://assets/grand-convergence-painted.webp"
 const WARS_ART="res://assets/ember-warforge-painted.webp"
 const PORTAL="res://assets/jade-portal-landmark-hd.webp"
 const SHRINE="res://assets/jade-shrine-landmark-hd.webp"
@@ -23,7 +24,7 @@ func setup(g:Dictionary)->void:
 		var route:=PackedVector2Array()
 		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
 		routes.append(route)
-	var art_path:=WARS_ART if g.get("name")=="Ember Warforge" else ART
+	var art_path:=WARS_ART if g.get("name")=="Ember Warforge" else (GRAND_ART if g.get("name")==SiegeGrandSharedBoard.GRAND_NAME else ART)
 	if art==null or art.resource_path!=art_path:art=load(art_path)
 	if portal==null:portal=load(PORTAL)
 	if shrine_art==null:shrine_art=load(SHRINE)

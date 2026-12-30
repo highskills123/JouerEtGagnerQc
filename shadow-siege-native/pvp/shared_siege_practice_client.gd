@@ -18,15 +18,20 @@ func initialize_practice(data:Dictionary)->void:
 	practice_catalog=data
 	records=SiegeCustomRecords.new()
 	connected=true;authenticated=true;shared_advertised=true;shared_opt_in=true;shared_enabled=true
-	status="Offline rehearsal • AI allies and rivals"
+	grand_advertised=supports_grand_practice();status="Offline rehearsal • AI allies and rivals"
 func poll()->void:pass
 func connect_endpoint(_url:String,_secure:bool)->Error:return ERR_UNAVAILABLE
 func enable_shared()->bool:return shared_enabled
+func supports_grand_practice()->bool:return true
 func make_game(size:int)->SiegeSharedMatch:return SiegeSharedMatch.new(practice_catalog,size)
 func allowed_action(op:String)->bool:return SiegeSharedMatch.ALLOWED.has(op)
-func request_shared_queue(size:int)->bool:
-	if not shared_enabled or size not in [2,4] or game!=null:return false
-	game=make_game(size);shared_match_id="offline-shared-practice";shared_geometry=SiegeSharedProjection.geometry(game.boards[0]);shared_result={};shared_queued=0;shared_next_seq=0;shared_pending=false
+func request_grand_queue()->bool:
+	if not grand_advertised:return false
+	return start_practice(4,true)
+func request_shared_queue(size:int)->bool:return start_practice(size,false)
+func start_practice(size:int,grand:bool)->bool:
+	if not shared_enabled or size not in [2,4] or game!=null or (grand and (size!=4 or not grand_advertised)):return false
+	game=SiegeSharedMatch.new(practice_catalog,4,true) if grand else make_game(size);shared_match_id="offline-shared-practice";shared_geometry=SiegeSharedProjection.geometry(game.boards[0]);shared_result={};shared_queued=0;shared_next_seq=0;shared_pending=false
 	accumulator=0.0;paused=false;suspended=false;record_saved=false;candidates.clear();planned_wave=-1;ai_actions.clear()
 	shared_state=practice_frame()
 	event_received.emit({"event":"shared_start","ranked":false,"practice":true})

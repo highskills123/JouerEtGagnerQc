@@ -2,6 +2,7 @@ class_name SiegeTowerWarsPracticeClient
 extends SiegeSharedPracticeClient
 ## Offline Tower Wars with genuinely budgeted AI attackers. Identical
 ## send rules for the player and AI seats; all activity stays local.
+func supports_grand_practice()->bool:return false
 func make_game(size:int)->SiegeSharedMatch:return SiegeTowerWarsMatch.new(practice_catalog,size)
 func allowed_action(op:String)->bool:return op=="send" or super(op)
 func ai_act(seat:int)->void:
