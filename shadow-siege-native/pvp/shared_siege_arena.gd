@@ -77,9 +77,14 @@ func clamp_origin(origin:Vector2,board_size:Vector2)->Vector2:
 	if board_size.y<=size.y:result.y=(size.y-board_size.y)*.5
 	else:result.y=clampf(result.y,size.y-board_size.y,0.0)
 	return result
+## Preserve the same actual touch tile density as the 21-cell field
+## while Grand overview still reveals all 729 cells at once.
+func zoom_scale(index:int)->float:
+	var level:=ZOOM_LEVELS[clampi(index,0,ZOOM_LEVELS.size()-1)]
+	return level*float(extent.x)/21.0 if index>0 and extent==SiegeGrandSharedBoard.GRAND_EXTENT else level
 func update_camera()->void:
 	if extent.x<=0 or size.x<=0 or size.y<=0:return
-	tile=minf(size.x/extent.x,size.y/extent.y)*ZOOM_LEVELS[zoom_index]
+	tile=minf(size.x/extent.x,size.y/extent.y)*zoom_scale(zoom_index)
 	var board_size:=Vector2(extent)*tile
 	var origin:=clamp_origin(size*.5-(focus+Vector2(.5,.5))*tile,board_size)
 	board_rect=Rect2(origin,board_size)
@@ -148,7 +153,7 @@ func zoom_about(index:int,old_center:Vector2,new_center:Vector2)->void:
 	if tile<=0:return
 	var world:Vector2=(old_center-board_rect.position)/tile
 	zoom_index=clampi(index,0,ZOOM_LEVELS.size()-1)
-	var unit:=minf(size.x/extent.x,size.y/extent.y)*ZOOM_LEVELS[zoom_index]
+	var unit:=minf(size.x/extent.x,size.y/extent.y)*zoom_scale(zoom_index)
 	var origin:=clamp_origin(new_center-world*unit,Vector2(extent)*unit)
 	focus=(size*.5-origin)/unit-Vector2(.5,.5)
 	update_camera()

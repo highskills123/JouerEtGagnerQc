@@ -4,8 +4,8 @@ func finger(a:SiegeSharedArena,index:int,p:Vector2,pressed:bool)->void:
 	var event:=InputEventScreenTouch.new();event.index=index;event.position=p;event.pressed=pressed;a._gui_input(event)
 func move(a:SiegeSharedArena,index:int,p:Vector2,delta:Vector2)->void:
 	var event:=InputEventScreenDrag.new();event.index=index;event.position=p;event.relative=delta;a._gui_input(event)
-func play(data:Dictionary,n:int)->void:
-	var m:=SiegeSharedMatch.new(data,n);var board:=m.boards[0]
+func play(data:Dictionary,n:int,grand:bool=false)->void:
+	var m:=SiegeSharedMatch.new(data,n,grand);var board:=m.boards[0]
 	for seat in range(n):
 		var chosen:=Vector2i(-1,-1)
 		for x in range(board.extent.x):
@@ -22,8 +22,10 @@ func play(data:Dictionary,n:int)->void:
 	finger(a,0,p,true);finger(a,1,q,true)
 	move(a,1,q+Vector2(75,0),Vector2(75,0))
 	assert(a.zoom_index==1 and a.tile>original and taps.is_empty())
+	if grand:assert(is_equal_approx(a.tile,680.0/21.0*SiegeSharedArena.ZOOM_LEVELS[1]))
 	move(a,0,p-Vector2(90,0),Vector2(-90,0))
 	assert(a.zoom_index==2 and a.tile>original*2 and taps.is_empty())
+	if grand:assert(is_equal_approx(a.tile,680.0/21.0*SiegeSharedArena.ZOOM_LEVELS[2]))
 	# Single remaining finger never turns the two-finger camera gesture
 	# into a purchase or ordinary tap.
 	finger(a,1,q+Vector2(75,0),false)
@@ -42,6 +44,6 @@ func play(data:Dictionary,n:int)->void:
 	a.queue_free();await process_frame
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	await play(data,2);await play(data,4)
-	print("NATIVE_SHARED_PINCH PASS actual 2v2/4v4 common board, two-finger zoom in/out, no accidental paid command, normal touch restored")
+	await play(data,2);await play(data,4);await play(data,4,true)
+	print("NATIVE_SHARED_PINCH PASS actual 2v2/4v4 and Grand common board, two-finger zoom in/out, no accidental paid command, normal touch restored")
 	quit()
