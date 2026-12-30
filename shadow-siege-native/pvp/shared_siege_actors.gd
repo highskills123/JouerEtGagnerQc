@@ -84,6 +84,7 @@ func enemy_face(e:Dictionary)->int:
 func draw_enemy(e:Dictionary)->void:
 	var point:=at(e.at);var boss:bool=e.kind=="sovereign";var body:=tile*(1.75 if boss else 1.28)
 	draw_circle(point+Vector2(0,tile*.16),tile*(.46 if boss else .30),Color("#34202a"))
+	if e.get("sent",false):draw_arc(point,tile*.48,0,TAU,24,Color("#ffbe68"),maxf(1.6,tile*.055),true)
 	if float(e.shield)>0:draw_arc(point,tile*(.61 if boss else .39),0,TAU,25,Color("#a4d9ff"),maxf(1.3,tile*.045),true)
 	if boss and int(e.get("ritual_pose",-1))>=0:
 		var pulse:=1.0-clampf(float(e.ritual_left)/2.6,0.0,1.0)

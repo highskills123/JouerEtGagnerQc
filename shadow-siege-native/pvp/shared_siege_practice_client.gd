@@ -19,9 +19,11 @@ func initialize_practice(data:Dictionary)->void:
 func poll()->void:pass
 func connect_endpoint(_url:String,_secure:bool)->Error:return ERR_UNAVAILABLE
 func enable_shared()->bool:return shared_enabled
+func make_game(size:int)->SiegeSharedMatch:return SiegeSharedMatch.new(practice_catalog,size)
+func allowed_action(op:String)->bool:return SiegeSharedMatch.ALLOWED.has(op)
 func request_shared_queue(size:int)->bool:
 	if not shared_enabled or size not in [2,4] or game!=null:return false
-	game=SiegeSharedMatch.new(practice_catalog,size);shared_match_id="offline-shared-practice";shared_geometry=SiegeSharedProjection.geometry(game.boards[0]);shared_result={};shared_queued=0;shared_next_seq=0;shared_pending=false
+	game=make_game(size);shared_match_id="offline-shared-practice";shared_geometry=SiegeSharedProjection.geometry(game.boards[0]);shared_result={};shared_queued=0;shared_next_seq=0;shared_pending=false
 	accumulator=0.0;paused=false;suspended=false;candidates.clear();planned_wave=-1;ai_actions.clear()
 	shared_state=practice_frame()
 	event_received.emit({"event":"shared_start","ranked":false,"practice":true})
@@ -32,7 +34,7 @@ func practice_frame()->Dictionary:
 	for member in snap.members:member["offline_ticks"]=0
 	return snap
 func shared_action(op:String,extra:Dictionary={})->bool:
-	if game==null or game.finished or paused or suspended or not SiegeSharedMatch.ALLOWED.has(op):return false
+	if game==null or game.finished or paused or suspended or not allowed_action(op):return false
 	var cmd:=extra.duplicate();cmd["op"]=op;cmd["seq"]=game.next_seq[0]
 	var response:=game.submit(0,cmd)
 	shared_next_seq=game.next_seq[0];shared_pending=false

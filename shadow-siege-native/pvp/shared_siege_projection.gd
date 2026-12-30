@@ -36,6 +36,7 @@ static func snapshot(m:SiegeSharedMatch,seat:int)->Dictionary:
 	var enemies:Array=[]
 	for e in b.enemies:
 		var row:Dictionary={"id":int(e.id),"kind":str(e.type),"lane":int(e.lane),"at":coord(b.point(e)),"progress":snappedf(e.progress,.001),"hp":snappedf(e.hp,.01),"max_hp":snappedf(e.max_hp,.01),"shield":snappedf(e.shield,.01),"frozen":float(e.freeze)>0.0}
+		if e.get("tower_wars_sent",false):row["sent"]=true
 		if e.type=="sovereign":
 			var left:=float(e.get("jade_charge",0.0))
 			row["ritual_pose"]=-1 if left<=0.0 else clampi(floori((1.0-clampf(left/2.6,0.0,1.0))*4.0),0,3)

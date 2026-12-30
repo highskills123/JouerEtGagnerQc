@@ -6,6 +6,13 @@ var catalog:Dictionary={}
 var server_port:int=9081
 var identity_path:String="user://shared-lab-identity-v1.json"
 var practice_mode:bool=false
+var tower_wars_mode:bool=false
+var send_button:Button
+var send_panel:VBoxContainer
+var send_info:Label
+var send_gate_buttons:Array[Button]=[]
+var send_kind_buttons:Dictionary={}
+var send_gate:int=0
 var pause_button:Button
 var client:SiegeSharedLabClient
 var layout:VBoxContainer
@@ -41,12 +48,12 @@ var retry_count:int=0
 var leave_dialog:ConfirmationDialog
 var last_status:String=""
 var reported_towers:int=-1
-func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json",offline:bool=false)->void:
-	catalog=data;server_port=port;identity_path=path;practice_mode=offline
+func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json",offline:bool=false,wars:bool=false)->void:
+	catalog=data;server_port=port;identity_path=path;tower_wars_mode=wars;practice_mode=offline or wars
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
 	if practice_mode:
-		client=SiegeSharedPracticeClient.new("user://shared-offline-unused-identity.json")
+		client=SiegeTowerWarsPracticeClient.new("user://tower-wars-offline-unused-identity.json") if tower_wars_mode else SiegeSharedPracticeClient.new("user://shared-offline-unused-identity.json")
 		(client as SiegeSharedPracticeClient).initialize_practice(catalog)
 	else:client=SiegeSharedLabClient.new(identity_path)
 	client.event_received.connect(on_event)
@@ -90,10 +97,10 @@ func header(caption:String)->void:
 	back_button=button(bar,"‹ BACK",request_back,17);back_button.custom_minimum_size.x=105;back_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var title:=label(caption,25);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(title)
 func show_lobby()->void:
-	in_match=false;clear_layout();header("CONVERGENCE CITADEL")
+	in_match=false;clear_layout();header("TOWER WARS" if tower_wars_mode else "CONVERGENCE CITADEL")
 	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
-	layout.add_child(label("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST",25))
-	layout.add_child(label("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only.",20))
+	layout.add_child(label("TOWER WARS • OFFLINE" if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
+	layout.add_child(label("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
 	status_label=label("",20);layout.add_child(status_label)
 	name_field=LineEdit.new();name_field.placeholder_text="Choose a local test name";name_field.max_length=20;name_field.custom_minimum_size.y=55;layout.add_child(name_field)
 	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();register_name())
@@ -143,7 +150,7 @@ func stat(parent:Control,caption:String)->Label:
 	var l:=label(caption,21);panel.add_child(l);return l
 func show_match()->void:
 	in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
-	var s:=client.shared_state;header("SHARED • %dv%d"%[int(s.team_size),int(s.team_size)])
+	var s:=client.shared_state;header(("TOWER WARS" if tower_wars_mode else "SHARED")+" • %dv%d"%[int(s.team_size),int(s.team_size)])
 	var hud:=HBoxContainer.new();layout.add_child(hud)
 	gold_label=stat(hud,"YOUR GOLD");shrine_label=stat(hud,"TEAM SHRINE");wave_label=stat(hud,"WAVE")
 	rival_label=label("",18);layout.add_child(rival_label)
@@ -176,6 +183,19 @@ func show_match()->void:
 	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),22,true)
 	if practice_mode:pause_button=button(actions,"PAUSE",toggle_practice_pause,19)
 	else:pause_button=null
+	if tower_wars_mode:
+		send_button=button(actions,"SEND",toggle_sends,19,true)
+		send_panel=VBoxContainer.new();send_panel.add_theme_constant_override("separation",3);layout.add_child(send_panel)
+		send_info=label("",17);send_panel.add_child(send_info)
+		var target_row:=HBoxContainer.new();send_panel.add_child(target_row);send_gate_buttons.clear();send_gate=0
+		for gate in range(int(s.team_size)):
+			var pick:=button(target_row,"GATE %d"%(gate+1),func():choose_send_gate(gate),17);pick.toggle_mode=true;send_gate_buttons.append(pick)
+		var kinds:=HBoxContainer.new();send_panel.add_child(kinds);send_kind_buttons.clear()
+		for kind in SiegeTowerWarsMatch.PRICES:
+			var price:=int(SiegeTowerWarsMatch.PRICES[kind])
+			var card:=button(kinds,str(catalog.enemies[kind].name)+"\n%d G"%price,func():send_monster(kind),17);card.custom_minimum_size.y=58;send_kind_buttons[kind]=card
+		send_panel.hide()
+	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
 	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1
@@ -225,8 +245,30 @@ func refresh_match()->void:
 	reconnect_button.visible=not client.connected
 	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else "Private shared siege • Unranked") if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
 	if practice_mode and is_instance_valid(pause_button):pause_button.text="RESUME" if (client as SiegeSharedPracticeClient).paused else "PAUSE"
+	if tower_wars_mode:refresh_send_panel(active)
 	if OS.is_debug_build() and OS.has_feature("android") and reported_towers!=s.towers.size():
 		reported_towers=s.towers.size();print("SS_NATIVE_SHARED_TOWERS ",int(s.team_size)," ",reported_towers," ",int(s.gold))
+func toggle_sends()->void:
+	if not tower_wars_mode or not is_instance_valid(send_panel):return
+	send_panel.visible=not send_panel.visible;refresh_match()
+func choose_send_gate(index:int)->void:
+	if index<0 or index>=send_gate_buttons.size():return
+	send_gate=index;refresh_match()
+func send_monster(kind:String)->void:
+	if not tower_wars_mode or not SiegeTowerWarsMatch.PRICES.has(kind):return
+	client.shared_action("send",{"kind":kind,"gate":send_gate});refresh_match()
+func refresh_send_panel(active:bool)->void:
+	if not is_instance_valid(send_button) or not is_instance_valid(send_panel):return
+	var s:=client.shared_state;var wars:Dictionary=s.get("tower_wars",{})
+	if wars.is_empty():send_button.disabled=true;send_panel.hide();return
+	send_button.disabled=not active or not bool(wars.available)
+	send_button.text="SEND %d/2"%int(wars.used) if s.phase=="build" and int(wars.next_wave) in [2,3] else "SEND • W2+"
+	if s.phase!="build":send_panel.hide()
+	if not send_panel.visible:return
+	send_info.text="Next wave %d • rival gate %d • %d/2 paid sends"%[int(wars.next_wave),send_gate+1,int(wars.used)]
+	if not wars.last.is_empty():send_info.text+="\nLast: %s → gate %d (%d G)"%[str(wars.last.kind),int(wars.last.gate)+1,int(wars.last.cost)]
+	for index in range(send_gate_buttons.size()):send_gate_buttons[index].set_pressed_no_signal(index==send_gate)
+	for kind in send_kind_buttons:send_kind_buttons[kind].disabled=not active or not bool(wars.available) or int(s.gold)<int(wars.prices[kind])
 func toggle_practice_pause()->void:
 	if not practice_mode or not client is SiegeSharedPracticeClient:return
 	client.set_paused(not client.paused);refresh_match()

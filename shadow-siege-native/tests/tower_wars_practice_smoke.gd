@@ -1,0 +1,69 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func find_button(node:Node,caption:String)->Button:
+	if node is Button and node.text.begins_with(caption):return node
+	for child in node.get_children():
+		var result:=find_button(child,caption)
+		if result!=null:return result
+	return null
+func best(a:SiegeSharedArena)->Vector2i:
+	var cell:=Vector2i(-1,-1);var score:float=-1
+	for x in range(a.extent.x):
+		for y in range(a.extent.y):
+			var p:=Vector2i(x,y)
+			if not a.build_hint(p):continue
+			var n:float=0
+			for raw in a.geometry.routes[0]:
+				if Vector2(p).distance_to(Vector2(float(raw[0]),float(raw[1])))<=2.65:n+=1
+			if n>score:score=n;cell=p
+	assert(score>0);return cell
+func place(lobby:SiegeSharedLobby)->void:
+	var cell:=best(lobby.arena);var touch:=InputEventScreenTouch.new();touch.index=0;touch.position=lobby.arena.point(Vector2(cell));touch.pressed=true;lobby.arena._gui_input(touch)
+	touch.pressed=false;lobby.arena._gui_input(touch)
+func play(lobby:SiegeSharedLobby,size:int)->void:
+	if size==2:lobby.two_button.pressed.emit()
+	else:lobby.four_button.pressed.emit()
+	await process_frame;await process_frame
+	var c:SiegeTowerWarsPracticeClient=lobby.client
+	assert(c.game is SiegeTowerWarsMatch and c.ws==null and lobby.tower_wars_mode and lobby.in_match and lobby.send_button.disabled)
+	for i in range(4):place(lobby)
+	assert(c.shared_state.gold==220)
+	lobby.ready_button.pressed.emit()
+	for i in range(5000):
+		c.advance_local(1.0/30.0)
+		if c.shared_state.phase=="build" and int(c.shared_state.wave)==1 and not lobby.send_button.disabled:break
+	assert(c.game.phase=="build" and c.game.boards[0].wave==1 and not lobby.send_button.disabled)
+	lobby.send_button.pressed.emit();lobby.send_gate_buttons[size-1].pressed.emit();await process_frame
+	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
+	assert(lobby.send_panel.visible and view.encloses(lobby.send_kind_buttons.hound.get_global_rect()) and view.encloses(lobby.ready_button.get_global_rect()))
+	var gold:=int(c.shared_state.gold);assert(not lobby.send_kind_buttons.hound.disabled)
+	lobby.send_kind_buttons.hound.pressed.emit()
+	assert(int(c.shared_state.gold)==gold-145 and int(c.shared_state.tower_wars.used)==1 and c.shared_state.tower_wars.last.kind=="hound" and int(c.shared_state.tower_wars.last.gate)==size-1)
+	lobby.send_gate_buttons[0].pressed.emit();lobby.send_kind_buttons.scout.pressed.emit()
+	assert(int(c.shared_state.gold)==gold-210 and int(c.shared_state.tower_wars.used)==2 and lobby.send_kind_buttons.scout.disabled)
+	var sent_to_rival:=false;var incoming:=false
+	lobby.ready_button.pressed.emit()
+	for i in range(SiegeSharedMatch.MAX_TICKS):
+		if c.game==null:break
+		if c.game.phase=="build" and not c.game.ready.has(0):lobby.ready_button.pressed.emit()
+		c.advance_local(1.0/30.0)
+		if c.game==null:break
+		if c.shared_state.enemies.any(func(e):return e.get("sent",false)):incoming=true
+		for e in c.game.boards[1].enemies:
+			if e.get("tower_wars_sent",false) and e.type=="hound" and int(e.lane)==size-1:sent_to_rival=true
+	assert(c.game==null and c.shared_result.ruleset==SiegeTowerWarsMatch.RULESET and incoming and sent_to_rival and not lobby.in_match and c.ws==null)
+	assert(SiegeSharedWire.result(c.shared_result,c.shared_state))
+	print("TOWER_WARS_UI_REAL ",size,"v",size," actual native paid sends and incoming AI sends, result ",c.shared_result)
+func run()->void:
+	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
+	var stable:String=scene.campaign.export_backup()
+	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
+	var card:=find_button(scene,"TOWER WARS");assert(card!=null and scene.get_viewport_rect().encloses(card.get_global_rect()))
+	card.pressed.emit();await process_frame;await process_frame
+	var lobby:SiegeSharedLobby=scene.shared_lobby
+	assert(lobby.tower_wars_mode and lobby.practice_mode and not lobby.connect_button.visible)
+	await play(lobby,2);await play(lobby,4)
+	assert(scene.campaign.export_backup()==stable)
+	scene.combat_audio.stop_all();scene.queue_free();await process_frame
+	print("NATIVE_TOWER_WARS_PRACTICE PASS actual separate native offline mode, real paid sends and AI opponents, genuine result")
+	quit()

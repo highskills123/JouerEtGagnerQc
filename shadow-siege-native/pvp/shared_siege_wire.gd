@@ -83,6 +83,7 @@ static func frame(s:Variant,g:Dictionary)->bool:
 	for e in s.enemies:
 		if not e is Dictionary or not id(e.get("id")) or seen_ids.has(int(e.id)) or e.get("kind") not in KINDS or not integer(e.get("lane"),0,size-1) or not point(e.get("at"),extent) or not number(e.get("max_hp"),1.0,1000000.0) or not number(e.get("hp"),0.0,float(e.max_hp)+.02) or not number(e.get("shield"),0.0,1000000.0) or not e.get("frozen") is bool or not number(e.get("progress"),0.0,g.routes[int(e.lane)].size()-1+.001):return false
 		seen_ids[int(e.id)]=true
+		if e.has("sent") and (not e.sent is bool or not s.has("tower_wars")):return false
 		if e.kind=="sovereign" and (not integer(e.get("ritual_pose"),-1,3) or not number(e.get("ritual_left"),0.0,3.0)):return false
 	if not s.get("projectiles") is Array or s.projectiles.size()>256:return false
 	for p in s.projectiles:
@@ -106,12 +107,28 @@ static func frame(s:Variant,g:Dictionary)->bool:
 		gates[int(gate[0])]=true
 	var guard=s.get("shrine_guardian")
 	if not guard is Dictionary or not point(guard.get("at"),extent) or not integer(guard.get("pose"),-1,3) or (not integer(guard.get("face"),-1,1) or int(guard.face)==0):return false
+	if s.has("tower_wars") and not wars_view(s.tower_wars,size):return false
 	return JSON.stringify(s).to_utf8_buffer().size()<SiegeSharedProjection.MAX_FRAME_BYTES
+static func wars_view(view:Variant,size:int)->bool:
+	if not view is Dictionary or view.get("ruleset")!=SiegeTowerWarsMatch.RULESET or not view.get("available") is bool or not integer(view.get("next_wave"),1,4) or not integer(view.get("used"),0,SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT) or not view.get("prices") is Dictionary or view.prices.size()!=SiegeTowerWarsMatch.PRICES.size():return false
+	for kind in SiegeTowerWarsMatch.PRICES:
+		var price:=int(SiegeTowerWarsMatch.PRICES[kind])
+		if not integer(view.prices.get(kind),price,price):return false
+	if not counts(view.get("team_sent"),2,size*4) or not view.get("last") is Dictionary:return false
+	if not view.last.is_empty():
+		var last:Dictionary=view.last
+		if not integer(last.get("wave"),2,3) or not integer(last.get("gate"),0,size-1) or last.get("kind") not in SiegeTowerWarsMatch.PRICES or not integer(last.get("cost"),int(view.prices[last.kind]),int(view.prices[last.kind])):return false
+	return true
 static func result(r:Variant,s:Dictionary)->bool:
 	if not r is Dictionary or not s.get("finished",false) or r.get("team_size")!=s.team_size or r.get("winner")!=s.winner or r.get("ticks")!=s.tick or r.get("reason") not in ["battle_complete","combat_time","timeout","team_forfeit","invalid_state"] or not r.get("team_scores") is Array or r.team_scores.size()!=2:return false
 	if not counts(r.get("team_combat_ticks"),2,int(s.tick)):return false
 	var side:=int(s.team)
 	if r.team_scores[side]!=s.own_score or r.team_scores[1-side]!=s.rival_score or r.team_combat_ticks[side]!=s.own_combat_ticks or r.team_combat_ticks[1-side]!=s.rival_combat_ticks:return false
+	var wars:bool=r.get("ruleset")==SiegeTowerWarsMatch.RULESET
+	if wars:
+		if not s.has("tower_wars") or not counts(r.get("team_sent"),2,int(s.team_size)*4) or r.team_sent[side]!=s.tower_wars.team_sent[0] or r.team_sent[1-side]!=s.tower_wars.team_sent[1]:return false
+	elif s.has("tower_wars"):return false
 	if r.reason=="combat_time":
-		if s.own_score!=s.rival_score or int(s.own_score[0])!=3 or r.team_combat_ticks[0]==r.team_combat_ticks[1] or int(r.winner)!=(0 if r.team_combat_ticks[0]<r.team_combat_ticks[1] else 1):return false
+		var equal:bool=int(s.own_score[0])==int(s.rival_score[0]) and int(s.own_score[1])==int(s.rival_score[1]) if wars else s.own_score==s.rival_score
+		if not equal or int(s.own_score[0])!=3 or r.team_combat_ticks[0]==r.team_combat_ticks[1] or int(r.winner)!=(0 if r.team_combat_ticks[0]<r.team_combat_ticks[1] else 1):return false
 	return true
