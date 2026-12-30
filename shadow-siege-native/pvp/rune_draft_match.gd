@@ -103,6 +103,10 @@ func frame(seat:int)->Dictionary:
 	if not valid_seat(seat):return {}
 	var b:=boards[seat];var other:=1-seat
 	var f:=SiegeLocalCombatProjection.snapshot(b)
+	for t in f.towers:
+		var real:=b.tower_at(Vector2i(int(t.cell[0]),int(t.cell[1])))
+		t["range"]=b.guardian_range(real);t["upgrade_cost"]=b.upgrade_price_for_tower(real);t["sell_value"]=b.sell_value_for_tower(real)
+	f["skill_cd"]=b.skill_cd;f["capacity"]=b.guardian_capacity
 	f["seat"]=0 # local rendering owns all visible towers; actual authenticated seat separate
 	f["player_seat"]=seat;f["seed"]=seed_value;f["heroic"]=heroic;f["seq"]=next_seq[seat];f["tick"]=tick
 	f["phase"]=phase;f["board_phase"]=b.phase;f["round"]=round_number;f["wave"]=b.wave;f["gold"]=b.gold

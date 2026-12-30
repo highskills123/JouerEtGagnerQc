@@ -2,7 +2,9 @@ class_name SiegeRuneDraftTerrain
 extends SiegeSharedTerrain
 const DRAFT_ART="res://assets/runeforge-draft-painted.webp"
 func setup_draft(b:SiegeRuneDraftBattle)->void:
-	extent=b.board_extent();shrine=b.path[-1];routes=[PackedVector2Array(b.path)]
+	setup_route(b.board_extent(),PackedVector2Array(b.path))
+func setup_route(board:Vector2i,route:PackedVector2Array)->void:
+	extent=board;shrine=route[-1];routes=[route]
 	if art==null:art=load(DRAFT_ART)
 	if portal==null:portal=load(PORTAL)
 	if shrine_art==null:shrine_art=load(SHRINE)

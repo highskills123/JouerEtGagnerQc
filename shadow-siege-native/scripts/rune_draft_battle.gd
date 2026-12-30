@@ -28,6 +28,13 @@ func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false)->void:
 	]
 	if hard:
 		for q in map.waveQueues:q.append_array(["armor","hound"])
+	var cells:=draft_route()
+	path.clear();path_cells.clear();map.path=[];alternate_path.clear()
+	for p in cells:path.append(Vector2(p));path_cells[p]=true;map.path.append([p.x,p.y])
+	hero_cell=path[-1];guardian_access={"blade":true,"spirit":true}
+	guardian_capacity=20 if hard else 28;lives=10 if hard else 15;max_lives=lives;gold=520
+	refresh_offers()
+static func draft_route()->Array[Vector2i]:
 	var cells:Array[Vector2i]=[]
 	for x in range(5):cells.append(Vector2i(x,4))
 	for y in range(5,8):cells.append(Vector2i(4,y))
@@ -36,11 +43,7 @@ func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false)->void:
 	for x in range(9,13):cells.append(Vector2i(x,2))
 	for y in range(3,6):cells.append(Vector2i(12,y))
 	for x in range(13,16):cells.append(Vector2i(x,5))
-	path.clear();path_cells.clear();map.path=[];alternate_path.clear()
-	for p in cells:path.append(Vector2(p));path_cells[p]=true;map.path.append([p.x,p.y])
-	hero_cell=path[-1];guardian_access={"blade":true,"spirit":true}
-	guardian_capacity=20 if hard else 28;lives=10 if hard else 15;max_lives=lives;gold=520
-	refresh_offers()
+	return cells
 func board_extent()->Vector2i:return EXTENT
 func move_hero(_cell:Vector2i)->bool:return false
 func place(cell:Vector2i,kind:String)->bool:

@@ -24,15 +24,17 @@ static func frame(f:Variant)->bool:
 	if not SiegeSharedWire.integer(f.get("rival_offline_ticks"),0,SiegeRankedServer.RECONNECT_TICKS) or not score(f.get("score"),lives,int(f.tick)) or not score(f.get("rival_score"),lives,int(f.tick)):return false
 	var cleared:=int(f.wave) if f.board_phase in ["build","won"] else maxi(0,int(f.wave)-1)
 	if int(f.score[0])!=cleared or int(f.score[1])!=int(f.lives):return false
+	if not SiegeSharedWire.number(f.get("skill_cd"),0,120) or not SiegeSharedWire.integer(f.get("capacity"),20 if f.heroic else 28,20 if f.heroic else 28):return false
 	if not ids(f.get("offers"),3) or not ids(f.get("drafted"),8) or not f.get("chosen") is String or (f.chosen!="" and f.chosen not in f.drafted):return false
 	for k in ["rival_gold","rival_towers","rival_drafted","rival_enemies"]:
 		if f.has(k):return false
 	if not f.get("towers") is Array or f.towers.size()>(20 if f.heroic else 28):return false
-	var cells:Dictionary={};var seen:Dictionary={}
+	var cells:Dictionary={};var seen:Dictionary={};var road:=SiegeRuneDraftBattle.draft_route()
 	for t in f.towers:
 		if not t is Dictionary or not SiegeSharedWire.id(t.get("id")) or seen.has(int(t.id)) or not SiegeSharedWire.point(t.get("cell"),EXTENT,true) or not SiegeSharedWire.integer(t.get("owner"),0,0) or t.get("kind") not in TOWERS or not SiegeSharedWire.integer(t.get("level"),1,5) or not SiegeSharedWire.integer(t.get("pose"),-1,3) or not SiegeSharedWire.integer(t.get("face"),-1,1) or t.face==0:return false
 		var p:=Vector2i(int(t.cell[0]),int(t.cell[1]))
-		if cells.has(p):return false
+		if cells.has(p) or p in road or (t.kind not in ["blade","spirit"] and t.kind not in f.drafted):return false
+		if not SiegeSharedWire.number(t.get("range"),0,12) or not SiegeSharedWire.integer(t.get("upgrade_cost"),-1,100000) or not SiegeSharedWire.integer(t.get("sell_value"),0,100000):return false
 		cells[p]=true;seen[int(t.id)]=true
 		if t.has("cue") and (not t.cue is Array or t.cue.size()!=2 or t.cue[0] not in SiegeSharedWire.CUES or not SiegeSharedWire.number(t.cue[1],0,SiegeBattle.GUARDIAN_CUE_TIME)):return false
 	if not f.get("enemies") is Array or f.enemies.size()>160:return false
