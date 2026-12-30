@@ -37,6 +37,7 @@ shot("00-real-fusion-mode");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET fusion stor
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/runeforge-fusion-painted.webp 1536 961 33")
 wait("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/ember-road-stone-hd.webp 1024 1024 32 33");wait("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW runeforge-fusion-painted.webp 10 1")
+wait("SS_NATIVE_SHARED_LANDMARKS_DRAW runeforge-fusion-painted.webp ember-shrine-landmark-hd.webp 1 ember-portal-landmark-hd.webp")
 choices=["exorcist","nova","prism","glacier","etcher","dial","warder","frost"]
 catalog=json.loads(Path("shadow-siege-native/data/campaign.json").read_text())
 def state(w,expected=None,timeout=45):
@@ -102,6 +103,7 @@ try:
         _,count,gold,fusions=state(w)["state"]
         if count>6 and w>=2 and fusions<w-1:fuse(w)
         tap("DRAFT_WAVE");wait(fr"SS_NATIVE_DRAFT_PHASE wave {w+1} ")
+        if w==0:wait(r"SS_NATIVE_SHARED_GATE_FX_DRAW 0 [0-2] 0 4")
         deadline=time.monotonic()+240;last=None;aim=False
         while time.monotonic()<deadline:
             log=logs()
@@ -120,6 +122,7 @@ try:
     m=wait(r"SS_NATIVE_FUSION_RESULT (\{[^\n]+\})");result=json.loads(m.group(1))
     assert result["phase"]=="won" and result["seed"]==738 and result["waves"]==8 and result["drafted"]==choices and result["recorded"] and result["kills"]>0 and result["fused"]>0
     wait(r"SS_NATIVE_DRAFT_BOSS_DRAW tempest ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW archivist ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW sovereign ")
+    wait(r"SS_NATIVE_SHARED_BOSS_ARRIVAL_FX_DRAW sovereign 0 [0-2]")
     assert spell_count>0
     shot("02-real-rune-fusion-victory")
     tap("DRAFT_COPY_CHALLENGE");wait("SS_NATIVE_RUNE_CHALLENGE_COPIED SS1-F-S-738");shot("02c-real-copied-challenge-code")
@@ -135,4 +138,4 @@ finally:
     if video is not None:
         video.wait(timeout=80);adb("pull",path,str(OUT/"03-real-fusion-combat.mp4"))
         assert (OUT/"03-real-fusion-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: 33 connected cells actually drawn before battle; installed original Rune Fusion 33-cell painted route, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, genuine independent offline win and visible saved personal best after native Back. actual copy-only deterministic challenge code; Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: 33 connected cells actually drawn before battle; installed original Rune Fusion 33-cell painted route, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, genuine independent offline win and visible saved personal best after native Back. actual copy-only deterministic challenge code; Original stone and themed landmarks; real gate and boss arrival VFX evidence. Android 14 emulator only.\n")

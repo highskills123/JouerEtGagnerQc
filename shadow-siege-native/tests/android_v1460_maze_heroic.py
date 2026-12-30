@@ -25,6 +25,7 @@ adb("shell","am","force-stop",PACKAGE);assert b"Success" in adb("shell","pm","cl
 adb("logcat","-c");assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PACKAGE+"/com.godot.game.GodotAppLauncher")
 tap("MODES");tap("CUSTOM_GAMES");tap("CUSTOM_MAZE");wait("SS_NATIVE_MAZE_START 16 11")
 wait("SS_NATIVE_MAZE_DIFFICULTY story 5 4 15");tap("MAZE_DIFFICULTY");wait("SS_NATIVE_MAZE_DIFFICULTY heroic 8 8 12");wait("SS_NATIVE_MAZE_ART res://assets/heroic-labyrinth-painted.webp 1536 1056");shot("00-original-heroic-labyrinth")
+wait("SS_NATIVE_SHARED_LANDMARKS_DRAW heroic-labyrinth-painted.webp ember-shrine-landmark-hd.webp 1 ember-portal-landmark-hd.webp")
 count=0;gold=1150
 def buy(kind):
     global count,gold

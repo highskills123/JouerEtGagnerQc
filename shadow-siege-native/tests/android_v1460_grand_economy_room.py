@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         wait(fr"SS_NATIVE_SHARED_ROOM {code} 4 true true true");wait(r"SS_NATIVE_GRAND_ECONOMY_CAPACITY GRAND EMBER EXCHANGE 4v4 • 8/8 PLAYERS");preview=wait(r"SS_NATIVE_GRAND_ROOM_PREVIEW_DRAW 27 27 4 24 (\d+)");assert int(preview.group(1))>=100;shot("00-real-grand-economy-room");tap("SHARED_ROOM_START")
         wait("SS_NATIVE_SHARED_MATCH 4 0 27 27 0");wait("SS_NATIVE_GRAND_ECONOMY_ART res://assets/grand-ember-exchange-painted.webp 1536 1536 8")
         wait("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/ember-road-stone-hd.webp 1024 1024 92 93");wait("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW grand-ember-exchange-painted.webp 28 4")
+        wait("SS_NATIVE_SHARED_LANDMARKS_DRAW grand-ember-exchange-painted.webp ember-shrine-landmark-hd.webp 4 "+",".join(["ember-portal-landmark-hd.webp"]*4))
         for i in range(4):
             tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
             if i==0:
@@ -49,7 +50,7 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         tap("SHARED_ZOOM");tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 0 ")
         path="/sdcard/v1460-grand-wars-network.mp4"
         video=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        tap("SHARED_READY");wait("SS_NATIVE_SHARED_DRAW_ARROW ",timeout=180)
+        tap("SHARED_READY");wait(r"SS_NATIVE_SHARED_GATE_FX_DRAW 0 [0-2] 0 13");wait("SS_NATIVE_SHARED_DRAW_ARROW ",timeout=180)
         wait("SS_NATIVE_SHARED_PHASE build 1")
         wait(re.escape("SS_NATIVE_SHARED_RAID_WARNING RAID W2 • G1+1"))
         wait("SS_NATIVE_SHARED_RAID_GATE_DRAW 0 1")
@@ -95,6 +96,7 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
                 if n not in ready_rounds:prepare(n);ready_rounds.add(n)
             time.sleep(.25)
         assert r is not None and range_upgrade_seen
+        wait(r"SS_NATIVE_SHARED_BOSS_ARRIVAL_FX_DRAW sovereign [0-3] [0-2]")
         assert int(r["team_scores"][0][0])==8 and int(r["team_scores"][1][0])==8 and int(r["team_size"])==4 and r["ruleset"]=="grand-ember-exchange-v1" and r["arena"]=="grand_economy" and r["team_sent"]==[2,1] and int(r["winner"]) in [-1,0,1]
         outcome="DRAW" if r["winner"]<0 else ("VICTORY" if r["winner"]==0 else "DEFEAT")
         own="{}W  •  {}HP  •  {}KO".format(*map(int,r["team_scores"][0]))
@@ -112,4 +114,4 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         if video is not None:
             video.wait(timeout=80);adb("pull",path,str(OUT/"05-real-network-wars-combat.mp4"))
             assert (OUT/"05-real-network-wars-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning; actual selected server guardian radius and route cells drawn before and after paid tier upgrade. No public service.\n")
+(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning; actual selected server guardian radius and route cells drawn before and after paid tier upgrade. Original material and themed actual landmarks, genuine gate spawn and boss arrival presentation. No public service.\n")

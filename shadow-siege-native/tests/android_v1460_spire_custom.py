@@ -42,6 +42,7 @@ shot("00-real-spire-mode");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET spire story 
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/astral-spire-painted.webp 961 1536 41")
 wait("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/frost-road-stone-hd.webp 1024 1024 40 41");wait("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW astral-spire-painted.webp 13 1")
+wait("SS_NATIVE_SHARED_LANDMARKS_DRAW astral-spire-painted.webp frost-shrine-landmark-hd.webp 1 frost-portal-landmark-hd.webp")
 view=wait(r"SS_NATIVE_SPIRE_VIEW (\d+) (\d+) (\d+) (\d+) 41")
 board_w,board_h,view_w,view_h=map(int,view.groups())
 assert board_h>=.90*view_h and board_w<=view_w and board_h<=view_h+1 and abs(board_w/board_h-.625)<.005
@@ -114,6 +115,7 @@ try:
         _,count,gold,fusions=state(w)["state"]
         if count>6 and w>=2 and fusions<w-1:fuse(w)
         tap("DRAFT_WAVE");wait(fr"SS_NATIVE_DRAFT_PHASE wave {w+1} ")
+        if w==0:wait(r"SS_NATIVE_SHARED_GATE_FX_DRAW 0 [0-2] 4 0")
         deadline=time.monotonic()+240;last=None;aim=False
         while time.monotonic()<deadline:
             log=logs()
@@ -136,6 +138,7 @@ try:
     m=wait(r"SS_NATIVE_FUSION_RESULT (\{[^\n]+\})");result=json.loads(m.group(1))
     assert result["map"]=="spire" and result["phase"]=="won" and result["seed"]==738 and result["waves"]==8 and result["drafted"]==choices and result["recorded"] and result["kills"]>0 and result["fused"]>0
     wait(r"SS_NATIVE_DRAFT_BOSS_DRAW tempest ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW archivist ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW sovereign ")
+    wait(r"SS_NATIVE_SHARED_BOSS_ARRIVAL_FX_DRAW sovereign 0 [0-2]")
     assert result["sentinels_spawned"]==3 and 1<=result["sentinel_renewals"]<=3
     assert guard_shot and renewal_shot
     for pose in range(4):wait(fr"SS_NATIVE_SPIRE_GUARD_WALK_DRAW {pose} \d+")
@@ -160,4 +163,4 @@ finally:
     if video is not None:
         video.wait(timeout=80);adb("pull",path,str(OUT/"03-real-fusion-combat.mp4"))
         assert (OUT/"03-real-fusion-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: real Android challenge code import; 41 connected cells and two range/two swift pads actually drawn before battle; installed original Astral Spire 41-cell painted portrait route and actual at-least-90-percent native camera height, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, all four actual rendered tactical rune pads, genuine paid constructions on both pad families, all four actual Starbound Sentinel moving poses and actual bounded renewal among three live sentinels, genuine independent offline win and visible saved personal best after native Back. actual copy-only deterministic challenge code; Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: real Android challenge code import; 41 connected cells and two range/two swift pads actually drawn before battle; installed original Astral Spire 41-cell painted portrait route and actual at-least-90-percent native camera height, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, all four actual rendered tactical rune pads, genuine paid constructions on both pad families, all four actual Starbound Sentinel moving poses and actual bounded renewal among three live sentinels, genuine independent offline win and visible saved personal best after native Back. actual copy-only deterministic challenge code; Original stone and themed landmarks; real gate and boss arrival VFX evidence. Android 14 emulator only.\n")

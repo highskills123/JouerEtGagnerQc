@@ -24,6 +24,7 @@ def diag():
 adb("shell","am","force-stop",PACKAGE);assert b"Success" in adb("shell","pm","clear",PACKAGE)
 adb("logcat","-c");assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PACKAGE+"/com.godot.game.GodotAppLauncher")
 tap("MODES");tap("CUSTOM_GAMES");tap("CUSTOM_MAZE");wait("SS_NATIVE_MAZE_START 16 11")
+wait("SS_NATIVE_SHARED_LANDMARKS_DRAW labyrinth-bastion-painted.webp jade-shrine-landmark-hd.webp 1 jade-portal-landmark-hd.webp")
 count=0;gold=900
 def buy(kind):
     global count,gold
