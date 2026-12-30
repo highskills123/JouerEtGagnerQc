@@ -1,6 +1,7 @@
 class_name SiegeRuneDraftLobby
 extends Control
 signal back_requested
+signal private_requested(seed_id:int,hard:bool)
 var catalog:Dictionary={}
 var records:SiegeCustomRecords
 var record_saved:bool=false
@@ -86,6 +87,7 @@ func show_selection()->void:
 	story_button=button(row,"STORY • 15 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
 	heroic_button=button(row,"HEROIC • 10 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
 	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
+	button(layout,"PRIVATE DUEL • LOCAL TEST",func():private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
 	refresh_selection()
 func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
