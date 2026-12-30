@@ -13,6 +13,7 @@ var practice_mode:bool=false
 var tower_wars_mode:bool=false
 var private_wars_button:Button
 var economy_toggle:Button
+var grand_economy_button:Button
 var lobby_art:TextureRect
 var match_debrief:SiegeSharedMatchDebrief
 var economy_selected:bool=false
@@ -154,14 +155,16 @@ func show_lobby()->void:
 	var has_result:bool=not r.is_empty() and SiegeSharedWire.result(r,client.shared_state)
 	if has_result:
 		lobby_art.custom_minimum_size.y=112
-		if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:
+		if r.get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET:
+			lobby_art.texture=load(SiegeSharedTerrain.GRAND_ECONOMY_ART)
+		elif r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:
 			lobby_art.texture=load(ECONOMY_KEYART)
 			lobby_art.custom_minimum_size.y=172
 		elif tower_wars_mode:lobby_art.texture=load(SiegeSharedTerrain.WARS_ART)
 		elif r.get("arena")=="grand":lobby_art.texture=load(SiegeSharedTerrain.GRAND_ART)
 		var personal:Dictionary={}
 		if practice_mode and client is SiegeSharedPracticeClient and client.records!=null:
-			personal=client.records.get_record(("wars:economy:"+str(int(r.team_size))) if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else ("shared:marathon:4" if r.get("arena")=="grand_marathon" else ("shared:grand:4" if r.get("arena")=="grand" else (("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size))))))
+			personal=client.records.get_record("wars:economy:grand:4" if r.get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET else (("wars:economy:"+str(int(r.team_size))) if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else ("shared:marathon:4" if r.get("arena")=="grand_marathon" else ("shared:grand:4" if r.get("arena")=="grand" else (("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size)))))))
 		match_debrief=SiegeSharedMatchDebrief.new();layout.add_child(match_debrief)
 		if not match_debrief.present(r,client.shared_state,practice_mode,personal):
 			match_debrief.queue_free();match_debrief=null
@@ -185,7 +188,12 @@ func show_lobby()->void:
 	var row:=HBoxContainer.new();layout.add_child(row)
 	two_button=button(row,"2v2 • 17×13",func():queue_size(2),22,true)
 	four_button=button(row,"4v4 • 21×21",func():queue_size(4),22,true)
-	grand_button=null;marathon_button=null
+	grand_button=null;marathon_button=null;grand_economy_button=null
+	if tower_wars_mode and practice_mode:
+		grand_economy_button=button(layout,"GRAND EMBER • 4v4 • 27×27 • 8 WAVES",start_grand_economy,19,true)
+		grand_economy_button.custom_minimum_size.y=57
+		grand_economy_button.icon=load(SiegeSharedTerrain.GRAND_ECONOMY_ART);grand_economy_button.expand_icon=true;grand_economy_button.add_theme_constant_override("icon_max_width",70)
+		grand_economy_button.tooltip_text="729 actual tiles, eight waves, earned gold and genuine local AI. Not yet available in a private network room."
 	if not tower_wars_mode:
 		grand_button=button(layout,"GRAND 4v4 • 27×27\n729 TILES • 65% LARGER ARENA",queue_grand,20,true)
 		grand_button.custom_minimum_size.y=78;grand_button.icon=load(SiegeSharedTerrain.GRAND_ART);grand_button.expand_icon=true;grand_button.add_theme_constant_override("icon_max_width",94)
@@ -201,6 +209,7 @@ func replay_last_match()->void:
 	if not practice_mode or in_match or client.shared_result.is_empty() or not SiegeSharedWire.result(client.shared_result,client.shared_state):return
 	var r:=client.shared_result
 	if tower_wars_mode:
+		if r.get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET:start_grand_economy();return
 		var economy:bool=r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET
 		if economy_selected!=economy:toggle_economy_rules()
 		queue_size(int(r.team_size))
@@ -229,6 +238,9 @@ func queue_size(size:int)->void:
 func queue_grand()->void:
 	if not tower_wars_mode and client.request_grand_queue():last_status="Joining Grand 4v4 • 27×27 local search…"
 	refresh_lobby()
+func start_grand_economy()->void:
+	if tower_wars_mode and practice_mode and client is SiegeTowerWarsPracticeClient:
+		(client as SiegeTowerWarsPracticeClient).request_grand_economy_practice()
 func start_marathon()->void:
 	if practice_mode and not tower_wars_mode and client is SiegeSharedPracticeClient:client.request_marathon_practice()
 func enable_after_auth()->void:
@@ -248,6 +260,7 @@ func refresh_lobby()->void:
 	if is_instance_valid(grand_button):
 		grand_button.visible=client.grand_advertised;grand_button.disabled=not client.shared_enabled or client.shared_queued>0
 	if is_instance_valid(marathon_button):marathon_button.disabled=not client.shared_enabled or client.shared_queued>0
+	if is_instance_valid(grand_economy_button):grand_economy_button.disabled=not client.shared_enabled or client.shared_queued>0
 	room_button.visible=not practice_mode and client.private_room_advertised;room_button.disabled=not client.shared_enabled or client.shared_queued>0
 	cancel_button.visible=client.shared_queued>0
 	report_lobby.call_deferred()
@@ -329,7 +342,9 @@ func stat(parent:Control,caption:String)->Label:
 	var l:=label(caption,21);panel.add_child(l);return l
 func show_match()->void:
 	private_view=false;in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
-	var s:=client.shared_state;header(("EMBER EXCHANGE" if s.get("tower_wars",{}).get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else "TOWER WARS" if tower_wars_mode else ("GRAND MARATHON" if s.get("marathon",false) else ("GRAND CONVERGENCE" if s.get("grand",false) else "SHARED")))+" • %dv%d"%[int(s.team_size),int(s.team_size)])
+	var s:=client.shared_state
+	var rules= s.get("tower_wars",{}).get("ruleset")
+	header(("GRAND EMBER EXCHANGE" if rules==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET else ("EMBER EXCHANGE" if rules==SiegeWarEconomyMatch.ECONOMY_RULESET else ("TOWER WARS" if tower_wars_mode else ("GRAND MARATHON" if s.get("marathon",false) else ("GRAND CONVERGENCE" if s.get("grand",false) else "SHARED")))))+" • %dv%d"%[int(s.team_size),int(s.team_size)])
 	var hud:=HBoxContainer.new();layout.add_child(hud)
 	gold_label=stat(hud,"YOUR GOLD");shrine_label=stat(hud,"TEAM SHRINE");wave_label=stat(hud,"WAVE")
 	rival_label=label("",18);layout.add_child(rival_label)
@@ -441,7 +456,7 @@ func refresh_match()->void:
 	var s:=client.shared_state
 	gold_label.text="YOUR GOLD\n%d"%int(s.gold);shrine_label.text="TEAM SHRINE\n%d/%d"%[int(s.lives),int(s.max_lives)];wave_label.text="WAVE\n%d/%d"%[int(s.wave),int(client.shared_geometry.get("waves",3))]
 	var income_view:Dictionary=s.get("tower_wars",{})
-	if income_view.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:
+	if income_view.get("ruleset") in [SiegeWarEconomyMatch.ECONOMY_RULESET,SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET]:
 		gold_label.text+=" • +%d/W"%int(income_view.income)
 		gold_label.tooltip_text="Earned income %d G • Income paid once per cleared non-final wave"%int(income_view.income_paid)
 		if OS.is_debug_build() and OS.has_feature("android") and gold_label.is_visible_in_tree():
@@ -563,7 +578,7 @@ func send_monster(kind:String)->void:
 # Preview only, derived from the actual bounded income rule. The model
 # still owns every payment; this never credits gold or predicts a clear.
 static func economy_send_preview(wars:Dictionary,kind:String,waves:int)->Dictionary:
-	if wars.get("ruleset")!=SiegeWarEconomyMatch.ECONOMY_RULESET or not wars.get("income_steps",{}).has(kind):return {}
+	if wars.get("ruleset") not in [SiegeWarEconomyMatch.ECONOMY_RULESET,SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET] or not wars.get("income_steps",{}).has(kind):return {}
 	var marginal:=clampi(int(wars.income_steps[kind]),0,maxi(0,int(wars.income_cap)-int(wars.income)))
 	var clears:=maxi(0,waves-int(wars.next_wave))
 	return {"rate":marginal,"eligible_clears":clears,"max_additional_gold":marginal*clears}
@@ -586,7 +601,7 @@ func refresh_send_panel(active:bool)->void:
 	for gate in range(wars.incoming.size()):
 		if int(wars.incoming[gate])>0:alerts.append("G%d +%d"%[gate+1,int(wars.incoming[gate])])
 	if not alerts.is_empty():send_info.text+=" • Incoming "+", ".join(alerts)
-	if wars.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:
+	if wars.get("ruleset") in [SiegeWarEconomyMatch.ECONOMY_RULESET,SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET]:
 		var remaining:=maxi(0,int(client.shared_geometry.get("waves",6))-int(wars.next_wave))
 		send_info.text+="\nIncome +%d/%d G/W • Earned %d G • %s"%[int(wars.income),int(wars.income_cap),int(wars.income_paid),("%d payouts left"%remaining) if remaining>0 else "Final wave: no payout"]
 	for gate in range(send_gate_buttons.size()):
@@ -610,7 +625,7 @@ func refresh_send_panel(active:bool)->void:
 				send_kind_buttons[kind].tooltip_text="Adds +%dG per successful non-final clear; at most +%dG across %d eligible clears. Not guaranteed."%[int(preview.rate),int(preview.max_additional_gold),int(preview.eligible_clears)]
 		send_kind_buttons[kind].disabled=not active or not bool(wars.available) or not unlocked or int(s.gold)<int(wars.prices[kind])
 	if OS.is_debug_build() and OS.has_feature("android"):
-		if wars.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET and send_info.is_visible_in_tree() and send_kind_buttons.has("hound") and send_kind_buttons.hound.is_visible_in_tree():
+		if wars.get("ruleset") in [SiegeWarEconomyMatch.ECONOMY_RULESET,SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET] and send_info.is_visible_in_tree() and send_kind_buttons.has("hound") and send_kind_buttons.hound.is_visible_in_tree():
 			var actual_offer:=str(send_kind_buttons.hound.text).replace("\n"," ")
 			var actual_info:=send_info.text.replace("\n"," | ")
 			var offer_key:="%s:%s"%[actual_offer,actual_info]
@@ -704,6 +719,7 @@ func report_lobby()->void:
 		if is_instance_valid(pair[1]):report.call_deferred(pair[0],pair[1])
 	if is_instance_valid(private_wars_button):report.call_deferred("WARS_PRIVATE",private_wars_button)
 	if is_instance_valid(economy_toggle):report.call_deferred("WARS_ECONOMY_TOGGLE",economy_toggle)
+	if is_instance_valid(grand_economy_button):report.call_deferred("WARS_GRAND_ECONOMY",grand_economy_button)
 	if is_instance_valid(grand_button) and grand_button.visible:report.call_deferred("SHARED_QUEUE_GRAND",grand_button)
 	if is_instance_valid(marathon_button) and marathon_button.visible:report.call_deferred("SHARED_MARATHON",marathon_button)
 	if is_instance_valid(room_button) and room_button.visible:report.call_deferred("SHARED_ROOMS",room_button)

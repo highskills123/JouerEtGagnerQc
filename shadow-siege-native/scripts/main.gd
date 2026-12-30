@@ -832,7 +832,7 @@ func show_custom_games()->void:
 	report_touch_target.call_deferred("CUSTOM_RECORDS",records_button)
 	var journal:=SiegeCustomRecords.new()
 	var shared_count:=int(journal.get_record("shared:2").plays)+int(journal.get_record("shared:4").plays)+int(journal.get_record("shared:grand:4").plays)+int(journal.get_record("shared:marathon:4").plays)
-	var wars_count:=int(journal.get_record("wars:2").plays)+int(journal.get_record("wars:4").plays)+int(journal.get_record("wars:economy:2").plays)+int(journal.get_record("wars:economy:4").plays)
+	var wars_count:=int(journal.get_record("wars:2").plays)+int(journal.get_record("wars:4").plays)+int(journal.get_record("wars:economy:2").plays)+int(journal.get_record("wars:economy:4").plays)+int(journal.get_record("wars:economy:grand:4").plays)
 	var maze_best:=int(journal.get_record("maze").best_waves);var maze_heroic_best:=int(journal.get_record("maze:heroic").best_waves)
 	var hero_count:=0
 	for key in journal.records:
@@ -848,7 +848,7 @@ func show_custom_games()->void:
 		custom_filter_buttons[group]=choice
 		report_touch_target.call_deferred("CUSTOM_FILTER_"+group,choice)
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • Grand/Marathon • AI%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE",["TEAM"])
-	custom_card("TOWER WARS • CLASSIC / EMBER EXCHANGE\n2v2 / 4v4 • Earned gold sends%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
+	custom_card("TOWER WARS • CLASSIC / EMBER EXCHANGE\n2v2 / 4v4 / Grand • Earned gold sends%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
 	custom_card("MAZE TD • BUILD YOUR OWN PATH\nSTORY %d/5 • HEROIC %d/8"%[maze_best,maze_heroic_best],SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
 	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE",["SOLO","TEAM","PRIVATE"])
 	var draft_best:=maxi(int(journal.get_record("draft:story").best_waves),int(journal.get_record("draft:heroic").best_waves))

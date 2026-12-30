@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "source_sha256": "8f2b54496dc0888a6aca094716a76387b809d43d88eb89f278cea03e6315860b",
+  "master_is_upscaled": true,
+  "master_note": "Original generated arena floor; 4096-square enlarged derivative, not native 4K. True path and four portals painted by native geometry."
+}

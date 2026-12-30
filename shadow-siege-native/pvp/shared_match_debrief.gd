@@ -14,6 +14,7 @@ var result_text:String=""
 var result_mode:String=""
 var reason_text:String=""
 static func mode_name(r:Dictionary)->String:
+	if r.get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET:return "GRAND EMBER EXCHANGE"
 	if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:return "EMBER EXCHANGE"
 	if r.get("ruleset")==SiegeTowerWarsMatch.RULESET:return "TOWER WARS"
 	if r.get("arena")=="grand_marathon":return "GRAND MARATHON"
@@ -56,7 +57,7 @@ func present(r:Dictionary,s:Dictionary,offline:bool,record:Dictionary={})->bool:
 	rival_label=score_panel(scores,"RIVAL TEAM",r.team_scores[other],float(r.team_combat_ticks[other])/30.0,Color("#f1abd2"))
 	var details:=reason_text+" • NO RANKED POINTS"
 	if r.has("team_sent"):details+="\nSends: %d / %d"%[int(r.team_sent[team]),int(r.team_sent[other])]
-	if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:details+=" • Your income earned: %dG"%int(s.tower_wars.income_paid)
+	if r.get("ruleset") in [SiegeWarEconomyMatch.ECONOMY_RULESET,SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET]:details+=" • Your income earned: %dG"%int(s.tower_wars.income_paid)
 	if not record.is_empty():details+="\nPersonal offline: %d played • %d wins • %d draws"%[int(record.plays),int(record.wins),int(record.draws)]
 	detail_label=caption(details,16,Color("#d5d9e9"));flow.add_child(detail_label)
 	result_text="SHADOW SIEGE • "+outcome+"\n"+mode_label.text+"\nYour team: "+own_label.text+"\nRival team: "+rival_label.text+"\n"+details
