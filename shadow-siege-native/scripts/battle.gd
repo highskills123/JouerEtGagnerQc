@@ -894,7 +894,7 @@ func spawn(kind: String,lane:int=-1) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"tempest_ground_fx":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mirror_manifest_time":0.0,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
+	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"tempest_ground_fx":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mirror_manifest_time":0.0,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"null_visual":0.0,"null_cleanse_count":0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
 	if phase=="wave" and kind in BOSS_TYPES:
 		if boss_arrivals.size()>=3:boss_arrivals.pop_front()
 		boss_arrivals.append({"id":next_enemy_id,"type":kind,"lane":lane,"position":point(enemies[-1]),"time":BOSS_ARRIVAL_TIME})
@@ -1814,19 +1814,23 @@ func update_shaman(e:Dictionary,dt:float)->void:
 func update_null_scribe(e:Dictionary,dt:float)->void:
 	if e.type!="nullscribe" or e.hp<=0:return
 	e.null_pulse=maxf(0.0,e.null_pulse-dt)
+	# Presentation only, started exclusively by a genuine successful cleanse.
+	e.null_visual=maxf(0.0,float(e.get("null_visual",0.0))-dt)
+	if e.null_visual<=0:e.null_cleanse_count=0
 	if e.freeze>0 or e.silence>0:return
 	e.null_cd-=dt
 	if e.null_cd>0:return
 	e.null_cd=2.2
 	var origin:=point(e)
-	var removed:=false
+	var removed:=0
 	for ally in enemies:
 		if is_same(ally,e) or ally.hp<=0 or ally.type in BOSS_TYPES or point(ally).distance_to(origin)>1.6:continue
 		if ally.storm_mark>0 or ally.harp_time>0 or ally.quill_time>0 or ally.etcher_time>0:
 			ally.storm_mark=0.0;ally.harp_time=0.0;ally.quill_time=0.0;ally.etcher_time=0.0
-			removed=true
-	if removed:
+			removed+=1
+	if removed>0:
 		e.null_pulse=0.5
+		e.null_visual=1.2;e.null_cleanse_count=removed
 		add_fx(origin,origin,Color("#b7c7f7"),"skill",0.45,1.6)
 func start_blade_strike(t:Dictionary,e:Dictionary,damage:float)->void:
 	var duration:=minf(0.38,guardian_interval(t))
