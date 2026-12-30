@@ -31,7 +31,7 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 	assert(lobby.member_labels[0].text.contains("YOU") and lobby.member_labels[1].text.contains("AI"))
 	assert(lobby.status_label.text.contains("Offline"))
 	for i in range(5):
-		var cell:=pad(lobby.arena);assert(lobby.arena.visible_cell(cell));tap_cell(lobby,cell)
+		var cell:=SiegeSharedLobby.touch_report_pads(lobby.arena.extent.x)[i];assert(lobby.arena.visible_cell(cell) and lobby.arena.build_hint(cell));tap_cell(lobby,cell)
 	assert(c.shared_state.gold==95 and c.game.boards[0].owned_count(0)==5)
 	lobby.pause_button.pressed.emit();var frozen:=c.game.tick
 	for i in range(20):c.advance_local(1.0/30.0)

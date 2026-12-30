@@ -143,6 +143,8 @@ func effect(fx:Dictionary)->void:
 		draw_set_transform(Vector2.ZERO)
 		draw_arc(target,radius,0,TAU,48,Color(ink,alpha*.7),maxf(1.4,tile*.05),true)
 		for p in fx.get("contacts",[]):draw_circle(at(p),tile*.13,Color(ink,alpha),true,-1.0,true)
+		if OS.is_debug_build() and OS.has_feature("android") and not reported.has("spell:"+str(fx.hero_spell)):
+			reported["spell:"+str(fx.hero_spell)]=true;print("SS_NATIVE_CUSTOM_HERO_SPELL_DRAW ",fx.hero_spell," ",fx.get("contacts",[]).size())
 	elif fx.kind=="shrine_hit":
 		draw_arc(target,tile*(.65+(1.0-alpha)*.65),0,TAU,34,Color("#ff856d",alpha),maxf(2.0,tile*.07),true)
 		if fx.has("loss"):label_at(target-Vector2(0,tile*.85),"-%d"%int(fx.loss),Color("#ffad91"),maxi(13,roundi(tile*.32)))
@@ -178,6 +180,10 @@ func _draw()->void:
 			for p in guard.get("relocation_route",[]):trace.append(at(p))
 			if trace.size()>1:draw_polyline(trace,Color(.63,.9,1.0,clampf(float(guard.relocation_time)/.42,0,1)*.42),maxf(1.2,tile*.06),true)
 		actor(hero_texture(guard),guardian_at,tile*1.48,int(guard.face))
+		if OS.is_debug_build() and OS.has_feature("android") and guard.has("hero_id"):
+			var key:="hero:%s:%s"%[str(guard.hero_id),str(guard.mode)]
+			if not reported.has(key):
+				reported[key]=true;print("SS_NATIVE_CUSTOM_HERO_DRAW ",guard.hero_id," ",guard.mode," ",int(guard.pose))
 	for fx in state.defeats:
 		var point:=at(fx.at);var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0)
 		if visible(point,tile*1.4):

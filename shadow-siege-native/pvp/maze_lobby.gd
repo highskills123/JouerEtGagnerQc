@@ -33,6 +33,9 @@ var speed:float=1.0
 var accumulator:float=0
 var message:String="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
 var leave_dialog:ConfirmationDialog
+var reported_plan:String=""
+var reported_phase:String=""
+var report_generation:int=0
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -64,6 +67,7 @@ func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	battle=SiegeMazeBattle.new(catalog);record_saved=false;paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
 	message="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
+	reported_plan="";reported_phase="";report_generation+=1
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",8);add_child(layout)
 	var title:=HBoxContainer.new();layout.add_child(title)
 	button(title,"‹ BACK",request_back,18).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
@@ -90,6 +94,7 @@ func start()->void:
 	spell_button=button(action,"SPELL",func():aim_spell=not aim_spell;message="Tap enemies to cast the shrine defender's real spell." if aim_spell else "Spell cancelled.";refresh(),17)
 	message_label=label(message,18);layout.add_child(message_label)
 	refresh()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MAZE_START ",arena.extent.x," ",arena.extent.y)
 func select_cell(at:Vector2i)->void:
 	cell=at
 	if aim_spell:
@@ -102,12 +107,14 @@ func select_cell(at:Vector2i)->void:
 		elif at in [SiegeMazeBattle.GATE,SiegeMazeBattle.SHRINE] or battle.maze_blocks.has(at):message="A fixed gate, shrine or pillar cannot be built on."
 		elif arena.proposed.is_empty():message="Blocked! This purchase would close every route."
 		else:message="Preview: %d → %d cells. Confirm to build."%[battle.path.size(),arena.proposed.size()]
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MAZE_PREVIEW ",battle.path.size()," ",arena.proposed.size()," ",cell.x," ",cell.y)
 	else:
 		arena.proposed.clear();arena.queue_redraw();message="Maze layout is locked while enemies move. Upgrades remain available."
 	refresh()
 func buy()->void:
 	if arena.apply_purchase(selected_kind):
 		message="Guardian built. New route: %d cells."%battle.path.size()
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MAZE_BUILT ",selected_kind," ",cell.x," ",cell.y," ",battle.towers.size()," ",battle.gold," ",battle.path.size())
 	else:message="Purchase refused: path, gold or capacity."
 	refresh()
 func upgrade()->void:
@@ -134,6 +141,7 @@ func advance_simulation(delta:float)->void:
 	if battle.phase in ["won","lost"] and not battle.custom_recorded:
 		record_saved=records.record_solo(battle)
 		if record_saved:message+=" • Personal record saved."
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MAZE_RESULT ",battle.phase," ",battle.lives," ",battle.kills," ",battle.longest_route," ",record_saved)
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(gold_label):return
@@ -152,6 +160,37 @@ func refresh()->void:
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	message_label.text=message
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var phase_key:="%s %d"%[battle.phase,battle.wave]
+		if reported_phase!=phase_key:reported_phase=phase_key;print("SS_NATIVE_MAZE_PHASE ",phase_key," ",battle.gold)
+		var key:="%s:%d:%d:%s:%d:%d:%d"%[battle.phase,battle.wave,battle.route_revision,selected_kind,cell.x,cell.y,arena.zoom_index]
+		if key!=reported_plan:
+			reported_plan=key;report_generation+=1;report_controls.call_deferred(report_generation)
+func report_point(name:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
+	if not is_instance_valid(control) or not control.is_visible_in_tree():return
+	var point:Vector2=control.get_screen_transform()*(control.size*.5 if local.x<0 else local)
+	print("SS_NATIVE_TOUCH ",name," ",roundi(point.x)," ",roundi(point.y))
+func report_controls(generation:int)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if generation!=report_generation or not is_instance_valid(arena):return
+	report_point("MAZE_WAVE",wave_button);report_point("MAZE_BUILD",build_button);report_point("MAZE_SPEED",speed_button);report_point("MAZE_PAUSE",pause_button)
+	for kind in ["blade","spirit"]:
+		if roster_buttons.has(kind) and roster.get_global_rect().has_point(roster_buttons[kind].get_global_rect().get_center()):report_point("MAZE_ROSTER_"+kind.to_upper(),roster_buttons[kind])
+	if battle.phase!="build":return
+	# Exact legal source-proven placement heuristic; this reports only
+	# the actual visible natural touch coordinate, never places for CI.
+	var best:=Vector2i(-1,-1);var best_score:float=-1
+	for x in range(battle.board_extent().x):
+		for y in range(battle.board_extent().y):
+			var pad:=Vector2i(x,y);var route:=battle.candidate_route(pad)
+			if route.is_empty():continue
+			var score:=float(route.size()-battle.path.size())*2.0
+			for at in route:
+				if Vector2(pad).distance_to(at)<=float(catalog.towers[selected_kind].range):score+=1.0
+			if score>best_score:best_score=score;best=pad
+	if best.x>=0 and arena.visible_cell(best):
+		print("SS_NATIVE_MAZE_SUGGEST ",selected_kind," ",battle.towers.size()," ",best.x," ",best.y)
+		report_point("MAZE_BEST",arena,arena.point(Vector2(best)))
 func request_back()->void:
 	if battle.phase in ["won","lost"] or battle.wave==0:back_requested.emit();return
 	if is_instance_valid(leave_dialog):return

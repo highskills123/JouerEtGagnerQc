@@ -365,6 +365,17 @@ func report_match()->void:
 	report.call_deferred("SHARED_SHRINE",shrine_button)
 	if is_instance_valid(pause_button):report.call_deferred("SHARED_PAUSE",pause_button)
 	if is_instance_valid(send_button):report.call_deferred("SHARED_SEND",send_button)
-	var pads:Array[Vector2i]=[Vector2i(2,9),Vector2i(2,8),Vector2i(4,9),Vector2i(5,9),Vector2i(6,9)] if arena.extent.x==21 else [Vector2i(1,5),Vector2i(2,5),Vector2i(2,4),Vector2i(3,7),Vector2i(4,6)]
+	var pads:=touch_report_pads(arena.extent.x)
 	for i in range(pads.size()):
 		if arena.visible_cell(pads[i]):report.call_deferred("SHARED_PAD_%d"%i,arena,arena.point(Vector2(pads[i])))
+
+# Return a typed array using assign: an untyped ternary literal raises a
+# runtime error in installed Godot even when desktop tests never enter
+# Android-only reporting. The same selector is exercised by native tests.
+static func touch_report_pads(width:int)->Array[Vector2i]:
+	var pads:Array[Vector2i]=[]
+	if width==21:
+		pads.assign([Vector2i(2,9),Vector2i(2,8),Vector2i(4,9),Vector2i(5,9),Vector2i(6,9)])
+	elif width==17:
+		pads.assign([Vector2i(1,5),Vector2i(2,5),Vector2i(2,4),Vector2i(3,7),Vector2i(4,6)])
+	return pads

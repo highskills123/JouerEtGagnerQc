@@ -38,6 +38,9 @@ var speed:float=1.0
 var accumulator:float=0.0
 var message:String=""
 var leave_dialog:ConfirmationDialog
+var reported_phase:String=""
+var reported_gear:String=""
+var last_target_report:float=-999.0
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
@@ -91,6 +94,9 @@ func refresh_selection()->void:
 	hero_detail.text="%s • %s\n%s • %s"%[str(h.name),str(h.title),str(h.skill),("Heroic: stronger waves + extra enemies" if heroic else "Story: original five-wave hero challenge")]
 	for id in hero_buttons:hero_buttons[id].set_pressed_no_signal(id==selected_hero)
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_HERO_DEFENSE_SELECT ",selected_hero," ",heroic)
+		report_selection.call_deferred()
 func stat(row:Control,caption:String)->Label:
 	var c:=PanelContainer.new();c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.add_theme_stylebox_override("panel",box(Color("#263548"),Color("#998761")));row.add_child(c)
 	var l:=label(caption,20);c.add_child(l);return l
@@ -98,6 +104,7 @@ func start_battle()->void:
 	battle=SiegeHeroDefenseBattle.new(catalog,selected_hero,heroic);record_saved=false
 	in_battle=true;paused=false;suspended=false;aim_spell=false;speed=1.0;accumulator=0.0
 	message="Buy temporary equipment, then move along the true road and cast at enemies."
+	reported_phase="";reported_gear="";last_target_report=-999.0
 	clear_layout();header(str(battle.hero.name).to_upper()+" • ECHO GATE")
 	var hud:=HBoxContainer.new();layout.add_child(hud)
 	gold_label=stat(hud,"GOLD");shrine_label=stat(hud,"SHRINE");wave_label=stat(hud,"WAVE");level_label=stat(hud,"LEVEL")
@@ -118,16 +125,23 @@ func start_battle()->void:
 	spell_button=button(actions,str(battle.hero.skill).to_upper(),func():aim_spell=not aim_spell;message="Tap a real enemy group to cast." if aim_spell else "Spell aim cancelled.";refresh(),20,true)
 	message_label=label(message,19);layout.add_child(message_label)
 	refresh()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_DEFENSE_START ",battle.hero_id," ",heroic," ",arena.extent.x," ",arena.extent.y)
 func purchase(kind:String)->void:
-	if battle.equip(kind):message="%s upgraded to tier %d — actual hero stats improved."%[kind.capitalize(),int(battle.equipment[kind])]
+	if battle.equip(kind):
+		message="%s upgraded to tier %d — actual hero stats improved."%[kind.capitalize(),int(battle.equipment[kind])]
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_DEFENSE_EQUIP ",kind," ",int(battle.equipment[kind])," ",battle.gold)
 	else:message="Equipment requires preparation and enough in-game gold."
 	refresh()
 func select_cell(cell:Vector2i)->void:
 	if paused or suspended:return
 	if aim_spell:
-		if battle.cast(cell):message=str(battle.hero.skill)+" cast.";aim_spell=false
+		if battle.cast(cell):
+			message=str(battle.hero.skill)+" cast.";aim_spell=false
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_DEFENSE_SPELL ",battle.hero_id," ",battle.spell_casts)
 		else:message="No eligible enemy or spell recharging."
-	elif battle.move_hero(cell):message="Hero moved to the selected road tile."
+	elif battle.move_hero(cell):
+		message="Hero moved to the selected road tile."
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_DEFENSE_MOVE ",cell.x," ",cell.y)
 	else:message="Select an actual road tile. Movement recharges briefly."
 	arena.refresh_battle();refresh()
 func next_wave()->void:
@@ -148,6 +162,7 @@ func advance_simulation(delta:float)->void:
 	if battle.phase in ["won","lost"] and not battle.custom_recorded:
 		record_saved=records.record_solo(battle)
 		if record_saved:message+=" • Personal record saved."
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_DEFENSE_RESULT ",JSON.stringify({"hero":battle.hero_id,"heroic":heroic,"phase":battle.phase,"lives":battle.lives,"level":battle.hero_level,"spells":battle.spell_casts,"recorded":record_saved}))
 	refresh()
 func refresh()->void:
 	if not in_battle or battle==null or not is_instance_valid(gold_label):return
@@ -165,6 +180,44 @@ func refresh()->void:
 	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	message_label.text=message
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var phase_key:="%s %d"%[battle.phase,battle.wave]
+		if phase_key!=reported_phase:
+			reported_phase=phase_key;print("SS_NATIVE_HERO_DEFENSE_PHASE ",phase_key," ",battle.gold)
+			report_controls.call_deferred()
+		var key:="%s:%d:%s"%[battle.phase,battle.gold,str(battle.equipment)]
+		if key!=reported_gear:
+			reported_gear=key;report_controls.call_deferred()
+		if battle.phase=="wave" and not paused and battle.elapsed-last_target_report>=.28:
+			last_target_report=battle.elapsed;report_targets()
+func report_point(name:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
+	if not is_instance_valid(control) or not control.is_visible_in_tree():return
+	var point:Vector2=control.get_screen_transform()*(control.size*.5 if local.x<0 else local)
+	print("SS_NATIVE_TOUCH ",name," ",roundi(point.x)," ",roundi(point.y))
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if in_battle:return
+	for id in hero_buttons:report_point("HERO_SELECT_"+str(id).to_upper(),hero_buttons[id])
+	report_point("HERO_STORY",story_button);report_point("HERO_HEROIC",heroic_button);report_point("HERO_PLAY",play_button)
+func report_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not in_battle or not is_instance_valid(arena):return
+	report_point("HERO_WAVE",start_button);report_point("HERO_SPELL",spell_button);report_point("HERO_PAUSE",pause_button)
+	for kind in gear_buttons:
+		if not gear_buttons[kind].disabled:
+			print("SS_NATIVE_HERO_GEAR_AVAILABLE ",kind," ",battle.equipment_price(kind)," ",battle.gold)
+			report_point("HERO_GEAR_"+str(kind).to_upper(),gear_buttons[kind])
+func report_targets()->void:
+	if battle.enemies.is_empty() or not is_instance_valid(arena):return
+	var target:Dictionary=battle.enemies[0]
+	for e in battle.enemies:
+		if e.progress>target.progress:target=e
+	var move_cell:=Vector2i(battle.point(target).round())
+	if battle.hero_cd<=0 and battle.path_cells.has(move_cell) and move_cell!=Vector2i(battle.hero_cell) and arena.visible_cell(move_cell):
+		report_point("HERO_MOVE_TARGET",arena,arena.point(Vector2(move_cell)))
+	if battle.skill_cd<=0 and (battle.enemies.size()>=2 or battle.wave>=4):
+		var spell_cell:=Vector2i(battle.point(battle.enemies[0]).round())
+		if arena.visible_cell(spell_cell):report_point("HERO_SPELL_TARGET",arena,arena.point(Vector2(spell_cell)))
 func request_back()->void:
 	if not in_battle:back_requested.emit();return
 	if battle.phase in ["won","lost"] or battle.wave==0:show_selection();return
