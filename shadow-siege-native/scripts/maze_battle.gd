@@ -5,14 +5,21 @@ extends SiegeBattle
 const EXTENT:=Vector2i(16,11)
 const GATE:=Vector2i(0,5)
 const SHRINE:=Vector2i(15,5)
+const CATACOMBS_EXTENT:=Vector2i(10,18)
+const CATACOMBS_GATE:=Vector2i(1,0)
+const CATACOMBS_SHRINE:=Vector2i(8,17)
+var maze_extent:Vector2i=EXTENT
+var maze_gate:Vector2i=GATE
+var maze_shrine:Vector2i=SHRINE
+var maze_catacombs:bool=false
 var route_revision:int=0
 var custom_recorded:bool=false
 var longest_route:int=0
 var maze_blocks:Dictionary={}
 var maze_heroic:bool=false
-func _init(catalog:Dictionary,hard:bool=false)->void:
+func _init(catalog:Dictionary,hard:bool=false,catacombs:bool=false)->void:
 	super(catalog.duplicate(true),0,"normal","akira")
-	maze_heroic=hard
+	maze_heroic=hard;maze_catacombs=catacombs
 	map=map.duplicate(true);map.name="Labyrinth Bastion";map.waves=5;map.scale=1.25
 	map.waveQueues=[
 		["scout","swift","scout","armor","swift","healer"],
@@ -24,20 +31,33 @@ func _init(catalog:Dictionary,hard:bool=false)->void:
 	# Fixed low pillars remain obstacles; every other free tile, including
 	# the current path, may be purchased while preserving a valid route.
 	for p in [Vector2i(4,2),Vector2i(4,8),Vector2i(11,2),Vector2i(11,8)]:maze_blocks[p]=true
-	if maze_heroic:
+	if maze_heroic or maze_catacombs:
 		map.name="Labyrinth Bastion • Heroic";map.waves=8;map.scale=1.65
 		for p in [Vector2i(6,4),Vector2i(6,6),Vector2i(9,4),Vector2i(9,6)]:maze_blocks[p]=true
 		map.waveQueues.append_array([
 			["warden","hourglass","shield","scarab","healer","hound","riftduelist","armor","warden","leech","swift","tempest"],
 			["scarab","warden","riftduelist","healer","hourglass","armor","shield","leech","hound","warden","archivist","scarab"],
 			["armor","scarab","warden","healer","riftduelist","hound","hourglass","shield","leech","warden","sovereign","tempest"]])
+	if maze_catacombs:
+		# Three long offset stone walls require a genuinely winding portrait
+		# route; legal player construction can further redirect the path.
+		maze_extent=CATACOMBS_EXTENT;maze_gate=CATACOMBS_GATE;maze_shrine=CATACOMBS_SHRINE
+		map.name="Verdant Catacombs • Heroic" if maze_heroic else "Verdant Catacombs"
+		map.scale=1.70 if maze_heroic else 1.42
+		maze_blocks.clear()
+		for x in range(6):maze_blocks[Vector2i(x,4)]=true
+		for x in range(4,10):maze_blocks[Vector2i(x,9)]=true
+		for x in range(5):maze_blocks[Vector2i(x,13)]=true
+		if maze_heroic:
+			for p in [Vector2i(3,2),Vector2i(7,7),Vector2i(2,11),Vector2i(7,15)]:maze_blocks[p]=true
 	blocked_cells=maze_blocks.duplicate();alternate_path.clear()
 	guardian_access={}
 	for kind in SiegeRankedDuel.KIT:guardian_access[kind]=true
-	guardian_capacity=32 if maze_heroic else 28;gold=1150 if maze_heroic else 900;lives=12 if maze_heroic else 15;max_lives=lives
-	replace_route(SiegeMazePath.shortest(EXTENT,GATE,SHRINE,maze_blocks))
-	hero_cell=Vector2(SHRINE);longest_route=path.size()
-func board_extent()->Vector2i:return EXTENT
+	guardian_capacity=32 if maze_heroic else (30 if maze_catacombs else 28);gold=1150 if maze_heroic else (1050 if maze_catacombs else 900);lives=12 if maze_heroic else 15;max_lives=lives
+	replace_route(SiegeMazePath.shortest(maze_extent,maze_gate,maze_shrine,maze_blocks))
+	hero_cell=Vector2(maze_shrine);longest_route=path.size()
+func board_extent()->Vector2i:return maze_extent
+func record_key()->String:return ("maze:catacombs:heroic" if maze_heroic else "maze:catacombs:story") if maze_catacombs else ("maze:heroic" if maze_heroic else "maze")
 func move_hero(_cell:Vector2i)->bool:return false # shrine defender is fixed in Maze TD
 func blocked_with(extra:Vector2i=Vector2i(-1,-1),omit:Vector2i=Vector2i(-1,-1))->Dictionary:
 	var blocked:=maze_blocks.duplicate()
@@ -46,8 +66,8 @@ func blocked_with(extra:Vector2i=Vector2i(-1,-1),omit:Vector2i=Vector2i(-1,-1))-
 	if extra.x>=0:blocked[extra]=true
 	return blocked
 func candidate_route(cell:Vector2i)->Array[Vector2]:
-	if phase!="build" or not Rect2i(Vector2i.ZERO,EXTENT).has_point(cell) or cell in [GATE,SHRINE] or maze_blocks.has(cell) or not tower_at(cell).is_empty() or Vector2(cell)==hero_cell:return []
-	return SiegeMazePath.shortest(EXTENT,GATE,SHRINE,blocked_with(cell))
+	if phase!="build" or not Rect2i(Vector2i.ZERO,maze_extent).has_point(cell) or cell in [maze_gate,maze_shrine] or maze_blocks.has(cell) or not tower_at(cell).is_empty() or Vector2(cell)==hero_cell:return []
+	return SiegeMazePath.shortest(maze_extent,maze_gate,maze_shrine,blocked_with(cell))
 func replace_route(route:Array[Vector2])->void:
 	path.assign(route);path_cells.clear();map.path=[]
 	for at in path:path_cells[Vector2i(at)]=true;map.path.append([int(at.x),int(at.y)])
@@ -64,7 +84,7 @@ func place(cell:Vector2i,kind:String)->bool:
 	return true
 func sell(cell:Vector2i)->bool:
 	if phase!="build" or tower_at(cell).is_empty():return false
-	var route:=SiegeMazePath.shortest(EXTENT,GATE,SHRINE,blocked_with(Vector2i(-1,-1),cell))
+	var route:=SiegeMazePath.shortest(maze_extent,maze_gate,maze_shrine,blocked_with(Vector2i(-1,-1),cell))
 	if route.is_empty():return false
 	var prior:Array[Vector2]=path.duplicate()
 	replace_route(route)

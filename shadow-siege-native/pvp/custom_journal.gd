@@ -50,6 +50,8 @@ func caption(id:String)->String:
 		"wars:economy:grand:4":return "GRAND EMBER EXCHANGE • 4v4"
 		"maze":return "MAZE TD • LABYRINTH BASTION"
 		"maze:heroic":return "MAZE TD • HEROIC LABYRINTH"
+		"maze:catacombs:story":return "VERDANT CATACOMBS • STORY"
+		"maze:catacombs:heroic":return "VERDANT CATACOMBS • HEROIC"
 	var parts:=id.split(":")
 	if parts.size()==3 and parts[0]=="draft" and parts[1]=="daily":return "RUNE DRAFT DAILY • "+str(parts[2]).to_upper()
 	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()

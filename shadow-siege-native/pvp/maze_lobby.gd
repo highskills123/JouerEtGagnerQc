@@ -121,7 +121,7 @@ func select_cell(at:Vector2i)->void:
 	if battle.phase=="build":
 		arena.preview(at)
 		if not battle.tower_at(at).is_empty():message="Selected guardian. Upgrade or sell."
-		elif at in [SiegeMazeBattle.GATE,SiegeMazeBattle.SHRINE] or battle.maze_blocks.has(at):message="A fixed gate, shrine or pillar cannot be built on."
+		elif at in [battle.maze_gate,battle.maze_shrine] or battle.maze_blocks.has(at):message="A fixed gate, shrine or pillar cannot be built on."
 		elif arena.proposed.is_empty():message="Blocked! This purchase would close every route."
 		else:message="Preview: %d → %d cells. Confirm to build."%[battle.path.size(),arena.proposed.size()]
 		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MAZE_PREVIEW ",battle.path.size()," ",arena.proposed.size()," ",cell.x," ",cell.y)

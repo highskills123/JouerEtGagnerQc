@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4","wars:economy:grand:4","fusion:story","fusion:heroic","fusion:spire:story","fusion:spire:heroic"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4","wars:economy:grand:4","fusion:story","fusion:heroic","fusion:spire:story","fusion:spire:heroic","maze:catacombs:story","maze:catacombs:heroic"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -50,15 +50,15 @@ static func max_waves(id:String)->int:
 	if id.begins_with("covenant:"):return 10
 	if id=="wars:economy:grand:4":return SiegeGrandEconomyBoard.GRAND_ECONOMY_WAVES
 	if id.begins_with("wars:economy:"):return SiegeWarEconomyBoard.ECONOMY_WAVES
-	if id in ["maze:heroic","shared:marathon:4"]:return 8
+	if id in ["maze:heroic","maze:catacombs:story","maze:catacombs:heroic","shared:marathon:4"]:return 8
 	if id.begins_with("crown:"):return 6
 	if id.begins_with("abyss:"):return 1000000 # storage bound, not a gameplay limit
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 3
 	return 8 if id.begins_with("draft:") or id.begins_with("fusion:") else 5
 static func max_lives(id:String)->int:
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 20 if id.ends_with(":2") else 40
-	if id=="maze":return 15
-	if id=="maze:heroic":return 12
+	if id in ["maze","maze:catacombs:story"]:return 15
+	if id in ["maze:heroic","maze:catacombs:heroic"]:return 12
 	if id.begins_with("covenant:"):return 8 if id.ends_with(":heroic") else 12
 	if id.begins_with("crown:"):return 5 if id.ends_with(":heroic") else 8
 	if id.begins_with("abyss:"):return 12 if id.ends_with(":heroic") else 18
@@ -85,7 +85,7 @@ static func valid(data:Variant)->bool:
 		if row.last not in states or (int(row.plays)==0)!=(row.last==""):return false
 		if endless and (int(row.wins)!=0 or int(row.draws)!=0 or int(row.fastest_full_win_ticks)!=0):return false
 		if int(row.fastest_full_win_ticks)>0 and (int(row.wins)==0 or int(row.best_waves)<max_waves(id)):return false
-		if id not in ["maze","maze:heroic"] and int(row.best_route)!=0:return false
+		if id not in ["maze","maze:heroic","maze:catacombs:story","maze:catacombs:heroic"] and int(row.best_route)!=0:return false
 		if not (id.begins_with("hero:") or id.begins_with("coop:")) and int(row.best_level)!=0:return false
 	return true
 static func normalize(source:Dictionary)->Dictionary:
@@ -135,7 +135,7 @@ func record_team(game:SiegeSharedMatch)->bool:
 	game.custom_recorded=true;return true
 func record_solo(b:SiegeBattle)->bool:
 	if b==null or b.phase not in ["won","lost"] or not (b is SiegeMazeBattle or b is SiegeHeroDefenseBattle) or b is SiegeCoopHeroDefenseBattle or b.custom_recorded:return false
-	var id:=("maze:heroic" if b.maze_heroic else "maze") if b is SiegeMazeBattle else "hero:"+("heroic" if b.heroic else "story")+":"+b.hero_id
+	var id:String=(b as SiegeMazeBattle).record_key() if b is SiegeMazeBattle else "hero:"+("heroic" if b.heroic else "story")+":"+b.hero_id
 	var waves:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	var route:=int(b.longest_route) if b is SiegeMazeBattle else 0
 	var level:=int(b.hero_level) if b is SiegeHeroDefenseBattle else 0

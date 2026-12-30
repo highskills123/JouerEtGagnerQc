@@ -8,7 +8,7 @@ const PILLAR="res://assets/obstacle-rock.webp"
 var pillars:Array[Vector2i]=[]
 var pillar_art:Texture2D
 func setup_maze(b:SiegeMazeBattle)->void:
-	extent=b.board_extent();shrine=Vector2(SiegeMazeBattle.SHRINE)
+	extent=b.board_extent();shrine=Vector2(b.maze_shrine)
 	routes=[PackedVector2Array(b.path)]
 	pillars.clear()
 	for cell in b.maze_blocks:pillars.append(cell)
