@@ -25,6 +25,16 @@ func run()->void:
 	assert(scene.forbidden_archive_trial and not scene.archive_trial and not scene.rune_trial)
 	assert(b.map.name=="Forbidden Archive" and b.hero_id=="ren" and b.alternate_path.size()==14 and b.towers.size()==2 and b.max_lives==12)
 	assert(scene.field.backdrop_path.ends_with("forbidden-archive-painted.webp") and scene.field.backdrop.get_width()==1920 and scene.field.backdrop.get_height()==1536)
+	assert(scene.field.realm_portal_key=="forbidden" and scene.field.realm_shrine_key=="forbidden")
+	for art in [scene.field.realm_portal_art,scene.field.realm_shrine_art]:
+		assert(art.get_width()==768 and art.get_height()==768)
+		var img:Image=art.get_image()
+		if img.is_compressed():assert(img.decompress()==OK)
+		assert(img.detect_alpha()!=Image.ALPHA_NONE)
+	assert(scene.field.realm_portal_art!=scene.field.realm_shrine_art and scene.field.static_gate_landmark_entries(60).size()==2)
+	assert(scene.field.route_edge_color(false)!=scene.field.route_edge_color(true) and scene.field.route_surface_tint(Color.WHITE,false)!=scene.field.route_surface_tint(Color.WHITE,true))
+	assert(scene.field.gate_pulse_color()==Color("#eac4ff"))
+
 	assert(scene.catalog.maps[14]==old_map and DATA.new(scene.catalog,14,"normal").alternate_path.is_empty())
 	assert(not b.place(Vector2i(5,6),"spirit") and not b.place(Vector2i(3,6),"spirit"))
 	for entry in [[Vector2i(5,1),"spirit"],[Vector2i(1,3),"spirit"],[Vector2i(3,3),"spirit"],[Vector2i(3,4),"spirit"],[Vector2i(5,3),"spirit"],[Vector2i(7,5),"spirit"],[Vector2i(7,2),"spirit"],[Vector2i(9,4),"prism"],[Vector2i(9,2),"frost"],[Vector2i(7,7),"frost"],[Vector2i(2,6),"spirit"],[Vector2i(0,2),"frost"]]:
@@ -58,7 +68,7 @@ func run()->void:
 	scene.training_filter_buttons.perfect.pressed.emit()
 	assert(scene.training_hall_buttons[35].visible and not scene.training_hall_buttons[25].visible)
 	scene.start(25,true);await process_frame
-	assert(scene.archive_trial and not scene.forbidden_archive_trial and scene.battle.map.waves==1 and scene.battle.alternate_path.is_empty() and scene.field.backdrop_path.ends_with("celestial-archive-painted.webp"))
+	assert(scene.archive_trial and not scene.forbidden_archive_trial and scene.battle.map.waves==1 and scene.battle.alternate_path.is_empty() and scene.field.backdrop_path.ends_with("celestial-archive-painted.webp") and scene.field.realm_portal_key=="default" and scene.field.realm_shrine_key=="default")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("NATIVE_FORBIDDEN_ARCHIVE PASS independent dual-gate two-boss trial, legal 12/12 win and four genuine interrupts, legacy mastery import and daily unchanged")
 	quit()

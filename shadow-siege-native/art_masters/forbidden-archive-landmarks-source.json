@@ -1,0 +1,62 @@
+{
+  "native_source": {
+    "dimensions": [
+      1774,
+      887
+    ],
+    "sha256": "2f0a4ccd356e41670281f6016f2265ce1a349b94abb7692ae5cb71aa3c3f2160",
+    "bytes": 2124382
+  },
+  "runtime": {
+    "portal": {
+      "dimensions": [
+        768,
+        768
+      ],
+      "crop_in_sheet": [
+        0,
+        0,
+        887,
+        887
+      ],
+      "nontrivial_alpha_bbox": [
+        51,
+        17,
+        847,
+        830
+      ],
+      "anchor_bottom": 730,
+      "sha256": "42550db0605029a6c1de45a6f32053f5f1a04b810b13f4219214b891a138f616",
+      "bytes": 222932
+    },
+    "shrine": {
+      "dimensions": [
+        768,
+        768
+      ],
+      "crop_in_sheet": [
+        887,
+        0,
+        1774,
+        887
+      ],
+      "nontrivial_alpha_bbox": [
+        67,
+        10,
+        823,
+        872
+      ],
+      "anchor_bottom": 730,
+      "sha256": "1ff62c03ed85a251b650375e09ef7e727b442808675c990ae9808babde85d4fa",
+      "bytes": 234382
+    }
+  },
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      2048
+    ],
+    "sha256": "6d3d5535b79b5f1ef6fbf44e2282eb8fe700f40fbbe1bce34371720b609c7d33",
+    "bytes": 1977142
+  }
+}

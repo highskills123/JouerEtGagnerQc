@@ -1374,6 +1374,7 @@ func load_realm_road_art()->void:
 	realm_road_art=ROAD_STONE_HD if realm_road_key=="default" else load("res://assets/%s-road-stone-hd.webp" % realm_road_key)
 	assert(realm_road_art!=null)
 func route_edge_color(alternate:bool)->Color:
+	if forbidden_archive:return Color("#be9660") if alternate else Color("#9e88d2")
 	if realm_road_key=="tide":return Color("#438fb6") if alternate else Color("#49a39f")
 	if realm_road_key=="frost":return Color("#6385c6") if alternate else Color("#7fbbcf")
 	if realm_road_key=="ember":return Color("#ad7497") if alternate else Color("#d18d5d")
@@ -1383,6 +1384,7 @@ func route_edge_color(alternate:bool)->Color:
 	var road:=Color(str(battle.map.road))
 	return road.lerp(Color(str(battle.map.ground)),0.20) if PAINTED_REALMS.has(realm_index) else road
 func route_surface_tint(road:Color,alternate:bool)->Color:
+	if forbidden_archive:return Color("#ffe1b0") if alternate else Color("#ded0ff")
 	if realm_road_key=="tide":return Color("#c7e8ff") if alternate else Color("#e4fff5")
 	if realm_road_key=="frost":return Color("#adc7f9") if alternate else Color("#d7f4ff")
 	if realm_road_key=="ember":return Color("#d5b1da") if alternate else Color("#ffe4cf")
@@ -1464,6 +1466,7 @@ var realm_portal_key:String="default"
 func load_realm_portal_art()->void:
 	realm_portal_key="mirror" if mirror_court else ("jade" if jade_throne else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default")))))
 	if clockwork_arena or realm_index==13:realm_portal_key="clockwork"
+	if forbidden_archive:realm_portal_key="forbidden"
 	realm_portal_art=PORTAL_LANDMARK_HD if realm_portal_key=="default" else load("res://assets/%s-portal-landmark-hd.webp" % realm_portal_key)
 	assert(realm_portal_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -1473,6 +1476,7 @@ var realm_shrine_key:String="default"
 func load_realm_shrine_art()->void:
 	realm_shrine_key="mirror" if mirror_court else ("jade" if jade_throne else ("sakura" if realm_index==0 else ("frost" if realm_index in [3,15] else ("ember" if realm_index in [7,16] else ("tide" if realm_index in [21,22] else "default")))))
 	if clockwork_arena or realm_index==13:realm_shrine_key="clockwork"
+	if forbidden_archive:realm_shrine_key="forbidden"
 	realm_shrine_art=SHRINE_LANDMARK_HD if realm_shrine_key=="default" else load("res://assets/%s-shrine-landmark-hd.webp" % realm_shrine_key)
 	assert(realm_shrine_art!=null)
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -1503,6 +1507,7 @@ func gate_pulse_color()->Color:
 	if realm_portal_key=="mirror":return Color("#c4aeff")
 	if realm_portal_key=="jade":return Color("#b7f6c0")
 	if realm_portal_key=="clockwork":return Color("#8ffbf0")
+	if realm_portal_key=="forbidden":return Color("#eac4ff")
 	return Color("#b6efff") if realm_portal_key=="frost" else (Color("#ffbf6b") if realm_portal_key=="ember" else (Color("#8dfdec") if realm_portal_key=="tide" else Color("#d5afff")))
 func draw_gate_spawn_pulse(inlet:Vector2,unit:float,lane:int)->void:
 	var remaining:float=float(battle.gate_spawn_pulses.get(lane,0.0))
