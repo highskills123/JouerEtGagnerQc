@@ -1153,6 +1153,7 @@ func draw_guardian_base_batch(unit:float)->void:
 		guardian_base_reported=true
 		print("SS_NATIVE_GUARDIAN_BASE_BATCH ",entries.size())
 var guardian_cue_reported:Dictionary={}
+var guardian_tier_reported:Dictionary={}
 func draw_guardian_cue(base:Vector2,unit:float,t:Dictionary)->void:
 	var cue:Dictionary=battle.guardian_cues.get(t.id,{})
 	if cue.is_empty():return
@@ -2849,7 +2850,10 @@ func _draw()->void:
 			ornament_sprite(battle.guardian_skin_id,base,r)
 		if t.time_lock>0:draw_arc(base,r*0.60,-PI/2,-PI/2+TAU*t.time_lock/2.2,28,Color("#ffd191"),5,true)
 		if t.weave>0:draw_arc(center(Vector2(t.cell)),r*0.5,0,TAU,28,Color("#efbec6"),3,true)
-		draw_circle(center(Vector2(t.cell))+Vector2(0,r*0.38),3.0+float(t.level),Color("#ffe4af"))
+		SiegeGuardianTierFX.draw_seal(self,center(Vector2(t.cell)),r,t.level)
+		if OS.is_debug_build() and OS.has_feature("android") and SiegeGuardianTierFX.valid_level(t.level) and guardian_tier_reported.get(int(t.id),0)!=int(t.level):
+			guardian_tier_reported[int(t.id)]=int(t.level)
+			print("SS_NATIVE_GUARDIAN_TIER_SEAL ",int(t.cell.x)," ",int(t.cell.y)," ",int(t.level))
 	var weaver:=battle.hero_weaver_source()
 	if not weaver.is_empty():
 		draw_line(center(Vector2(weaver.cell)),center(battle.hero_cell),Color("#e2bdff"),3,true)
