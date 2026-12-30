@@ -1,0 +1,121 @@
+{
+  "source": {
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "bytes": 1852301,
+    "sha256": "b36b74b2c64bead93a37f469f849881c1981de93478c61914a24a35ef03a7518"
+  },
+  "runtime": [
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 131960,
+      "sha256": "011ecc55a0aac5072e229bca6a07e2d74e310ca49040e71d6e6a048436fd409e",
+      "quadrant": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "source_anchor": [
+        310.0,
+        596
+      ],
+      "nontrivial_alpha_bounds": [
+        193,
+        82,
+        571,
+        730
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 146588,
+      "sha256": "3b2042b02a9503b1be75dcedf342dab1abe313f48df688fc7b10b0a08576b714",
+      "quadrant": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "source_anchor": [
+        309.0,
+        596
+      ],
+      "nontrivial_alpha_bounds": [
+        179,
+        84,
+        609,
+        730
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 186328,
+      "sha256": "9ec89be1c5a4d0a33fc86d4f4173ad4ec87488c6777aeef1b518c03889ad53e4",
+      "quadrant": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "source_anchor": [
+        310.0,
+        595
+      ],
+      "nontrivial_alpha_bounds": [
+        112,
+        88,
+        726,
+        731
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 131782,
+      "sha256": "ed45a2958e29b19c003849b9b874d19b4caead2e30fa6bb1b8c64504854eaa86",
+      "quadrant": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "source_anchor": [
+        310.0,
+        595
+      ],
+      "nontrivial_alpha_bounds": [
+        161,
+        85,
+        596,
+        731
+      ]
+    }
+  ],
+  "common_ground_anchor": [
+    384,
+    730
+  ],
+  "scale": 1.1,
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4096
+    ],
+    "bytes": 2404516,
+    "sha256": "acdd75e921d261a66d6294879bb02871c43779de0a8001c78196385ed6853730"
+  }
+}

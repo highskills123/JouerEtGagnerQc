@@ -21,6 +21,7 @@ const PAINTED_SPIRIT_MOON=preload("res://assets/spirit-moon-draw-0.webp")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
 const PAINTED_PRISM=preload("res://assets/prism-scribe-hd.webp")
 const PAINTED_ETCHER=preload("res://assets/etcher-hd-0.webp")
+const PAINTED_QUILL=preload("res://assets/runic-quill-hd-0.webp")
 const PAINTED_TIDE=preload("res://assets/tide-hd-0.webp")
 const PAINTED_THUNDER=preload("res://assets/thunder-hd-0.webp")
 const PAINTED_GLACIER=preload("res://assets/glacier-swing-0.webp")
@@ -587,6 +588,7 @@ func guardian_portrait(id:String,skin:String="default")->Texture2D:
 	if id=="flame":return PAINTED_EMBER_WITCH
 	if id=="prism":return PAINTED_PRISM
 	if id=="etcher":return PAINTED_ETCHER
+	if id=="quill":return PAINTED_QUILL
 	if id=="tide":return PAINTED_TIDE
 	if id=="thunder":return PAINTED_THUNDER
 	var a:=AtlasTexture.new()
