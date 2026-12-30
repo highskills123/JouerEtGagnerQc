@@ -35,6 +35,8 @@ var rival_label:Label
 var member_labels:Array[Label]=[]
 var ready_button:Button
 var zoom_button:Button
+var minimap:SiegeSharedMinimap
+var map_button:Button
 var gate_buttons:Array[Button]=[]
 var shrine_button:Button
 var reconnect_button:Button
@@ -176,9 +178,12 @@ func show_match()->void:
 			if arena.focus_gate(i) and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_FOCUS ",i)
 			refresh_match(),17);gate.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);gate_buttons.append(gate)
 	shrine_button=button(nav,"SHRINE",func():arena.focus_shrine();refresh_match(),15)
+	map_button=button(nav,"MAP",toggle_minimap,15)
 	arena=SiegeSharedArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
 	if not arena.setup(client.shared_geometry):return
 	arena.cell_pressed.connect(on_cell);arena.apply_frame(s)
+	minimap=SiegeSharedMinimap.new();arena.add_child(minimap);minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left=-174;minimap.offset_right=-8;minimap.offset_top=8;minimap.offset_bottom=140;minimap.setup(arena);minimap.hide()
 	var roster:=HBoxContainer.new();layout.add_child(roster)
 	button(roster,"‹",func():scroll.scroll_horizontal-=maxi(140,int(scroll.size.x)-100),24).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	scroll=ScrollContainer.new();scroll.custom_minimum_size.y=80;scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.add_child(scroll)
@@ -277,6 +282,11 @@ func refresh_match()->void:
 		if reported_zoom!=arena.zoom_index:
 			reported_zoom=arena.zoom_index;print("SS_NATIVE_SHARED_ZOOM ",reported_zoom," ",arena.tile)
 			report_match.call_deferred()
+func toggle_minimap()->void:
+	if not is_instance_valid(minimap):return
+	minimap.visible=not minimap.visible
+	map_button.text="HIDE MAP" if minimap.visible else "MAP"
+	if minimap.visible:minimap.refresh()
 func toggle_sends()->void:
 	if not tower_wars_mode or not is_instance_valid(send_panel):return
 	send_panel.visible=not send_panel.visible;refresh_match()

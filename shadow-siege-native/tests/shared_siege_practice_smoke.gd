@@ -30,6 +30,17 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 	assert(view.encloses(lobby.arena.get_global_rect()) and view.encloses(lobby.pause_button.get_global_rect()))
 	assert(lobby.member_labels[0].text.contains("YOU") and lobby.member_labels[1].text.contains("AI"))
 	assert(lobby.status_label.text.contains("Offline"))
+	assert(view.encloses(lobby.map_button.get_global_rect()) and not lobby.minimap.visible)
+	var initial_gold:int=int(c.shared_state.gold)
+	lobby.map_button.pressed.emit();await process_frame
+	assert(lobby.minimap.visible and lobby.map_button.text=="HIDE MAP")
+	var gate:Array=lobby.arena.geometry.routes[size-1][0]
+	var mp:=lobby.minimap.map_point(Vector2(gate[0],gate[1]))
+	var event:=InputEventScreenTouch.new();event.index=1;event.position=mp;event.pressed=true;lobby.minimap._gui_input(event);event.pressed=false;lobby.minimap._gui_input(event)
+	assert(lobby.arena.zoom_index>=1 and lobby.arena.visible_cell(Vector2i(gate[0],gate[1])) and c.shared_state.gold==initial_gold)
+	lobby.map_button.pressed.emit();lobby.arena.set_zoom(0)
+	assert(not lobby.minimap.visible)
+
 	for i in range(5):
 		var cell:=SiegeSharedLobby.touch_report_pads(lobby.arena.extent.x)[i];assert(lobby.arena.visible_cell(cell) and lobby.arena.build_hint(cell));tap_cell(lobby,cell)
 	assert(c.shared_state.gold==95 and c.game.boards[0].owned_count(0)==5)
