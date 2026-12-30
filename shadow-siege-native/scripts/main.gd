@@ -43,6 +43,7 @@ const PAINTED_HANA=preload("res://assets/hana-hd-0.webp")
 var ranked_lobby:SiegeRankedLobby
 var shared_lobby:SiegeSharedLobby
 var maze_lobby:SiegeMazeLobby
+var hero_defense_lobby:SiegeHeroDefenseLobby
 var custom_games_open:bool=false
 var catalog:Dictionary
 var chosen_hero:String="akira"
@@ -549,7 +550,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;maze_lobby=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;custom_games_open=false
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -783,7 +784,7 @@ func show_custom_games()->void:
 	root_box.add_child(text_label("CUSTOM GAMES",46))
 	var back:=btn(root_box,"← Adventure",show_mode_menu)
 	report_touch_target.call_deferred("CUSTOM_BACK",back)
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=150;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(art)
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=110;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(art)
 	root_box.add_child(text_label("CONVERGENCE CITADEL",29))
 	var detail:=text_label("One shared shrine. Two or four defenders on one continuous battlefield.",22)
 	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(detail)
@@ -800,11 +801,21 @@ func show_custom_games()->void:
 	maze.icon=load(SiegeMazeTerrain.MAZE_ART);maze.expand_icon=true;maze.add_theme_constant_override("icon_max_width",94)
 	maze.add_theme_stylebox_override("normal",make_style(Color("#35453b"),Color("#b6a777"),14))
 	report_touch_target.call_deferred("CUSTOM_MAZE",maze)
+	var hero_mode:=btn(root_box,"HERO DEFENSE • 7 HEROES\nSOLO • GEAR AND SPELLS",show_hero_defense)
+	hero_mode.custom_minimum_size=Vector2(0,90);hero_mode.add_theme_font_size_override("font_size",22)
+	hero_mode.icon=load(SiegeHeroDefenseTerrain.ECHO_ART);hero_mode.expand_icon=true;hero_mode.add_theme_constant_override("icon_max_width",94)
+	hero_mode.add_theme_stylebox_override("normal",make_style(Color("#2f3e55"),Color("#a1c1d4"),14))
+	report_touch_target.call_deferred("CUSTOM_HERO_DEFENSE",hero_mode)
 	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • UNRANKED",show_shared_lobby)
 	lab.custom_minimum_size=Vector2(0,100);lab.add_theme_font_size_override("font_size",23)
 	report_touch_target.call_deferred("CUSTOM_SHARED_LAB",lab)
 	var notice_label:=text_label("Offline rehearsal needs no connection. The private test requires a local server; neither changes rankings.",18)
 	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(notice_label)
+func show_hero_defense()->void:
+	battle=null;clear_ui()
+	hero_defense_lobby=SiegeHeroDefenseLobby.new();hero_defense_lobby.setup(catalog)
+	hero_defense_lobby.back_requested.connect(show_custom_games)
+	root_box.add_child(hero_defense_lobby)
 func show_maze_lobby()->void:
 	battle=null;clear_ui()
 	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog)
@@ -2829,6 +2840,11 @@ func toggle_pause()->void:
 # losing typed backups, or use the existing battle-leave confirmation.
 func handle_native_back()->void:
 	if not is_node_ready():return
+	if is_instance_valid(hero_defense_lobby):
+		if is_instance_valid(hero_defense_lobby.leave_dialog):
+			hero_defense_lobby.leave_dialog.hide();hero_defense_lobby.leave_dialog.canceled.emit()
+		else:hero_defense_lobby.request_back()
+		return
 	if is_instance_valid(maze_lobby):
 		if is_instance_valid(maze_lobby.leave_dialog):
 			maze_lobby.leave_dialog.hide();maze_lobby.leave_dialog.canceled.emit()
