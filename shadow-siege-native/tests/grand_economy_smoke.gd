@@ -44,6 +44,16 @@ func run()->void:
 	var m:=SiegeGrandEconomyMatch.new(catalog);var a:=m.boards[0];var b:=m.boards[1]
 	assert(m.team_size==4 and a.extent==Vector2i(27,27) and a.path.size()==24 and a.map.waves==8 and classic.boards[0].map.waves==6)
 	assert(a.routes.size()==4 and a.max_lives==40 and a.path_cells.size()==4*23+1 and a.routes==b.routes)
+	var geometry:=SiegeSharedProjection.geometry(a)
+	assert(SiegeSharedWire.geometry(geometry,4) and not SiegeSharedWire.geometry(geometry,2))
+	var wrong:=geometry.duplicate(true);wrong.waves=6;assert(not SiegeSharedWire.geometry(wrong,4))
+	wrong=geometry.duplicate(true);wrong.name=SiegeWarEconomyBoard.ECONOMY_NAME;assert(not SiegeSharedWire.geometry(wrong,4))
+	var first:=SiegeSharedProjection.snapshot(m,0)
+	assert(SiegeSharedWire.frame(first,geometry))
+	var fake:=first.duplicate(true);fake.tower_wars.ruleset=SiegeWarEconomyMatch.ECONOMY_RULESET;assert(not SiegeSharedWire.frame(fake,geometry))
+	fake=first.duplicate(true);fake.erase("tower_wars");assert(not SiegeSharedWire.frame(fake,geometry))
+	fake=first.duplicate(true);fake.tower_wars.income=61;assert(not SiegeSharedWire.frame(fake,geometry))
+
 	for i in range(4):
 		for j in range(1,a.routes[i].size()):
 			var delta:Vector2=a.routes[i][j]-a.routes[i][j-1];assert(absf(delta.x)+absf(delta.y)==1)
@@ -63,7 +73,15 @@ func run()->void:
 		clear_wave(m)
 		if m.finished:break
 		assert(a.wave==number and b.wave==number)
+		for seat in [0,4]:assert(SiegeSharedWire.frame(SiegeSharedProjection.snapshot(m,seat),geometry))
+
 	assert(m.finished and m.result.ruleset==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET and m.result.arena=="grand_economy")
+	var last:=SiegeSharedProjection.snapshot(m,0)
+	assert(SiegeSharedWire.frame(last,geometry) and SiegeSharedWire.result(m.result,last))
+	var invalid:=m.result.duplicate(true);invalid.arena="grand";assert(not SiegeSharedWire.result(invalid,last))
+	invalid=m.result.duplicate(true);invalid.ruleset=SiegeWarEconomyMatch.ECONOMY_RULESET;assert(not SiegeSharedWire.result(invalid,last))
+	fake=last.duplicate(true);fake.tower_wars.income_paid=421;assert(not SiegeSharedWire.frame(fake,geometry))
+
 	print("REAL_GRAND_ECONOMY ",m.result," income ",m.income_paid)
 	assert(m.result.team_scores[0][0]==8 and m.result.team_scores[1][0]==8 and m.result.team_scores[0][1]>0 and m.result.team_scores[1][1]>0)
 	assert(m.income_rates[0]==60 and m.income_rates[4]==60 and m.income_paid[0]>0 and m.income_paid[4]==m.income_paid[0])
