@@ -18,6 +18,11 @@ var gear_buttons:Dictionary={}
 var portrait:TextureRect
 var hero_title:Label
 var start_button:Button
+var play_button:Button
+var private_button:Button
+var last_debug_tick:int=-99
+var last_debug_phase:String=""
+var last_debug_own:String=""
 var spell_button:Button
 var pause_button:Button
 var speed_button:Button
@@ -73,8 +78,8 @@ func show_selection()->void:
 	row=HBoxContainer.new();layout.add_child(row);hard_buttons.clear()
 	for hard in [false,true]:
 		var c:=button(row,"HEROIC" if hard else "STORY",func():heroic=hard;refresh_selection(),20);c.toggle_mode=true;hard_buttons[hard]=c
-	var play:=button(layout,"PLAY OFFLINE CO-OP",start_battle,24,true);play.custom_minimum_size.y=66
-	button(layout,"PRIVATE LOCAL CO-OP TEST",func():private_requested.emit(chosen),19)
+	play_button=button(layout,"PLAY OFFLINE CO-OP",start_battle,24,true);play_button.custom_minimum_size.y=66
+	private_button=button(layout,"PRIVATE LOCAL CO-OP TEST",func():private_requested.emit(chosen),19)
 	layout.add_child(label("You control one hero. AI allies fight on the same road and protect the same shrine. Offline, no ranking points.",19))
 	refresh_selection()
 func refresh_selection()->void:
@@ -83,8 +88,9 @@ func refresh_selection()->void:
 	for id in hero_buttons:hero_buttons[id].set_pressed_no_signal(id==chosen)
 	for n in size_buttons:size_buttons[n].set_pressed_no_signal(n==party_size)
 	for hard in hard_buttons:hard_buttons[hard].set_pressed_no_signal(hard==heroic)
+	if debug_android():report_selection.call_deferred()
 func start_battle()->void:
-	practice=SiegeCoopHeroPractice.new(catalog,chosen,party_size,heroic);record_saved=false;paused=false;suspended=false;aiming=false;speed=1.0;accumulator=0.0
+	practice=SiegeCoopHeroPractice.new(catalog,chosen,party_size,heroic);record_saved=false;last_debug_tick=-99;last_debug_phase="";last_debug_own="";paused=false;suspended=false;aiming=false;speed=1.0;accumulator=0.0
 	message="Equip your hero. AI allies buy their own gear when you start the wave."
 	clear_layout();header("ECHO GATE • %d HEROES"%party_size)
 	hud=label("",22);layout.add_child(hud)
@@ -135,6 +141,7 @@ func advance(delta:float)->void:
 		message=("VICTORY" if practice.match_game.result.won else "DEFEAT")+" • %d/%d shrine • %d genuine kills."%[b.lives,b.max_lives,b.kills]
 		record_saved=records.record_coop(practice)
 		if record_saved:message+=" • Personal best saved."
+		if debug_android():print("SS_NATIVE_COOP_RESULT offline ",JSON.stringify(practice.match_game.result)," ",record_saved)
 	elif b.phase=="build":message="Wave cleared. Spend your earned gold before the next wave."
 	refresh()
 func refresh()->void:
@@ -151,6 +158,7 @@ func refresh()->void:
 	spell_button.text="CANCEL AIM" if aiming else (str(catalog.heroes[chosen].skill).to_upper()+(" • %ds"%ceili(float(own.skill_cd)) if own.skill_cd>0 else ""))
 	pause_button.disabled=f.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	message_label.text=message
+	if debug_android():report_frame(f)
 func request_back()->void:
 	if practice==null or practice.match_game.finished:back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
@@ -158,3 +166,40 @@ func request_back()->void:
 	leave_dialog.confirmed.connect(func():back_requested.emit())
 	leave_dialog.canceled.connect(func():paused=prior;leave_dialog.queue_free();leave_dialog=null)
 	leave_dialog.popup_centered()
+
+func debug_android()->bool:return OS.is_debug_build() and OS.has_feature("android")
+func report_point(target:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
+	if not is_instance_valid(c) or not c.is_visible_in_tree():return
+	var p:=c.get_screen_transform()*(c.size*.5 if local.x<0 else local)
+	print("SS_NATIVE_TOUCH ",target," ",roundi(p.x)," ",roundi(p.y))
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if practice!=null:return
+	for id in hero_buttons:report_point("COOP_PICK_"+str(id).to_upper(),hero_buttons[id])
+	for n in size_buttons:report_point("COOP_SIZE_%d"%n,size_buttons[n])
+	for hard in hard_buttons:report_point("COOP_HEROIC" if hard else "COOP_STORY",hard_buttons[hard])
+	report_point("COOP_PLAY",play_button);report_point("COOP_PRIVATE",private_button)
+func report_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(arena):return
+	report_point("COOP_WAVE",start_button);report_point("COOP_SPELL",spell_button);report_point("COOP_PAUSE",pause_button)
+	for kind in gear_buttons:
+		if is_instance_valid(gear_buttons[kind]) and not gear_buttons[kind].disabled:report_point("COOP_GEAR_"+str(kind).to_upper(),gear_buttons[kind])
+func report_frame(f:Dictionary)->void:
+	var own:Dictionary=f.own
+	var key:="%s %d"%[f.phase,int(f.wave)]
+	if key!=last_debug_phase:
+		last_debug_phase=key;print("SS_NATIVE_COOP_PHASE ",key," ",f.heroes.size()," ",own.id)
+		report_controls.call_deferred()
+	var own_key:="%s:%s:%s:%d:%s"%[key,str(own.gear),str(own.cell),int(own.casts),str(own.gold)]
+	if own_key!=last_debug_own:
+		last_debug_own=own_key;print("SS_NATIVE_COOP_OWN ",int(own.gold)," ",int(own.gear.edge)," ",int(own.gear.focus)," ",int(own.casts)," ",int(own.cell[0])," ",int(own.cell[1]))
+		report_controls.call_deferred()
+	if f.phase!="wave" or paused or int(f.tick)-last_debug_tick<8 or f.enemies.is_empty():return
+	last_debug_tick=int(f.tick)
+	var target:Dictionary=f.enemies[0]
+	for e in f.enemies:
+		if float(e.progress)>float(target.progress):target=e
+	var p:=Vector2i(Vector2(float(target.at[0]),float(target.at[1])).round())
+	if own.move_cd<=0 and Vector2i(int(own.cell[0]),int(own.cell[1]))!=p and arena.road.has(p) and arena.visible_cell(p):report_point("COOP_MOVE_TARGET",arena,arena.point(Vector2(p)))
+	if own.skill_cd<=0 and (f.enemies.size()>=2 or f.wave>=4) and arena.visible_cell(p):report_point("COOP_CAST_TARGET",arena,arena.point(Vector2(p)))

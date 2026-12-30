@@ -57,6 +57,7 @@ func refresh_selection()->void:
 	name_field.editable=client.connected and not client.authenticated
 	queue_button.disabled=not client.coop_enabled or queued;cancel_button.disabled=not queued
 	status_label.text="Waiting for %d real players with distinct heroes…"%client.coop_queue_size if queued else ("Authenticated private local host" if client.coop_enabled else client.status)
+	if debug_android():report_selection.call_deferred()
 func connect_local()->void:
 	client.connect_local(port);refresh_selection()
 func register_local()->void:
@@ -81,9 +82,11 @@ func receive_event(e:Dictionary)->void:
 		"coop_start":show_match()
 		"coop_state","coop_ack":
 			if in_match:refresh()
-		"coop_end":show_selection()
+		"coop_end":
+			if debug_android():print("SS_NATIVE_COOP_RESULT lab ",JSON.stringify(client.coop_result))
+			show_selection()
 func show_match()->void:
-	in_match=true;attempts=0;retry_left=0.0;aiming=false;message="Move your hero and buy temporary gear. All heroes defend the same shrine."
+	in_match=true;attempts=0;retry_left=0.0;aiming=false;last_debug_tick=-99;last_debug_phase="";last_debug_own="";message="Move your hero and buy temporary gear. All heroes defend the same shrine."
 	var f:=client.coop_state;chosen=str(f.own.id);party_size=f.heroes.size()
 	clear_layout();header("ECHO GATE • %d REAL PLAYERS"%party_size)
 	hud=label("",22);layout.add_child(hud);teammates=HBoxContainer.new();layout.add_child(teammates)
@@ -132,6 +135,7 @@ func refresh()->void:
 	spell_button.text="CANCEL AIM" if aiming else (str(catalog.heroes[chosen].skill).to_upper()+(" • %ds"%ceili(float(own.skill_cd)) if own.skill_cd>0 else ""))
 	zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	message_label.text=message if client.connected else "Local connection interrupted. Attempting authenticated reconnect…"
+	if debug_android():report_frame(f)
 func request_back()->void:
 	if not in_match:client.close();back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
@@ -139,3 +143,13 @@ func request_back()->void:
 	leave_dialog.confirmed.connect(func():client.close();back_requested.emit())
 	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null)
 	leave_dialog.popup_centered()
+
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if in_match:return
+	for id in hero_buttons:report_point("COOP_PICK_"+str(id).to_upper(),hero_buttons[id])
+	for n in size_buttons:report_point("COOP_SIZE_%d"%n,size_buttons[n])
+	for hard in hard_buttons:report_point("COOP_HEROIC" if hard else "COOP_STORY",hard_buttons[hard])
+	report_point("COOP_CONNECT",connect_button);report_point("COOP_NAME",name_field);report_point("COOP_REGISTER",register_button);report_point("COOP_QUEUE",queue_button)
+	if client.coop_enabled:print("SS_NATIVE_COOP_ENABLED")
+	if client.coop_queue_size>0:print("SS_NATIVE_COOP_QUEUED ",client.coop_queue_size)

@@ -14,6 +14,7 @@ var hero_buttons:Dictionary={}
 var story_button:Button
 var heroic_button:Button
 var play_button:Button
+var coop_button:Button
 var hero_detail:Label
 var hero_portrait:TextureRect
 var selected_hero:String="akira"
@@ -87,7 +88,7 @@ func show_selection()->void:
 	story_button=button(choices,"STORY • 12 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
 	heroic_button=button(choices,"HEROIC • 8 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
 	play_button=button(layout,"PLAY HERO DEFENSE",start_battle,25,true);play_button.custom_minimum_size.y=68
-	var coop:=button(layout,"CO-OP • 2 OR 4 HEROES",func():coop_requested.emit(selected_hero),21);coop.custom_minimum_size.y=54
+	coop_button=button(layout,"CO-OP • 2 OR 4 HEROES",func():coop_requested.emit(selected_hero),21);coop_button.custom_minimum_size.y=54
 	layout.add_child(label("No towers. Earn experience from real kills and buy temporary equipment during preparation. Offline solo.",19))
 	refresh_selection()
 func refresh_selection()->void:
@@ -200,7 +201,7 @@ func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if in_battle:return
 	for id in hero_buttons:report_point("HERO_SELECT_"+str(id).to_upper(),hero_buttons[id])
-	report_point("HERO_STORY",story_button);report_point("HERO_HEROIC",heroic_button);report_point("HERO_PLAY",play_button)
+	report_point("HERO_STORY",story_button);report_point("HERO_HEROIC",heroic_button);report_point("HERO_PLAY",play_button);report_point("HERO_COOP",coop_button)
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not in_battle or not is_instance_valid(arena):return
