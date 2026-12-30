@@ -1802,6 +1802,7 @@ func realm_preview_path(realm:int)->String:
 		if ResourceLoader.exists(thumb):return thumb
 	return full
 func trial_preview_path(trial:int,realm:int)->String:
+	if trial==35:return "res://assets/realm-thumbnails/forbidden-archive-painted.webp"
 	if trial==9:return "res://assets/realm-thumbnails/mirror-court-painted.webp"
 	if trial==8:return "res://assets/realm-thumbnails/jade-throne-painted.webp"
 	return realm_preview_path(realm)
@@ -2102,7 +2103,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	field_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	field_view.clip_contents=true
 	root_box.add_child(field_view)
-	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.jade_throne=jade_trial;field.moonbridge_arena=moonbridge_practice;field.thunderforge_arena=thunderforge_practice;field.clockwork_arena=clockwork_practice;field.visual_quality=visual_quality;field_view.add_child(field)
+	field=FIELD.new();field.battle=battle;field.realm_index=realm;field.mirror_court=mirror_trial;field.jade_throne=jade_trial;field.forbidden_archive=forbidden_archive_trial;field.moonbridge_arena=moonbridge_practice;field.thunderforge_arena=thunderforge_practice;field.clockwork_arena=clockwork_practice;field.visual_quality=visual_quality;field_view.add_child(field)
 	field_view.resized.connect(field.resize_camera)
 	field.resize_camera()
 	boss_danger_edge=TextureRect.new()

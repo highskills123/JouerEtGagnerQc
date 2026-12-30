@@ -1,0 +1,34 @@
+{
+  "original": {
+    "dimensions": [
+      1402,
+      1122
+    ],
+    "bytes": 2692542,
+    "sha256": "c3bafce98e03b22aba2fb6ae4597256439b2ecc6ab65e5c504f8850dce083c18"
+  },
+  "runtime": {
+    "dimensions": [
+      1920,
+      1536
+    ],
+    "bytes": 715362,
+    "sha256": "9268afff316baaf82588aef4c19fb7f7ca48fa94fa8053a059158ee0d755e506"
+  },
+  "thumbnail": {
+    "dimensions": [
+      480,
+      384
+    ],
+    "bytes": 61850,
+    "sha256": "901a6443be9f92be15e850d3f844a5532b937c479fbc5fa081074faabf486a4b"
+  },
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      3277
+    ],
+    "bytes": 2003270,
+    "sha256": "4d4eaa297dcf816efc3b7a9ff8af6c28b73eac350b0cf5df94af0ebbc70cb4f1"
+  }
+}

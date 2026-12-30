@@ -522,6 +522,8 @@ var backdrop:Texture2D
 var backdrop_path:String
 var mirror_court:bool=false
 const MIRROR_COURT_PATH="res://assets/mirror-court-painted.webp"
+var forbidden_archive:bool=false
+const FORBIDDEN_ARCHIVE_PATH="res://assets/forbidden-archive-painted.webp"
 var jade_throne:bool=false
 const JADE_THRONE_PATH="res://assets/jade-throne-painted.webp"
 const MOONBRIDGE_ARENA_PATH="res://assets/ranked-moonbridge-painted.webp"
@@ -651,6 +653,7 @@ func _ready() -> void:
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_SPELL ",loaded_spell_hero," ",active_spell_count())
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ACTIVE_HERO_POSES ",loaded_pose_hero," ",active_pose_count())
 	backdrop_path=MIRROR_COURT_PATH if mirror_court else (JADE_THRONE_PATH if jade_throne else PAINTED_REALMS.get(realm_index,"res://assets/td-realm-%d.svg" % realm_index))
+	if forbidden_archive:backdrop_path=FORBIDDEN_ARCHIVE_PATH
 	if moonbridge_arena:backdrop_path=MOONBRIDGE_ARENA_PATH
 	if thunderforge_arena:backdrop_path=THUNDERFORGE_ARENA_PATH
 	if clockwork_arena:backdrop_path=CLOCKWORK_ARENA_PATH
@@ -661,6 +664,8 @@ func _ready() -> void:
 		print("SS_NATIVE_THUNDERFORGE_ART ",backdrop.get_width()," ",backdrop.get_height())
 	if clockwork_arena and OS.is_debug_build() and OS.has_feature("android") and backdrop:
 		print("SS_NATIVE_CLOCKWORK_ART ",backdrop.get_width()," ",backdrop.get_height())
+	if forbidden_archive and OS.is_debug_build() and OS.has_feature("android") and backdrop:
+		print("SS_NATIVE_FORBIDDEN_ARCHIVE_ART ",backdrop.get_width()," ",backdrop.get_height())
 	if mirror_court and OS.is_debug_build() and OS.has_feature("android") and backdrop:
 		print("SS_NATIVE_MIRROR_COURT ",backdrop.get_width()," ",backdrop.get_height())
 	if jade_throne and OS.is_debug_build() and OS.has_feature("android") and backdrop:

@@ -19,11 +19,12 @@ func run()->void:
 	assert("20 TRIALS" in scene.home_training_hall.text)
 	scene.home_training_hall.pressed.emit();await process_frame
 	assert(scene.training_hall_buttons.size()==20 and scene.training_hall_buttons.has(35))
-	assert(scene.training_hall_buttons[35].icon.resource_path.contains("celestial-archive"))
+	assert(scene.training_hall_buttons[35].icon.resource_path.ends_with("forbidden-archive-painted.webp") and scene.training_hall_buttons[35].icon.get_width()==480)
 	scene.training_hall_buttons[35].pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.forbidden_archive_trial and not scene.archive_trial and not scene.rune_trial)
 	assert(b.map.name=="Forbidden Archive" and b.hero_id=="ren" and b.alternate_path.size()==14 and b.towers.size()==2 and b.max_lives==12)
+	assert(scene.field.backdrop_path.ends_with("forbidden-archive-painted.webp") and scene.field.backdrop.get_width()==1920 and scene.field.backdrop.get_height()==1536)
 	assert(scene.catalog.maps[14]==old_map and DATA.new(scene.catalog,14,"normal").alternate_path.is_empty())
 	assert(not b.place(Vector2i(5,6),"spirit") and not b.place(Vector2i(3,6),"spirit"))
 	for entry in [[Vector2i(5,1),"spirit"],[Vector2i(1,3),"spirit"],[Vector2i(3,3),"spirit"],[Vector2i(3,4),"spirit"],[Vector2i(5,3),"spirit"],[Vector2i(7,5),"spirit"],[Vector2i(7,2),"spirit"],[Vector2i(9,4),"prism"],[Vector2i(9,2),"frost"],[Vector2i(7,7),"frost"],[Vector2i(2,6),"spirit"],[Vector2i(0,2),"frost"]]:
@@ -57,7 +58,7 @@ func run()->void:
 	scene.training_filter_buttons.perfect.pressed.emit()
 	assert(scene.training_hall_buttons[35].visible and not scene.training_hall_buttons[25].visible)
 	scene.start(25,true);await process_frame
-	assert(scene.archive_trial and not scene.forbidden_archive_trial and scene.battle.map.waves==1 and scene.battle.alternate_path.is_empty())
+	assert(scene.archive_trial and not scene.forbidden_archive_trial and scene.battle.map.waves==1 and scene.battle.alternate_path.is_empty() and scene.field.backdrop_path.ends_with("celestial-archive-painted.webp"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("NATIVE_FORBIDDEN_ARCHIVE PASS independent dual-gate two-boss trial, legal 12/12 win and four genuine interrupts, legacy mastery import and daily unchanged")
 	quit()
