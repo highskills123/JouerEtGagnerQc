@@ -34,6 +34,8 @@ func run()->void:
 	lobby.room_create_buttons.MARATHON.pressed.emit();await until(func():return not lobby.client.private_room.is_empty())
 	await process_frame;await process_frame
 	assert(lobby.room_start_button.disabled and lobby.room_member_labels.size()==8 and viewport.encloses(lobby.room_start_button.get_global_rect()))
+	assert(lobby.room_capacity_label.text.contains("1/8 PLAYERS") and lobby.room_team_headers[0].text.contains("1/4") and lobby.room_team_headers[1].text.contains("0/4"))
+	assert(lobby.room_team_buttons[0].disabled and not lobby.room_team_buttons[1].disabled and lobby.room_start_button.text=="WAITING FOR 7 PLAYERS")
 	var code:String=lobby.client.private_room.code
 	lobby.room_team_buttons[1].pressed.emit();await until(func():return lobby.client.private_room.members.any(func(m):return m.you and int(m.team)==1))
 	lobby.room_team_buttons[0].pressed.emit();await until(func():return lobby.client.private_room.members.any(func(m):return m.you and int(m.team)==0))
@@ -43,6 +45,8 @@ func run()->void:
 	await until(func():return lobby.client.private_room.can_start)
 	await process_frame;await process_frame
 	assert(not lobby.room_start_button.disabled and viewport.encloses(lobby.room_start_button.get_global_rect()) and lobby.room_member_labels.any(func(l):return l.text.contains("Room UI Player 6")))
+	assert(lobby.room_capacity_label.text.contains("8/8 PLAYERS") and lobby.room_team_headers[0].text.contains("4/4") and lobby.room_team_headers[1].text.contains("4/4"))
+	assert(lobby.room_team_buttons[0].disabled and lobby.room_team_buttons[1].disabled and lobby.room_start_button.text=="START MATCH")
 	lobby.room_start_button.pressed.emit();await until(func():return lobby.in_match and peers.all(func(c):return not c.shared_match_id.is_empty()))
 	assert(lobby.arena.extent==Vector2i(27,27) and lobby.client.shared_state.marathon and lobby.wave_label.text=="WAVE\n0/8" and not lobby.private_view and lobby.client.private_room.is_empty())
 	var start_gold:int=lobby.client.shared_state.gold

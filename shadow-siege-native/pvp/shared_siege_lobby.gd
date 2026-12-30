@@ -39,6 +39,8 @@ var room_join_button:Button
 var room_team_buttons:Array[Button]=[]
 var room_leave_button:Button
 var room_member_labels:Array[Label]=[]
+var room_team_headers:Array[Label]=[]
+var room_capacity_label:Label
 var cancel_button:Button
 var back_button:Button
 var arena:SiegeSharedArena
@@ -205,7 +207,7 @@ func show_private_room()->void:
 	if practice_mode or not client.private_room_advertised or not client.shared_enabled:return
 	private_view=true;in_match=false;room_exit_to_main=false;clear_layout();header("PRIVATE CUSTOM ROOM")
 	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART if tower_wars_mode else SiegeSharedTerrain.GRAND_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
-	room_create_buttons.clear();room_team_buttons.clear();room_member_labels.clear();room_start_button=null;room_join_button=null;room_code_entry=null;room_leave_button=null
+	room_create_buttons.clear();room_team_buttons.clear();room_member_labels.clear();room_team_headers.clear();room_capacity_label=null;room_start_button=null;room_join_button=null;room_code_entry=null;room_leave_button=null
 	if client.private_room.is_empty():
 		layout.add_child(label("HOST OR JOIN WITH FRIENDS",27))
 		layout.add_child(label("Private local test • Invite-only rooms • Choose your own teams",19))
@@ -221,20 +223,33 @@ func show_private_room()->void:
 		room_code_entry.text_submitted.connect(func(_value):join_private_code())
 	else:
 		var r:=client.private_room
-		layout.add_child(label(("MARATHON " if r.get("marathon",false) else ("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else "")))+"%dv%d"%[int(r.team_size),int(r.team_size)],26))
+		var filled:int=r.members.filter(func(m):return not str(m.name).is_empty()).size()
+		var total:int=int(r.team_size)*2
+		var own_team:int=-1
+		for member in r.members:
+			if member.you:own_team=int(member.team)
+		room_capacity_label=label(("%s%dv%d • %d/%d PLAYERS"%[("MARATHON " if r.get("marathon",false) else ("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else ""))),int(r.team_size),int(r.team_size),filled,total]),23)
+		room_capacity_label.add_theme_color_override("font_color",Color("#e7cd97") if not r.full else Color("#9be1b4"))
+		layout.add_child(room_capacity_label)
 		button(layout,"INVITE CODE • "+str(r.code)+" • COPY",func():DisplayServer.clipboard_set(str(r.code));last_status="Invite code copied";refresh_lobby(),23,true)
 		var teams:=HBoxContainer.new();layout.add_child(teams)
 		for side in range(2):
 			var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.add_theme_stylebox_override("panel",frame(Color("#242434"),SiegeSharedTerrain.COLORS[side]));teams.add_child(panel)
-			var column:=VBoxContainer.new();panel.add_child(column);column.add_child(label("TEAM "+("A" if side==0 else "B"),23))
+			var column:=VBoxContainer.new();panel.add_child(column)
+			var count:int=r.members.filter(func(m):return int(m.team)==side and not str(m.name).is_empty()).size()
+			var team_header:=label("TEAM %s • %d/%d"%["A" if side==0 else "B",count,int(r.team_size)],22)
+			team_header.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[side]);column.add_child(team_header);room_team_headers.append(team_header)
 			for member in r.members:
 				if int(member.team)!=side:continue
 				var name:=str(member.name) if not str(member.name).is_empty() else "OPEN"
 				if member.host:name+=" • HOST"
 				if member.you:name+=" • YOU"
-				var chip:=label(name,17);chip.custom_minimum_size.y=38;chip.tooltip_text=str(member.name);column.add_child(chip);room_member_labels.append(chip)
-			var pick:=button(column,"JOIN TEAM "+("A" if side==0 else "B"),func():client.move_private_room(side),18);room_team_buttons.append(pick)
-		room_start_button=button(layout,"START MATCH" if r.can_start else "WAITING FOR HOST / PLAYERS",func():client.start_private_room(),23,true)
+				var chip:=label(name,17);chip.custom_minimum_size.y=38;chip.tooltip_text=str(member.name)
+				chip.add_theme_color_override("font_color",Color("#b1a8be") if str(member.name).is_empty() else (Color("#e6c483") if member.host else (Color("#b3e8d2") if member.you else Color("#f2e4cb"))))
+				column.add_child(chip);room_member_labels.append(chip)
+			var caption:="YOUR TEAM" if side==own_team else ("TEAM FULL" if count>=int(r.team_size) else ("JOIN TEAM "+("A" if side==0 else "B")))
+			var pick:=button(column,caption,func():client.move_private_room(side),18);pick.disabled=side==own_team or count>=int(r.team_size);room_team_buttons.append(pick)
+		room_start_button=button(layout,"START MATCH" if r.can_start else ("WAITING FOR %d PLAYERS"%(total-filled) if not r.full else "HOST STARTS MATCH"),func():client.start_private_room(),23,true)
 		room_start_button.disabled=not r.can_start
 		room_leave_button=button(layout,"LEAVE INVITE ROOM",func():client.leave_private_room(),19)
 	status_label=label("",19);layout.add_child(status_label);refresh_lobby();report_room.call_deferred()
