@@ -34,6 +34,12 @@ func run()->void:
 	var old:=SiegeSharedMatch.new(catalog,4,true);var m:=SiegeSharedMatch.new(catalog,4,true,true)
 	assert(old.tick_limit()==360*30 and old.boards[0].map.waves==3 and not old.grand_marathon)
 	assert(m.tick_limit()==900*30 and m.boards[0].map.waves==8 and m.boards[1].map.waves==8 and m.grand_marathon)
+	var geo:=SiegeSharedProjection.geometry(m.boards[0]);assert(SiegeSharedWire.geometry(geo,4))
+	var bad_g:=geo.duplicate(true);bad_g.waves=3;assert(not SiegeSharedWire.geometry(bad_g,4))
+	var bad_s:=SiegeSharedProjection.snapshot(m,0);bad_s.erase("marathon");assert(not SiegeSharedWire.frame(bad_s,geo))
+	bad_s=SiegeSharedProjection.snapshot(old,0);bad_s.marathon=true;assert(not SiegeSharedWire.frame(bad_s,SiegeSharedProjection.geometry(old.boards[0])))
+	var arena:=SiegeSharedArena.new();root.add_child(arena);arena.size=Vector2(680,680);await process_frame
+	assert(arena.setup(geo) and arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ART)
 	var waves:Dictionary={}
 	for tick in range(m.tick_limit()):
 		if m.phase=="build":
@@ -42,9 +48,14 @@ func run()->void:
 				for seat in range(8):prepare(m,seat)
 				for seat in range(8):assert(send(m,seat,"ready"))
 		m.advance_tick()
+		if tick%90==0:assert(arena.apply_frame(SiegeSharedProjection.snapshot(m,0)))
 		if m.finished:break
 	assert(m.finished and m.winner==-1 and m.result.arena=="grand_marathon" and m.result.reason=="battle_complete")
 	assert(m.result.team_scores==[[8,40,238],[8,40,238]] and waves.size()==8 and m.boards[0].towers.size()==48 and m.boards[1].towers.size()==48)
 	assert(m.combat_ticks[0]==m.combat_ticks[1])
+	var final:=SiegeSharedProjection.snapshot(m,0);assert(arena.apply_frame(final) and SiegeSharedWire.result(m.result,final))
+	var false_result:=m.result.duplicate(true);false_result.arena="grand";assert(not SiegeSharedWire.result(false_result,final))
+	var forged:=final.duplicate(true);forged.wave=9;assert(not SiegeSharedWire.frame(forged,geo))
+	arena.queue_free();await process_frame
 	print("NATIVE_GRAND_MARATHON_MATCH PASS eight seats, 96 real paid towers, eight full waves, actual symmetric draw ",m.result)
 	quit()

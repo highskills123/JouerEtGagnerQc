@@ -40,15 +40,16 @@ static func counts(v:Variant,size:int,hi:int)->bool:
 	for x in v:
 		if not integer(x,0,hi):return false
 	return true
-static func score(v:Variant,max_lives:int)->bool:
-	return v is Array and v.size()==3 and integer(v[0],0,3) and integer(v[1],0,max_lives) and integer(v[2],0,100000)
+static func score(v:Variant,max_lives:int,max_waves:int=3)->bool:
+	return v is Array and v.size()==3 and integer(v[0],0,max_waves) and integer(v[1],0,max_lives) and integer(v[2],0,100000)
 static func geometry(g:Variant,size:int)->bool:
 	if size not in [2,4] or not g is Dictionary or g.get("protocol")!=SiegeSharedProjection.PROTOCOL or not integer(g.get("team_size"),size,size) or not short_string(g.get("name")) or not g.get("extent") is Array or not g.get("routes") is Array:return false
-	var grand:bool=g.name==SiegeGrandSharedBoard.GRAND_NAME
+	var marathon:bool=g.name==SiegeGrandMarathonBoard.MARATHON_NAME
+	var grand:bool=g.name==SiegeGrandSharedBoard.GRAND_NAME or marathon
 	if grand and size!=4:return false
 	var extent:=[27,27] if grand else ([17,13] if size==2 else [21,21])
 	if g.extent.size()!=2 or not integer(g.extent[0],extent[0],extent[0]) or not integer(g.extent[1],extent[1],extent[1]) or g.routes.size()!=size:return false
-	if not integer(g.get("max_lives"),size*10,size*10) or not integer(g.get("waves"),3,3):return false
+	if not integer(g.get("max_lives"),size*10,size*10) or not integer(g.get("waves"),8 if marathon else 3,8 if marathon else 3):return false
 	var shrine=g.get("shrine");var sx:=int((extent[0]-1)/2);var sy:=int((extent[1]-1)/2)
 	if not point(shrine,extent,true) or int(shrine[0])!=sx or int(shrine[1])!=sy:return false
 	var entrances:Dictionary={};var length:=-1
@@ -71,15 +72,20 @@ static func geometry(g:Variant,size:int)->bool:
 static func frame(s:Variant,g:Dictionary)->bool:
 	if not s is Dictionary or s.get("protocol")!=SiegeSharedProjection.PROTOCOL or not integer(s.get("team_size"),2,4) or int(s.team_size) not in [2,4]:return false
 	var size:=int(s.team_size);var extent:Array=g.get("extent",[])
-	var grand:bool=g.get("name")==SiegeGrandSharedBoard.GRAND_NAME
+	var marathon:bool=g.get("name")==SiegeGrandMarathonBoard.MARATHON_NAME
+	var grand:bool=g.get("name")==SiegeGrandSharedBoard.GRAND_NAME or marathon
+	var waves:=8 if marathon else 3
+	var tick_limit:=SiegeSharedMatch.MARATHON_MAX_TICKS if marathon else SiegeSharedMatch.MAX_TICKS
+	if marathon and (not s.get("marathon") is bool or not s.marathon or s.has("tower_wars")):return false
+	if not marathon and s.has("marathon"):return false
 	if grand and (not s.get("grand") is bool or not s.grand):return false
 	if not grand and s.has("grand"):return false
-	if extent.size()!=2 or g.get("team_size")!=size or not integer(s.get("seat"),0,size-1) or not integer(s.get("team"),0,1) or not integer(s.get("tick"),0,SiegeSharedMatch.MAX_TICKS) or not integer(s.get("next_seq"),0,SiegeSharedMatch.MAX_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
+	if extent.size()!=2 or g.get("team_size")!=size or not integer(s.get("seat"),0,size-1) or not integer(s.get("team"),0,1) or not integer(s.get("tick"),0,tick_limit) or not integer(s.get("next_seq"),0,tick_limit*SiegeSharedMatch.ACTIONS_PER_TICK):return false
 	if s.get("phase") not in ["build","wave","finished"] or s.get("board_phase") not in ["build","wave","won","lost"] or not s.get("finished") is bool or s.finished!=(s.phase=="finished"):return false
 	if not integer(s.get("winner"),-2,1) or (s.finished and int(s.winner)==-2) or (not s.finished and int(s.winner)!=-2):return false
-	if not integer(s.get("wave"),0,3) or not integer(s.get("gold"),0,1000000) or not integer(s.get("max_lives"),size*10,size*10) or not integer(s.get("lives"),0,size*10) or not integer(s.get("kills"),0,100000) or not integer(s.get("build_ticks"),0,SiegeSharedMatch.BUILD_TICKS):return false
+	if not integer(s.get("wave"),0,waves) or not integer(s.get("gold"),0,1000000) or not integer(s.get("max_lives"),size*10,size*10) or not integer(s.get("lives"),0,size*10) or not integer(s.get("kills"),0,100000) or not integer(s.get("build_ticks"),0,SiegeSharedMatch.BUILD_TICKS):return false
 	if not integer(s.get("own_combat_ticks"),0,int(s.tick)) or not integer(s.get("rival_combat_ticks"),0,int(s.tick)):return false
-	if not counts(s.get("pending_lanes"),size,128) or not counts(s.get("active_lanes"),size,128) or not score(s.get("own_score"),size*10) or not score(s.get("rival_score"),size*10):return false
+	if not counts(s.get("pending_lanes"),size,128) or not counts(s.get("active_lanes"),size,128) or not score(s.get("own_score"),size*10,waves) or not score(s.get("rival_score"),size*10,waves):return false
 	var cleared:=int(s.wave) if s.board_phase in ["build","won"] else maxi(0,int(s.wave)-1)
 	if int(s.own_score[0])!=cleared or int(s.own_score[1])!=int(s.lives) or int(s.own_score[2])!=int(s.kills):return false
 	if not s.get("members") is Array or s.members.size()!=size:return false
@@ -170,7 +176,7 @@ static func result(r:Variant,s:Dictionary)->bool:
 	if not counts(r.get("team_combat_ticks"),2,int(s.tick)):return false
 	var side:=int(s.team)
 	if r.team_scores[side]!=s.own_score or r.team_scores[1-side]!=s.rival_score or r.team_combat_ticks[side]!=s.own_combat_ticks or r.team_combat_ticks[1-side]!=s.rival_combat_ticks:return false
-	if s.get("grand",false) and r.get("arena")!="grand":return false
+	if s.get("grand",false) and r.get("arena")!=("grand_marathon" if s.get("marathon",false) else "grand"):return false
 	if not s.get("grand",false) and r.has("arena"):return false
 	var wars:bool=r.get("ruleset")==SiegeTowerWarsMatch.RULESET
 	if wars:
@@ -178,5 +184,5 @@ static func result(r:Variant,s:Dictionary)->bool:
 	elif s.has("tower_wars"):return false
 	if r.reason=="combat_time":
 		var equal:bool=int(s.own_score[0])==int(s.rival_score[0]) and int(s.own_score[1])==int(s.rival_score[1]) if wars else s.own_score==s.rival_score
-		if not equal or int(s.own_score[0])!=3 or r.team_combat_ticks[0]==r.team_combat_ticks[1] or int(r.winner)!=(0 if r.team_combat_ticks[0]<r.team_combat_ticks[1] else 1):return false
+		if not equal or int(s.own_score[0])!=(8 if s.get("marathon",false) else 3) or r.team_combat_ticks[0]==r.team_combat_ticks[1] or int(r.winner)!=(0 if r.team_combat_ticks[0]<r.team_combat_ticks[1] else 1):return false
 	return true

@@ -24,7 +24,7 @@ func setup(g:Dictionary)->void:
 		var route:=PackedVector2Array()
 		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
 		routes.append(route)
-	var art_path:=WARS_ART if g.get("name")=="Ember Warforge" else (GRAND_ART if g.get("name")==SiegeGrandSharedBoard.GRAND_NAME else ART)
+	var art_path:=WARS_ART if g.get("name")=="Ember Warforge" else (GRAND_ART if g.get("name") in [SiegeGrandSharedBoard.GRAND_NAME,SiegeGrandMarathonBoard.MARATHON_NAME] else ART)
 	if art==null or art.resource_path!=art_path:art=load(art_path)
 	if portal==null:portal=load(PORTAL)
 	if shrine_art==null:shrine_art=load(SHRINE)

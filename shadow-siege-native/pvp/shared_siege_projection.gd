@@ -72,5 +72,6 @@ static func snapshot(m:SiegeSharedMatch,seat:int)->Dictionary:
 
 	frame["pings"]=m.signals_for(side)
 	if m.grand_shared:frame["grand"]=true
+	if m.grand_marathon:frame["marathon"]=true
 	if m is SiegeTowerWarsMatch:frame["tower_wars"]=(m as SiegeTowerWarsMatch).wars_view(seat)
 	return frame
