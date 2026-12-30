@@ -106,6 +106,7 @@ func start()->void:
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_MAZE_START ",arena.extent.x," ",arena.extent.y)
 		print("SS_NATIVE_MAZE_DIFFICULTY ","heroic" if heroic_mode else "story"," ",int(battle.map.waves)," ",battle.maze_blocks.size()," ",battle.lives)
+		if arena.terrain.art:print("SS_NATIVE_MAZE_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height())
 func can_change_difficulty()->bool:
 	return battle!=null and (battle.phase in ["won","lost"] or (battle.phase=="build" and battle.wave==0 and battle.route_revision==0 and battle.towers.is_empty()))
 func toggle_difficulty()->void:
