@@ -77,6 +77,8 @@ func run()->void:
 	await process_frame;await process_frame
 	assert(l.arena.get_global_rect().encloses((l.debrief.get_child(0) as Control).get_global_rect()) and scene.get_viewport_rect().encloses(l.wave_button.get_global_rect()))
 	assert(is_instance_valid(l.debrief) and l.debrief.headline.text=="VICTORY" and l.debrief.summary.text.contains("6/6 BOSSES"))
+	assert(l.debrief.result_text.contains("SHADOW SIEGE • VICTORY") and l.debrief.result_text.contains(str(b.max_lives)+" SHRINE"))
+	l.debrief.copy_button.pressed.emit();assert(l.debrief.copy_button.text=="COPIED")
 	assert(l.record_saved and b.custom_recorded and not l.records.record_crown(b))
 	var win:=l.records.get_record("crown:story");assert(win.plays==1 and win.wins==1 and win.best_waves==6 and win.best_lives==8 and win.fastest_full_win_ticks>0)
 	l.wave_button.pressed.emit();await process_frame;assert(l.battle==null)
