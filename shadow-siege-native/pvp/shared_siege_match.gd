@@ -6,12 +6,14 @@ const TICK_RATE:int=30
 const BUILD_TICKS:int=30*TICK_RATE
 const ACTIONS_PER_TICK:int=6
 const MAX_TICKS:int=360*TICK_RATE
+const MARATHON_MAX_TICKS:int=900*TICK_RATE
 const PING_KINDS:Array[String]=["help","hold","focus"]
 const PING_COOLDOWN:int=90
 const PING_DURATION:int=120
 const ALLOWED:Dictionary={"place":["seq","op","x","y","kind"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"priority":["seq","op","x","y","priority"],"ready":["seq","op"],"ping":["seq","op","kind","gate"]}
 var team_size:int
 var grand_shared:bool=false
+var grand_marathon:bool=false
 var boards:Array[SiegeSharedBoard]=[]
 var next_seq:Array[int]=[]
 var action_tick:Array[int]=[]
@@ -28,10 +30,14 @@ var finished:bool=false
 var custom_recorded:bool=false
 var winner:int=-2
 var result:Dictionary={}
-func _init(catalog:Dictionary,size:int,grand:bool=false)->void:
-	assert(size in [2,4]);team_size=size;grand_shared=grand and size==4
-	for side in range(2):boards.append(SiegeGrandSharedBoard.new(catalog) if grand_shared else SiegeSharedBoard.new(catalog,size))
+func _init(catalog:Dictionary,size:int,grand:bool=false,marathon:bool=false)->void:
+	assert(size in [2,4] and (not marathon or (grand and size==4)));team_size=size;grand_shared=grand and size==4;grand_marathon=marathon
+	for side in range(2):
+		if grand_marathon:boards.append(SiegeGrandMarathonBoard.new(catalog))
+		elif grand_shared:boards.append(SiegeGrandSharedBoard.new(catalog))
+		else:boards.append(SiegeSharedBoard.new(catalog,size))
 	for seat in range(size*2):next_seq.append(0);action_tick.append(-1);action_count.append(0)
+func tick_limit()->int:return MARATHON_MAX_TICKS if grand_marathon else MAX_TICKS
 func valid_seat(seat:int)->bool:return seat>=0 and seat<team_size*2
 func team_of(seat:int)->int:return 0 if seat<team_size else 1
 func exact_int(value:Variant,lo:int,hi:int)->bool:
@@ -42,7 +48,7 @@ func submit(seat:int,command:Variant)->Dictionary:
 	if not command is Dictionary or not command.get("op") is String or not ALLOWED.has(command.op):return reject("bad_command")
 	var fields:Array=ALLOWED[command.op]
 	if command.size()!=fields.size() or not fields.all(func(key):return command.has(key)):return reject("bad_fields")
-	if not exact_int(command.seq,0,MAX_TICKS*ACTIONS_PER_TICK) or int(command.seq)!=next_seq[seat]:return reject("sequence")
+	if not exact_int(command.seq,0,tick_limit()*ACTIONS_PER_TICK) or int(command.seq)!=next_seq[seat]:return reject("sequence")
 	if action_tick[seat]!=tick:action_tick[seat]=tick;action_count[seat]=0
 	if action_count[seat]>=ACTIONS_PER_TICK:return reject("rate")
 	action_count[seat]+=1;next_seq[seat]+=1
@@ -105,14 +111,14 @@ func finish(reason:String,forced:int=-2)->void:
 		ending_reason="combat_time"
 	finished=true;phase="finished"
 	result={"team_size":team_size,"winner":winner,"team_scores":[a,b],"team_combat_ticks":combat_ticks.duplicate(),"reason":ending_reason,"ticks":tick}
-	if grand_shared:result["arena"]="grand"
+	if grand_shared:result["arena"]="grand_marathon" if grand_marathon else "grand"
 func advance_tick()->void:
 	if finished:return
 	tick+=1
 	var active_a:=active_count(0);var active_b:=active_count(1)
 	if active_a==0 or active_b==0:
 		finish("team_forfeit",-1 if active_a==active_b else (1 if active_a==0 else 0));return
-	if tick>=MAX_TICKS:finish("timeout");return
+	if tick>=tick_limit():finish("timeout");return
 	if phase=="build":
 		for board in boards:board.tick_fx(1.0/TICK_RATE)
 		build_left=maxi(0,build_left-1)
