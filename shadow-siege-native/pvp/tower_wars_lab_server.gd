@@ -2,7 +2,7 @@ class_name SiegeTowerWarsLabServer
 extends SiegeSharedLabServer
 ## Private local Tower Wars pool, separate port and account store; same
 ## authenticated shared-board transport, distinct paid-send rules.
-const WARS_PROTOCOL:String="tower-wars-lab-v1"
+const WARS_PROTOCOL:String="tower-wars-lab-v2"
 func make_shared_match(size:int)->SiegeSharedMatch:return SiegeTowerWarsMatch.new(catalog,size)
 func send_to(id:int,payload:Dictionary)->void:
 	if payload.get("event") in ["registered","authenticated","shared_support"]:

@@ -203,10 +203,11 @@ func show_match()->void:
 		var target_row:=HBoxContainer.new();send_panel.add_child(target_row);send_gate_buttons.clear();send_gate=0
 		for gate in range(int(s.team_size)):
 			var pick:=button(target_row,"GATE %d"%(gate+1),func():choose_send_gate(gate),17);pick.toggle_mode=true;send_gate_buttons.append(pick)
-		var kinds:=HBoxContainer.new();send_panel.add_child(kinds);send_kind_buttons.clear()
+		var kinds:=HBoxContainer.new();send_panel.add_child(kinds);send_kind_buttons.clear();var kind_index:=0
 		for kind in SiegeTowerWarsMatch.PRICES:
+			if kind_index==4:kinds=HBoxContainer.new();send_panel.add_child(kinds)
 			var price:=int(SiegeTowerWarsMatch.PRICES[kind])
-			var card:=button(kinds,str(catalog.enemies[kind].name)+"\n%d G"%price,func():send_monster(kind),17);card.custom_minimum_size.y=58;send_kind_buttons[kind]=card
+			var card:=button(kinds,str(catalog.enemies[kind].name)+"\n%d G"%price,func():send_monster(kind),17);card.custom_minimum_size.y=54;send_kind_buttons[kind]=card;kind_index+=1
 		send_panel.hide()
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
@@ -304,7 +305,10 @@ func refresh_send_panel(active:bool)->void:
 	send_info.text="Next wave %d • rival gate %d • %d/2 paid sends"%[int(wars.next_wave),send_gate+1,int(wars.used)]
 	if not wars.last.is_empty():send_info.text+="\nLast: %s → gate %d (%d G)"%[str(wars.last.kind),int(wars.last.gate)+1,int(wars.last.cost)]
 	for index in range(send_gate_buttons.size()):send_gate_buttons[index].set_pressed_no_signal(index==send_gate)
-	for kind in send_kind_buttons:send_kind_buttons[kind].disabled=not active or not bool(wars.available) or int(s.gold)<int(wars.prices[kind])
+	for kind in send_kind_buttons:
+		var unlocked:=int(wars.next_wave)>=int(wars.unlocks[kind])
+		send_kind_buttons[kind].text="%s\n%s"%[str(catalog.enemies[kind].name),"%d G"%int(wars.prices[kind]) if unlocked else "WAVE %d"%int(wars.unlocks[kind])]
+		send_kind_buttons[kind].disabled=not active or not bool(wars.available) or not unlocked or int(s.gold)<int(wars.prices[kind])
 	if OS.is_debug_build() and OS.has_feature("android"):
 		for i in range(send_gate_buttons.size()):report.call_deferred("SHARED_SEND_GATE_%d"%i,send_gate_buttons[i])
 		for kind in send_kind_buttons:report.call_deferred("SHARED_SEND_"+str(kind).to_upper(),send_kind_buttons[kind])
