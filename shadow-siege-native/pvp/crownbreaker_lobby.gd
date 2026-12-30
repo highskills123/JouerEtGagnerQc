@@ -12,6 +12,11 @@ var layout:VBoxContainer
 var chosen:String="akira"
 var heroic:bool=false
 var hero_buttons:Dictionary={}
+var boss_buttons:Dictionary={}
+var boss_preview:Label
+var preview_boss:String="tempest"
+const BOSS_ART:Dictionary={"tempest":"tempest-king-painted","sovereign":"jade-sovereign-painted","archivist":"archivist-hd-0","empress":"mirror-empress-painted","chronarch":"chronarch-painted","prismoracle":"crown-prism-oracle-hd-0"}
+const BOSS_TACTICS:Dictionary={"tempest":"Slow or freeze the Tempest to interrupt its dash.","sovereign":"Deal 8% of max HP during the ritual to stop its heal.","archivist":"Land two normal hero attacks during its study seal.","empress":"Destroy both Crown Reflections to break her ward.","chronarch":"Use three distinct guardian contacts during its time-lock ritual.","prismoracle":"Seals require 2, 3, then 4 distinct guardians or hero spell."}
 var story_button:Button
 var heroic_button:Button
 var play_button:Button
@@ -83,6 +88,12 @@ func show_selection()->void:
 	var art:=TextureRect.new();art.texture=load(SiegeCrownbreakerTerrain.CROWN_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=280;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
 	layout.add_child(label("SIX BOSSES • ONE SHRINE",25))
 	layout.add_child(label("Face six different bosses and their escorts. If a boss escapes, the shrine falls. After each victory choose one earned relic.",19))
+	boss_buttons.clear();var bosses:=HBoxContainer.new();layout.add_child(bosses)
+	for i in range(SiegeCrownbreakerBattle.BOSSES.size()):
+		var id:String=SiegeCrownbreakerBattle.BOSSES[i]
+		var boss_button:=button(bosses,str(i+1),func():preview_boss=id;refresh_selection(),16)
+		boss_button.icon=load("res://assets/"+str(BOSS_ART[id])+".webp");boss_button.expand_icon=true;boss_button.add_theme_constant_override("icon_max_width",54);boss_button.custom_minimum_size.y=68;boss_button.toggle_mode=true;boss_buttons[id]=boss_button
+	boss_preview=label("",18);boss_preview.custom_minimum_size.y=62;layout.add_child(boss_preview)
 	hero_buttons.clear();var row:=HBoxContainer.new();layout.add_child(row);var count:=0
 	for id in ["akira","yuki","ren","sora","aiko","mira","hana"]:
 		if count==4:row=HBoxContainer.new();layout.add_child(row)
@@ -95,6 +106,8 @@ func show_selection()->void:
 	play_button=button(layout,"CHALLENGE THE SIX",start_battle,25,true);play_button.custom_minimum_size.y=70
 	refresh_selection()
 func refresh_selection()->void:
+	for id in boss_buttons:boss_buttons[id].set_pressed_no_signal(id==preview_boss)
+	boss_preview.text=str(catalog.enemies[preview_boss].name)+" • "+str(BOSS_TACTICS[preview_boss])
 	for id in hero_buttons:hero_buttons[id].set_pressed_no_signal(id==chosen)
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	if debug_android():report_selection.call_deferred()

@@ -23,6 +23,10 @@ func run()->void:
 	card.pressed.emit();await process_frame;await process_frame
 	var l:SiegeCrownbreakerLobby=scene.crownbreaker_lobby
 	assert(l.hero_buttons.size()==7 and scene.get_viewport_rect().encloses(l.play_button.get_global_rect()))
+	assert(l.boss_buttons.size()==6)
+	for id in l.boss_buttons:
+		var control:Button=l.boss_buttons[id];assert(scene.get_viewport_rect().encloses(control.get_global_rect()) and control.icon!=null);control.pressed.emit();assert(l.boss_preview.text.contains(str(l.BOSS_TACTICS[id])))
+	assert(l.battle==null and l.boss_preview.text.contains("2, 3, then 4"))
 	l.hero_buttons["akira"].pressed.emit();l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	assert(l.roster_buttons.size()==19 and l.battle.hero_id=="akira" and not l.battle.heroic)
 	for control in [l.build_button,l.wave_button,l.spell_button,l.move_button,l.roster_next,l.roster_prev]:
