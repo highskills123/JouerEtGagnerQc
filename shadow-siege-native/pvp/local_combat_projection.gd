@@ -52,7 +52,7 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 					row["action_pose"]=-1 if float(e.get("mirror_manifest_time",0.0))<=0 else clampi(floori((1.0-clampf(float(e.mirror_manifest_time)/SiegeBattle.MIRROR_MANIFEST_TIME,0.0,1.0))*4.0),0,3)
 					row["ward_guards"]=b.mirror_guards(e).size()
 				"chronarch":row["action_pose"]=SiegeBattle.chronarch_action_pose(e);row["charge_left"]=e.chrono_charge;row["charge_max"]=2.8;row["charge_contacts"]=e.chrono_sources.size();row["charge_required"]=3
-				"prismoracle":row["charge_left"]=e.oracle_charge;row["charge_max"]=2.8;row["charge_contacts"]=e.oracle_sources.size();row["charge_required"]=int(e.boss_phase)+1
+				"prismoracle":row["action_pose"]=(b as SiegeCrownbreakerBattle).oracle_pose(e);row["charge_left"]=e.oracle_charge;row["charge_max"]=2.8;row["charge_contacts"]=e.oracle_sources.size();row["charge_required"]=int(e.boss_phase)+1
 		enemies.append(row)
 	var projectiles:Array=[]
 	for arrow in b.arrows:projectiles.append({"at":SiegeSharedProjection.coord(arrow.position),"previous":SiegeSharedProjection.coord(arrow.previous),"kind":arrow.source.type,"target":SiegeSharedProjection.coord(arrow.target),"origin":SiegeSharedProjection.coord(arrow.origin)})

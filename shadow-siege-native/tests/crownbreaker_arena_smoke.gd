@@ -19,7 +19,7 @@ func run()->void:
 		if not a.state.projectiles.is_empty():arrow=true;break
 	assert(arrow)
 	# Independent real boss resolver fixtures, not a second full clear.
-	var prefixes:=["tempest-king-action-","jade-sovereign-ritual-","archivist-hd-","mirror-manifest-","chronarch-ritual-","prism-oracle-painted"]
+	var prefixes:=["tempest-king-action-","jade-sovereign-ritual-","archivist-hd-","mirror-manifest-","chronarch-ritual-","crown-prism-oracle-hd-"]
 	for i in range(b.BOSSES.size()):
 		var fixture:=SiegeCrownbreakerBattle.new(data,"akira")
 		fixture.begin_wave();fixture.queue.clear();fixture.spawn(b.BOSSES[i]);var e:Dictionary=fixture.enemies[0]

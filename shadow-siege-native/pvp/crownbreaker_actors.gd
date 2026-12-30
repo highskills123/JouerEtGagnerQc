@@ -1,21 +1,21 @@
 class_name SiegeCrownbreakerActors
 extends SiegeRuneDraftActors
 ## All existing original native bosses retain their own real action art.
-## The old Prism Oracle still has a static boss body and a model-driven
-## timed seal until its distinct new attack illustrations are supplied.
+## The original Prism Oracle has distinct release and recovery poses driven
+## by its actual completed or interrupted threefold seal.
 func _init()->void:diagnostic_prefix="CROWN"
 func prewarm_boss(kind:String)->void:
-	var families:Dictionary={"tempest":"tempest-king-action","sovereign":"jade-sovereign-ritual","archivist":"archivist-hd","empress":"mirror-manifest","chronarch":"chronarch-ritual"}
+	var families:Dictionary={"tempest":"tempest-king-action","sovereign":"jade-sovereign-ritual","archivist":"archivist-hd","empress":"mirror-manifest","chronarch":"chronarch-ritual","prismoracle":"crown-prism-oracle-hd"}
 	if families.has(kind):
 		for pose in range(4):texture("%s-%d"%[families[kind],pose])
-	var idle:Dictionary={"tempest":"tempest-king-painted","sovereign":"jade-sovereign-painted","empress":"mirror-empress-painted","chronarch":"chronarch-painted","prismoracle":"prism-oracle-painted"}
+	var idle:Dictionary={"tempest":"tempest-king-painted","sovereign":"jade-sovereign-painted","empress":"mirror-empress-painted","chronarch":"chronarch-painted"}
 	if idle.has(kind):texture(idle[kind])
 func enemy_texture(e:Dictionary)->Texture2D:
 	var kind:=str(e.kind);var pose:=int(e.get("action_pose",-1))
 	match kind:
 		"empress":return texture("mirror-manifest-%d"%pose) if pose>=0 else texture("mirror-empress-painted")
 		"chronarch":return texture("chronarch-ritual-%d"%pose) if pose>=0 else texture("chronarch-painted")
-		"prismoracle":return texture("prism-oracle-painted")
+		"prismoracle":return texture("crown-prism-oracle-hd-%d"%clampi(pose,0,3))
 		"reflection":return texture("crown-reflection-painted")
 		"husk":return texture("mirror-husk-walk-%d"%posmod(floori(float(e.progress)*8.0),4))
 		"splinter":return texture("mirror-splinter-painted")

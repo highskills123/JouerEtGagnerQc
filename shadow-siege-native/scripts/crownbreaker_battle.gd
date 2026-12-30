@@ -75,3 +75,23 @@ func claim_relic(kind:String)->bool:
 			if skill_cd<=0 and hero_cd<=0:return false
 			skill_cd=0;hero_cd=0
 	claimed[cleared]=kind;reward_pending=false;changed.emit();return true
+
+# The original Prism Oracle's pose is based on its real seal outcome.
+# A successful release may only happen once per actual seal phase.
+var resolved_crown_seals:Dictionary={}
+func resolve_oracle_seal(e:Dictionary)->void:
+	var key:="%d:%d"%[int(e.id),int(e.boss_phase)]
+	if resolved_crown_seals.has(key):return
+	resolved_crown_seals[key]=true;super(e);e["crown_release_visual"]=.48
+func break_oracle_seal(e:Dictionary)->void:
+	var active:bool=e.type=="prismoracle" and e.oracle_charge>0
+	super(e)
+	if active:e["crown_release_visual"]=0.0
+func update_oracle(e:Dictionary,dt:float)->void:
+	e["crown_release_visual"]=maxf(0.0,float(e.get("crown_release_visual",0.0))-dt)
+	super(e,dt)
+func oracle_pose(e:Dictionary)->int:
+	if float(e.get("crown_release_visual",0.0))>0:return 2
+	if e.oracle_charge>0:return 1
+	if e.oracle_recover>0:return 3
+	return 0
