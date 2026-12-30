@@ -36,6 +36,7 @@ pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-1536/961)<.
 shot("00-real-fusion-mode");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET fusion story 33 (\d+) (\d+)");tap_xy(target.groups())
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/runeforge-fusion-painted.webp 1536 961 33")
+wait("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/ember-road-stone-hd.webp 1024 1024 32 33");wait("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW runeforge-fusion-painted.webp 10 1")
 choices=["exorcist","nova","prism","glacier","etcher","dial","warder","frost"]
 catalog=json.loads(Path("shadow-siege-native/data/campaign.json").read_text())
 def state(w,expected=None,timeout=45):

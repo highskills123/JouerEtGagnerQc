@@ -11,13 +11,25 @@ func verify_mesh(t:SiegeSharedTerrain)->void:
 	for e in t.road_mesh.segments:assert(expected_edges.has(e))
 	for p in t.road_mesh.joints:assert(expected_points.has(p))
 	assert(t.road_material!=null and t.road_material.get_size()==Vector2(1024,1024))
+	var expected_guides:int=0
+	for lane in range(t.routes.size()):
+		var route:=t.routes[lane]
+		for i in range(2,route.size()-2,3):
+			if route[i]!=route[i+1]:expected_guides+=1
+	assert(t.road_mesh.guides.size()==expected_guides)
+	for g in t.road_mesh.guides:
+		var route:=t.routes[int(g.lane)]
+		var found:=false
+		for i in range(2,route.size()-2,3):
+			if route[i]==g.cell and (route[i+1]-route[i]).normalized().is_equal_approx(g.direction):found=true;break
+		assert(found)
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	var grand:=SiegeGrandEconomyBoard.new(data)
 	var t:=SiegeSharedTerrain.new();root.add_child(t);t.setup(SiegeSharedProjection.geometry(grand))
 	t.set_view(Rect2(15,20,675,675),25)
 	verify_mesh(t)
-	assert(t.road_material_path==SiegeSharedTerrain.ROAD_EMBER and t.road_mesh.segments.size()==92 and t.road_mesh.joints.size()==93)
+	assert(t.road_material_path==SiegeSharedTerrain.ROAD_EMBER and t.road_mesh.segments.size()==92 and t.road_mesh.joints.size()==93 and t.road_mesh.guides.size()==28)
 	var p:=Vector2(13,13)
 	var first:=t.road_material_uv(PackedVector2Array([t.point(p)]))[0]
 	assert(first.is_equal_approx(Vector2(2.7,2.7)))
@@ -52,5 +64,5 @@ func run()->void:
 	assert(m.road_mesh_builds==old_mesh+1 and m.road_mesh.joints.size()==maze.path.size() and m.road_mesh.joints.size()>old_count)
 	assert(not m.road_mesh.joints.has(Vector2(1,5)))
 	m.queue_free();await process_frame
-	print("NATIVE_SHARED_ROAD_MATERIAL PASS actual 92/93 Grand edges/joints, original 1024px stone, world-stable repeated UV, 12 real arena-specific material styles and paid Maze reroute")
+	print("NATIVE_SHARED_ROAD_MATERIAL PASS actual 92/93 Grand edges/joints, original 1024px stone, world-stable repeated UV, 12 arena-specific material styles, 28 real colored direction guides and paid Maze reroute")
 	quit()

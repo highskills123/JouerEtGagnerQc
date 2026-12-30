@@ -34,6 +34,7 @@ var road_mesh:Dictionary={}
 var road_mesh_routes:Array[PackedVector2Array]=[]
 var road_mesh_builds:int=0
 var road_draw_key:String=""
+var guide_draw_key:String=""
 func _ready()->void:
 	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
 func setup(g:Dictionary)->void:
@@ -169,12 +170,18 @@ func _draw()->void:
 		draw_polyline(pixels,road_rim,tile*.77,true)
 		draw_polyline(pixels,Color("#343b4e"),tile*.65,true)
 	draw_road_material()
-	for lane in range(routes.size()):
-		var pixels:=map_route(lane)
-		var tint:=COLORS[lane]
-		for i in range(2,pixels.size()-2,3):
-			var p:=pixels[i];var direction:=(pixels[i+1]-p).normalized();var normal:=direction.orthogonal()
-			draw_colored_polygon(PackedVector2Array([p+direction*tile*.13,p-direction*tile*.1+normal*tile*.09,p-direction*tile*.1-normal*tile*.09]),Color(tint,.65))
+	# Crisp lane-colored arrow inlays, with a dark edge so they remain
+	# readable against real stone at both overview and combat zoom.
+	for guide in road_mesh.get("guides",[]):
+		var p:=point(guide.cell);var direction:Vector2=guide.direction;var normal:=direction.orthogonal()
+		var tint:=COLORS[int(guide.lane)]
+		draw_colored_polygon(PackedVector2Array([p+direction*tile*.21,p-direction*tile*.14+normal*tile*.125,p-direction*tile*.14-normal*tile*.125]),Color(.045,.035,.065,.88))
+		draw_colored_polygon(PackedVector2Array([p+direction*tile*.15,p-direction*tile*.09+normal*tile*.08,p-direction*tile*.09-normal*tile*.08]),Color(tint,.92))
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree():
+		var key:="%s:%d"%[road_style_key,road_mesh_builds]
+		if key!=guide_draw_key:
+			guide_draw_key=key
+			print("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW ",road_style_key.get_file()," ",road_mesh.get("guides",[]).size()," ",routes.size())
 	for lane in range(routes.size()):
 		var gate:=point(routes[lane][0]);draw_circle(gate,tile*.54,Color(COLORS[lane],.36),true,-1.0,true)
 		draw_centered(portal,gate,tile*1.45)

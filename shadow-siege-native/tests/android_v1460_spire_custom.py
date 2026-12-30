@@ -41,6 +41,7 @@ pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-961/1536)<.
 shot("00-real-spire-mode");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET spire story 41 (\d+) (\d+)");tap_xy(target.groups())
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/astral-spire-painted.webp 961 1536 41")
+wait("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/frost-road-stone-hd.webp 1024 1024 40 41");wait("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW astral-spire-painted.webp 13 1")
 view=wait(r"SS_NATIVE_SPIRE_VIEW (\d+) (\d+) (\d+) (\d+) 41")
 board_w,board_h,view_w,view_h=map(int,view.groups())
 assert board_h>=.90*view_h and board_w<=view_w and board_h<=view_h+1 and abs(board_w/board_h-.625)<.005

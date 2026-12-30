@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
     try:
         wait(fr"SS_NATIVE_SHARED_ROOM {code} 4 true true true");wait(r"SS_NATIVE_GRAND_ECONOMY_CAPACITY GRAND EMBER EXCHANGE 4v4 • 8/8 PLAYERS");preview=wait(r"SS_NATIVE_GRAND_ROOM_PREVIEW_DRAW 27 27 4 24 (\d+)");assert int(preview.group(1))>=100;shot("00-real-grand-economy-room");tap("SHARED_ROOM_START")
         wait("SS_NATIVE_SHARED_MATCH 4 0 27 27 0");wait("SS_NATIVE_GRAND_ECONOMY_ART res://assets/grand-ember-exchange-painted.webp 1536 1536 8")
+        wait("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/ember-road-stone-hd.webp 1024 1024 92 93");wait("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW grand-ember-exchange-painted.webp 28 4")
         for i in range(4):
             tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
             if i==0:

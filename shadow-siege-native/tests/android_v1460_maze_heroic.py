@@ -48,7 +48,10 @@ def buy(kind):
     built=wait(fr"SS_NATIVE_MAZE_BUILT {kind} {x} {y} {count+1} (\d+) (\d+)")
     new_gold=int(built.group(1));assert gold-new_gold==(70 if kind=="blade" else 125)
     gold=new_gold;count+=1
-    if count==1:shot("02-real-paid-reroute")
+    if count==1:
+        cells=int(built.group(2))
+        wait(fr"SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW res://assets/ember-road-stone-hd.webp 1024 1024 {cells-1} {cells}")
+        shot("02-real-paid-reroute")
 for _ in range(6):buy("blade")
 tap("MAZE_ROSTER_SPIRIT")
 while gold>=125 and count<32:buy("spirit")
