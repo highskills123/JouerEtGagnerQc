@@ -289,6 +289,9 @@ func advance(delta:float)->void:
 			if battle is SiegeRuneFusionBattle:
 				result.fused=int((battle as SiegeRuneFusionBattle).fused_count)
 				result.map="spire" if (battle as SiegeRuneFusionBattle).astral_spire else "runeforge"
+				if (battle as SiegeRuneFusionBattle).astral_spire:
+					result.sentinels_spawned=int((battle as SiegeRuneFusionBattle).spire_guards_spawned)
+					result.sentinel_renewals=int((battle as SiegeRuneFusionBattle).spire_guard_renewals)
 				print("SS_NATIVE_FUSION_RESULT ",JSON.stringify(result))
 			else:print("SS_NATIVE_DRAFT_RESULT ",JSON.stringify(result))
 	refresh()
