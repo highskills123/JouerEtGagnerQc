@@ -67,6 +67,17 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 			if e.get("tower_wars_sent",false) and e.type=="hound" and int(e.lane)==size-1:sent_to_rival=true
 	assert(c.game==null and c.shared_result.ruleset==SiegeWarEconomyMatch.ECONOMY_RULESET and incoming and sent_to_rival and paid_income and not lobby.in_match and c.ws==null)
 	assert(SiegeSharedWire.result(c.shared_result,c.shared_state) and c.records.get_record("wars:economy:"+str(size)).plays==1 and c.records.get_record("wars:"+str(size)).plays==0)
+	await process_frame;await process_frame
+	var debrief:=lobby.match_debrief
+	assert(is_instance_valid(debrief) and debrief.result_mode=="EMBER EXCHANGE")
+	var r:=c.shared_result;var side:=int(c.shared_state.team)
+	assert(debrief.headline.text==("DRAW" if r.winner<0 else ("VICTORY" if r.winner==side else "DEFEAT")))
+	assert(debrief.own_label.text=="%dW  •  %dHP  •  %dKO"%r.team_scores[side] and debrief.rival_label.text=="%dW  •  %dHP  •  %dKO"%r.team_scores[1-side])
+	assert(debrief.detail_label.text.contains("Your income earned: %dG"%int(c.shared_state.tower_wars.income_paid)) and debrief.detail_label.text.contains("NO RANKED POINTS"))
+	for control in [debrief,debrief.copy_button,debrief.replay_button,lobby.two_button,lobby.four_button,lobby.private_wars_button]:
+		assert(view.encloses(control.get_global_rect()),str(control.get_global_rect()))
+	assert(debrief.result_text.contains("OFFLINE AI") and debrief.result_text.contains("Personal offline"))
+
 	print("TOWER_WARS_UI_REAL ",size,"v",size," actual native paid sends and incoming AI sends, result ",c.shared_result)
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
@@ -79,6 +90,13 @@ func run()->void:
 	lobby.economy_toggle.pressed.emit();await process_frame;assert(lobby.economy_selected and lobby.economy_toggle.text.contains("6 WAVES") and lobby.lobby_art.texture.resource_path==SiegeSharedTerrain.ECONOMY_ART)
 	await play(lobby,2);await play(lobby,4)
 	assert(scene.campaign.export_backup()==stable)
+	# Replay chooses the finished ruleset, even if the next-mode selector was
+	# changed to Classic, and does not increment the previous record.
+	lobby.economy_toggle.pressed.emit();assert(not lobby.economy_selected)
+	lobby.match_debrief.replay_button.pressed.emit();await process_frame;await process_frame
+	assert(lobby.in_match and lobby.client.game is SiegeWarEconomyMatch and lobby.client.game.team_size==4 and lobby.economy_selected and lobby.client.shared_result.is_empty())
+	lobby.client.close();lobby.show_lobby();await process_frame;await process_frame
+	assert(lobby.client.records.get_record("wars:economy:4").plays==1)
 	assert(is_instance_valid(lobby.private_wars_button) and scene.get_viewport_rect().encloses(lobby.private_wars_button.get_global_rect()))
 	lobby.private_wars_button.pressed.emit();await process_frame;await process_frame
 	assert(scene.shared_lobby.tower_wars_mode and not scene.shared_lobby.practice_mode and scene.shared_lobby.client is SiegeTowerWarsLabClient and scene.shared_lobby.server_port==9083)

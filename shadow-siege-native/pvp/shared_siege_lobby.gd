@@ -13,6 +13,7 @@ var tower_wars_mode:bool=false
 var private_wars_button:Button
 var economy_toggle:Button
 var lobby_art:TextureRect
+var match_debrief:SiegeSharedMatchDebrief
 var economy_selected:bool=false
 var reported_wars_receipt:String=""
 var reported_income_key:String=""
@@ -130,6 +131,7 @@ func button(parent:Control,caption:String,callback:Callable,pixels:int=20,primar
 	b.add_theme_stylebox_override("disabled",frame(Color("#1b1827"),Color("#464050")))
 	b.add_theme_color_override("font_color",Color("#f7e0bd"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
+	match_debrief=null
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
 func header(caption:String)->void:
@@ -145,8 +147,23 @@ func marathon_banner()->Texture2D:
 func show_lobby()->void:
 	private_view=false;in_match=false;clear_layout();header("TOWER WARS" if tower_wars_mode else "CONVERGENCE CITADEL")
 	lobby_art=TextureRect.new();lobby_art.texture=load(SiegeSharedTerrain.ECONOMY_ART if economy_selected else SiegeSharedTerrain.WARS_ART) if tower_wars_mode else marathon_banner();lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;lobby_art.custom_minimum_size.y=230;layout.add_child(lobby_art)
-	layout.add_child(label(("TOWER WARS • OFFLINE" if practice_mode else "TOWER WARS • PRIVATE LOCAL TEST") if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
-	layout.add_child(label(("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if practice_mode else "Defend your shared shrine and send paid enemies to real rival players. Private local host required. No ranking points.") if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
+	var r:=client.shared_result
+	var has_result:bool=not r.is_empty() and SiegeSharedWire.result(r,client.shared_state)
+	if has_result:
+		lobby_art.custom_minimum_size.y=112
+		if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:lobby_art.texture=load(SiegeSharedTerrain.ECONOMY_ART)
+		elif tower_wars_mode:lobby_art.texture=load(SiegeSharedTerrain.WARS_ART)
+		elif r.get("arena")=="grand":lobby_art.texture=load(SiegeSharedTerrain.GRAND_ART)
+		var personal:Dictionary={}
+		if practice_mode and client is SiegeSharedPracticeClient and client.records!=null:
+			personal=client.records.get_record(("wars:economy:"+str(int(r.team_size))) if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else ("shared:marathon:4" if r.get("arena")=="grand_marathon" else ("shared:grand:4" if r.get("arena")=="grand" else (("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size))))))
+		match_debrief=SiegeSharedMatchDebrief.new();layout.add_child(match_debrief)
+		if not match_debrief.present(r,client.shared_state,practice_mode,personal):
+			match_debrief.queue_free();match_debrief=null
+		else:match_debrief.replay_requested.connect(replay_last_match)
+	else:
+		layout.add_child(label(("TOWER WARS • OFFLINE" if practice_mode else "TOWER WARS • PRIVATE LOCAL TEST") if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
+		layout.add_child(label(("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if practice_mode else "Defend your shared shrine and send paid enemies to real rival players. Private local host required. No ranking points.") if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
 	status_label=label("",20);layout.add_child(status_label)
 	name_field=LineEdit.new();name_field.placeholder_text="Choose a local test name";name_field.max_length=20;name_field.custom_minimum_size.y=55;layout.add_child(name_field)
 	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();register_name())
@@ -171,17 +188,17 @@ func show_lobby()->void:
 	cancel_button=button(layout,"CANCEL SEARCH",func():client.leave_shared_queue())
 	if tower_wars_mode and practice_mode:private_wars_button=button(layout,"PRIVATE LOCAL TOWER WARS TEST",func():private_wars_requested.emit(),20)
 	else:private_wars_button=null
-	if not client.shared_result.is_empty():
-		var r:=client.shared_result;var side:=int(client.shared_state.get("team",-2))
-		var caption:="DRAW" if int(r.winner)<0 else ("VICTORY" if int(r.winner)==side else "DEFEAT")
-		var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",frame(Color("#292034"),Color("#dfb879")));layout.add_child(card)
-		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label(("LAST EMBER EXCHANGE • " if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else "LAST TOWER WARS MATCH • " if tower_wars_mode else ("LAST MARATHON • " if r.get("arena")=="grand_marathon" else ("LAST GRAND MATCH • " if r.get("arena")=="grand" else "LAST SHARED MATCH • ")))+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
-		if side in [0,1] and r.has("team_combat_ticks"):
-			box.add_child(label("Combat %.1fs / %.1fs%s"%[float(r.team_combat_ticks[side])/30.0,float(r.team_combat_ticks[1-side])/30.0," • CLEAR TIME DECIDED" if r.reason=="combat_time" else ""],18))
-		if practice_mode and client is SiegeSharedPracticeClient and client.records!=null:
-			var personal:Dictionary=client.records.get_record(("wars:economy:"+str(int(r.team_size))) if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET else ("shared:marathon:4" if r.get("arena")=="grand_marathon" else ("shared:grand:4" if r.get("arena")=="grand" else (("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size))))))
-			box.add_child(label("Personal offline • %d played • %d wins • %d draws"%[int(personal.plays),int(personal.wins),int(personal.draws)],18))
 	refresh_lobby()
+func replay_last_match()->void:
+	if not practice_mode or in_match or client.shared_result.is_empty() or not SiegeSharedWire.result(client.shared_result,client.shared_state):return
+	var r:=client.shared_result
+	if tower_wars_mode:
+		var economy:bool=r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET
+		if economy_selected!=economy:toggle_economy_rules()
+		queue_size(int(r.team_size))
+	elif r.get("arena")=="grand_marathon":start_marathon()
+	elif r.get("arena")=="grand":queue_grand()
+	else:queue_size(int(r.team_size))
 func connect_lab()->void:
 	if client.connected:return
 	var err:=client.connect_local(server_port) if client.endpoint.is_empty() else client.reconnect()
@@ -196,7 +213,7 @@ func toggle_economy_rules()->void:
 	if not tower_wars_mode or not practice_mode:return
 	economy_selected=not economy_selected
 	economy_toggle.text="EMBER EXCHANGE • 6 WAVES" if economy_selected else "CLASSIC • 3 WAVES"
-	if is_instance_valid(lobby_art):lobby_art.texture=load(SiegeSharedTerrain.ECONOMY_ART if economy_selected else SiegeSharedTerrain.WARS_ART)
+	if is_instance_valid(lobby_art) and not is_instance_valid(match_debrief):lobby_art.texture=load(SiegeSharedTerrain.ECONOMY_ART if economy_selected else SiegeSharedTerrain.WARS_ART)
 func queue_size(size:int)->void:
 	var requested:bool=(client as SiegeTowerWarsPracticeClient).request_economy_practice(size) if economy_selected and practice_mode and client is SiegeTowerWarsPracticeClient else client.request_shared_queue(size)
 	if requested:last_status="Joining %dv%d local search…"%[size,size]
@@ -636,6 +653,11 @@ func report(target:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
 	print("SS_NATIVE_TOUCH ",target," ",roundi(p.x)," ",roundi(p.y))
 func report_lobby()->void:
 	if in_match:return
+	if is_instance_valid(match_debrief) and match_debrief.is_visible_in_tree():
+		if OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_TEAM_DEBRIEF ",match_debrief.result_mode," ",match_debrief.headline.text," ",match_debrief.own_label.text," / ",match_debrief.rival_label.text)
+		report.call_deferred("SHARED_COPY_RESULT",match_debrief.copy_button)
+		if is_instance_valid(match_debrief.replay_button):report.call_deferred("SHARED_REPLAY_RESULT",match_debrief.replay_button)
 	for pair in [["SHARED_CONNECT",connect_button],["SHARED_NAME",name_field],["SHARED_REGISTER",register_button],["SHARED_QUEUE_2",two_button],["SHARED_QUEUE_4",four_button],["SHARED_CANCEL",cancel_button]]:
 		if is_instance_valid(pair[1]):report.call_deferred(pair[0],pair[1])
 	if is_instance_valid(private_wars_button):report.call_deferred("WARS_PRIVATE",private_wars_button)
