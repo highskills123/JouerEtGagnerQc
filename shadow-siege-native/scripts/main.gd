@@ -44,6 +44,7 @@ var ranked_lobby:SiegeRankedLobby
 var shared_lobby:SiegeSharedLobby
 var maze_lobby:SiegeMazeLobby
 var hero_defense_lobby:SiegeHeroDefenseLobby
+var coop_hero_lobby:SiegeCoopHeroLobby
 var custom_journal:SiegeCustomJournal
 var custom_games_open:bool=false
 var catalog:Dictionary
@@ -551,7 +552,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;custom_journal=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;custom_journal=null;custom_games_open=false
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -806,7 +807,7 @@ func show_custom_games()->void:
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • One shrine • AI teams%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE")
 	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS")
 	custom_card("MAZE TD • BUILD YOUR OWN PATH\nLABYRINTH BASTION • Best %d/5"%maze_best,SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE")
-	custom_card("HERO DEFENSE • 7 HEROES\nSOLO • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE")
+	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE")
 	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • REAL NETWORK • UNRANKED",show_shared_lobby)
 	lab.custom_minimum_size=Vector2(0,92);lab.add_theme_font_size_override("font_size",21)
 	lab.icon=load("res://assets/pvp-team-banner.webp");lab.expand_icon=true;lab.add_theme_constant_override("icon_max_width",102)
@@ -822,7 +823,13 @@ func show_hero_defense()->void:
 	battle=null;clear_ui()
 	hero_defense_lobby=SiegeHeroDefenseLobby.new();hero_defense_lobby.setup(catalog)
 	hero_defense_lobby.back_requested.connect(show_custom_games)
+	hero_defense_lobby.coop_requested.connect(show_hero_coop)
 	root_box.add_child(hero_defense_lobby)
+func show_hero_coop(hero:String)->void:
+	battle=null;clear_ui()
+	coop_hero_lobby=SiegeCoopHeroLobby.new();coop_hero_lobby.setup(catalog,hero)
+	coop_hero_lobby.back_requested.connect(show_hero_defense)
+	root_box.add_child(coop_hero_lobby)
 func show_maze_lobby()->void:
 	battle=null;clear_ui()
 	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog)
@@ -2852,6 +2859,11 @@ func handle_native_back()->void:
 		if focused_journal is TextEdit or focused_journal is LineEdit:
 			focused_journal.release_focus();DisplayServer.virtual_keyboard_hide();return
 		custom_journal.request_back();return
+	if is_instance_valid(coop_hero_lobby):
+		if is_instance_valid(coop_hero_lobby.leave_dialog):
+			coop_hero_lobby.leave_dialog.hide();coop_hero_lobby.leave_dialog.canceled.emit()
+		else:coop_hero_lobby.request_back()
+		return
 	if is_instance_valid(hero_defense_lobby):
 		if is_instance_valid(hero_defense_lobby.leave_dialog):
 			hero_defense_lobby.leave_dialog.hide();hero_defense_lobby.leave_dialog.canceled.emit()

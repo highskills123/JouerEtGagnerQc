@@ -3,6 +3,7 @@ extends Control
 ## Standalone native hero-focused custom mode. Temporary gear and XP
 ## apply only to this real run, never to campaign or cosmetic statistics.
 signal back_requested
+signal coop_requested(hero:String)
 var catalog:Dictionary={}
 var records:SiegeCustomRecords
 var record_saved:bool=false
@@ -73,7 +74,7 @@ func header(caption:String)->void:
 	var title:=label(caption,25);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 func show_selection()->void:
 	in_battle=false;battle=null;clear_layout();header("HERO DEFENSE")
-	hero_portrait=TextureRect.new();hero_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;hero_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;hero_portrait.custom_minimum_size.y=260;hero_portrait.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(hero_portrait)
+	hero_portrait=TextureRect.new();hero_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;hero_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;hero_portrait.custom_minimum_size.y=230;hero_portrait.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(hero_portrait)
 	hero_detail=label("",22);layout.add_child(hero_detail)
 	hero_buttons.clear()
 	var row:=HBoxContainer.new();layout.add_child(row);var count:=0
@@ -85,7 +86,8 @@ func show_selection()->void:
 	var choices:=HBoxContainer.new();layout.add_child(choices)
 	story_button=button(choices,"STORY • 12 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
 	heroic_button=button(choices,"HEROIC • 8 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
-	play_button=button(layout,"PLAY HERO DEFENSE",start_battle,25,true);play_button.custom_minimum_size.y=76
+	play_button=button(layout,"PLAY HERO DEFENSE",start_battle,25,true);play_button.custom_minimum_size.y=68
+	var coop:=button(layout,"CO-OP • 2 OR 4 HEROES",func():coop_requested.emit(selected_hero),21);coop.custom_minimum_size.y=54
 	layout.add_child(label("No towers. Earn experience from real kills and buy temporary equipment during preparation. Offline solo.",19))
 	refresh_selection()
 func refresh_selection()->void:
