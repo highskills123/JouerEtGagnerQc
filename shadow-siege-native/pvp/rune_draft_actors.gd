@@ -18,8 +18,13 @@ func guardian_texture(t:Dictionary)->Texture2D:
 	if DRAFT_IDLE.has(kind):return texture(DRAFT_IDLE[kind])
 	if ADDITIONAL_POSES.has(kind):return texture("%s-%d"%[ADDITIONAL_POSES[kind],clampi(int(t.pose),0,3)])
 	return super(t)
+func prewarm_spire_guard()->void:
+	for pose in range(4):texture("starbound-sentinel-walk-%d"%pose)
+static func spire_guard_pose(e:Dictionary)->int:
+	return posmod(floori(float(e.get("progress",0))*8.0),4)
 func enemy_texture(e:Dictionary)->Texture2D:
 	var kind:=str(e.kind)
+	if kind==SiegeRuneFusionBattle.SPIRE_GUARD:return texture("starbound-sentinel-walk-%d"%spire_guard_pose(e))
 	if kind=="archivist":return texture("archivist-hd-%d"%clampi(int(e.get("action_pose",0)),0,3))
 	if kind=="tempest":
 		var pose:=int(e.get("action_pose",-1))
@@ -36,11 +41,31 @@ func draw_tower(t:Dictionary)->void:
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_"+diagnostic_prefix+"_CAST_DRAW ",t.kind," ",int(t.pose))
 func draw_enemy(e:Dictionary)->void:
 	super(e)
+	if OS.is_debug_build() and OS.has_feature("android") and e.kind==SiegeRuneFusionBattle.SPIRE_GUARD:
+		var pose:=spire_guard_pose(e)
+		var key:="spire-guard-pose:%d"%pose
+		if not reported.has(key):
+			reported[key]=true
+			print("SS_NATIVE_SPIRE_GUARD_WALK_DRAW ",pose," ",int(e.id))
 	if OS.is_debug_build() and OS.has_feature("android") and e.kind in ["tempest","archivist","sovereign"] and not reported.has("draft-boss:"+str(e.kind)):
 		reported["draft-boss:"+str(e.kind)]=true
 		print("SS_NATIVE_"+diagnostic_prefix+"_BOSS_DRAW ",e.kind," ",int(e.id))
 
 func effect(fx:Dictionary)->void:
+	if fx.kind=="spire_guard_recharge":
+		var center:=at(fx.target)
+		if not visible(center,tile*1.5):return
+		var life:=clampf(float(fx.time)/float(fx.duration),0,1)
+		var radius:=tile*(.28+.56*(1-life))
+		var ink:=Color("#c5b5ff")
+		draw_arc(center,radius,0,TAU,36,Color(ink,life),maxf(2.0,tile*.065),true)
+		draw_arc(center,radius*.67,0,TAU,28,Color(.78,.93,1.0,life*.78),maxf(1.4,tile*.04),true)
+		for i in range(6):
+			var d:=Vector2.from_angle(float(i)*TAU/6.0+(1-life)*.8)
+			draw_line(center+d*radius*.74,center+d*radius*1.18,Color(ink,life*.84),maxf(1.3,tile*.05),true)
+		if OS.is_debug_build() and OS.has_feature("android") and not reported.has("spire-guard-recharge"):
+			reported["spire-guard-recharge"]=true;print("SS_NATIVE_SPIRE_GUARD_RECHARGE_DRAW")
+		return
 	if fx.kind not in ["draft_nova_impact","draft_gale_impact","draft_bell_impact","draft_moon_impact","draft_sun_impact","draft_warder_impact","draft_weaver_impact","draft_dial_impact","moon"]:super(fx);return
 	var origin:=at(fx.origin);var target:=at(fx.target)
 	if not visible(origin,tile*2) and not visible(target,tile*2):return

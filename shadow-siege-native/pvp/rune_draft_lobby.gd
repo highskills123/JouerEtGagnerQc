@@ -146,6 +146,7 @@ func refresh_selection()->void:
 	selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED if fusion_selected and spire_selected else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	play_button.text=("PLAY ASTRAL SPIRE" if spire_selected else "PLAY RUNE FUSION") if fusion_selected else "PLAY RUNE DRAFT"
 	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws."
+	if fusion_selected and spire_selected:selection_intro.text+=" Astral Wells boost range; Starbound Sentinels renew their shield once."
 	private_button.visible=not fusion_selected;private_button.disabled=fusion_selected
 	today_button.text="TODAY'S SEED" if fusion_selected else "TODAY UTC"
 	refresh_daily_status()
@@ -201,6 +202,9 @@ func rebuild_roster()->void:
 func choose(id:String)->void:
 	if battle.choose_guardian(id):
 		selected_kind=id;message="Drafted "+str(catalog.towers[id].name)+". Now build it with earned gold."
+		if battle is SiegeRuneFusionBattle and battle.astral_spire and SiegeRuneFusionBattle.SPIRE_GUARD in battle.map.waveQueues[battle.wave]:
+			(arena.actors as SiegeRuneDraftActors).prewarm_spire_guard()
+			message+=" Starbound Sentinel: renews its shield once."
 		if debug_android():print("SS_NATIVE_DRAFT_CHOICE ",battle.wave+1," ",id)
 		rebuild_roster()
 	refresh()

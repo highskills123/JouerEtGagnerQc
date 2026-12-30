@@ -109,6 +109,8 @@ func run()->void:
 
 
 	var checked_cancel:=false
+	var actual_guard_poses:Dictionary={}
+	var actual_recharge_fx:=false
 	for wave in range(8):
 		assert(b.phase=="build" and l.wave_button.disabled)
 		var chosen:=b.offers[0]
@@ -137,10 +139,24 @@ func run()->void:
 				if (b.enemies.size()>=2 or enemy.type in SiegeBattle.BOSS_TYPES) and not l.spell_button.disabled:
 					l.spell_button.pressed.emit();tap(l.arena,Vector2i(b.point(enemy).round()))
 			l.advance(1.0/30.0)
+			for enemy_row in l.arena.state.enemies:
+				if enemy_row.kind!=SiegeRuneFusionBattle.SPIRE_GUARD:continue
+				var pose:=SiegeRuneDraftActors.spire_guard_pose(enemy_row)
+				if not actual_guard_poses.has(pose):
+					var tex:Texture2D=l.arena.actors.enemy_texture(enemy_row)
+					assert(tex!=null and tex.get_size()==Vector2(768,768) and tex.resource_path.ends_with("starbound-sentinel-walk-%d.webp"%pose))
+					var img:=tex.get_image()
+					assert(img.get_pixel(0,0).a<.05)
+					actual_guard_poses[pose]=hash(img.get_data())
+			if l.arena.state.effects.any(func(f):return f.kind=="spire_guard_recharge"):actual_recharge_fx=true
 			if b.phase!="wave":break
 		if b.phase=="lost":break
 	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and checked_cancel and l.record_saved and not l.daily_saved)
 	assert(real_rune_builds=={"range":2,"swift":2})
+	var hashes:Dictionary={}
+	for pose in actual_guard_poses:hashes[actual_guard_poses[pose]]=true
+	assert(actual_guard_poses.size()==4 and hashes.size()==4 and actual_recharge_fx and b.spire_guards_spawned==3 and b.spire_guard_renewals==3)
+
 	assert(l.records.get_record("fusion:spire:story").best_fusions==b.fused_count and l.records.get_record("fusion:story").plays==0 and l.records.get_record("draft:story").plays==0)
 	await process_frame;await process_frame
 	assert(is_instance_valid(l.debrief) and l.debrief.result_text.contains("ASTRAL SPIRE") and view.encloses(l.debrief.get_global_rect()))

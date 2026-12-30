@@ -1,0 +1,43 @@
+{
+  "original_dimensions": [
+    1312,
+    1199
+  ],
+  "master_dimensions": [
+    4096,
+    3743
+  ],
+  "runtime_frame_dimensions": [
+    768,
+    768
+  ],
+  "source_sha256": "b65deb6b852b5cc12569f8640bef985a0c1ce89b2f5f8d1935e2a127860c0570",
+  "source_panel_crops": [
+    [
+      104,
+      0,
+      582,
+      553
+    ],
+    [
+      154,
+      0,
+      555,
+      552
+    ],
+    [
+      104,
+      0,
+      614,
+      560
+    ],
+    [
+      175,
+      0,
+      583,
+      558
+    ]
+  ],
+  "master_is_upscaled": true,
+  "master_note": "Original transparent four-pose sprite sheet. Enlarged 4096-pixel derivative is not native 4K. Four distinct artwork crops are normalized to a common anchor and optimized for native runtime."
+}
