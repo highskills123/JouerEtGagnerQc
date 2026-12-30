@@ -9,6 +9,9 @@ const ECONOMY_ART="res://assets/ember-exchange-painted.webp"
 const GRAND_ECONOMY_ART="res://assets/grand-ember-exchange-painted.webp"
 const PORTAL="res://assets/jade-portal-landmark-hd.webp"
 const SHRINE="res://assets/jade-shrine-landmark-hd.webp"
+const ROAD_DEFAULT="res://assets/road-stone-hd.webp"
+const ROAD_EMBER="res://assets/ember-road-stone-hd.webp"
+const ROAD_PERIOD_CELLS:float=5.0
 const COLORS:Array[Color]=[Color("#72dcfa"),Color("#c8a1ff"),Color("#ffc76f"),Color("#74e5b5")]
 var extent:=Vector2i.ZERO
 var routes:Array[PackedVector2Array]=[]
@@ -19,6 +22,14 @@ var art:Texture2D
 var portal:Texture2D
 var shrine_art:Texture2D
 var update_count:int=0
+var road_material:Texture2D
+var road_material_path:String=""
+var road_mesh:Dictionary={}
+var road_mesh_routes:Array[PackedVector2Array]=[]
+var road_mesh_builds:int=0
+var road_draw_key:String=""
+func _ready()->void:
+	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
 func setup(g:Dictionary)->void:
 	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2(float(g.shrine[0]),float(g.shrine[1]))
 	routes.clear()
@@ -72,6 +83,42 @@ func draw_battlefield_surround()->void:
 		draw_rect(view,Color(.025,.024,.045,.42))
 	# Fine frame separates the accessible battle from atmosphere.
 	draw_rect(board_rect.grow(3.0),Color(.45,.32,.21,.84),false,2.0)
+func road_material_for(art_path:String)->String:
+	return ROAD_EMBER if art_path in [GRAND_ECONOMY_ART,ECONOMY_ART,WARS_ART] else ROAD_DEFAULT
+func ensure_road_surface()->void:
+	var path:=road_material_for(art.resource_path if art!=null else "")
+	if road_material==null or road_material_path!=path:
+		road_material=load(path);road_material_path=path
+	if road_mesh.is_empty() or road_mesh_routes!=routes:
+		road_mesh=SiegeSharedRoadSurface.mesh(routes)
+		road_mesh_routes.assign(routes.duplicate(true));road_mesh_builds+=1
+## Map-space UVs are invariant under pan and zoom and repeated every five
+## real cells. The stone grain stays attached to the real board.
+func road_material_uv(poly:PackedVector2Array)->PackedVector2Array:
+	var result:=PackedVector2Array()
+	for p in poly:result.append((p-board_rect.position)/maxf(tile*ROAD_PERIOD_CELLS,.001))
+	return result
+func draw_road_material()->void:
+	ensure_road_surface()
+	if road_material==null or road_mesh.is_empty() or tile<=0:return
+	var half_width:=tile*.325
+	var tint:=Color(1.22,1.18,1.13)
+	# Same map-space UVs on overlapping edge and joint surfaces. Shared
+	# sections get the exact same original stone material, not stacked lanes.
+	for e in road_mesh.segments:
+		var a:=point(Vector2(e.x,e.y));var z:=point(Vector2(e.z,e.w))
+		var n:=(z-a).normalized().orthogonal()*half_width
+		var poly:=PackedVector2Array([a-n,z-n,z+n,a+n])
+		draw_polygon(poly,PackedColorArray([tint]),road_material_uv(poly),road_material)
+	for raw in road_mesh.joints:
+		var p:=point(raw);var poly:=PackedVector2Array()
+		for j in range(16):poly.append(p+Vector2.from_angle(TAU*float(j)/16.0)*half_width)
+		draw_polygon(poly,PackedColorArray([tint]),road_material_uv(poly),road_material)
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree():
+		var k:="%s:%d"%[road_material_path,road_mesh_builds]
+		if k!=road_draw_key:
+			road_draw_key=k
+			print("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW ",road_material_path," ",road_material.get_width()," ",road_material.get_height()," ",road_mesh.segments.size()," ",road_mesh.joints.size())
 func _draw()->void:
 	if tile<=0 or routes.is_empty():return
 	draw_battlefield_surround()
@@ -83,8 +130,11 @@ func _draw()->void:
 	for lane in range(routes.size()):
 		var pixels:=map_route(lane)
 		draw_polyline(pixels,Color("#12101c"),tile*.89,true)
-		draw_polyline(pixels,Color("#857258"),tile*.77,true)
+		draw_polyline(pixels,Color("#aa8b63"),tile*.77,true)
 		draw_polyline(pixels,Color("#343b4e"),tile*.65,true)
+	draw_road_material()
+	for lane in range(routes.size()):
+		var pixels:=map_route(lane)
 		var tint:=COLORS[lane]
 		for i in range(2,pixels.size()-2,3):
 			var p:=pixels[i];var direction:=(pixels[i+1]-p).normalized();var normal:=direction.orthogonal()
