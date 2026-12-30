@@ -3,6 +3,8 @@ extends SiegeRuneDraftBattle
 ## Optional offline custom ruleset. Draft ordinary guardians, then merge
 ## pairs of equal neighboring guardians to forge a higher tier. No real
 ## money, no ranked, daily, or normal Rune Draft record mutations.
+const SPIRE_RANGE_PADS:Array[Vector2i]=[Vector2i(2,4),Vector2i(6,7)]
+const SPIRE_SWIFT_PADS:Array[Vector2i]=[Vector2i(3,10),Vector2i(6,12)]
 var astral_spire:bool=false
 var fused_count:int=0
 var last_fusion:Dictionary={}
@@ -27,6 +29,21 @@ func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false,spire:bool=false)->v
 			for x in range(10):
 				var p:=Vector2i(x,y)
 				if (x in [0,9] or y in [0,15]) and not path_cells.has(p):blocked_cells[p]=true
+		# Two visibly distinct tactical rune families; actual engine
+		# range and interval functions use these exact same values.
+		terrain_ranges.clear();terrain_intervals.clear()
+		for cell in SPIRE_RANGE_PADS:terrain_ranges[cell]=1.10
+		for cell in SPIRE_SWIFT_PADS:terrain_intervals[cell]=0.90
+func spire_pad_kind(cell:Vector2i)->String:
+	if not astral_spire:return ""
+	if cell in SPIRE_RANGE_PADS:return "range"
+	if cell in SPIRE_SWIFT_PADS:return "swift"
+	return ""
+func spire_pad_caption(cell:Vector2i)->String:
+	match spire_pad_kind(cell):
+		"range":return "ASTRAL WELL • +10% RANGE"
+		"swift":return "SWIFT RUNE • 10% SHORTER ATTACK INTERVAL"
+	return ""
 func board_extent()->Vector2i:return Vector2i(10,16) if astral_spire else super()
 func record_key()->String:return "fusion:"+("spire:" if astral_spire else "")+("heroic" if heroic else "story")
 static func spire_route()->Array[Vector2i]:

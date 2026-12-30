@@ -89,6 +89,14 @@ func run()->void:
 		var cell:=Vector2i(b.path[i])
 		assert(cell==SiegeRuneFusionBattle.spire_route()[i] and l.arena.cell_at(l.arena.point(Vector2(cell)))==cell)
 	tap(l.arena,Vector2i(0,5));assert(l.build_button.disabled and b.blocked_cells.has(Vector2i(0,5)))
+	var terrain:=l.arena.terrain as SiegeRuneDraftTerrain
+	assert(terrain.rune_pads.size()==4)
+	for cell in SiegeRuneFusionBattle.SPIRE_RANGE_PADS:
+		tap(l.arena,cell);assert(l.message_label.text.contains("+10% RANGE") and terrain.rune_pads[cell]=="range")
+	for cell in SiegeRuneFusionBattle.SPIRE_SWIFT_PADS:
+		tap(l.arena,cell);assert(l.message_label.text.contains("10% SHORTER ATTACK INTERVAL") and terrain.rune_pads[cell]=="swift")
+	assert(b.towers.is_empty() and b.gold==650)
+
 
 	var checked_cancel:=false
 	for wave in range(8):
@@ -102,7 +110,8 @@ func run()->void:
 			if b.towers.size()>=b.guardian_capacity:
 				if not try_fuse(l,not checked_cancel):continue
 				checked_cancel=true
-			var cell:=best(b,kind)
+			l.roster_buttons[kind].pressed.emit()
+			var cell:=l.recommended_cell()
 			if cell.x>=0:place(l,kind,cell)
 		if b.towers.size()>6 and wave>=2 and b.fused_count<wave-1:
 			if try_fuse(l,not checked_cancel):checked_cancel=true

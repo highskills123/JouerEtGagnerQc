@@ -225,6 +225,8 @@ func select_cell(at:Vector2i)->void:
 		if battle is SiegeRuneFusionBattle:
 			var neighbors:=(battle as SiegeRuneFusionBattle).fusion_neighbors(cell)
 			message="Matching adjacent guardians: %d • Tap FUSE to combine."%neighbors.size() if not neighbors.is_empty() else "Place matching same-tier guardians next to each other."
+			var rune:=(battle as SiegeRuneFusionBattle).spire_pad_caption(cell)
+			if not rune.is_empty():message=rune+("\n"+message if not neighbors.is_empty() else "\nBuild here or fuse matching guardians.")
 		else:message="Selected cell. Confirm BUILD, upgrade or sell."
 	refresh()
 func buy()->void:
@@ -232,6 +234,9 @@ func buy()->void:
 	if battle.place(cell,selected_kind):
 		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind)
 		message="Built "+str(catalog.towers[selected_kind].name)+"."
+		if battle is SiegeRuneFusionBattle:
+			var rune:=(battle as SiegeRuneFusionBattle).spire_pad_caption(cell)
+			if not rune.is_empty():message+=" • "+rune
 		if debug_android():print("SS_NATIVE_DRAFT_BUILT ",selected_kind," ",battle.towers.size()," ",battle.gold)
 	else:message="Choose a legal free cell and enough gold."
 	refresh()
@@ -367,8 +372,14 @@ func recommended_cell()->Vector2i:
 			var p:=Vector2i(x,y)
 			if not arena.build_hint(p) or not arena.visible_cell(p):continue
 			var hits:float=0
+			var candidate_reach:=reach
+			var candidate_interval:=1.0
+			if battle is SiegeRuneFusionBattle and battle.astral_spire:
+				candidate_reach*=battle.terrain_range_multiplier(p)
+				candidate_interval=battle.terrain_interval_multiplier(p)
 			for point in battle.path:
-				if Vector2(p).distance_to(point)<=reach:hits+=1
+				if Vector2(p).distance_to(point)<=candidate_reach:hits+=1
+			hits/=candidate_interval
 			if battle is SiegeRuneFusionBattle:
 				for delta in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
 					var neighbor:=battle.tower_at(p+delta)

@@ -75,6 +75,14 @@ func run()->void:
 		assert(Vector2i(portrait.path[i]-portrait.path[i-1]).abs().x+Vector2i(portrait.path[i]-portrait.path[i-1]).abs().y==1)
 	for p in portrait.path:assert(not portrait.blocked_cells.has(Vector2i(p)) and not portrait.place(Vector2i(p),"spirit"))
 	assert(not portrait.place(Vector2i(0,5),"blade") and not portrait.place(Vector2i(9,6),"blade"))
+	for cell in SiegeRuneFusionBattle.SPIRE_RANGE_PADS:
+		assert(not portrait.blocked_cells.has(cell) and not portrait.path_cells.has(cell) and portrait.place(cell,"spirit"))
+		assert(portrait.spire_pad_kind(cell)=="range" and is_equal_approx(portrait.guardian_range(portrait.tower_at(cell)),float(data.towers.spirit.range)*1.10))
+	for cell in SiegeRuneFusionBattle.SPIRE_SWIFT_PADS:
+		assert(not portrait.blocked_cells.has(cell) and not portrait.path_cells.has(cell) and portrait.place(cell,"spirit"))
+		assert(portrait.spire_pad_kind(cell)=="swift" and is_equal_approx(portrait.guardian_interval(portrait.tower_at(cell)),float(data.towers.spirit.interval)*.90))
+	assert(baseline.spire_pad_kind(SiegeRuneFusionBattle.SPIRE_RANGE_PADS[0])=="" and baseline.terrain_range_multiplier(SiegeRuneFusionBattle.SPIRE_RANGE_PADS[0])==1.0)
+
 	var store:=SiegeCustomRecords.new("user://fusion-personal.json")
 	var story:=play(data,738,false);var heroic:=play(data,972,true);var loss:=unprepared(data)
 	assert(not store.record_draft(story) and not store.record_draft_daily(loss,20261230))
