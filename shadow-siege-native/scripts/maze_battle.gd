@@ -9,8 +9,10 @@ var route_revision:int=0
 var custom_recorded:bool=false
 var longest_route:int=0
 var maze_blocks:Dictionary={}
-func _init(catalog:Dictionary)->void:
+var maze_heroic:bool=false
+func _init(catalog:Dictionary,hard:bool=false)->void:
 	super(catalog.duplicate(true),0,"normal","akira")
+	maze_heroic=hard
 	map=map.duplicate(true);map.name="Labyrinth Bastion";map.waves=5;map.scale=1.25
 	map.waveQueues=[
 		["scout","swift","scout","armor","swift","healer"],
@@ -22,10 +24,17 @@ func _init(catalog:Dictionary)->void:
 	# Fixed low pillars remain obstacles; every other free tile, including
 	# the current path, may be purchased while preserving a valid route.
 	for p in [Vector2i(4,2),Vector2i(4,8),Vector2i(11,2),Vector2i(11,8)]:maze_blocks[p]=true
+	if maze_heroic:
+		map.name="Labyrinth Bastion • Heroic";map.waves=8;map.scale=1.65
+		for p in [Vector2i(6,4),Vector2i(6,6),Vector2i(9,4),Vector2i(9,6)]:maze_blocks[p]=true
+		map.waveQueues.append_array([
+			["warden","hourglass","shield","scarab","healer","hound","riftduelist","armor","warden","leech","swift","tempest"],
+			["scarab","warden","riftduelist","healer","hourglass","armor","shield","leech","hound","warden","archivist","scarab"],
+			["armor","scarab","warden","healer","riftduelist","hound","hourglass","shield","leech","warden","sovereign","tempest"]])
 	blocked_cells=maze_blocks.duplicate();alternate_path.clear()
 	guardian_access={}
 	for kind in SiegeRankedDuel.KIT:guardian_access[kind]=true
-	guardian_capacity=28;gold=900;lives=15;max_lives=15
+	guardian_capacity=32 if maze_heroic else 28;gold=1150 if maze_heroic else 900;lives=12 if maze_heroic else 15;max_lives=lives
 	replace_route(SiegeMazePath.shortest(EXTENT,GATE,SHRINE,maze_blocks))
 	hero_cell=Vector2(SHRINE);longest_route=path.size()
 func board_extent()->Vector2i:return EXTENT
