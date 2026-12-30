@@ -35,6 +35,16 @@ func run()->void:
 	await process_frame;await process_frame
 	assert(lobby.room_start_button.disabled and lobby.room_member_labels.size()==8 and viewport.encloses(lobby.room_start_button.get_global_rect()))
 	assert(lobby.room_art.is_visible_in_tree() and lobby.room_art.texture.resource_path==SiegeSharedTerrain.GRAND_ECONOMY_ART)
+	var preview:=lobby.room_art as SiegeGrandRoomPreview
+	var model:=SiegeGrandEconomyBoard.new(catalog)
+	assert(preview!=null and preview.routes==model.routes and preview.routes.size()==4 and preview.extent==model.extent and preview.shrine==model.shrine)
+	var map_rect:=preview.content_rect()
+	assert(map_rect.size.x>=100 and Rect2(Vector2.ZERO,preview.size).encloses(map_rect))
+	for lane in range(4):
+		assert(preview.routes[lane].size()==24 and preview.routes[lane][-1]==Vector2(preview.shrine))
+		for cell in preview.routes[lane]:assert(map_rect.has_point(preview.cell_point(cell)))
+	assert(model.towers.is_empty() and model.wave==0)
+
 	assert(lobby.room_capacity_label.text.contains("1/8 PLAYERS") and lobby.room_team_headers[0].text.contains("1/4") and lobby.room_team_headers[1].text.contains("0/4"))
 	assert(lobby.room_team_buttons[0].disabled and not lobby.room_team_buttons[1].disabled and lobby.room_start_button.text=="WAITING FOR 7 PLAYERS")
 	var code:String=lobby.client.private_room.code

@@ -4,6 +4,7 @@ extends SiegeWarEconomyBoard
 ## six-wave Ember Exchange, eight waves on a genuine 729-cell board.
 const GRAND_ECONOMY_NAME:String="Grand Ember Exchange"
 const GRAND_ECONOMY_EXTENT:=Vector2i(27,27)
+const GRAND_ECONOMY_SHRINE:=Vector2i(13,13)
 const GRAND_ECONOMY_WAVES:int=8
 const GRAND_PER_LANE:Array=[
 	["scout","swift","armor","healer","hound","scout"],
@@ -17,7 +18,7 @@ const GRAND_PER_LANE:Array=[
 ]
 func _init(catalog:Dictionary)->void:
 	super(catalog,4)
-	extent=GRAND_ECONOMY_EXTENT;shrine=Vector2i(13,13)
+	extent=GRAND_ECONOMY_EXTENT;shrine=GRAND_ECONOMY_SHRINE
 	map=map.duplicate(true);map.name=GRAND_ECONOMY_NAME;map.waves=GRAND_ECONOMY_WAVES;map.scale=1.88
 	map.waveQueues=[]
 	for wave_index in range(GRAND_ECONOMY_WAVES):
@@ -29,6 +30,15 @@ func _init(catalog:Dictionary)->void:
 		map.waveQueues.append(planned)
 	path.clear();path_cells.clear();alternate_path.clear();blocked_cells.clear();routes.clear()
 	# Rotationally symmetric longer turns, each route shares only the shrine.
+	routes.assign(grand_routes())
+	for route in routes:
+		for cell in route:path_cells[Vector2i(cell)]=true
+	path.assign(routes[0]);map.path=[]
+	for cell in path:map.path.append([int(cell.x),int(cell.y)])
+	hero_cell=Vector2(shrine)
+# Pure geometry for the native private-room preview and the actual battle.
+static func grand_routes()->Array[Array]:
+	var result:Array[Array]=[]
 	var west:Array[Vector2i]=[]
 	for x in range(5):west.append(Vector2i(x,13))
 	for y in range(12,7,-1):west.append(Vector2i(4,y))
@@ -38,11 +48,9 @@ func _init(catalog:Dictionary)->void:
 	for seat in range(4):
 		var route:Array[Vector2]=[]
 		for at in west:
-			var rotated:=at-shrine
+			var rotated:=at-GRAND_ECONOMY_SHRINE
 			for turn in range(seat):rotated=Vector2i(-rotated.y,rotated.x)
-			var cell:=shrine+rotated
-			path_cells[cell]=true;route.append(Vector2(cell))
-		routes.append(route)
-	path.assign(routes[0]);map.path=[]
-	for cell in path:map.path.append([int(cell.x),int(cell.y)])
-	hero_cell=Vector2(shrine)
+			var cell:=GRAND_ECONOMY_SHRINE+rotated
+			route.append(Vector2(cell))
+		result.append(route)
+	return result
