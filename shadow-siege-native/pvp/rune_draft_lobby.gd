@@ -12,6 +12,7 @@ var seed_entry:LineEdit
 var story_button:Button
 var heroic_button:Button
 var play_button:Button
+var private_button:Button
 var heroic:bool=false
 var seed_value:int=1
 var paused:bool=false
@@ -87,7 +88,7 @@ func show_selection()->void:
 	story_button=button(row,"STORY • 15 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
 	heroic_button=button(row,"HEROIC • 10 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
 	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
-	button(layout,"PRIVATE DUEL • LOCAL TEST",func():private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
+	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
 	refresh_selection()
 func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
@@ -214,7 +215,7 @@ func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle!=null:return
-	report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button)
+	report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle==null or not is_instance_valid(arena):return

@@ -17,6 +17,13 @@ var retry_left:float=0.0
 var reconnect_attempts:int=0
 var rendered_offer_key:String=""
 var rendered_roster_key:String=""
+var duel_prev:Button
+var duel_next:Button
+var duel_generation:int=0
+var duel_state_key:String=""
+var duel_phase_key:String=""
+var duel_last_spell:int=-100
+var last_op:String=""
 func setup_network(data:Dictionary,seed_id:int=738,hard:bool=false,local_port:int=9084,path:String="user://rune-draft-lab-identity-v1.json")->void:
 	setup(data);seed_value=clampi(seed_id,1,2147483646);heroic=hard;port=local_port;identity_path=path
 func _ready()->void:
@@ -54,6 +61,7 @@ func refresh_selection()->void:
 	register_button.disabled=not client.connected or client.authenticated;name_field.editable=client.connected and not client.authenticated
 	queue_button.disabled=not client.draft_enabled or client.queued;cancel_button.disabled=not client.queued
 	status_label.text="Waiting for a real rival • seed %d"%client.queued_seed if client.queued else ("Authenticated private local host" if client.draft_enabled else client.status)
+	if debug_android():report_selection.call_deferred()
 func connect_local()->void:client.connect_local(port);refresh_selection()
 func register_local()->void:client.register_player(name_field.text.strip_edges());refresh_selection()
 func queue_local()->void:
@@ -84,12 +92,16 @@ func receive_event(e:Dictionary)->void:
 			if in_match:refresh()
 		"draft_ack":
 			if in_match:
+				if debug_android() and last_op=="cast" and e.response.get("ok",false):print("SS_NATIVE_DRAFT_DUEL_SPELL ",client.draft_state.round," ",client.draft_seq)
+				last_op=""
 				message="Server confirmed action." if e.response.get("ok",false) else ("Action refused: "+str(e.response.get("reason","invalid")))
 				refresh()
-		"draft_end":show_selection()
+		"draft_end":
+			if debug_android():print("SS_NATIVE_DRAFT_DUEL_RESULT ",JSON.stringify(client.draft_result))
+			show_selection()
 func show_match()->void:
 	in_match=true;reconnect_attempts=0;retry_left=0.0;aiming=false;selected_kind="spirit";cell=Vector2i(-1,-1)
-	rendered_offer_key="";rendered_roster_key="";message="Draft one guardian and prepare. Both players start each wave together."
+	rendered_offer_key="";rendered_roster_key="";duel_state_key="";duel_phase_key="";duel_generation+=1;duel_last_spell=-100;last_op="";message="Draft one guardian and prepare. Both players start each wave together."
 	clear_layout();header("RUNEFORGE DUEL • SEED %d"%int(client.draft_state.seed))
 	hud=label("",21);layout.add_child(hud)
 	rival_label=label("",20);layout.add_child(rival_label)
@@ -98,10 +110,11 @@ func show_match()->void:
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),18)
 	arena=SiegeRuneDraftNetworkArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);(arena as SiegeRuneDraftNetworkArena).setup_seeded();arena.cell_pressed.connect(select_cell)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	button(row,"‹",func():roster.scroll_horizontal-=maxi(150,int(roster.size.x)-80),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	duel_prev=button(row,"‹",func():roster.scroll_horizontal-=maxi(150,int(roster.size.x)-80),22);duel_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)
 	roster_row=HBoxContainer.new();roster.add_child(roster_row)
-	button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	duel_next=button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),22);duel_next.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	if debug_android():roster.get_h_scroll_bar().value_changed.connect(func(_v):schedule_duel_controls())
 	row=HBoxContainer.new();layout.add_child(row)
 	build_button=button(row,"BUILD",buy,20,true);upgrade_button=button(row,"UPGRADE",upgrade,17);sell_button=button(row,"SELL",sell,17)
 	row=HBoxContainer.new();layout.add_child(row)
@@ -130,7 +143,7 @@ func choose(id:String)->void:
 func select_cell(at:Vector2i)->void:
 	cell=at
 	if aiming:
-		if client.action_draft("cast",{"x":at.x,"y":at.y}):aiming=false;message="Spell requested."
+		if client.action_draft("cast",{"x":at.x,"y":at.y}):aiming=false;last_op="cast";message="Spell requested."
 	else:message="Selected arena cell."
 	refresh()
 func buy()->void:
@@ -149,6 +162,7 @@ func refresh()->void:
 	if not in_match or not is_instance_valid(arena) or client.draft_state.is_empty():return
 	var f:=client.draft_state
 	if not (arena as SiegeRuneDraftNetworkArena).apply_draft(f):return
+	if f.phase!="wave" or f.board_phase!="wave":aiming=false
 	var a:Array=f.score;var b:Array=f.rival_score
 	hud.text="YOU • GOLD %d • %d/%d SHRINE • %d/8 CLEARED"%[int(f.gold),int(f.lives),int(f.max_lives),int(a[0])]
 	rival_label.text="RIVAL • %d shrine • %d/8 cleared • %d active ticks"%[int(b[1]),int(b[0]),int(b[3])]
@@ -176,6 +190,7 @@ func refresh()->void:
 	spell_button.disabled=not live or f.phase!="wave" or f.board_phase!="wave" or float(f.skill_cd)>0
 	spell_button.text="CANCEL" if aiming else ("SPELL %ds"%ceili(float(f.skill_cd)) if float(f.skill_cd)>0 else "SPELL")
 	message_label.text="Reconnecting to private host…" if not client.connected else ("Rival reconnecting • %ds"%ceili(float(f.rival_offline_ticks)/30.0) if int(f.rival_offline_ticks)>0 else message)
+	if debug_android():report_duel_state(f)
 func request_back()->void:
 	if not in_match:client.close();back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
@@ -186,3 +201,56 @@ func request_back()->void:
 		else:client.close();back_requested.emit())
 	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null)
 	leave_dialog.popup_centered()
+
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if in_match:return
+	report_point("DUEL_CONNECT",connect_button);report_point("DUEL_REGISTER",register_button);report_point("DUEL_NAME",name_field)
+	report_point("DUEL_SEED",seed_entry);report_point("DUEL_STORY",story_button);report_point("DUEL_HEROIC",heroic_button);report_point("DUEL_QUEUE",queue_button)
+	if client.draft_enabled:print("SS_NATIVE_DRAFT_DUEL_ENABLED")
+	if client.queued:print("SS_NATIVE_DRAFT_DUEL_QUEUED ",client.queued_seed)
+func schedule_duel_controls()->void:
+	if not in_match or not is_instance_valid(arena):return
+	duel_generation+=1;report_duel_controls.call_deferred(duel_generation)
+func recommended_cell()->Vector2i:
+	var f:=client.draft_state
+	if f.is_empty() or f.phase!="build" or f.ready or int(f.gold)<int(catalog.towers[selected_kind].cost) or f.towers.size()>=int(f.capacity):return Vector2i(-1,-1)
+	var best:=Vector2i(-1,-1);var score:=0.0;var reach:=float(catalog.towers[selected_kind].range)
+	var route:=SiegeRuneDraftBattle.draft_route()
+	for x in range(arena.extent.x):
+		for y in range(arena.extent.y):
+			var p:=Vector2i(x,y)
+			if not arena.build_hint(p) or not arena.visible_cell(p):continue
+			var n:=0.0
+			for at in route:
+				if Vector2(p).distance_to(Vector2(at))<=reach:n+=1.0
+			if n>score:score=n;best=p
+	return best
+func report_duel_controls(token:int)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if token!=duel_generation or not in_match or not is_instance_valid(arena):return
+	var f:=client.draft_state
+	print("SS_NATIVE_DRAFT_DUEL_CONTROLS ",token," ",int(f.round)," ",f.phase," ",roster.scroll_horizontal)
+	report_point("DUEL_BUILD",build_button);report_point("DUEL_READY",wave_button);report_point("DUEL_SPELL",spell_button)
+	report_point("DUEL_PREV",duel_prev);report_point("DUEL_NEXT",duel_next)
+	for id in draft_buttons:report_point("DUEL_OFFER_"+str(id).to_upper(),draft_buttons[id])
+	for id in roster_buttons:
+		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("DUEL_ROSTER_"+str(id).to_upper(),roster_buttons[id])
+	var best:=recommended_cell()
+	if best.x>=0:
+		print("SS_NATIVE_DRAFT_DUEL_HINT ",int(f.round)," ",selected_kind," ",f.towers.size()," ",int(f.gold))
+		report_point("DUEL_BEST",arena,arena.point(Vector2(best)))
+func report_duel_state(f:Dictionary)->void:
+	var phase_key:="%s:%s:%d"%[f.phase,f.board_phase,int(f.round)]
+	if phase_key!=duel_phase_key:
+		duel_phase_key=phase_key;print("SS_NATIVE_DRAFT_DUEL_PHASE ",f.phase," ",f.board_phase," ",int(f.round)," ",int(f.seed)," ",int(f.player_seat));schedule_duel_controls()
+	if f.phase=="build":
+		var key:="%d:%s:%d:%d:%s:%s:%d:%d"%[int(f.round),selected_kind,f.towers.size(),int(f.gold),f.chosen,str(f.ready),cell.x,cell.y]
+		if key!=duel_state_key:
+			duel_state_key=key;print("SS_NATIVE_DRAFT_DUEL_STATE ",int(f.round)," ",f.towers.size()," ",int(f.gold)," ",f.chosen if f.chosen!="" else "_");schedule_duel_controls()
+	elif f.phase=="wave" and f.board_phase=="wave" and float(f.skill_cd)<=0 and not f.enemies.is_empty() and int(f.tick)-duel_last_spell>=15:
+		var target:Dictionary=f.enemies[0]
+		for e in f.enemies:
+			if float(e.progress)>float(target.progress):target=e
+		var p:=Vector2i(Vector2(float(target.at[0]),float(target.at[1])).round());duel_last_spell=int(f.tick)
+		if arena.visible_cell(p):report_point("DUEL_SPELL_TARGET",arena,arena.point(Vector2(p)))
