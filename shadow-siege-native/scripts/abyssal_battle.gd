@@ -35,10 +35,13 @@ func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 	for p in alternate_path:path_cells[Vector2i(p)]=true
 	for p in [Vector2i(3,1),Vector2i(3,9),Vector2i(8,5),Vector2i(10,5)]:blocked_cells[p]=true
 	alternating_pressure=true;hero_cell=Vector2(SHRINE)
+	guardian_access={}
+	for kind in SiegeRankedDuel.KIT:guardian_access[kind]=true
 func board_extent()->Vector2i:return EXTENT
 func move_hero(_cell:Vector2i)->bool:return false
 func place(cell:Vector2i,kind:String)->bool:return phase=="build" and super(cell,kind)
 func sell(cell:Vector2i)->bool:return phase=="build" and super(cell)
+func upgrade(cell:Vector2i)->bool:return phase=="build" and super(cell)
 func omen(number:int)->String:return OMENS[posmod(number-1,OMENS.size())]
 func wave_queue(number:int)->Array:
 	# Queue length stays bounded; model HP grows with every genuine wave,
