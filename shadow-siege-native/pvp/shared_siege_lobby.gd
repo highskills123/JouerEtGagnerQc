@@ -273,7 +273,7 @@ func refresh_match()->void:
 		if member.forfeited:caption+=" • OUT"
 		elif int(member.get("offline_ticks",0))>0:caption+=" • LOST"
 		elif member.ready:caption+=" ✓"
-		member_labels[seat].text=caption
+		member_labels[seat].text=caption+"\n%d/%d"%[arena.formation_count(seat),SiegeSharedBoard.PLAYER_TOWER_CAP]
 	zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
 	for i in range(gate_buttons.size()):
 		var threats:int=arena.threat_lanes[i] if i<arena.threat_lanes.size() else 0
@@ -289,7 +289,7 @@ func refresh_match()->void:
 	if yours:
 		upgrade_button.text="UPGRADE %d G"%int(t.get("upgrade_cost",0)) if int(t.get("upgrade_cost",-1))>=0 else "MAX TIER"
 		sell_button.text="SELL +%d G"%int(t.get("sell_value",0))
-	selection_label.text=("%s • P%d • Tier %d"%[str(catalog.towers[t.kind].name),int(t.owner)+1,int(t.level)]) if not t.is_empty() else ("%s • %d G • Tap owned/shared free cell"%[str(catalog.towers[selected_kind].name),int(catalog.towers[selected_kind].cost)])
+	selection_label.text=("%s • P%d • Tier %d"%[str(catalog.towers[t.kind].name),int(t.owner)+1,int(t.level)]) if not t.is_empty() else ("FORMATION FULL • 12/12 • upgrade or sell a guardian" if arena.formation_count(int(s.seat))>=SiegeSharedBoard.PLAYER_TOWER_CAP else "%s • %d G • Tap owned/shared free cell"%[str(catalog.towers[selected_kind].name),int(catalog.towers[selected_kind].cost)])
 	ready_button.disabled=not active or s.phase!="build" or bool(s.members[int(s.seat)].ready)
 	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
 	reconnect_button.visible=not client.connected

@@ -30,13 +30,16 @@ var pinch_span:float=0.0
 var pinch_center:=Vector2.ZERO
 var shrine_threat_count:int=0
 var threat_lanes:Array[int]=[]
+var formation_index:Dictionary={}
+var formation_counts:Array[int]=[]
+var formation_tick:int=-1
 func _ready()->void:
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,360)
 	resized.connect(update_camera)
 func setup(g:Dictionary)->bool:
 	if not SiegeSharedWire.integer(g.get("team_size"),2,4) or not SiegeSharedWire.geometry(g,int(g.team_size)):return false
-	geometry=g.duplicate(true);state={};refresh_shrine_threats();road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
+	geometry=g.duplicate(true);state={};refresh_shrine_threats();formation_index.clear();formation_counts.clear();formation_tick=-1;road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
 	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2i(int(g.shrine[0]),int(g.shrine[1]));focus=Vector2(shrine)
 	for route in g.routes:
 		for p in route:road[Vector2i(int(p[0]),int(p[1]))]=true
@@ -50,7 +53,7 @@ func setup(g:Dictionary)->bool:
 func apply_frame(s:Dictionary)->bool:
 	if geometry.is_empty() or not SiegeSharedWire.frame(s,geometry):return false
 	if not state.is_empty() and (int(s.tick)<int(state.tick) or s.team!=state.team or s.seat!=state.seat or s.team_size!=state.team_size):return false
-	state=s.duplicate(true);refresh_shrine_threats()
+	state=s.duplicate(true);refresh_shrine_threats();refresh_formation_index()
 	if is_instance_valid(actors):actors.set_frame(state)
 	queue_redraw();snapshot_changed.emit();return true
 ## One bounded scan of the accepted real snapshot. The full HUD and
@@ -104,12 +107,26 @@ func cell_at(screen:Vector2)->Vector2i:
 	var c:=Vector2i(((screen-board_rect.position)/tile).floor())
 	return c if Rect2i(Vector2i.ZERO,extent).has_point(c) else Vector2i(-1,-1)
 func visible_cell(cell:Vector2i)->bool:return tile>0 and Rect2(Vector2.ZERO,size).has_point(point(Vector2(cell)))
+func refresh_formation_index()->void:
+	formation_index.clear();formation_counts.resize(int(state.team_size));formation_counts.fill(0);formation_tick=int(state.tick)
+	for t in state.towers:
+		var owner:=int(t.owner);formation_index[Vector2i(int(t.cell[0]),int(t.cell[1]))]=owner;formation_counts[owner]+=1
+func has_formation_index()->bool:
+	return state.get("protocol")==SiegeSharedProjection.PROTOCOL and int(state.get("tick",-2))==formation_tick
+func formation_count(seat:int)->int:
+	if has_formation_index() and seat>=0 and seat<formation_counts.size():return formation_counts[seat]
+	var total:=0
+	for t in state.get("towers",[]):
+		if int(t.owner)==seat:total+=1
+	return total
 func owner_at(cell:Vector2i)->int:
+	if has_formation_index():return int(formation_index.get(cell,-1))
 	for t in state.get("towers",[]):
 		if Vector2i(int(t.cell[0]),int(t.cell[1]))==cell:return int(t.owner)
 	return -1
 func build_hint(cell:Vector2i)->bool:
 	if state.is_empty() or int(state.seat)<0 or state.get("board_phase") not in ["build","wave"] or not Rect2i(Vector2i.ZERO,extent).has_point(cell) or road.has(cell) or owner_at(cell)>=0:return false
+	if formation_count(int(state.seat))>=SiegeSharedBoard.PLAYER_TOWER_CAP:return false
 	var owner:=SiegeSharedBoard.sector_at(cell,shrine,int(state.team_size))
 	return owner<0 or owner==int(state.seat)
 func cancel_gesture()->void:
