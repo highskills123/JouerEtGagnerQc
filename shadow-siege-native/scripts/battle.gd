@@ -10,6 +10,7 @@ signal battle_finished(won: bool)
 const SKILL_RADIUS:float=2.1
 const PRIORITIES=["first","strong","near","weak","shielded","boss","support","etched"]
 const SUPPORT_TYPES=["healer","warden","binder","courier","leech","glassmender","nullscribe","purifier","briar","undertow","siren","devourer"]
+const SILENCE_SUPPORT_TYPES=["binder","glassmender","leech","nullscribe"]
 const BOSS_TYPES=["boss","empress","tempest","sovereign","regent","matriarch","chronarch","archivist","monarch","rimedragon","glassharbinger","solar","lunar","briarqueen","leviathan","reefking","sphinx","prismoracle"]
 var data: Dictionary
 var map: Dictionary
@@ -1099,7 +1100,7 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 			add_fx(point(e),point(e),Color("#b7d7f7"),"skill",0.45,0.7)
 	if t.type=="netter" and sprinting:e.slow=maxf(e.slow,2.0)
 	if t.type=="prism" and e.type=="warden":e.ward_muted=maxf(e.ward_muted,2.4)
-	if t.type=="exorcist" and e.type in ["binder","glassmender","leech","nullscribe"]:e.silence=maxf(e.silence,2.5)
+	if t.type=="exorcist" and e.type in SILENCE_SUPPORT_TYPES:e.silence=maxf(e.silence,2.5)
 	if spec.has("repairBlockTime") and e.type not in BOSS_TYPES and e.max_shield>0:e.repair_block=maxf(e.repair_block,float(spec.repairBlockTime))
 	if t.type=="frost":e.slow=maxf(e.slow,2.0)
 	if t.type=="tide":
@@ -1226,6 +1227,21 @@ func quill_pose(t:Dictionary)->int:
 	return 0
 func quill_direction(t:Dictionary)->float:
 	var pulse:=quill_pulse(t)
+	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
+	var target:=target_for(t)
+	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
+func seal_pulse(t:Dictionary)->Dictionary:
+	for i in range(attack_fx.size()-1,-1,-1):
+		var fx:Dictionary=attack_fx[i]
+		if fx.kind=="seal_cast" and int(fx.get("guardian_id",-1))==int(t.id):return fx
+	return {}
+func seal_pose(t:Dictionary)->int:
+	var pulse:=seal_pulse(t)
+	if not pulse.is_empty():return 2 if pulse.time>.36 else 3
+	if phase=="wave" and t.cooldown>0.0 and t.cooldown<=.24 and t.time_lock<=0 and not target_for(t).is_empty():return 1
+	return 0
+func seal_direction(t:Dictionary)->float:
+	var pulse:=seal_pulse(t)
 	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
 	var target:=target_for(t)
 	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
@@ -2165,6 +2181,11 @@ func step(dt: float) -> void:
 		elif t.type=="prism":
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"prism_beam",0.30,0.35)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRISM_BEAM ",t.id," ",target.id)
+		elif t.type=="exorcist":
+			var silenced:bool=target.hp>0 and target.type in SILENCE_SUPPORT_TYPES and target.silence>0
+			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"seal_cast",0.72,0.35 if silenced else 0.0)
+			attack_fx[-1]["guardian_id"]=int(t.id)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SEAL_CAST ",t.id," ",target.id," ",silenced)
 		elif t.type=="quill":
 			# Damage and mark were already resolved by the actual tower hit.
 			# Hold impact/recovery art only; no fake travelling mark on a dead foe.
