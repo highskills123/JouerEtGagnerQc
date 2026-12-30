@@ -1080,10 +1080,14 @@ func show_team_lobby()->void:
 	var tabs:=HBoxContainer.new();layout.add_child(tabs)
 	button(tabs,"2v2 LADDER",func():team_history_open=false;team_size_choice=2;client.request_team_ladder(2);refresh_team_lobby())
 	button(tabs,"4v4 LADDER",func():team_history_open=false;team_size_choice=4;client.request_team_ladder(4);refresh_team_lobby())
-	team_history_button=button(tabs,"MY MATCHES",func():team_history_open=true;client.request_team_history(team_size_choice);refresh_team_lobby())
+	team_history_button=button(tabs,"MY MATCHES",func():team_history_open=true;team_scroll.scroll_vertical=0;client.request_team_history(team_size_choice);refresh_team_lobby())
 	team_history_button.add_theme_font_size_override("font_size",17)
 	team_scroll=ScrollContainer.new();team_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;team_scroll.custom_minimum_size.y=170;layout.add_child(team_scroll)
 	team_rows=VBoxContainer.new();team_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_scroll.add_child(team_rows)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		team_scroll.get_v_scroll_bar().value_changed.connect(func(_value):
+			if team_history_open and int(client.team_history.get("team_size",0))==team_size_choice:
+				report_team_history.call_deferred({"size":team_size_choice,"history":client.team_history}))
 	refresh_team_lobby()
 	report_touch.call_deferred("PVP_TEAM_2",team_two_button);report_touch.call_deferred("PVP_TEAM_4",team_four_button);report_touch.call_deferred("PVP_TEAM_MIX",team_mixed_button);report_touch.call_deferred("PVP_TEAM_HISTORY",team_history_button);report_touch.call_deferred("PVP_SQUAD",party_button)
 	if OS.is_debug_build() and OS.has_feature("android"):report_team_art.call_deferred(team_art)
@@ -1297,7 +1301,9 @@ func refresh_team_lobby()->void:
 	team_mixed_button.text="MIXED • 4 ARENAS" if team_mixed_choice else "SAKURA ONLY"
 	refresh_team_queue_caption()
 	for child in team_rows.get_children():team_rows.remove_child(child);child.queue_free()
-	if not client.team_result.is_empty():
+	# The previous match receipt remains available on the ladder view,
+	# but should not crowd the player's dedicated private history screen.
+	if not client.team_result.is_empty() and not team_history_open:
 		var result:Dictionary=client.team_result.result;var n:=int(result.team_size);var own:=0 if int(client.team_result.seat)<n else 1
 		var caption:="TEAM DRAW" if int(result.winner)<0 else ("TEAM VICTORY" if int(result.winner)==own else "TEAM DEFEAT")
 		var scores:Array=result.team_scores;var a:Array=scores[own];var b:Array=scores[1-own]
@@ -1334,6 +1340,7 @@ func refresh_team_lobby()->void:
 		if record_rows is Array and not record_rows.is_empty():
 			var record_title:=label("%dv%d • YOUR ARENA RECORDS"%[team_size_choice,team_size_choice],21)
 			record_title.name="TeamHistoryArenaRecords";record_title.add_theme_color_override("font_color",Color("#f8d38f"));team_rows.add_child(record_title)
+			var row_index:=0
 			for row in record_rows:
 				if not row is Dictionary or str(row.get("arena","")) not in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:continue
 				var panel:=PanelContainer.new()
@@ -1342,7 +1349,8 @@ func refresh_team_lobby()->void:
 				panel.add_theme_stylebox_override("panel",frame);team_rows.add_child(panel)
 				var box:=VBoxContainer.new();box.add_theme_constant_override("separation",2);panel.add_child(box)
 				box.add_child(label(str(row.arena).to_upper(),18))
-				box.add_child(label("%dW / %dL / %dD • %+d TEAM RP"%[int(row.get("wins",0)),int(row.get("losses",0)),int(row.get("draws",0)),int(row.get("rp",0))],17))
+				var stats_line:=label("%dW / %dL / %dD • %+d TEAM RP"%[int(row.get("wins",0)),int(row.get("losses",0)),int(row.get("draws",0)),int(row.get("rp",0))],17)
+				stats_line.name="TeamArenaStat_%d"%row_index;box.add_child(stats_line);row_index+=1
 		return
 	team_rows.add_child(label("%dv%d SEASON LADDER"%[team_size_choice,team_size_choice],22))
 	if int(client.team_profile.get("team_size",0))==team_size_choice:
@@ -1361,11 +1369,25 @@ func report_team_rank_card(card:PanelContainer)->void:
 	print("SS_NATIVE_TEAM_RANK_CARD ",team_size_choice," ",int(client.team_standing.get("rating",0))," ",int(client.team_standing.get("remaining",0)))
 func report_team_history(e:Dictionary)->void:
 	await get_tree().process_frame;await get_tree().process_frame
-	if not team_history_open or not team_screen or in_match or not is_instance_valid(team_rows):return
+	if not team_history_open or not team_screen or in_match or not is_instance_valid(team_rows) or not is_instance_valid(team_scroll):return
 	var heading_text:="%dv%d • MY RANKED MATCHES"%[team_size_choice,team_size_choice]
 	for row in team_rows.get_children():
 		if row is Label and row.text==heading_text and row.is_visible_in_tree() and row.get_global_rect().intersects(team_scroll.get_global_rect()):
-			print("SS_NATIVE_TEAM_HISTORY_VISIBLE ",int(e.get("size",0))," ",e.history.rows.size());return
+			print("SS_NATIVE_TEAM_HISTORY_VISIBLE ",int(e.get("size",0))," ",e.history.rows.size());break
+	var view:=team_scroll.get_global_rect()
+	var streak:=team_rows.find_child("TeamHistoryWinStreak",true,false) as Label
+	var recorded=e.history.get("win_streak",{})
+	if is_instance_valid(streak) and streak.is_visible_in_tree() and view.encloses(streak.get_global_rect()) and recorded is Dictionary:
+		if streak.text=="TEAM WIN STREAK %d • BEST %d"%[int(recorded.get("current",0)),int(recorded.get("best",0))]:
+			print("SS_NATIVE_TEAM_HISTORY_STREAK ",team_size_choice," ",int(recorded.current)," ",int(recorded.best))
+	var arena_records=e.history.get("arena_records",{})
+	var record_rows=arena_records.get("rows",[]) if arena_records is Dictionary else []
+	var stat:=team_rows.find_child("TeamArenaStat_0",true,false) as Label
+	if is_instance_valid(stat) and stat.is_visible_in_tree() and view.encloses(stat.get_global_rect()) and record_rows is Array and not record_rows.is_empty():
+		var first:Dictionary=record_rows[0]
+		if stat.text=="%dW / %dL / %dD • %+d TEAM RP"%[int(first.wins),int(first.losses),int(first.draws),int(first.rp)]:
+			print("SS_NATIVE_TEAM_ARENA_RECORD_VISIBLE ",team_size_choice," ",first.arena," ",int(first.wins)," ",int(first.losses)," ",int(first.draws)," ",int(first.rp))
+	report_touch.call_deferred("PVP_TEAM_HISTORY_LIST",team_scroll)
 func report_team_result(e:Dictionary)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not team_screen or in_match or not is_instance_valid(team_rows) or team_rows.get_child_count()<2:return

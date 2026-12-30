@@ -138,13 +138,22 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	var arena_records_label:=lobby.team_rows.find_child("TeamHistoryArenaRecords",true,false) as Label
 	assert(streak_label!=null and streak_label.text=="TEAM WIN STREAK 1 • BEST 1")
 	assert(arena_records_label!=null and arena_records_label.text=="%dv%d • YOUR ARENA RECORDS"%[size,size])
+	var stats_line:=lobby.team_rows.find_child("TeamArenaStat_0",true,false) as Label
+	assert(stats_line!=null and stats_line.text=="1W / 0L / 0D • +16 TEAM RP")
+	await process_frame;await process_frame
+	assert(lobby.team_scroll.get_global_rect().encloses(streak_label.get_global_rect()))
+	if not lobby.team_scroll.get_global_rect().encloses(stats_line.get_global_rect()):
+		lobby.team_scroll.ensure_control_visible(stats_line);await process_frame;await process_frame
+	assert(lobby.team_scroll.get_global_rect().encloses(stats_line.get_global_rect()))
+
+
 
 	var visible_history:=false
 	for row in lobby.team_rows.get_children():
 		if row is Label and row.text.contains("MY RANKED MATCHES"):visible_history=true
 	assert(visible_history)
 	lobby.request_leave()
-	assert(lobby.team_screen and not lobby.team_history_open)
+	assert(lobby.team_screen and not lobby.team_history_open and lobby.client.team_result==actual_result)
 
 	assert(lobby.client.team_result_party_code.is_empty())
 	print("TEAM_UI_ACTUAL ",size,"v",size," ",lobby.client.team_result.result)
