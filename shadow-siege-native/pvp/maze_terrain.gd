@@ -3,6 +3,7 @@ extends SiegeSharedTerrain
 ## Original autumnal maze floor. Actual stone pillars and all roads are
 ## drawn at simulation coordinates rather than painted into the art.
 const MAZE_ART="res://assets/labyrinth-bastion-painted.webp"
+const HEROIC_ART="res://assets/heroic-labyrinth-painted.webp"
 const PILLAR="res://assets/obstacle-rock.webp"
 var pillars:Array[Vector2i]=[]
 var pillar_art:Texture2D
@@ -11,7 +12,8 @@ func setup_maze(b:SiegeMazeBattle)->void:
 	routes=[PackedVector2Array(b.path)]
 	pillars.clear()
 	for cell in b.maze_blocks:pillars.append(cell)
-	if art==null:art=load(MAZE_ART)
+	var art_path:=HEROIC_ART if b.maze_heroic else MAZE_ART
+	if art==null or art.resource_path!=art_path:art=load(art_path)
 	if portal==null:portal=load(PORTAL)
 	if shrine_art==null:shrine_art=load(SHRINE)
 	if pillar_art==null:pillar_art=load(PILLAR)

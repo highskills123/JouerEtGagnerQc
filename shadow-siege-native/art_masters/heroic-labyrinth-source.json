@@ -1,0 +1,17 @@
+{
+  "source_dimensions": [
+    1515,
+    1038
+  ],
+  "source_sha256": "891de4abc7089445a1182d46966df4414128caec34c23b901fb40486218e765b",
+  "master_dimensions": [
+    4096,
+    2816
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    1536,
+    1056
+  ],
+  "art": "Original Heroic Labyrinth basalt courtyard, route, gates, and eight pillars drawn by native geometry; built-in image generation"
+}

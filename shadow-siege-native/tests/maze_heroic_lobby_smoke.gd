@@ -37,8 +37,9 @@ func run()->void:
 	var l:SiegeMazeLobby=scene.maze_lobby;assert(l.battle.map.waves==5 and scene.get_viewport_rect().encloses(l.difficulty_button.get_global_rect()))
 	l.difficulty_button.pressed.emit();await process_frame;await process_frame
 	assert(l.battle.maze_heroic and l.battle.map.waves==8 and l.wave_label.text=="WAVE\n0/8" and l.arena.terrain.pillars.size()==8)
+	assert(l.arena.terrain.art.resource_path==SiegeMazeTerrain.HEROIC_ART and l.arena.terrain.art.get_width()==1536 and l.arena.terrain.art.get_height()==1056)
 	l.difficulty_button.pressed.emit();await process_frame;await process_frame
-	assert(not l.battle.maze_heroic and l.battle.map.waves==5)
+	assert(not l.battle.maze_heroic and l.battle.map.waves==5 and l.arena.terrain.art.resource_path==SiegeMazeTerrain.MAZE_ART)
 	l.difficulty_button.pressed.emit();await process_frame;await process_frame
 	for i in range(6):buy(l,"blade")
 	assert(not l.difficulty_button.visible and not l.can_change_difficulty())
