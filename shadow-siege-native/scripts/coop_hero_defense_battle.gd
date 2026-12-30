@@ -21,7 +21,8 @@ func _init(catalog:Dictionary,chosen:Array[String],hard:bool=false)->void:
 	restore(seats[0])
 	# More squads and tougher enemies, not four duplicate battle boards.
 	map.name="Hero Defense • Echo Gate Co-op"
-	map.scale=float(map.scale)*(1.25 if team_size==2 else 1.55)
+	map.scale=float(map.scale)*(1.68 if team_size==2 else 3.65) if heroic else float(map.scale)*(1.35 if team_size==2 else 1.7)
+	difficulty=difficulty.duplicate(true);difficulty.speed=(1.45 if team_size==2 else 1.72) if heroic else 1.12
 	for i in range(map.waveQueues.size()):
 		var extra:Array=["armor","swift","shield"] if i<4 else ["warden","sovereign"]
 		map.waveQueues[i].append_array(extra)

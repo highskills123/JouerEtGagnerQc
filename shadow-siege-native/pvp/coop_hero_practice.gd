@@ -31,16 +31,19 @@ func start_wave()->bool:
 func step()->void:
 	if match_game==null or match_game.finished or match_game.game.phase!="wave":return
 	var b:=match_game.game
-	if match_game.tick%6==0 and not b.enemies.is_empty():
-		var target:Dictionary={}
-		for e in b.enemies:
-			if e.hp<=0:continue
-			if target.is_empty() or e.progress>target.progress:target=e
-		if not target.is_empty():
-			var cell:=Vector2i(b.point(target).round())
-			for i in range(1,size):
-				var s:=b.seat_state(i)
-				if s.move_cd<=0 and b.path_cells.has(cell) and s.cell!=[cell.x,cell.y]:submit(i,"move",{"x":cell.x,"y":cell.y})
-				if s.skill_cd<=0 and (b.enemies.size()>=2 or b.wave>=4):submit(i,"cast",{"x":cell.x,"y":cell.y})
+	if match_game.tick%9==0:
+		for i in range(1,size):
+			var s:=b.seat_state(i)
+			# AI allies hold distinct positions along the real road, rather
+			# than autowinning by chasing every enemy across the whole map.
+			var anchor:=Vector2i(b.path[mini(b.path.size()-3,roundi(float(b.path.size()-1)*float(i)/float(size)))])
+			var target:Dictionary={}
+			for e in b.enemies:
+				if e.hp<=0 or b.point(e).distance_to(Vector2(anchor))>3.0:continue
+				if target.is_empty() or e.progress>target.progress:target=e
+			if s.move_cd<=0 and s.cell!=[anchor.x,anchor.y]:submit(i,"move",{"x":anchor.x,"y":anchor.y})
+			if not target.is_empty() and s.skill_cd<=0:
+				var cell:=Vector2i(b.point(target).round())
+				submit(i,"cast",{"x":cell.x,"y":cell.y})
 	match_game.advance_tick()
 func frame()->Dictionary:return match_game.frame(0) if match_game!=null else {}
