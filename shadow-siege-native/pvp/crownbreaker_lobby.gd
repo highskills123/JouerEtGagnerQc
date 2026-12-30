@@ -49,6 +49,7 @@ var reported_phase:String=""
 var reported_state:String=""
 var generation:int=0
 var spell_report:float=-100.0
+var move_report:float=-100.0
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
 func _process(delta:float)->void:advance(delta)
@@ -101,9 +102,9 @@ func start_battle()->void:
 	battle=SiegeCrownbreakerBattle.new(catalog,chosen,heroic);record_saved=false;clear_layout();header("CROWNBREAKER • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;moving=false;speed=1;accumulator=0
 	message="Choose a guardian and tap free ground. Every boss must fall."
-	reported_phase="";reported_state="";generation+=1;spell_report=-100.0
+	reported_phase="";reported_state="";generation+=1;spell_report=-100.0;move_report=-100.0
 	hud=label("",21);layout.add_child(hud)
-	intel=label("",19);layout.add_child(intel)
+	intel=label("",18);intel.custom_minimum_size.y=50;layout.add_child(intel)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	button(nav,"GATE",func():arena.focus_gate(0);refresh(),16)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),16)
@@ -130,7 +131,7 @@ func start_battle()->void:
 	wave_button=button(row,"START WAVE",next_wave,23,true)
 	spell_button=button(row,"SPELL",func():aiming=not aiming;moving=false;message="Tap a real enemy group." if aiming else "Spell cancelled.";refresh(),19)
 	move_button=button(row,"MOVE HERO",func():moving=not moving;aiming=false;message="Tap the road." if moving else "Move cancelled.";refresh(),17)
-	notice=label(message,18);layout.add_child(notice);refresh()
+	notice=label(message,18);notice.custom_minimum_size.y=48;layout.add_child(notice);refresh()
 func select_cell(at:Vector2i)->void:
 	if paused or suspended:return
 	cell=at
@@ -140,7 +141,9 @@ func select_cell(at:Vector2i)->void:
 			if debug_android():print("SS_NATIVE_CROWN_SPELL ",battle.wave," ",at.x," ",at.y)
 		else:message="Spell not ready or no eligible target."
 	elif moving:
-		if battle.move_hero(at):moving=false;message="Hero relocated."
+		if battle.move_hero(at):
+			moving=false;message="Hero relocated."
+			if debug_android():print("SS_NATIVE_CROWN_MOVED ",battle.wave," ",at.x," ",at.y)
 		else:message="Choose connected road; move cooldown must be ready."
 	else:message="Selected guardian." if not battle.tower_at(at).is_empty() else "Selected free ground. Confirm BUILD."
 	refresh()
@@ -152,7 +155,10 @@ func buy()->void:
 	else:message="Choose legal free ground and enough gold."
 	refresh()
 func upgrade()->void:
-	if battle.phase=="build" and battle.upgrade(cell):message="Guardian upgraded."
+	if battle.phase=="build" and battle.upgrade(cell):
+		message="Guardian upgraded."
+		if debug_android():
+			var t:=battle.tower_at(cell);print("SS_NATIVE_CROWN_UPGRADED ",t.id," ",t.level," ",battle.gold)
 	refresh()
 func sell()->void:
 	if battle.sell(cell):message="Guardian sold."
@@ -188,13 +194,13 @@ func refresh()->void:
 	hud.text="GOLD %d • SHRINE %d/%d • BOSSES %d/6"%[battle.gold,battle.lives,battle.max_lives,battle.cleared]
 	var is_build:=battle.phase=="build";var active:=battle.phase=="wave";var n:=battle.wave+1 if is_build else battle.wave
 	intel.text="BOSS %d/6 • %s"%[n,str(battle.data.enemies[battle.next_boss()].name)]
-	if active and not battle.boss_notice.is_empty():intel.text+=" • "+battle.boss_notice
+	if active and not battle.boss_notice.is_empty():intel.text+="\n"+battle.boss_notice
 	if battle.phase=="lost":intel.text="GAUNTLET LOST • %d/6"%battle.cleared
 	if battle.phase=="won":intel.text="ALL SIX BOSSES DEFEATED"
 	reward_row.visible=is_build and battle.reward_pending;repair_button.disabled=battle.lives>=battle.max_lives
 	renew_button.disabled=battle.skill_cd<=0 and battle.hero_cd<=0
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)
-	build_button.disabled=not is_build or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost)
+	build_button.disabled=not is_build or not arena.build_hint(cell) or battle.towers.size()>=battle.guardian_capacity or battle.gold<int(catalog.towers[selected_kind].cost)
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
 	upgrade_button.disabled=not is_build or not owned or price<0 or battle.gold<price;upgrade_button.text="UPGRADE" if price<0 else "UP %d G"%price
 	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),price,is_build and owned)
@@ -249,11 +255,17 @@ func report_controls(token:int)->void:
 	if token!=generation or battle==null or not is_instance_valid(arena):return
 	print("SS_NATIVE_CROWN_CONTROLS ",token," ",battle.wave," ",roster.scroll_horizontal)
 	report_point("CROWN_WAVE",wave_button);report_point("CROWN_BUILD",build_button);report_point("CROWN_SPELL",spell_button)
-	report_point("CROWN_SPEED",speed_button);report_point("CROWN_PAUSE",pause_button)
+	report_point("CROWN_SPEED",speed_button);report_point("CROWN_PAUSE",pause_button);report_point("CROWN_UPGRADE",upgrade_button)
 	report_point("CROWN_PREV",roster_prev);report_point("CROWN_NEXT",roster_next)
 	report_point("CROWN_REINFORCE",reinforce_button);report_point("CROWN_REPAIR",repair_button);report_point("CROWN_RENEW",renew_button);report_point("CROWN_MOVE",move_button)
 	for id in roster_buttons:
 		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("CROWN_ROSTER_"+str(id).to_upper(),roster_buttons[id])
+	if battle.phase=="build":
+		for t in battle.towers:
+			var cost:=battle.upgrade_price_for_tower(t)
+			if cost<=0 or battle.gold<cost or not arena.visible_cell(t.cell):continue
+			var screen:Vector2=arena.get_screen_transform()*arena.point(Vector2(t.cell))
+			print("SS_NATIVE_CROWN_UPGRADE_TARGET ",t.id," ",cost," ",roundi(screen.x)," ",roundi(screen.y))
 	var best:=recommended_cell()
 	if best.x>=0:
 		print("SS_NATIVE_CROWN_HINT ",battle.wave," ",selected_kind," ",battle.towers.size()," ",battle.gold)
@@ -267,9 +279,14 @@ func report_state()->void:
 	if battle.phase=="build":
 		var key:="%d:%s:%d:%d:%d:%d:%s"%[battle.wave,selected_kind,battle.gold,battle.towers.size(),cell.x,cell.y,str(battle.reward_pending)]
 		if key!=reported_state:reported_state=key;schedule_controls()
-	elif battle.phase=="wave" and battle.skill_cd<=0 and battle.elapsed-spell_report>.5 and not battle.enemies.is_empty():
+	elif battle.phase=="wave" and not battle.enemies.is_empty():
 		var target:Dictionary=battle.enemies[0]
 		for e in battle.enemies:
+			if e.type in SiegeCrownbreakerBattle.BOSSES and e.hp>0:target=e;break
 			if battle.threat_progress(e)>battle.threat_progress(target):target=e
-		var p:=Vector2i(battle.point(target).round());spell_report=battle.elapsed
-		if arena.visible_cell(p):report_point("CROWN_SPELL_TARGET",arena,arena.point(Vector2(p)))
+		var p:=Vector2i(battle.point(target).round())
+		if not arena.visible_cell(p):return
+		if battle.hero_cd<=0 and battle.elapsed-move_report>.5 and battle.path_cells.has(p) and battle.hero_cell.distance_to(Vector2(p))>1.0:
+			move_report=battle.elapsed;report_point("CROWN_MOVE_TARGET",arena,arena.point(Vector2(p)))
+		if battle.skill_cd<=0 and battle.elapsed-spell_report>.5:
+			spell_report=battle.elapsed;report_point("CROWN_SPELL_TARGET",arena,arena.point(Vector2(p)))
