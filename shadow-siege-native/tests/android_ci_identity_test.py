@@ -4,6 +4,7 @@ import tempfile
 import shutil
 import unittest
 from android_ci_identity import ROOT, current_identity, verify
+from prepare_android_milestone import roll_text
 
 class IdentityContractTests(unittest.TestCase):
     def setUp(self):
@@ -43,6 +44,14 @@ class IdentityContractTests(unittest.TestCase):
                     "com.shadow.siege.nativev1170test")
         with self.assertRaisesRegex(ValueError, "Wrong installed package"):
             verify(self.root)
+    def test_asset_dimensions_are_not_release_identity(self):
+        self.mutate(f"tests/android_v{self.identity.version}_moonbridge_pvp.py", "1402 1122", f"{self.identity.version} 1122")
+        with self.assertRaisesRegex(ValueError, "Original arena art evidence changed"):
+            verify(self.root)
+    def test_scoped_roll_preserves_art_size_and_unrelated_numbers(self):
+        raw="nativev1402test android_v1402_moonbridge_pvp.py android-v1402-evidence v1402-video V1402-Test.apk versionCode='1402' SS_NATIVE_MOONBRIDGE_ART 1402 1122 cost 1402"
+        expected="nativev1411test android_v1411_moonbridge_pvp.py android-v1411-evidence v1411-video V1411-Test.apk versionCode='1411' SS_NATIVE_MOONBRIDGE_ART 1402 1122 cost 1402"
+        self.assertEqual(roll_text(raw,1402,1411),expected)
     def test_stale_main(self):
         self.mutate("tests/android_smoke.py", "current_identity().package", '"com.shadow.siege.nativev1170test"')
         with self.assertRaisesRegex(ValueError, "Main installed smoke"):
