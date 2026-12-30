@@ -20,6 +20,10 @@ func best(a:SiegeSharedArena)->Vector2i:
 func place(lobby:SiegeSharedLobby)->void:
 	var cell:=best(lobby.arena);var touch:=InputEventScreenTouch.new();touch.index=0;touch.position=lobby.arena.point(Vector2(cell));touch.pressed=true;lobby.arena._gui_input(touch)
 	touch.pressed=false;lobby.arena._gui_input(touch)
+func click(control:Button)->void:
+	var p:=control.get_global_rect().get_center()
+	var event:=InputEventMouseButton.new();event.button_index=MOUSE_BUTTON_LEFT;event.position=p;event.global_position=p;event.pressed=true
+	root.push_input(event,true);event.pressed=false;root.push_input(event,true);await process_frame
 func play(lobby:SiegeSharedLobby,size:int)->void:
 	if size==2:lobby.two_button.pressed.emit()
 	else:lobby.four_button.pressed.emit()
@@ -33,8 +37,15 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 		c.advance_local(1.0/30.0)
 		if c.shared_state.phase=="build" and int(c.shared_state.wave)==1 and not lobby.send_button.disabled:break
 	assert(c.game.phase=="build" and c.game.boards[0].wave==1 and not lobby.send_button.disabled)
-	lobby.send_button.pressed.emit();lobby.send_gate_buttons[size-1].pressed.emit();await process_frame
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
+	await process_frame;await process_frame
+	for action in [lobby.send_button,lobby.ready_button,lobby.signal_button,lobby.pause_button,lobby.upgrade_button,lobby.sell_button]:
+		if action.visible:assert(view.encloses(action.get_global_rect()),action.text)
+	await click(lobby.send_button);await process_frame;await process_frame
+	assert(lobby.send_panel.visible and lobby.arena.get_global_rect().encloses(lobby.send_panel.get_global_rect()))
+	for gate in lobby.send_gate_buttons:assert(view.encloses(gate.get_global_rect()),gate.text)
+	for card in lobby.send_kind_buttons.values():assert(view.encloses(card.get_global_rect()),card.text)
+	await click(lobby.send_gate_buttons[size-1]);await process_frame
 	assert(lobby.send_panel.visible and view.encloses(lobby.send_kind_buttons.hound.get_global_rect()) and view.encloses(lobby.ready_button.get_global_rect()))
 	var gold:=int(c.shared_state.gold);assert(not lobby.send_kind_buttons.hound.disabled)
 	lobby.send_kind_buttons.hound.pressed.emit()

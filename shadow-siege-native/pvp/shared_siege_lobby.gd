@@ -12,7 +12,7 @@ var private_wars_button:Button
 var reported_wars_receipt:String=""
 var reported_signal_key:String=""
 var send_button:Button
-var send_panel:VBoxContainer
+var send_panel:PanelContainer
 var send_info:Label
 var send_gate_buttons:Array[Button]=[]
 var send_kind_buttons:Dictionary={}
@@ -212,26 +212,33 @@ func show_match()->void:
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	sell_button=button(actions,"SELL",func():tower_action("sell"),18)
 	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),22,true)
-	if practice_mode:pause_button=button(actions,"PAUSE",toggle_practice_pause,19)
+	# Keep the bottom actions in two actual rows; the old six-button row
+	# could extend off a 720px phone when Upgrade/Sell and Wave text grew.
+	var tactical:=HBoxContainer.new();layout.add_child(tactical)
+	if practice_mode:pause_button=button(tactical,"PAUSE",toggle_practice_pause,19)
 	else:pause_button=null
-	signal_button=button(actions,"SIGNAL",toggle_signals,17)
+	signal_button=button(tactical,"SIGNAL",toggle_signals,17)
 	signal_panel=HBoxContainer.new();layout.add_child(signal_panel)
 	signal_gate_label=label("GATE %d"%(signal_gate+1),17);signal_gate_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;signal_panel.add_child(signal_gate_label)
 	signal_buttons.clear()
 	for kind in SiegeSharedMatch.PING_KINDS:signal_buttons[kind]=button(signal_panel,kind.to_upper(),func():send_signal(kind),17)
 	signal_panel.hide()
 	if tower_wars_mode:
-		send_button=button(actions,"SEND",toggle_sends,19,true)
-		send_panel=VBoxContainer.new();send_panel.add_theme_constant_override("separation",3);layout.add_child(send_panel)
-		send_info=label("",17);send_panel.add_child(send_info)
-		var target_row:=HBoxContainer.new();send_panel.add_child(target_row);send_gate_buttons.clear();send_gate=0
+		send_button=button(tactical,"SEND",toggle_sends,19,true)
+		# Native arena drawer, not an expanding layout row that can hide
+		# the actual ready/send controls below the phone screen.
+		send_panel=PanelContainer.new();send_panel.mouse_filter=Control.MOUSE_FILTER_STOP;send_panel.add_theme_stylebox_override("panel",frame(Color("#211a32"),Color("#cfad72")));arena.add_child(send_panel)
+		send_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		var send_content:=VBoxContainer.new();send_content.add_theme_constant_override("separation",3);send_panel.add_child(send_content)
+		send_info=label("",17);send_content.add_child(send_info)
+		var target_row:=HBoxContainer.new();send_content.add_child(target_row);send_gate_buttons.clear();send_gate=0
 		for gate in range(int(s.team_size)):
 			var pick:=button(target_row,"GATE %d"%(gate+1),func():choose_send_gate(gate),17);pick.toggle_mode=true;send_gate_buttons.append(pick)
-		var kinds:=HBoxContainer.new();send_panel.add_child(kinds);send_kind_buttons.clear();var kind_index:=0
+		var kinds:=HBoxContainer.new();send_content.add_child(kinds);send_kind_buttons.clear();var kind_index:=0
 		for kind in SiegeTowerWarsMatch.PRICES:
-			if kind_index==4:kinds=HBoxContainer.new();send_panel.add_child(kinds)
+			if kind_index>0 and kind_index%3==0:kinds=HBoxContainer.new();send_content.add_child(kinds)
 			var price:=int(SiegeTowerWarsMatch.PRICES[kind])
-			var card:=button(kinds,str(catalog.enemies[kind].name)+"\n%d G"%price,func():send_monster(kind),17);card.custom_minimum_size.y=54;send_kind_buttons[kind]=card;kind_index+=1
+			var card:=button(kinds,str(catalog.enemies[kind].name)+"\n%d G"%price,func():send_monster(kind),17);card.custom_minimum_size.y=50;card.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;card.tooltip_text=str(catalog.enemies[kind].name);send_kind_buttons[kind]=card;kind_index+=1
 		send_panel.hide()
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
@@ -344,6 +351,7 @@ func toggle_sends()->void:
 	if not tower_wars_mode or not is_instance_valid(send_panel):return
 	send_panel.visible=not send_panel.visible
 	if send_panel.visible and is_instance_valid(signal_panel):signal_panel.hide()
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_SEND_DRAWER ",send_panel.visible)
 	refresh_match()
 func choose_send_gate(index:int)->void:
 	if index<0 or index>=send_gate_buttons.size():return
@@ -367,6 +375,7 @@ func refresh_send_panel(active:bool)->void:
 	send_button.text="SEND %d/2"%int(wars.used) if s.phase=="build" and int(wars.next_wave) in [2,3] else "SEND • W2+"
 	if s.phase!="build":send_panel.hide()
 	if not send_panel.visible:return
+	fit_send_panel.call_deferred()
 	send_info.text="Next wave %d • rival gate %d • %d/2 paid sends"%[int(wars.next_wave),send_gate+1,int(wars.used)]
 	var alerts:PackedStringArray=[]
 	for gate in range(wars.incoming.size()):
@@ -384,6 +393,10 @@ func refresh_send_panel(active:bool)->void:
 		for i in range(send_gate_buttons.size()):report.call_deferred("SHARED_SEND_GATE_%d"%i,send_gate_buttons[i])
 		for kind in send_kind_buttons:report.call_deferred("SHARED_SEND_"+str(kind).to_upper(),send_kind_buttons[kind])
 		report.call_deferred("SHARED_READY",ready_button)
+func fit_send_panel()->void:
+	if not is_instance_valid(send_panel) or not is_instance_valid(arena) or not send_panel.visible:return
+	var height:=send_panel.get_combined_minimum_size().y
+	send_panel.offset_left=6;send_panel.offset_right=-6;send_panel.offset_bottom=-6;send_panel.offset_top=-height-6
 func toggle_practice_pause()->void:
 	if not practice_mode or not client is SiegeSharedPracticeClient:return
 	client.set_paused(not client.paused)
@@ -431,6 +444,8 @@ func report(target:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(control) or not control.is_visible_in_tree():return
+	if local.x<0 and not get_viewport_rect().encloses(control.get_global_rect()):
+		print("SS_NATIVE_SHARED_CONTROL_OUTSIDE ",target," ",control.get_global_rect());return
 	var p:=control.get_screen_transform()*(control.size*.5 if local.x<0 else local)
 	print("SS_NATIVE_TOUCH ",target," ",roundi(p.x)," ",roundi(p.y))
 func report_lobby()->void:
