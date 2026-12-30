@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "source_sha256": "5a4d1c56d2811cf0d5cf6523de573694dfcdef326b92defa1d3a3e6d1a04a9f9",
+  "master_is_upscaled": true,
+  "description": "Original generated top-down courtyard; true dynamic lane geometry stays separate."
+}

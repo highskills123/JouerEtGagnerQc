@@ -1,0 +1,79 @@
+class_name SiegeSharedTerrain
+extends Node2D
+## Static background and authentic connected route layer. Redrawn on
+## geometry/camera changes only, never on every network snapshot.
+const ART="res://assets/convergence-citadel-painted.webp"
+const PORTAL="res://assets/jade-portal-landmark-hd.webp"
+const SHRINE="res://assets/jade-shrine-landmark-hd.webp"
+const COLORS:Array[Color]=[Color("#72dcfa"),Color("#c8a1ff"),Color("#ffc76f"),Color("#74e5b5")]
+var extent:=Vector2i.ZERO
+var routes:Array[PackedVector2Array]=[]
+var shrine:=Vector2.ZERO
+var board_rect:=Rect2()
+var tile:float=0.0
+var art:Texture2D
+var portal:Texture2D
+var shrine_art:Texture2D
+var update_count:int=0
+func setup(g:Dictionary)->void:
+	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2(float(g.shrine[0]),float(g.shrine[1]))
+	routes.clear()
+	for raw in g.routes:
+		var route:=PackedVector2Array()
+		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
+		routes.append(route)
+	if art==null:art=load(ART)
+	if portal==null:portal=load(PORTAL)
+	if shrine_art==null:shrine_art=load(SHRINE)
+	queue_redraw()
+func set_view(rect:Rect2,unit:float)->void:
+	if rect==board_rect and is_equal_approx(unit,tile):return
+	board_rect=rect;tile=unit;update_count+=1;queue_redraw()
+func point(cell:Vector2)->Vector2:return board_rect.position+(cell+Vector2(.5,.5))*tile
+func map_route(index:int)->PackedVector2Array:
+	var result:=PackedVector2Array()
+	if index<0 or index>=routes.size():return result
+	for p in routes[index]:result.append(point(p))
+	return result
+func draw_centered(texture:Texture2D,at:Vector2,width:float)->void:
+	if texture!=null:draw_texture_rect(texture,Rect2(at-Vector2.ONE*width*.5,Vector2.ONE*width),false)
+func draw_sector_lines()->void:
+	var center:=point(shrine);var bound:=board_rect.end
+	var tint:=Color(.76,.71,.55,.19)
+	var inside:=Rect2(center-Vector2.ONE*tile*3.5,Vector2.ONE*tile*7)
+	draw_rect(inside,tint,false,maxf(1.2,tile*.04))
+	if routes.size()==2:
+		var x:=center.x-tile*.5
+		draw_line(Vector2(x,board_rect.position.y),Vector2(x,inside.position.y),tint,maxf(1.2,tile*.04),true)
+		draw_line(Vector2(x,inside.end.y),Vector2(x,bound.y),tint,maxf(1.2,tile*.04),true)
+	else:
+		for sign_x in [-1,1]:
+			for sign_y in [-1,1]:
+				draw_line(center+Vector2(sign_x,sign_y)*tile*3.5,Vector2(board_rect.position.x if sign_x<0 else bound.x,board_rect.position.y if sign_y<0 else bound.y),tint,maxf(1.2,tile*.04),true)
+func _draw()->void:
+	if tile<=0 or routes.is_empty():return
+	draw_rect(board_rect,Color("#151322"))
+	if art!=null:draw_texture_rect(art,board_rect,false)
+	draw_sector_lines()
+	# All edges come directly from the connected server routes; the
+	# artwork is only the floor. No painted fake shortcuts or extra gates.
+	for lane in range(routes.size()):
+		var pixels:=map_route(lane)
+		draw_polyline(pixels,Color("#12101c"),tile*.89,true)
+		draw_polyline(pixels,Color("#857258"),tile*.77,true)
+		draw_polyline(pixels,Color("#343b4e"),tile*.65,true)
+		var tint:=COLORS[lane]
+		for i in range(2,pixels.size()-2,3):
+			var p:=pixels[i];var direction:=(pixels[i+1]-p).normalized();var normal:=direction.orthogonal()
+			draw_colored_polygon(PackedVector2Array([p+direction*tile*.13,p-direction*tile*.1+normal*tile*.09,p-direction*tile*.1-normal*tile*.09]),Color(tint,.65))
+	for lane in range(routes.size()):
+		var gate:=point(routes[lane][0]);draw_circle(gate,tile*.54,Color(COLORS[lane],.36),true,-1.0,true)
+		draw_centered(portal,gate,tile*1.45)
+		draw_arc(gate,tile*.49,0,TAU,28,COLORS[lane],maxf(1.4,tile*.05),true)
+		var font_size:=maxi(12,roundi(tile*.27));var label:=str(lane+1);var font:=ThemeDB.fallback_font
+		draw_circle(gate+Vector2(tile*.3,-tile*.3),tile*.25,Color("#161224"),true,-1.0,true)
+		draw_string(font,gate+Vector2(tile*.3-font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x*.5,-tile*.3+font_size*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,COLORS[lane])
+	var center:=point(shrine)
+	draw_circle(center,tile*.82,Color(.4,.9,.8,.2),true,-1.0,true)
+	draw_centered(shrine_art,center,tile*2.0)
+	draw_arc(center,tile*.76,0,TAU,40,Color("#b1fce7"),maxf(1.8,tile*.045),true)

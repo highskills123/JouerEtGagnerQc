@@ -75,13 +75,14 @@ func record_shrine_escape(kind:String,lane:int,actual_loss:int)->void:
 	shrine_loss_by_enemy[kind]=int(shrine_loss_by_enemy.get(kind,0))+actual_loss
 	shrine_loss_by_gate[clampi(lane,0,team_size-1)]+=actual_loss
 func valid_seat(seat:int)->bool:return seat>=0 and seat<team_size
-func sector_for(cell:Vector2i)->int:
-	var d:=cell-shrine
+static func sector_at(cell:Vector2i,center:Vector2i,size:int)->int:
+	var d:=cell-center
 	if maxi(absi(d.x),absi(d.y))<=3:return -1 # shared central plaza
-	if team_size==2:return 0 if d.x<0 else 1
+	if size==2:return 0 if d.x<0 else 1
 	if absi(d.x)==absi(d.y):return -1 # shared sector boundary
 	if absi(d.x)>absi(d.y):return 0 if d.x<0 else 2
 	return 1 if d.y<0 else 3
+func sector_for(cell:Vector2i)->int:return sector_at(cell,shrine,team_size)
 func can_build_for(seat:int,cell:Vector2i)->bool:
 	return valid_seat(seat) and Rect2i(Vector2i.ZERO,extent).has_point(cell) and (sector_for(cell)==seat or sector_for(cell)<0) and not path_cells.has(cell)
 func owned_count(seat:int)->int:
