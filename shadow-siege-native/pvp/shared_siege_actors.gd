@@ -2,6 +2,19 @@ class_name SiegeSharedActors
 extends Node2D
 ## Dynamic draw layer for the actual validated shared network frame.
 ## The ground/camera is separate; no client-side damage or score simulation.
+const HERO_IDLE:Dictionary={"akira":"akira-painted","yuki":"yuki-painted","ren":"ren-painted","sora":"sora-hd-0","aiko":"aiko-hd-0","mira":"mira-hd-0","hana":"hana-hd-0"}
+const HERO_ATTACK:Dictionary={"akira":"akira-swing","yuki":"yuki-cast","ren":"ren-hd","sora":"sora-hd","aiko":"aiko-hd","mira":"mira-hd","hana":"hana-hd"}
+const HERO_SPELL:Dictionary={"akira":"dragon-spirit-vfx","yuki":"frost-mandala-vfx","ren":"storm-sigil-vfx","sora":"sora-gale-vfx","aiko":"aiko-beacon-vfx","mira":"mira-tide-vfx","hana":"hana-lotus-vfx"}
+func hero_texture(guard:Dictionary)->Texture2D:
+	var id:=str(guard.get("hero_id","akira"));var pose:=int(guard.get("pose",-1))
+	if not HERO_IDLE.has(id):return null
+	if pose>=0 and pose<4:
+		if guard.get("mode","attack")=="relocation":return texture("%s-relocate-%d"%[id,pose])
+		if guard.get("mode","attack")=="attack":return texture("%s-%d"%[HERO_ATTACK[id],pose])
+	return texture(HERO_IDLE[id])
+func spell_texture(fx:Dictionary)->Texture2D:
+	var id:=str(fx.get("hero_spell",""))
+	return texture(HERO_SPELL[id]) if fx.get("kind")=="skill" and HERO_SPELL.has(id) else null
 var state:Dictionary={}
 var routes:Array[PackedVector2Array]=[]
 var board_rect:=Rect2()
@@ -121,7 +134,16 @@ func effect(fx:Dictionary)->void:
 	var from:=at(fx.origin);var target:=at(fx.target)
 	if not visible(from,tile*3) and not visible(target,tile*3):return
 	var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0);var ink:=Color.from_string(str(fx.color),Color("#ffc590"))
-	if fx.kind=="shrine_hit":
+	var spell:=spell_texture(fx)
+	if spell!=null:
+		var radius:=tile*float(fx.radius);var width:=radius*(1.2+.88*(1-alpha))
+		draw_circle(target,radius,Color(ink,alpha*.10),true,-1.0,true)
+		draw_set_transform(target,(1-alpha)*1.1)
+		draw_texture_rect(spell,Rect2(-Vector2.ONE*width*.5,Vector2.ONE*width),false,Color(1,1,1,alpha))
+		draw_set_transform(Vector2.ZERO)
+		draw_arc(target,radius,0,TAU,48,Color(ink,alpha*.7),maxf(1.4,tile*.05),true)
+		for p in fx.get("contacts",[]):draw_circle(at(p),tile*.13,Color(ink,alpha),true,-1.0,true)
+	elif fx.kind=="shrine_hit":
 		draw_arc(target,tile*(.65+(1.0-alpha)*.65),0,TAU,34,Color("#ff856d",alpha),maxf(2.0,tile*.07),true)
 		if fx.has("loss"):label_at(target-Vector2(0,tile*.85),"-%d"%int(fx.loss),Color("#ffad91"),maxi(13,roundi(tile*.32)))
 	elif fx.kind=="prism_beam" or fx.kind=="thunder_cast":
@@ -151,8 +173,11 @@ func _draw()->void:
 	for e in visible_enemy_rows():draw_enemy(e)
 	var guard:Dictionary=state.shrine_guardian;var guardian_at:=at(guard.at)
 	if visible(guardian_at,tile*1.4):
-		var pose:=int(guard.pose);var art:=texture("akira-swing-%d"%pose) if pose>=0 else texture("akira-painted")
-		actor(art,guardian_at,tile*1.45,int(guard.face))
+		if guard.get("mode","")=="relocation":
+			var trace:=PackedVector2Array()
+			for p in guard.get("relocation_route",[]):trace.append(at(p))
+			if trace.size()>1:draw_polyline(trace,Color(.63,.9,1.0,clampf(float(guard.relocation_time)/.42,0,1)*.42),maxf(1.2,tile*.06),true)
+		actor(hero_texture(guard),guardian_at,tile*1.48,int(guard.face))
 	for fx in state.defeats:
 		var point:=at(fx.at);var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0)
 		if visible(point,tile*1.4):

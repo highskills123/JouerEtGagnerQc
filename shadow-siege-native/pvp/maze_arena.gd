@@ -32,36 +32,7 @@ func apply_purchase(kind:String)->bool:
 	if battle==null or proposed.is_empty():return false
 	var ok:=battle.place(selected,kind)
 	proposed.clear();refresh_battle();return ok
-func project()->Dictionary:
-	var b:=battle
-	var towers:Array=[]
-	for t in b.towers:
-		var pose:=SiegeSharedProjection.tower_pose(b,t)
-		var row:Dictionary={"id":t.id,"owner":0,"cell":[int(t.cell.x),int(t.cell.y)],"kind":t.type,"level":t.level,"pose":pose,"face":SiegeRankedDuel.guardian_facing(b,t,pose)}
-		var cue:Dictionary=b.guardian_cues.get(int(t.id),{})
-		if not cue.is_empty():row["cue"]=[cue.kind,cue.time]
-		towers.append(row)
-	var enemies:Array=[]
-	for e in b.enemies:
-		var row:Dictionary={"id":e.id,"kind":e.type,"lane":0,"at":SiegeSharedProjection.coord(b.point(e)),"progress":e.progress,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"frozen":e.freeze>0.0}
-		if e.type=="sovereign":
-			var left:=float(e.jade_charge);row["ritual_left"]=left;row["ritual_pose"]=-1 if left<=0 else clampi(floori((1.0-clampf(left/2.6,0,1))*4),0,3)
-		if e.type=="hourglass":row["action_pose"]=SiegeHourglassFX.pose_for_phase(str(b.hourglass_visual_state(e).get("phase","idle")))
-		enemies.append(row)
-	var projectiles:Array=[]
-	for arrow in b.arrows:projectiles.append({"at":SiegeSharedProjection.coord(arrow.position),"previous":SiegeSharedProjection.coord(arrow.previous),"kind":arrow.source.type,"target":SiegeSharedProjection.coord(arrow.target),"origin":SiegeSharedProjection.coord(arrow.origin)})
-	var effects:Array=[]
-	for fx in b.attack_fx:
-		var row:Dictionary={"origin":SiegeSharedProjection.coord(fx.origin),"target":SiegeSharedProjection.coord(fx.target),"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius}
-		if fx.has("loss"):row["loss"]=fx.loss
-		effects.append(row)
-	var defeats:Array=[]
-	for fx in b.defeat_fx:defeats.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":0,"time":fx.time,"duration":fx.duration,"boss":fx.boss})
-	var arrivals:Array=[]
-	for fx in b.boss_arrivals:arrivals.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":0,"time":fx.time})
-	var gates:Array=[]
-	if b.gate_spawn_pulses.has(0):gates.append([0,b.gate_spawn_pulses[0]])
-	return {"seat":0,"towers":towers,"enemies":enemies,"projectiles":projectiles,"effects":effects,"defeats":defeats,"arrivals":arrivals,"gate_pulses":gates,"shrine_guardian":{"at":SiegeSharedProjection.coord(b.hero_cell),"pose":b.swing_frame(),"face":SiegeRankedDuel.hero_facing(b)}}
+func project()->Dictionary:return SiegeLocalCombatProjection.snapshot(battle)
 func _draw()->void:
 	if proposed.size()>=2 and tile>0 and battle.phase=="build":
 		var points:=PackedVector2Array()

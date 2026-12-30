@@ -1,0 +1,54 @@
+class_name SiegeLocalCombatProjection
+extends RefCounted
+## Read-only local mode view of genuine existing native battle state.
+static func hero_state(b:SiegeBattle)->Dictionary:
+	var pose:=b.swing_frame();var face:=SiegeRankedDuel.hero_facing(b)
+	var attacking:=pose>=0
+	match b.hero_id:
+		"ren":pose=b.ren_pose();face=int(b.ren_facing());attacking=pose>0
+		"sora":pose=b.sora_pose();face=int(b.sora_facing());attacking=pose>0
+		"aiko":pose=b.aiko_pose();face=int(b.aiko_facing());attacking=pose>0
+		"mira":pose=b.mira_pose();face=int(b.mira_facing());attacking=pose>0
+		"hana":pose=b.hana_pose();face=int(b.hana_facing());attacking=pose>0
+	var state:Dictionary={"at":SiegeSharedProjection.coord(b.hero_cell),"hero_id":b.hero_id,"mode":"attack" if attacking else "idle","pose":pose if attacking else -1,"face":face}
+	if not b.hero_relocation_fx.is_empty() and not attacking:
+		var fx:=b.hero_relocation_fx
+		state.mode="relocation";state.pose=clampi(floori((1.0-clampf(float(fx.time)/b.HERO_RELOCATION_FX_TIME,0,1))*4),0,3)
+		state.face=-1 if fx.target.x<fx.origin.x else 1
+		state["relocation_time"]=fx.time;state["relocation_route"]=[]
+		for p in fx.get("route",[]):state.relocation_route.append(SiegeSharedProjection.coord(Vector2(p)))
+	return state
+static func snapshot(b:SiegeBattle)->Dictionary:
+	var towers:Array=[]
+	for t in b.towers:
+		var pose:=SiegeSharedProjection.tower_pose(b,t)
+		var row:Dictionary={"id":t.id,"owner":0,"cell":[int(t.cell.x),int(t.cell.y)],"kind":t.type,"level":t.level,"pose":pose,"face":SiegeRankedDuel.guardian_facing(b,t,pose)}
+		var cue:Dictionary=b.guardian_cues.get(int(t.id),{})
+		if not cue.is_empty():row["cue"]=[cue.kind,cue.time]
+		towers.append(row)
+	var enemies:Array=[]
+	for e in b.enemies:
+		var row:Dictionary={"id":e.id,"kind":e.type,"lane":0,"at":SiegeSharedProjection.coord(b.point(e)),"progress":e.progress,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"frozen":e.freeze>0.0}
+		if e.type=="sovereign":
+			var left:=float(e.jade_charge);row["ritual_left"]=left;row["ritual_pose"]=-1 if left<=0 else clampi(floori((1.0-clampf(left/2.6,0,1))*4),0,3)
+		if e.type=="hourglass":row["action_pose"]=SiegeHourglassFX.pose_for_phase(str(b.hourglass_visual_state(e).get("phase","idle")))
+		enemies.append(row)
+	var projectiles:Array=[]
+	for arrow in b.arrows:projectiles.append({"at":SiegeSharedProjection.coord(arrow.position),"previous":SiegeSharedProjection.coord(arrow.previous),"kind":arrow.source.type,"target":SiegeSharedProjection.coord(arrow.target),"origin":SiegeSharedProjection.coord(arrow.origin)})
+	var effects:Array=[]
+	for fx in b.attack_fx:
+		var row:Dictionary={"origin":SiegeSharedProjection.coord(fx.origin),"target":SiegeSharedProjection.coord(fx.target),"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius}
+		if fx.has("loss"):row["loss"]=fx.loss
+		if fx.get("hero_spell","")==b.hero_id:
+			row["hero_spell"]=b.hero_id
+			var contacts:Array=[]
+			for p in fx.get("hit_points",PackedVector2Array()):contacts.append(SiegeSharedProjection.coord(p))
+			row["contacts"]=contacts
+		effects.append(row)
+	var defeats:Array=[]
+	for fx in b.defeat_fx:defeats.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":0,"time":fx.time,"duration":fx.duration,"boss":fx.boss})
+	var arrivals:Array=[]
+	for fx in b.boss_arrivals:arrivals.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":0,"time":fx.time})
+	var gates:Array=[]
+	if b.gate_spawn_pulses.has(0):gates.append([0,b.gate_spawn_pulses[0]])
+	return {"seat":0,"towers":towers,"enemies":enemies,"projectiles":projectiles,"effects":effects,"defeats":defeats,"arrivals":arrivals,"gate_pulses":gates,"shrine_guardian":hero_state(b)}

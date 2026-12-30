@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1586,
+    992
+  ],
+  "source_sha256": "2c3f55045a2643d8eb40f7210e3bd99c74957fc1f88830b7621759de4c280465",
+  "master_dimensions": [
+    4096,
+    2562
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    1536,
+    988
+  ],
+  "description": "Original moonlit temple floor with true hero defense route overlaid natively."
+}
