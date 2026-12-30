@@ -49,6 +49,9 @@ func play(data:Dictionary,seed_id:int,hard:bool)->SiegeRuneFusionBattle:
 			if b.phase!="wave":break
 		if b.phase=="lost":break
 	print("REAL_FUSION ",seed_id," ",hard," ",b.phase," W",b.wave," HP ",b.lives," KO ",b.kills," fusions ",b.fused_count," tier ",max_level)
+	print("REAL_SPIRE_SENTINELS ",b.spire_guards_spawned," shield renewals ",b.spire_guard_renewals)
+	assert(b.spire_guards_spawned==3 and b.spire_guard_renewals>0 and b.spire_guard_renewals<=3)
+
 	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and b.lives>0 and max_level>=2)
 	return b
 func unprepared(data:Dictionary)->SiegeRuneFusionBattle:
@@ -69,6 +72,9 @@ func run()->void:
 	var baseline:=SiegeRuneFusionBattle.new(data,738,false)
 	var portrait:=SiegeRuneFusionBattle.new(data,738,false,true)
 	assert(baseline.board_extent()==Vector2i(16,10) and baseline.path.size()==33)
+	assert(not data.enemies.has(SiegeRuneFusionBattle.SPIRE_GUARD) and not baseline.data.enemies.has(SiegeRuneFusionBattle.SPIRE_GUARD))
+	assert(portrait.data.enemies.has(SiegeRuneFusionBattle.SPIRE_GUARD))
+	assert(portrait.map.waveQueues[2].has(SiegeRuneFusionBattle.SPIRE_GUARD) and portrait.map.waveQueues[4].has(SiegeRuneFusionBattle.SPIRE_GUARD) and portrait.map.waveQueues[6].has(SiegeRuneFusionBattle.SPIRE_GUARD))
 	assert(portrait.board_extent()==Vector2i(10,16) and portrait.path.size()==41 and portrait.path_cells.size()==41)
 	assert(portrait.path[0]==Vector2(4,0) and portrait.path[-1]==Vector2(5,15))
 	for i in range(1,portrait.path.size()):

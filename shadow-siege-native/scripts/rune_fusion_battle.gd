@@ -5,6 +5,9 @@ extends SiegeRuneDraftBattle
 ## money, no ranked, daily, or normal Rune Draft record mutations.
 const SPIRE_RANGE_PADS:Array[Vector2i]=[Vector2i(2,4),Vector2i(6,7)]
 const SPIRE_SWIFT_PADS:Array[Vector2i]=[Vector2i(3,10),Vector2i(6,12)]
+const SPIRE_GUARD:String="spireguard"
+var spire_guards_spawned:int=0
+var spire_guard_renewals:int=0
 var astral_spire:bool=false
 var fused_count:int=0
 var last_fusion:Dictionary={}
@@ -34,6 +37,25 @@ func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false,spire:bool=false)->v
 		terrain_ranges.clear();terrain_intervals.clear()
 		for cell in SPIRE_RANGE_PADS:terrain_ranges[cell]=1.10
 		for cell in SPIRE_SWIFT_PADS:terrain_intervals[cell]=0.90
+		# Local-only elite, never inserted into the global enemy catalog
+		# or ranked queues. Real shield once restored after being wounded.
+		data.enemies[SPIRE_GUARD]={"name":"Starbound Sentinel","hp":124,"speed":.94,"bounty":38,"color":"#b8a7ff","symbol":"✦","leak":2,"shield":68,"armor":.12}
+		for wave_index in [2,4,6]:
+			var planned:Array=map.waveQueues[wave_index]
+			var index:=planned.find("shield")
+			if index>=0:planned[index]=SPIRE_GUARD
+func spawn(kind:String,lane:int=-1)->void:
+	super(kind,lane)
+	if astral_spire and kind==SPIRE_GUARD:spire_guards_spawned+=1
+func step(dt:float)->void:
+	super(dt)
+	if not astral_spire or phase!="wave":return
+	for e in enemies:
+		if e.type!=SPIRE_GUARD or e.hp<=0 or e.shield>0 or float(e.hp)>.55*float(e.max_hp) or e.get("spire_recharged",false):continue
+		e.spire_recharged=true
+		e.shield=float(e.max_shield)*.45
+		spire_guard_renewals+=1
+		add_fx(point(e),point(e),Color("#c5b5ff"),"spire_guard_recharge",.6,.72)
 func spire_pad_kind(cell:Vector2i)->String:
 	if not astral_spire:return ""
 	if cell in SPIRE_RANGE_PADS:return "range"
