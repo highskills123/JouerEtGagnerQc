@@ -11,6 +11,7 @@ var offers:Array[String]=[]
 var chosen_this_wave:String=""
 var heroic:bool=false
 var custom_recorded:bool=false
+var daily_recorded:bool=false
 func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false)->void:
 	super(catalog.duplicate(true),0,"normal","akira")
 	seed_value=clampi(seed_id,1,2147483646);heroic=hard
