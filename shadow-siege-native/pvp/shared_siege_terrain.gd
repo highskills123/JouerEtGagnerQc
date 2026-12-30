@@ -11,6 +11,9 @@ const PORTAL="res://assets/jade-portal-landmark-hd.webp"
 const SHRINE="res://assets/jade-shrine-landmark-hd.webp"
 const ROAD_DEFAULT="res://assets/road-stone-hd.webp"
 const ROAD_EMBER="res://assets/ember-road-stone-hd.webp"
+const ROAD_FROST="res://assets/frost-road-stone-hd.webp"
+const ROAD_TIDE="res://assets/tide-road-stone-hd.webp"
+const ROAD_JADE="res://assets/jade-road-stone-hd.webp"
 const ROAD_PERIOD_CELLS:float=5.0
 const COLORS:Array[Color]=[Color("#72dcfa"),Color("#c8a1ff"),Color("#ffc76f"),Color("#74e5b5")]
 var extent:=Vector2i.ZERO
@@ -24,6 +27,9 @@ var shrine_art:Texture2D
 var update_count:int=0
 var road_material:Texture2D
 var road_material_path:String=""
+var road_style_key:String=""
+var road_material_tint:=Color(1.22,1.18,1.13)
+var road_rim:=Color("#aa8b63")
 var road_mesh:Dictionary={}
 var road_mesh_routes:Array[PackedVector2Array]=[]
 var road_mesh_builds:int=0
@@ -83,12 +89,41 @@ func draw_battlefield_surround()->void:
 		draw_rect(view,Color(.025,.024,.045,.42))
 	# Fine frame separates the accessible battle from atmosphere.
 	draw_rect(board_rect.grow(3.0),Color(.45,.32,.21,.84),false,2.0)
-func road_material_for(art_path:String)->String:
-	return ROAD_EMBER if art_path in [GRAND_ECONOMY_ART,ECONOMY_ART,WARS_ART] else ROAD_DEFAULT
+## Preserve the original painted arena identity and underlying textures.
+## These are original repository road materials, not painted routes.
+func road_style_for(art_path:String)->Dictionary:
+	match art_path.get_file():
+		"grand-ember-exchange-painted.webp","ember-exchange-painted.webp","ember-warforge-painted.webp":
+			return {"material":ROAD_EMBER,"tint":Color(1.28,1.16,1.10),"rim":Color("#d6a66c")}
+		"convergence-citadel-painted.webp","grand-convergence-painted.webp":
+			return {"material":ROAD_FROST,"tint":Color(.85,.90,1.03),"rim":Color("#9aacc4")}
+		"runeforge-draft-painted.webp":
+			return {"material":ROAD_FROST,"tint":Color(1.02,.86,1.28),"rim":Color("#c1a1e3")}
+		"runeforge-fusion-painted.webp":
+			return {"material":ROAD_EMBER,"tint":Color(1.20,1.14,1.20),"rim":Color("#ce9b65")}
+		"astral-spire-painted.webp":
+			return {"material":ROAD_FROST,"tint":Color(1.08,1.08,1.24),"rim":Color("#b6b9e9")}
+		"heroic-labyrinth-painted.webp":
+			return {"material":ROAD_EMBER,"tint":Color(1.12,1.03,.90),"rim":Color("#b87963")}
+		"labyrinth-bastion-painted.webp":
+			return {"material":ROAD_DEFAULT,"tint":Color(1.25,1.20,1.07),"rim":Color("#b5a16e")}
+		"echo-gate-painted.webp":
+			return {"material":ROAD_TIDE,"tint":Color(.97,1.12,1.19),"rim":Color("#75c9c9")}
+		"abyssal-convergence-painted.webp":
+			return {"material":ROAD_TIDE,"tint":Color(.98,.95,1.36),"rim":Color("#83a9e8")}
+		"elemental-covenant-painted.webp":
+			return {"material":ROAD_JADE,"tint":Color(.82,.92,.87),"rim":Color("#c4bc8d")}
+		"crownbreaker-sanctum-painted.webp":
+			return {"material":ROAD_DEFAULT,"tint":Color(1.08,.96,.90),"rim":Color("#bc8d68")}
+	return {"material":ROAD_DEFAULT,"tint":Color(1.22,1.18,1.13),"rim":Color("#aa8b63")}
+func road_material_for(art_path:String)->String:return str(road_style_for(art_path).material)
 func ensure_road_surface()->void:
-	var path:=road_material_for(art.resource_path if art!=null else "")
-	if road_material==null or road_material_path!=path:
-		road_material=load(path);road_material_path=path
+	var art_path:=art.resource_path if art!=null else ""
+	if road_material==null or art_path!=road_style_key:
+		var style:=road_style_for(art_path);var path:=str(style.material)
+		if road_material==null or road_material_path!=path:
+			road_material=load(path);road_material_path=path
+		road_style_key=art_path;road_material_tint=style.tint;road_rim=style.rim
 	if road_mesh.is_empty() or road_mesh_routes!=routes:
 		road_mesh=SiegeSharedRoadSurface.mesh(routes)
 		road_mesh_routes.assign(routes.duplicate(true));road_mesh_builds+=1
@@ -102,7 +137,7 @@ func draw_road_material()->void:
 	ensure_road_surface()
 	if road_material==null or road_mesh.is_empty() or tile<=0:return
 	var half_width:=tile*.325
-	var tint:=Color(1.22,1.18,1.13)
+	var tint:=road_material_tint
 	# Same map-space UVs on overlapping edge and joint surfaces. Shared
 	# sections get the exact same original stone material, not stacked lanes.
 	for e in road_mesh.segments:
@@ -115,7 +150,7 @@ func draw_road_material()->void:
 		for j in range(16):poly.append(p+Vector2.from_angle(TAU*float(j)/16.0)*half_width)
 		draw_polygon(poly,PackedColorArray([tint]),road_material_uv(poly),road_material)
 	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree():
-		var k:="%s:%d"%[road_material_path,road_mesh_builds]
+		var k:="%s:%s:%d"%[road_style_key,road_material_path,road_mesh_builds]
 		if k!=road_draw_key:
 			road_draw_key=k
 			print("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW ",road_material_path," ",road_material.get_width()," ",road_material.get_height()," ",road_mesh.segments.size()," ",road_mesh.joints.size())
@@ -125,12 +160,13 @@ func _draw()->void:
 	draw_rect(board_rect,Color("#151322"))
 	if art!=null:draw_texture_rect(art,board_rect,false)
 	draw_sector_lines()
+	ensure_road_surface()
 	# All edges come directly from the connected server routes; the
 	# artwork is only the floor. No painted fake shortcuts or extra gates.
 	for lane in range(routes.size()):
 		var pixels:=map_route(lane)
 		draw_polyline(pixels,Color("#12101c"),tile*.89,true)
-		draw_polyline(pixels,Color("#aa8b63"),tile*.77,true)
+		draw_polyline(pixels,road_rim,tile*.77,true)
 		draw_polyline(pixels,Color("#343b4e"),tile*.65,true)
 	draw_road_material()
 	for lane in range(routes.size()):

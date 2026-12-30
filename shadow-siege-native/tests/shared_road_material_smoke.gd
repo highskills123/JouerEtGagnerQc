@@ -25,6 +25,23 @@ func run()->void:
 	t.set_view(Rect2(-220,-100,1350,1350),50);verify_mesh(t)
 	assert(t.road_mesh_builds==count and t.road_material_uv(PackedVector2Array([t.point(p)]))[0].is_equal_approx(first))
 	assert(t.texture_repeat==CanvasItem.TEXTURE_REPEAT_ENABLED)
+	var style_paths:Dictionary={
+		"convergence-citadel-painted.webp":SiegeSharedTerrain.ROAD_FROST,
+		"grand-convergence-painted.webp":SiegeSharedTerrain.ROAD_FROST,
+		"grand-ember-exchange-painted.webp":SiegeSharedTerrain.ROAD_EMBER,
+		"runeforge-draft-painted.webp":SiegeSharedTerrain.ROAD_FROST,
+		"runeforge-fusion-painted.webp":SiegeSharedTerrain.ROAD_EMBER,
+		"astral-spire-painted.webp":SiegeSharedTerrain.ROAD_FROST,
+		"labyrinth-bastion-painted.webp":SiegeSharedTerrain.ROAD_DEFAULT,
+		"heroic-labyrinth-painted.webp":SiegeSharedTerrain.ROAD_EMBER,
+		"echo-gate-painted.webp":SiegeSharedTerrain.ROAD_TIDE,
+		"abyssal-convergence-painted.webp":SiegeSharedTerrain.ROAD_TIDE,
+		"crownbreaker-sanctum-painted.webp":SiegeSharedTerrain.ROAD_DEFAULT,
+		"elemental-covenant-painted.webp":SiegeSharedTerrain.ROAD_JADE}
+	for name in style_paths:
+		t.art=load("res://assets/"+name);verify_mesh(t)
+		assert(t.road_material_path==style_paths[name] and t.road_style_key==t.art.resource_path and t.road_mesh_builds==count)
+		assert(t.road_rim==t.road_style_for(t.art.resource_path).rim and t.road_material_tint==t.road_style_for(t.art.resource_path).tint)
 	t.queue_free()
 	var maze:=SiegeMazeBattle.new(data)
 	var m:=SiegeMazeTerrain.new();root.add_child(m);m.setup_maze(maze);m.set_view(Rect2(0,0,640,440),40);verify_mesh(m)
@@ -35,5 +52,5 @@ func run()->void:
 	assert(m.road_mesh_builds==old_mesh+1 and m.road_mesh.joints.size()==maze.path.size() and m.road_mesh.joints.size()>old_count)
 	assert(not m.road_mesh.joints.has(Vector2(1,5)))
 	m.queue_free();await process_frame
-	print("NATIVE_SHARED_ROAD_MATERIAL PASS actual 92/93 Grand edges/joints, original 1024px stone, world-stable repeated UV and paid Maze reroute")
+	print("NATIVE_SHARED_ROAD_MATERIAL PASS actual 92/93 Grand edges/joints, original 1024px stone, world-stable repeated UV, 12 real arena-specific material styles and paid Maze reroute")
 	quit()
