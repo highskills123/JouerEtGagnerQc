@@ -1,6 +1,7 @@
 class_name SiegeCoopHeroLobby
 extends Control
 signal back_requested
+signal private_requested(hero:String)
 var catalog:Dictionary={}
 var chosen:String="akira"
 var party_size:int=2
@@ -59,7 +60,7 @@ func header(caption:String)->void:
 	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(title)
 func show_selection()->void:
 	practice=null;clear_layout();header("CO-OP HERO DEFENSE")
-	portrait=TextureRect.new();portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.custom_minimum_size.y=220;portrait.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(portrait)
+	portrait=TextureRect.new();portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.custom_minimum_size.y=195;portrait.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(portrait)
 	hero_title=label("",23);layout.add_child(hero_title)
 	hero_buttons.clear();var row:=HBoxContainer.new();layout.add_child(row);var i:=0
 	for id in ["akira","yuki","ren","sora","hana","aiko","mira"]:
@@ -72,7 +73,8 @@ func show_selection()->void:
 	row=HBoxContainer.new();layout.add_child(row);hard_buttons.clear()
 	for hard in [false,true]:
 		var c:=button(row,"HEROIC" if hard else "STORY",func():heroic=hard;refresh_selection(),20);c.toggle_mode=true;hard_buttons[hard]=c
-	var play:=button(layout,"PLAY OFFLINE CO-OP",start_battle,24,true);play.custom_minimum_size.y=72
+	var play:=button(layout,"PLAY OFFLINE CO-OP",start_battle,24,true);play.custom_minimum_size.y=66
+	button(layout,"PRIVATE LOCAL CO-OP TEST",func():private_requested.emit(chosen),19)
 	layout.add_child(label("You control one hero. AI allies fight on the same road and protect the same shrine. Offline, no ranking points.",19))
 	refresh_selection()
 func refresh_selection()->void:

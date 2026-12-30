@@ -60,6 +60,10 @@ func run()->void:
 	var entry:=button(scene,"CO-OP • 2 OR 4 HEROES");assert(entry!=null and scene.get_viewport_rect().encloses(entry.get_global_rect()))
 	entry.pressed.emit();await process_frame;await process_frame
 	await play(scene,2,false);await play(scene,4,true)
+	var local_entry:=button(scene,"PRIVATE LOCAL CO-OP TEST");assert(local_entry!=null and scene.get_viewport_rect().encloses(local_entry.get_global_rect()))
+	local_entry.pressed.emit();await process_frame;await process_frame
+	assert(scene.coop_hero_lobby is SiegeCoopHeroNetworkLobby and not scene.coop_hero_lobby.client.connected and scene.coop_hero_lobby.port==9082)
+	scene.handle_native_back();await process_frame;assert(is_instance_valid(scene.coop_hero_lobby) and not scene.coop_hero_lobby is SiegeCoopHeroNetworkLobby)
 	assert(scene.campaign.export_backup()==old)
 	var journal:=SiegeCustomRecords.new();var copy:=SiegeCustomRecords.new("user://coop-records-restore.json")
 	assert(copy.import_backup(journal.export_backup()).ok and copy.records==journal.records)

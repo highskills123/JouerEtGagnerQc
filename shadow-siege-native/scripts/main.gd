@@ -829,7 +829,13 @@ func show_hero_coop(hero:String)->void:
 	battle=null;clear_ui()
 	coop_hero_lobby=SiegeCoopHeroLobby.new();coop_hero_lobby.setup(catalog,hero)
 	coop_hero_lobby.back_requested.connect(show_hero_defense)
+	coop_hero_lobby.private_requested.connect(show_hero_coop_network)
 	root_box.add_child(coop_hero_lobby)
+func show_hero_coop_network(hero:String)->void:
+	battle=null;clear_ui()
+	var local:=SiegeCoopHeroNetworkLobby.new();local.setup_network(catalog,hero)
+	coop_hero_lobby=local;local.back_requested.connect(func():show_hero_coop(hero))
+	root_box.add_child(local)
 func show_maze_lobby()->void:
 	battle=null;clear_ui()
 	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog)
