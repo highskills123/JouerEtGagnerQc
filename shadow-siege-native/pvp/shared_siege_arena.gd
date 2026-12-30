@@ -31,6 +31,8 @@ var pinch_span:float=0.0
 var pinch_center:=Vector2.ZERO
 var shrine_threat_count:int=0
 var threat_lanes:Array[int]=[]
+var boss_lanes:Array[int]=[]
+var active_boss_count:int=0
 var formation_index:Dictionary={}
 var formation_counts:Array[int]=[]
 var formation_tick:int=-1
@@ -67,9 +69,19 @@ func enemy_near_shrine(e:Dictionary)->bool:
 	return lane>=0 and lane<routes.size() and float(e.get("progress",0))>=float(routes[lane].size()-1)-2.5
 func refresh_shrine_threats()->void:
 	shrine_threat_count=0;threat_lanes.clear();threat_lanes.resize(geometry.get("routes",[]).size());threat_lanes.fill(0)
+	active_boss_count=0;boss_lanes.clear();boss_lanes.resize(threat_lanes.size());boss_lanes.fill(0)
 	for e in state.get("enemies",[]):
+		var lane:=int(e.get("lane",-1))
+		if lane<0 or lane>=boss_lanes.size():continue
+		if e.get("kind")=="sovereign" and float(e.get("hp",0))>0:
+			boss_lanes[lane]+=1;active_boss_count+=1
 		if not enemy_near_shrine(e):continue
-		shrine_threat_count+=1;threat_lanes[int(e.lane)]+=1
+		shrine_threat_count+=1;threat_lanes[lane]+=1
+func boss_gate_caption()->String:
+	var gates:Array[String]=[]
+	for i in range(boss_lanes.size()):
+		if boss_lanes[i]>0:gates.append("G%d%s"%[i+1,("×%d"%boss_lanes[i]) if boss_lanes[i]>1 else ""])
+	return "BOSS • "+"/".join(gates) if not gates.is_empty() else ""
 func clamp_origin(origin:Vector2,board_size:Vector2)->Vector2:
 	var result:=origin
 	if board_size.x<=size.x:result.x=(size.x-board_size.x)*.5

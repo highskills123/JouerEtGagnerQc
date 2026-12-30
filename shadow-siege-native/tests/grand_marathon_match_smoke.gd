@@ -41,6 +41,7 @@ func run()->void:
 	var arena:=SiegeSharedArena.new();root.add_child(arena);arena.size=Vector2(680,680);await process_frame
 	assert(arena.setup(geo) and arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ART)
 	var waves:Dictionary={}
+	var saw_boss_gate:=false
 	for tick in range(m.tick_limit()):
 		if m.phase=="build":
 			if not waves.has(m.boards[0].wave):
@@ -48,11 +49,18 @@ func run()->void:
 				for seat in range(8):prepare(m,seat)
 				for seat in range(8):assert(send(m,seat,"ready"))
 		m.advance_tick()
-		if tick%90==0:assert(arena.apply_frame(SiegeSharedProjection.snapshot(m,0)))
+		if tick%90==0:
+			assert(arena.apply_frame(SiegeSharedProjection.snapshot(m,0)))
+			var actual:int=arena.state.enemies.filter(func(e):return e.kind=="sovereign" and float(e.hp)>0).size()
+			assert(arena.active_boss_count==actual)
+			for lane in range(4):assert(arena.boss_lanes[lane]==arena.state.enemies.filter(func(e):return e.kind=="sovereign" and int(e.lane)==lane and float(e.hp)>0).size())
+			if actual>0:
+				assert(arena.boss_gate_caption().begins_with("BOSS • G"));saw_boss_gate=true
+			else:assert(arena.boss_gate_caption().is_empty())
 		if m.finished:break
 	assert(m.finished and m.winner==-1 and m.result.arena=="grand_marathon" and m.result.reason=="battle_complete")
 	assert(m.result.team_scores==[[8,40,238],[8,40,238]] and waves.size()==8 and m.boards[0].towers.size()==48 and m.boards[1].towers.size()==48)
-	assert(m.combat_ticks[0]==m.combat_ticks[1])
+	assert(m.combat_ticks[0]==m.combat_ticks[1] and saw_boss_gate)
 	var final:=SiegeSharedProjection.snapshot(m,0);assert(arena.apply_frame(final) and SiegeSharedWire.result(m.result,final))
 	var false_result:=m.result.duplicate(true);false_result.arena="grand";assert(not SiegeSharedWire.result(false_result,final))
 	var forged:=final.duplicate(true);forged.wave=9;assert(not SiegeSharedWire.frame(forged,geo))

@@ -63,7 +63,9 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 		for lane in range(lobby.arena.threat_lanes.size()):
 			var threats:int=lobby.arena.threat_lanes[lane]
 			assert(lobby.gate_buttons[lane].text==("%d !%d"%[lane+1,threats] if threats>0 else str(lane+1)))
-		if c.shared_state.enemies.any(func(e):return e.kind=="sovereign"):seen_boss=true
+		if c.shared_state.enemies.any(func(e):return e.kind=="sovereign"):
+			seen_boss=true
+			if lobby.arena.active_boss_count>0:assert(lobby.rival_label.text.contains("BOSS • G"))
 	assert(c.game==null and not lobby.in_match and not c.shared_result.is_empty() and saw_enemy and saw_ai and saw_rival and seen_boss)
 	assert(c.shared_result.team_size==size and c.shared_result.team_scores.size()==2 and c.ws==null)
 	print("OFFLINE_SHARED_REAL ",size,"v",size," actual user placement, AI teammates/rivals, true boss and result ",c.shared_result)

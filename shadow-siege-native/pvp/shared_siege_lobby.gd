@@ -393,6 +393,9 @@ func refresh_match()->void:
 	if arena.shrine_threat_count>0:shrine_label.text+=" • %d NEAR"%arena.shrine_threat_count
 	shrine_label.add_theme_color_override("font_color",Color("#ffb1a0") if arena.shrine_threat_count>0 else Color("#f9e5ca"))
 	rival_label.text=score_caption(s.own_score,s.rival_score)+" • %.1fs / %.1fs"%[float(s.own_combat_ticks)/30.0,float(s.rival_combat_ticks)/30.0]
+	var boss_caption:=arena.boss_gate_caption()
+	if not boss_caption.is_empty():rival_label.text+="\n"+boss_caption
+	rival_label.add_theme_color_override("font_color",Color("#f7cf82") if arena.active_boss_count>0 else Color("#f9e5ca"))
 	for member in s.members:
 		var seat:=int(member.seat)
 		var caption:="P%d"%[seat+1]+(" YOU" if seat==int(s.seat) else (" AI" if practice_mode else ""))
@@ -408,7 +411,9 @@ func refresh_match()->void:
 	for i in range(gate_buttons.size()):
 		var threats:int=arena.threat_lanes[i] if i<arena.threat_lanes.size() else 0
 		gate_buttons[i].text="%d !%d"%[i+1,threats] if threats>0 else str(i+1)
-		gate_buttons[i].add_theme_color_override("font_color",Color("#ffad90") if threats>0 else SiegeSharedTerrain.COLORS[i])
+		var bosses:int=arena.boss_lanes[i] if i<arena.boss_lanes.size() else 0
+		gate_buttons[i].add_theme_color_override("font_color",Color("#f7cf82") if bosses>0 else (Color("#ffad90") if threats>0 else SiegeSharedTerrain.COLORS[i]))
+		gate_buttons[i].tooltip_text="Gate %d • %d enemies near shrine%s"%[i+1,threats,(" • %d active Sovereign"%bosses) if bosses>0 else ""]
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty() and (not practice_mode or not (client as SiegeSharedPracticeClient).paused)
 	var t:=selected_tower();var yours:=not t.is_empty() and int(t.owner)==int(s.seat)
