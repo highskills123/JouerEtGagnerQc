@@ -29,7 +29,9 @@ def run(test):
     error = any(marker in content for marker in ("SCRIPT ERROR", "Parse Error", "Assertion failed"))
     return test.name, status == 0 and not error, content
 
-with ThreadPoolExecutor(max_workers=2) as workers:
+worker_count = max(1, min(8, int(os.environ.get("SS_SOURCE_WORKERS", "2"))))
+print(f"Native source concurrency: {worker_count} isolated workers", flush=True)
+with ThreadPoolExecutor(max_workers=worker_count) as workers:
     rows = list(workers.map(run, tests))
 for name, passed, log in rows:
     print(f"=== {name}: {'PASS' if passed else 'FAIL'} ===", flush=True)
