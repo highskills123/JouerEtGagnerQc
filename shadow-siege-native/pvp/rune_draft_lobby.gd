@@ -19,6 +19,11 @@ var story_button:Button
 var heroic_button:Button
 var play_button:Button
 var private_button:Button
+var fusion_button:Button
+var fusion_selected:bool=false
+var fusion_aiming:bool=false
+var fusion_anchor:=Vector2i(-1,-1)
+var selection_intro:Label
 var heroic:bool=false
 var seed_value:int=1
 var paused:bool=false
@@ -86,7 +91,7 @@ func show_selection()->void:
 	battle=null;clear_layout();header("RUNE DRAFT")
 	var art:=TextureRect.new();art.texture=load(SiegeRuneDraftTerrain.DRAFT_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=280;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
 	layout.add_child(label("Eight waves • Draft one of three guardians each preparation",24))
-	layout.add_child(label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19))
+	selection_intro=label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
 	var row:=HBoxContainer.new();layout.add_child(row)
 	seed_entry=LineEdit.new();seed_entry.text=str(seed_value);seed_entry.max_length=10;seed_entry.placeholder_text="Run seed";seed_entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL;seed_entry.custom_minimum_size.y=58;row.add_child(seed_entry)
 	button(row,"NEW SEED",func():seed_value=randi_range(1,2147483646);seed_entry.text=str(seed_value);refresh_daily_status(),18)
@@ -96,28 +101,43 @@ func show_selection()->void:
 	row=HBoxContainer.new();layout.add_child(row)
 	story_button=button(row,"STORY • 15 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
 	heroic_button=button(row,"HEROIC • 10 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
+	fusion_button=button(layout,"CLASSIC DRAFT • NORMAL UPGRADES",func():fusion_selected=not fusion_selected;refresh_selection(),19,true)
+	fusion_button.toggle_mode=true
 	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
-	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
+	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():
+		if not fusion_selected:private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
 	refresh_selection()
 func refresh_daily_status()->void:
 	if not is_instance_valid(daily_status) or not is_instance_valid(seed_entry):return
 	var day:=SiegeCustomRecords.utc_daily_seed()
+	if fusion_selected:
+		var fusion_record:=records.get_record("fusion:heroic" if heroic else "fusion:story")
+		daily_status.text="FUSION SEED • Best %d/8 • Most fusions %d"%[int(fusion_record.best_waves),int(fusion_record.best_fusions)]
+		return
 	var row:=records.get_record("draft:daily:heroic" if heroic else "draft:daily:story")
 	var is_today:=seed_entry.text.is_valid_int() and int(seed_entry.text)==day
 	var progress:="Best %d/8 • %d attempts"%[int(row.best_waves),int(row.plays)] if int(row.daily_seed)==day else "New daily challenge"
 	daily_status.text=("UTC DAILY %d • "%day+progress) if is_today else ("CUSTOM SEED • today's UTC challenge %d"%day)
 func refresh_selection()->void:
-	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic);refresh_daily_status()
+	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
+	fusion_button.set_pressed_no_signal(fusion_selected)
+	fusion_button.text="RUNE FUSION • MERGE MATCHING GUARDIANS" if fusion_selected else "CLASSIC DRAFT • NORMAL UPGRADES"
+	play_button.text="PLAY RUNE FUSION" if fusion_selected else "PLAY RUNE DRAFT"
+	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws."
+	private_button.visible=not fusion_selected;private_button.disabled=fusion_selected
+	today_button.text="TODAY'S SEED" if fusion_selected else "TODAY UTC"
+	refresh_daily_status()
 	if debug_android():report_selection.call_deferred()
 func start()->void:
 	if not seed_entry.text.strip_edges().is_valid_int():seed_entry.text=str(seed_value)
 	seed_value=clampi(int(seed_entry.text),1,2147483646);seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
-	battle=SiegeRuneDraftBattle.new(catalog,seed_value,heroic)
-	daily_seed_at_start=seed_value if seed_value==SiegeCustomRecords.utc_daily_seed() else -1;daily_saved=false;debrief=null
+	battle=SiegeRuneFusionBattle.new(catalog,seed_value,heroic) if fusion_selected else SiegeRuneDraftBattle.new(catalog,seed_value,heroic)
+	fusion_aiming=false;fusion_anchor=Vector2i(-1,-1)
+	daily_seed_at_start=seed_value if not fusion_selected and seed_value==SiegeCustomRecords.utc_daily_seed() else -1;daily_saved=false;debrief=null
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	record_saved=false;debug_phase="";debug_state="";debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
-	clear_layout();header("RUNEFORGE • SEED %d"%seed_value)
+	clear_layout();header(("RUNE FUSION" if fusion_selected else "RUNEFORGE")+" • SEED %d"%seed_value)
 	hud=label("",22);layout.add_child(hud)
 	draft_label=label("Choose one guardian",20);layout.add_child(draft_label)
 	draft_row=HBoxContainer.new();layout.add_child(draft_row)
@@ -161,6 +181,15 @@ func choose(id:String)->void:
 	refresh()
 func select_cell(at:Vector2i)->void:
 	if paused or suspended:return
+	if fusion_aiming and battle is SiegeRuneFusionBattle:
+		var b:=battle as SiegeRuneFusionBattle
+		if b.fuse(fusion_anchor,at):
+			cell=fusion_anchor;fusion_aiming=false;fusion_anchor=Vector2i(-1,-1)
+			message="Fusion complete • Tier %d • Freed one guardian slot."%int(b.tower_at(cell).level)
+			if debug_android():print("SS_NATIVE_FUSION_MERGED ",cell.x," ",cell.y," ",int(b.tower_at(cell).level)," ",b.fused_count," ",b.gold)
+		else:
+			cell=fusion_anchor;message="Choose a glowing adjacent matching guardian, or cancel."
+		arena.selected=cell;refresh();return
 	cell=at
 	if aiming:
 		if battle.cast(at):
@@ -170,6 +199,7 @@ func select_cell(at:Vector2i)->void:
 	else:message="Selected cell. Confirm BUILD, upgrade or sell."
 	refresh()
 func buy()->void:
+	if fusion_aiming:return
 	if battle.place(cell,selected_kind):
 		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind)
 		message="Built "+str(catalog.towers[selected_kind].name)+"."
@@ -177,13 +207,21 @@ func buy()->void:
 	else:message="Choose a legal free cell and enough gold."
 	refresh()
 func upgrade()->void:
+	if battle is SiegeRuneFusionBattle:
+		if fusion_aiming:
+			fusion_aiming=false;fusion_anchor=Vector2i(-1,-1);message="Fusion cancelled."
+		elif not (battle as SiegeRuneFusionBattle).fusion_neighbors(cell).is_empty():
+			fusion_aiming=true;fusion_anchor=cell;message="Tap a glowing matching guardian to fuse into this anchor."
+		refresh();return
 	if battle.phase=="build" and battle.upgrade(cell):message="Guardian upgraded."
 	refresh()
 func sell()->void:
+	if fusion_aiming:return
 	if battle.phase=="build" and battle.sell(cell):message="Guardian sold."
 	refresh()
 func next_wave()->void:
 	if battle.phase in ["won","lost"]:show_selection();return
+	if fusion_aiming:return
 	if battle.begin_wave():paused=false;aiming=false;accumulator=0;message="Defend Runeforge!"
 	refresh()
 func advance(delta:float)->void:
@@ -195,34 +233,49 @@ func advance(delta:float)->void:
 	if battle.phase=="build":rebuild_draft();message="Wave cleared. Choose the next guardian."
 	if battle.phase in ["won","lost"]:
 		message=("VICTORY" if battle.phase=="won" else "DEFEAT")+" • %d/%d shrine • %d KOs"%[battle.lives,battle.max_lives,battle.kills]
-		record_saved=records.record_draft(battle)
+		record_saved=records.record_fusion(battle as SiegeRuneFusionBattle) if battle is SiegeRuneFusionBattle else records.record_draft(battle)
 		if daily_seed_at_start>=0:daily_saved=records.record_draft_daily(battle,daily_seed_at_start)
 		if daily_saved:message+=" • Daily record saved."
 		elif record_saved:message+=" • Personal record saved."
 		show_debrief()
-		if debug_android():print("SS_NATIVE_DRAFT_RESULT ",JSON.stringify({"phase":battle.phase,"seed":seed_value,"heroic":heroic,"waves":battle.wave,"lives":battle.lives,"kills":battle.kills,"drafted":battle.drafted,"recorded":record_saved}))
+		if debug_android():
+			var result:Dictionary={"phase":battle.phase,"seed":seed_value,"heroic":heroic,"waves":battle.wave,"lives":battle.lives,"kills":battle.kills,"drafted":battle.drafted,"recorded":record_saved}
+			if battle is SiegeRuneFusionBattle:
+				result.fused=int((battle as SiegeRuneFusionBattle).fused_count)
+				print("SS_NATIVE_FUSION_RESULT ",JSON.stringify(result))
+			else:print("SS_NATIVE_DRAFT_RESULT ",JSON.stringify(result))
 	refresh()
 func show_debrief()->void:
 	if is_instance_valid(debrief) or battle.phase not in ["won","lost"]:return
 	var cleared:=battle.wave if battle.phase=="won" else maxi(0,battle.wave-1)
 	debrief=SiegeCustomDebrief.new();arena.add_child(debrief)
+	var fusion:=battle is SiegeRuneFusionBattle
 	var mode:="UTC DAILY" if daily_seed_at_start>=0 else "CUSTOM SEED"
-	debrief.present("RUNE DRAFT • "+("HEROIC" if heroic else "STORY"),"%d/8 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s %d • %d KOs%s"%[mode,seed_value,battle.kills," • DAILY SAVED" if daily_saved else (" • RECORD SAVED" if record_saved else "")],battle.phase=="won",arena.terrain.art)
+	if fusion:mode="FUSION • %d MERGES • SEED"%int((battle as SiegeRuneFusionBattle).fused_count)
+	debrief.present(("RUNE FUSION" if fusion else "RUNE DRAFT")+" • "+("HEROIC" if heroic else "STORY"),"%d/8 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s %d • %d KOs%s"%[mode,seed_value,battle.kills," • DAILY SAVED" if daily_saved else (" • RECORD SAVED" if record_saved else "")],battle.phase=="won",arena.terrain.art)
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
+	arena.fusion_anchor=fusion_anchor if fusion_aiming else Vector2i(-1,-1)
 	arena.refresh_battle()
 	hud.text="GOLD %d • SHRINE %d/%d • WAVE %d/8"%[battle.gold,battle.lives,battle.max_lives,battle.wave]
+	if battle is SiegeRuneFusionBattle:hud.text+="\nFORGED %d • SLOTS %d/%d"%[int((battle as SiegeRuneFusionBattle).fused_count),battle.towers.size(),battle.guardian_capacity]
 	var preparing:=battle.phase=="build";var selecting:=preparing and battle.chosen_this_wave.is_empty()
 	draft_row.visible=selecting
 	draft_label.text="DRAFT %d/8 • CHOOSE ONE"%[battle.wave+1] if selecting else ("DRAFTED • "+str(catalog.towers[battle.chosen_this_wave].name) if not battle.chosen_this_wave.is_empty() else "DRAFT COMPLETE")
 	for id in roster_buttons:roster_buttons[id].set_pressed_no_signal(id==selected_kind)
 	var t:=battle.tower_at(cell)
-	build_button.disabled=not preparing or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity
+	build_button.disabled=fusion_aiming or not preparing or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
 	upgrade_button.disabled=not preparing or t.is_empty() or battle.upgrade_price(cell)<0 or battle.gold<battle.upgrade_price(cell)
-	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),battle.upgrade_price(cell),preparing and not t.is_empty())
-	sell_button.disabled=not preparing or t.is_empty()
-	wave_button.disabled=battle.phase=="wave" or selecting
+	if battle is SiegeRuneFusionBattle:
+		var eligible:bool=not (battle as SiegeRuneFusionBattle).fusion_neighbors(cell).is_empty()
+		upgrade_button.text="CANCEL" if fusion_aiming else "FUSE"
+		upgrade_button.disabled=not preparing or (not fusion_aiming and not eligible)
+		SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),0,eligible and not fusion_aiming)
+	else:
+		SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),battle.upgrade_price(cell),preparing and not t.is_empty())
+	sell_button.disabled=fusion_aiming or not preparing or t.is_empty()
+	wave_button.disabled=fusion_aiming or battle.phase=="wave" or selecting
 	wave_button.text="NEW RUN" if battle.phase in ["won","lost"] else ("FIGHTING" if battle.phase=="wave" else "START WAVE")
 	spell_button.disabled=battle.phase!="wave" or paused or battle.skill_cd>0
 	spell_button.text="CANCEL AIM" if aiming else "SPELL"+(" %ds"%ceili(battle.skill_cd) if battle.skill_cd>0 else "")
@@ -246,7 +299,7 @@ func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle!=null:return
-	report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
+	report_point("DRAFT_FUSION",fusion_button);report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle==null or not is_instance_valid(arena):return
@@ -254,6 +307,11 @@ func report_controls()->void:
 	for id in roster_buttons:
 		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("DRAFT_ROSTER_"+str(id).to_upper(),roster_buttons[id])
 	report_point("DRAFT_BUILD",build_button);report_point("DRAFT_WAVE",wave_button);report_point("DRAFT_SPELL",spell_button)
+	if battle is SiegeRuneFusionBattle:
+		report_point("DRAFT_FUSE",upgrade_button)
+		if fusion_aiming:
+			for donor in (battle as SiegeRuneFusionBattle).fusion_neighbors(fusion_anchor):
+				if arena.visible_cell(donor):report_point("FUSION_DONOR_%d_%d"%[donor.x,donor.y],arena,arena.point(Vector2(donor)))
 func recommended_cell()->Vector2i:
 	if battle==null or battle.phase!="build" or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity:return Vector2i(-1,-1)
 	var best:=Vector2i(-1,-1);var score:float=-1;var reach:float=catalog.towers[selected_kind].range

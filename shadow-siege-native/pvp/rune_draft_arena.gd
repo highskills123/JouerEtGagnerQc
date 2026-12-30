@@ -1,6 +1,7 @@
 class_name SiegeRuneDraftArena
 extends SiegeSharedArena
 var battle:SiegeRuneDraftBattle
+var fusion_anchor:=Vector2i(-1,-1)
 func setup_battle(b:SiegeRuneDraftBattle)->void:
 	battle=b;extent=b.board_extent();shrine=Vector2i(b.path[-1]);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1)
 	geometry={"team_size":1,"extent":[extent.x,extent.y],"shrine":[shrine.x,shrine.y],"routes":[[]]}
@@ -22,3 +23,9 @@ func _draw()->void:
 	if battle==null or selected.x<0 or tile<=0:return
 	var t:=battle.tower_at(selected)
 	if not t.is_empty():draw_arc(point(Vector2(selected)),battle.guardian_range(t)*tile,0,TAU,48,Color(.82,.78,1.0,.44),maxf(1.3,tile*.045),true)
+	if battle is SiegeRuneFusionBattle and fusion_anchor.x>=0:
+		for donor in (battle as SiegeRuneFusionBattle).fusion_neighbors(fusion_anchor):
+			if not visible_cell(donor):continue
+			var at:=point(Vector2(donor))
+			draw_arc(at,tile*.45,0,TAU,28,Color("#ffd88e"),maxf(2.0,tile*.075),true)
+			draw_line(point(Vector2(fusion_anchor)),at,Color("#ffd88e"),2.1,true)
