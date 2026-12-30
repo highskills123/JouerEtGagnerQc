@@ -4,7 +4,7 @@ extends RefCounted
 ## use the same seed, difficulty, starting kit and actual wave queues.
 ## Commands are seat-scoped; scores/time are always derived here.
 const TICK_RATE:int=30
-const BUILD_TICKS:int=45*TICK_RATE
+const BUILD_TICKS:int=60*TICK_RATE
 const MAX_TICKS:int=45*60*TICK_RATE
 const ACTIONS_PER_TICK:int=4
 const FIELDS:Dictionary={"draft":["seq","op","kind"],"build":["seq","op","kind","x","y"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"cast":["seq","op","x","y"],"ready":["seq","op"]}

@@ -1,0 +1,27 @@
+extends SceneTree
+## Explicit unranked loopback-only seed-matched duel test service.
+var server:SiegeRuneDraftLabServer
+var last_ms:int=0
+var accumulator:float=0
+func _initialize()->void:call_deferred("start")
+func start()->void:
+	Engine.max_fps=60
+	var args:=OS.get_cmdline_user_args();var port:=9084
+	if args.size()>1 or (args.size()==1 and not args[0].is_valid_int()):push_error("Invalid draft lab port");quit(1);return
+	if args.size()==1:port=int(args[0])
+	if port<1024 or port>65535:push_error("Invalid draft lab port");quit(1);return
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	server=SiegeRuneDraftLabServer.new(data,SiegeRankedLadder.new("user://draft-duel-lab-accounts-v1.json"))
+	var err:=server.start(port)
+	if err!=OK:push_error("Cannot start private draft lab");quit(1);return
+	print("SHADOW_SIEGE_DRAFT_DUEL_LAB_READY ws://127.0.0.1:",server.port()," unranked")
+	last_ms=Time.get_ticks_msec()
+func _process(_delta:float)->bool:
+	if server==null:return false
+	server.poll_network()
+	var now:=Time.get_ticks_msec();accumulator+=minf(float(now-last_ms)/1000.0,.25);last_ms=now
+	while accumulator>=1.0/SiegeRuneDraftMatch.TICK_RATE:
+		server.advance_tick();accumulator-=1.0/SiegeRuneDraftMatch.TICK_RATE
+	return false
+func _finalize()->void:
+	if server:server.stop()
