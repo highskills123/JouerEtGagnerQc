@@ -805,7 +805,7 @@ func show_custom_games()->void:
 	var heading:=text_label("Four different games • Play offline",24)
 	root_box.add_child(heading)
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • One shrine • AI teams%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE")
-	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS")
+	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS")
 	custom_card("MAZE TD • BUILD YOUR OWN PATH\nLABYRINTH BASTION • Best %d/5"%maze_best,SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE")
 	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE")
 	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • REAL NETWORK • UNRANKED",show_shared_lobby)

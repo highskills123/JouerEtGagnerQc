@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "source_sha256": "00c1387a0c934f12cf5512b1ebc9a8c77512346c120f5c8722d31e93bde7ed81",
+  "master_is_upscaled": true,
+  "description": "Original generated top-down Ember Warforge floor, actual connected routes remain model-drawn."
+}

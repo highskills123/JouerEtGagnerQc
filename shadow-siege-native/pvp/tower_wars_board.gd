@@ -5,7 +5,7 @@ extends SiegeSharedBoard
 var sent_lanes:Dictionary={}
 func _init(catalog:Dictionary,size:int)->void:
 	super(catalog,size)
-	map.name="Convergence Tower Wars"
+	map.name="Ember Warforge"
 func lane_key(number:int,index:int)->String:return "%d:%d"%[number,index]
 func schedule_attack(number:int,kind:String,gate:int)->bool:
 	if phase!="build" or number!=wave+1 or number<2 or number>int(map.waves) or not data.enemies.has(kind) or gate<0 or gate>=team_size:return false
