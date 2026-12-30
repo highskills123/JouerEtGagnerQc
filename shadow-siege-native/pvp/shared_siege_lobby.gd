@@ -4,6 +4,7 @@ extends Control
 signal back_requested
 signal private_wars_requested
 var catalog:Dictionary={}
+var audio_bus:Node
 var server_port:int=9081
 var identity_path:String="user://shared-lab-identity-v1.json"
 var practice_mode:bool=false
@@ -86,7 +87,9 @@ func _process(delta:float)->void:
 func _exit_tree()->void:
 	if client!=null:client.close()
 func _notification(what:int)->void:
-	if what==NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(arena):arena.cancel_gesture()
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(arena):arena.cancel_gesture()
+		if is_instance_valid(audio_bus):audio_bus.stop_all()
 	if client is SiegeSharedPracticeClient:
 		if what==NOTIFICATION_APPLICATION_PAUSED:client.set_suspended(true)
 		elif what==NOTIFICATION_APPLICATION_RESUMED:client.set_suspended(false)
@@ -193,6 +196,7 @@ func show_match()->void:
 	arena=SiegeSharedArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	if not arena.setup(client.shared_geometry):return
+	if is_instance_valid(audio_bus):arena.combat_sound_requested.connect(audio_bus.play_event)
 	arena.cell_pressed.connect(on_cell);arena.apply_frame(s)
 	minimap=SiegeSharedMinimap.new();arena.add_child(minimap);minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	minimap.offset_left=-174;minimap.offset_right=-8;minimap.offset_top=8;minimap.offset_bottom=140;minimap.setup(arena);minimap.hide()

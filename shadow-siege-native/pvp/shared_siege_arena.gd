@@ -5,6 +5,7 @@ extends Control
 signal cell_pressed(cell:Vector2i)
 signal camera_changed
 signal snapshot_changed
+signal combat_sound_requested(kind:String)
 const ZOOM_LEVELS:Array[float]=[1.0,1.7,2.35]
 const DRAG_THRESHOLD:float=9.0
 const PINCH_IN:float=1.26
@@ -53,7 +54,10 @@ func setup(g:Dictionary)->bool:
 func apply_frame(s:Dictionary)->bool:
 	if geometry.is_empty() or not SiegeSharedWire.frame(s,geometry):return false
 	if not state.is_empty() and (int(s.tick)<int(state.tick) or s.team!=state.team or s.seat!=state.seat or s.team_size!=state.team_size):return false
+	var sounds:Array[String]=[]
+	if not combat_sound_requested.get_connections().is_empty():sounds=SiegeSharedCombatSound.events(state,s)
 	state=s.duplicate(true);refresh_shrine_threats();refresh_formation_index()
+	for kind in sounds:combat_sound_requested.emit(kind)
 	if is_instance_valid(actors):actors.set_frame(state)
 	queue_redraw();snapshot_changed.emit();return true
 ## One bounded scan of the accepted real snapshot. The full HUD and
