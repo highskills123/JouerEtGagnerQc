@@ -663,6 +663,8 @@ try:
     tap("RESUME_SAVED")
     wait_for("SS_NATIVE_CHECKPOINT_RESUMED 0 0 1 145")
     wait_for("SS_NATIVE_PAINTED_PRISM 768 768")
+    wait_for("SS_NATIVE_GUARDIAN_TIER_SEAL 1 1 1")
+    shot("39a-prism-hd-native-tier-one")
     remote_video="/sdcard/shadow-siege-native-prism.mp4"
     recorder=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","2000000","--time-limit","12",remote_video],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:

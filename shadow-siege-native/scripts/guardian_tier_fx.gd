@@ -39,4 +39,7 @@ static func configure_upgrade_button(button:Button)->void:
 	button.add_theme_constant_override("icon_max_width",30)
 static func update_upgrade_icon(button:Button,current:Variant,cost:int,active:bool)->void:
 	var next:=upgrade_icon(current,cost) if active else null
-	if button.icon!=next:button.icon=next
+	if button.icon!=next:
+		button.icon=next
+		if next is AtlasTexture and OS.is_debug_build() and OS.has_feature("android") and button.is_visible_in_tree():
+			print("SS_NATIVE_GUARDIAN_UPGRADE_SEAL ",int(next.region.position.x/ICON_SIZE.x)+1," ",cost)

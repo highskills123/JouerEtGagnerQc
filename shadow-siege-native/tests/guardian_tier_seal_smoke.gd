@@ -28,7 +28,7 @@ func run()->void:
 		var t:=b.tower_at(cell);assert(int(t.level)==level)
 		verify(int(t.level),64.0)
 		scene.selected=cell;scene.update_hud()
-		assert(scene.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(mini(level+1,5)))
+		assert(scene.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(mini(level+1,5)) and scene.upgrade_button.expand_icon and scene.upgrade_button.get_theme_constant("icon_max_width")==30)
 		assert(scene.upgrade_button.disabled==(level==5))
 		await process_frame
 		if level<5:

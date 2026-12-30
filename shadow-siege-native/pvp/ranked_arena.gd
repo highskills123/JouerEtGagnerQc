@@ -13,6 +13,7 @@ var online_observer:bool=false
 var online_projectile_draw_seat:int=-1
 var reported_shrine_approach:int=-1
 var guardian_tier_reported:Dictionary={}
+var prism_hd_pose_reported:Dictionary={}
 const SHRINE_ALERT_STEPS:float=2.0
 var shrine_approach_cache:Dictionary={}
 var shrine_near_enemy_cache:Dictionary={}
@@ -122,7 +123,7 @@ func reset_observed_board()->void:
 	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
-	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1;reported_shrine_approach=-1;shrine_approach_cache.clear();shrine_near_enemy_cache.clear();guardian_tier_reported.clear()
+	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1;reported_shrine_approach=-1;shrine_approach_cache.clear();shrine_near_enemy_cache.clear();guardian_tier_reported.clear();prism_hd_pose_reported.clear()
 	snapshot_changed.emit()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
@@ -984,7 +985,13 @@ func _draw()->void:
 		var at:=point(Vector2(t.x,t.y))
 		draw_circle(at+Vector2(0,unit*.26),unit*.30,Color(0,0,0,.58))
 		draw_ranked_guardian_cue(t,at,unit)
-		draw_actor_facing(unit_art(t.kind,int(t.pose)),at+guardian_cue_offset(t,unit),guardian_extent(t.kind,unit),t,str(t.kind))
+		var guardian_art:=unit_art(t.kind,int(t.pose))
+		draw_actor_facing(guardian_art,at+guardian_cue_offset(t,unit),guardian_extent(t.kind,unit),t,str(t.kind))
+		if t.kind=="prism" and guardian_art!=null and OS.is_debug_build() and OS.has_feature("android"):
+			var pose:=maxi(0,int(t.pose))
+			if not prism_hd_pose_reported.has(pose):
+				prism_hd_pose_reported[pose]=true
+				print("SS_NATIVE_PVP_PRISM_HD_DRAW ",pose," ",guardian_art.get_width()," ",guardian_art.get_height())
 		SiegeGuardianTierFX.draw_seal(self,at,unit,t.level)
 		if OS.is_debug_build() and OS.has_feature("android") and SiegeGuardianTierFX.valid_level(t.level):
 			var key:=Vector2i(int(t.x),int(t.y))

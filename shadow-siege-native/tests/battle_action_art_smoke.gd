@@ -12,7 +12,7 @@ func run()->void:
 	assert(hashes.size()==8)
 	assert(scene.launch.icon==scene.ACTION_ART.march and scene.pause_button.icon==scene.ACTION_ART.pause)
 	assert(scene.speed_button.icon==scene.ACTION_ART.speed and scene.scout_button.icon==scene.ACTION_ART.scout)
-	assert(scene.move_button.icon==scene.ACTION_ART.move and scene.upgrade_button.icon==scene.ACTION_ART.upgrade)
+	assert(scene.move_button.icon==scene.ACTION_ART.move and scene.upgrade_button.icon==null and not scene.upgrade_button.visible)
 	assert(scene.sell_button.icon==scene.ACTION_ART.sell and scene.priority_button.icon==scene.ACTION_ART.target)
 	scene.pause_button.pressed.emit();assert(scene.paused and scene.pause_button.icon==scene.ACTION_ART.march and scene.pause_button.text=="RESUME")
 	scene.pause_button.pressed.emit();assert(not scene.paused and scene.pause_button.icon==scene.ACTION_ART.pause)
@@ -20,5 +20,10 @@ func run()->void:
 	for c in [scene.launch,scene.pause_button,scene.speed_button,scene.scout_button,scene.move_button,scene.skill_button]:
 		assert(c.size.y>=72 and c.get_global_rect().end.x<=scene.get_viewport_rect().end.x+1)
 	assert(scene.battle.wave==0 and scene.battle.towers.is_empty())
-	print("NATIVE_BATTLE_ACTION_ART PASS eight distinct game action emblems, pause/resume state, visible touch targets, no combat change")
+	# Generic upgrade icon is deliberately replaced by the real next-tier
+	# seal only when the actual selection exposes the upgrade action.
+	scene._tile(Vector2i(1,1));await process_frame
+	assert(scene.battle.towers.size()==1 and scene.battle.towers[0].level==1)
+	assert(scene.upgrade_button.visible and scene.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(2))
+	print("NATIVE_BATTLE_ACTION_ART PASS eight distinct game action emblems, pause/resume state, visible touch targets, actual selected next-tier icon, no combat change")
 	quit()
