@@ -60,6 +60,23 @@ func run()->void:
 		print("COVENANT UI REAL ",w," ",b.phase," ",b.lives," links ",b.resonance_count)
 		assert(b.phase in ["build","won"])
 	assert(b.phase=="won" and moves>0 and spells>0 and b.resonance_count>0 and l.wave_button.text=="PLAY AGAIN")
+	assert(l.record_saved and b.custom_recorded and not l.records.record_covenant(b))
+	var win:=l.records.get_record("covenant:story")
+	assert(win.plays==1 and win.wins==1 and win.best_waves==10 and win.best_lives==12 and win.best_links==b.resonance_count)
+	l.wave_button.pressed.emit();await process_frame;l.heroic_button.pressed.emit();l.play_button.pressed.emit();await process_frame
+	assert(l.battle.heroic and not l.records.record_covenant(l.battle))
+	for w in range(1,5):
+		l.wave_button.pressed.emit()
+		for i in range(6000):
+			l.advance(.25)
+			if l.battle.phase!="wave":break
+		if l.battle.phase=="lost":break
+	assert(l.battle.phase=="lost" and l.record_saved)
+	var loss:=l.records.get_record("covenant:heroic");assert(loss.plays==1 and loss.wins==0 and loss.best_links==0)
+	var store:=SiegeCustomRecords.new("user://covenant-restored.json");assert(store.import_backup(l.records.export_backup()).ok and store.get_record("covenant:story")==win and store.get_record("covenant:heroic")==loss)
+	var bad:=store.records.duplicate(true);bad["covenant:heroic"].best_links=-1;assert(not SiegeCustomRecords.valid({"schema":1,"records":bad}))
+	l.request_back();await process_frame;assert(find_button(scene,"ELEMENTAL COVENANT").text.contains("Best 10/10"))
+	find_button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;assert(scene.custom_journal.row_labels.any(func(row):return row.text.contains("Most links: "+str(win.best_links))))
 	assert(scene.campaign.export_backup()==original)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_COVENANT_LOBBY PASS real eighth mode, actual permanent school and hybrid unlock, paid touch, 10/10 actual waves and true resonance, no campaign change")

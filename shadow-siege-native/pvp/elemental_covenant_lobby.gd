@@ -5,6 +5,8 @@ signal back_requested
 var catalog:Dictionary={}
 var audio_bus:Node
 var battle:SiegeElementalCovenantBattle
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var arena:SiegeElementalCovenantArena
 var layout:VBoxContainer
 var chosen:String="akira"
@@ -49,8 +51,9 @@ var reported_phase:String=""
 var reported_state:String=""
 var generation:int=0
 var spell_report:float=-100.0
+var move_report:float=-100.0
 func setup(data:Dictionary)->void:catalog=data
-func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
+func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
@@ -108,12 +111,12 @@ func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	if debug_android():report_selection.call_deferred()
 func start_battle()->void:
-	battle=SiegeElementalCovenantBattle.new(catalog,chosen,heroic);battle.choose_school(school_pick)
+	battle=SiegeElementalCovenantBattle.new(catalog,chosen,heroic);battle.choose_school(school_pick);record_saved=false
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	clear_layout();header("COVENANT • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;moving=false;speed=1;accumulator=0
 	message="Defend both gates. Mix two schools after wave four."
-	reported_phase="";reported_state="";generation+=1;spell_report=-100.0
+	reported_phase="";reported_state="";generation+=1;spell_report=-100.0;move_report=-100.0
 	hud=label("",21);layout.add_child(hud)
 	intel=label("",18);intel.custom_minimum_size.y=52;layout.add_child(intel)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -169,7 +172,9 @@ func select_cell(at:Vector2i)->void:
 			if debug_android():print("SS_NATIVE_COVENANT_SPELL ",battle.wave," ",at.x," ",at.y)
 		else:message="Spell not ready or no eligible target."
 	elif moving:
-		if battle.move_hero(at):moving=false;message="Hero relocated."
+		if battle.move_hero(at):
+			moving=false;message="Hero relocated."
+			if debug_android():print("SS_NATIVE_COVENANT_MOVED ",battle.wave," ",at.x," ",at.y)
 		else:message="Choose connected road; cooldown must be ready."
 	else:message="Selected guardian." if not battle.tower_at(at).is_empty() else "Selected free ground. Confirm BUILD."
 	refresh()
@@ -189,7 +194,10 @@ func cycle_priority()->void:
 	if battle.set_priority(cell,next):message="Target priority: "+next.to_upper()+"."
 	refresh()
 func upgrade()->void:
-	if battle.phase=="build" and battle.upgrade(cell):message="Guardian upgraded."
+	if battle.phase=="build" and battle.upgrade(cell):
+		message="Guardian upgraded."
+		if debug_android():
+			var t:=battle.tower_at(cell);print("SS_NATIVE_COVENANT_UPGRADED ",t.id," ",t.level," ",battle.gold)
 	refresh()
 func sell()->void:
 	if battle.sell(cell):message="Guardian sold."
@@ -211,6 +219,10 @@ func advance(delta:float)->void:
 	if battle.phase=="build" and battle.school_due():rebuild_school_choices()
 	if battle.phase=="lost":message="SHRINE FALLEN • %d/10 waves • %d links"%[maxi(0,battle.wave-1),battle.resonance_count]
 	if battle.phase=="won":message="COVENANT VICTORY • 10/10 • %d real links"%battle.resonance_count
+	if battle.phase in ["won","lost"]:
+		record_saved=records.record_covenant(battle)
+		if record_saved:message+=" • Personal best saved."
+		if debug_android():print("SS_NATIVE_COVENANT_RECORD ",battle.wave," ",record_saved," ",battle.lives," ",battle.resonance_count)
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
@@ -281,13 +293,19 @@ func report_controls(token:int)->void:
 	if token!=generation or battle==null or not is_instance_valid(arena):return
 	print("SS_NATIVE_COVENANT_CONTROLS ",token," ",battle.wave," ",roster.scroll_horizontal)
 	report_point("COVENANT_WAVE",wave_button);report_point("COVENANT_BUILD",build_button);report_point("COVENANT_SPELL",spell_button)
-	report_point("COVENANT_SPEED",speed_button);report_point("COVENANT_PAUSE",pause_button)
+	report_point("COVENANT_SPEED",speed_button);report_point("COVENANT_PAUSE",pause_button);report_point("COVENANT_UPGRADE",upgrade_button)
 	report_point("COVENANT_PREV",roster_prev);report_point("COVENANT_NEXT",roster_next)
 	report_point("COVENANT_MOVE",move_button)
 	if battle.school_due():
 		for id in school_buttons:report_point("COVENANT_SECOND_"+id.to_upper(),school_buttons[id])
 	for id in roster_buttons:
 		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("COVENANT_ROSTER_"+str(id).to_upper(),roster_buttons[id])
+	if battle.phase=="build":
+		for t in battle.towers:
+			var cost:=battle.upgrade_price_for_tower(t)
+			if cost<=0 or battle.gold<cost or not arena.visible_cell(t.cell):continue
+			var screen:Vector2=arena.get_screen_transform()*arena.point(Vector2(t.cell))
+			print("SS_NATIVE_COVENANT_UPGRADE_TARGET ",t.id," ",cost," ",roundi(screen.x)," ",roundi(screen.y))
 	var best:=recommended_cell()
 	if best.x>=0:
 		print("SS_NATIVE_COVENANT_HINT ",battle.wave," ",selected_kind," ",battle.towers.size()," ",battle.gold)
@@ -296,14 +314,19 @@ func report_state()->void:
 	var phase_key:="%s %d"%[battle.phase,battle.wave]
 	if phase_key!=reported_phase:
 		reported_phase=phase_key
-		print("SS_NATIVE_COVENANT_PHASE ",phase_key," ",battle.gold," ",battle.lives," ",battle.wave)
+		print("SS_NATIVE_COVENANT_PHASE ",phase_key," ",battle.gold," ",battle.lives," ",battle.wave if battle.phase in ["build","won"] else maxi(0,battle.wave-1))
 		schedule_controls()
 	if battle.phase=="build":
 		var key:="%d:%s:%d:%d:%d:%d:%s"%[battle.wave,selected_kind,battle.gold,battle.towers.size(),cell.x,cell.y,str(battle.school_due())]
 		if key!=reported_state:reported_state=key;schedule_controls()
-	elif battle.phase=="wave" and battle.skill_cd<=0 and battle.elapsed-spell_report>.5 and not battle.enemies.is_empty():
+	elif battle.phase=="wave" and not battle.enemies.is_empty():
 		var target:Dictionary=battle.enemies[0]
 		for e in battle.enemies:
+			if e.type in SiegeBattle.BOSS_TYPES and e.hp>0:target=e;break
 			if battle.threat_progress(e)>battle.threat_progress(target):target=e
-		var p:=Vector2i(battle.point(target).round());spell_report=battle.elapsed
-		if arena.visible_cell(p):report_point("COVENANT_SPELL_TARGET",arena,arena.point(Vector2(p)))
+		var p:=Vector2i(battle.point(target).round())
+		if not arena.visible_cell(p):return
+		if battle.hero_cd<=0 and battle.elapsed-move_report>.5 and battle.path_cells.has(p) and battle.hero_cell.distance_to(Vector2(p))>1.0:
+			move_report=battle.elapsed;report_point("COVENANT_MOVE_TARGET",arena,arena.point(Vector2(p)))
+		if battle.skill_cd<=0 and battle.elapsed-spell_report>.5:
+			spell_report=battle.elapsed;report_point("COVENANT_SPELL_TARGET",arena,arena.point(Vector2(p)))

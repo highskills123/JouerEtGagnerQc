@@ -1,6 +1,11 @@
 class_name SiegeElementalCovenantActors
 extends SiegeCrownbreakerActors
 func _init()->void:diagnostic_prefix="COVENANT"
+func draw_enemy(e:Dictionary)->void:
+	super(e)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var lane:=int(e.lane);var key:="covenant-lane:%d"%lane
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_COVENANT_LANE_DRAW ",lane)
 func effect(fx:Dictionary)->void:
 	if fx.kind!="covenant_link":super(fx);return
 	var p:=at(fx.target);var origin:=at(fx.origin)
