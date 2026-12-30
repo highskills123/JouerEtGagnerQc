@@ -29,7 +29,7 @@ var fusion_selected:bool=false
 var fusion_aiming:bool=false
 var fusion_anchor:=Vector2i(-1,-1)
 var selection_intro:Label
-var selection_art:TextureRect
+var selection_art:SiegeRuneMapPreview
 var heroic:bool=false
 var seed_value:int=1
 var paused:bool=false
@@ -95,7 +95,7 @@ func header(caption:String)->void:
 	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 func show_selection()->void:
 	battle=null;clear_layout();header("RUNE DRAFT / FUSION")
-	selection_art=TextureRect.new();selection_art.texture=load(selected_art_path());selection_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
+	selection_art=SiegeRuneMapPreview.new();selection_art.select_map(fusion_selected,spire_selected);selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
 	layout.add_child(label("Eight waves • Draft one of three guardians each preparation",24))
 	selection_intro=label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
 	var row:=HBoxContainer.new();layout.add_child(row)
@@ -122,8 +122,6 @@ func show_selection()->void:
 	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():
 		if not fusion_selected:private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
 	refresh_selection()
-func selected_art_path()->String:
-	return (SiegeRuneDraftTerrain.SPIRE_ART if spire_selected else SiegeRuneDraftTerrain.FUSION_ART) if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART
 func selected_fusion_record()->String:
 	return "fusion:"+("spire:" if spire_selected else "")+("heroic" if heroic else "story")
 func refresh_daily_status()->void:
@@ -142,11 +140,10 @@ func refresh_selection()->void:
 	classic_button.set_pressed_no_signal(not fusion_selected);fusion_button.set_pressed_no_signal(fusion_selected)
 	forge_map_row.visible=fusion_selected
 	runeforge_button.set_pressed_no_signal(not spire_selected);spire_button.set_pressed_no_signal(spire_selected)
-	selection_art.texture=load(selected_art_path())
-	selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED if fusion_selected and spire_selected else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	selection_art.select_map(fusion_selected,spire_selected)
 	play_button.text=("PLAY ASTRAL SPIRE" if spire_selected else "PLAY RUNE FUSION") if fusion_selected else "PLAY RUNE DRAFT"
 	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws."
-	if fusion_selected and spire_selected:selection_intro.text+=" Astral Wells boost range; Starbound Sentinels renew their shield once."
+	if fusion_selected and spire_selected:selection_intro.text+=" Teal wells: +10% range. Violet runes: −10% attack interval. Sentinels renew their shield once."
 	private_button.visible=not fusion_selected;private_button.disabled=fusion_selected
 	today_button.text="TODAY'S SEED" if fusion_selected else "TODAY UTC"
 	refresh_daily_status()
