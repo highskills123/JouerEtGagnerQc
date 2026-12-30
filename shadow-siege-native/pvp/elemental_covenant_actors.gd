@@ -23,6 +23,10 @@ func draw_enemy(e:Dictionary)->void:
 	if e.kind=="concordance" and e.get("concordance_ward",false):
 		var p:=at(e.at);var inks:Array[Color]=[Color("#ffaf76"),Color("#99e9ff"),Color("#e6c2ff"),Color("#a7f2bb")]
 		for i in range(4):draw_arc(p,tile*.64,float(i)*PI*.5,float(i+1)*PI*.5-.14,12,Color(inks[i],.72),maxf(1.3,tile*.05),true)
+	if OS.is_debug_build() and OS.has_feature("android") and e.kind=="concordance":
+		var ward:bool=e.get("concordance_ward",false);var pose:=posmod(floori(float(e.progress)*8.0),2)+(0 if ward else 2)
+		var walk_key:="concordance-walk:%d"%pose
+		if not reported.has(walk_key):reported[walk_key]=true;print("SS_NATIVE_CONCORDANCE_WALK ",pose," ",ward)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var lane:=int(e.lane);var key:="covenant-lane:%d"%lane
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_COVENANT_LANE_DRAW ",lane)
