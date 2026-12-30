@@ -115,6 +115,12 @@ func run()->void:
 	assert(l.records.get_record("fusion:story").best_fusions==b.fused_count and l.records.get_record("draft:story").plays==0)
 	await process_frame;await process_frame
 	assert(is_instance_valid(l.debrief) and l.debrief.result_text.contains("RUNE FUSION") and view.encloses(l.debrief.get_global_rect()))
+	assert(l.debrief.challenge_code=="SS1-F-S-738" and l.debrief.result_text.contains("Challenge SS1-F-S-738") and is_instance_valid(l.debrief.copy_challenge_button) and view.encloses(l.debrief.copy_challenge_button.get_global_rect()))
+	var copy_center:=l.debrief.copy_challenge_button.get_global_rect().get_center()
+	var copy_event:=InputEventMouseButton.new();copy_event.button_index=MOUSE_BUTTON_LEFT;copy_event.global_position=copy_center;copy_event.position=copy_center;copy_event.pressed=true
+	root.push_input(copy_event,true);copy_event.pressed=false;root.push_input(copy_event,true)
+	await process_frame
+	assert(l.debrief.copy_challenge_button.text=="CODE COPIED")
 	var earned_fusions:=b.fused_count;var earned_lives:=b.lives
 	l.request_back();await process_frame;await process_frame
 	assert(scene.custom_games_open and find_button(scene,"RUNE DRAFT").text.contains("Fusion 8/8"))

@@ -29,8 +29,13 @@ assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.actio
 for control in ["MODES","CUSTOM_GAMES","CUSTOM_RUNE_DRAFT","DRAFT_SEED"]:tap(control)
 adb("shell","input","keyevent","KEYCODE_MOVE_END")
 adb("shell","input","keyevent",*(["KEYCODE_DEL"]*10))
-adb("shell","input","text","738");adb("shell","input","keyevent","KEYCODE_BACK")
-tap("DRAFT_STORY");tap("DRAFT_FUSION");tap("DRAFT_SPIRE")
+# Enter an actual deterministic challenge descriptor through native
+# Android input. It chooses the Spire Story map and seed without fake state.
+adb("shell","input","text","SS1-A-S-738");adb("shell","input","keyevent","KEYCODE_BACK")
+wait("SS_NATIVE_RUNE_CHALLENGE_LOADED SS1-A-S-738");shot("00-real-imported-challenge")
+# Reaffirm the already loaded difficulty after keyboard dismissal so the
+# following Play marker is the current post-keyboard layout.
+tap("DRAFT_STORY")
 preview=wait(r"SS_NATIVE_RUNE_PREVIEW_DRAW 10 16 41 2 2 (\d+) (\d+)")
 pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-961/1536)<.01
 shot("00-real-spire-mode");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET spire story 41 (\d+) (\d+)");tap_xy(target.groups())
@@ -141,6 +146,7 @@ try:
     assert all((int(r),int(i))==((1100,1000) if kind=="range" else (1000,900)) for kind,_,_,_,_,r,i in paid_runes)
     assert spell_count>0
     shot("02-real-rune-fusion-victory")
+    tap("DRAFT_COPY_CHALLENGE");wait("SS_NATIVE_RUNE_CHALLENGE_COPIED SS1-A-S-738");shot("02c-real-copied-challenge-code")
     rec=json.loads(adb("shell","run-as",PACKAGE,"cat","files/custom-games-records-v1.json"))
     assert rec["records"]["fusion:spire:story"]["wins"]==1 and rec["records"]["fusion:spire:story"]["best_waves"]==8 and rec["records"]["fusion:spire:story"]["best_fusions"]==result["fused"] and "draft:story" not in rec["records"] and "fusion:story" not in rec["records"]
     # Actual Android Back after completion returns to the custom menu. Then
@@ -153,4 +159,4 @@ finally:
     if video is not None:
         video.wait(timeout=80);adb("pull",path,str(OUT/"03-real-fusion-combat.mp4"))
         assert (OUT/"03-real-fusion-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: 41 connected cells and two range/two swift pads actually drawn before battle; installed original Astral Spire 41-cell painted portrait route and actual at-least-90-percent native camera height, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, all four actual rendered tactical rune pads, genuine paid constructions on both pad families, all four actual Starbound Sentinel moving poses and actual bounded renewal among three live sentinels, genuine independent offline win and visible saved personal best after native Back. Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: real Android challenge code import; 41 connected cells and two range/two swift pads actually drawn before battle; installed original Astral Spire 41-cell painted portrait route and actual at-least-90-percent native camera height, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, all four actual rendered tactical rune pads, genuine paid constructions on both pad families, all four actual Starbound Sentinel moving poses and actual bounded renewal among three live sentinels, genuine independent offline win and visible saved personal best after native Back. actual copy-only deterministic challenge code; Android 14 emulator only.\n")

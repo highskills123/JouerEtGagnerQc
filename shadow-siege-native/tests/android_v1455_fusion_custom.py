@@ -121,6 +121,7 @@ try:
     wait(r"SS_NATIVE_DRAFT_BOSS_DRAW tempest ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW archivist ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW sovereign ")
     assert spell_count>0
     shot("02-real-rune-fusion-victory")
+    tap("DRAFT_COPY_CHALLENGE");wait("SS_NATIVE_RUNE_CHALLENGE_COPIED SS1-F-S-738");shot("02c-real-copied-challenge-code")
     rec=json.loads(adb("shell","run-as",PACKAGE,"cat","files/custom-games-records-v1.json"))
     assert rec["records"]["fusion:story"]["wins"]==1 and rec["records"]["fusion:story"]["best_waves"]==8 and rec["records"]["fusion:story"]["best_fusions"]==result["fused"] and "draft:story" not in rec["records"]
     # Actual Android Back after completion returns to the custom menu. Then
@@ -133,4 +134,4 @@ finally:
     if video is not None:
         video.wait(timeout=80);adb("pull",path,str(OUT/"03-real-fusion-combat.mp4"))
         assert (OUT/"03-real-fusion-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: 33 connected cells actually drawn before battle; installed original Rune Fusion 33-cell painted route, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, genuine independent offline win and visible saved personal best after native Back. Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: 33 connected cells actually drawn before battle; installed original Rune Fusion 33-cell painted route, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, genuine independent offline win and visible saved personal best after native Back. actual copy-only deterministic challenge code; Android 14 emulator only.\n")

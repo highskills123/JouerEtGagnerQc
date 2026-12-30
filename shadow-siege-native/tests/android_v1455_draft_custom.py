@@ -91,9 +91,10 @@ try:
     wait(tower_draw("nova"));wait(r"SS_NATIVE_DRAFT_BOSS_DRAW tempest ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW archivist ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW sovereign ")
     assert spell_count>0
     shot("03-real-rune-draft-victory")
+    tap("DRAFT_COPY_CHALLENGE");wait("SS_NATIVE_RUNE_CHALLENGE_COPIED SS1-D-S-738");shot("02c-real-copied-challenge-code")
     rec=json.loads(adb("shell","run-as",PACKAGE,"cat","files/custom-games-records-v1.json"))
     assert rec["records"]["draft:story"]["wins"]==1 and rec["records"]["draft:story"]["best_waves"]==8
 finally:
     video.wait(timeout=80);adb("pull",path,str(OUT/"04-real-draft-combat.mp4"))
     assert (OUT/"04-real-draft-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: 27 connected cells actually drawn before battle; genuine installed deterministic Rune Draft seed 738, eight legal guardian choices, paid placements, actual guardian and boss artwork, real spell touches, eight-wave victory and separate record; Android 14 emulator.\n")
+(OUT/"verification.txt").write_text("PASS: 27 connected cells actually drawn before battle; genuine installed deterministic Rune Draft seed 738, eight legal guardian choices, paid placements, actual guardian and boss artwork, real spell touches, eight-wave victory and separate record; actual copy-only deterministic challenge code; Android 14 emulator.\n")

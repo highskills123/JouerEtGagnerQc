@@ -151,6 +151,7 @@ func load_challenge(code:Dictionary,normalize:bool)->void:
 	if normalize:seed_entry.text=str(seed_value)
 	challenge_loaded=true
 	refresh_selection()
+	if debug_android():print("SS_NATIVE_RUNE_CHALLENGE_LOADED ",challenge_code())
 func apply_seed_entry()->bool:
 	var value:=seed_entry.text.strip_edges()
 	var code:=SiegeRuneChallengeCode.decode(value)
@@ -369,7 +370,12 @@ func show_debrief()->void:
 	var fusion:=battle is SiegeRuneFusionBattle
 	var mode:="UTC DAILY" if daily_seed_at_start>=0 else "CUSTOM SEED"
 	if fusion:mode="FUSION • %d MERGES • SEED"%int((battle as SiegeRuneFusionBattle).fused_count)
-	debrief.present((("ASTRAL SPIRE" if (battle as SiegeRuneFusionBattle).astral_spire else "RUNE FUSION") if fusion else "RUNE DRAFT")+" • "+("HEROIC" if heroic else "STORY"),"%d/8 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s %d • %d KOs%s"%[mode,seed_value,battle.kills," • DAILY SAVED" if daily_saved else (" • RECORD SAVED" if record_saved else "")],battle.phase=="won",arena.terrain.art)
+	debrief.present((("ASTRAL SPIRE" if (battle as SiegeRuneFusionBattle).astral_spire else "RUNE FUSION") if fusion else "RUNE DRAFT")+" • "+("HEROIC" if heroic else "STORY"),"%d/8 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s %d • %d KOs%s"%[mode,seed_value,battle.kills," • DAILY SAVED" if daily_saved else (" • RECORD SAVED" if record_saved else "")],battle.phase=="won",arena.terrain.art,challenge_code())
+	if debug_android():report_challenge_touch.call_deferred()
+func report_challenge_touch()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(debrief) or not is_instance_valid(debrief.copy_challenge_button) or not debrief.copy_challenge_button.is_visible_in_tree() or not get_viewport_rect().grow(.1).encloses(debrief.copy_challenge_button.get_global_rect()):return
+	report_point("DRAFT_COPY_CHALLENGE",debrief.copy_challenge_button)
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
 	arena.fusion_anchor=fusion_anchor if fusion_aiming else Vector2i(-1,-1)
