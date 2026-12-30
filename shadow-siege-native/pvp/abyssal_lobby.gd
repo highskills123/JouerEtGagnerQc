@@ -142,6 +142,8 @@ func salvage(kind:String)->void:
 	refresh()
 func next_wave()->void:
 	if battle.phase=="lost":show_selection();return
+	if battle.phase=="build" and not battle.reward_pending and "prismoracle" in battle.wave_queue(battle.wave+1):
+		(arena.actors as SiegeAbyssalActors).prewarm_oracle()
 	if battle.begin_wave():paused=false;aiming=false;accumulator=0;message="Defend both gates!"
 	refresh()
 func advance(delta:float)->void:
@@ -167,7 +169,7 @@ func refresh()->void:
 	if active:
 		for e in battle.enemies:
 			if e.type=="prismoracle" and e.oracle_charge>0:
-				intel.text="ABYSSAL SEAL %.1fs • %d/%d contacts or hero spell"%(float(e.oracle_charge),e.oracle_sources.size(),int(e.boss_phase)+1);break
+				intel.text="ABYSSAL SEAL %.1fs • %d/%d contacts or hero spell"%[float(e.oracle_charge),e.oracle_sources.size(),int(e.boss_phase)+1];break
 	reward_row.visible=is_build and battle.reward_pending;repair_button.disabled=battle.lives>=battle.max_lives
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)
 	build_button.disabled=not is_build or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost)
