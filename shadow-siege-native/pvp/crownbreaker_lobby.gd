@@ -5,6 +5,8 @@ extends Control
 signal back_requested
 var catalog:Dictionary={}
 var battle:SiegeCrownbreakerBattle
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var arena:SiegeCrownbreakerArena
 var layout:VBoxContainer
 var chosen:String="akira"
@@ -48,7 +50,7 @@ var reported_state:String=""
 var generation:int=0
 var spell_report:float=-100.0
 func setup(data:Dictionary)->void:catalog=data
-func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
+func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
@@ -96,7 +98,7 @@ func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	if debug_android():report_selection.call_deferred()
 func start_battle()->void:
-	battle=SiegeCrownbreakerBattle.new(catalog,chosen,heroic);clear_layout();header("CROWNBREAKER • "+("HEROIC" if heroic else "STORY"))
+	battle=SiegeCrownbreakerBattle.new(catalog,chosen,heroic);record_saved=false;clear_layout();header("CROWNBREAKER • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;moving=false;speed=1;accumulator=0
 	message="Choose a guardian and tap free ground. Every boss must fall."
 	reported_phase="";reported_state="";generation+=1;spell_report=-100.0
@@ -175,6 +177,10 @@ func advance(delta:float)->void:
 	if battle.phase=="build":message="Boss defeated! Choose ONE relic."
 	if battle.phase=="lost":message="SHRINE FALLEN • %d of 6 bosses defeated"%battle.cleared
 	if battle.phase=="won":message="CROWNBREAKER VICTORY • all six bosses defeated!"
+	if battle.phase in ["won","lost"]:
+		record_saved=records.record_crown(battle)
+		if record_saved:message+=" • Personal best saved."
+		if debug_android():print("SS_NATIVE_CROWN_RECORD ",battle.cleared," ",record_saved," ",battle.lives," ",battle.kills)
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return

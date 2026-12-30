@@ -62,10 +62,23 @@ func run()->void:
 		print("CROWN UI REAL ",w," ",b.phase," ",b.lives)
 		assert(b.cleared==w and b.defeated_bosses.has(b.BOSSES[w-1]))
 	assert(b.phase=="won" and moves>0 and spells>0 and l.wave_button.text=="PLAY AGAIN")
+	assert(l.record_saved and b.custom_recorded and not l.records.record_crown(b))
+	var win:=l.records.get_record("crown:story");assert(win.plays==1 and win.wins==1 and win.best_waves==6 and win.best_lives==8 and win.fastest_full_win_ticks>0)
 	l.wave_button.pressed.emit();await process_frame;assert(l.battle==null)
 	l.heroic_button.pressed.emit();l.play_button.pressed.emit();await process_frame;assert(l.battle.heroic)
 	scene.handle_native_back();await process_frame;assert(is_instance_valid(l.leave_dialog))
 	scene.handle_native_back();await process_frame;assert(not is_instance_valid(l.leave_dialog) and not l.paused)
+	var heroic:=l.battle;assert(not l.records.record_crown(heroic))
+	l.wave_button.pressed.emit()
+	for i in range(6000):
+		l.advance(.25)
+		if heroic.phase!="wave":break
+	assert(heroic.phase=="lost" and l.record_saved and not l.records.record_crown(heroic))
+	var loss:=l.records.get_record("crown:heroic");assert(loss.plays==1 and loss.wins==0 and loss.last=="loss" and loss.best_waves==0)
+	var fresh:=SiegeCustomRecords.new("user://crown-restored.json");assert(fresh.import_backup(l.records.export_backup()).ok and fresh.get_record("crown:story")==win and fresh.get_record("crown:heroic")==loss)
+	var invalid:=fresh.records.duplicate(true);invalid["crown:heroic"].best_lives=6;assert(not SiegeCustomRecords.valid({"schema":1,"records":invalid}))
+	l.request_back();await process_frame;assert(find_button(scene,"CROWNBREAKER SANCTUM").text.contains("Best 6/6"))
+	find_button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;assert(scene.custom_journal.row_labels.size()==2 and scene.custom_journal.caption("crown:heroic")=="CROWNBREAKER • HEROIC")
 	assert(scene.campaign.export_backup()==original)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_CROWN_LOBBY PASS seventh native card fits, real touch paid formation, six actual boss victories, reward, upgrades, move and spell, pause and Back, campaign unchanged")

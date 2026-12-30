@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -23,12 +23,14 @@ static func empty_row()->Dictionary:
 	return {"plays":0,"wins":0,"draws":0,"best_waves":0,"best_lives":0,"best_kills":0,"best_route":0,"best_level":0,"fastest_full_win_ticks":0,"last":""}
 static func exact(v:Variant,lo:int,hi:int)->bool:return (v is int or v is float) and is_finite(float(v)) and float(v)==floorf(float(v)) and v>=lo and v<=hi
 static func max_waves(id:String)->int:
+	if id.begins_with("crown:"):return 6
 	if id.begins_with("abyss:"):return 1000000 # storage bound, not a gameplay limit
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 3
 	return 8 if id.begins_with("draft:") else 5
 static func max_lives(id:String)->int:
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 20 if id.ends_with(":2") else 40
 	if id=="maze":return 15
+	if id.begins_with("crown:"):return 5 if id.ends_with(":heroic") else 8
 	if id.begins_with("abyss:"):return 12 if id.ends_with(":heroic") else 18
 	if id.begins_with("draft:"):return 10 if id.ends_with(":heroic") else 15
 	if id.begins_with("coop:"):
@@ -114,6 +116,12 @@ func record_draft(b:SiegeRuneDraftBattle)->bool:
 	var key:="draft:heroic" if b.heroic else "draft:story"
 	var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0)):return false
+	b.custom_recorded=true;return true
+func record_crown(b:SiegeCrownbreakerBattle)->bool:
+	if b==null or b.custom_recorded or b.phase not in ["won","lost"]:return false
+	if b.phase=="won" and (b.cleared!=6 or b.defeated_bosses.size()!=6):return false
+	var key:="crown:heroic" if b.heroic else "crown:story"
+	if not update(key,"win" if b.phase=="won" else "loss",b.cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0)):return false
 	b.custom_recorded=true;return true
 ## Capture only real completed-wave state, never award a fictitious win.
 ## Persist on each clear, once per run count. A forced app close therefore
