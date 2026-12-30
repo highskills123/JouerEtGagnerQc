@@ -45,13 +45,17 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 		if b is SiegeCrownbreakerBattle and e.type in SiegeCrownbreakerBattle.BOSSES:
 			row["crown_boss"]=true
 			match e.type:
-				"tempest":row["charge_left"]=e.tempest_charge;row["charge_max"]=1.2
+				"tempest":
+					row["charge_left"]=e.tempest_charge;row["charge_max"]=1.2;row["dash_left"]=e.tempest_dash;row["ground_left"]=float(e.get("tempest_ground_fx",0.0))
+					row["dash_heading"]=SiegeSharedProjection.coord(SiegeTempestFX.route_direction(b.enemy_route(e),float(e.progress),Vector2.ONE))
 				"sovereign":row["charge_left"]=e.jade_charge;row["charge_max"]=2.6
-				"archivist":row["charge_left"]=e.study_charge;row["charge_max"]=3.2;row["charge_contacts"]=e.study_hits;row["charge_required"]=2
+				"archivist":
+					row["charge_left"]=e.study_charge;row["charge_max"]=3.2;row["charge_contacts"]=e.study_hits;row["charge_required"]=2
+					row["study_state"]={"type":"archivist","hp":e.hp,"study_charge":e.study_charge,"study_recover":e.study_recover,"study_hits":e.study_hits,"boss_phase":e.boss_phase}
 				"empress":
 					row["action_pose"]=-1 if float(e.get("mirror_manifest_time",0.0))<=0 else clampi(floori((1.0-clampf(float(e.mirror_manifest_time)/SiegeBattle.MIRROR_MANIFEST_TIME,0.0,1.0))*4.0),0,3)
 					row["ward_guards"]=b.mirror_guards(e).size()
-				"chronarch":row["action_pose"]=SiegeBattle.chronarch_action_pose(e);row["charge_left"]=e.chrono_charge;row["charge_max"]=2.8;row["charge_contacts"]=e.chrono_sources.size();row["charge_required"]=3
+				"chronarch":row["action_pose"]=SiegeBattle.chronarch_action_pose(e);row["charge_left"]=e.chrono_charge;row["charge_max"]=2.8;row["charge_contacts"]=e.chrono_sources.size();row["charge_required"]=3;row["chrono_break_left"]=float(e.get("chrono_break_fx",0.0));row["chrono_lock_left"]=float(e.get("chrono_lock_fx",0.0))
 				"prismoracle":row["action_pose"]=(b as SiegeCrownbreakerBattle).oracle_pose(e);row["charge_left"]=e.oracle_charge;row["charge_max"]=2.8;row["charge_contacts"]=e.oracle_sources.size();row["charge_required"]=int(e.boss_phase)+1
 		enemies.append(row)
 	var projectiles:Array=[]
