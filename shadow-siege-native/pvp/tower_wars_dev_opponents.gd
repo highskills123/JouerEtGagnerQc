@@ -1,0 +1,89 @@
+extends SceneTree
+## CI-only real independent peers; Android is one of the actual seats.
+var clients:Array[SiegeTowerWarsLabClient]=[]
+var size:int=4
+var queued:Dictionary={}
+var ended:Dictionary={}
+var failed:bool=false
+var deadline:int=0
+func _initialize()->void:call_deferred("start")
+func fail(reason:String)->void:
+	if failed:return
+	failed=true;push_error(reason);quit(1)
+func start()->void:
+	Engine.max_fps=60
+	var args:=OS.get_cmdline_user_args()
+	if args.size()!=1 or not args[0].is_valid_int() or int(args[0]) not in [2,4]:fail("Wars CI size required");return
+	size=int(args[0]);deadline=Time.get_ticks_msec()+420000
+	for i in range(size*2-1):
+		var c:=SiegeTowerWarsLabClient.new("user://wars-ci-%d-%d.json"%[size,i]);clients.append(c);c.event_received.connect(receive.bind(c,i))
+		if c.connect_local(9083)!=OK:fail("Wars peer unable to connect");return
+func enable(c:SiegeTowerWarsLabClient)->void:
+	if not c.enable_shared():fail("Wars handshake failed")
+func receive(e:Dictionary,c:SiegeTowerWarsLabClient,i:int)->void:
+	match str(e.get("event","")):
+		"connected":
+			if not c.register_player("Wars CI %d-%d"%[size,i]):fail("Wars peer registration failed")
+		"registered":enable.call_deferred(c)
+		"shared_support":
+			if not c.request_shared_queue(size):fail("Wars queue failed")
+		"shared_queued":
+			queued[i]=true
+			if queued.size()==clients.size():print("WARS_CI_QUEUED ",size," ",queued.size())
+		"shared_start":play.call_deferred(c)
+		"shared_end":
+			ended[i]=true;print("WARS_CI_REAL_RESULT ",size," ",int(c.shared_state.team)," ",int(c.shared_state.seat)," ",int(c.shared_result.winner))
+			if ended.size()==clients.size():quit()
+		"error":fail("Wars lab peer error "+str(e.get("reason","")))
+func choose(c:SiegeTowerWarsLabClient)->Vector2i:
+	var g:=c.shared_geometry;var center:=Vector2i(int(g.shrine[0]),int(g.shrine[1]));var seat:=int(c.shared_state.seat)
+	var blocked:Dictionary={}
+	for route in g.routes:
+		for p in route:blocked[Vector2i(int(p[0]),int(p[1]))]=true
+	for tower in c.shared_state.towers:blocked[Vector2i(int(tower.cell[0]),int(tower.cell[1]))]=true
+	var best:=Vector2i(-1,-1);var score:float=-1
+	for x in range(int(g.extent[0])):
+		for y in range(int(g.extent[1])):
+			var cell:=Vector2i(x,y)
+			# Exclusive assigned sector, so real peers cannot contend for
+			# the Android player's five independent legal touch positions.
+			if blocked.has(cell) or SiegeSharedBoard.sector_at(cell,center,size)!=seat:continue
+			var n:float=0
+			for p in g.routes[seat]:
+				if Vector2(cell).distance_to(Vector2(float(p[0]),float(p[1])))<=2.65:n+=1
+			if n>score:score=n;best=cell
+	return best
+func own_towers(c:SiegeTowerWarsLabClient)->int:
+	var count:=0
+	for t in c.shared_state.towers:
+		if int(t.owner)==int(c.shared_state.seat):count+=1
+	return count
+func play(c:SiegeTowerWarsLabClient)->void:
+	# All peers build real defenses. Android queued first, owns team zero
+	# seat zero; allied sectors remain exclusive from its touch positions.
+	var sent:=false
+	for i in range(4):
+		var cell:=choose(c);var before:=own_towers(c)
+		if cell.x<0 or not c.shared_action("place",{"kind":"spirit","x":cell.x,"y":cell.y}):fail("Wars peer placement unavailable");return
+		var until:=Time.get_ticks_msec()+8000
+		while not failed and (c.shared_pending or own_towers(c)<=before):
+			if Time.get_ticks_msec()>until:fail("Wars peer placement rejected");return
+			await process_frame
+	while not failed and not c.shared_match_id.is_empty():
+		if c.shared_state.phase=="build" and not c.shared_pending and not c.shared_state.members[int(c.shared_state.seat)].ready:
+			if int(c.shared_state.wave)==1 and int(c.shared_state.team)==1 and int(c.shared_state.seat)==0 and not sent:
+				if not c.shared_action("send",{"kind":"scout","gate":0}):fail("Wars rival send unavailable");return
+				sent=true
+				var until:=Time.get_ticks_msec()+8000
+				while not failed and (c.shared_pending or c.shared_state.tower_wars.last.get("kind","")!="scout"):
+					if Time.get_ticks_msec()>until:fail("Wars rival payment rejected");return
+					await process_frame
+				print("WARS_CI_RIVAL_SEND scout 0 65")
+			if not c.shared_action("ready"):fail("Wars peer ready unavailable");return
+		await process_frame
+func _process(_delta:float)->bool:
+	for c in clients:c.poll()
+	if deadline>0 and Time.get_ticks_msec()>deadline:fail("Wars fixture timed out")
+	return false
+func _finalize()->void:
+	for c in clients:c.close()
