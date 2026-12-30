@@ -1,0 +1,135 @@
+class_name SiegeSharedLabServer
+extends SiegeRankedServer
+## Deliberately separate loopback-only, unranked lab service. The normal
+## ranked server, its queues and all ranking persistence remain untouched.
+var shared_queue:Dictionary={}
+var shared_matches:Dictionary={}
+const SHARED_SNAPSHOT_EVERY:int=3
+func send_to(id:int,payload:Dictionary)->void:
+	# Reuse existing authenticated transport, but do not advertise the
+	# legacy ranked/parallel pools that this lab does not serve.
+	if payload.get("event") in ["registered","authenticated"]:
+		payload=payload.duplicate()
+		for key in ["arena_rulesets","ranked_mixed","ranked_forge","ranked_clockwork","queue_status","team_modes","team_mixed","team_party"]:payload.erase(key)
+		payload["shared_protocol"]=SiegeSharedProjection.PROTOCOL
+	super(id,payload)
+func stop()->void:
+	shared_queue.clear();shared_matches.clear();super()
+func shared_match_for(account:String)->String:
+	for mid in shared_matches:
+		if account in shared_matches[mid].accounts:return str(mid)
+	return ""
+func shared_peer(row:Dictionary,seat:int)->int:
+	if row.offline.has(seat) or row.game.forfeited.has(seat):return -1
+	var peer:=peer_for(row.accounts[seat])
+	return peer if peer>=0 and bool(peers[peer].get("shared_enabled",false)) else -1
+func shared_state(row:Dictionary,seat:int)->Dictionary:
+	var snap:=SiegeSharedProjection.snapshot(row.game,seat)
+	var side:int=row.game.team_of(seat)
+	for member in snap.members:
+		var global_seat:=side*int(row.game.team_size)+int(member.seat)
+		member["offline_ticks"]=maxi(0,int(row.offline.get(global_seat,server_tick))-server_tick)
+	return snap
+func send_shared_frame(peer:int,payload:Dictionary)->void:
+	if JSON.stringify(payload).to_utf8_buffer().size()>SiegeSharedProjection.MAX_FRAME_BYTES:
+		if peers.has(peer):peers[peer].ws.close(1008,"shared frame limit")
+		return
+	send_to(peer,payload)
+func send_shared_start(mid:String,row:Dictionary,seat:int,reconnected:bool)->void:
+	var peer:=shared_peer(row,seat)
+	if peer<0:return
+	var board:SiegeSharedBoard=row.game.boards[row.game.team_of(seat)]
+	send_shared_frame(peer,{"event":"shared_start","match_id":mid,"geometry":SiegeSharedProjection.geometry(board),"state":shared_state(row,seat),"reconnected":reconnected,"ranked":false})
+func can_resume(row:Dictionary,seat:int)->bool:
+	return seat>=0 and not row.game.forfeited.has(seat) and row.offline.has(seat) and int(row.offline[seat])>server_tick
+func handle(id:int,raw:Dictionary)->void:
+	var op=raw.get("op")
+	if op in ["register","auth"]:
+		super(id,raw);return
+	var p:Dictionary=peers[id]
+	if server_tick-int(p.request_window)>=30:p.request_window=server_tick;p.request_count=0
+	p.request_count=int(p.request_count)+1
+	if p.request_count>50:p.ws.close(1008,"request rate");return
+	var account:=str(p.account)
+	if account.is_empty():send_error(id,"auth_required");return
+	if not op is String:send_error(id,"bad_op");return
+	var mid:=shared_match_for(account)
+	match op:
+		"shared_support":
+			if raw.size()!=2 or raw.get("protocol")!=SiegeSharedProjection.PROTOCOL:send_error(id,"shared_update_required");return
+			var was_enabled:=bool(p.get("shared_enabled",false))
+			p["shared_enabled"]=true
+			var resume:=false;var seat:=-1
+			if not mid.is_empty():
+				seat=shared_matches[mid].accounts.find(account)
+				resume=can_resume(shared_matches[mid],seat) or (was_enabled and shared_peer(shared_matches[mid],seat)==id)
+			send_to(id,{"event":"shared_support","protocol":SiegeSharedProjection.PROTOCOL,"modes":[2,4],"resumable":resume,"queued_size":int(shared_queue.get(id,0)),"ranked":false})
+			if resume:
+				shared_matches[mid].offline.erase(seat)
+				send_shared_start(mid,shared_matches[mid],seat,true)
+		"shared_queue":
+			if not p.get("shared_enabled",false) or raw.size()!=2 or not mid.is_empty() or not valid_team_size(raw.get("size")):send_error(id,"shared_not_available");return
+			if not shared_queue.has(id):shared_queue[id]=int(raw["size"])
+			send_to(id,{"event":"shared_queued","size":int(shared_queue[id]),"ranked":false})
+		"shared_leave":
+			if raw.size()!=1 or not p.get("shared_enabled",false):send_error(id,"shared_not_available");return
+			shared_queue.erase(id);send_to(id,{"event":"shared_left"})
+		"shared_action":
+			if not p.get("shared_enabled",false) or raw.size()!=3 or not raw.has("command") or mid.is_empty() or raw.get("match_id")!=mid:send_error(id,"shared_not_available");return
+			var row:Dictionary=shared_matches[mid];var seat:int=row.accounts.find(account)
+			if shared_peer(row,seat)!=id:send_error(id,"shared_not_available");return
+			var response:Dictionary=row.game.submit(seat,raw.command)
+			send_to(id,{"event":"shared_ack","match_id":mid,"response":response,"next_seq":row.game.next_seq[seat]})
+		_:send_error(id,"shared_lab_only")
+func start_shared_matches()->void:
+	for size in [2,4]:
+		var group:Array[int]=[]
+		for peer in shared_queue:
+			if int(shared_queue[peer])!=size or not peers.has(peer):continue
+			var account:=str(peers[peer].account)
+			if account.is_empty() or not shared_match_for(account).is_empty() or peer_for(account)!=peer or not peers[peer].get("shared_enabled",false):continue
+			group.append(int(peer))
+			if group.size()==size*2:break
+		if group.size()!=size*2:continue
+		# One deterministic FIFO group, alternate assignment. This is an
+		# unranked isolated test pool; no skill or ranked RP claim.
+		var accounts:Array[String]=[]
+		for side in range(2):
+			for i in range(size):accounts.append(str(peers[group[i*2+side]].account))
+		var mid:=crypto.generate_random_bytes(16).hex_encode()
+		if shared_matches.has(mid):continue
+		var row:Dictionary={"accounts":accounts,"game":SiegeSharedMatch.new(catalog,size),"offline":{}}
+		shared_matches[mid]=row
+		for peer in group:shared_queue.erase(peer)
+		for seat in range(size*2):send_shared_start(mid,row,seat,false)
+func disconnect_peer(id:int)->void:
+	if not peers.has(id):return
+	var account:=str(peers[id].account)
+	var owns_connection:=not account.is_empty() and int(account_peer_index.get(account,-1))==id
+	shared_queue.erase(id)
+	if owns_connection:
+		var mid:=shared_match_for(account)
+		if not mid.is_empty():
+			var row:Dictionary=shared_matches[mid];var seat:int=row.accounts.find(account)
+			if not row.offline.has(seat) and not row.game.forfeited.has(seat):row.offline[seat]=server_tick+RECONNECT_TICKS
+	super(id)
+func advance_tick()->void:
+	# The base transport's server clock, rate windows and auth expiry remain
+	# unchanged; its other pools are never populated by this lab.
+	super()
+	start_shared_matches()
+	for mid in shared_matches.keys():
+		var row:Dictionary=shared_matches[mid];var game:SiegeSharedMatch=row.game
+		for seat in row.offline.keys():
+			if int(row.offline[seat])<=server_tick:
+				game.forfeit(int(seat));row.offline.erase(seat)
+		game.advance_tick()
+		if game.finished:
+			for seat in range(game.team_size*2):
+				var peer:=shared_peer(row,seat)
+				if peer>=0:send_shared_frame(peer,{"event":"shared_end","match_id":mid,"state":shared_state(row,seat),"result":game.result,"ranked":false})
+			shared_matches.erase(mid)
+		elif game.tick%SHARED_SNAPSHOT_EVERY==0:
+			for seat in range(game.team_size*2):
+				var peer:=shared_peer(row,seat)
+				if peer>=0:send_shared_frame(peer,{"event":"shared_state","match_id":mid,"state":shared_state(row,seat)})

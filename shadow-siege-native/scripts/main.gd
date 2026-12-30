@@ -2333,6 +2333,9 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 		report_touch_target.call_deferred("RIFT_ROSTER_BLADE",roster_buttons.blade)
 		for label in [["RIFT_PAD_A",Vector2i(1,3)],["RIFT_PAD_B",Vector2i(4,3)],["RIFT_PAD_C",Vector2i(5,3)],["RIFT_PAD_D",Vector2i(5,2)],["RIFT_PAD_E",Vector2i(7,2)]]:
 			report_touch_target.call_deferred(label[0],field,label[1])
+	if rune_trial:
+		report_touch_target.call_deferred("RUNE_SEAL_PAD",field,Vector2i(1,0))
+		report_rune_seal_target.call_deferred()
 	if ink_trial:
 		for cell in [Vector2i(1,4),Vector2i(3,6),Vector2i(5,5),Vector2i(7,5),Vector2i(7,4),Vector2i(5,3)]:
 			report_touch_target.call_deferred("INK_SUPPORT_PAD_%d_%d" % [cell.x,cell.y],field,cell)
@@ -2424,6 +2427,17 @@ func report_roster_position()->void:
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_ROSTER_SCROLL ",roster_scroll.scroll_horizontal," ",battle.selected_type)
 		if mirror_trial:report_mirror_flame_target.call_deferred()
+		if rune_trial:report_rune_seal_target.call_deferred()
+func report_rune_seal_target()->void:
+	if not OS.is_debug_build() or not OS.has_feature("android") or not rune_trial or not roster_buttons.has("exorcist"):return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(.3).timeout
+	if not rune_trial or not is_instance_valid(roster_scroll) or not roster_buttons.has("exorcist"):return
+	var card:Control=roster_buttons.exorcist
+	if not is_instance_valid(card) or not card.is_visible_in_tree() or not roster_scroll.get_global_rect().has_point(card.get_global_rect().get_center()):return
+	var screen:=card.get_screen_transform()*(card.size*.5)
+	print("SS_NATIVE_TOUCH RUNE_ROSTER_SEAL ",roundi(screen.x)," ",roundi(screen.y))
 func report_mirror_flame_target()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not mirror_trial or not roster_buttons.has("flame"):return
 	await get_tree().process_frame
@@ -3110,6 +3124,8 @@ func _tile(cell:Vector2i)->void:
 			print("SS_NATIVE_MIRROR_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
 		if placed and ink_trial and OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_INK_SUPPORT_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
+		if placed and rune_trial and OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_RUNE_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
 		if placed and forbidden_archive_trial and OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_FORBIDDEN_GUARDIAN_PLACED ",battle.selected_type," ",cell.x," ",cell.y)
 		if placed and jade_trial and OS.is_debug_build() and OS.has_feature("android"):

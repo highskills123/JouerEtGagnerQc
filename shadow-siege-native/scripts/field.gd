@@ -619,6 +619,7 @@ var shield_terrain_reported:bool=false
 var prism_frames_reported:Dictionary={}
 var etcher_frames_reported:Dictionary={}
 var quill_frames_reported:Dictionary={}
+var mark_badges_reported:Dictionary={}
 var seal_monk_frames_reported:Dictionary={}
 var tide_frames_reported:Dictionary={}
 var thunder_frames_reported:Dictionary={}
@@ -3267,7 +3268,13 @@ func _draw()->void:
 			draw_arc(pos,enemy_size*0.68,PI*0.22,PI*1.08,20,Color("#f5e2ff"),4,true)
 		if e.type=="nullscribe":SiegeNullScribeFX.draw(self,pos,enemy_size,e,visual_quality!="balanced")
 		if SiegeSealFX.is_silenced(e):SiegeSealFX.draw_silence(self,pos,enemy_size,e)
-		if e.etcher_time>0 or e.quill_time>0 or e.harp_time>0:SiegeMarkFX.draw_badges(self,pos,enemy_size,e)
+		if e.etcher_time>0 or e.quill_time>0 or e.harp_time>0:
+			SiegeMarkFX.draw_badges(self,pos,enemy_size,e)
+			if OS.is_debug_build() and OS.has_feature("android"):
+				for mark in SiegeMarkFX.active_marks(e):
+					if not mark_badges_reported.has(mark.kind):
+						mark_badges_reported[mark.kind]=true
+						print("SS_NATIVE_MARK_BADGE ",mark.kind," ",e.id)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
 		if e.type=="hourglass":
