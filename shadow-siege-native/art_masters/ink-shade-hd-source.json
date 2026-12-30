@@ -1,0 +1,106 @@
+{
+  "source": {
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "bytes": 1764644,
+    "sha256": "1b6fca43c41bf001e839584b04ff5b8f4f7c2fad27801b5cae583657e5bac11d"
+  },
+  "runtime": [
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 123430,
+      "sha256": "621ab6537e5e0ed77b868b9593aa17bf33a59b0fc7f94312a3e7c938552833be",
+      "quadrant": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "nontrivial_alpha_bounds": [
+        78,
+        56,
+        685,
+        673
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 137196,
+      "sha256": "4e245abc36f7b18e7277f724e48f06e3271d8cb019bd7d4bee9d67241adb1f43",
+      "quadrant": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "nontrivial_alpha_bounds": [
+        77,
+        56,
+        686,
+        685
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 217534,
+      "sha256": "68f9c5084094d383222f7ab6f772f3db67b2a858c4e2adcfa58630184bb02227",
+      "quadrant": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "nontrivial_alpha_bounds": [
+        62,
+        52,
+        688,
+        671
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 123006,
+      "sha256": "0fd2a6a5c827dc999c77e80ebc4a8466273840aa05f76850679c3a7eecda2e90",
+      "quadrant": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "nontrivial_alpha_bounds": [
+        101,
+        113,
+        647,
+        694
+      ]
+    }
+  ],
+  "placement_offset": [
+    33,
+    33
+  ],
+  "scale": 1.1196172248803828,
+  "alignment": "same quadrant coordinate system; shell genuinely contracts after second hit",
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4096
+    ],
+    "bytes": 2572732,
+    "sha256": "12c89a908e6a33f5239c903a70458987c7d2d6ada4a7a52853517ca6fb9541a2"
+  }
+}
