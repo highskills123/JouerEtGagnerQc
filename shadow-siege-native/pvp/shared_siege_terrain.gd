@@ -5,6 +5,7 @@ extends Node2D
 const ART="res://assets/convergence-citadel-painted.webp"
 const GRAND_ART="res://assets/grand-convergence-painted.webp"
 const WARS_ART="res://assets/ember-warforge-painted.webp"
+const ECONOMY_ART="res://assets/ember-exchange-painted.webp"
 const PORTAL="res://assets/jade-portal-landmark-hd.webp"
 const SHRINE="res://assets/jade-shrine-landmark-hd.webp"
 const COLORS:Array[Color]=[Color("#72dcfa"),Color("#c8a1ff"),Color("#ffc76f"),Color("#74e5b5")]
@@ -24,7 +25,7 @@ func setup(g:Dictionary)->void:
 		var route:=PackedVector2Array()
 		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
 		routes.append(route)
-	var art_path:=WARS_ART if g.get("name") in ["Ember Warforge",SiegeWarEconomyBoard.ECONOMY_NAME] else (GRAND_ART if g.get("name") in [SiegeGrandSharedBoard.GRAND_NAME,SiegeGrandMarathonBoard.MARATHON_NAME] else ART)
+	var art_path:=ECONOMY_ART if g.get("name")==SiegeWarEconomyBoard.ECONOMY_NAME else (WARS_ART if g.get("name")=="Ember Warforge" else (GRAND_ART if g.get("name") in [SiegeGrandSharedBoard.GRAND_NAME,SiegeGrandMarathonBoard.MARATHON_NAME] else ART))
 	if art==null or art.resource_path!=art_path:art=load(art_path)
 	if portal==null:portal=load(PORTAL)
 	if shrine_art==null:shrine_art=load(SHRINE)

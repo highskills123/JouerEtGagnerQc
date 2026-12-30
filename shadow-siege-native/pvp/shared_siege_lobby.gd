@@ -12,6 +12,7 @@ var practice_mode:bool=false
 var tower_wars_mode:bool=false
 var private_wars_button:Button
 var economy_toggle:Button
+var lobby_art:TextureRect
 var economy_selected:bool=false
 var reported_wars_receipt:String=""
 var reported_signal_key:String=""
@@ -142,7 +143,7 @@ func marathon_banner()->Texture2D:
 	return crop
 func show_lobby()->void:
 	private_view=false;in_match=false;clear_layout();header("TOWER WARS" if tower_wars_mode else "CONVERGENCE CITADEL")
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART) if tower_wars_mode else marathon_banner();art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
+	lobby_art=TextureRect.new();lobby_art.texture=load(SiegeSharedTerrain.ECONOMY_ART if economy_selected else SiegeSharedTerrain.WARS_ART) if tower_wars_mode else marathon_banner();lobby_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;lobby_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;lobby_art.custom_minimum_size.y=230;layout.add_child(lobby_art)
 	layout.add_child(label(("TOWER WARS • OFFLINE" if practice_mode else "TOWER WARS • PRIVATE LOCAL TEST") if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
 	layout.add_child(label(("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if practice_mode else "Defend your shared shrine and send paid enemies to real rival players. Private local host required. No ranking points.") if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
 	status_label=label("",20);layout.add_child(status_label)
@@ -194,6 +195,7 @@ func toggle_economy_rules()->void:
 	if not tower_wars_mode or not practice_mode:return
 	economy_selected=not economy_selected
 	economy_toggle.text="EMBER EXCHANGE • 6 WAVES" if economy_selected else "CLASSIC • 3 WAVES"
+	if is_instance_valid(lobby_art):lobby_art.texture=load(SiegeSharedTerrain.ECONOMY_ART if economy_selected else SiegeSharedTerrain.WARS_ART)
 func queue_size(size:int)->void:
 	var requested:bool=(client as SiegeTowerWarsPracticeClient).request_economy_practice(size) if economy_selected and practice_mode and client is SiegeTowerWarsPracticeClient else client.request_shared_queue(size)
 	if requested:last_status="Joining %dv%d local search…"%[size,size]
@@ -226,7 +228,7 @@ func refresh_lobby()->void:
 func show_private_room()->void:
 	if practice_mode or not client.private_room_advertised or not client.shared_enabled:return
 	private_view=true;in_match=false;room_exit_to_main=false;clear_layout();header("PRIVATE CUSTOM ROOM")
-	room_art=TextureRect.new();room_art.texture=load(SiegeSharedTerrain.WARS_ART) if tower_wars_mode else (marathon_banner() if client.private_room.get("marathon",false) else load(SiegeSharedTerrain.GRAND_ART));room_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;room_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;room_art.custom_minimum_size.y=210 if client.private_room.get("marathon",false) else 180;layout.add_child(room_art)
+	room_art=TextureRect.new();room_art.texture=load(SiegeSharedTerrain.ECONOMY_ART if client.private_room.get("economy",false) else SiegeSharedTerrain.WARS_ART) if tower_wars_mode else (marathon_banner() if client.private_room.get("marathon",false) else load(SiegeSharedTerrain.GRAND_ART));room_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;room_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;room_art.custom_minimum_size.y=210 if client.private_room.get("marathon",false) else 180;layout.add_child(room_art)
 	room_create_buttons.clear();room_team_buttons.clear();room_member_labels.clear();room_team_headers.clear();room_capacity_label=null;room_start_button=null;room_join_button=null;room_code_entry=null;room_leave_button=null
 	if client.private_room.is_empty():
 		layout.add_child(label("HOST OR JOIN WITH FRIENDS",27))

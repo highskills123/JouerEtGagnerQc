@@ -31,6 +31,7 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 	await process_frame;await process_frame
 	var c:SiegeTowerWarsPracticeClient=lobby.client
 	assert(c.game is SiegeWarEconomyMatch and lobby.wave_label.text=="WAVE\n0/6" and c.ws==null and lobby.tower_wars_mode and lobby.in_match and lobby.send_button.disabled)
+	assert(lobby.arena.terrain.art.resource_path==SiegeSharedTerrain.ECONOMY_ART and lobby.arena.terrain.art.get_size()==Vector2(1536,1536))
 	for i in range(4):place(lobby)
 	assert(c.shared_state.gold==220)
 	lobby.ready_button.pressed.emit()
@@ -75,7 +76,7 @@ func run()->void:
 	card.pressed.emit();await process_frame;await process_frame
 	var lobby:SiegeSharedLobby=scene.shared_lobby
 	assert(lobby.tower_wars_mode and lobby.practice_mode and not lobby.connect_button.visible)
-	lobby.economy_toggle.pressed.emit();await process_frame;assert(lobby.economy_selected and lobby.economy_toggle.text.contains("6 WAVES"))
+	lobby.economy_toggle.pressed.emit();await process_frame;assert(lobby.economy_selected and lobby.economy_toggle.text.contains("6 WAVES") and lobby.lobby_art.texture.resource_path==SiegeSharedTerrain.ECONOMY_ART)
 	await play(lobby,2);await play(lobby,4)
 	assert(scene.campaign.export_backup()==stable)
 	assert(is_instance_valid(lobby.private_wars_button) and scene.get_viewport_rect().encloses(lobby.private_wars_button.get_global_rect()))

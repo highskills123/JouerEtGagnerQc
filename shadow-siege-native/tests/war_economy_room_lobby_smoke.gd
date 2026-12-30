@@ -34,7 +34,7 @@ func run()->void:
 	lobby.room_create_buttons.ECONOMY_4.pressed.emit();await until(func():return not lobby.client.private_room.is_empty())
 	await process_frame;await process_frame
 	assert(lobby.room_start_button.disabled and lobby.room_member_labels.size()==8 and viewport.encloses(lobby.room_start_button.get_global_rect()))
-	assert(lobby.room_art.is_visible_in_tree() and lobby.room_art.texture.resource_path==SiegeSharedTerrain.WARS_ART)
+	assert(lobby.room_art.is_visible_in_tree() and lobby.room_art.texture.resource_path==SiegeSharedTerrain.ECONOMY_ART)
 	assert(lobby.room_capacity_label.text.contains("1/8 PLAYERS") and lobby.room_team_headers[0].text.contains("1/4") and lobby.room_team_headers[1].text.contains("0/4"))
 	assert(lobby.room_team_buttons[0].disabled and not lobby.room_team_buttons[1].disabled and lobby.room_start_button.text=="WAITING FOR 7 PLAYERS")
 	var code:String=lobby.client.private_room.code
@@ -50,6 +50,7 @@ func run()->void:
 	assert(lobby.room_team_buttons[0].disabled and lobby.room_team_buttons[1].disabled and lobby.room_start_button.text=="START MATCH")
 	lobby.room_start_button.pressed.emit();await until(func():return lobby.in_match and peers.all(func(c):return not c.shared_match_id.is_empty()))
 	assert(lobby.arena.extent==Vector2i(21,21) and lobby.client.shared_state.tower_wars.ruleset==SiegeWarEconomyMatch.ECONOMY_RULESET and lobby.wave_label.text=="WAVE\n0/6" and not lobby.private_view and lobby.client.private_room.is_empty())
+	assert(lobby.arena.terrain.art.resource_path==SiegeSharedTerrain.ECONOMY_ART and lobby.arena.terrain.art.get_size()==Vector2(1536,1536))
 	var start_gold:int=lobby.client.shared_state.gold
 	tap(SiegeSharedLobby.touch_report_pads(21)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)
 	assert(lobby.client.shared_state.gold==start_gold-125 and lobby.arena.formation_count(0)==1)

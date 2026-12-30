@@ -1,0 +1,17 @@
+{
+  "asset": "original Ember Exchange top-down trading fortress",
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "master_note": "4K derivative enlarged from original 1254x1254 source; optimized 1536x1536 runtime; actual roads and placements drawn by native engine",
+  "source_sha256": "71387e1ccfb3760f81b42467c1c015fedee801c06f54b7ab1ffe88d3a639555c"
+}
