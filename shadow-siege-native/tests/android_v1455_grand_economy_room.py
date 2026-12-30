@@ -35,6 +35,10 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         wait("SS_NATIVE_SHARED_MATCH 4 0 27 27 0");wait("SS_NATIVE_GRAND_ECONOMY_ART res://assets/grand-ember-exchange-painted.webp 1536 1536 8")
         for i in range(4):
             tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
+            if i==0:
+                reach=wait(r"SS_NATIVE_SHARED_RANGE_DRAW (\d+) 0 3 11 1 2650 (\d+)")
+                assert int(reach.group(2))>0
+                shot("00a-real-selected-server-range")
         # Only the Android account's legal purchases and actual independent
         # allied owners can cause this visible network board.
         wait("SS_NATIVE_SHARED_DRAW_OWNERS 4")
@@ -59,9 +63,9 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         tap("SHARED_READY");wait("SS_NATIVE_SHARED_DRAW_SENT ",timeout=180)
         wait(re.escape("SS_NATIVE_SHARED_RAID_WARNING RAID LIVE • G1×1"))
         wait("SS_NATIVE_SHARED_PHASE build 2");wait("SS_NATIVE_ECONOMY_INCOME 32 32");shot("03b-real-earned-income")
-        fifth=False
+        fifth=False;range_upgrade_seen=False
         def prepare(w):
-            global fifth
+            global fifth,range_upgrade_seen
             gold=int(wait(fr"SS_NATIVE_GRAND_ECONOMY_BUILD_GOLD {w} (\d+)").group(1))
             if not fifth and gold>=125:
                 tap("SHARED_PAD_4");wait(r"SS_NATIVE_SHARED_OWN_TOWERS 5 [0-9]+");fifth=True
@@ -73,6 +77,10 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
                 m=wait(fr"SS_NATIVE_GRAND_ECONOMY_SELECTED {w} 3 11 {tier} {price} {money} true[\s\S]*?SS_NATIVE_TOUCH SHARED_GRAND_UPGRADE (\d+) (\d+)")
                 adb("shell","input","tap",*m.groups())
                 wait(fr"SS_NATIVE_GRAND_ECONOMY_SELECTED {w} 3 11 {tier+1} -?\d+ \d+ (?:true|false)")
+                if not range_upgrade_seen:
+                    updated=wait(fr"SS_NATIVE_SHARED_RANGE_DRAW (\d+) 0 3 11 {tier+1} (\d+) (\d+)")
+                    assert int(updated.group(2))>=2850 and int(updated.group(3))>0
+                    shot("03c-real-upgraded-server-range");range_upgrade_seen=True
             tap("SHARED_READY")
         prepare(2)
         ready_rounds={0,1,2};deadline=time.monotonic()+620;r=None
@@ -85,7 +93,7 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
                 n=int(phases[-1].group(2))
                 if n not in ready_rounds:prepare(n);ready_rounds.add(n)
             time.sleep(.25)
-        assert r is not None
+        assert r is not None and range_upgrade_seen
         assert int(r["team_scores"][0][0])==8 and int(r["team_scores"][1][0])==8 and int(r["team_size"])==4 and r["ruleset"]=="grand-ember-exchange-v1" and r["arena"]=="grand_economy" and r["team_sent"]==[2,1] and int(r["winner"]) in [-1,0,1]
         outcome="DRAW" if r["winner"]<0 else ("VICTORY" if r["winner"]==0 else "DEFEAT")
         own="{}W  •  {}HP  •  {}KO".format(*map(int,r["team_scores"][0]))
@@ -103,4 +111,4 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         if video is not None:
             video.wait(timeout=80);adb("pull",path,str(OUT/"05-real-network-wars-combat.mp4"))
             assert (OUT/"05-real-network-wars-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning. No public service.\n")
+(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning; actual selected server guardian radius and route cells drawn before and after paid tier upgrade. No public service.\n")

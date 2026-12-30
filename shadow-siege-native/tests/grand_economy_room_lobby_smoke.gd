@@ -62,6 +62,7 @@ func run()->void:
 	assert(lobby.arena.extent==Vector2i(27,27) and lobby.client.shared_state.tower_wars.ruleset==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET and lobby.wave_label.text=="WAVE\n0/8" and not lobby.private_view and lobby.client.private_room.is_empty())
 	assert(lobby.arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ECONOMY_ART and lobby.arena.terrain.art.get_size()==Vector2(1536,1536))
 	var start_gold:int=lobby.client.shared_state.gold
+	var initial_board:=lobby.arena.board_rect
 	tap(SiegeSharedLobby.touch_report_pads(27)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)
 	assert(lobby.client.shared_state.gold==start_gold-125 and lobby.arena.formation_count(0)==1)
 	assert(server.private_rooms.is_empty() and server.shared_matches.size()==1)
@@ -80,9 +81,14 @@ func run()->void:
 			if Vector2(actual_cell).distance_to(p)<=float(state.range):expected.append(Vector2i(p));unique[Vector2i(p)]=true
 		assert(presented.by_lane[lane]==expected and presented.lane_counts[lane]==expected.size())
 	assert(presented.unique_cells==unique.size() and presented.unique_cells>0 and lobby.selection_label.text.contains("R "))
+	assert(lobby.arena.board_rect==initial_board,"selected range label must not shift the native shared map")
 	var updates:=lobby.arena.selected_range_updates
 	for i in range(8):await pump()
 	assert(lobby.arena.current_selected_range()==presented and lobby.arena.selected_range_updates==updates)
+	# Repeated presentation refreshes of the exact accepted selected row
+	# must reuse the same route geometry, not rescan every frame.
+	for i in range(500):lobby.arena.set_selected_range(state)
+	assert(lobby.arena.selected_range_updates==updates and lobby.arena.current_selected_range()==presented)
 	lobby.arena.set_zoom(1,Vector2(actual_cell));assert(lobby.arena.current_selected_range()==presented and lobby.arena.visible_cell(actual_cell))
 	lobby.arena.set_zoom(0)
 	var before_upgrade:=int(lobby.client.shared_state.gold)

@@ -35,6 +35,10 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         wait("SS_NATIVE_SHARED_MATCH 4 0 21 21 0")
         for i in range(5):
             tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
+            if i==0:
+                reach=wait(r"SS_NATIVE_SHARED_RANGE_DRAW (\d+) 0 2 9 1 2650 (\d+)")
+                assert int(reach.group(2))>0
+                shot("00a-real-selected-server-range")
         # Only the Android account's legal purchases and actual independent
         # allied owners can cause this visible network board.
         wait("SS_NATIVE_SHARED_DRAW_OWNERS 4")
@@ -75,4 +79,4 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         if video is not None:
             video.wait(timeout=80);adb("pull",path,str(OUT/"04-real-network-combat.mp4"))
             assert (OUT/"04-real-network-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent real authenticated WebSocket test clients over isolated adb reverse; true 21x21 continuous shared arena, paid native placement, four allied owners visibly rendered, true arrow, genuine optional minimap touch and private ally gate signal from Android, true camera-only player-sector focus, gate focus/zoom and authoritative unranked winning result. No public service.\n")
+(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent real authenticated WebSocket test clients over isolated adb reverse; true 21x21 continuous shared arena, paid native placement, four allied owners visibly rendered, true arrow, genuine optional minimap touch and private ally gate signal from Android, true camera-only player-sector focus, gate focus/zoom, selected real server guardian range and authoritative unranked winning result. No public service.\n")
