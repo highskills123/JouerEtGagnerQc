@@ -1,0 +1,113 @@
+{
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "source_file": "prism-scribe-hd-source.png",
+  "source_png_sha256": "478b9c826ec5ade6fcc6efae095e84f0d74fb40fd4b9970eb2f2bfd244b7eb2e",
+  "source_png_exact": true,
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "master_is_enlarged_not_native_4k": true,
+  "runtime_frames": [
+    {
+      "file": "prism-scribe-hd.webp",
+      "original_crop": [
+        0,
+        0,
+        600,
+        638
+      ],
+      "foot_anchor_raw": [
+        276.5,
+        610
+      ],
+      "uniform_scale": 1.12,
+      "alpha_bbox_32": [
+        109,
+        97,
+        639,
+        732
+      ],
+      "aligned_runtime": [
+        768,
+        768
+      ]
+    },
+    {
+      "file": "prism-cast-hd-1.webp",
+      "original_crop": [
+        600,
+        0,
+        1254,
+        638
+      ],
+      "foot_anchor_raw": [
+        268.0,
+        594
+      ],
+      "uniform_scale": 1.12,
+      "alpha_bbox_32": [
+        112,
+        94,
+        735,
+        732
+      ],
+      "aligned_runtime": [
+        768,
+        768
+      ]
+    },
+    {
+      "file": "prism-cast-hd-2.webp",
+      "original_crop": [
+        0,
+        638,
+        658,
+        1254
+      ],
+      "foot_anchor_raw": [
+        284.0,
+        559
+      ],
+      "uniform_scale": 1.12,
+      "alpha_bbox_32": [
+        53,
+        144,
+        746,
+        731
+      ],
+      "aligned_runtime": [
+        768,
+        768
+      ]
+    },
+    {
+      "file": "prism-cast-hd-3.webp",
+      "original_crop": [
+        658,
+        638,
+        1254,
+        1254
+      ],
+      "foot_anchor_raw": [
+        245.5,
+        563
+      ],
+      "uniform_scale": 1.12,
+      "alpha_bbox_32": [
+        98,
+        125,
+        619,
+        731
+      ],
+      "aligned_runtime": [
+        768,
+        768
+      ]
+    }
+  ],
+  "asset": "Original built-in generated image referencing the existing Prism Scribe identity; four distinct drawn idle, preparation, beam-contact and recovery poses. The original transparent PNG is preserved byte for byte; only region crop, uniform scaling and common foot alignment."
+}

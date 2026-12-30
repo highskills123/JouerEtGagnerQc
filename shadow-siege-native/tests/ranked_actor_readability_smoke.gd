@@ -8,6 +8,7 @@ func run()->void:
 	var unit:=minf(arena.tile_size().x,arena.tile_size().y)
 	var at:=arena.point(Vector2(4,3))
 	assert(arena.guardian_extent("spirit",unit)>=unit*1.24 and arena.hero_extent(unit)>unit*1.40 and arena.enemy_extent("scout",unit)>unit)
+	assert(arena.guardian_extent("prism",unit)==unit*1.4)
 	assert(arena.enemy_extent("titan",unit)>arena.enemy_extent("hound",unit))
 	# Canvas anchor is identical across distinct actual poses; visible feet
 	# are near the target cell baseline rather than moving with sword width.

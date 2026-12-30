@@ -28,8 +28,8 @@ const DRAGON_RING_ART=preload("res://assets/fx/dragon-ring-balanced.svg")
 const GATE_PULSE_ART=preload("res://assets/fx/gate-spawn-pulse.svg")
 const PROJECTILE_ART={"spirit":preload("res://assets/arrow-projectile-hd.webp"),"frost":preload("res://assets/frost-bolt-hd.webp"),"flame":preload("res://assets/flame-bolt-hd.webp") }
 const ENEMY_POSES={"titan":"obsidian-titan-walk","warden":"lantern-warden-float","hound":"eclipse-hound-walk","scout":"shadow-walk","swift":"wisp-float","armor":"oni-walk","shield":"sentinel-walk","healer":"shaman-walk","scarab":"scarab-walk"}
-const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-painted","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
-const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
+const PAINTED={"blade":"blade-guardian-painted","spirit":"spirit-archer-painted","frost":"frost-mage-painted","flame":"ember-witch-painted","prism":"prism-scribe-hd","thunder":"thunder-hd-0","tide":"tide-hd-0","glacier":"glacier-swing-0"}
+const POSES={"blade":"blade-swing","spirit":"spirit-draw","frost":"frost-cast","flame":"ember-cast","prism":"prism-cast-hd","thunder":"thunder-hd","tide":"tide-hd","glacier":"glacier-swing"}
 # Exact imported alpha bounds plus the original five-pixel padding.
 # Verified against the current art by the roster crop smoke test.
 const ROSTER_CROPS={
@@ -37,7 +37,7 @@ const ROSTER_CROPS={
 	"frost":[768,Rect2(189,160,389,563)],
 	"spirit":[768,Rect2(98,145,645,586)],
 	"flame":[768,Rect2(20,108,685,658)],
-	"prism":[384,Rect2(4,10,376,373)],
+	"prism":[768,Rect2(35,42,682,725)],
 	"tide":[768,Rect2(188,149,392,596)],
 	"glacier":[640,Rect2(7,28,626,605)],
 	"thunder":[768,Rect2(151,15,466,730)]
@@ -396,6 +396,9 @@ func enemy_extent(kind:String,unit:float)->float:
 	if kind=="hourglass":return unit*1.30
 	return unit*1.05 if ENEMY_POSES.has(kind) else unit*.88
 func guardian_extent(kind:String,unit:float)->float:
+	# The aligned HD Scribe preserves its former visible body height despite
+	# safe transparent casting margins, without changing any gameplay cell.
+	if kind=="prism":return unit*1.40
 	return unit*1.25 if PAINTED.has(kind) else unit*.99
 func hero_extent(unit:float,moving:bool=false)->float:
 	return unit*(1.56 if moving else 1.48)

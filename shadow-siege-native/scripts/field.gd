@@ -478,7 +478,7 @@ const PAINTED_SPIRIT_MOON=preload("res://assets/spirit-moon-draw-0.webp")
 var SPIRIT_MOON_DRAW:Array[Texture2D]:
 	get:return guardian_pose_family("spirit_moon")
 const PAINTED_EMBER_WITCH=preload("res://assets/ember-witch-painted.webp")
-const PAINTED_PRISM=preload("res://assets/prism-scribe-painted.webp")
+const PAINTED_PRISM=preload("res://assets/prism-scribe-hd.webp")
 var PRISM_CAST:Array[Texture2D]:
 	get:return guardian_pose_family("prism")
 const PAINTED_ETCHER=preload("res://assets/etcher-hd-0.webp")
@@ -1041,7 +1041,7 @@ func guardian_texture(kind:String)->Texture2D:
 	if kind=="tide":return PAINTED_TIDE
 	if kind=="thunder":return PAINTED_THUNDER
 	return atlas_guardian
-const GUARDIAN_POSE_PREFIX={"spirit_moon":"spirit-moon-draw","blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd","glacier":"glacier-swing"}
+const GUARDIAN_POSE_PREFIX={"spirit_moon":"spirit-moon-draw","blade_ember":"blade-ember-swing","blade":"blade-swing","frost":"frost-cast","flame":"ember-cast","spirit":"spirit-draw","prism":"prism-cast-hd","etcher":"etcher-hd","tide":"tide-hd","thunder":"thunder-hd","glacier":"glacier-swing"}
 const GUARDIAN_POSE_IDLE={"spirit_moon":PAINTED_SPIRIT_MOON,"prism":PAINTED_PRISM,"etcher":PAINTED_ETCHER,"tide":PAINTED_TIDE,"thunder":PAINTED_THUNDER,"glacier":PAINTED_GLACIER}
 var guardian_pose_cache:Dictionary={}
 # These large painted impact textures belong to actual placed guardians,
@@ -2754,7 +2754,7 @@ func _draw()->void:
 			continue
 		draw_guardian_cue(base,r,t)
 		if t.type in ["blade","frost","spirit","glacier","flame","prism","etcher","tide","thunder"]:
-			var extent:=combat_art_extent(Vector2(t.cell),r)
+			var extent:=combat_art_extent(Vector2(t.cell),r)*(1.12 if t.type=="prism" else 1.0)
 			var paint_pos:Vector2=grounded_art_center(base+guardian_visual_offset(t),r*1.08,extent)
 			var guardian_art:=guardian_attack_texture(t)
 			var arch_frame:int=battle.archer_frame(t.id)
