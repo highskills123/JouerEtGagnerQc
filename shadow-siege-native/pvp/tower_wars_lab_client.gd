@@ -10,7 +10,9 @@ func allowed_shared_action(op:String)->bool:
 func enable_shared()->bool:
 	if not authenticated or not shared_advertised or not wars_advertised:return false
 	shared_opt_in=true
-	return send({"op":"shared_support","protocol":SiegeSharedProjection.PROTOCOL,"tower_wars_protocol":SiegeTowerWarsLabServer.WARS_PROTOCOL})
+	var request:Dictionary={"op":"shared_support","protocol":SiegeSharedProjection.PROTOCOL,"tower_wars_protocol":SiegeTowerWarsLabServer.WARS_PROTOCOL}
+	if economy_advertised:request["economy"]=true
+	return send(request)
 func receive(value:Dictionary)->void:
 	var event:String=str(value.get("event",""))
 	if event in ["registered","authenticated"]:

@@ -7,12 +7,13 @@ var code:String
 var team_size:int
 var grand:bool
 var marathon:bool=false
+var economy:bool=false
 var host:String
 var slots:Array[String]=[]
 var started:bool=false
-func _init(invite:String,size:int,large:bool,owner:String,long_run:bool=false)->void:
-	assert(valid_code(invite) and size in [2,4] and (not large or size==4) and not owner.is_empty() and (not long_run or large))
-	code=invite;team_size=size;grand=large;marathon=long_run;host=owner
+func _init(invite:String,size:int,large:bool,owner:String,long_run:bool=false,exchange:bool=false)->void:
+	assert(valid_code(invite) and size in [2,4] and (not large or size==4) and not owner.is_empty() and (not long_run or large) and (not exchange or (not large and not long_run)))
+	code=invite;team_size=size;grand=large;marathon=long_run;economy=exchange;host=owner
 	slots.resize(size*2);slots.fill("");slots[0]=owner
 static func valid_code(value:Variant)->bool:
 	if not value is String or value.length()!=CODE_LENGTH:return false
@@ -68,4 +69,5 @@ func view(viewer:String,name_for:Callable)->Dictionary:
 		members.append({"team":i/team_size,"seat":i%team_size,"name":str(name_for.call(account)) if not account.is_empty() else "","host":not account.is_empty() and account==host,"you":not account.is_empty() and account==viewer})
 	var frame:Dictionary={"code":code,"team_size":team_size,"grand":grand,"full":full(),"can_start":can_start(viewer),"members":members}
 	if marathon:frame["marathon"]=true
+	if economy:frame["economy"]=true
 	return frame

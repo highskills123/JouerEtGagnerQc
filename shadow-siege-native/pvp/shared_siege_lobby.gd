@@ -239,6 +239,10 @@ func show_private_room()->void:
 		if client.marathon_advertised:
 			room_create_buttons["MARATHON"]=button(layout,"HOST GRAND MARATHON • 8 WAVES",func():client.create_private_room(4,true,true),20,true)
 			room_create_buttons["MARATHON"].icon=load(MARATHON_KEYART);room_create_buttons["MARATHON"].expand_icon=true;room_create_buttons["MARATHON"].add_theme_constant_override("icon_max_width",88)
+		if client.economy_advertised and tower_wars_mode:
+			var economy_row:=HBoxContainer.new();layout.add_child(economy_row)
+			room_create_buttons["ECONOMY_2"]=button(economy_row,"EMBER 2v2 • 6 WAVES",func():client.create_private_room(2,false,false,true),18,true)
+			room_create_buttons["ECONOMY_4"]=button(economy_row,"EMBER 4v4 • 6 WAVES",func():client.create_private_room(4,false,false,true),18,true)
 		room_code_entry=LineEdit.new();room_code_entry.placeholder_text="8-character invite code";room_code_entry.max_length=8;room_code_entry.custom_minimum_size.y=58;layout.add_child(room_code_entry)
 		room_join_button=button(layout,"JOIN INVITE ROOM",join_private_code,22,true)
 		room_code_entry.text_submitted.connect(func(_value):join_private_code())
@@ -249,7 +253,7 @@ func show_private_room()->void:
 		var own_team:int=-1
 		for member in r.members:
 			if member.you:own_team=int(member.team)
-		room_capacity_label=label(("%s%dv%d • %d/%d PLAYERS"%[("MARATHON " if r.get("marathon",false) else ("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else ""))),int(r.team_size),int(r.team_size),filled,total]),23)
+		room_capacity_label=label(("%s%dv%d • %d/%d PLAYERS"%[("EMBER EXCHANGE " if r.get("economy",false) else ("MARATHON " if r.get("marathon",false) else ("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else "")))),int(r.team_size),int(r.team_size),filled,total]),23)
 		room_capacity_label.add_theme_color_override("font_color",Color("#e7cd97") if not r.full else Color("#9be1b4"))
 		layout.add_child(room_capacity_label)
 		button(layout,"INVITE CODE • "+str(r.code)+" • COPY",func():DisplayServer.clipboard_set(str(r.code));last_status="Invite code copied";refresh_lobby(),23,true)
