@@ -1130,6 +1130,17 @@ func squad_card(caption:String,tint:Color,fill:Color)->Label:
 	row.add_theme_stylebox_override("normal",frame)
 	row.add_theme_color_override("font_color",tint)
 	return row
+func refresh_party_queue_caption()->void:
+	if not party_open or in_match or not is_instance_valid(party_status) or client.team_party.is_empty():return
+	var p:=client.team_party;var size:=int(p.size)
+	party_status.text="%dv%d • %d/%d • CODE %s"%[size,size,p.members.size(),size,str(p.code)]
+	if party_reconnecting:party_status.text+="\nReconnecting squad… (%d/6)"%reconnect_attempts if reconnect_attempts<6 else "\nSquad disconnected. Tap Reconnect."
+	elif p.queued:
+		party_status.text+="\nSEARCHING • "+("MIXED" if p.mixed else "SAKURA")
+		var info:=client.team_queue_info
+		if not info.is_empty():party_status.text+=" • %ds • ±%d RP"%[int(info.wait_seconds),int(info.own_radius)]
+	if p.active:party_status.text+="\nSquad battle in progress"
+	if not str(p.get("notice","")).is_empty():party_status.text+="\n"+str(p.notice)
 func refresh_party_lobby()->void:
 	if not party_open or in_match or not is_instance_valid(party_status):return
 	var p:=client.team_party;var joined:=not p.is_empty()
@@ -1147,11 +1158,7 @@ func refresh_party_lobby()->void:
 		return
 	var rows:Array=p.members;var waiting:bool=p.queued;var active:bool=p.active;var size:=int(p.size)
 	var vote_supported:=p.has("mixed_ready");var my_vote:=bool(p.get("my_mixed",team_mixed_choice))
-	party_status.text="%dv%d • %d/%d • CODE %s"%[size,size,rows.size(),size,str(p.code)]
-	if party_reconnecting:party_status.text+="\nReconnecting squad… (%d/6)"%reconnect_attempts if reconnect_attempts<6 else "\nSquad disconnected. Tap Reconnect."
-	elif waiting:party_status.text+="\nSearching for a rival squad… "+("MIXED" if p.mixed else "SAKURA")
-	if active:party_status.text+="\nSquad battle in progress"
-	if not str(p.get("notice","")).is_empty():party_status.text+="\n"+str(p.notice)
+	refresh_party_queue_caption()
 	for index in range(size):
 		if index>=rows.size():
 			party_members.add_child(squad_card("%02d   •   OPEN INVITE SLOT"%(index+1),Color("#a4a4bd"),Color("#151526")))
@@ -2133,6 +2140,8 @@ func on_event(e:Dictionary)->void:
 				if party_open:
 					party_reconnecting=false;reconnect_attempts=0;refresh_party_lobby()
 				elif not in_match:refresh_team_lobby()
+			"team_party_queue_status":
+				refresh_party_queue_caption()
 			"team_queue_status":
 				refresh_team_queue_caption()
 			"team_queued","team_queue_left","team_ladder","team_history":

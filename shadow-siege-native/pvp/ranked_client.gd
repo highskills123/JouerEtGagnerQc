@@ -367,6 +367,13 @@ func receive(value:Dictionary)->void:
 			if size not in [2,4]:return
 			if team_queued!=size:team_queue_info.clear()
 			team_queued=size;team_queued_mixed=value.get("mixed")==true
+		"team_party_queue_status":
+			if not queue_status_available or not team_party_available or team_party.is_empty() or not team_party.get("queued",false) or team_party.get("active",false) or not team_match_id.is_empty() or team_queued not in [2,4] or value.get("size")!=team_queued or value.get("code")!=team_party.get("code"):return
+			var elapsed=value.get("wait_seconds");var radius=value.get("own_radius")
+			if not (elapsed is int or elapsed is float) or not (radius is int or radius is float):return
+			if not is_finite(float(elapsed)) or not is_finite(float(radius)) or float(elapsed)!=floorf(float(elapsed)) or float(radius)!=floorf(float(radius)):return
+			if int(elapsed)<int(team_queue_info.get("wait_seconds",0)) or int(elapsed)>86400000 or int(radius)!=mini(600,100+50*int(int(elapsed)/10)):return
+			team_queue_info={"wait_seconds":int(elapsed),"own_radius":int(radius)}
 		"team_queue_status":
 			if not queue_status_available or team_queued not in [2,4] or not team_party.is_empty() or not team_match_id.is_empty() or value.get("size")!=team_queued:return
 			var elapsed=value.get("wait_seconds");var radius=value.get("own_radius")

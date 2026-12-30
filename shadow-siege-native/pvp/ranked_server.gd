@@ -258,6 +258,7 @@ func handle(id:int,raw:Dictionary)->void:
 			var party:Dictionary=party_registry.party_for(account)
 			if party.is_empty() or not full_party_online(party,mixed) or not party_registry.queue(account,mixed,server_tick):send_error(id,"party_not_available");return
 			broadcast_party(party.code)
+			send_party_queue_status(party)
 		"team_party_cancel":
 			if raw.size()!=1 or not p.get("team_party",false) or not party_registry.cancel(account,server_tick):send_error(id,"party_not_available");return
 			broadcast_party(party_registry.code_for(account))
@@ -431,6 +432,15 @@ func send_team_queue_status(id:int)->void:
 	if not team_queue.has(id) or not peers.has(id) or not bool(peers[id].get("queue_status",false)):return
 	var elapsed:=maxi(0,server_tick-int(team_queue[id].since))
 	send_to(id,{"event":"team_queue_status","size":int(team_queue[id]["size"]),"wait_seconds":int(elapsed/30),"own_radius":search_radius(elapsed)})
+## Private squad search progress; only members of this exact queued
+## squad see its own server clock and rating search window.
+func send_party_queue_status(row:Dictionary)->void:
+	if int(row.queued_since)<0 or bool(row.active):return
+	var elapsed:=maxi(0,server_tick-int(row.queued_since))
+	for account in row.accounts:
+		var peer:=peer_for(account)
+		if peer>=0 and bool(peers[peer].get("queue_status",false)) and bool(peers[peer].get("team_party",false)):
+			send_to(peer,{"event":"team_party_queue_status","code":row.code,"size":int(row.size),"wait_seconds":int(elapsed/30),"own_radius":search_radius(elapsed)})
 func match_queue()->void:
 	var ids:=queue.keys()
 	for i in range(ids.size()):
@@ -484,6 +494,7 @@ func advance_tick()->void:
 	if server_tick%30==0:
 		for peer in queue:send_queue_status(int(peer))
 		for peer in team_queue:send_team_queue_status(int(peer))
+		for row in party_registry.parties.values():send_party_queue_status(row)
 	for mid in matches.keys():
 		var m:Dictionary=matches[mid]
 		var duel:SiegeRankedDuel=m.duel
