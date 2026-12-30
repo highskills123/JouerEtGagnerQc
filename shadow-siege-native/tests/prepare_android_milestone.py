@@ -32,8 +32,8 @@ def roll(root, new):
     workflow = root.parent / ".github/workflows/shadow-siege-native-android.yml"
     preset = root / "export_presets.cfg"
     scenarios = sorted((root / "tests").glob(f"android_v{old}_*.py"))
-    if len(scenarios) != 43:
-        raise ValueError("Expected 43 prior scenarios")
+    if len(scenarios) != 44:
+        raise ValueError("Expected 44 prior scenarios")
     planned = {workflow:roll_text(workflow.read_text(),old,new),preset:roll_text(preset.read_text(),old,new)}
     for source in scenarios:
         dest = source.with_name(source.name.replace(f"android_v{old}_", f"android_v{new}_"))
