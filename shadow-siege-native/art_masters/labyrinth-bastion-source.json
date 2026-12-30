@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1513,
+    1040
+  ],
+  "source_sha256": "1564438231c5409e1db56f91c29b71728a47de20d17cd40e016a05086922c832",
+  "master_dimensions": [
+    4096,
+    2816
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    1536,
+    1056
+  ],
+  "description": "Original autumnal fortress arena; actual routes and pillars are separate native layers."
+}

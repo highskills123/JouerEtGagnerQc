@@ -37,6 +37,11 @@ func enemy_texture(e:Dictionary)->Texture2D:
 	if kind=="sovereign":
 		var pose:=int(e.get("ritual_pose",-1))
 		return texture("jade-sovereign-ritual-%d"%pose) if pose>=0 else texture("jade-sovereign-painted")
+	if kind=="hourglass":
+		var pose:=int(e.get("action_pose",-1))
+		return texture("hourglass-sprite-action-%d"%pose) if pose in [0,1,2,3] else texture("hourglass-sprite-painted")
+	if kind=="leech":return texture("rune-leech-hd-0")
+	if kind=="riftduelist":return texture("rift-duelist-walk-%d"%posmod(floori(float(e.get("progress",0))*8.0),4))
 	if not SiegeRankedArena.ENEMY_POSES.has(kind):return null
 	var family:=str(SiegeRankedArena.ENEMY_POSES[kind])
 	if kind=="shield" and float(e.get("shield",0))<=0.0:family="sentinel-unwarded"
