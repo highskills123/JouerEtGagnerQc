@@ -29,12 +29,18 @@ func run()->void:
 	assert(l.battle==null and l.boss_preview.text.contains("2, 3, then 4"))
 	l.hero_buttons["akira"].pressed.emit();l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	assert(l.roster_buttons.size()==19 and l.battle.hero_id=="akira" and not l.battle.heroic)
-	for control in [l.build_button,l.wave_button,l.spell_button,l.move_button,l.roster_next,l.roster_prev]:
+	for control in [l.build_button,l.wave_button,l.spell_button,l.move_button,l.roster_next,l.roster_prev,l.priority_button]:
 		assert(scene.get_viewport_rect().encloses(control.get_global_rect()),control.text)
 	l.roster_next.pressed.emit();await process_frame;assert(l.roster.scroll_horizontal>0)
 	l.roster_prev.pressed.emit();await process_frame;assert(l.roster.scroll_horizontal==0)
 	for id in ["spirit","spirit","frost","flame"]:assert(buy(l,id))
-	var b:=l.battle;var moves:=0;var spells:=0;var live_boss_bars:Dictionary={}
+	var b:=l.battle
+	touch(l,b.towers[0].cell);assert(not l.priority_button.disabled and l.priority_button.text=="TGT FIRST")
+	for i in range(5):l.priority_button.pressed.emit()
+	assert(b.towers[0].priority=="boss" and l.priority_button.text=="TGT BOSS")
+	for i in range(3):l.priority_button.pressed.emit()
+	assert(b.towers[0].priority=="first")
+	var moves:=0;var spells:=0;var live_boss_bars:Dictionary={}
 	for w in range(1,7):
 		if w>1:
 			assert(l.reward_row.visible and l.wave_button.disabled)

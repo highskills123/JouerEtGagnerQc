@@ -26,6 +26,7 @@ var reinforce_button:Button
 var build_button:Button
 var upgrade_button:Button
 var sell_button:Button
+var priority_button:Button
 var wave_button:Button
 var spell_button:Button
 var pause_button:Button
@@ -122,6 +123,7 @@ func start_battle()->void:
 	reinforce_button=button(reward_row,"REINFORCE +180 G",func():salvage("reinforce"),18,true)
 	row=HBoxContainer.new();layout.add_child(row)
 	build_button=button(row,"BUILD",buy,20,true);upgrade_button=button(row,"UPGRADE",upgrade,17);sell_button=button(row,"SELL",sell,17)
+	priority_button=button(row,"TARGET",cycle_priority,16)
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	row=HBoxContainer.new();layout.add_child(row)
 	wave_button=button(row,"START WAVE",next_wave,23,true)
@@ -143,6 +145,14 @@ func buy()->void:
 		message="Built "+str(catalog.towers[selected_kind].name)+"."
 		if debug_android():print("SS_NATIVE_ABYSSAL_BUILT ",selected_kind," ",battle.towers.size()," ",battle.gold)
 	else:message="Choose legal free ground and enough gold."
+	refresh()
+func cycle_priority()->void:
+	if battle==null or paused or suspended:return
+	var t:=battle.tower_at(cell)
+	if t.is_empty():return
+	var index:=SiegeBattle.PRIORITIES.find(str(t.priority))
+	var next:String=SiegeBattle.PRIORITIES[(index+1)%SiegeBattle.PRIORITIES.size()]
+	if battle.set_priority(cell,next):message="Target priority: "+next.to_upper()+"."
 	refresh()
 func upgrade()->void:
 	if battle.phase=="build" and battle.upgrade(cell):message="Guardian upgraded."
@@ -189,6 +199,7 @@ func refresh()->void:
 				intel.text="ABYSSAL SEAL %.1fs • %d/%d contacts or hero spell"%[float(e.oracle_charge),e.oracle_sources.size(),int(e.boss_phase)+1];break
 	reward_row.visible=is_build and battle.reward_pending;repair_button.disabled=battle.lives>=battle.max_lives
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)
+	priority_button.disabled=not owned or not (is_build or active) or paused;priority_button.text=("TGT "+str(t.priority).to_upper()) if owned else "TARGET"
 	build_button.disabled=not is_build or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost)
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
 	upgrade_button.disabled=not is_build or not owned or price<0 or battle.gold<price;upgrade_button.text="UPGRADE" if price<0 else "UP %d G"%price
