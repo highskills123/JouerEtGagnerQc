@@ -352,6 +352,9 @@ func report_controls()->void:
 		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("DRAFT_ROSTER_"+str(id).to_upper(),roster_buttons[id])
 	report_point("DRAFT_BUILD",build_button);report_point("DRAFT_WAVE",wave_button);report_point("DRAFT_SPELL",spell_button)
 	if battle is SiegeRuneFusionBattle:
+		var portrait:=arena.spire_view_evidence()
+		if not portrait.is_empty():
+			print("SS_NATIVE_SPIRE_VIEW ",int(portrait.board_w)," ",int(portrait.board_h)," ",int(portrait.view_w)," ",int(portrait.view_h)," ",int(portrait.route))
 		report_point("DRAFT_FUSE",upgrade_button)
 		if fusion_aiming:
 			for donor in (battle as SiegeRuneFusionBattle).fusion_neighbors(fusion_anchor):

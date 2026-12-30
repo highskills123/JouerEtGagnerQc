@@ -81,6 +81,10 @@ func run()->void:
 	assert(b.astral_spire and l.arena.terrain.art.resource_path==SiegeRuneDraftTerrain.SPIRE_ART and l.arena.terrain.art.get_size()==Vector2(961,1536) and b.path.size()==41 and b.path.size()>SiegeRuneFusionBattle.fusion_route().size())
 	assert(l.arena.extent==Vector2i(10,16) and l.arena.board_rect.size.y>l.arena.board_rect.size.x)
 	assert(l.arena.board_rect.size.y>=l.arena.size.y*.90,"portrait battlefield must occupy available height")
+	var actual:=l.arena.spire_view_evidence()
+	assert(actual.route==41 and actual.board_h>=actual.view_h*.90 and absf(float(actual.board_w)/float(actual.board_h)-.625)<.005)
+	l.arena.set_zoom(1);assert(l.arena.spire_view_evidence().is_empty())
+	l.arena.set_zoom(0);await process_frame;assert(not l.arena.spire_view_evidence().is_empty())
 	for i in range(b.path.size()):
 		var cell:=Vector2i(b.path[i])
 		assert(cell==SiegeRuneFusionBattle.spire_route()[i] and l.arena.cell_at(l.arena.point(Vector2(cell)))==cell)

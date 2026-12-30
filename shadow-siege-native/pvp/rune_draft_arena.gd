@@ -28,6 +28,13 @@ func refresh_battle()->void:
 		if not last.is_empty() and int(last.serial)!=fusion_reported:
 			fusion_event=last.duplicate(true);fusion_age=0;fusion_rendered=false;fusion_reported=int(last.serial);fusion_drawn.clear()
 	state=SiegeLocalCombatProjection.snapshot(battle);actors.set_frame(state);queue_redraw();snapshot_changed.emit()
+# Actual camera geometry for the mobile portrait variant. Never infer
+# board fill from the source illustration or the device's declared size.
+func spire_view_evidence()->Dictionary:
+	if not battle is SiegeRuneFusionBattle or not battle.astral_spire or zoom_index!=0 or extent!=Vector2i(10,16) or not is_instance_valid(terrain):return {}
+	if terrain.art==null or terrain.art.resource_path!=SiegeRuneDraftTerrain.SPIRE_ART or tile<=0:return {}
+	if not Rect2(Vector2.ZERO,size).grow(.1).encloses(board_rect) or board_rect.size.y<size.y*.90:return {}
+	return {"board_w":roundi(board_rect.size.x),"board_h":roundi(board_rect.size.y),"view_w":roundi(size.x),"view_h":roundi(size.y),"route":battle.path.size()}
 func build_hint(cell:Vector2i)->bool:
 	return battle!=null and battle.phase=="build" and Rect2i(Vector2i.ZERO,extent).has_point(cell) and not road.has(cell) and not battle.blocked_cells.has(cell) and battle.tower_at(cell).is_empty()
 func current_fusion_fx()->Dictionary:
