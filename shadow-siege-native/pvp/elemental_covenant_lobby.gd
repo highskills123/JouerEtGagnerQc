@@ -147,9 +147,17 @@ func rebuild_roster()->void:
 	for child in roster_row.get_children():roster_row.remove_child(child);child.queue_free()
 	roster_buttons.clear()
 	for kind in battle.guardian_access:
-		var c:=button(roster_row,"%s\n%d G"%[battle.data.towers[kind].name,int(battle.data.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
+		var c:=button(roster_row,"%s\n%d G"%[battle.data.towers[kind].name,int(battle.data.towers[kind].cost)],func():select_guardian(kind),17)
 		c.toggle_mode=true;c.custom_minimum_size=Vector2(172,73);c.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",50);roster_buttons[kind]=c
 	if not roster_buttons.has(selected_kind):selected_kind="spirit"
+func select_guardian(kind:String)->void:
+	if not battle.guardian_available(kind):return
+	selected_kind=kind
+	if kind=="cinderfrost":message="Cinderfrost • +65% vs burning AND chilled foes."
+	else:
+		var school:=battle.school_for(kind)
+		message=school.to_upper()+" • Mix real attacks from both schools." if not school.is_empty() else str(battle.data.towers[kind].name)+" • Neutral guardian."
+	refresh()
 func rebuild_school_choices()->void:
 	for child in school_row.get_children():school_row.remove_child(child);child.queue_free()
 	school_buttons.clear()
@@ -216,7 +224,7 @@ func advance(delta:float)->void:
 	while accumulator>=1.0/30.0 and steps<16 and battle.phase=="wave":
 		accumulator-=1.0/30.0;steps+=1;battle.step(1.0/30.0)
 	if steps==0:return
-	if battle.phase=="build":message="Choose the second permanent school!" if battle.school_due() else "Wave survived. Prepare the next assault."
+	if battle.phase=="build":message="Choose your second school. Mixed hits shatter Golem wards." if battle.school_due() else "Wave survived. Prepare the next assault."
 	if battle.phase=="build" and battle.school_due():rebuild_school_choices()
 	if battle.phase=="lost":message="SHRINE FALLEN • %d/10 waves • %d links"%[maxi(0,battle.wave-1),battle.resonance_count]
 	if battle.phase=="won":message="COVENANT VICTORY • 10/10 • %d real links"%battle.resonance_count
@@ -232,8 +240,13 @@ func refresh()->void:
 	hud.text="GOLD %d • SHRINE %d/%d • %d/10 WAVES"%[battle.gold,battle.lives,battle.max_lives,cleared]
 	var is_build:=battle.phase=="build";var active:=battle.phase=="wave";var n:=battle.wave+1 if is_build else battle.wave
 	var pressure:=battle.upcoming_lane_counts();var schools_text:=" + ".join(battle.schools).to_upper()
-	intel.text="%s • LINKS %d • WARDS %d\nWAVE %d • G1 %d / G2 %d"%[schools_text,battle.resonance_count,battle.concordance_wards_broken,n,pressure[0],pressure[1]]
-	if active and not battle.boss_notice.is_empty():intel.text="%s • LINKS %d\n%s"%[schools_text,battle.resonance_count,battle.boss_notice]
+	intel.text="%s • LINKS %d • BROKEN %d\nWAVE %d • G1 %d / G2 %d"%[schools_text,battle.resonance_count,battle.concordance_wards_broken,n,pressure[0],pressure[1]]
+	var active_wards:=0;var live_boss:=false
+	for e in arena.state.get("enemies",[]):
+		if e.kind=="concordance" and e.get("concordance_ward",false) and e.hp>0:active_wards+=1
+		if e.kind in SiegeBattle.BOSS_TYPES and e.hp>0:live_boss=true
+	if active and active_wards>0:intel.text="%s • LINKS %d • BROKEN %d\n%d GOLEM WARD%s • mix school hits"%[schools_text,battle.resonance_count,battle.concordance_wards_broken,active_wards,"S" if active_wards!=1 else ""]
+	if active and live_boss and not battle.boss_notice.is_empty():intel.text="%s • LINKS %d • BROKEN %d\n%s"%[schools_text,battle.resonance_count,battle.concordance_wards_broken,battle.boss_notice]
 	if battle.phase in ["won","lost"]:intel.text="%s • LINKS %d\n%s"%[schools_text,battle.resonance_count,"ALL TEN WAVES DEFEATED" if battle.phase=="won" else "COVENANT LOST"]
 	school_row.visible=is_build and battle.school_due()
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)

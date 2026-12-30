@@ -28,11 +28,12 @@ func run()->void:
 	for control in [l.build_button,l.wave_button,l.spell_button,l.move_button,l.roster_next,l.roster_prev,l.priority_button]:
 		assert(scene.get_viewport_rect().encloses(control.get_global_rect()),control.text)
 	for id in ["spirit","spirit","frost","blade"]:buy(l,id)
-	var spells:=0;var moves:=0
+	var spells:=0;var moves:=0;var saw_ward_hud:=false
 	for w in range(1,11):
 		if w==5:
 			assert(l.school_row.visible and l.wave_button.disabled and l.school_buttons.size()==3 and not l.school_buttons.has("frost"))
 			l.school_buttons["ember"].pressed.emit();assert(b.schools==["frost","ember"] and b.hybrid()=="bell" and l.roster_buttons.size()==10 and l.roster_buttons.has("cinderfrost") and not l.school_row.visible and not l.wave_button.disabled)
+			l.roster_buttons["cinderfrost"].pressed.emit();assert(l.notice.text.contains("+65%") and l.notice.text.contains("burning AND chilled"))
 		if w>1:
 			var kit:Array=["spirit","frost"]
 			if w>=5:kit.append_array(["flame","nova","bell"])
@@ -46,6 +47,12 @@ func run()->void:
 		assert(not l.wave_button.disabled);l.wave_button.pressed.emit()
 		for i in range(6000):
 			if not b.enemies.is_empty():
+				var n:=0;var live_boss:=false
+				for e in b.enemies:
+					if e.type=="concordance" and e.get("concordance_ward",false) and e.hp>0:n+=1
+					if e.type in b.BOSS_TYPES and e.hp>0:live_boss=true
+				if n>0 and not live_boss:
+					assert(l.intel.text.contains("%d GOLEM WARD"%n));saw_ward_hud=true
 				var target:Dictionary=b.enemies[0]
 				for e in b.enemies:
 					if e.type in b.BOSS_TYPES and e.hp>0:target=e;break
@@ -62,7 +69,7 @@ func run()->void:
 		print("COVENANT UI REAL ",w," ",b.phase," ",b.lives," links ",b.resonance_count)
 		assert(b.phase in ["build","won"])
 	assert(b.phase=="won" and moves>0 and spells>0 and b.resonance_count>0 and l.wave_button.text=="PLAY AGAIN")
-	assert(b.towers.any(func(t):return t.type=="cinderfrost") and b.cinderfrost_synergy_hits>0 and b.concordance_wards_broken>0)
+	assert(b.towers.any(func(t):return t.type=="cinderfrost") and b.cinderfrost_synergy_hits>0 and b.concordance_wards_broken>0 and saw_ward_hud)
 	print("COVENANT REAL HYBRID BOOSTS ",b.cinderfrost_synergy_hits)
 	assert(l.record_saved and b.custom_recorded and not l.records.record_covenant(b))
 	var win:=l.records.get_record("covenant:story")

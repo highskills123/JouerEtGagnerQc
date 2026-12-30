@@ -228,7 +228,8 @@ func refresh()->void:
 	hud.text="GOLD %d • SHRINE %d/%d • BOSSES %d/6"%[battle.gold,battle.lives,battle.max_lives,battle.cleared]
 	var is_build:=battle.phase=="build";var active:=battle.phase=="wave";var n:=battle.wave+1 if is_build else battle.wave
 	intel.text="BOSS %d/6 • %s"%[n,str(battle.data.enemies[battle.next_boss()].name)]
-	if active and not battle.boss_notice.is_empty():intel.text+="\n"+battle.boss_notice
+	if active and battle.defeated_bosses.has(battle.next_boss()):intel.text+="\nBOSS DEFEATED • CLEAR ESCORTS"
+	elif active and battle.enemies.any(func(e):return e.type in SiegeCrownbreakerBattle.BOSSES and e.hp>0) and not battle.boss_notice.is_empty():intel.text+="\n"+battle.boss_notice
 	if battle.phase=="lost":intel.text="GAUNTLET LOST • %d/6"%battle.cleared
 	if battle.phase=="won":intel.text="ALL SIX BOSSES DEFEATED"
 	var live:Dictionary={}
@@ -239,7 +240,7 @@ func refresh()->void:
 		boss_hp_label.text="%d / %d HP%s"%[ceili(live.hp),ceili(live.max_hp)," • WARD %d"%ceili(live.shield) if live.shield>0 else ""]
 	else:
 		boss_hp.max_value=1.0;boss_hp.value=0 if active or battle.phase=="lost" else 1
-		boss_hp_label.text="BOSS APPROACHING" if active else ("SANCTUM LOST" if battle.phase=="lost" else ("GAUNTLET COMPLETE" if battle.phase=="won" else "%d GUARDIANS MAX • %d/%d BOSSES"%[battle.guardian_capacity,battle.cleared,6]))
+		boss_hp_label.text=("BOSS DEFEATED • CLEAR ESCORTS" if battle.defeated_bosses.has(battle.next_boss()) else "BOSS APPROACHING") if active else ("SANCTUM LOST" if battle.phase=="lost" else ("GAUNTLET COMPLETE" if battle.phase=="won" else "%d GUARDIANS MAX • %d/%d BOSSES"%[battle.guardian_capacity,battle.cleared,6]))
 	reward_row.visible=is_build and battle.reward_pending;repair_button.disabled=battle.lives>=battle.max_lives
 	renew_button.disabled=battle.skill_cd<=0 and battle.hero_cd<=0
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)
