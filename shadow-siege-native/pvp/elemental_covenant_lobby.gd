@@ -7,6 +7,7 @@ var audio_bus:Node
 var battle:SiegeElementalCovenantBattle
 var records:SiegeCustomRecords
 var record_saved:bool=false
+var debrief:SiegeCustomDebrief
 var arena:SiegeElementalCovenantArena
 var layout:VBoxContainer
 var chosen:String="akira"
@@ -111,7 +112,7 @@ func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	if debug_android():report_selection.call_deferred()
 func start_battle()->void:
-	battle=SiegeElementalCovenantBattle.new(catalog,chosen,heroic);battle.choose_school(school_pick);record_saved=false
+	battle=SiegeElementalCovenantBattle.new(catalog,chosen,heroic);battle.choose_school(school_pick);record_saved=false;debrief=null
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	clear_layout();header("COVENANT • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;moving=false;speed=1;accumulator=0
@@ -232,7 +233,13 @@ func advance(delta:float)->void:
 		record_saved=records.record_covenant(battle)
 		if record_saved:message+=" • Personal best saved."
 		if debug_android():print("SS_NATIVE_COVENANT_RECORD ",battle.wave," ",record_saved," ",battle.lives," ",battle.resonance_count)
+		show_debrief()
 	refresh()
+func show_debrief()->void:
+	if is_instance_valid(debrief) or battle.phase not in ["won","lost"]:return
+	var cleared:=battle.wave if battle.phase=="won" else maxi(0,battle.wave-1)
+	debrief=SiegeCustomDebrief.new();arena.add_child(debrief)
+	debrief.present("ELEMENTAL COVENANT • "+("HEROIC" if battle.heroic else "STORY"),"%d/10 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s • %d LINKS • %d WARD BREAKS%s"%[" + ".join(battle.schools).to_upper(),battle.resonance_count,battle.concordance_wards_broken," • RECORD SAVED" if record_saved else ""],battle.phase=="won",arena.terrain.art)
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
 	arena.refresh_battle()

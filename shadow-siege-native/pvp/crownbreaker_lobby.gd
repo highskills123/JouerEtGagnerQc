@@ -8,6 +8,7 @@ var audio_bus:Node
 var battle:SiegeCrownbreakerBattle
 var records:SiegeCustomRecords
 var record_saved:bool=false
+var debrief:SiegeCustomDebrief
 var arena:SiegeCrownbreakerArena
 var layout:VBoxContainer
 var chosen:String="akira"
@@ -119,7 +120,7 @@ func refresh_selection()->void:
 func start_battle()->void:
 	battle=SiegeCrownbreakerBattle.new(catalog,chosen,heroic)
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
-	record_saved=false;clear_layout();header("CROWNBREAKER • "+("HEROIC" if heroic else "STORY"))
+	record_saved=false;debrief=null;clear_layout();header("CROWNBREAKER • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;moving=false;speed=1;accumulator=0
 	message="Choose a guardian and tap free ground. Every boss must fall."
 	reported_phase="";reported_state="";generation+=1;spell_report=-100.0;move_report=-100.0
@@ -221,7 +222,12 @@ func advance(delta:float)->void:
 		record_saved=records.record_crown(battle)
 		if record_saved:message+=" • Personal best saved."
 		if debug_android():print("SS_NATIVE_CROWN_RECORD ",battle.cleared," ",record_saved," ",battle.lives," ",battle.kills)
+		show_debrief()
 	refresh()
+func show_debrief()->void:
+	if is_instance_valid(debrief) or battle.phase not in ["won","lost"]:return
+	debrief=SiegeCustomDebrief.new();arena.add_child(debrief)
+	debrief.present("CROWNBREAKER • "+("HEROIC" if battle.heroic else "STORY"),"%d/6 BOSSES • %d/%d SHRINE"%[battle.cleared,battle.lives,battle.max_lives],"%d KOs • %d earned relics%s"%[battle.kills,battle.claimed.size()," • RECORD SAVED" if record_saved else ""],battle.phase=="won",arena.terrain.art)
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
 	arena.refresh_battle()

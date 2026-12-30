@@ -71,6 +71,9 @@ func run()->void:
 	assert(b.phase=="won" and moves>0 and spells>0 and b.resonance_count>0 and l.wave_button.text=="PLAY AGAIN")
 	assert(b.towers.any(func(t):return t.type=="cinderfrost") and b.cinderfrost_synergy_hits>0 and b.concordance_wards_broken>0 and saw_ward_hud)
 	print("COVENANT REAL HYBRID BOOSTS ",b.cinderfrost_synergy_hits)
+	await process_frame;await process_frame
+	assert(l.arena.get_global_rect().encloses((l.debrief.get_child(0) as Control).get_global_rect()) and scene.get_viewport_rect().encloses(l.wave_button.get_global_rect()))
+	assert(is_instance_valid(l.debrief) and l.debrief.headline.text=="VICTORY" and l.debrief.detail.text.contains("%d LINKS"%b.resonance_count))
 	assert(l.record_saved and b.custom_recorded and not l.records.record_covenant(b))
 	var win:=l.records.get_record("covenant:story")
 	assert(win.plays==1 and win.wins==1 and win.best_waves==10 and win.best_lives==12 and win.best_links==b.resonance_count)
@@ -82,6 +85,7 @@ func run()->void:
 			l.advance(.25)
 			if l.battle.phase!="wave":break
 		if l.battle.phase=="lost":break
+	assert(is_instance_valid(l.debrief) and l.debrief.headline.text=="DEFEAT")
 	assert(l.battle.phase=="lost" and l.record_saved)
 	var loss:=l.records.get_record("covenant:heroic");assert(loss.plays==1 and loss.wins==0 and loss.best_links==0)
 	var store:=SiegeCustomRecords.new("user://covenant-restored.json");assert(store.import_backup(l.records.export_backup()).ok and store.get_record("covenant:story")==win and store.get_record("covenant:heroic")==loss)

@@ -74,6 +74,9 @@ func run()->void:
 		print("CROWN UI REAL ",w," ",b.phase," ",b.lives)
 		assert(b.cleared==w and b.defeated_bosses.has(b.BOSSES[w-1]))
 	assert(b.phase=="won" and moves>0 and spells>0 and l.wave_button.text=="PLAY AGAIN" and live_boss_bars.size()==6 and l.boss_hp_label.text=="GAUNTLET COMPLETE")
+	await process_frame;await process_frame
+	assert(l.arena.get_global_rect().encloses((l.debrief.get_child(0) as Control).get_global_rect()) and scene.get_viewport_rect().encloses(l.wave_button.get_global_rect()))
+	assert(is_instance_valid(l.debrief) and l.debrief.headline.text=="VICTORY" and l.debrief.summary.text.contains("6/6 BOSSES"))
 	assert(l.record_saved and b.custom_recorded and not l.records.record_crown(b))
 	var win:=l.records.get_record("crown:story");assert(win.plays==1 and win.wins==1 and win.best_waves==6 and win.best_lives==8 and win.fastest_full_win_ticks>0)
 	l.wave_button.pressed.emit();await process_frame;assert(l.battle==null)
@@ -85,6 +88,7 @@ func run()->void:
 	for i in range(6000):
 		l.advance(.25)
 		if heroic.phase!="wave":break
+	assert(is_instance_valid(l.debrief) and l.debrief.headline.text=="DEFEAT")
 	assert(heroic.phase=="lost" and l.record_saved and not l.records.record_crown(heroic))
 	var loss:=l.records.get_record("crown:heroic");assert(loss.plays==1 and loss.wins==0 and loss.last=="loss" and loss.best_waves==0)
 	var fresh:=SiegeCustomRecords.new("user://crown-restored.json");assert(fresh.import_backup(l.records.export_backup()).ok and fresh.get_record("crown:story")==win and fresh.get_record("crown:heroic")==loss)
