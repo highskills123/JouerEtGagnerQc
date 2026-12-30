@@ -196,6 +196,11 @@ func report_point(name:String,control:Control,local:Vector2=Vector2(-1,-1))->voi
 	if not is_instance_valid(control) or not control.is_visible_in_tree():return
 	var point:Vector2=control.get_screen_transform()*(control.size*.5 if local.x<0 else local)
 	print("SS_NATIVE_TOUCH ",name," ",roundi(point.x)," ",roundi(point.y))
+# Only an actual laid-out, enabled purchase button for this exact
+# candidate can be reported. No stale generic touch coordinates.
+func build_touch_target()->Dictionary:
+	if battle==null or battle.phase!="build" or not is_instance_valid(build_button) or not is_instance_valid(arena) or not build_button.is_visible_in_tree() or build_button.disabled or not arena.build_hint(cell) or not get_viewport_rect().grow(.1).encloses(build_button.get_global_rect()):return {}
+	return {"revision":battle.route_revision,"count":battle.towers.size(),"gold":battle.gold,"kind":selected_kind,"cell":cell,"center":build_button.get_global_rect().get_center()}
 func report_controls(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if generation!=report_generation or not is_instance_valid(arena):return
@@ -203,6 +208,10 @@ func report_controls(generation:int)->void:
 	for kind in ["blade","spirit"]:
 		if roster_buttons.has(kind) and roster.get_global_rect().has_point(roster_buttons[kind].get_global_rect().get_center()):report_point("MAZE_ROSTER_"+kind.to_upper(),roster_buttons[kind])
 	if battle.phase!="build":return
+	var target:=build_touch_target()
+	if not target.is_empty():
+		var p:=build_button.get_screen_transform()*(build_button.size*.5)
+		print("SS_NATIVE_MAZE_BUILD_TARGET ",target.revision," ",target.count," ",target.gold," ",target.kind," ",target.cell.x," ",target.cell.y," ",roundi(p.x)," ",roundi(p.y))
 	# Exact legal source-proven placement heuristic; this reports only
 	# the actual visible natural touch coordinate, never places for CI.
 	var best:=Vector2i(-1,-1);var best_score:float=-1

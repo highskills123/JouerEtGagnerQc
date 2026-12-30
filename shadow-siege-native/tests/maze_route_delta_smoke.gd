@@ -48,13 +48,15 @@ func verify(l:SiegeMazeLobby,hard:bool)->void:
 	# A route preview never jumps the real Build target out from under
 	# the player, even as the two-line caption changes with selected kind.
 	assert(view.encloses(l.build_button.get_global_rect()) and l.build_button.get_global_rect().has_point(initial_center))
-	var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.global_position=initial_center;e.position=initial_center;e.pressed=true
+	var target:=l.build_touch_target()
+	assert(target.kind=="spirit" and target.cell==at and target.revision==old_revision and target.count==0 and target.gold==initial_gold and l.build_button.get_global_rect().has_point(target.center))
+	var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.global_position=target.center;e.position=target.center;e.pressed=true
 	root.push_input(e,true);e.pressed=false;root.push_input(e,true)
 	await process_frame;await process_frame
 	assert(b.gold==initial_gold-int(l.catalog.towers.spirit.cost) and b.path==candidate and b.route_revision==old_revision+1 and not b.tower_at(at).is_empty())
 	assert(l.arena.route_delta().is_empty() and l.arena.route_coverage().is_empty() and not l.message_label.text.contains("TEAL"))
 	tap(l,SiegeMazeBattle.GATE);await process_frame
-	assert(l.arena.route_delta().is_empty() and l.arena.route_coverage().is_empty() and l.build_button.disabled and b.path==candidate)
+	assert(l.arena.route_delta().is_empty() and l.arena.route_coverage().is_empty() and l.build_button.disabled and b.path==candidate and l.build_touch_target().is_empty())
 	assert(l.message_label.text.contains("fixed gate"))
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame

@@ -33,9 +33,18 @@ def buy(kind):
     suggestion=wait(fr"SS_NATIVE_MAZE_SUGGEST {kind} {count} (\d+) (\d+)")
     x,y=suggestion.groups();time.sleep(.2);tap("MAZE_BEST")
     p=wait(fr"SS_NATIVE_MAZE_PREVIEW (\d+) (\d+) {x} {y}")
+    # Both edge counts and range dots originate from the actual native
+    # draw path for the current revision and exact selected placement.
+    projected=wait(fr"SS_NATIVE_MAZE_DELTA_DRAW {count} {x} {y} (\d+) (\d+) (\d+) (\d+) (\d+)")
+    added,removed,retained,old_cells,new_cells=map(int,projected.groups())
+    assert (old_cells,new_cells)==tuple(map(int,p.groups())) and added+retained==new_cells-1 and removed+retained==old_cells-1
+    coverage=wait(fr"SS_NATIVE_MAZE_COVERAGE_DRAW {count} {x} {y} {kind} (\d+) (\d+)")
+    assert 0<=int(coverage.group(1))<=new_cells and int(coverage.group(2))==(1650 if kind=="blade" else 2650)
     if count==0:
-        assert int(p.group(2))>int(p.group(1));shot("01-real-dashed-route-preview")
-    tap("MAZE_BUILD")
+        assert new_cells>old_cells and added>0 and removed>0 and int(coverage.group(1))>0;shot("01-real-dashed-route-preview")
+    elif count==6 and kind=="spirit":shot("01b-real-spirit-range-preview")
+    target=wait(fr"SS_NATIVE_MAZE_BUILD_TARGET {count} {count} {gold} {kind} {x} {y} (\d+) (\d+)")
+    adb("shell","input","tap",*target.groups());time.sleep(.35)
     built=wait(fr"SS_NATIVE_MAZE_BUILT {kind} {x} {y} {count+1} (\d+) (\d+)")
     new_gold=int(built.group(1));assert gold-new_gold==(70 if kind=="blade" else 125)
     gold=new_gold;count+=1
@@ -64,4 +73,4 @@ try:
 finally:
     video.wait(timeout=80);adb("pull",path,str(OUT/"06-real-maze-combat.mp4"))
     assert (OUT/"06-real-maze-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: installed native Maze TD, actual initially longer dashed route, explicit paid legal construction, real eight-wave Heroic boss victory, separate original basalt art and eight actual pillars and saved separate offline personal record, genuine arrow animation. Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: installed native Maze TD, actual colored removed/added/retained route geometry and nominal selected guardian range before explicit paid legal construction, real eight-wave Heroic boss victory, separate original basalt art and eight actual pillars and saved separate offline personal record, genuine arrow animation. Android 14 emulator only.\n")
