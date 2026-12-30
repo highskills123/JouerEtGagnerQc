@@ -787,7 +787,7 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	# The former decorative preview becomes a real game-mode entry,
 	# without adding anything to the intentionally uncluttered home.
-	var custom:=btn(root_box,"CUSTOM GAMES • 8 MODES\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
+	var custom:=btn(root_box,"CUSTOM GAMES • 8 MODES + VARIANTS\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
 	custom.custom_minimum_size=Vector2(0,106)
 	custom.add_theme_font_size_override("font_size",22)
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
@@ -814,8 +814,8 @@ func filter_custom_games(group:String)->void:
 	if is_instance_valid(custom_feature):
 		custom_feature.visible=group!="ALL"
 		var feature:Dictionary={
-			"SOLO":["MASTER YOUR DEFENSE","Build a maze, draft guardians or face a full boss gauntlet. Your personal bests are saved offline.",SiegeCrownbreakerTerrain.CROWN_ART],
-			"TEAM":["DEFEND TOGETHER","Choose 2v2, 4v4 or the eight-wave Grand Marathon. Coordinate sectors and protect one shrine with AI allies.",SiegeSharedLobby.MARATHON_KEYART],
+			"SOLO":["MASTER YOUR DEFENSE","Build a maze, draft or fuse guardians, or face a boss gauntlet. Your personal bests are saved offline.",SiegeCrownbreakerTerrain.CROWN_ART],
+			"TEAM":["DEFEND TOGETHER","Choose 2v2 or 4v4. Try Grand Marathon or send rival waves in Ember Exchange. Coordinate with AI allies.",SiegeSharedLobby.MARATHON_KEYART],
 			"PRIVATE":["PLAY WITH FRIENDS","Create an invite-only room with a local test host, pick your teams and play without ranked points.",SiegeSharedLobby.MARATHON_KEYART]}
 		if feature.has(group):
 			custom_feature_title.text=feature[group][0];custom_feature_detail.text=feature[group][1];custom_feature_art.texture=load(feature[group][2])
@@ -832,7 +832,7 @@ func show_custom_games()->void:
 	report_touch_target.call_deferred("CUSTOM_RECORDS",records_button)
 	var journal:=SiegeCustomRecords.new()
 	var shared_count:=int(journal.get_record("shared:2").plays)+int(journal.get_record("shared:4").plays)+int(journal.get_record("shared:grand:4").plays)+int(journal.get_record("shared:marathon:4").plays)
-	var wars_count:=int(journal.get_record("wars:2").plays)+int(journal.get_record("wars:4").plays)
+	var wars_count:=int(journal.get_record("wars:2").plays)+int(journal.get_record("wars:4").plays)+int(journal.get_record("wars:economy:2").plays)+int(journal.get_record("wars:economy:4").plays)
 	var maze_best:=int(journal.get_record("maze").best_waves);var maze_heroic_best:=int(journal.get_record("maze:heroic").best_waves)
 	var hero_count:=0
 	for key in journal.records:
@@ -848,11 +848,12 @@ func show_custom_games()->void:
 		custom_filter_buttons[group]=choice
 		report_touch_target.call_deferred("CUSTOM_FILTER_"+group,choice)
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • Grand/Marathon • AI%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE",["TEAM"])
-	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
+	custom_card("TOWER WARS • CLASSIC / EMBER EXCHANGE\n2v2 / 4v4 • Earned gold sends%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
 	custom_card("MAZE TD • BUILD YOUR OWN PATH\nSTORY %d/5 • HEROIC %d/8"%[maze_best,maze_heroic_best],SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
 	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE",["SOLO","TEAM","PRIVATE"])
 	var draft_best:=maxi(int(journal.get_record("draft:story").best_waves),int(journal.get_record("draft:heroic").best_waves))
-	custom_card("RUNE DRAFT • CHOOSE YOUR ARMY\nSOLO / PRIVATE DUEL • Best %d/8"%draft_best,SiegeRuneDraftTerrain.DRAFT_ART,Color("#3f345b"),Color("#d0a9ed"),show_rune_draft,"CUSTOM_RUNE_DRAFT",["SOLO","PRIVATE"])
+	var fusion_best:=maxi(int(journal.get_record("fusion:story").best_waves),int(journal.get_record("fusion:heroic").best_waves))
+	custom_card("RUNE DRAFT / FUSION • CHOOSE & MERGE\nPRIVATE DUEL • Draft %d/8 • Fusion %d/8"%[draft_best,fusion_best],SiegeRuneDraftTerrain.DRAFT_ART,Color("#3f345b"),Color("#d0a9ed"),show_rune_draft,"CUSTOM_RUNE_DRAFT",["SOLO","PRIVATE"])
 	var abyss_best:=maxi(int(journal.get_record("abyss:story").best_waves),int(journal.get_record("abyss:heroic").best_waves))
 	custom_card("ABYSSAL CONVERGENCE • ENDLESS\nTWO GATES • Best %d waves"%abyss_best,SiegeAbyssalTerrain.ABYSSAL_ART,Color("#263d55"),Color("#b6b6e7"),show_abyssal,"CUSTOM_ABYSSAL",["SOLO"])
 	var crown_best:=maxi(int(journal.get_record("crown:story").best_waves),int(journal.get_record("crown:heroic").best_waves))

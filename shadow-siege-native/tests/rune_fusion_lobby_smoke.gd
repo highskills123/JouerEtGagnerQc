@@ -65,8 +65,13 @@ func run()->void:
 	find_button(scene,"RUNE DRAFT").pressed.emit();await process_frame;await process_frame
 	var l:SiegeRuneDraftLobby=scene.rune_draft_lobby;var view:Rect2=scene.get_viewport_rect()
 	assert(not l.fusion_selected and l.private_button.visible and view.encloses(l.fusion_button.get_global_rect()) and l.selection_art.texture.resource_path==SiegeRuneDraftTerrain.DRAFT_ART)
+	assert(l.classic_button.button_pressed and not l.fusion_button.button_pressed and l.classic_button.text=="CLASSIC DRAFT" and l.fusion_button.text=="RUNE FUSION")
 	l.fusion_button.pressed.emit();assert(l.fusion_selected and not l.private_button.visible and l.play_button.text=="PLAY RUNE FUSION" and l.selection_art.texture.resource_path==SiegeRuneDraftTerrain.FUSION_ART)
-	await process_frame;assert(view.encloses(l.play_button.get_global_rect()) and view.encloses(l.fusion_button.get_global_rect()))
+	assert(l.fusion_button.button_pressed and not l.classic_button.button_pressed)
+	l.fusion_button.pressed.emit();assert(l.fusion_selected)
+	l.classic_button.pressed.emit();assert(not l.fusion_selected and l.private_button.visible and l.classic_button.button_pressed)
+	l.fusion_button.pressed.emit();assert(l.fusion_selected)
+	await process_frame;assert(view.encloses(l.play_button.get_global_rect()) and view.encloses(l.fusion_button.get_global_rect()) and view.encloses(l.classic_button.get_global_rect()))
 	l.seed_entry.text="738";l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	var b:=l.battle as SiegeRuneFusionBattle
 	assert(b!=null and l.hud.text.contains("FORGED 0") and b.guardian_capacity==16)

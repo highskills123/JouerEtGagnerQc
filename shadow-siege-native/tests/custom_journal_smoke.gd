@@ -35,6 +35,7 @@ func run()->void:
 	for caption in ["SHARED SIEGE • OFFLINE","TOWER WARS","MAZE TD","HERO DEFENSE","RUNE DRAFT","ABYSSAL CONVERGENCE","CROWNBREAKER SANCTUM","ELEMENTAL COVENANT","SHARED SIEGE • PRIVATE","PERSONAL BESTS"]:
 		var card:=find_button(scene,caption);assert(card!=null and scene.get_viewport_rect().encloses(card.get_global_rect()),caption)
 	assert(find_button(scene,"MAZE TD").text.contains("STORY 5/5") and find_button(scene,"MAZE TD").text.contains("HEROIC 8/8") and find_button(scene,"RUNE DRAFT").text.contains("PRIVATE DUEL") and find_button(scene,"ABYSSAL CONVERGENCE").text.contains("ENDLESS"))
+	assert(find_button(scene,"RUNE DRAFT").text.contains("Fusion 0/8") and find_button(scene,"TOWER WARS").text.contains("EMBER EXCHANGE") and find_button(scene,"TOWER WARS").text.contains("4 played") and find_button(scene,"TOWER WARS").text.contains("Earned gold"))
 	find_button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;await process_frame
 	var journal:SiegeCustomJournal=scene.custom_journal;assert(journal.row_labels.size()==7)
 	assert(journal.row_labels.any(func(l):return l.text.contains("6/6 waves") and l.text.contains("71 KOs") and not l.text.contains("Fastest")))

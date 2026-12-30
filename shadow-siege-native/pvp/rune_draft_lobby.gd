@@ -19,6 +19,7 @@ var story_button:Button
 var heroic_button:Button
 var play_button:Button
 var private_button:Button
+var classic_button:Button
 var fusion_button:Button
 var fusion_selected:bool=false
 var fusion_aiming:bool=false
@@ -89,7 +90,7 @@ func header(caption:String)->void:
 	var back:=button(row,"‹ BACK",request_back,17);back.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 func show_selection()->void:
-	battle=null;clear_layout();header("RUNE DRAFT")
+	battle=null;clear_layout();header("RUNE DRAFT / FUSION")
 	selection_art=TextureRect.new();selection_art.texture=load(SiegeRuneDraftTerrain.FUSION_ART if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART);selection_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
 	layout.add_child(label("Eight waves • Draft one of three guardians each preparation",24))
 	selection_intro=label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
@@ -102,8 +103,12 @@ func show_selection()->void:
 	row=HBoxContainer.new();layout.add_child(row)
 	story_button=button(row,"STORY • 15 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
 	heroic_button=button(row,"HEROIC • 10 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
-	fusion_button=button(layout,"CLASSIC DRAFT • NORMAL UPGRADES",func():fusion_selected=not fusion_selected;refresh_selection(),19,true)
-	fusion_button.toggle_mode=true
+	row=HBoxContainer.new();layout.add_child(row)
+	classic_button=button(row,"CLASSIC DRAFT",func():fusion_selected=false;refresh_selection(),19,true)
+	fusion_button=button(row,"RUNE FUSION",func():fusion_selected=true;refresh_selection(),19,true)
+	classic_button.toggle_mode=true;fusion_button.toggle_mode=true
+	classic_button.tooltip_text="Normal paid upgrades with earned in-game gold; solo and private duel."
+	fusion_button.tooltip_text="Merge adjacent matching same-tier guardians; offline-only variant."
 	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
 	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():
 		if not fusion_selected:private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
@@ -121,9 +126,8 @@ func refresh_daily_status()->void:
 	daily_status.text=("UTC DAILY %d • "%day+progress) if is_today else ("CUSTOM SEED • today's UTC challenge %d"%day)
 func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
-	fusion_button.set_pressed_no_signal(fusion_selected)
+	classic_button.set_pressed_no_signal(not fusion_selected);fusion_button.set_pressed_no_signal(fusion_selected)
 	selection_art.texture=load(SiegeRuneDraftTerrain.FUSION_ART if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART)
-	fusion_button.text="RUNE FUSION • MERGE MATCHING GUARDIANS" if fusion_selected else "CLASSIC DRAFT • NORMAL UPGRADES"
 	play_button.text="PLAY RUNE FUSION" if fusion_selected else "PLAY RUNE DRAFT"
 	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws."
 	private_button.visible=not fusion_selected;private_button.disabled=fusion_selected
@@ -322,7 +326,7 @@ func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle!=null:return
-	report_point("DRAFT_FUSION",fusion_button);report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
+	report_point("DRAFT_CLASSIC",classic_button);report_point("DRAFT_FUSION",fusion_button);report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle==null or not is_instance_valid(arena):return
