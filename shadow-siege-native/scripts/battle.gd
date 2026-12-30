@@ -894,7 +894,7 @@ func spawn(kind: String,lane:int=-1) -> void:
 	var spec: Dictionary = data.enemies[kind]
 	var scale_factor := float(map.scale) * float(difficulty.hp) * siege_realm_scale * (1.0 + 0.05*float(wave-1))
 	var health := maxf(1.0,float(spec.hp)*scale_factor)
-	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"tempest_ground_fx":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mirror_manifest_time":0.0,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"null_visual":0.0,"null_cleanse_count":0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
+	enemies.append({"id":next_enemy_id,"type":kind,"lane":lane,"progress":0.0,"hp":health,"max_hp":health,"shield":float(spec.get("shield",0))*scale_factor,"slow":0.0,"burn":0.0,"burn_dps":0.0,"flash":0.0,"freeze":0.0,"frost_sigil":false,"storm_mark":0.0,"ember":0.0,"push_guard":0.0,"boss_phase":0,"eclipse_charge":0.0,"heal_cd":0.0,"max_shield":float(spec.get("shield",0))*scale_factor,"shell_delay":0.0,"repair_block":0.0,"tempest_charge":0.0,"tempest_dash":0.0,"tempest_recovery":0.0,"tempest_ground_fx":0.0,"silence":0.0,"ward_muted":0.0,"glass_cd":2.4,"jade_charge":0.0,"jade_damage":0.0,"jade_recover":0.0,"courier_haste":0.0,"harp_time":0.0,"harp_source":-1,"quill_time":0.0,"mirror_owner":-1,"mirror_manifest_time":0.0,"mist_charge":0.0,"mist_recover":0.0,"charred":false,"phase_veil":0.0,"phase_used":false,"astral_charge":0.0,"astral_recover":0.0,"chrono_charge":0.0,"chrono_recover":0.0,"chrono_sources":[],"etcher_time":0.0,"opal_mark_hit":false,"opal_ward_spent":false,"null_cd":2.2,"null_pulse":0.0,"null_visual":0.0,"null_cleanse_count":0,"study_charge":0.0,"study_recover":0.0,"study_hits":0,"ink_hits":0,"ink_break_visual":0.0,"cog_source":-1,"cog_guarded":false,"hour_cycle":0.0,"hour_dash":0.0,"hour_counted":false,"crystal_charge":0.0,"crystal_recover":0.0,"dragon_charge":0.0,"dragon_recover":0.0,"dragon_frost":0.0,"sphinx_charge":0.0,"sphinx_recover":0.0,"oracle_charge":0.0,"oracle_recover":0.0,"oracle_surge":0.0,"oracle_sources":[]})
 	if phase=="wave" and kind in BOSS_TYPES:
 		if boss_arrivals.size()>=3:boss_arrivals.pop_front()
 		boss_arrivals.append({"id":next_enemy_id,"type":kind,"lane":lane,"position":point(enemies[-1]),"time":BOSS_ARRIVAL_TIME})
@@ -1265,6 +1265,8 @@ func add_defeat_fx(e:Dictionary)->void:
 	var big:bool=e.type in BOSS_TYPES
 	var duration:=BOSS_DEFEAT_FX_TIME if big else DEFEAT_FX_TIME
 	defeat_fx.append({"type":e.type,"id":e.id,"position":point(e),"progress":e.progress,"lane":e.get("lane",0),"time":duration,"duration":duration,"boss":big,"shield":float(e.get("shield",0.0))})
+	# Ghost uses the actual final veil state; no fabricated rupture on death.
+	if e.type=="ink":defeat_fx[-1]["ink_hits"]=int(e.get("ink_hits",0))
 	if big and phase=="wave":combat_sound.emit("boss_defeat")
 	if OS.is_debug_build() and OS.has_feature("android") and e.type=="scout":print("SS_NATIVE_SCOUT_DEFEAT ",e.id)
 func tick_fx(dt:float)->void:
@@ -2007,6 +2009,7 @@ func hero_normal_hit(target:Dictionary,kind:String="hero")->void:
 		target.ink_hits+=1
 		if target.ink_hits==2:
 			ink_veils_broken+=1
+			target.ink_break_visual=0.9
 			add_fx(point(target),point(target),Color("#e5d8ff"),"skill",0.45,0.7)
 	if hero_id=="ren" and kind=="hero":
 		add_fx(hero_cell,point(target),Color("#c29aff"),"ren_impact",0.28,0.55)
@@ -2192,6 +2195,7 @@ func step(dt: float) -> void:
 		var e:=enemies[i]
 		var spec: Dictionary = data.enemies[e.type]
 		e.flash=maxf(0.0,float(e.flash)-dt)
+		if e.type=="ink":e.ink_break_visual=maxf(0.0,float(e.get("ink_break_visual",0.0))-dt)
 		e.silence=maxf(0.0,e.silence-dt)
 		e.ward_muted=maxf(0.0,e.ward_muted-dt)
 		e.harp_time=maxf(0.0,e.harp_time-dt)

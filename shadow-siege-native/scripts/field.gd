@@ -3187,8 +3187,7 @@ func _draw()->void:
 			for i in range(6):
 				var angle:=TAU*float(i)/6.0
 				draw_arc(pos,enemy_size*0.66,angle,angle+0.57,5,Color("#f2c58c"),4,true)
-		if battle.ink_veiled(e):
-			draw_arc(pos,enemy_size*0.66,-PI/2,-PI/2+TAU*float(2-e.ink_hits)/2.0,30,Color("#d6bfff"),4,true)
+		if e.type=="ink":SiegeInkFX.draw(self,pos,enemy_size,e,visual_quality!="balanced")
 		if battle.opal_warded(e):
 			draw_arc(pos,enemy_size*0.69,0,TAU,32,Color("#b7d7f7"),4,true)
 			draw_circle(pos,enemy_size*0.60,Color(0.56,0.84,1.0,0.10))

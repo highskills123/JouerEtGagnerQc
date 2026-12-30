@@ -13,6 +13,7 @@ func run()->void:
 	for cell in [Vector2i(1,4),Vector2i(3,6),Vector2i(5,5),Vector2i(7,5),Vector2i(7,4),Vector2i(5,3)]:
 		assert(b.place(cell,"spirit"))
 	assert(b.begin_wave())
+	var veil_phases:Dictionary={}
 	for i in range(10000):
 		if b.hero_cd<=0:
 			var target:Dictionary={}
@@ -24,11 +25,15 @@ func run()->void:
 					if tile.distance_to(b.point(target))<nearest.distance_to(b.point(target)):nearest=tile
 				b.move_hero(Vector2i(nearest))
 		b.step(0.05)
+		for e in b.enemies:
+			if e.type=="ink":veil_phases[SiegeInkFX.visual(e).pose]=true
 		if b.phase!="wave":break
-	print("INK_TRIAL_RESULT ",b.phase," lives=",b.lives," veils=",b.ink_veils_broken)
+	print("INK_TRIAL_RESULT ",b.phase," lives=",b.lives," veils=",b.ink_veils_broken," phases=",veil_phases.keys())
+	assert(veil_phases.size()==4)
 	assert(b.phase=="won" and b.lives==15 and b.ink_veils_broken>=3)
 	assert(scene.ink_journal.clears==1 and scene.ink_journal.perfect==1 and scene.campaign.export_backup()==before)
 	scene._battle_finished(true);assert(scene.ink_journal.clears==1)
 	assert(load("res://scripts/training.gd").new(path).perfect==1)
 	print("NATIVE_INKBREAKER PASS reference real wave, hero counters and independent record")
+	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	quit()

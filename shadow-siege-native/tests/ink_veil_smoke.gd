@@ -10,15 +10,19 @@ func run()->void:
 	assert(b.begin_wave());b.queue.clear();b.spawn("ink")
 	var e:Dictionary=b.enemies[0];e.freeze=100.0;e.hp=10000.0;e.max_hp=e.hp
 	var before:float=e.hp
-	b.guardian_hit(e,100.0);assert(is_equal_approx(before-e.hp,60.0) and b.ink_veiled(e))
+	b.guardian_hit(e,100.0);assert(is_equal_approx(before-e.hp,60.0) and b.ink_veiled(e) and SiegeInkFX.visual(e).pose==0)
 	b.hero_cell=b.point(e);b.hero_attack_cd=100
 	assert(b.cast(Vector2i(b.point(e))) and e.ink_hits==0)
 	b.hero_attack_cd=0;b.step(0.01)
-	assert(e.ink_hits==1 and b.ink_veiled(e))
+	assert(e.ink_hits==1 and b.ink_veiled(e) and SiegeInkFX.visual(e).pose==1 and SiegeInkFX.visual(e).remaining_hits==1)
 	b.hero_attack_cd=0;b.step(0.01)
-	assert(e.ink_hits==2 and not b.ink_veiled(e))
+	assert(e.ink_hits==2 and not b.ink_veiled(e) and SiegeInkFX.visual(e).pose==2 and SiegeInkFX.visual(e).remaining_hits==0)
 	e.storm_mark=0.0;before=e.hp;b.guardian_hit(e,100.0)
 	assert(is_equal_approx(before-e.hp,100.0))
 	assert(b.attack_fx.any(func(f):return f.color==Color("#e5d8ff")))
+	b.hero_attack_cd=100;b.step(1.0)
+	assert(SiegeInkFX.visual(e).pose==3 and SiegeInkFX.visual(e).rupture==0 and b.ink_veils_broken==1)
+	b.hit(e,20000.0);b.step(.01)
+	assert(b.defeat_fx.any(func(ghost):return ghost.type=="ink" and ghost.ink_hits==2))
 	print("NATIVE_INK_VEIL PASS real 40% resistance, normal hero hit counters, skill does not consume, Survival wave")
 	quit()
