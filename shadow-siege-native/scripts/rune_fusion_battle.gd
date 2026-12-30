@@ -4,6 +4,7 @@ extends SiegeRuneDraftBattle
 ## pairs of equal neighboring guardians to forge a higher tier. No real
 ## money, no ranked, daily, or normal Rune Draft record mutations.
 var fused_count:int=0
+var last_fusion:Dictionary={}
 func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false)->void:
 	super(catalog,seed_id,hard)
 	map.name="Runeforge Fusion"
@@ -33,4 +34,6 @@ func fuse(anchor:Vector2i,donor:Vector2i)->bool:
 	a.cooldown=0.0;a.time_lock=0.0;a.weave=0.0;a.moon_target=-1;a.moon_hits=0
 	towers.erase(b);guardian_cues.erase(consumed_id);draft_casts.erase(consumed_id)
 	record_guardian_cue(int(a.id),"upgrade");combat_sound.emit("guardian_upgrade")
-	fused_count+=1;changed.emit();return true
+	fused_count+=1
+	last_fusion={"serial":fused_count,"anchor":anchor,"donor":donor,"tier":int(a.level)}
+	changed.emit();return true

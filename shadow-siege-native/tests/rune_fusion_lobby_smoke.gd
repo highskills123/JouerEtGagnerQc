@@ -43,6 +43,12 @@ func try_fuse(l:SiegeRuneDraftLobby,check_cancel:bool=false)->bool:
 			l.upgrade_button.pressed.emit()
 		tap(l.arena,donors[0])
 		assert(not l.fusion_aiming and b.fused_count==old_fusions+1 and b.towers.size()==before-1 and b.gold==money and b.tower_at(target).level==tier+1 and b.tower_at(donors[0]).is_empty())
+		var fx:=l.arena.current_fusion_fx()
+		assert(fx.anchor==target and fx.donor==donors[0] and int(fx.tier)==tier+1 and fx.serial==old_fusions+1)
+		var before_fx:=b.gold;l.arena.advance_fusion_fx(.5)
+		assert(l.arena.current_fusion_fx().age==fx.age and b.gold==before_fx) # unseen flashes do not expire
+		for i in range(6):l.arena.fusion_rendered=true;l.arena.advance_fusion_fx(.18)
+		assert(l.arena.current_fusion_fx().is_empty() and b.gold==before_fx)
 		return true
 	return false
 func run()->void:
