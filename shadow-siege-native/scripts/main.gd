@@ -42,6 +42,7 @@ const PAINTED_MIRA=preload("res://assets/mira-hd-0.webp")
 const PAINTED_HANA=preload("res://assets/hana-hd-0.webp")
 var ranked_lobby:SiegeRankedLobby
 var shared_lobby:SiegeSharedLobby
+var maze_lobby:SiegeMazeLobby
 var custom_games_open:bool=false
 var catalog:Dictionary
 var chosen_hero:String="akira"
@@ -548,7 +549,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;custom_games_open=false
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -782,7 +783,7 @@ func show_custom_games()->void:
 	root_box.add_child(text_label("CUSTOM GAMES",46))
 	var back:=btn(root_box,"← Adventure",show_mode_menu)
 	report_touch_target.call_deferred("CUSTOM_BACK",back)
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=220;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(art)
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=150;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(art)
 	root_box.add_child(text_label("CONVERGENCE CITADEL",29))
 	var detail:=text_label("One shared shrine. Two or four defenders on one continuous battlefield.",22)
 	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(detail)
@@ -794,11 +795,21 @@ func show_custom_games()->void:
 	wars.custom_minimum_size=Vector2(0,92);wars.add_theme_font_size_override("font_size",22)
 	wars.add_theme_stylebox_override("normal",make_style(Color("#493040"),Color("#e0a36c"),14))
 	report_touch_target.call_deferred("CUSTOM_TOWER_WARS",wars)
+	var maze:=btn(root_box,"MAZE TD • BUILD YOUR OWN PATH\nLABYRINTH BASTION • OFFLINE",show_maze_lobby)
+	maze.custom_minimum_size=Vector2(0,90);maze.add_theme_font_size_override("font_size",22)
+	maze.icon=load(SiegeMazeTerrain.MAZE_ART);maze.expand_icon=true;maze.add_theme_constant_override("icon_max_width",94)
+	maze.add_theme_stylebox_override("normal",make_style(Color("#35453b"),Color("#b6a777"),14))
+	report_touch_target.call_deferred("CUSTOM_MAZE",maze)
 	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • UNRANKED",show_shared_lobby)
 	lab.custom_minimum_size=Vector2(0,100);lab.add_theme_font_size_override("font_size",23)
 	report_touch_target.call_deferred("CUSTOM_SHARED_LAB",lab)
 	var notice_label:=text_label("Offline rehearsal needs no connection. The private test requires a local server; neither changes rankings.",18)
 	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(notice_label)
+func show_maze_lobby()->void:
+	battle=null;clear_ui()
+	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog)
+	maze_lobby.back_requested.connect(show_custom_games)
+	root_box.add_child(maze_lobby)
 func show_shared_lobby(offline:bool=false,wars:bool=false)->void:
 	battle=null;clear_ui()
 	shared_lobby=SiegeSharedLobby.new()
@@ -2818,6 +2829,11 @@ func toggle_pause()->void:
 # losing typed backups, or use the existing battle-leave confirmation.
 func handle_native_back()->void:
 	if not is_node_ready():return
+	if is_instance_valid(maze_lobby):
+		if is_instance_valid(maze_lobby.leave_dialog):
+			maze_lobby.leave_dialog.hide();maze_lobby.leave_dialog.canceled.emit()
+		else:maze_lobby.request_back()
+		return
 	if is_instance_valid(shared_lobby):
 		var shared_focus:=get_viewport().gui_get_focus_owner()
 		if shared_focus is LineEdit or shared_focus is TextEdit:

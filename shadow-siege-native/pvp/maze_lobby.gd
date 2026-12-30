@@ -1,0 +1,157 @@
+class_name SiegeMazeLobby
+extends Control
+## Distinct offline native Maze TD. Preview a real route before buying,
+## then use the real battle simulation, not a local score animation.
+signal back_requested
+var catalog:Dictionary={}
+var battle:SiegeMazeBattle
+var arena:SiegeMazeArena
+var layout:VBoxContainer
+var gold_label:Label
+var lives_label:Label
+var wave_label:Label
+var route_label:Label
+var message_label:Label
+var roster:ScrollContainer
+var roster_buttons:Dictionary={}
+var build_button:Button
+var upgrade_button:Button
+var sell_button:Button
+var wave_button:Button
+var pause_button:Button
+var speed_button:Button
+var zoom_button:Button
+var spell_button:Button
+var selected_kind:String="blade"
+var cell:=Vector2i(-1,-1)
+var paused:bool=false
+var suspended:bool=false
+var aim_spell:bool=false
+var speed:float=1.0
+var accumulator:float=0
+var message:String="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
+var leave_dialog:ConfirmationDialog
+func setup(data:Dictionary)->void:catalog=data
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	start()
+func _process(delta:float)->void:advance_simulation(delta)
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		suspended=true;accumulator=0.0
+		if is_instance_valid(arena):arena.cancel_gesture()
+	elif what==NOTIFICATION_APPLICATION_RESUMED:suspended=false;accumulator=0.0
+func frame(bg:Color,edge:Color)->StyleBoxFlat:
+	var s:=StyleBoxFlat.new();s.bg_color=bg;s.border_color=edge;s.set_corner_radius_all(9);s.set_border_width_all(1)
+	s.content_margin_left=8;s.content_margin_right=8;s.content_margin_top=4;s.content_margin_bottom=4
+	return s
+func label(caption:String,points:int=21)->Label:
+	var l:=Label.new();l.text=caption;l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_color",Color("#f7e5c7"));l.add_theme_font_size_override("font_size",points);return l
+func button(parent:Control,caption:String,callback:Callable,points:int=20,primary:bool=false)->Button:
+	var b:=Button.new();b.text=caption;b.custom_minimum_size.y=50;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",points)
+	b.add_theme_stylebox_override("normal",frame(Color("#374b3d") if primary else Color("#222b29"),Color("#d3b67a") if primary else Color("#738e78")))
+	b.add_theme_stylebox_override("pressed",frame(Color("#506a4b"),Color("#f2d999")))
+	b.add_theme_stylebox_override("hover",frame(Color("#415547"),Color("#cbb979")))
+	b.add_theme_stylebox_override("disabled",frame(Color("#1b2320"),Color("#424b42")))
+	b.add_theme_color_override("font_color",Color("#fff0ce"));b.pressed.connect(callback);parent.add_child(b);return b
+func hud(parent:Control,title:String)->Label:
+	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.add_theme_stylebox_override("panel",frame(Color("#28392e"),Color("#ab9c65")));parent.add_child(panel)
+	var l:=label(title,20);panel.add_child(l);return l
+func start()->void:
+	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
+	battle=SiegeMazeBattle.new(catalog);paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
+	message="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
+	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",8);add_child(layout)
+	var title:=HBoxContainer.new();layout.add_child(title)
+	button(title,"‹ BACK",request_back,18).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var name:=label("MAZE TD • LABYRINTH BASTION",24);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(name)
+	var top:=HBoxContainer.new();layout.add_child(top);gold_label=hud(top,"GOLD");lives_label=hud(top,"SHRINE");wave_label=hud(top,"WAVE")
+	route_label=label("",20);layout.add_child(route_label)
+	var nav:=HBoxContainer.new();layout.add_child(nav)
+	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
+	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
+	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0.0;refresh(),17)
+	arena=SiegeMazeArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell)
+	var row:=HBoxContainer.new();layout.add_child(row)
+	button(row,"‹",func():roster.scroll_horizontal-=maxi(150,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	roster=ScrollContainer.new();roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;row.add_child(roster)
+	var cards:=HBoxContainer.new();roster.add_child(cards);roster_buttons.clear()
+	for kind in SiegeRankedDuel.KIT:
+		var card:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
+		card.toggle_mode=true;card.custom_minimum_size=Vector2(170,70);card.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});card.expand_icon=true;card.add_theme_constant_override("icon_max_width",48)
+		roster_buttons[kind]=card
+	button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var action:=HBoxContainer.new();layout.add_child(action)
+	build_button=button(action,"BUILD",buy,21,true);upgrade_button=button(action,"UPGRADE",upgrade,18);sell_button=button(action,"SELL",sell,18)
+	wave_button=button(action,"START WAVE",next_wave,21,true)
+	spell_button=button(action,"SPELL",func():aim_spell=not aim_spell;message="Tap enemies to cast the shrine defender's real spell." if aim_spell else "Spell cancelled.";refresh(),17)
+	message_label=label(message,18);layout.add_child(message_label)
+	refresh()
+func select_cell(at:Vector2i)->void:
+	cell=at
+	if aim_spell:
+		if battle.cast(at):aim_spell=false;message="Spell cast."
+		else:message="Spell is unavailable here."
+		arena.refresh_battle();refresh();return
+	if battle.phase=="build":
+		arena.preview(at)
+		if not battle.tower_at(at).is_empty():message="Selected guardian. Upgrade or sell."
+		elif at in [SiegeMazeBattle.GATE,SiegeMazeBattle.SHRINE] or battle.maze_blocks.has(at):message="A fixed gate, shrine or pillar cannot be built on."
+		elif arena.proposed.is_empty():message="Blocked! This purchase would close every route."
+		else:message="Preview: %d → %d cells. Confirm to build."%[battle.path.size(),arena.proposed.size()]
+	else:
+		arena.proposed.clear();arena.queue_redraw();message="Maze layout is locked while enemies move. Upgrades remain available."
+	refresh()
+func buy()->void:
+	if arena.apply_purchase(selected_kind):
+		message="Guardian built. New route: %d cells."%battle.path.size()
+	else:message="Purchase refused: path, gold or capacity."
+	refresh()
+func upgrade()->void:
+	if battle.upgrade(cell):message="Guardian upgraded.";arena.refresh_battle()
+	refresh()
+func sell()->void:
+	if battle.sell(cell):message="Guardian sold; route reopened.";arena.preview(cell);arena.refresh_battle()
+	refresh()
+func next_wave()->void:
+	if battle.phase in ["won","lost"]:start();return
+	if battle.begin_wave():arena.proposed.clear();aim_spell=false;paused=false;accumulator=0.0;message="Wave %d. Defend the maze!"%battle.wave;arena.refresh_battle()
+	refresh()
+func advance_simulation(delta:float)->void:
+	if battle==null or paused or suspended or battle.phase!="wave":return
+	accumulator+=clampf(delta,0.0,.25)*speed
+	var steps:=0
+	while accumulator>=1.0/30.0 and steps<16 and battle.phase=="wave":
+		accumulator-=1.0/30.0;steps+=1;battle.step(1.0/30.0)
+	if steps==0:return
+	arena.refresh_battle()
+	if battle.phase=="won":message="VICTORY • %d/%d shrine • longest route %d cells."%[battle.lives,battle.max_lives,battle.longest_route]
+	elif battle.phase=="lost":message="DEFEAT • Rebuild a longer maze and try again."
+	elif battle.phase=="build":message="Wave cleared. Preview new turns and upgrades before the next wave."
+	refresh()
+func refresh()->void:
+	if battle==null or not is_instance_valid(gold_label):return
+	gold_label.text="GOLD\n%d"%battle.gold;lives_label.text="SHRINE\n%d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE\n%d/5"%battle.wave
+	route_label.text="REAL PATH %d CELLS • BEST %d"%[battle.path.size(),battle.longest_route]
+	if not arena.proposed.is_empty():route_label.text+=" • PREVIEW %d"%arena.proposed.size()
+	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var build_phase:=battle.phase=="build"
+	build_button.visible=not owned and build_phase;build_button.disabled=arena.proposed.is_empty() or battle.gold<int(catalog.towers[selected_kind].cost)
+	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
+	upgrade_button.visible=owned and battle.phase in ["build","wave"];var cost:=battle.upgrade_price(cell)
+	upgrade_button.disabled=cost<0 or battle.gold<cost;upgrade_button.text="MAX TIER" if cost<0 else "UP %d G"%cost
+	sell_button.visible=owned and build_phase;sell_button.text="SELL +%d G"%battle.sell_value(cell)
+	wave_button.disabled=battle.phase=="wave";wave_button.text="FIGHTING" if battle.phase=="wave" else ("PLAY AGAIN" if battle.phase in ["won","lost"] else "START WAVE")
+	spell_button.visible=battle.phase=="wave";spell_button.disabled=battle.skill_cd>0;spell_button.text="CANCEL SPELL" if aim_spell else ("SPELL %ds"%ceili(battle.skill_cd) if battle.skill_cd>0 else "SPELL")
+	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
+	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
+	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
+	message_label.text=message
+func request_back()->void:
+	if battle.phase in ["won","lost"] or battle.wave==0:back_requested.emit();return
+	if is_instance_valid(leave_dialog):return
+	var previous:=paused;paused=true;accumulator=0.0
+	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave Labyrinth Bastion?";leave_dialog.dialog_text="This standalone maze run will end. Your campaign is unaffected.";add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func():back_requested.emit())
+	leave_dialog.canceled.connect(func():paused=previous;leave_dialog.queue_free();leave_dialog=null;refresh())
+	leave_dialog.popup_centered()
