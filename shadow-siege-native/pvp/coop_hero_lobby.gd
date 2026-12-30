@@ -105,7 +105,8 @@ func start_battle()->void:
 	button(nav,"FOCUS",func():var p:Vector2=practice.match_game.game.hero_cell;arena.set_zoom(maxi(1,arena.zoom_index),p),17)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
-	arena=SiegeCoopHeroArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_echo();arena.cell_pressed.connect(select_cell)
+	arena=SiegeCoopHeroArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_echo();arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
+		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	layout.add_child(label("YOUR RUN EQUIPMENT • PREPARATION ONLY",17))
 	var gear:=HBoxContainer.new();layout.add_child(gear);gear_buttons.clear()
 	for kind in ["edge","focus","stride"]:

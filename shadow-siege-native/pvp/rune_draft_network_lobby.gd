@@ -108,7 +108,8 @@ func show_match()->void:
 	draft_label=label("",19);layout.add_child(draft_label);draft_row=HBoxContainer.new();layout.add_child(draft_row)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),18)
-	arena=SiegeRuneDraftNetworkArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);(arena as SiegeRuneDraftNetworkArena).setup_seeded();arena.cell_pressed.connect(select_cell)
+	arena=SiegeRuneDraftNetworkArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);(arena as SiegeRuneDraftNetworkArena).setup_seeded();arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
+		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	var row:=HBoxContainer.new();layout.add_child(row)
 	duel_prev=button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1),22);duel_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)

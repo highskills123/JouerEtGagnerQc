@@ -98,7 +98,8 @@ func show_match()->void:
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
 	button(nav,"FOCUS YOUR HERO",func():var p:Array=client.coop_state.own.cell;arena.set_zoom(maxi(1,arena.zoom_index),Vector2(float(p[0]),float(p[1]))),17)
-	arena=SiegeCoopHeroArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_echo();arena.cell_pressed.connect(select_cell)
+	arena=SiegeCoopHeroArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_echo();arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
+		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	layout.add_child(label("YOUR RUN EQUIPMENT • PREPARATION ONLY",17))
 	var gear:=HBoxContainer.new();layout.add_child(gear);gear_buttons.clear()
 	for kind in ["edge","focus","stride"]:

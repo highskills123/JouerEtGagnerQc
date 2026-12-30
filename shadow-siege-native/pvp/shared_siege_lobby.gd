@@ -189,7 +189,8 @@ func show_match()->void:
 			refresh_match(),17);gate.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);gate_buttons.append(gate)
 	shrine_button=button(nav,"SHRINE",func():arena.focus_shrine();refresh_match(),15)
 	map_button=button(nav,"MAP",toggle_minimap,15)
-	arena=SiegeSharedArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
+	arena=SiegeSharedArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.camera_changed.connect(func():
+		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	if not arena.setup(client.shared_geometry):return
 	arena.cell_pressed.connect(on_cell);arena.apply_frame(s)
 	minimap=SiegeSharedMinimap.new();arena.add_child(minimap);minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)

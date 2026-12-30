@@ -121,7 +121,8 @@ func start_battle()->void:
 	focus_button=button(nav,"FOCUS HERO",func():arena.set_zoom(maxi(1,arena.zoom_index),battle.hero_cell);refresh(),17)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
-	arena=SiegeHeroDefenseArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell)
+	arena=SiegeHeroDefenseArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
+		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	layout.add_child(label("RUN EQUIPMENT • PREPARATION ONLY",18))
 	var gear:=HBoxContainer.new();layout.add_child(gear);gear_buttons.clear()
 	for kind in SiegeHeroDefenseBattle.EQUIPMENT:

@@ -7,6 +7,8 @@ signal camera_changed
 signal snapshot_changed
 const ZOOM_LEVELS:Array[float]=[1.0,1.7,2.35]
 const DRAG_THRESHOLD:float=9.0
+const PINCH_IN:float=1.26
+const PINCH_OUT:float=.79
 var geometry:Dictionary={}
 var state:Dictionary={}
 var extent:=Vector2i.ZERO
@@ -22,6 +24,10 @@ var pointer:int=-2
 var dragged:bool=false
 var accumulated:=Vector2.ZERO
 var selected:=Vector2i(-1,-1)
+var touch_points:Dictionary={}
+var pinching:bool=false
+var pinch_span:float=0.0
+var pinch_center:=Vector2.ZERO
 var shrine_threat_count:int=0
 var threat_lanes:Array[int]=[]
 func _ready()->void:
@@ -100,7 +106,48 @@ func build_hint(cell:Vector2i)->bool:
 	if state.is_empty() or int(state.seat)<0 or state.get("board_phase") not in ["build","wave"] or not Rect2i(Vector2i.ZERO,extent).has_point(cell) or road.has(cell) or owner_at(cell)>=0:return false
 	var owner:=SiegeSharedBoard.sector_at(cell,shrine,int(state.team_size))
 	return owner<0 or owner==int(state.seat)
-func cancel_gesture()->void:pointer=-2;dragged=false;accumulated=Vector2.ZERO
+func cancel_gesture()->void:
+	pointer=-2;dragged=false;accumulated=Vector2.ZERO
+	touch_points.clear();pinching=false;pinch_span=0.0;pinch_center=Vector2.ZERO
+func touch_press(index:int,at:Vector2)->void:
+	if touch_points.has(index):return
+	touch_points[index]=at
+	if touch_points.size()==1 and not pinching:press(index);return
+	if touch_points.size()==2 and not pinching:
+		pinching=true;pointer=-2;dragged=true
+		var values:=touch_points.values();var p:Vector2=values[0];var q:Vector2=values[1]
+		pinch_center=(p+q)*.5;pinch_span=maxf(20.0,p.distance_to(q))
+func zoom_about(index:int,old_center:Vector2,new_center:Vector2)->void:
+	if tile<=0:return
+	var world:Vector2=(old_center-board_rect.position)/tile
+	zoom_index=clampi(index,0,ZOOM_LEVELS.size()-1)
+	var unit:=minf(size.x/extent.x,size.y/extent.y)*ZOOM_LEVELS[zoom_index]
+	var origin:=clamp_origin(new_center-world*unit,Vector2(extent)*unit)
+	focus=(size*.5-origin)/unit-Vector2(.5,.5)
+	update_camera()
+func touch_drag(index:int,at:Vector2,delta:Vector2)->void:
+	if not touch_points.has(index):return
+	touch_points[index]=at
+	if not pinching:drag(index,delta);return
+	if touch_points.size()!=2:return
+	var values:=touch_points.values();var p:Vector2=values[0];var q:Vector2=values[1]
+	var span:=maxf(20.0,p.distance_to(q));var center:Vector2=(p+q)*.5
+	var next:=zoom_index
+	if span>=pinch_span*PINCH_IN:next=mini(zoom_index+1,ZOOM_LEVELS.size()-1)
+	elif span<=pinch_span*PINCH_OUT:next=maxi(zoom_index-1,0)
+	if next!=zoom_index:
+		zoom_about(next,pinch_center,center);pinch_span=span
+	elif zoom_index>0:pan_by(center-pinch_center)
+	pinch_center=center
+func touch_release(index:int,at:Vector2)->void:
+	if not touch_points.has(index):return
+	touch_points.erase(index)
+	if pinching:
+		# Swallow every release until the whole pinch gesture has ended.
+		# Neither the second finger nor the remaining finger can purchase.
+		if touch_points.is_empty():cancel_gesture()
+		return
+	release(index,at)
 func press(index:int)->void:
 	if pointer!=-2:return
 	pointer=index;dragged=false;accumulated=Vector2.ZERO
@@ -121,11 +168,11 @@ func _gui_input(event:InputEvent)->void:
 	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION:accept_event();return
 	if event is InputEventScreenTouch:
 		if event.canceled:
-			if pointer==event.index:cancel_gesture()
-		elif event.pressed:press(event.index)
-		else:release(event.index,event.position)
+			if touch_points.has(event.index) or pointer==event.index:cancel_gesture()
+		elif event.pressed:touch_press(event.index,event.position)
+		else:touch_release(event.index,event.position)
 		accept_event()
-	elif event is InputEventScreenDrag:drag(event.index,event.relative);accept_event()
+	elif event is InputEventScreenDrag:touch_drag(event.index,event.position,event.relative);accept_event()
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		if event.pressed:press(-1)
 		else:release(-1,event.position)
