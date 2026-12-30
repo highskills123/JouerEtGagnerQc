@@ -17,10 +17,12 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
 	var stable:String=scene.campaign.export_backup()
 	assert(find_button(scene,"PERSONAL BESTS")==null)
-	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
-	for caption in ["SHARED SIEGE • OFFLINE","TOWER WARS","MAZE TD","HERO DEFENSE","SHARED SIEGE • PRIVATE","PERSONAL BESTS"]:
+	scene.home_modes.pressed.emit();await process_frame
+	assert(find_button(scene,"CUSTOM GAMES").text.contains("6 MODES"))
+	find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
+	for caption in ["SHARED SIEGE • OFFLINE","TOWER WARS","MAZE TD","HERO DEFENSE","RUNE DRAFT","ABYSSAL CONVERGENCE","SHARED SIEGE • PRIVATE","PERSONAL BESTS"]:
 		var card:=find_button(scene,caption);assert(card!=null and scene.get_viewport_rect().encloses(card.get_global_rect()),caption)
-	assert(find_button(scene,"MAZE TD").text.contains("Best 5/5"))
+	assert(find_button(scene,"MAZE TD").text.contains("Best 5/5") and find_button(scene,"RUNE DRAFT").text.contains("PRIVATE DUEL") and find_button(scene,"ABYSSAL CONVERGENCE").text.contains("ENDLESS"))
 	find_button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;await process_frame
 	var journal:SiegeCustomJournal=scene.custom_journal;assert(journal.row_labels.size()==4)
 	assert(journal.row_labels.any(func(l):return l.text.contains("Maze 24 cells")) and journal.row_labels.any(func(l):return l.text.contains("Level 8")))
