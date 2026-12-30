@@ -24,16 +24,26 @@ def diagnostic():
     except Exception as e:print("Diagnostic",repr(e))
 adb("shell","am","force-stop",PACKAGE);assert b"Success" in adb("shell","pm","clear",PACKAGE);adb("logcat","-c")
 assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PACKAGE+"/com.godot.game.GodotAppLauncher")
-tap("MODES");tap("CUSTOM_GAMES");tap("CUSTOM_SHARED_LAB");tap("SHARED_CONNECT");tap("SHARED_NAME")
+tap("MODES");tap("CUSTOM_GAMES")
+prior=wait(r"SS_NATIVE_TOUCH CUSTOM_SHARED_LAB (\d+) (\d+)").groups()
+tap("CUSTOM_FILTER_PRIVATE");wait("SS_NATIVE_CUSTOM_FILTER PRIVATE 4")
+deadline=time.monotonic()+10
+while time.monotonic()<deadline:
+    if wait(r"SS_NATIVE_TOUCH CUSTOM_SHARED_LAB (\d+) (\d+)").groups()!=prior:break
+    time.sleep(.25)
+assert wait(r"SS_NATIVE_TOUCH CUSTOM_SHARED_LAB (\d+) (\d+)").groups()!=prior
+shot("00a-private-mode-filter")
+tap("CUSTOM_SHARED_LAB");tap("SHARED_CONNECT");tap("SHARED_NAME")
 adb("shell","input","text","Android%sGrand");adb("shell","input","keyevent","KEYCODE_BACK");tap("SHARED_REGISTER")
 wait("SS_NATIVE_SHARED_ENABLED");tap("SHARED_ROOMS");tap("SHARED_ROOM_CREATE_MARATHON")
 code=wait(r"SS_NATIVE_SHARED_ROOM ([A-F0-9]{8}) 4 true false false").group(1)
+wait("SS_NATIVE_MARATHON_CAPACITY MARATHON 4v4 • 1/8 PLAYERS");wait("SS_NATIVE_MARATHON_ROOM_ART res://assets/grand-marathon-keyart.webp 1536 1024")
 with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("w") as f:
     env=dict(os.environ,XDG_DATA_HOME=home,XDG_CACHE_HOME=home,XDG_CONFIG_HOME=home)
     peers=subprocess.Popen(["godot","--headless","--path","shadow-siege-native","--script","res://pvp/shared_dev_opponents.gd","--","4","marathon",code],stdout=f,stderr=subprocess.STDOUT,env=env)
     video=None
     try:
-        wait(fr"SS_NATIVE_SHARED_ROOM {code} 4 true true true");shot("00-real-private-invite-room");tap("SHARED_ROOM_START")
+        wait(fr"SS_NATIVE_SHARED_ROOM {code} 4 true true true");wait("SS_NATIVE_MARATHON_CAPACITY MARATHON 4v4 • 8/8 PLAYERS");shot("00-real-private-invite-room");tap("SHARED_ROOM_START")
         wait("SS_NATIVE_SHARED_MATCH 4 0 27 27 0");wait("SS_NATIVE_SHARED_MARATHON_HUD 8")
         for i in range(5):
             tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
@@ -89,4 +99,4 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         if video is not None:
             video.wait(timeout=80);adb("pull",path,str(OUT/"04-real-network-combat.mp4"))
             assert (OUT/"04-real-network-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent real authenticated WebSocket test clients over isolated adb reverse; actual host-created invite code, eight real players in explicit team slots, host-only start, true original 27x27 (729-cell) Grand Convergence continuous shared arena, paid native placement, four allied owners visibly rendered, true arrow, genuine optional minimap touch and private ally gate signal from Android, true camera-only player-sector focus, gate focus/zoom and authoritative separate Marathon unranked winning result. No public service.\n")
+(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent real authenticated WebSocket test clients over isolated adb reverse; actual native Private category touch and changed real entry coordinates, original imported Marathon key art, visible occupancy 1/8 then 8/8, actual host-created invite code, eight real players in explicit team slots, host-only start, true original 27x27 (729-cell) Grand Convergence continuous shared arena, paid native placement, four allied owners visibly rendered, true arrow, genuine optional minimap touch and private ally gate signal from Android, true camera-only player-sector focus, gate focus/zoom and authoritative separate Marathon unranked winning result. No public service.\n")

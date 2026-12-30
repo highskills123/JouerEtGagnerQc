@@ -42,6 +42,7 @@ var room_leave_button:Button
 var room_member_labels:Array[Label]=[]
 var room_team_headers:Array[Label]=[]
 var room_capacity_label:Label
+var room_art:TextureRect
 var cancel_button:Button
 var back_button:Button
 var arena:SiegeSharedArena
@@ -213,7 +214,7 @@ func refresh_lobby()->void:
 func show_private_room()->void:
 	if practice_mode or not client.private_room_advertised or not client.shared_enabled:return
 	private_view=true;in_match=false;room_exit_to_main=false;clear_layout();header("PRIVATE CUSTOM ROOM")
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART) if tower_wars_mode else (marathon_banner() if client.private_room.get("marathon",false) else load(SiegeSharedTerrain.GRAND_ART));art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=210 if client.private_room.get("marathon",false) else 180;layout.add_child(art)
+	room_art=TextureRect.new();room_art.texture=load(SiegeSharedTerrain.WARS_ART) if tower_wars_mode else (marathon_banner() if client.private_room.get("marathon",false) else load(SiegeSharedTerrain.GRAND_ART));room_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;room_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;room_art.custom_minimum_size.y=210 if client.private_room.get("marathon",false) else 180;layout.add_child(room_art)
 	room_create_buttons.clear();room_team_buttons.clear();room_member_labels.clear();room_team_headers.clear();room_capacity_label=null;room_start_button=null;room_join_button=null;room_code_entry=null;room_leave_button=null
 	if client.private_room.is_empty():
 		layout.add_child(label("HOST OR JOIN WITH FRIENDS",27))
@@ -267,6 +268,11 @@ func join_private_code()->void:
 	if not client.join_private_room(room_code_entry.text):last_status="Enter a valid eight-character invite code";refresh_lobby()
 func report_room()->void:
 	if not private_view:return
+	if OS.is_debug_build() and OS.has_feature("android") and is_instance_valid(room_capacity_label) and room_capacity_label.is_visible_in_tree() and client.private_room.get("marathon",false):
+		print("SS_NATIVE_MARATHON_CAPACITY ",room_capacity_label.text)
+		if is_instance_valid(room_art) and room_art.is_visible_in_tree() and room_art.texture is AtlasTexture:
+			var original:Texture2D=room_art.texture.atlas
+			print("SS_NATIVE_MARATHON_ROOM_ART ",original.resource_path," ",original.get_width()," ",original.get_height())
 	for key in room_create_buttons:report.call_deferred("SHARED_ROOM_CREATE_"+str(key),room_create_buttons[key])
 	if is_instance_valid(room_code_entry):report.call_deferred("SHARED_ROOM_CODE",room_code_entry)
 	if is_instance_valid(room_join_button):report.call_deferred("SHARED_ROOM_JOIN",room_join_button)

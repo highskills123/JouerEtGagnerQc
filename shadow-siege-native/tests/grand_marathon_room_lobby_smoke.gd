@@ -34,7 +34,7 @@ func run()->void:
 	lobby.room_create_buttons.MARATHON.pressed.emit();await until(func():return not lobby.client.private_room.is_empty())
 	await process_frame;await process_frame
 	assert(lobby.room_start_button.disabled and lobby.room_member_labels.size()==8 and viewport.encloses(lobby.room_start_button.get_global_rect()))
-	assert(lobby.marathon_banner() is AtlasTexture and lobby.marathon_banner().atlas.resource_path==SiegeSharedLobby.MARATHON_KEYART)
+	assert(lobby.room_art.is_visible_in_tree() and lobby.room_art.texture is AtlasTexture and lobby.room_art.texture.atlas.resource_path==SiegeSharedLobby.MARATHON_KEYART and lobby.room_art.texture.atlas.get_size()==Vector2(1536,1024))
 	assert(lobby.room_capacity_label.text.contains("1/8 PLAYERS") and lobby.room_team_headers[0].text.contains("1/4") and lobby.room_team_headers[1].text.contains("0/4"))
 	assert(lobby.room_team_buttons[0].disabled and not lobby.room_team_buttons[1].disabled and lobby.room_start_button.text=="WAITING FOR 7 PLAYERS")
 	var code:String=lobby.client.private_room.code
