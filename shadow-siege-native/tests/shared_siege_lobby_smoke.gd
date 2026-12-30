@@ -91,6 +91,14 @@ func play(size:int)->void:
 	lobby.upgrade_button.pressed.emit()
 	await until(func():return not local.shared_pending and int(local.shared_state.towers[0].level)==2,true)
 	assert(lobby.selection_label.text.contains("Tier 2") and lobby.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(3))
+	var priority_wallet:int=local.shared_state.gold
+	assert(lobby.priority_button.visible and not lobby.priority_button.disabled)
+	var priorities:Array[String]=["strong","near","weak","shielded","boss","support","etched","first"]
+	for priority in priorities:
+		lobby.priority_button.pressed.emit()
+		await until(func():return not local.shared_pending and local.shared_state.towers[0].priority==priority,true)
+		assert(int(local.shared_state.gold)==priority_wallet and lobby.priority_button.text=="TGT "+priority.to_upper())
+
 	# Other genuine clients deploy, and UI sees same ally owner and not the
 	# other team's actual pieces. Own control cannot sell their guardian.
 	var ally:SiegeSharedLabClient
@@ -99,7 +107,7 @@ func play(size:int)->void:
 	assert(ally!=null);var ally_pad:=choose(ally)
 	assert(ally.shared_action("place",{"kind":"spirit","x":ally_pad.x,"y":ally_pad.y}))
 	await until(func():return local.shared_state.towers.size()==2,true)
-	touch(ally_pad);assert(not lobby.upgrade_button.visible and not lobby.sell_button.visible)
+	touch(ally_pad);assert(not lobby.upgrade_button.visible and not lobby.sell_button.visible and not lobby.priority_button.visible)
 	for c in group:
 		if int(c.shared_state.team)!=team:assert(c.shared_state.towers.is_empty())
 	# Actual affordable remaining UI placements and all participating allies.

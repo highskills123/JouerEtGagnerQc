@@ -39,7 +39,7 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 	assert(c.game.phase=="build" and c.game.boards[0].wave==1 and not lobby.send_button.disabled)
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
 	await process_frame;await process_frame
-	for action in [lobby.send_button,lobby.ready_button,lobby.signal_button,lobby.pause_button,lobby.upgrade_button,lobby.sell_button]:
+	for action in [lobby.send_button,lobby.ready_button,lobby.signal_button,lobby.pause_button,lobby.upgrade_button,lobby.sell_button,lobby.priority_button]:
 		if action.visible:assert(view.encloses(action.get_global_rect()),action.text)
 	await click(lobby.send_button);await process_frame;await process_frame
 	assert(lobby.send_panel.visible and lobby.arena.get_global_rect().encloses(lobby.send_panel.get_global_rect()))

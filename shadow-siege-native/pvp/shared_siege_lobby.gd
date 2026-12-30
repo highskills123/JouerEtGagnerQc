@@ -52,6 +52,8 @@ var scroll:ScrollContainer
 var roster_buttons:Dictionary={}
 var upgrade_button:Button
 var sell_button:Button
+var priority_button:Button
+var reported_priority_key:String=""
 var selection_label:Label
 var selected_kind:String="spirit"
 var selected_cell:=Vector2i(-1,-1)
@@ -221,6 +223,7 @@ func show_match()->void:
 	var tactical:=HBoxContainer.new();layout.add_child(tactical)
 	if practice_mode:pause_button=button(tactical,"PAUSE",toggle_practice_pause,19)
 	else:pause_button=null
+	priority_button=button(tactical,"TARGET",cycle_shared_priority,16)
 	signal_button=button(tactical,"SIGNAL",toggle_signals,17)
 	signal_panel=HBoxContainer.new();layout.add_child(signal_panel)
 	signal_gate_label=label("GATE %d"%(signal_gate+1),17);signal_gate_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;signal_panel.add_child(signal_gate_label)
@@ -247,7 +250,7 @@ func show_match()->void:
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
-	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_signal_key=""
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_signal_key="";reported_priority_key=""
 	refresh_match();report_match.call_deferred()
 func select_kind(kind:String)->void:
 	if kind not in SiegeRankedDuel.KIT:return
@@ -266,6 +269,14 @@ func tower_action(op:String)->void:
 	var t:=selected_tower()
 	if t.is_empty() or int(t.owner)!=int(client.shared_state.seat) or client.shared_pending or not client.connected:return
 	client.shared_action(op,{"x":selected_cell.x,"y":selected_cell.y});refresh_match()
+func cycle_shared_priority()->void:
+	var t:=selected_tower()
+	if t.is_empty() or int(t.owner)!=int(client.shared_state.seat) or client.shared_pending or not client.connected:return
+	if client.shared_state.board_phase not in ["build","wave"]:return
+	var index:=SiegeBattle.PRIORITIES.find(str(t.priority))
+	var priority:String=SiegeBattle.PRIORITIES[(index+1)%SiegeBattle.PRIORITIES.size()]
+	client.shared_action("priority",{"x":selected_cell.x,"y":selected_cell.y,"priority":priority})
+	refresh_match()
 func focus_member(seat:int)->void:
 	if not is_instance_valid(arena) or not arena.focus_sector(seat):return
 	signal_gate=seat
@@ -293,14 +304,16 @@ func refresh_match()->void:
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty() and (not practice_mode or not (client as SiegeSharedPracticeClient).paused)
 	var t:=selected_tower();var yours:=not t.is_empty() and int(t.owner)==int(s.seat)
-	upgrade_button.visible=yours;sell_button.visible=yours
+	upgrade_button.visible=yours;sell_button.visible=yours;priority_button.visible=yours
+	priority_button.disabled=not active or not yours or s.board_phase not in ["build","wave"]
+	priority_button.text="TGT "+str(t.get("priority","first")).to_upper() if yours else "TARGET"
 	upgrade_button.disabled=not active or not yours or int(t.get("upgrade_cost",-1))<0 or int(s.gold)<int(t.get("upgrade_cost",999999))
 	sell_button.disabled=not active or not yours
 	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),int(t.get("upgrade_cost",-1)),yours)
 	if yours:
 		upgrade_button.text="UPGRADE %d G"%int(t.get("upgrade_cost",0)) if int(t.get("upgrade_cost",-1))>=0 else "MAX TIER"
 		sell_button.text="SELL +%d G"%int(t.get("sell_value",0))
-	selection_label.text=("%s • P%d • Tier %d"%[str(catalog.towers[t.kind].name),int(t.owner)+1,int(t.level)]) if not t.is_empty() else ("FORMATION FULL • 12/12 • upgrade or sell a guardian" if arena.formation_count(int(s.seat))>=SiegeSharedBoard.PLAYER_TOWER_CAP else "%s • %d G • Tap owned/shared free cell"%[str(catalog.towers[selected_kind].name),int(catalog.towers[selected_kind].cost)])
+	selection_label.text=("%s • P%d • Tier %d • %s"%[str(catalog.towers[t.kind].name),int(t.owner)+1,int(t.level),str(t.priority).to_upper()]) if not t.is_empty() else ("FORMATION FULL • 12/12 • upgrade or sell a guardian" if arena.formation_count(int(s.seat))>=SiegeSharedBoard.PLAYER_TOWER_CAP else "%s • %d G • Tap owned/shared free cell"%[str(catalog.towers[selected_kind].name),int(catalog.towers[selected_kind].cost)])
 	ready_button.disabled=not active or s.phase!="build" or bool(s.members[int(s.seat)].ready)
 	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
 	reconnect_button.visible=not client.connected
@@ -313,6 +326,10 @@ func refresh_match()->void:
 	for ping in s.get("pings",[]):team_signals.append("P%d %s G%d"%[int(ping.seat)+1,str(ping.kind).to_upper(),int(ping.gate)+1])
 	signal_label.text=" • ".join(team_signals);signal_label.visible=not team_signals.is_empty()
 	for kind in signal_buttons:signal_buttons[kind].disabled=not active
+	if OS.is_debug_build() and OS.has_feature("android") and yours:
+		var priority_key:="%d:%s"%[int(t.id),str(t.priority)]
+		if priority_key!=reported_priority_key:
+			reported_priority_key=priority_key;print("SS_NATIVE_SHARED_PRIORITY ",int(t.id)," ",str(t.priority)," ",int(s.gold))
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var signal_key:="|".join(team_signals)
 		if signal_key!=reported_signal_key:
@@ -469,6 +486,7 @@ func report_match()->void:
 		report.call_deferred("SHARED_GATE_%d"%i,gate_buttons[i]);report.call_deferred("SHARED_PLAYER_%d"%i,member_labels[i])
 	report.call_deferred("SHARED_SHRINE",shrine_button)
 	report.call_deferred("SHARED_MAP",map_button)
+	if is_instance_valid(priority_button) and priority_button.visible:report.call_deferred("SHARED_TARGET",priority_button)
 	report.call_deferred("SHARED_SIGNAL",signal_button)
 	if is_instance_valid(signal_panel) and signal_panel.visible:
 		for kind in signal_buttons:report.call_deferred("SHARED_SIGNAL_"+str(kind).to_upper(),signal_buttons[kind])
