@@ -49,6 +49,16 @@ func run()->void:
 		assert(c.shared_state.gold==720 and c.profile.rating==1000 and c.shared_geometry.routes.size()==4)
 		seats[int(c.shared_state.team)*4+int(c.shared_state.seat)]=c
 	assert(seats.size()==8 and server.shared_matches.size()==1)
+	for k in range(8):
+		var c:SiegeSharedLabClient=seats[k];var side:=k/4
+		for member in c.shared_state.members:
+			var friend:SiegeSharedLabClient=seats[int(side)*4+int(member.seat)]
+			assert(member.name==friend.profile.name and not member.has("id") and not member.has("token"))
+		var rival:SiegeSharedLabClient=seats[(1-int(side))*4]
+		assert(not c.shared_state.members.any(func(member):return member.name==rival.profile.name))
+		var malformed:=c.shared_state.duplicate(true);malformed.members[0]["name"]="evil\nname";assert(not SiegeSharedWire.frame(malformed,c.shared_geometry))
+		malformed.members[0]["name"]="x".repeat(21);assert(not SiegeSharedWire.frame(malformed,c.shared_geometry))
+		malformed.members[0]["name"]="Valid_Name";assert(SiegeSharedWire.frame(malformed,c.shared_geometry))
 	assert(ordinary.leave_shared_queue());await until(func():return ordinary.shared_queued==0)
 	for seat in range(8):
 		var c:SiegeSharedLabClient=seats[seat]
@@ -60,7 +70,7 @@ func run()->void:
 	await until(func():return int(seats[1].shared_state.members[0].offline_ticks)>0)
 	assert(lost.reconnect()==OK)
 	await until(func():return lost.shared_enabled and lost.shared_match_id==mid and lost.shared_state.grand and not server.shared_matches[mid].offline.has(0))
-	assert(lost.shared_next_seq==seq and int(lost.shared_state.gold)==gold)
+	assert(lost.shared_next_seq==seq and int(lost.shared_state.gold)==gold and lost.shared_state.members[0].name==lost.profile.name)
 	var lanes:Dictionary={};var seen_boss:=false
 	for i in range(SiegeSharedMatch.MAX_TICKS+200):
 		for c in group:

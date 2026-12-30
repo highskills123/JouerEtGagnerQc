@@ -32,6 +32,7 @@ func shared_state(row:Dictionary,seat:int)->Dictionary:
 	for member in snap.members:
 		var global_seat:=side*int(row.game.team_size)+int(member.seat)
 		member["offline_ticks"]=maxi(0,int(row.offline.get(global_seat,server_tick))-server_tick)
+		if row.has("names"):member["name"]=row.names[global_seat]
 	return snap
 func send_shared_frame(peer:int,payload:Dictionary)->void:
 	if JSON.stringify(payload).to_utf8_buffer().size()>SiegeSharedProjection.MAX_FRAME_BYTES:
@@ -109,7 +110,9 @@ func start_shared_group(size:int,grand:bool)->void:
 	var mid:=crypto.generate_random_bytes(16).hex_encode()
 	if shared_matches.has(mid):return
 	var game:=SiegeSharedMatch.new(catalog,4,true) if grand else make_shared_match(size)
-	var row:Dictionary={"accounts":accounts,"game":game,"offline":{}}
+	var names:Array[String]=[]
+	for account in accounts:names.append(str(ladder.public_profile(account).name))
+	var row:Dictionary={"accounts":accounts,"names":names,"game":game,"offline":{}}
 	shared_matches[mid]=row
 	for peer in group:shared_queue.erase(peer);grand_queue.erase(peer)
 	for seat in range(size*2):send_shared_start(mid,row,seat,false)

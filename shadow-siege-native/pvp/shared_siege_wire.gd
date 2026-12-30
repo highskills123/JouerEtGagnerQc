@@ -12,6 +12,12 @@ static func point(v:Variant,extent:Array,exact:bool=false,margin:float=0.0)->boo
 	if exact:return integer(v[0],0,int(extent[0])-1) and integer(v[1],0,int(extent[1])-1)
 	return number(v[0],-margin,float(extent[0])-1+margin) and number(v[1],-margin,float(extent[1])-1+margin)
 static func short_string(v:Variant,max_len:int=48)->bool:return v is String and not v.is_empty() and v.length()<=max_len
+static func player_name(v:Variant)->bool:
+	if not v is String or v.length()<3 or v.length()>20 or v.strip_edges()!=v:return false
+	for i in range(v.length()):
+		var c:int=v.unicode_at(i)
+		if not (c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122 or c in [32,45,95]):return false
+	return true
 static func id(v:Variant)->bool:return integer(v,1,100000)
 static func counts(v:Variant,size:int,hi:int)->bool:
 	if not v is Array or v.size()!=size:return false
@@ -64,6 +70,7 @@ static func frame(s:Variant,g:Dictionary)->bool:
 	var seen_members:Dictionary={}
 	for row in s.members:
 		if not row is Dictionary or not integer(row.get("seat"),0,size-1) or seen_members.has(int(row.seat)) or not row.get("ready") is bool or not row.get("forfeited") is bool or not integer(row.get("offline_ticks",0),0,SiegeRankedServer.RECONNECT_TICKS):return false
+		if row.has("name") and not player_name(row.name):return false
 		seen_members[int(row.seat)]=true
 	var road:Dictionary={}
 	for route in g.routes:
