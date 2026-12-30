@@ -158,9 +158,9 @@ func effect(fx:Dictionary)->void:
 		var impact:=shrine_impact_marker(fx)
 		if not impact.is_empty():draw_shrine_breach(impact)
 		else:draw_arc(target,tile*(.65+(1.0-alpha)*.65),0,TAU,34,Color("#ff856d",alpha),maxf(2.0,tile*.07),true)
-	elif fx.kind=="prism_beam" or fx.kind=="thunder_cast":
-		draw_line(from,target,Color(ink,alpha*.3),tile*.15,true);draw_line(from,target,Color(ink,alpha),maxf(2.0,tile*.04),true)
-		draw_circle(target,tile*.10,Color(1,1,1,alpha),true,-1.0,true)
+	elif fx.kind in ["prism_beam","thunder_cast","thunder_jump"]:
+		var beam:=guardian_beam_marker(fx)
+		if not beam.is_empty():draw_guardian_beam(beam)
 	elif float(fx.radius)>0.01:
 		draw_arc(target,tile*float(fx.radius)*(.75+(1-alpha)*.25),0,TAU,28,Color(ink,alpha*.8),maxf(1.5,tile*.045),true)
 	else:
@@ -228,6 +228,39 @@ func draw_gate_spawn(marker:Dictionary)->void:
 		if not reported.has(key):
 			reported[key]=true
 			print("SS_NATIVE_SHARED_GATE_FX_DRAW ",lane," ",int(marker.phase)," ",int(marker.gate.x)," ",int(marker.gate.y))
+func guardian_beam_marker(fx:Dictionary)->Dictionary:
+	var kind:=str(fx.get("kind",""))
+	if kind not in ["prism_beam","thunder_cast","thunder_jump"] or tile<=0:return {}
+	var phase:=SiegeSharedEventFX.phase(float(fx.get("time",0)),float(fx.get("duration",0)))
+	if phase.is_empty():return {}
+	var origin:=at(fx.origin);var target:=at(fx.target)
+	var points:=SiegeSharedEventFX.beam_points(kind,origin,target,tile,float(phase.alpha))
+	if points.size()<2:return {}
+	phase.merge({"kind":kind,"origin":origin,"target":target,"points":points})
+	return phase
+func draw_guardian_beam(beam:Dictionary)->void:
+	var points:PackedVector2Array=beam.points;var z:Vector2=beam.target
+	var alpha:=float(beam.alpha);var age:=float(beam.progress);var kind:=str(beam.kind)
+	if kind=="prism_beam":
+		draw_polyline(points,Color(.24,.88,.77,alpha*.34),tile*.29,true)
+		draw_polyline(points,Color("#8af6dc",alpha),maxf(2.6,tile*.105),true)
+		draw_polyline(points,Color(1,1,1,alpha),maxf(1.4,tile*.035),true)
+		draw_circle(z,tile*(.10+.18*age),Color("#c7ffec",alpha*.64),true,-1,true)
+		draw_arc(z,tile*(.13+.23*age),0,TAU,24,Color("#e2fff7",alpha),maxf(1.3,tile*.035),true)
+	else:
+		draw_polyline(points,Color(1,.55,.12,alpha*.36),tile*.22,true)
+		draw_polyline(points,Color(1,.86,.30,alpha),maxf(2.3,tile*.075),true)
+		draw_polyline(points,Color(1,.98,.80,alpha),maxf(1.25,tile*.03),true)
+		draw_circle(z,tile*(.055+.07*age),Color(1,.94,.52,alpha),true,-1,true)
+	# Four tiny contact sparks around the exact target; purely visual.
+	var tint:=Color("#b9ffed") if kind=="prism_beam" else Color("#fff0ad")
+	for i in range(4):
+		var d:=Vector2.from_angle(TAU*float(i)/4.0+age*.7)
+		draw_line(z+d*tile*(.08+.12*age),z+d*tile*(.15+.21*age),Color(tint,alpha*.76),maxf(1.0,tile*.027),true)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="guardian_beam:"+kind
+		if not reported.has(key):
+			reported[key]=true;print("SS_NATIVE_SHARED_GUARDIAN_FX_DRAW ",kind)
 func arrival_fx_markers()->Array[Dictionary]:
 	var markers:Array[Dictionary]=[]
 	for arrival in state.get("arrivals",[]):
