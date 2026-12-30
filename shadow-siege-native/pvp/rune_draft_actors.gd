@@ -7,7 +7,7 @@ const DRAFT_IDLE:Dictionary={"nova":"draft-nova-painted","gale":"draft-gale-pain
 const ADDITIONAL_POSES:Dictionary={"etcher":"etcher-hd","quill":"runic-quill-hd","exorcist":"seal-monk-hd"}
 func guardian_texture(t:Dictionary)->Texture2D:
 	var kind:=str(t.kind)
-	if kind in ["nova","gale","bell","moon"] and int(t.pose)>=0:return texture("draft-%s-cast-%d"%[kind,clampi(int(t.pose),0,3)])
+	if kind in ["nova","gale","bell","moon","sun","warder"] and int(t.pose)>=0:return texture("draft-%s-cast-%d"%[kind,clampi(int(t.pose),0,3)])
 	if DRAFT_IDLE.has(kind):return texture(DRAFT_IDLE[kind])
 	if ADDITIONAL_POSES.has(kind):return texture("%s-%d"%[ADDITIONAL_POSES[kind],clampi(int(t.pose),0,3)])
 	return super(t)
@@ -24,7 +24,7 @@ func draw_tower(t:Dictionary)->void:
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("draft-tower:"+str(t.kind)):
 		reported["draft-tower:"+str(t.kind)]=true
 		print("SS_NATIVE_DRAFT_TOWER_DRAW ",t.kind)
-	if OS.is_debug_build() and OS.has_feature("android") and t.kind in ["nova","gale","bell","moon"]:
+	if OS.is_debug_build() and OS.has_feature("android") and t.kind in ["nova","gale","bell","moon","sun","warder"]:
 		var key:="draft-cast:%s:%d"%[t.kind,int(t.pose)]
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_DRAFT_CAST_DRAW ",t.kind," ",int(t.pose))
 func draw_enemy(e:Dictionary)->void:
@@ -34,7 +34,7 @@ func draw_enemy(e:Dictionary)->void:
 		print("SS_NATIVE_DRAFT_BOSS_DRAW ",e.kind," ",int(e.id))
 
 func effect(fx:Dictionary)->void:
-	if fx.kind not in ["draft_nova_impact","draft_gale_impact","draft_bell_impact","draft_moon_impact","moon"]:super(fx);return
+	if fx.kind not in ["draft_nova_impact","draft_gale_impact","draft_bell_impact","draft_moon_impact","draft_sun_impact","draft_warder_impact","moon"]:super(fx);return
 	var origin:=at(fx.origin);var target:=at(fx.target)
 	if not visible(origin,tile*2) and not visible(target,tile*2):return
 	var alpha:=clampf(float(fx.time)/float(fx.duration),0,1);var ink:=Color.from_string(str(fx.color),Color.WHITE)
@@ -62,6 +62,23 @@ func effect(fx:Dictionary)->void:
 			var t:=clampf(1.0-alpha+offset,0,1)
 			draw_arc(target,radius*(.25+.75*t),0,TAU,44,Color(ink,alpha*(1-offset)),maxf(1.3,tile*.05),true)
 		draw_circle(target,radius*.12,Color(1,1,1,alpha))
+	elif fx.kind=="draft_sun_impact":
+		# Actual contact is the model's beam endpoint, not an invented hit.
+		draw_line(origin,target,Color(ink,alpha*.45),maxf(1.5,tile*.10),true)
+		draw_line(origin,target,Color(1.0,.96,.74,alpha*.80),maxf(1.0,tile*.035),true)
+		var radius:=tile*(.28+.48*(1-alpha))
+		draw_arc(target,radius,0,TAU,36,Color(ink,alpha),maxf(1.2,tile*.035),true)
+		for n in range(8):
+			var d:=Vector2.from_angle(TAU*float(n)/8.0)
+			draw_line(target+d*radius*.65,target+d*radius*1.25,Color(ink,alpha*.82),maxf(1.0,tile*.025),true)
+	elif fx.kind=="draft_warder_impact":
+		var radius:=tile*(.22+.45*(1-alpha))
+		draw_line(origin,target,Color(ink,alpha*.52),maxf(1.2,tile*.04),true)
+		draw_arc(target,radius,0,TAU,36,Color(ink,alpha),maxf(1.4,tile*.035),true)
+		for n in range(6):
+			var d:=Vector2.from_angle(TAU*float(n)/6.0+(1-alpha)*.25)
+			var leaf:=d.orthogonal()*radius*.20
+			draw_colored_polygon(PackedVector2Array([target+d*radius*.60,target+d*radius+leaf,target+d*radius*1.24,target+d*radius-leaf]),Color(ink,alpha*.85))
 	else:
 		var d:=target-origin
 		var width:=tile*(1.55 if fx.kind=="moon" else .8)
