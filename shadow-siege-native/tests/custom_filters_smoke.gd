@@ -11,7 +11,7 @@ func run()->void:
 	var campaign:String=scene.campaign.export_backup()
 	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
 	assert(scene.custom_mode_cards.size()==9 and scene.custom_filter_buttons.size()==4)
-	assert(scene.custom_filter=="ALL" and scene.custom_filter_buttons.ALL.button_pressed)
+	assert(scene.custom_filter=="ALL" and scene.custom_filter_buttons.ALL.button_pressed and not scene.custom_feature.visible)
 	var expected={"ALL":9,"SOLO":6,"TEAM":3,"PRIVATE":4}
 	for group in ["SOLO","TEAM","PRIVATE","ALL"]:
 		var b:Button=scene.custom_filter_buttons[group]
@@ -21,6 +21,10 @@ func run()->void:
 		assert(scene.custom_filter_buttons.values().filter(func(x):return x.button_pressed).size()==1)
 		var cards:Array=scene.custom_mode_cards.filter(func(c):return c.visible)
 		assert(cards.size()==expected[group])
+		assert(scene.custom_feature.visible==(group!="ALL"))
+		if group!="ALL":
+			assert(scene.custom_feature_art.texture!=null and scene.custom_feature_art.size.y>60 and scene.get_viewport_rect().encloses(scene.custom_feature.get_global_rect()))
+			assert(not scene.custom_feature_detail.text.is_empty())
 		for card in cards:assert(scene.get_viewport_rect().encloses(card.get_global_rect()))
 		if group=="PRIVATE":
 			assert(find_button(scene,"SHARED SIEGE • PRIVATE").visible and not find_button(scene,"MAZE TD").visible)

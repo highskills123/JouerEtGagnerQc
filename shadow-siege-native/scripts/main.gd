@@ -54,6 +54,10 @@ var custom_games_open:bool=false
 var custom_mode_cards:Array[Button]=[]
 var custom_filter_buttons:Dictionary={}
 var custom_filter:String="ALL"
+var custom_feature:PanelContainer
+var custom_feature_art:TextureRect
+var custom_feature_title:Label
+var custom_feature_detail:Label
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -560,7 +564,7 @@ func make_game_theme()->Theme:
 
 func clear_ui()->void:
 	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
-	custom_mode_cards.clear();custom_filter_buttons.clear();custom_filter="ALL"
+	custom_mode_cards.clear();custom_filter_buttons.clear();custom_filter="ALL";custom_feature=null;custom_feature_art=null;custom_feature_title=null;custom_feature_detail=null
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -807,6 +811,14 @@ func filter_custom_games(group:String)->void:
 	for card in custom_mode_cards:
 		card.visible=group=="ALL" or group in card.get_meta("custom_groups",[])
 		if card.visible:report_touch_target.call_deferred(card.get_meta("custom_target"),card)
+	if is_instance_valid(custom_feature):
+		custom_feature.visible=group!="ALL"
+		var feature:Dictionary={
+			"SOLO":["MASTER YOUR DEFENSE","Build a maze, draft guardians or face a full boss gauntlet. Your personal bests are saved offline.",SiegeCrownbreakerTerrain.CROWN_ART],
+			"TEAM":["DEFEND TOGETHER","Choose 2v2, 4v4 or the eight-wave Grand Marathon. Coordinate sectors and protect one shrine with AI allies.",SiegeSharedLobby.MARATHON_KEYART],
+			"PRIVATE":["PLAY WITH FRIENDS","Create an invite-only room with a local test host, pick your teams and play without ranked points.",SiegeSharedLobby.MARATHON_KEYART]}
+		if feature.has(group):
+			custom_feature_title.text=feature[group][0];custom_feature_detail.text=feature[group][1];custom_feature_art.texture=load(feature[group][2])
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_CUSTOM_FILTER ",group," ",custom_mode_cards.filter(func(c):return c.visible).size())
 
 func show_custom_games()->void:
@@ -851,6 +863,14 @@ func show_custom_games()->void:
 	lab.custom_minimum_size=Vector2(0,92);lab.add_theme_font_size_override("font_size",21)
 	lab.icon=load("res://assets/pvp-team-banner.webp");lab.expand_icon=true;lab.add_theme_constant_override("icon_max_width",102)
 	lab.set_meta("custom_groups",["PRIVATE"]);lab.set_meta("custom_target","CUSTOM_SHARED_LAB");custom_mode_cards.append(lab)
+	# Use filtered spare space for genuine original mode art and guidance,
+	# not more navigation, monetization or empty filler. All view remains compact.
+	custom_feature=PanelContainer.new();custom_feature.size_flags_vertical=Control.SIZE_EXPAND_FILL;custom_feature.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	custom_feature.add_theme_stylebox_override("panel",make_style(Color("#171d2a"),Color("#766b85"),13));root_box.add_child(custom_feature)
+	var feature_box:=VBoxContainer.new();feature_box.mouse_filter=Control.MOUSE_FILTER_IGNORE;custom_feature.add_child(feature_box)
+	custom_feature_title=text_label("",25);feature_box.add_child(custom_feature_title)
+	custom_feature_art=TextureRect.new();custom_feature_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;custom_feature_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;custom_feature_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;custom_feature_art.mouse_filter=Control.MOUSE_FILTER_IGNORE;feature_box.add_child(custom_feature_art)
+	custom_feature_detail=text_label("",18);custom_feature_detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;feature_box.add_child(custom_feature_detail)
 	filter_custom_games("ALL")
 	var notice_label:=text_label("Offline modes need no connection. Private games require a local test host; public service is not deployed. Personal bests are separate from ranked play.",18)
 	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(notice_label)
