@@ -30,6 +30,9 @@ func run()->void:
 	t.set_view(Rect2(15,20,675,675),25)
 	verify_mesh(t)
 	assert(t.road_material_path==SiegeSharedTerrain.ROAD_EMBER and t.road_mesh.segments.size()==92 and t.road_mesh.joints.size()==93 and t.road_mesh.guides.size()==28)
+	t.ensure_landmarks()
+	assert(t.shrine_art.resource_path.ends_with("ember-shrine-landmark-hd.webp") and t.lane_portals.size()==4)
+	for gate in t.lane_portals:assert(gate.resource_path.ends_with("ember-portal-landmark-hd.webp") and gate.get_size()==Vector2(768,768))
 	var p:=Vector2(13,13)
 	var first:=t.road_material_uv(PackedVector2Array([t.point(p)]))[0]
 	assert(first.is_equal_approx(Vector2(2.7,2.7)))
@@ -54,6 +57,14 @@ func run()->void:
 		t.art=load("res://assets/"+name);verify_mesh(t)
 		assert(t.road_material_path==style_paths[name] and t.road_style_key==t.art.resource_path and t.road_mesh_builds==count)
 		assert(t.road_rim==t.road_style_for(t.art.resource_path).rim and t.road_material_tint==t.road_style_for(t.art.resource_path).tint)
+		t.ensure_landmarks()
+		assert(t.shrine_art.resource_path.ends_with(t.landmark_theme_for(t.art.resource_path)+"-shrine-landmark-hd.webp") and t.shrine_art.get_size()==Vector2(768,768))
+		for lane in range(4):
+			assert(t.gate_texture(lane).resource_path.ends_with(t.gate_theme_for(t.art.resource_path,lane)+"-portal-landmark-hd.webp"))
+		if name=="grand-convergence-painted.webp":
+			var distinct:Dictionary={}
+			for gate in t.lane_portals:distinct[gate.resource_path]=true
+			assert(distinct.size()==4 and t.shrine_theme=="clockwork")
 	t.queue_free()
 	var maze:=SiegeMazeBattle.new(data)
 	var m:=SiegeMazeTerrain.new();root.add_child(m);m.setup_maze(maze);m.set_view(Rect2(0,0,640,440),40);verify_mesh(m)
@@ -64,5 +75,5 @@ func run()->void:
 	assert(m.road_mesh_builds==old_mesh+1 and m.road_mesh.joints.size()==maze.path.size() and m.road_mesh.joints.size()>old_count)
 	assert(not m.road_mesh.joints.has(Vector2(1,5)))
 	m.queue_free();await process_frame
-	print("NATIVE_SHARED_ROAD_MATERIAL PASS actual 92/93 Grand edges/joints, original 1024px stone, world-stable repeated UV, 12 arena-specific material styles, 28 real colored direction guides and paid Maze reroute")
+	print("NATIVE_SHARED_ROAD_MATERIAL PASS actual 92/93 Grand edges/joints, original 1024px stone, world-stable repeated UV, 12 arena-specific material styles, 28 real colored direction guides, themed actual gate/shrine art and paid Maze reroute")
 	quit()

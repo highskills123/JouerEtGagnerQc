@@ -24,6 +24,10 @@ var tile:float=0.0
 var art:Texture2D
 var portal:Texture2D
 var shrine_art:Texture2D
+var lane_portals:Array[Texture2D]=[]
+var landmark_style_key:String=""
+var shrine_theme:String="jade"
+var landmark_draw_key:String=""
 var update_count:int=0
 var road_material:Texture2D
 var road_material_path:String=""
@@ -46,8 +50,7 @@ func setup(g:Dictionary)->void:
 		routes.append(route)
 	var art_path:=GRAND_ECONOMY_ART if g.get("name")==SiegeGrandEconomyBoard.GRAND_ECONOMY_NAME else (ECONOMY_ART if g.get("name")==SiegeWarEconomyBoard.ECONOMY_NAME else (WARS_ART if g.get("name")=="Ember Warforge" else (GRAND_ART if g.get("name") in [SiegeGrandSharedBoard.GRAND_NAME,SiegeGrandMarathonBoard.MARATHON_NAME] else ART)))
 	if art==null or art.resource_path!=art_path:art=load(art_path)
-	if portal==null:portal=load(PORTAL)
-	if shrine_art==null:shrine_art=load(SHRINE)
+	ensure_landmarks()
 	queue_redraw()
 func set_view(rect:Rect2,unit:float)->void:
 	if rect==board_rect and is_equal_approx(unit,tile):return
@@ -155,8 +158,44 @@ func draw_road_material()->void:
 		if k!=road_draw_key:
 			road_draw_key=k
 			print("SS_NATIVE_SHARED_ROAD_MATERIAL_DRAW ",road_material_path," ",road_material.get_width()," ",road_material.get_height()," ",road_mesh.segments.size()," ",road_mesh.joints.size())
+## Theme the actual gate/shrine landmarks with existing originals.
+## Grand Convergence's four actual approaches get distinct gate silhouettes.
+func landmark_theme_for(art_path:String)->String:
+	match art_path.get_file():
+		"grand-ember-exchange-painted.webp","ember-exchange-painted.webp","ember-warforge-painted.webp","runeforge-fusion-painted.webp","heroic-labyrinth-painted.webp":return "ember"
+		"astral-spire-painted.webp":return "frost"
+		"runeforge-draft-painted.webp","abyssal-convergence-painted.webp":return "mirror"
+		"echo-gate-painted.webp":return "tide"
+		"crownbreaker-sanctum-painted.webp":return "forbidden"
+		"grand-convergence-painted.webp":return "clockwork"
+	return "jade"
+func gate_theme_for(art_path:String,lane:int)->String:
+	if art_path.get_file()=="grand-convergence-painted.webp" and lane in range(4):return ["frost","mirror","ember","jade"][lane]
+	return landmark_theme_for(art_path)
+func ensure_landmarks()->void:
+	var art_path:=art.resource_path if art!=null else ""
+	var key:="%s:%d"%[art_path,routes.size()]
+	if landmark_style_key==key and shrine_art!=null and lane_portals.size()==routes.size():return
+	landmark_style_key=key;shrine_theme=landmark_theme_for(art_path)
+	shrine_art=load("res://assets/%s-shrine-landmark-hd.webp"%shrine_theme)
+	lane_portals.clear()
+	for lane in range(routes.size()):
+		var path:="res://assets/%s-portal-landmark-hd.webp"%gate_theme_for(art_path,lane)
+		lane_portals.append(load(path))
+	portal=lane_portals[0] if not lane_portals.is_empty() else load(PORTAL)
+func gate_texture(lane:int)->Texture2D:
+	return lane_portals[lane] if lane>=0 and lane<lane_portals.size() else portal
+func shrine_glow()->Color:
+	match shrine_theme:
+		"ember":return Color("#ffc08a")
+		"frost":return Color("#b8e6ff")
+		"mirror","forbidden":return Color("#ddc0ff")
+		"tide":return Color("#b4fff1")
+		"clockwork":return Color("#ffe0a2")
+	return Color("#b1fce7")
 func _draw()->void:
 	if tile<=0 or routes.is_empty():return
+	ensure_landmarks()
 	draw_battlefield_surround()
 	draw_rect(board_rect,Color("#151322"))
 	if art!=null:draw_texture_rect(art,board_rect,false)
@@ -184,12 +223,18 @@ func _draw()->void:
 			print("SS_NATIVE_SHARED_ROUTE_GUIDES_DRAW ",road_style_key.get_file()," ",road_mesh.get("guides",[]).size()," ",routes.size())
 	for lane in range(routes.size()):
 		var gate:=point(routes[lane][0]);draw_circle(gate,tile*.54,Color(COLORS[lane],.36),true,-1.0,true)
-		draw_centered(portal,gate,tile*1.45)
+		draw_centered(gate_texture(lane),gate,tile*1.45)
 		draw_arc(gate,tile*.49,0,TAU,28,COLORS[lane],maxf(1.4,tile*.05),true)
 		var font_size:=maxi(12,roundi(tile*.27));var label:=str(lane+1);var font:=ThemeDB.fallback_font
 		draw_circle(gate+Vector2(tile*.3,-tile*.3),tile*.25,Color("#161224"),true,-1.0,true)
 		draw_string(font,gate+Vector2(tile*.3-font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x*.5,-tile*.3+font_size*.32),label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,COLORS[lane])
 	var center:=point(shrine)
-	draw_circle(center,tile*.82,Color(.4,.9,.8,.2),true,-1.0,true)
+	var glow:=shrine_glow()
+	draw_circle(center,tile*.82,Color(glow,.23),true,-1.0,true)
 	draw_centered(shrine_art,center,tile*2.0)
-	draw_arc(center,tile*.76,0,TAU,40,Color("#b1fce7"),maxf(1.8,tile*.045),true)
+	draw_arc(center,tile*.76,0,TAU,40,glow,maxf(1.8,tile*.045),true)
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and landmark_draw_key!=landmark_style_key:
+		landmark_draw_key=landmark_style_key
+		var names:Array[String]=[]
+		for tex in lane_portals:names.append(tex.resource_path.get_file())
+		print("SS_NATIVE_SHARED_LANDMARKS_DRAW ",road_style_key.get_file()," ",shrine_art.resource_path.get_file()," ",routes.size()," ",",".join(names))
