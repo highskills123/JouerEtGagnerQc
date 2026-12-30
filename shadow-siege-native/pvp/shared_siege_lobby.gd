@@ -10,6 +10,7 @@ var practice_mode:bool=false
 var tower_wars_mode:bool=false
 var private_wars_button:Button
 var reported_wars_receipt:String=""
+var reported_signal_key:String=""
 var send_button:Button
 var send_panel:VBoxContainer
 var send_info:Label
@@ -232,7 +233,7 @@ func show_match()->void:
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
-	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt=""
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_signal_key=""
 	refresh_match();report_match.call_deferred()
 func select_kind(kind:String)->void:
 	if kind not in SiegeRankedDuel.KIT:return
@@ -289,6 +290,11 @@ func refresh_match()->void:
 	signal_label.text=" • ".join(team_signals);signal_label.visible=not team_signals.is_empty()
 	for kind in signal_buttons:signal_buttons[kind].disabled=not active
 	if OS.is_debug_build() and OS.has_feature("android"):
+		var signal_key:="|".join(team_signals)
+		if signal_key!=reported_signal_key:
+			reported_signal_key=signal_key
+			for ping in s.get("pings",[]):print("SS_NATIVE_SHARED_SIGNAL_STATE ",int(ping.seat)," ",ping.kind," ",int(ping.gate)," ",int(s.gold))
+			report_match.call_deferred()
 		if reported_towers!=s.towers.size():
 			reported_towers=s.towers.size();print("SS_NATIVE_SHARED_TOWERS ",int(s.team_size)," ",reported_towers," ",int(s.gold))
 		var own_count:=0
@@ -310,11 +316,13 @@ func toggle_minimap()->void:
 	minimap.visible=not minimap.visible
 	map_button.text="HIDE MAP" if minimap.visible else "MAP"
 	if minimap.visible:minimap.refresh()
+	if OS.is_debug_build() and OS.has_feature("android"):report_match.call_deferred()
 func toggle_signals()->void:
 	if not is_instance_valid(signal_panel) or not client.shared_state.has("pings"):return
 	signal_panel.visible=not signal_panel.visible
 	if signal_panel.visible and is_instance_valid(send_panel):send_panel.hide()
 	refresh_match()
+	if OS.is_debug_build() and OS.has_feature("android"):report_match.call_deferred()
 func send_signal(kind:String)->void:
 	if not client.shared_state.has("pings") or kind not in SiegeSharedMatch.PING_KINDS:return
 	if client.shared_action("ping",{"kind":kind,"gate":signal_gate}):signal_panel.hide()
@@ -427,6 +435,15 @@ func report_match()->void:
 	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
 	for i in range(gate_buttons.size()):report.call_deferred("SHARED_GATE_%d"%i,gate_buttons[i])
 	report.call_deferred("SHARED_SHRINE",shrine_button)
+	report.call_deferred("SHARED_MAP",map_button)
+	report.call_deferred("SHARED_SIGNAL",signal_button)
+	if is_instance_valid(signal_panel) and signal_panel.visible:
+		for kind in signal_buttons:report.call_deferred("SHARED_SIGNAL_"+str(kind).to_upper(),signal_buttons[kind])
+	if is_instance_valid(minimap) and minimap.visible:
+		for i in range(arena.geometry.routes.size()):
+			var gate:Array=arena.geometry.routes[i][0]
+			report.call_deferred("SHARED_MAP_GATE_%d"%i,minimap,minimap.map_point(Vector2(gate[0],gate[1])))
+
 	if is_instance_valid(pause_button):report.call_deferred("SHARED_PAUSE",pause_button)
 	if is_instance_valid(send_button):report.call_deferred("SHARED_SEND",send_button)
 	var pads:=touch_report_pads(arena.extent.x)
