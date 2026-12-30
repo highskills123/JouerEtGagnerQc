@@ -28,6 +28,7 @@ var register_button:Button
 var two_button:Button
 var four_button:Button
 var grand_button:Button
+var marathon_button:Button
 var room_button:Button
 var private_view:bool=false
 var room_exit_to_main:bool=false
@@ -140,10 +141,13 @@ func show_lobby()->void:
 	var row:=HBoxContainer.new();layout.add_child(row)
 	two_button=button(row,"2v2 • 17×13",func():queue_size(2),22,true)
 	four_button=button(row,"4v4 • 21×21",func():queue_size(4),22,true)
-	grand_button=null
+	grand_button=null;marathon_button=null
 	if not tower_wars_mode:
 		grand_button=button(layout,"GRAND 4v4 • 27×27\n729 TILES • 65% LARGER ARENA",queue_grand,20,true)
 		grand_button.custom_minimum_size.y=78;grand_button.icon=load(SiegeSharedTerrain.GRAND_ART);grand_button.expand_icon=true;grand_button.add_theme_constant_override("icon_max_width",94)
+		if practice_mode:
+			marathon_button=button(layout,"GRAND MARATHON • 8 WAVES",start_marathon,20,true)
+			marathon_button.custom_minimum_size.y=61
 	room_button=button(layout,"PRIVATE CUSTOM ROOM • INVITE FRIENDS",show_private_room,20,true)
 	cancel_button=button(layout,"CANCEL SEARCH",func():client.leave_shared_queue())
 	if tower_wars_mode and practice_mode:private_wars_button=button(layout,"PRIVATE LOCAL TOWER WARS TEST",func():private_wars_requested.emit(),20)
@@ -152,11 +156,11 @@ func show_lobby()->void:
 		var r:=client.shared_result;var side:=int(client.shared_state.get("team",-2))
 		var caption:="DRAW" if int(r.winner)<0 else ("VICTORY" if int(r.winner)==side else "DEFEAT")
 		var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",frame(Color("#292034"),Color("#dfb879")));layout.add_child(card)
-		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label(("LAST TOWER WARS MATCH • " if tower_wars_mode else ("LAST GRAND MATCH • " if r.get("arena")=="grand" else "LAST SHARED MATCH • "))+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
+		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label(("LAST TOWER WARS MATCH • " if tower_wars_mode else ("LAST MARATHON • " if r.get("arena")=="grand_marathon" else ("LAST GRAND MATCH • " if r.get("arena")=="grand" else "LAST SHARED MATCH • ")))+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
 		if side in [0,1] and r.has("team_combat_ticks"):
 			box.add_child(label("Combat %.1fs / %.1fs%s"%[float(r.team_combat_ticks[side])/30.0,float(r.team_combat_ticks[1-side])/30.0," • CLEAR TIME DECIDED" if r.reason=="combat_time" else ""],18))
 		if practice_mode and client is SiegeSharedPracticeClient and client.records!=null:
-			var personal:Dictionary=client.records.get_record("shared:grand:4" if r.get("arena")=="grand" else (("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size))))
+			var personal:Dictionary=client.records.get_record("shared:marathon:4" if r.get("arena")=="grand_marathon" else ("shared:grand:4" if r.get("arena")=="grand" else (("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size)))))
 			box.add_child(label("Personal offline • %d played • %d wins • %d draws"%[int(personal.plays),int(personal.wins),int(personal.draws)],18))
 	refresh_lobby()
 func connect_lab()->void:
@@ -175,6 +179,8 @@ func queue_size(size:int)->void:
 func queue_grand()->void:
 	if not tower_wars_mode and client.request_grand_queue():last_status="Joining Grand 4v4 • 27×27 local search…"
 	refresh_lobby()
+func start_marathon()->void:
+	if practice_mode and not tower_wars_mode and client is SiegeSharedPracticeClient:client.request_marathon_practice()
 func enable_after_auth()->void:
 	if client.authenticated and client.shared_advertised and not client.shared_opt_in:client.enable_shared()
 func refresh_lobby()->void:
@@ -191,6 +197,7 @@ func refresh_lobby()->void:
 	four_button.disabled=not client.shared_enabled or client.shared_queued>0
 	if is_instance_valid(grand_button):
 		grand_button.visible=client.grand_advertised;grand_button.disabled=not client.shared_enabled or client.shared_queued>0
+	if is_instance_valid(marathon_button):marathon_button.disabled=not client.shared_enabled or client.shared_queued>0
 	room_button.visible=not practice_mode and client.private_room_advertised;room_button.disabled=not client.shared_enabled or client.shared_queued>0
 	cancel_button.visible=client.shared_queued>0
 	report_lobby.call_deferred()
@@ -569,6 +576,7 @@ func report_lobby()->void:
 		if is_instance_valid(pair[1]):report.call_deferred(pair[0],pair[1])
 	if is_instance_valid(private_wars_button):report.call_deferred("WARS_PRIVATE",private_wars_button)
 	if is_instance_valid(grand_button) and grand_button.visible:report.call_deferred("SHARED_QUEUE_GRAND",grand_button)
+	if is_instance_valid(marathon_button) and marathon_button.visible:report.call_deferred("SHARED_MARATHON",marathon_button)
 	if is_instance_valid(room_button) and room_button.visible:report.call_deferred("SHARED_ROOMS",room_button)
 func report_match()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return

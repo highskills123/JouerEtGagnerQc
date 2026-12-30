@@ -56,6 +56,11 @@ func run()->void:
 	var final:=SiegeSharedProjection.snapshot(m,0);assert(arena.apply_frame(final) and SiegeSharedWire.result(m.result,final))
 	var false_result:=m.result.duplicate(true);false_result.arena="grand";assert(not SiegeSharedWire.result(false_result,final))
 	var forged:=final.duplicate(true);forged.wave=9;assert(not SiegeSharedWire.frame(forged,geo))
+	var rec:=SiegeCustomRecords.new("user://grand-marathon-match.json")
+	assert(rec.record_team(m) and not rec.record_team(m))
+	assert(rec.get_record("shared:marathon:4").best_waves==8 and rec.get_record("shared:marathon:4").draws==1 and rec.get_record("shared:grand:4").plays==0)
+	assert(SiegeCustomRecords.new("user://grand-marathon-match.json").get_record("shared:marathon:4")==rec.get_record("shared:marathon:4"))
+	assert(not rec.update("shared:grand:4","win",8,40,238,0,0,100))
 	arena.queue_free();await process_frame
 	print("NATIVE_GRAND_MARATHON_MATCH PASS eight seats, 96 real paid towers, eight full waves, actual symmetric draw ",m.result)
 	quit()

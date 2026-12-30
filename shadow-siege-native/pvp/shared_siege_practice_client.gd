@@ -29,9 +29,10 @@ func request_grand_queue()->bool:
 	if not grand_advertised:return false
 	return start_practice(4,true)
 func request_shared_queue(size:int)->bool:return start_practice(size,false)
-func start_practice(size:int,grand:bool)->bool:
-	if not shared_enabled or size not in [2,4] or game!=null or (grand and (size!=4 or not grand_advertised)):return false
-	game=SiegeSharedMatch.new(practice_catalog,4,true) if grand else make_game(size);shared_match_id="offline-shared-practice";shared_geometry=SiegeSharedProjection.geometry(game.boards[0]);shared_result={};shared_queued=0;shared_next_seq=0;shared_pending=false
+func request_marathon_practice()->bool:return start_practice(4,true,true)
+func start_practice(size:int,grand:bool,marathon:bool=false)->bool:
+	if not shared_enabled or size not in [2,4] or game!=null or (grand and (size!=4 or not grand_advertised)) or (marathon and not grand):return false
+	game=SiegeSharedMatch.new(practice_catalog,4,true,marathon) if grand else make_game(size);shared_match_id="offline-shared-practice";shared_geometry=SiegeSharedProjection.geometry(game.boards[0]);shared_result={};shared_queued=0;shared_next_seq=0;shared_pending=false
 	accumulator=0.0;paused=false;suspended=false;record_saved=false;candidates.clear();planned_wave=-1;ai_actions.clear()
 	shared_state=practice_frame()
 	event_received.emit({"event":"shared_start","ranked":false,"practice":true})
