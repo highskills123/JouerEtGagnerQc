@@ -5,6 +5,8 @@ extends SiegeRankedServer
 var shared_queue:Dictionary={}
 var grand_queue:Dictionary={}
 var shared_matches:Dictionary={}
+var private_rooms:Dictionary={}
+const MAX_PRIVATE_ROOMS:int=64
 const SHARED_SNAPSHOT_EVERY:int=3
 func send_to(id:int,payload:Dictionary)->void:
 	# Reuse existing authenticated transport, but do not advertise the
@@ -13,11 +15,31 @@ func send_to(id:int,payload:Dictionary)->void:
 		payload=payload.duplicate()
 		for key in ["arena_rulesets","ranked_mixed","ranked_forge","ranked_clockwork","queue_status","team_modes","team_mixed","team_party"]:payload.erase(key)
 		payload["shared_protocol"]=SiegeSharedProjection.PROTOCOL
+		payload["shared_private_rooms"]=true
 		if supports_grand():payload["shared_grand"]=true
 	super(id,payload)
 func supports_grand()->bool:return true
 func stop()->void:
-	shared_queue.clear();grand_queue.clear();shared_matches.clear();super()
+	shared_queue.clear();grand_queue.clear();shared_matches.clear();private_rooms.clear();super()
+func private_room_for(account:String)->SiegeSharedPrivateRoom:
+	if account.is_empty():return null
+	for room in private_rooms.values():
+		if room.slot_for(account)>=0:return room
+	return null
+func broadcast_room(room:SiegeSharedPrivateRoom)->void:
+	for account in room.slots:
+		if account.is_empty():continue
+		var peer:=peer_for(account)
+		if peer>=0 and peers[peer].get("shared_enabled",false):
+			send_to(peer,{"event":"shared_room","room":room.view(account,func(a):return ladder.public_profile(a).name)})
+func leave_room(account:String)->void:
+	var room:=private_room_for(account)
+	if room==null:return
+	if not room.leave(account):return
+	if room.host.is_empty():private_rooms.erase(room.code)
+	else:broadcast_room(room)
+func room_available(id:int,account:String,mid:String)->bool:
+	return bool(peers[id].get("shared_enabled",false)) and mid.is_empty() and not shared_queue.has(id) and private_room_for(account)==null
 func shared_match_for(account:String)->String:
 	for mid in shared_matches:
 		if account in shared_matches[mid].accounts:return str(mid)
@@ -72,16 +94,46 @@ func handle(id:int,raw:Dictionary)->void:
 				shared_matches[mid].offline.erase(seat)
 				send_shared_start(mid,shared_matches[mid],seat,true)
 		"shared_queue":
-			if not p.get("shared_enabled",false) or raw.size()!=2 or not mid.is_empty() or not valid_team_size(raw.get("size")):send_error(id,"shared_not_available");return
+			if not p.get("shared_enabled",false) or raw.size()!=2 or not mid.is_empty() or private_room_for(account)!=null or not valid_team_size(raw.get("size")):send_error(id,"shared_not_available");return
 			if not shared_queue.has(id):shared_queue[id]=int(raw["size"])
 			send_to(id,{"event":"shared_queued","size":int(shared_queue[id]),"grand":grand_queue.has(id),"ranked":false})
 		"shared_grand_queue":
-			if not supports_grand() or not p.get("shared_enabled",false) or raw.size()!=1 or not mid.is_empty() or shared_queue.has(id):send_error(id,"grand_not_available");return
+			if not supports_grand() or not p.get("shared_enabled",false) or raw.size()!=1 or not mid.is_empty() or shared_queue.has(id) or private_room_for(account)!=null:send_error(id,"grand_not_available");return
 			shared_queue[id]=4;grand_queue[id]=true
 			send_to(id,{"event":"shared_queued","size":4,"grand":true,"ranked":false})
 		"shared_leave":
 			if raw.size()!=1 or not p.get("shared_enabled",false):send_error(id,"shared_not_available");return
 			shared_queue.erase(id);grand_queue.erase(id);send_to(id,{"event":"shared_left"})
+		"shared_room_create":
+			if raw.size()!=3 or not room_available(id,account,mid) or not valid_team_size(raw.get("size")) or not raw.get("grand") is bool or (raw.grand and (int(raw["size"])!=4 or not supports_grand())) or private_rooms.size()>=MAX_PRIVATE_ROOMS:send_error(id,"room_not_available");return
+			var code:=""
+			for attempt in range(8):
+				code=crypto.generate_random_bytes(4).hex_encode().to_upper()
+				if not private_rooms.has(code):break
+			if private_rooms.has(code):send_error(id,"room_not_available");return
+			var room:=SiegeSharedPrivateRoom.new(code,int(raw["size"]),raw.grand,account);private_rooms[code]=room;broadcast_room(room)
+		"shared_room_join":
+			if raw.size()!=3 or not room_available(id,account,mid) or not SiegeSharedPrivateRoom.valid_code(raw.get("code")) or not SiegeSharedWire.integer(raw.get("side"),-1,1) or not private_rooms.has(raw.code):send_error(id,"room_not_available");return
+			var room:SiegeSharedPrivateRoom=private_rooms[raw.code]
+			if not room.join(account,int(raw.side)):send_error(id,"room_slot_unavailable");return
+			broadcast_room(room)
+		"shared_room_move":
+			var room:=private_room_for(account)
+			if raw.size()!=2 or room==null or not p.get("shared_enabled",false) or not SiegeSharedWire.integer(raw.get("side"),0,1) or not room.move(account,int(raw.side)):send_error(id,"room_slot_unavailable");return
+			broadcast_room(room)
+		"shared_room_leave":
+			if raw.size()!=1 or private_room_for(account)==null or not p.get("shared_enabled",false):send_error(id,"room_not_available");return
+			leave_room(account);send_to(id,{"event":"shared_room_left"})
+		"shared_room_start":
+			var room:=private_room_for(account)
+			if raw.size()!=1 or room==null or not p.get("shared_enabled",false) or not room.can_start(account):send_error(id,"room_not_ready");return
+			for member in room.slots:
+				var peer:=peer_for(member)
+				if peer<0 or not peers[peer].get("shared_enabled",false) or not shared_match_for(member).is_empty() or shared_queue.has(peer):send_error(id,"room_not_ready");return
+			var members:=room.start(account)
+			var mid_new:=launch_shared_match(members,room.team_size,room.grand,room.code)
+			if mid_new.is_empty():room.started=false;send_error(id,"room_not_available");return
+			private_rooms.erase(room.code)
 		"shared_action":
 			if not p.get("shared_enabled",false) or raw.size()!=3 or not raw.has("command") or mid.is_empty() or raw.get("match_id")!=mid:send_error(id,"shared_not_available");return
 			var row:Dictionary=shared_matches[mid];var seat:int=row.accounts.find(account)
@@ -107,21 +159,30 @@ func start_shared_group(size:int,grand:bool)->void:
 	var accounts:Array[String]=[]
 	for side in range(2):
 		for i in range(size):accounts.append(str(peers[group[i*2+side]].account))
+	var mid:=launch_shared_match(accounts,size,grand)
+	if not mid.is_empty():
+		for peer in group:shared_queue.erase(peer);grand_queue.erase(peer)
+func launch_shared_match(accounts:Array[String],size:int,grand:bool,room_code:String="")->String:
 	var mid:=crypto.generate_random_bytes(16).hex_encode()
-	if shared_matches.has(mid):return
+	if shared_matches.has(mid):return ""
 	var game:=SiegeSharedMatch.new(catalog,4,true) if grand else make_shared_match(size)
 	var names:Array[String]=[]
 	for account in accounts:names.append(str(ladder.public_profile(account).name))
 	var row:Dictionary={"accounts":accounts,"names":names,"game":game,"offline":{}}
 	shared_matches[mid]=row
-	for peer in group:shared_queue.erase(peer);grand_queue.erase(peer)
+	if not room_code.is_empty():
+		for account in accounts:
+			var peer:=peer_for(account)
+			if peer>=0:send_to(peer,{"event":"shared_room_starting","code":room_code,"size":size,"grand":grand})
 	for seat in range(size*2):send_shared_start(mid,row,seat,false)
+	return mid
 func disconnect_peer(id:int)->void:
 	if not peers.has(id):return
 	var account:=str(peers[id].account)
 	var owns_connection:=not account.is_empty() and int(account_peer_index.get(account,-1))==id
 	shared_queue.erase(id);grand_queue.erase(id)
 	if owns_connection:
+		leave_room(account)
 		var mid:=shared_match_for(account)
 		if not mid.is_empty():
 			var row:Dictionary=shared_matches[mid];var seat:int=row.accounts.find(account)

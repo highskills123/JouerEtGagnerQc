@@ -5,6 +5,9 @@ extends SiegeRankedClient
 var shared_advertised:bool=false
 var grand_advertised:bool=false
 var grand_queued:bool=false
+var private_room_advertised:bool=false
+var private_room:Dictionary={}
+var private_room_starting:bool=false
 var shared_opt_in:bool=false
 var shared_enabled:bool=false
 var shared_queued:int=0
@@ -18,7 +21,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 	if secure:return ERR_UNAVAILABLE
 	if url!=endpoint:
 		shared_opt_in=false;clear_shared_match();shared_result={}
-	shared_enabled=false;shared_advertised=false;shared_pending=false;shared_queued=0;grand_advertised=false;grand_queued=false
+	shared_enabled=false;shared_advertised=false;shared_pending=false;shared_queued=0;grand_advertised=false;grand_queued=false;private_room_advertised=false;private_room={};private_room_starting=false
 	return super(url,secure)
 func clear_shared_match()->void:
 	shared_match_id="";shared_geometry={};shared_state={};shared_pending=false;shared_next_seq=0
@@ -27,11 +30,23 @@ func enable_shared()->bool:
 	shared_opt_in=true
 	return send({"op":"shared_support","protocol":SiegeSharedProjection.PROTOCOL})
 func request_shared_queue(size:int)->bool:
-	if not shared_enabled or not authenticated or size not in [2,4] or not shared_match_id.is_empty() or shared_queued>0:return false
+	if not shared_enabled or not authenticated or size not in [2,4] or not shared_match_id.is_empty() or shared_queued>0 or not private_room.is_empty():return false
 	return send({"op":"shared_queue","size":size})
 func request_grand_queue()->bool:
-	if not shared_enabled or not authenticated or not grand_advertised or not shared_match_id.is_empty() or shared_queued>0:return false
+	if not shared_enabled or not authenticated or not grand_advertised or not shared_match_id.is_empty() or shared_queued>0 or not private_room.is_empty():return false
 	return send({"op":"shared_grand_queue"})
+func room_idle()->bool:return shared_enabled and authenticated and private_room_advertised and shared_match_id.is_empty() and shared_queued==0 and private_room.is_empty()
+func create_private_room(size:int,grand:bool=false)->bool:
+	return room_idle() and size in [2,4] and (not grand or (size==4 and grand_advertised)) and send({"op":"shared_room_create","size":size,"grand":grand})
+func join_private_room(code:String,side:int=-1)->bool:
+	var clean:=code.strip_edges().to_upper()
+	return room_idle() and SiegeSharedPrivateRoom.valid_code(clean) and side in [-1,0,1] and send({"op":"shared_room_join","code":clean,"side":side})
+func move_private_room(side:int)->bool:
+	return shared_enabled and not private_room.is_empty() and not private_room_starting and side in [0,1] and send({"op":"shared_room_move","side":side})
+func leave_private_room()->bool:
+	return shared_enabled and not private_room.is_empty() and not private_room_starting and send({"op":"shared_room_leave"})
+func start_private_room()->bool:
+	return shared_enabled and not private_room.is_empty() and not private_room_starting and private_room.can_start and send({"op":"shared_room_start"})
 func leave_shared_queue()->bool:
 	return shared_enabled and shared_queued>0 and send({"op":"shared_leave"})
 func allowed_shared_action(op:String)->bool:return SiegeSharedMatch.ALLOWED.has(op)
@@ -48,9 +63,10 @@ func receive(value:Dictionary)->void:
 		super(value)
 		shared_advertised=value.get("shared_protocol")==SiegeSharedProjection.PROTOCOL
 		grand_advertised=shared_advertised and value.get("shared_grand") is bool and bool(value.shared_grand)
+		private_room_advertised=shared_advertised and value.get("shared_private_rooms")==true
 		if shared_opt_in and shared_advertised:enable_shared()
 		return
-	if kind not in ["shared_support","shared_queued","shared_left","shared_start","shared_state","shared_ack","shared_end"]:
+	if kind not in ["shared_support","shared_queued","shared_left","shared_start","shared_state","shared_ack","shared_end","shared_room","shared_room_left","shared_room_starting"]:
 		super(value);return
 	if not authenticated:return
 	match kind:
@@ -69,12 +85,26 @@ func receive(value:Dictionary)->void:
 			if grand and (not grand_advertised or int(value["size"])!=4):return
 			shared_queued=int(value["size"]);grand_queued=grand
 		"shared_left":shared_queued=0;grand_queued=false
+		"shared_room":
+			if not shared_enabled or not private_room_advertised or not shared_match_id.is_empty() or shared_queued>0 or not SiegeSharedWire.private_room(value.get("room")):return
+			if value.room.grand and not grand_advertised:return
+			if not private_room.is_empty() and private_room.code!=value.room.code:return
+			private_room=value.room;private_room_starting=false
+		"shared_room_left":
+			private_room={};private_room_starting=false
+		"shared_room_starting":
+			if not shared_enabled or private_room.is_empty() or not private_room.full or value.get("code")!=private_room.code or not valid_integer(value.get("size"),int(private_room.team_size),int(private_room.team_size)) or not value.get("grand") is bool or value.grand!=private_room.grand:return
+			private_room_starting=true
 		"shared_start":
 			var incoming=value.get("state")
 			if not shared_enabled or value.get("ranked")!=false or not value.get("match_id") is String or str(value.match_id).length()!=32 or not incoming is Dictionary or not valid_integer(incoming.get("team_size"),2,4) or not SiegeSharedWire.geometry(value.get("geometry"),int(incoming.team_size)) or not SiegeSharedWire.frame(incoming,value.geometry):return
 			var grand:bool=incoming.get("grand",false)==true
 			if grand and not grand_advertised:return
-			if not value.get("reconnected",false) and (int(incoming.team_size)!=shared_queued or grand!=grand_queued):return
+			if not value.get("reconnected",false):
+				if private_room_starting:
+					if private_room.is_empty() or int(incoming.team_size)!=int(private_room.team_size) or grand!=private_room.grand or not private_room.members.any(func(m):return m.you and int(m.team)==int(incoming.team) and int(m.seat)==int(incoming.seat)):return
+				elif int(incoming.team_size)!=shared_queued or grand!=grand_queued:return
+			private_room={};private_room_starting=false
 			shared_match_id=str(value.match_id);shared_geometry=value.geometry;shared_state=incoming;shared_next_seq=int(incoming.next_seq);shared_queued=0;grand_queued=false;shared_pending=false;shared_result={}
 		"shared_state","shared_end":
 			var incoming=value.get("state")
@@ -89,6 +119,6 @@ func receive(value:Dictionary)->void:
 	event_received.emit(value)
 func poll()->void:
 	super()
-	if not connected:shared_enabled=false;shared_queued=0;grand_queued=false;shared_pending=false
+	if not connected:shared_enabled=false;shared_queued=0;grand_queued=false;shared_pending=false;private_room={};private_room_starting=false
 func close()->void:
-	shared_enabled=false;shared_queued=0;grand_queued=false;shared_pending=false;super()
+	shared_enabled=false;shared_queued=0;grand_queued=false;shared_pending=false;private_room={};private_room_starting=false;super()

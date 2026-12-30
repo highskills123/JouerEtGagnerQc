@@ -18,6 +18,22 @@ static func player_name(v:Variant)->bool:
 		var c:int=v.unicode_at(i)
 		if not (c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122 or c in [32,45,95]):return false
 	return true
+static func private_room(v:Variant)->bool:
+	if not v is Dictionary or v.size()!=6 or not SiegeSharedPrivateRoom.valid_code(v.get("code")) or not integer(v.get("team_size"),2,4) or int(v.team_size) not in [2,4] or not v.get("grand") is bool or (v.grand and int(v.team_size)!=4) or not v.get("full") is bool or not v.get("can_start") is bool:return false
+	var count:=int(v.team_size)
+	if not v.get("members") is Array or v.members.size()!=2*count:return false
+	var mine:=0;var hosts:=0;var filled:=0;var i:=0;var own_host:=false
+	for row in v.members:
+		if not row is Dictionary or row.size()!=5 or not integer(row.get("team"),i/count,i/count) or not integer(row.get("seat"),i%count,i%count) or not row.get("name") is String or not row.get("host") is bool or not row.get("you") is bool:return false
+		i+=1
+		if row.name.is_empty():
+			if row.host or row.you:return false
+		else:
+			if not player_name(row.name):return false
+			filled+=1
+		if row.host:hosts+=1
+		if row.you:mine+=1;own_host=row.host
+	return mine==1 and hosts==1 and v.full==(filled==2*count) and v.can_start==(v.full and own_host)
 static func id(v:Variant)->bool:return integer(v,1,100000)
 static func counts(v:Variant,size:int,hi:int)->bool:
 	if not v is Array or v.size()!=size:return false
