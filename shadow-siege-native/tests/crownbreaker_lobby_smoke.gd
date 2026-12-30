@@ -34,7 +34,7 @@ func run()->void:
 	l.roster_next.pressed.emit();await process_frame;assert(l.roster.scroll_horizontal>0)
 	l.roster_prev.pressed.emit();await process_frame;assert(l.roster.scroll_horizontal==0)
 	for id in ["spirit","spirit","frost","flame"]:assert(buy(l,id))
-	var b:=l.battle;var moves:=0;var spells:=0
+	var b:=l.battle;var moves:=0;var spells:=0;var live_boss_bars:Dictionary={}
 	for w in range(1,7):
 		if w>1:
 			assert(l.reward_row.visible and l.wave_button.disabled)
@@ -51,7 +51,9 @@ func run()->void:
 		for i in range(6000):
 			var target:Dictionary={}
 			for e in b.enemies:
-				if e.type in b.BOSSES and e.hp>0:target=e;break
+				if e.type in b.BOSSES and e.hp>0:
+					assert(is_equal_approx(l.boss_hp.value,float(e.hp)) and is_equal_approx(l.boss_hp.max_value,float(e.max_hp)))
+					live_boss_bars[e.type]=true;target=e;break
 			if target.is_empty() and not b.enemies.is_empty():target=b.enemies[0]
 			if not target.is_empty():
 				var p:=Vector2i(b.point(target).round())
@@ -65,7 +67,7 @@ func run()->void:
 			if b.phase!="wave":break
 		print("CROWN UI REAL ",w," ",b.phase," ",b.lives)
 		assert(b.cleared==w and b.defeated_bosses.has(b.BOSSES[w-1]))
-	assert(b.phase=="won" and moves>0 and spells>0 and l.wave_button.text=="PLAY AGAIN")
+	assert(b.phase=="won" and moves>0 and spells>0 and l.wave_button.text=="PLAY AGAIN" and live_boss_bars.size()==6 and l.boss_hp_label.text=="GAUNTLET COMPLETE")
 	assert(l.record_saved and b.custom_recorded and not l.records.record_crown(b))
 	var win:=l.records.get_record("crown:story");assert(win.plays==1 and win.wins==1 and win.best_waves==6 and win.best_lives==8 and win.fastest_full_win_ticks>0)
 	l.wave_button.pressed.emit();await process_frame;assert(l.battle==null)

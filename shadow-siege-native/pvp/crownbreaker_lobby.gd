@@ -24,6 +24,8 @@ var roster:ScrollContainer
 var roster_buttons:Dictionary={}
 var hud:Label
 var intel:Label
+var boss_hp:ProgressBar
+var boss_hp_label:Label
 var notice:Label
 var reward_row:HBoxContainer
 var repair_button:Button
@@ -118,6 +120,10 @@ func start_battle()->void:
 	reported_phase="";reported_state="";generation+=1;spell_report=-100.0;move_report=-100.0
 	hud=label("",21);layout.add_child(hud)
 	intel=label("",18);intel.custom_minimum_size.y=50;layout.add_child(intel)
+	boss_hp=ProgressBar.new();boss_hp.custom_minimum_size.y=30;boss_hp.show_percentage=false;boss_hp.step=0.0;boss_hp.max_value=1.0;boss_hp.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	boss_hp.add_theme_stylebox_override("background",frame(Color("#211b30"),Color("#9f8a77")))
+	boss_hp.add_theme_stylebox_override("fill",frame(Color("#a44969"),Color("#ffc096")));layout.add_child(boss_hp)
+	boss_hp_label=label("",16);boss_hp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);boss_hp_label.mouse_filter=Control.MOUSE_FILTER_IGNORE;boss_hp.add_child(boss_hp_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	button(nav,"GATE",func():arena.focus_gate(0);refresh(),16)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),16)
@@ -210,6 +216,15 @@ func refresh()->void:
 	if active and not battle.boss_notice.is_empty():intel.text+="\n"+battle.boss_notice
 	if battle.phase=="lost":intel.text="GAUNTLET LOST • %d/6"%battle.cleared
 	if battle.phase=="won":intel.text="ALL SIX BOSSES DEFEATED"
+	var live:Dictionary={}
+	for e in battle.enemies:
+		if e.type in SiegeCrownbreakerBattle.BOSSES and e.hp>0:live=e;break
+	if not live.is_empty():
+		boss_hp.max_value=live.max_hp;boss_hp.value=live.hp
+		boss_hp_label.text="%d / %d HP%s"%[ceili(live.hp),ceili(live.max_hp)," • WARD %d"%ceili(live.shield) if live.shield>0 else ""]
+	else:
+		boss_hp.max_value=1.0;boss_hp.value=0 if active or battle.phase=="lost" else 1
+		boss_hp_label.text="BOSS APPROACHING" if active else ("SANCTUM LOST" if battle.phase=="lost" else ("GAUNTLET COMPLETE" if battle.phase=="won" else "%d GUARDIANS MAX • %d/%d BOSSES"%[battle.guardian_capacity,battle.cleared,6]))
 	reward_row.visible=is_build and battle.reward_pending;repair_button.disabled=battle.lives>=battle.max_lives
 	renew_button.disabled=battle.skill_cd<=0 and battle.hero_cd<=0
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)
