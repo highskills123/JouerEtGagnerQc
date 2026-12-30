@@ -79,5 +79,5 @@ func run()->void:
 	var final:=SiegeCustomRecords.new().get_record("abyss:story")
 	assert(final.plays==1 and final.best_waves==5 and final.last=="retired" and final.wins==0)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
-	print("NATIVE_ABYSSAL_LOBBY PASS six-card native hub, seven heroes, sixteen horizontal towers, actual dual-gate five-wave play, spell and pause, earned salvage, Back safely and campaign unchanged")
+	print("NATIVE_ABYSSAL_LOBBY PASS seven-card native hub, seven heroes, sixteen horizontal towers, actual dual-gate five-wave play, spell and pause, earned salvage, Back safely and campaign unchanged")
 	quit()
