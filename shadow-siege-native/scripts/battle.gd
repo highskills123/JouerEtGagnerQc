@@ -593,8 +593,9 @@ func opening_recommended_pad()->Vector2i:
 			if score>best_score:
 				best_score=score;best=cell
 	return best if best_score>0.0 else Vector2i(-1,-1)
+func board_extent()->Vector2i:return Vector2i(10,8)
 func place(cell: Vector2i, kind: String) -> bool:
-	if towers.size()>=guardian_capacity or phase not in ["build", "wave"] or not guardian_available(kind) or cell.x < 0 or cell.x >= 10 or cell.y < 0 or cell.y >= 8 or path_cells.has(cell) or blocked_cells.has(cell) or not tower_at(cell).is_empty():
+	if towers.size()>=guardian_capacity or phase not in ["build", "wave"] or not guardian_available(kind) or not Rect2i(Vector2i.ZERO,board_extent()).has_point(cell) or path_cells.has(cell) or blocked_cells.has(cell) or not tower_at(cell).is_empty():
 		return false
 	var item: Dictionary = data.towers[kind]
 	if gold < int(item.cost):
