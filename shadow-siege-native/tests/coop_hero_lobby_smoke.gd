@@ -46,6 +46,10 @@ func play(scene:Node,n:int,hard:bool)->void:
 			if s.gear.edge>0:ai_gear=true
 	assert(p.match_game.finished and p.match_game.result.won and b.lives>0 and moves>0 and spells>0 and b.spell_casts>0 and ai_spells and ai_gear)
 	assert(lobby.message_label.text.contains("VICTORY") and lobby.arena.state.heroes.size()==n)
+	var key:="coop:%d:%s"%[n,"heroic" if hard else "story"]
+	var row:=lobby.records.get_record(key)
+	assert(lobby.record_saved and row.plays==1 and row.wins==1 and row.best_waves==5 and row.best_lives==b.lives and row.best_level==b.hero_level)
+	assert(not lobby.records.record_coop(p) and not lobby.records.record_solo(b) and lobby.records.get_record("hero:story:yuki").plays==0)
 	print("COOP UI REAL ",n," heroes ",hard," result ",p.match_game.result," actual human moves ",moves," casts ",b.spell_casts)
 	lobby.start_button.pressed.emit();await process_frame
 func run()->void:
@@ -57,8 +61,15 @@ func run()->void:
 	entry.pressed.emit();await process_frame;await process_frame
 	await play(scene,2,false);await play(scene,4,true)
 	assert(scene.campaign.export_backup()==old)
+	var journal:=SiegeCustomRecords.new();var copy:=SiegeCustomRecords.new("user://coop-records-restore.json")
+	assert(copy.import_backup(journal.export_backup()).ok and copy.records==journal.records)
+	assert(copy.get_record("coop:2:story").wins==1 and copy.get_record("coop:4:heroic").wins==1)
+	var invalid:=copy.records.duplicate(true);invalid["coop:4:heroic"].best_lives=17
+	assert(not SiegeCustomRecords.valid({"schema":1,"records":invalid}))
 	scene.handle_native_back();await process_frame;assert(is_instance_valid(scene.hero_defense_lobby))
 	scene.handle_native_back();await process_frame;assert(scene.custom_games_open)
+	button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;await process_frame
+	assert(scene.custom_journal.caption("coop:4:heroic").contains("4 HEROES") and scene.custom_journal.row_labels.size()==2)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_COOP_HERO_LOBBY PASS native two/four real allied heroes, honest offline AI label, legal human taps, independent AI gear/spells and complete fights")
 	quit()

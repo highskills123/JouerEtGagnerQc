@@ -801,7 +801,7 @@ func show_custom_games()->void:
 	var maze_best:=int(journal.get_record("maze").best_waves)
 	var hero_count:=0
 	for key in journal.records:
-		if str(key).begins_with("hero:"):hero_count+=int(journal.records[key].plays)
+		if str(key).begins_with("hero:") or str(key).begins_with("coop:"):hero_count+=int(journal.records[key].plays)
 	var heading:=text_label("Four different games • Play offline",24)
 	root_box.add_child(heading)
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • One shrine • AI teams%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE")

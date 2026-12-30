@@ -6,6 +6,8 @@ var chosen:String="akira"
 var party_size:int=2
 var heroic:bool=false
 var practice:SiegeCoopHeroPractice
+var record_saved:bool=false
+var records:SiegeCustomRecords
 var arena:SiegeCoopHeroArena
 var layout:VBoxContainer
 var hero_buttons:Dictionary={}
@@ -30,7 +32,7 @@ var speed:float=1.0
 var accumulator:float=0.0
 var message:String=""
 func setup(data:Dictionary,hero:String="akira")->void:catalog=data;chosen=hero
-func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
+func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:suspended=true;accumulator=0.0
@@ -80,7 +82,7 @@ func refresh_selection()->void:
 	for n in size_buttons:size_buttons[n].set_pressed_no_signal(n==party_size)
 	for hard in hard_buttons:hard_buttons[hard].set_pressed_no_signal(hard==heroic)
 func start_battle()->void:
-	practice=SiegeCoopHeroPractice.new(catalog,chosen,party_size,heroic);paused=false;suspended=false;aiming=false;speed=1.0;accumulator=0.0
+	practice=SiegeCoopHeroPractice.new(catalog,chosen,party_size,heroic);record_saved=false;paused=false;suspended=false;aiming=false;speed=1.0;accumulator=0.0
 	message="Equip your hero. AI allies buy their own gear when you start the wave."
 	clear_layout();header("ECHO GATE • %d HEROES"%party_size)
 	hud=label("",22);layout.add_child(hud)
@@ -127,7 +129,10 @@ func advance(delta:float)->void:
 		accumulator-=1.0/30.0;steps+=1;practice.step()
 	if steps==0:return
 	var b:=practice.match_game.game
-	if practice.match_game.finished:message=("VICTORY" if practice.match_game.result.won else "DEFEAT")+" • %d/%d shrine • %d genuine kills."%[b.lives,b.max_lives,b.kills]
+	if practice.match_game.finished:
+		message=("VICTORY" if practice.match_game.result.won else "DEFEAT")+" • %d/%d shrine • %d genuine kills."%[b.lives,b.max_lives,b.kills]
+		record_saved=records.record_coop(practice)
+		if record_saved:message+=" • Personal best saved."
 	elif b.phase=="build":message="Wave cleared. Spend your earned gold before the next wave."
 	refresh()
 func refresh()->void:

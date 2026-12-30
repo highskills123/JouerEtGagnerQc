@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -26,6 +26,9 @@ static func max_waves(id:String)->int:return 3 if id.begins_with("shared:") or i
 static func max_lives(id:String)->int:
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 20 if id.ends_with(":2") else 40
 	if id=="maze":return 15
+	if id.begins_with("coop:"):
+		if id.begins_with("coop:2:"):return 12 if id.ends_with(":heroic") else 16
+		return 16 if id.ends_with(":heroic") else 24
 	return 8 if id.begins_with("hero:heroic:") else 12
 static func valid(data:Variant)->bool:
 	if not data is Dictionary or data.size()!=2 or data.get("schema")!=1 or not data.get("records") is Dictionary or data.records.size()>KEYS.size():return false
@@ -39,7 +42,7 @@ static func valid(data:Variant)->bool:
 		if row.last not in ["","win","draw","loss"] or (int(row.plays)==0)!=(row.last==""):return false
 		if int(row.fastest_full_win_ticks)>0 and (int(row.wins)==0 or int(row.best_waves)<max_waves(id)):return false
 		if id!="maze" and int(row.best_route)!=0:return false
-		if not id.begins_with("hero:") and int(row.best_level)!=0:return false
+		if not (id.begins_with("hero:") or id.begins_with("coop:")) and int(row.best_level)!=0:return false
 	return true
 static func normalize(source:Dictionary)->Dictionary:
 	var result:Dictionary={}
@@ -82,12 +85,21 @@ func record_team(game:SiegeSharedMatch)->bool:
 	if not update(id,outcome,int(score[0]),int(score[1]),int(score[2]),0,0,int(game.combat_ticks[0])):return false
 	game.custom_recorded=true;return true
 func record_solo(b:SiegeBattle)->bool:
-	if b==null or b.phase not in ["won","lost"] or not (b is SiegeMazeBattle or b is SiegeHeroDefenseBattle) or b.custom_recorded:return false
+	if b==null or b.phase not in ["won","lost"] or not (b is SiegeMazeBattle or b is SiegeHeroDefenseBattle) or b is SiegeCoopHeroDefenseBattle or b.custom_recorded:return false
 	var id:="maze" if b is SiegeMazeBattle else "hero:"+("heroic" if b.heroic else "story")+":"+b.hero_id
 	var waves:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	var route:=int(b.longest_route) if b is SiegeMazeBattle else 0
 	var level:=int(b.hero_level) if b is SiegeHeroDefenseBattle else 0
 	if not update(id,"win" if b.phase=="won" else "loss",waves,b.lives,b.kills,route,level,roundi(b.elapsed*30.0)):return false
+	b.custom_recorded=true;return true
+func record_coop(practice:SiegeCoopHeroPractice)->bool:
+	# Only the real offline AI rehearsal, never a private network result.
+	if practice==null or practice.match_game==null or not practice.match_game.finished or practice.match_game.result.get("reason")!="battle_complete":return false
+	var b:=practice.match_game.game
+	if b.custom_recorded or b.phase not in ["won","lost"]:return false
+	var key:="coop:%d:%s"%[practice.size,"heroic" if practice.heroic else "story"]
+	var r:=practice.match_game.result
+	if not update(key,"win" if r.won else "loss",int(r.waves),b.lives,b.kills,0,b.hero_level,roundi(b.elapsed*30.0)):return false
 	b.custom_recorded=true;return true
 func export_backup()->String:
 	if not warning.is_empty() or records.is_empty():return ""
