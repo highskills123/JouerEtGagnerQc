@@ -8,9 +8,10 @@ var fusion_age:float=0.0
 var fusion_rendered:bool=false
 var fusion_reported:int=-1
 var fusion_drawn:Dictionary={}
+var fusion_preview_reported:String=""
 
 func setup_battle(b:SiegeRuneDraftBattle)->void:
-	battle=b;fusion_event={};fusion_age=0;fusion_rendered=false;fusion_reported=-1;fusion_drawn.clear();extent=b.board_extent();shrine=Vector2i(b.path[-1]);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1)
+	battle=b;fusion_event={};fusion_age=0;fusion_rendered=false;fusion_reported=-1;fusion_drawn.clear();fusion_preview_reported="";extent=b.board_extent();shrine=Vector2i(b.path[-1]);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1)
 	geometry={"team_size":1,"extent":[extent.x,extent.y],"shrine":[shrine.x,shrine.y],"routes":[[]]}
 	road.clear()
 	for p in b.path:road[Vector2i(p)]=true;geometry.routes[0].append([int(p.x),int(p.y)])
@@ -83,18 +84,24 @@ func fusion_aim_preview()->Dictionary:
 func _draw()->void:
 	super()
 	draw_fusion_fx()
+	if fusion_anchor.x<0:fusion_preview_reported=""
 	if battle==null or selected.x<0 or tile<=0:return
 	var t:=battle.tower_at(selected)
 	if not t.is_empty():draw_arc(point(Vector2(selected)),battle.guardian_range(t)*tile,0,TAU,48,Color(.82,.78,1.0,.44),maxf(1.3,tile*.045),true)
 	if battle is SiegeRuneFusionBattle and fusion_anchor.x>=0:
 		var preview:=fusion_aim_preview()
-		if not preview.is_empty():
+		if not preview.is_empty() and visible_cell(fusion_anchor):
 			var anchor_at:=point(Vector2(fusion_anchor))
 			draw_arc(anchor_at,float(preview.range_after)*tile,0,TAU,56,Color(.36,1.0,.84,.8),maxf(1.6,tile*.065),true)
 			for entry in preview.get("gained",[]):
 				if visible_cell(entry):draw_circle(point(Vector2(entry)),maxf(3.0,tile*.11),Color("#76f4d2"))
 			for entry in preview.get("lost",[]):
 				if visible_cell(entry):draw_arc(point(Vector2(entry)),maxf(4.0,tile*.15),0,TAU,16,Color("#f39a76"),maxf(1.5,tile*.045),true)
+			if OS.is_debug_build() and OS.has_feature("android"):
+				var evidence:="%d %d %d %d %d %d %d"%[fusion_anchor.x,fusion_anchor.y,int((battle as SiegeRuneFusionBattle).fused_count),int(preview.tier),int(preview.donor_count),int(preview.get("before_cells",-1)),int(preview.get("after_cells",-1))]
+				if evidence!=fusion_preview_reported:
+					fusion_preview_reported=evidence
+					print("SS_NATIVE_FUSION_PREVIEW_DRAW ",evidence)
 		for donor in (battle as SiegeRuneFusionBattle).fusion_neighbors(fusion_anchor):
 			if not visible_cell(donor):continue
 			var at:=point(Vector2(donor))

@@ -111,7 +111,14 @@ func run()->void:
 	assert(l.records.get_record("fusion:story").best_fusions==b.fused_count and l.records.get_record("draft:story").plays==0)
 	await process_frame;await process_frame
 	assert(is_instance_valid(l.debrief) and l.debrief.result_text.contains("RUNE FUSION") and view.encloses(l.debrief.get_global_rect()))
+	var earned_fusions:=b.fused_count;var earned_lives:=b.lives
+	l.request_back();await process_frame;await process_frame
+	assert(scene.custom_games_open and find_button(scene,"RUNE DRAFT").text.contains("Fusion 8/8"))
+	find_button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;await process_frame
+	var journal:SiegeCustomJournal=scene.custom_journal
+	assert(journal.row_labels.size()==1 and journal.row_labels[0].text.contains("Best: 8/8 waves • %d shrine"%earned_lives) and journal.row_labels[0].text.contains("Most fusions: %d"%earned_fusions))
+	assert(view.encloses(journal.row_labels[0].get_global_rect()))
 	assert(scene.campaign.export_backup()==stable)
-	print("NATIVE_RUNE_FUSION_LOBBY PASS real touch selection, cancel, paid fusion, eight cleared waves, %d actual fusions, %d/15 shrine, separate record"%[b.fused_count,b.lives])
+	print("NATIVE_RUNE_FUSION_LOBBY PASS real touch selection, cancel, paid fusion, eight cleared waves, %d actual fusions, %d/15 shrine, separate record"%[earned_fusions,earned_lives])
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	quit()

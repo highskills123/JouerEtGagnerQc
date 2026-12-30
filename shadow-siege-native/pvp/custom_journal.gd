@@ -82,8 +82,16 @@ func show_records()->void:
 		if int(record.best_level)>0:desc+=" • Level %d"%int(record.best_level)
 		if int(record.fastest_full_win_ticks)>0:desc+="\nFastest full win %.1fs"%(float(record.fastest_full_win_ticks)/30.0)
 		var stats:=label(desc,18);rows.add_theme_constant_override("separation",7);content.add_child(stats);row_labels.append(stats)
+		if OS.is_debug_build() and OS.has_feature("android") and str(id).begins_with("fusion:"):
+			report_visible_fusion_record.call_deferred(id,stats)
 	if row_labels.is_empty():rows.add_child(label("Complete a real custom game to earn your first personal result.",22))
 	backup_button=button(layout,"CUSTOM RECORD BACKUP / RESTORE",show_backup)
+func report_visible_fusion_record(id:String,stats:Label)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(stats) or not stats.is_visible_in_tree() or not get_viewport_rect().encloses(stats.get_global_rect()):return
+	var record:=store.get_record(id)
+	if stats.text.contains("Best: %d/8 waves"%int(record.best_waves)) and stats.text.contains("Most fusions: %d"%int(record.best_fusions)):
+		print("SS_NATIVE_FUSION_JOURNAL_VISIBLE ",id," ",int(record.best_waves)," ",int(record.best_fusions)," ",int(record.wins))
 func if_warning()->void:
 	if not status_label.text.is_empty():status_label.add_theme_color_override("font_color",Color("#f0bc9c"))
 	layout.add_child(status_label);status_label.visible=not status_label.text.is_empty()
