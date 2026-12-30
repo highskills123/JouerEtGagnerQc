@@ -12,7 +12,7 @@ func setup_battle(b:SiegeAbyssalBattle)->void:
 		terrain=SiegeAbyssalTerrain.new();terrain.show_behind_parent=true;add_child(terrain)
 	(terrain as SiegeAbyssalTerrain).setup_abyssal(b)
 	if actors==null:
-		actors=SiegeSharedActors.new();actors.show_behind_parent=true;add_child(actors)
+		actors=SiegeRuneDraftActors.new();(actors as SiegeRuneDraftActors).diagnostic_prefix="ABYSSAL";actors.show_behind_parent=true;add_child(actors)
 	actors.setup(geometry);update_camera();refresh_battle()
 func refresh_battle()->void:
 	if battle==null:return

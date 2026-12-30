@@ -37,11 +37,11 @@ func run()->void:
 	var l:SiegeAbyssalLobby=scene.abyssal_lobby
 	l.hero_buttons["yuki"].pressed.emit();l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	var b:=l.battle
-	assert(b.hero_id=="yuki" and not b.heroic and l.roster_buttons.size()==8)
+	assert(b.hero_id=="yuki" and not b.heroic and l.roster_buttons.size()==16)
 	assert(scene.get_viewport_rect().encloses(l.arena.get_global_rect()) and scene.get_viewport_rect().encloses(l.wave_button.get_global_rect()))
-	# All eight original tower cards remain reachable via the real scroll.
+	# All sixteen original tower cards remain reachable via the real scroll.
 	l.roster.scroll_horizontal=int(l.roster.get_h_scroll_bar().max_value);await process_frame
-	assert(l.roster.get_global_rect().encloses(l.roster_buttons["thunder"].get_global_rect()))
+	assert(l.roster.get_global_rect().encloses(l.roster_buttons["dial"].get_global_rect()))
 	l.roster.scroll_horizontal=0;await process_frame
 	for id in ["spirit","spirit","frost","flame","blade"]:buy(l,id)
 	var casts:=0;var seen:Dictionary={}
@@ -79,5 +79,5 @@ func run()->void:
 	var final:=SiegeCustomRecords.new().get_record("abyss:story")
 	assert(final.plays==1 and final.best_waves==5 and final.last=="retired" and final.wins==0)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
-	print("NATIVE_ABYSSAL_LOBBY PASS six-card native hub, seven heroes, eight horizontal towers, actual dual-gate five-wave play, spell and pause, earned salvage, Back safely and campaign unchanged")
+	print("NATIVE_ABYSSAL_LOBBY PASS six-card native hub, seven heroes, sixteen horizontal towers, actual dual-gate five-wave play, spell and pause, earned salvage, Back safely and campaign unchanged")
 	quit()

@@ -104,7 +104,7 @@ func start_battle()->void:
 	button(row,"‹",func():roster.scroll_horizontal-=maxi(160,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)
 	var cards:=HBoxContainer.new();roster.add_child(cards);roster_buttons.clear()
-	for kind in SiegeRankedDuel.KIT:
+	for kind in SiegeAbyssalBattle.KIT:
 		var c:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
 		c.toggle_mode=true;c.custom_minimum_size=Vector2(172,73);c.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",50);roster_buttons[kind]=c
 	button(row,"›",func():roster.scroll_horizontal+=maxi(160,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
@@ -126,7 +126,9 @@ func select_cell(at:Vector2i)->void:
 	else:message="Selected guardian." if not battle.tower_at(at).is_empty() else "Selected free ground. Confirm BUILD."
 	refresh()
 func buy()->void:
-	if battle.place(cell,selected_kind):message="Built "+str(catalog.towers[selected_kind].name)+"."
+	if battle.place(cell,selected_kind):
+		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind)
+		message="Built "+str(catalog.towers[selected_kind].name)+"."
 	else:message="Choose legal free ground and enough gold."
 	refresh()
 func upgrade()->void:

@@ -4,6 +4,7 @@ extends SiegeSharedActors
 ## All eight original guardian families have genuine model-driven cast art.
 ## Idle portraits remain distinct from real battlefield states.
 const DRAFT_IDLE:Dictionary={"nova":"draft-nova-painted","gale":"draft-gale-painted","bell":"draft-bell-painted","sun":"draft-sun-painted","moon":"draft-moon-painted","warder":"draft-warder-painted","weaver":"draft-weaver-painted","dial":"draft-dial-painted"}
+var diagnostic_prefix:String="DRAFT"
 const CAST_FAMILIES:Array[String]=["nova","gale","bell","moon","sun","warder","weaver","dial"]
 ## Load a single legal paid guardian family during preparation, so the
 ## first attack does not decode textures on the active wave's draw path.
@@ -29,15 +30,15 @@ func draw_tower(t:Dictionary)->void:
 	super(t)
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("draft-tower:"+str(t.kind)):
 		reported["draft-tower:"+str(t.kind)]=true
-		print("SS_NATIVE_DRAFT_TOWER_DRAW ",t.kind)
+		print("SS_NATIVE_"+diagnostic_prefix+"_TOWER_DRAW ",t.kind)
 	if OS.is_debug_build() and OS.has_feature("android") and t.kind in CAST_FAMILIES:
 		var key:="draft-cast:%s:%d"%[t.kind,int(t.pose)]
-		if not reported.has(key):reported[key]=true;print("SS_NATIVE_DRAFT_CAST_DRAW ",t.kind," ",int(t.pose))
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_"+diagnostic_prefix+"_CAST_DRAW ",t.kind," ",int(t.pose))
 func draw_enemy(e:Dictionary)->void:
 	super(e)
 	if OS.is_debug_build() and OS.has_feature("android") and e.kind in ["tempest","archivist","sovereign"] and not reported.has("draft-boss:"+str(e.kind)):
 		reported["draft-boss:"+str(e.kind)]=true
-		print("SS_NATIVE_DRAFT_BOSS_DRAW ",e.kind," ",int(e.id))
+		print("SS_NATIVE_"+diagnostic_prefix+"_BOSS_DRAW ",e.kind," ",int(e.id))
 
 func effect(fx:Dictionary)->void:
 	if fx.kind not in ["draft_nova_impact","draft_gale_impact","draft_bell_impact","draft_moon_impact","draft_sun_impact","draft_warder_impact","draft_weaver_impact","draft_dial_impact","moon"]:super(fx);return
@@ -111,4 +112,4 @@ func effect(fx:Dictionary)->void:
 		draw_set_transform(Vector2.ZERO)
 		draw_line(origin,target,Color(ink,alpha*.55),maxf(1.4,tile*.04),true)
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has(str(fx.kind)):
-		reported[str(fx.kind)]=true;print("SS_NATIVE_DRAFT_ACTUAL_IMPACT_DRAW ",fx.kind)
+		reported[str(fx.kind)]=true;print("SS_NATIVE_"+diagnostic_prefix+"_ACTUAL_IMPACT_DRAW ",fx.kind)

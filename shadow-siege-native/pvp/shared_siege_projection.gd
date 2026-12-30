@@ -12,7 +12,7 @@ static func geometry(b:SiegeSharedBoard)->Dictionary:
 		routes.append(points)
 	return {"protocol":PROTOCOL,"name":str(b.map.name),"extent":[b.extent.x,b.extent.y],"shrine":[b.shrine.x,b.shrine.y],"routes":routes,"team_size":b.team_size,"max_lives":b.max_lives,"waves":int(b.map.waves)}
 static func tower_pose(b:SiegeBattle,t:Dictionary)->int:
-	if b is SiegeRuneDraftBattle and t.type in ["nova","gale","bell","moon","sun","warder","weaver","dial"]:return (b as SiegeRuneDraftBattle).draft_cast_pose(t)
+	if b is SiegeTimedGuardianBattle and t.type in SiegeTimedGuardianBattle.TIMED_GUARDIANS:return (b as SiegeTimedGuardianBattle).draft_cast_pose(t)
 	match str(t.type):
 		"blade":return b.blade_frame(t.id)
 		"spirit","frost","flame":return b.archer_frame(t.id)

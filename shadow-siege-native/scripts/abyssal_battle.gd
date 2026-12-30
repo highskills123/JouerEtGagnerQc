@@ -1,5 +1,5 @@
 class_name SiegeAbyssalBattle
-extends SiegeBattle
+extends SiegeTimedGuardianBattle
 ## Endless survival variant: two entrances, rotating tactical threats, a
 ## single shared shrine and one earned choice after each survived boss wave.
 ## It never changes the original 200-wave Survival or campaign catalogue.
@@ -8,6 +8,7 @@ const SHRINE:=Vector2i(16,5)
 const BOSSES:Array[String]=["tempest","sovereign","archivist","empress","chronarch","regent","matriarch","monarch","rimedragon","prismoracle"]
 const OMENS:Array[String]=["RUSH","BASTION","COVEN"]
 var heroic:bool=false
+const KIT:Array[String]=["blade","frost","spirit","flame","prism","tide","glacier","thunder","nova","gale","bell","sun","moon","warder","weaver","dial"]
 var cleared:int=0
 var reward_pending:bool=false
 var reward_claims:int=0
@@ -39,7 +40,7 @@ func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 	for p in [Vector2i(3,1),Vector2i(3,9),Vector2i(8,5),Vector2i(10,5)]:blocked_cells[p]=true
 	alternating_pressure=true;hero_cell=Vector2(SHRINE)
 	guardian_access={}
-	for kind in SiegeRankedDuel.KIT:guardian_access[kind]=true
+	for kind in KIT:guardian_access[kind]=true
 func board_extent()->Vector2i:return EXTENT
 func move_hero(_cell:Vector2i)->bool:return false
 func place(cell:Vector2i,kind:String)->bool:return phase=="build" and super(cell,kind)
