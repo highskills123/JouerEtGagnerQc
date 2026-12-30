@@ -519,7 +519,9 @@ func report_match()->void:
 # Android-only reporting. The same selector is exercised by native tests.
 static func touch_report_pads(width:int)->Array[Vector2i]:
 	var pads:Array[Vector2i]=[]
-	if width==21:
+	if width==27:
+		pads.assign([Vector2i(3,11),Vector2i(5,11),Vector2i(6,10),Vector2i(7,10),Vector2i(8,11)])
+	elif width==21:
 		pads.assign([Vector2i(2,9),Vector2i(2,8),Vector2i(4,9),Vector2i(5,9),Vector2i(6,9)])
 	elif width==17:
 		pads.assign([Vector2i(1,5),Vector2i(2,5),Vector2i(2,4),Vector2i(3,7),Vector2i(4,6)])

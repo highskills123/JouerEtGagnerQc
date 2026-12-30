@@ -2,6 +2,7 @@ extends SceneTree
 ## CI-only real independent peers; Android is one of the actual seats.
 var clients:Array[SiegeSharedLabClient]=[]
 var size:int=4
+var grand:bool=false
 var queued:Dictionary={}
 var ended:Dictionary={}
 var failed:bool=false
@@ -13,7 +14,8 @@ func fail(reason:String)->void:
 func start()->void:
 	Engine.max_fps=60
 	var args:=OS.get_cmdline_user_args()
-	if args.size()!=1 or not args[0].is_valid_int() or int(args[0]) not in [2,4]:fail("Shared CI size required");return
+	if args.size() not in [1,2] or not args[0].is_valid_int() or int(args[0]) not in [2,4] or (args.size()==2 and (args[0]!="4" or args[1]!="grand")):fail("Shared CI size required");return
+	grand=args.size()==2
 	size=int(args[0]);deadline=Time.get_ticks_msec()+420000
 	for i in range(size*2-1):
 		var c:=SiegeSharedLabClient.new("user://shared-ci-%d-%d.json"%[size,i]);clients.append(c);c.event_received.connect(receive.bind(c,i))
@@ -26,12 +28,15 @@ func receive(e:Dictionary,c:SiegeSharedLabClient,i:int)->void:
 			if not c.register_player("Shared CI %d-%d"%[size,i]):fail("Shared peer registration failed")
 		"registered":enable.call_deferred(c)
 		"shared_support":
-			if not c.request_shared_queue(size):fail("Shared queue failed")
+			if not (c.request_grand_queue() if grand else c.request_shared_queue(size)):fail("Shared queue failed")
 		"shared_queued":
 			queued[i]=true
 			if queued.size()==clients.size():print("SHARED_CI_QUEUED ",size," ",queued.size())
-		"shared_start":play.call_deferred(c)
+		"shared_start":
+			if bool(c.shared_state.get("grand",false))!=grand:fail("Wrong actual arena queue");return
+			play.call_deferred(c)
 		"shared_end":
+			if (c.shared_result.get("arena","")=="grand")!=grand:fail("Wrong actual arena result");return
 			ended[i]=true;print("SHARED_CI_REAL_RESULT ",size," ",int(c.shared_state.team)," ",int(c.shared_state.seat)," ",int(c.shared_result.winner))
 			if ended.size()==clients.size():quit()
 		"error":fail("Shared lab peer error "+str(e.get("reason","")))

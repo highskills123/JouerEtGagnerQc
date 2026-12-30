@@ -28,7 +28,9 @@ func run()->void:
 	var c:SiegeSharedPracticeClient=l.client;assert(c.game.grand_shared and c.ws==null and l.arena.extent==Vector2i(27,27))
 	assert(l.arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ART and l.arena.terrain.art.get_width()==1536)
 	var starter:int=c.shared_state.gold
-	for i in range(5):tap(l.arena,best(l.arena))
+	var pads:=SiegeSharedLobby.touch_report_pads(27);assert(pads.size()==5)
+	for cell in pads:
+		assert(l.arena.visible_cell(cell) and l.arena.build_hint(cell));tap(l.arena,cell)
 	assert(c.shared_state.gold==starter-625 and l.arena.formation_count(0)==5)
 	l.member_labels[0].pressed.emit();assert(l.arena.zoom_index>=1 and c.shared_state.gold==95)
 	l.arena.set_zoom(0);l.map_button.pressed.emit();assert(l.minimap.visible and l.minimap.routes_cache.size()==4)
