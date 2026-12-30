@@ -34,7 +34,7 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 		towers.append(row)
 	var enemies:Array=[]
 	for e in b.enemies:
-		var row:Dictionary={"id":e.id,"kind":e.type,"lane":0,"at":SiegeSharedProjection.coord(b.point(e)),"progress":e.progress,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"frozen":e.freeze>0.0}
+		var row:Dictionary={"id":e.id,"kind":e.type,"lane":int(e.get("lane",0)),"at":SiegeSharedProjection.coord(b.point(e)),"progress":e.progress,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"frozen":e.freeze>0.0}
 		if e.type=="sovereign":
 			var left:=float(e.jade_charge);row["ritual_left"]=left;row["ritual_pose"]=-1 if left<=0 else clampi(floori((1.0-clampf(left/2.6,0,1))*4),0,3)
 		if e.type=="hourglass":row["action_pose"]=SiegeHourglassFX.pose_for_phase(str(b.hourglass_visual_state(e).get("phase","idle")))
@@ -55,9 +55,10 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 			row["contacts"]=contacts
 		effects.append(row)
 	var defeats:Array=[]
-	for fx in b.defeat_fx:defeats.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":0,"time":fx.time,"duration":fx.duration,"boss":fx.boss})
+	for fx in b.defeat_fx:defeats.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":int(fx.get("lane",0)),"time":fx.time,"duration":fx.duration,"boss":fx.boss})
 	var arrivals:Array=[]
-	for fx in b.boss_arrivals:arrivals.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":0,"time":fx.time})
+	for fx in b.boss_arrivals:arrivals.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":int(fx.get("lane",0)),"time":fx.time})
 	var gates:Array=[]
-	if b.gate_spawn_pulses.has(0):gates.append([0,b.gate_spawn_pulses[0]])
+	for lane in range(2 if not b.alternate_path.is_empty() else 1):
+		if b.gate_spawn_pulses.has(lane):gates.append([lane,b.gate_spawn_pulses[lane]])
 	return {"seat":0,"towers":towers,"enemies":enemies,"projectiles":projectiles,"effects":effects,"defeats":defeats,"arrivals":arrivals,"gate_pulses":gates,"shrine_guardian":hero_state(b)}
