@@ -53,6 +53,7 @@ func caption(id:String)->String:
 	if parts.size()==3 and parts[0]=="draft" and parts[1]=="daily":return "RUNE DRAFT DAILY • "+str(parts[2]).to_upper()
 	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="fusion":return "RUNE FUSION • "+str(parts[1]).to_upper()
+	if parts.size()==3 and parts[0]=="fusion" and parts[1]=="spire":return "ASTRAL SPIRE • "+str(parts[2]).to_upper()
 	if parts.size()==2 and parts[0]=="covenant":return "ELEMENTAL COVENANT • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="crown":return "CROWNBREAKER • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="abyss":return "ABYSSAL ENDLESS • "+str(parts[1]).to_upper()

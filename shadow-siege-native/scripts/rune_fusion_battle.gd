@@ -3,21 +3,46 @@ extends SiegeRuneDraftBattle
 ## Optional offline custom ruleset. Draft ordinary guardians, then merge
 ## pairs of equal neighboring guardians to forge a higher tier. No real
 ## money, no ranked, daily, or normal Rune Draft record mutations.
+var astral_spire:bool=false
 var fused_count:int=0
 var last_fusion:Dictionary={}
-func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false)->void:
+func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false,spire:bool=false)->void:
 	super(catalog,seed_id,hard)
-	map.name="Runeforge Fusion"
+	astral_spire=spire
+	map.name="Astral Spire" if spire else "Runeforge Fusion"
 	gold=650
 	guardian_capacity=12 if hard else 16
 	# A different real connected route creates narrower merge neighborhoods
 	# and more turns than classic Draft, not merely a new background.
-	var cells:=fusion_route()
+	var cells:=spire_route() if spire else fusion_route()
 	path.clear();path_cells.clear();map.path=[];alternate_path.clear()
 	for p in cells:path.append(Vector2(p));path_cells[p]=true;map.path.append([p.x,p.y])
 	hero_cell=path[-1]
-	map.scale=2.18 if hard else 1.15
-	difficulty.speed=1.32 if hard else 1.0
+	map.scale=(2.42 if hard else 1.36) if spire else (2.18 if hard else 1.15)
+	difficulty.speed=(1.36 if hard else 1.04) if spire else (1.32 if hard else 1.0)
+	if spire:
+		# Real void/battlement perimeter cells are excluded from placement.
+		blocked_cells.clear()
+		for y in range(16):
+			for x in range(10):
+				var p:=Vector2i(x,y)
+				if (x in [0,9] or y in [0,15]) and not path_cells.has(p):blocked_cells[p]=true
+func board_extent()->Vector2i:return Vector2i(10,16) if astral_spire else super()
+func record_key()->String:return "fusion:"+("spire:" if astral_spire else "")+("heroic" if heroic else "story")
+static func spire_route()->Array[Vector2i]:
+	var cells:Array[Vector2i]=[]
+	for y in range(3):cells.append(Vector2i(4,y))
+	for x in range(3,0,-1):cells.append(Vector2i(x,2))
+	for y in range(3,6):cells.append(Vector2i(1,y))
+	for x in range(2,9):cells.append(Vector2i(x,5))
+	for y in range(6,9):cells.append(Vector2i(8,y))
+	for x in range(7,1,-1):cells.append(Vector2i(x,8))
+	for y in range(9,12):cells.append(Vector2i(2,y))
+	for x in range(3,9):cells.append(Vector2i(x,11))
+	for y in range(12,15):cells.append(Vector2i(8,y))
+	for x in range(7,4,-1):cells.append(Vector2i(x,14))
+	cells.append(Vector2i(5,15))
+	return cells
 static func fusion_route()->Array[Vector2i]:
 	var cells:Array[Vector2i]=[]
 	for x in range(4):cells.append(Vector2i(x,4))

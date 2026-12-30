@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4","fusion:story","fusion:heroic"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4","fusion:story","fusion:heroic","fusion:spire:story","fusion:spire:heroic"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -158,7 +158,7 @@ func record_draft(b:SiegeRuneDraftBattle)->bool:
 func record_fusion(b:SiegeRuneFusionBattle)->bool:
 	if b==null or b.custom_recorded or b.phase not in ["won","lost"]:return false
 	if b.phase=="won" and (b.wave!=8 or b.drafted.size()!=8):return false
-	var key:="fusion:heroic" if b.heroic else "fusion:story"
+	var key:=b.record_key()
 	var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0),0,0,b.fused_count):return false
 	b.custom_recorded=true;return true
