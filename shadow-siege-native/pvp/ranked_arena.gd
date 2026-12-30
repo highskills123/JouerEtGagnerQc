@@ -58,6 +58,12 @@ var cached:Dictionary={}
 var terrain:SiegeRankedTerrain
 var dynamic_draw_count:int=0
 var move_reported:Dictionary={}
+# Rendering can lag behind several accepted network snapshots on a cold
+# mobile GPU. Keep the actual accepted relocation as presentation only,
+# rather than dropping the whole motion before its first rendered frame.
+var visible_relocation:Dictionary={}
+var relocation_drawn:bool=false
+var relocation_remaining:float=0.0
 var range_reported:Dictionary={}
 var upgrade_range_reported:Dictionary={}
 var titan_shield_memory:Dictionary={}
@@ -119,18 +125,57 @@ func prewarm_effects()->void:
 func reset_observed_board()->void:
 	# Enemy/tower IDs are local to one board. Never interpret a new
 	# teammate's same ID as a shield break or retained effect.
-	state={};titan_shield_memory.clear();titan_shatters.clear();ward_source_counts.clear()
+	clear_visible_relocation();state={};titan_shield_memory.clear();titan_shatters.clear();ward_source_counts.clear()
 	cog_guard_state.clear();arrival_reported.clear();ritual_arrival_reported.clear()
 	final_visual_active=false;final_visual_rows.clear();final_shrine_rows.clear()
 	build_candidate_key.clear();selected=Vector2i(-1,-1);build_hint_kind=""
 	team_aid_drawn_tick=-1;reported_skill_ring="";reported_gate_callout="";online_projectile_draw_seat=-1;reported_shrine_approach=-1;shrine_approach_cache.clear();shrine_near_enemy_cache.clear();guardian_tier_reported.clear();prism_hd_pose_reported.clear()
 	snapshot_changed.emit()
+func clear_visible_relocation()->void:
+	visible_relocation.clear();relocation_drawn=false;relocation_remaining=0.0
+func retain_visible_relocation(value:Dictionary)->void:
+	var hero:Dictionary=value.get("hero",{})
+	if hero.is_empty() or value.get("phase") not in ["build","wave"] or bool(value.get("finished",false)):
+		clear_visible_relocation();return
+	if int(hero.get("pose",-1))>=0:
+		clear_visible_relocation();return
+	var target:=Vector2i(int(hero.get("x",-1)),int(hero.get("y",-1)))
+	if not visible_relocation.is_empty() and target!=Vector2i(int(visible_relocation.target[0]),int(visible_relocation.target[1])):
+		clear_visible_relocation()
+	var move:Dictionary=hero.get("movement",{})
+	if move.is_empty():return
+	var old:Dictionary=state.get("hero",{}).get("movement",{})
+	if not old.is_empty() and old.origin==move.origin and old.target==move.target:return
+	# The existing authoritative route and actual target are the only source
+	# for the animation. Never infer an action from an unrelated position.
+	if Vector2i(int(move.target[0]),int(move.target[1]))!=target:return
+	visible_relocation=move.duplicate(true)
+	relocation_remaining=SiegeBattle.HERO_RELOCATION_FX_TIME
+	relocation_drawn=false
+func projected_hero_movement(hero:Dictionary)->Dictionary:
+	if visible_relocation.is_empty() or int(hero.get("pose",-1))>=0:return hero
+	var result:=hero.duplicate()
+	var move:=visible_relocation.duplicate()
+	move.duration=SiegeBattle.HERO_RELOCATION_FX_TIME
+	move.time=relocation_remaining
+	move.pose=clampi(floori((1.0-relocation_remaining/float(move.duration))*4.0+.00001),0,3)
+	result.movement=move
+	return result
+func advance_visible_relocation(dt:float)->void:
+	if visible_relocation.is_empty() or not relocation_drawn:return
+	# Never age an unseen pose during a dropped/long render frame. At most
+	# one pose interval per rendered frame, and do not replay gameplay.
+	relocation_remaining=maxf(0.0,relocation_remaining-minf(dt,SiegeBattle.HERO_RELOCATION_FX_TIME/4.0))
+	relocation_drawn=false
+	if relocation_remaining<=0.0001:clear_visible_relocation()
+	queue_redraw()
 func apply_snapshot(value:Dictionary)->void:
 	if not state.is_empty() and int(value.get("seat",-1))!=int(state.get("seat",-1)):reset_observed_board()
 	var incoming_tick:=int(value.get("tick",0))
 	var previous_tick:=int(state.get("tick",-1))
 	if incoming_tick>=previous_tick:
 		update_titan_shatters(value)
+	retain_visible_relocation(value)
 	state=value
 	refresh_shrine_approach_cache()
 	if not titan_family_queued and value.get("phase")=="build":
@@ -461,6 +506,7 @@ func begin_final_defeat_presentation()->bool:
 	queue_redraw()
 	return final_visual_active
 func _process(dt:float)->void:
+	advance_visible_relocation(dt)
 	if not final_visual_active or (final_visual_rows.is_empty() and final_shrine_rows.is_empty()):return
 	# Presentation copy only; authoritative score/state remains untouched.
 	for i in range(final_visual_rows.size()-1,-1,-1):
@@ -792,6 +838,8 @@ func draw_team_gate_callout(unit:float)->void:
 		draw_line(tip-direction*unit*.07+direction.orthogonal()*unit*.06,tip,Color(.72,1.0,1.0,alpha),2.2,true)
 		draw_line(tip,tip-direction*unit*.07-direction.orthogonal()*unit*.06,Color(.72,1.0,1.0,alpha),2.2,true)
 func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
+	var use_retained:=not visible_relocation.is_empty() and int(hero.get("pose",-1))<0
+	hero=projected_hero_movement(hero)
 	var at:=point(Vector2(hero.x,hero.y))
 	draw_hero_skill_ring(at,unit)
 	var movement:Dictionary=hero.get("movement",{})
@@ -817,6 +865,7 @@ func draw_hero_snapshot(hero:Dictionary,unit:float)->void:
 		if motion_art:
 			draw_set_transform(at,0,Vector2(-1 if movement.target[0]<movement.origin[0] else 1,1))
 			draw_actor(motion_art,Vector2.ZERO,hero_extent(unit,true))
+			if use_retained:relocation_drawn=true
 			draw_set_transform(Vector2.ZERO)
 			if OS.is_debug_build() and OS.has_feature("android"):
 				var marker:="%d:%d:%d"%[int(hero.x),int(hero.y),int(movement.pose)]
