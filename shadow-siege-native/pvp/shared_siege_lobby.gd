@@ -48,6 +48,9 @@ var retry_count:int=0
 var leave_dialog:ConfirmationDialog
 var last_status:String=""
 var reported_towers:int=-1
+var reported_own_towers:int=-1
+var reported_phase:String=""
+var reported_zoom:int=-1
 func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json",offline:bool=false,wars:bool=false)->void:
 	catalog=data;server_port=port;identity_path=path;tower_wars_mode=wars;practice_mode=offline or wars
 func _ready()->void:
@@ -161,7 +164,9 @@ func show_match()->void:
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh_match(),16)
 	gate_buttons.clear()
 	for i in range(int(s.team_size)):
-		var gate:=button(nav,str(i+1),func():arena.focus_gate(i);refresh_match(),17);gate.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);gate_buttons.append(gate)
+		var gate:=button(nav,str(i+1),func():
+			if arena.focus_gate(i) and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_FOCUS ",i)
+			refresh_match(),17);gate.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);gate_buttons.append(gate)
 	shrine_button=button(nav,"SHRINE",func():arena.focus_shrine();refresh_match(),15)
 	arena=SiegeSharedArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
 	if not arena.setup(client.shared_geometry):return
@@ -198,7 +203,7 @@ func show_match()->void:
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
-	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1
 	refresh_match();report_match.call_deferred()
 func select_kind(kind:String)->void:
 	if kind not in SiegeRankedDuel.KIT:return
@@ -246,8 +251,23 @@ func refresh_match()->void:
 	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else "Private shared siege • Unranked") if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
 	if practice_mode and is_instance_valid(pause_button):pause_button.text="RESUME" if (client as SiegeSharedPracticeClient).paused else "PAUSE"
 	if tower_wars_mode:refresh_send_panel(active)
-	if OS.is_debug_build() and OS.has_feature("android") and reported_towers!=s.towers.size():
-		reported_towers=s.towers.size();print("SS_NATIVE_SHARED_TOWERS ",int(s.team_size)," ",reported_towers," ",int(s.gold))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		if reported_towers!=s.towers.size():
+			reported_towers=s.towers.size();print("SS_NATIVE_SHARED_TOWERS ",int(s.team_size)," ",reported_towers," ",int(s.gold))
+		var own_count:=0
+		for tower in s.towers:
+			if int(tower.owner)==int(s.seat):own_count+=1
+		if reported_own_towers!=own_count:
+			reported_own_towers=own_count
+			print("SS_NATIVE_SHARED_OWN_TOWERS ",own_count," ",int(s.gold))
+			report_match.call_deferred()
+		var phase_key:="%s %d"%[s.phase,int(s.wave)]
+		if reported_phase!=phase_key:
+			reported_phase=phase_key;print("SS_NATIVE_SHARED_PHASE ",phase_key)
+			report_match.call_deferred()
+		if reported_zoom!=arena.zoom_index:
+			reported_zoom=arena.zoom_index;print("SS_NATIVE_SHARED_ZOOM ",reported_zoom," ",arena.tile)
+			report_match.call_deferred()
 func toggle_sends()->void:
 	if not tower_wars_mode or not is_instance_valid(send_panel):return
 	send_panel.visible=not send_panel.visible;refresh_match()
@@ -256,7 +276,11 @@ func choose_send_gate(index:int)->void:
 	send_gate=index;refresh_match()
 func send_monster(kind:String)->void:
 	if not tower_wars_mode or not SiegeTowerWarsMatch.PRICES.has(kind):return
-	client.shared_action("send",{"kind":kind,"gate":send_gate});refresh_match()
+	var ok:=client.shared_action("send",{"kind":kind,"gate":send_gate})
+	if ok and OS.is_debug_build() and OS.has_feature("android"):
+		var last:Dictionary=client.shared_state.tower_wars.last
+		print("SS_NATIVE_TOWER_WARS_SEND ",last.kind," ",int(last.gate)," ",int(last.cost)," ",int(client.shared_state.gold))
+	refresh_match()
 func refresh_send_panel(active:bool)->void:
 	if not is_instance_valid(send_button) or not is_instance_valid(send_panel):return
 	var s:=client.shared_state;var wars:Dictionary=s.get("tower_wars",{})
@@ -269,9 +293,15 @@ func refresh_send_panel(active:bool)->void:
 	if not wars.last.is_empty():send_info.text+="\nLast: %s → gate %d (%d G)"%[str(wars.last.kind),int(wars.last.gate)+1,int(wars.last.cost)]
 	for index in range(send_gate_buttons.size()):send_gate_buttons[index].set_pressed_no_signal(index==send_gate)
 	for kind in send_kind_buttons:send_kind_buttons[kind].disabled=not active or not bool(wars.available) or int(s.gold)<int(wars.prices[kind])
+	if OS.is_debug_build() and OS.has_feature("android"):
+		for i in range(send_gate_buttons.size()):report.call_deferred("SHARED_SEND_GATE_%d"%i,send_gate_buttons[i])
+		for kind in send_kind_buttons:report.call_deferred("SHARED_SEND_"+str(kind).to_upper(),send_kind_buttons[kind])
+		report.call_deferred("SHARED_READY",ready_button)
 func toggle_practice_pause()->void:
 	if not practice_mode or not client is SiegeSharedPracticeClient:return
-	client.set_paused(not client.paused);refresh_match()
+	client.set_paused(not client.paused)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_PAUSE ",client.paused," ",client.game.tick)
+	refresh_match()
 func request_back()->void:
 	if not in_match:
 		client.close();back_requested.emit();return
@@ -291,15 +321,20 @@ func on_event(e:Dictionary)->void:
 		"connected":last_status="Local server connected";refresh_lobby()
 		"registered","authenticated":last_status="Local profile authenticated";enable_after_auth.call_deferred();refresh_lobby()
 		"shared_support":
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_ENABLED")
 			last_status=""
 			if in_match and client.shared_match_id.is_empty() and not e.get("resumable",false):show_lobby()
 			elif not in_match:refresh_lobby()
-		"shared_queued","shared_left":refresh_lobby()
+		"shared_queued","shared_left":
+			if OS.is_debug_build() and OS.has_feature("android") and e.event=="shared_queued":print("SS_NATIVE_SHARED_QUEUED ",int(client.shared_queued))
+			refresh_lobby()
 		"shared_start":show_match()
 		"shared_state":
 			if in_match and is_instance_valid(arena):arena.apply_frame(client.shared_state);refresh_match()
 		"shared_ack":refresh_match()
-		"shared_end":show_lobby()
+		"shared_end":
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_RESULT ",("wars" if tower_wars_mode else ("offline" if practice_mode else "lab"))," ",JSON.stringify(client.shared_result))
+			show_lobby()
 		"disconnected":
 			last_status="Local test server disconnected";retry_after=0.0
 			if in_match:refresh_match()
@@ -319,9 +354,14 @@ func report_match()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return
 	await get_tree().process_frame;await get_tree().process_frame
 	if not in_match or not is_instance_valid(arena):return
-	print("SS_NATIVE_SHARED_MATCH ",int(client.shared_state.team_size)," ",int(client.shared_state.seat)," ",arena.extent.x," ",arena.extent.y)
+	print("SS_NATIVE_SHARED_MATCH ",int(client.shared_state.team_size)," ",int(client.shared_state.seat)," ",arena.extent.x," ",arena.extent.y," ",int(client.shared_state.team))
 	report.call_deferred("SHARED_ZOOM",zoom_button);report.call_deferred("SHARED_READY",ready_button)
 	var cell:=arena.shrine+Vector2i(-1,-1)
 	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
 	for i in range(gate_buttons.size()):report.call_deferred("SHARED_GATE_%d"%i,gate_buttons[i])
 	report.call_deferred("SHARED_SHRINE",shrine_button)
+	if is_instance_valid(pause_button):report.call_deferred("SHARED_PAUSE",pause_button)
+	if is_instance_valid(send_button):report.call_deferred("SHARED_SEND",send_button)
+	var pads:Array[Vector2i]=[Vector2i(2,9),Vector2i(2,8),Vector2i(4,9),Vector2i(5,9),Vector2i(6,9)] if arena.extent.x==21 else [Vector2i(1,5),Vector2i(2,5),Vector2i(2,4),Vector2i(3,7),Vector2i(4,6)]
+	for i in range(pads.size()):
+		if arena.visible_cell(pads[i]):report.call_deferred("SHARED_PAD_%d"%i,arena,arena.point(Vector2(pads[i])))

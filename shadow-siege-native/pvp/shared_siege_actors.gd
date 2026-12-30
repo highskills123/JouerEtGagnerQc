@@ -9,13 +9,15 @@ var tile:float=0.0
 var viewport_size:=Vector2.ZERO
 var textures:Dictionary={}
 var frame_count:int=0
+var reported:Dictionary={}
+var reported_owners:int=-1
 func setup(g:Dictionary)->void:
 	routes.clear()
 	for raw in g.routes:
 		var route:=PackedVector2Array()
 		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
 		routes.append(route)
-	state={};queue_redraw()
+	state={};reported.clear();reported_owners=-1;queue_redraw()
 func set_view(rect:Rect2,unit:float,view:Vector2)->void:
 	if rect==board_rect and is_equal_approx(unit,tile) and viewport_size==view:return
 	board_rect=rect;tile=unit;viewport_size=view;queue_redraw()
@@ -90,6 +92,9 @@ func draw_enemy(e:Dictionary)->void:
 		var pulse:=1.0-clampf(float(e.ritual_left)/2.6,0.0,1.0)
 		draw_arc(point,tile*(.74+pulse*.55),0,TAU,40,Color(.67,1.0,.78,.65),maxf(2.0,tile*.07),true)
 	actor(enemy_texture(e),point,body,enemy_face(e),Color("#c7ecff") if e.frozen else Color.WHITE)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		if boss and not reported.has("boss"):reported.boss=true;print("SS_NATIVE_SHARED_DRAW_BOSS ",int(e.id))
+		if e.get("sent",false) and not reported.has("sent"):reported.sent=true;print("SS_NATIVE_SHARED_DRAW_SENT ",str(e.kind)," ",int(e.lane))
 	var bar_width:=tile*(1.0 if boss else .68);var bar_height:=maxf(3.0,tile*.075)
 	var bar:=Rect2(point-Vector2(bar_width*.5,body*.47),Vector2(bar_width,bar_height))
 	draw_rect(bar,Color("#281628"));draw_rect(Rect2(bar.position,Vector2(bar.size.x*clampf(float(e.hp)/float(e.max_hp),0,1),bar_height)),Color("#df6d93") if boss else Color("#9ee7a6"))
@@ -106,6 +111,7 @@ func draw_projectile(p:Dictionary)->void:
 	draw_set_transform(tip,motion.angle())
 	draw_texture_rect(art,Rect2(Vector2(-length*.90,-height*.5),Vector2(length,height)),false)
 	draw_set_transform(Vector2.ZERO)
+	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("arrow"):reported.arrow=true;print("SS_NATIVE_SHARED_DRAW_ARROW ",str(p.kind))
 func effect(fx:Dictionary)->void:
 	var from:=at(fx.origin);var target:=at(fx.target)
 	if not visible(from,tile*3) and not visible(target,tile*3):return
@@ -127,7 +133,13 @@ func _draw()->void:
 		var gate:=routes[int(g[0])][0]
 		var point:=at([gate.x,gate.y]);var alpha:=clampf(float(g[1])/.46,0.0,1.0)
 		if visible(point,tile):draw_arc(point,tile*(.55+(1-alpha)*.4),0,TAU,32,Color(SiegeSharedTerrain.COLORS[int(g[0])],alpha),maxf(1.5,tile*.06),true)
-	for t in visible_tower_rows():draw_tower(t)
+	var visible_towers:=visible_tower_rows()
+	for t in visible_towers:draw_tower(t)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var owners:Dictionary={}
+		for t in visible_towers:owners[int(t.owner)]=true
+		if owners.size()!=reported_owners:
+			reported_owners=owners.size();print("SS_NATIVE_SHARED_DRAW_OWNERS ",reported_owners)
 	for arrival in state.arrivals:
 		var point:=at(arrival.at);var alpha:=clampf(float(arrival.time)/.78,0.0,1.0)
 		if visible(point,tile*2):draw_arc(point,tile*(.6+(1-alpha)*.9),0,TAU,36,Color("#ffe3a1",alpha),maxf(2.0,tile*.07),true)
