@@ -4,10 +4,16 @@ extends SiegeSharedActors
 ## All eight original guardian families have genuine model-driven cast art.
 ## Idle portraits remain distinct from real battlefield states.
 const DRAFT_IDLE:Dictionary={"nova":"draft-nova-painted","gale":"draft-gale-painted","bell":"draft-bell-painted","sun":"draft-sun-painted","moon":"draft-moon-painted","warder":"draft-warder-painted","weaver":"draft-weaver-painted","dial":"draft-dial-painted"}
+const CAST_FAMILIES:Array[String]=["nova","gale","bell","moon","sun","warder","weaver","dial"]
+## Load a single legal paid guardian family during preparation, so the
+## first attack does not decode textures on the active wave's draw path.
+func prewarm_cast_family(kind:String)->void:
+	if kind not in CAST_FAMILIES:return
+	for pose in range(4):guardian_texture({"kind":kind,"pose":pose})
 const ADDITIONAL_POSES:Dictionary={"etcher":"etcher-hd","quill":"runic-quill-hd","exorcist":"seal-monk-hd"}
 func guardian_texture(t:Dictionary)->Texture2D:
 	var kind:=str(t.kind)
-	if kind in ["nova","gale","bell","moon","sun","warder","weaver","dial"] and int(t.pose)>=0:return texture("draft-%s-cast-%d"%[kind,clampi(int(t.pose),0,3)])
+	if kind in CAST_FAMILIES and int(t.pose)>=0:return texture("draft-%s-cast-%d"%[kind,clampi(int(t.pose),0,3)])
 	if DRAFT_IDLE.has(kind):return texture(DRAFT_IDLE[kind])
 	if ADDITIONAL_POSES.has(kind):return texture("%s-%d"%[ADDITIONAL_POSES[kind],clampi(int(t.pose),0,3)])
 	return super(t)
@@ -24,7 +30,7 @@ func draw_tower(t:Dictionary)->void:
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("draft-tower:"+str(t.kind)):
 		reported["draft-tower:"+str(t.kind)]=true
 		print("SS_NATIVE_DRAFT_TOWER_DRAW ",t.kind)
-	if OS.is_debug_build() and OS.has_feature("android") and t.kind in ["nova","gale","bell","moon","sun","warder","weaver","dial"]:
+	if OS.is_debug_build() and OS.has_feature("android") and t.kind in CAST_FAMILIES:
 		var key:="draft-cast:%s:%d"%[t.kind,int(t.pose)]
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_DRAFT_CAST_DRAW ",t.kind," ",int(t.pose))
 func draw_enemy(e:Dictionary)->void:

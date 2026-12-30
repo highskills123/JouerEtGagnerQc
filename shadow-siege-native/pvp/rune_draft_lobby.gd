@@ -147,6 +147,7 @@ func select_cell(at:Vector2i)->void:
 	refresh()
 func buy()->void:
 	if battle.place(cell,selected_kind):
+		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind)
 		message="Built "+str(catalog.towers[selected_kind].name)+"."
 		if debug_android():print("SS_NATIVE_DRAFT_BUILT ",selected_kind," ",battle.towers.size()," ",battle.gold)
 	else:message="Choose a legal free cell and enough gold."
