@@ -19,7 +19,7 @@ func submit(seat:int,command:Variant)->Dictionary:
 	if not command is Dictionary or command.get("op")!="send":return super(seat,command)
 	if finished or not valid_seat(seat) or forfeited.has(seat):return reject("closed")
 	if command.size()!=4 or not command.has("seq") or not command.has("kind") or not command.has("gate"):return reject("bad_fields")
-	if not exact_int(command.seq,0,MAX_TICKS*ACTIONS_PER_TICK) or int(command.seq)!=next_seq[seat]:return reject("sequence")
+	if not exact_int(command.seq,0,tick_limit()*ACTIONS_PER_TICK) or int(command.seq)!=next_seq[seat]:return reject("sequence")
 	if action_tick[seat]!=tick:action_tick[seat]=tick;action_count[seat]=0
 	if action_count[seat]>=ACTIONS_PER_TICK:return reject("rate")
 	action_count[seat]+=1;next_seq[seat]+=1
