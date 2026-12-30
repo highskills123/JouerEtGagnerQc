@@ -1,0 +1,68 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func best(b:SiegeRuneFusionBattle,kind:String)->Vector2i:
+	var r:=float(b.data.towers[kind].range);var at:=Vector2i(-1,-1);var high:float=-1
+	for x in range(b.board_extent().x):
+		for y in range(b.board_extent().y):
+			var p:=Vector2i(x,y)
+			if b.path_cells.has(p) or not b.tower_at(p).is_empty():continue
+			var score:float=0
+			for target in b.path:
+				if Vector2(p).distance_to(target)<=r:score+=1
+			for offset in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+				var neighbor:=b.tower_at(p+offset)
+				if not neighbor.is_empty() and neighbor.type==kind and int(neighbor.level)==1:score+=3
+			if score>high:at=p;high=score
+	return at
+func fuse_one(b:SiegeRuneFusionBattle)->bool:
+	for t in b.towers.duplicate():
+		var neighbors:=b.fusion_neighbors(t.cell)
+		if not neighbors.is_empty():return b.fuse(t.cell,neighbors[0])
+	return false
+func play(data:Dictionary,seed_id:int,hard:bool)->void:
+	var b:=SiegeRuneFusionBattle.new(data,seed_id,hard)
+	var max_level:=1
+	for wave in range(8):
+		assert(b.phase=="build" and b.offers.size()==3)
+		var chosen:=b.offers[0]
+		for kind in b.offers:
+			if kind in ["prism","thunder","flame","frost","glacier","nova"]:chosen=kind;break
+		assert(b.choose_guardian(chosen))
+		for kind in [chosen,"spirit","blade","spirit","spirit","spirit"]:
+			if b.gold<int(b.data.towers[kind].cost):continue
+			if b.towers.size()>=b.guardian_capacity:
+				if not fuse_one(b):continue
+			var cell:=best(b,kind)
+			if cell.x>=0:assert(b.place(cell,kind))
+		# Forge only enough space for another actual unit, not every pair.
+		if b.towers.size()>6 and wave>=2 and b.fused_count<wave-1:
+			fuse_one(b)
+		for t in b.towers:max_level=maxi(max_level,int(t.level))
+		assert(b.begin_wave())
+		for frame in range(6000):
+			if b.skill_cd<=0 and not b.enemies.is_empty():
+				var enemy:Dictionary=b.enemies[0]
+				for other in b.enemies:
+					if other.progress>enemy.progress:enemy=other
+				if b.enemies.size()>=2 or enemy.type in SiegeBattle.BOSS_TYPES:b.cast(Vector2i(b.point(enemy).round()))
+			b.step(1.0/30.0)
+			if b.phase!="wave":break
+		if b.phase=="lost":break
+	print("REAL_FUSION ",seed_id," ",hard," ",b.phase," W",b.wave," HP ",b.lives," KO ",b.kills," fusions ",b.fused_count," tier ",max_level)
+	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and b.lives>0 and max_level>=2)
+func unprepared(data:Dictionary)->void:
+	var b:=SiegeRuneFusionBattle.new(data,972,true)
+	for i in range(4):assert(b.place(best(b,"spirit"),"spirit"))
+	for wave in range(8):
+		assert(b.choose_guardian(b.offers[0]) and b.begin_wave())
+		for frame in range(6000):
+			b.step(1.0/30.0)
+			if b.phase!="wave":break
+		if b.phase=="lost":break
+	assert(b.phase=="lost" and b.lives==0 and b.fused_count==0)
+	print("REAL_FUSION_UNPREPARED Heroic defeat wave ",b.wave)
+func run()->void:
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	play(data,738,false);play(data,972,true);unprepared(data)
+	print("NATIVE_RUNE_FUSION_CAMPAIGN PASS actual legal eight-wave clear in Story and Heroic with real fusions")
+	quit()
