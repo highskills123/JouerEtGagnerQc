@@ -24,18 +24,70 @@ var textures:Dictionary={}
 var frame_count:int=0
 var reported:Dictionary={}
 var reported_owners:int=-1
+const UPGRADE_BURST_TICKS:int=42
+var upgrade_bursts:Dictionary={}
+var reported_upgrade_phases:Dictionary={}
 func setup(g:Dictionary)->void:
 	routes.clear()
 	for raw in g.routes:
 		var route:=PackedVector2Array()
 		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
 		routes.append(route)
-	state={};reported.clear();reported_owners=-1;queue_redraw()
+	state={};reported.clear();reported_owners=-1;upgrade_bursts.clear();reported_upgrade_phases.clear();queue_redraw()
 func set_view(rect:Rect2,unit:float,view:Vector2)->void:
 	if rect==board_rect and is_equal_approx(unit,tile) and viewport_size==view:return
 	board_rect=rect;tile=unit;viewport_size=view;queue_redraw()
 func set_frame(value:Dictionary)->void:
+	capture_paid_tier_changes(value)
 	state=value;frame_count+=1;queue_redraw()
+## Derive only a visual celebration from a transition between genuine
+## accepted server tower rows. Placement, repair, and reconnect snapshots
+## without a previous matching tower are not upgrades.
+func capture_paid_tier_changes(value:Dictionary)->void:
+	if not value.has("team_size") or not state.has("team_size") or int(value.get("tick",-1))<int(state.get("tick",0)) or value.get("team")!=state.get("team") or value.get("seat")!=state.get("seat"):
+		upgrade_bursts.clear();reported_upgrade_phases.clear();return
+	var now:=int(value.tick)
+	var old:Dictionary={};var current:Dictionary={}
+	for row in state.get("towers",[]):old[int(row.id)]=row
+	for row in value.get("towers",[]):
+		var id:=int(row.id);current[id]=true
+		if not old.has(id):continue
+		var before:Dictionary=old[id]
+		if int(row.level)>int(before.level) and row.cell==before.cell and row.kind==before.kind and int(row.owner)==int(before.owner):
+			upgrade_bursts[id]={"id":id,"owner":int(row.owner),"cell":row.cell.duplicate(),"level":int(row.level),"start":now}
+			reported_upgrade_phases.erase(id)
+	for id in upgrade_bursts.keys():
+		if not current.has(id) or now-int(upgrade_bursts[id].start)>=UPGRADE_BURST_TICKS:
+			upgrade_bursts.erase(id);reported_upgrade_phases.erase(id)
+func upgrade_burst_view(id:int)->Dictionary:
+	if not upgrade_bursts.has(id) or state.is_empty():return {}
+	var event:Dictionary=upgrade_bursts[id]
+	var elapsed:=int(state.tick)-int(event.start)
+	if elapsed<0 or elapsed>=UPGRADE_BURST_TICKS:return {}
+	var progress:=float(elapsed)/UPGRADE_BURST_TICKS
+	var view:=event.duplicate()
+	view.merge({"progress":progress,"alpha":1.0-progress,"phase":clampi(floori(progress*3.0),0,2),"point":at(event.cell)})
+	return view
+func draw_upgrade_burst(id:int)->void:
+	var event:=upgrade_burst_view(id)
+	if event.is_empty():return
+	var p:Vector2=event.point;var progress:float=event.progress;var alpha:float=event.alpha
+	var gold:=Color("#ffe0a1")
+	var r:=tile*(.46+progress*.62)
+	draw_circle(p,tile*.48,Color(gold,.10*alpha),true,-1,true)
+	draw_arc(p,r,0,TAU,32,Color(gold,.9*alpha),maxf(1.4,tile*.055),true)
+	draw_arc(p,r*.72,0,TAU,28,Color(SiegeSharedTerrain.COLORS[int(event.owner)],.72*alpha),maxf(1.2,tile*.035),true)
+	for i in range(6):
+		var d:=Vector2.from_angle(TAU*float(i)/6.0+progress*.45)
+		var at:=p+d*r+Vector2(0,-tile*.23*progress)
+		draw_line(at-d*tile*.10,at+d*tile*.08,Color(gold,alpha),maxf(1.2,tile*.04),true)
+	var badge:=SiegeGuardianTierFX.badge_icon(event.level)
+	var width:=clampf(tile*.70,24.0,58.0)
+	var center:=p+Vector2(0,-tile*(.62+progress*.48))
+	draw_texture_rect(badge,Rect2(center-Vector2(width*.5,width*.25),Vector2(width,width*.5)),false,Color(1,1,1,alpha))
+	if OS.is_debug_build() and OS.has_feature("android") and reported_upgrade_phases.get(id,-1)!=int(event.phase):
+		reported_upgrade_phases[id]=int(event.phase)
+		print("SS_NATIVE_SHARED_UPGRADE_FX_DRAW ",id," ",event.owner," ",event.level," ",event.phase)
 func texture(name:String)->Texture2D:
 	if not textures.has(name):textures[name]=load("res://assets/"+name+".webp")
 	return textures[name]
@@ -97,6 +149,7 @@ func draw_tower(t:Dictionary)->void:
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var key:="tier:%d:%d"%[owner,int(t.level)]
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_SHARED_TIER_DRAW ",owner," ",int(t.level))
+	draw_upgrade_burst(int(t.id))
 	if t.has("cue"):
 		var alpha:=clampf(float(t.cue[1])/.5,0.0,1.0)
 		draw_arc(point,tile*(.47+(1.0-alpha)*.23),0,TAU,28,Color(ink,alpha),maxf(1.2,tile*.055),true)
