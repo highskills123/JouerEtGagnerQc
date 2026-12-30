@@ -19,6 +19,7 @@ var economy_selected:bool=false
 var reported_wars_receipt:String=""
 var reported_income_key:String=""
 var reported_raid_key:String=""
+var reported_income_offer:String=""
 var reported_signal_key:String=""
 var send_button:Button
 var send_panel:PanelContainer
@@ -403,7 +404,7 @@ func show_match()->void:
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
-	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_income_key="";reported_raid_key="";reported_signal_key="";reported_priority_key=""
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_income_key="";reported_raid_key="";reported_income_offer="";reported_signal_key="";reported_priority_key=""
 	refresh_match();report_match.call_deferred()
 func select_kind(kind:String)->void:
 	if kind not in SiegeRankedDuel.KIT:return
@@ -609,6 +610,12 @@ func refresh_send_panel(active:bool)->void:
 				send_kind_buttons[kind].tooltip_text="Adds +%dG per successful non-final clear; at most +%dG across %d eligible clears. Not guaranteed."%[int(preview.rate),int(preview.max_additional_gold),int(preview.eligible_clears)]
 		send_kind_buttons[kind].disabled=not active or not bool(wars.available) or not unlocked or int(s.gold)<int(wars.prices[kind])
 	if OS.is_debug_build() and OS.has_feature("android"):
+		if wars.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET and send_info.is_visible_in_tree() and send_kind_buttons.has("hound") and send_kind_buttons.hound.is_visible_in_tree():
+			var actual_offer:=str(send_kind_buttons.hound.text).replace("\n"," ")
+			var actual_info:=send_info.text.replace("\n"," | ")
+			var offer_key:="%s:%s"%[actual_offer,actual_info]
+			if offer_key!=reported_income_offer:
+				reported_income_offer=offer_key;print("SS_NATIVE_ECONOMY_OFFER ",actual_offer," | ",actual_info)
 		for i in range(send_gate_buttons.size()):report.call_deferred("SHARED_SEND_GATE_%d"%i,send_gate_buttons[i])
 		for kind in send_kind_buttons:report.call_deferred("SHARED_SEND_"+str(kind).to_upper(),send_kind_buttons[kind])
 		report.call_deferred("SHARED_READY",ready_button)
