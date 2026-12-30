@@ -1,0 +1,82 @@
+{
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "master_is_upscaled": true,
+  "source_sha256": "0cd8861d92b41ee2c89257d977569dcf80f01ac72401cb02398b023c47b0ce31",
+  "sprites": {
+    "moon": {
+      "source_rect": [
+        0,
+        0,
+        625,
+        618
+      ],
+      "cropped_source_dimensions": [
+        424,
+        582
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    },
+    "warder": {
+      "source_rect": [
+        625,
+        0,
+        1254,
+        618
+      ],
+      "cropped_source_dimensions": [
+        480,
+        582
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    },
+    "weaver": {
+      "source_rect": [
+        0,
+        618,
+        625,
+        1254
+      ],
+      "cropped_source_dimensions": [
+        483,
+        580
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    },
+    "dial": {
+      "source_rect": [
+        625,
+        618,
+        1254,
+        1254
+      ],
+      "cropped_source_dimensions": [
+        452,
+        571
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    }
+  }
+}

@@ -102,7 +102,7 @@ func enemy_face(e:Dictionary)->int:
 		if absf(d.x)>.001:return -1 if d.x<0 else 1
 	return 1
 func draw_enemy(e:Dictionary)->void:
-	var point:=at(e.at);var boss:bool=e.kind=="sovereign";var body:=tile*(1.75 if boss else 1.28)
+	var point:=at(e.at);var boss:bool=e.kind in ["sovereign","tempest","archivist"];var body:=tile*(1.75 if boss else 1.28)
 	draw_circle(point+Vector2(0,tile*.16),tile*(.46 if boss else .30),Color("#34202a"))
 	if e.get("sent",false):draw_arc(point,tile*.48,0,TAU,24,Color("#ffbe68"),maxf(1.6,tile*.055),true)
 	if float(e.shield)>0:draw_arc(point,tile*(.61 if boss else .39),0,TAU,25,Color("#a4d9ff"),maxf(1.3,tile*.045),true)

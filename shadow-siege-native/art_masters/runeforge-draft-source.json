@@ -1,0 +1,16 @@
+{
+  "original_dimensions": [
+    1586,
+    992
+  ],
+  "master_dimensions": [
+    4096,
+    2562
+  ],
+  "runtime_dimensions": [
+    1536,
+    961
+  ],
+  "source_sha256": "2d38605c87e50042206ae42c497715fd412697a28757229aba6c308e83fcd01d",
+  "master_is_upscaled": true
+}

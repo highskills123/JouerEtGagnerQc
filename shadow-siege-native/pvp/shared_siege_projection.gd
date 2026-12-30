@@ -19,6 +19,9 @@ static func tower_pose(b:SiegeBattle,t:Dictionary)->int:
 		"tide":return b.tide_pose(t)
 		"glacier":return b.glacier_pose(t)
 		"thunder":return b.thunder_pose(t)
+		"etcher":return b.etcher_pose(t)
+		"quill":return b.quill_pose(t)
+		"exorcist":return b.seal_pose(t)
 	return -1
 static func coord(p:Vector2)->Array:return [snappedf(p.x,.001),snappedf(p.y,.001)]
 static func snapshot(m:SiegeSharedMatch,seat:int)->Dictionary:

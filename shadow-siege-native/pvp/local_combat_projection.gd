@@ -37,6 +37,8 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 		if e.type=="sovereign":
 			var left:=float(e.jade_charge);row["ritual_left"]=left;row["ritual_pose"]=-1 if left<=0 else clampi(floori((1.0-clampf(left/2.6,0,1))*4),0,3)
 		if e.type=="hourglass":row["action_pose"]=SiegeHourglassFX.pose_for_phase(str(b.hourglass_visual_state(e).get("phase","idle")))
+		if e.type=="tempest":row["action_pose"]=SiegeBattle.tempest_action_pose(e)
+		if e.type=="archivist":row["action_pose"]=int(SiegeArchivistFX.visual(e).pose)
 		enemies.append(row)
 	var projectiles:Array=[]
 	for arrow in b.arrows:projectiles.append({"at":SiegeSharedProjection.coord(arrow.position),"previous":SiegeSharedProjection.coord(arrow.previous),"kind":arrow.source.type,"target":SiegeSharedProjection.coord(arrow.target),"origin":SiegeSharedProjection.coord(arrow.origin)})

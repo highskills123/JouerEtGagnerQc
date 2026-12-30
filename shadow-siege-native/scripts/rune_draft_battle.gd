@@ -4,7 +4,7 @@ extends SiegeBattle
 ## real guardians, one chosen for this run only; no purchased randomness,
 ## no account/cosmetic unlocks, no ranked or campaign mutation.
 const EXTENT:=Vector2i(16,10)
-const POOL:Array[String]=["frost","flame","thunder","nova","bell","prism","glacier","tide","quill","exorcist","etcher","gale","sun","moon","warder","weaver"]
+const POOL:Array[String]=["frost","flame","thunder","nova","bell","prism","glacier","tide","quill","exorcist","etcher","gale","sun","moon","warder","weaver","dial"]
 var seed_value:int
 var drafted:Array[String]=[]
 var offers:Array[String]=[]
@@ -43,6 +43,8 @@ func _init(catalog:Dictionary,seed_id:int=1,hard:bool=false)->void:
 	refresh_offers()
 func board_extent()->Vector2i:return EXTENT
 func move_hero(_cell:Vector2i)->bool:return false
+func place(cell:Vector2i,kind:String)->bool:
+	return phase=="build" and super(cell,kind)
 func refresh_offers()->void:
 	offers.clear();chosen_this_wave=""
 	if phase!="build" or wave>=int(map.waves):return

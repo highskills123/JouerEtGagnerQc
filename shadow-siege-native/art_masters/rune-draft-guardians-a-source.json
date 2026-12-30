@@ -1,0 +1,82 @@
+{
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "master_is_upscaled": true,
+  "source_sha256": "83595505473d5f96a6a301b07794511434c4c1b0c49c67c3462e15edba0f601b",
+  "sprites": {
+    "nova": {
+      "source_rect": [
+        0,
+        0,
+        625,
+        602
+      ],
+      "cropped_source_dimensions": [
+        534,
+        592
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    },
+    "gale": {
+      "source_rect": [
+        625,
+        0,
+        1254,
+        602
+      ],
+      "cropped_source_dimensions": [
+        577,
+        589
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    },
+    "bell": {
+      "source_rect": [
+        0,
+        602,
+        625,
+        1254
+      ],
+      "cropped_source_dimensions": [
+        481,
+        630
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    },
+    "sun": {
+      "source_rect": [
+        625,
+        602,
+        1254,
+        1254
+      ],
+      "cropped_source_dimensions": [
+        606,
+        630
+      ],
+      "runtime_dimensions": [
+        768,
+        768
+      ],
+      "fixed_ground_y": 744
+    }
+  }
+}
