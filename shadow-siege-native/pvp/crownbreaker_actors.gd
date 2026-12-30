@@ -66,10 +66,10 @@ func draw_enemy(e:Dictionary)->void:
 			var r:=tile*.09;draw_colored_polygon(PackedVector2Array([at+Vector2(0,-r),at+Vector2(r,0),at+Vector2(0,r),at+Vector2(-r,0)]),Color("#e0aaff"))
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var key:="crown-boss:%s:%d"%[e.kind,int(e.get("action_pose",-1))]
-		if not reported.has(key):reported[key]=true;print("SS_NATIVE_CROWN_BOSS_POSE_DRAW ",e.kind," ",int(e.get("action_pose",-1)))
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_"+diagnostic_prefix+"_BOSS_POSE_DRAW ",e.kind," ",int(e.get("action_pose",-1)))
 		if not phase.is_empty() and phase!="idle":
 			var fx_key:="crown-fx:%s:%s"%[e.kind,phase]
-			if not reported.has(fx_key):reported[fx_key]=true;print("SS_NATIVE_CROWN_BOSS_FX ",e.kind," ",phase)
+			if not reported.has(fx_key):reported[fx_key]=true;print("SS_NATIVE_"+diagnostic_prefix+"_BOSS_FX ",e.kind," ",phase)
 func effect(fx:Dictionary)->void:
 	if fx.kind not in ["jade_ritual_break","jade_ritual_heal","mirror_ward_break"]:super(fx);return
 	var p:=at(fx.target)
@@ -82,4 +82,4 @@ func effect(fx:Dictionary)->void:
 	draw_set_transform(Vector2.ZERO)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var key:="crown-fx:"+str(fx.kind)
-		if not reported.has(key):reported[key]=true;print("SS_NATIVE_CROWN_BOSS_EFFECT ",fx.kind)
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_"+diagnostic_prefix+"_BOSS_EFFECT ",fx.kind)

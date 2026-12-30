@@ -1,0 +1,18 @@
+{
+  "source_dimensions": [
+    1470,
+    1070
+  ],
+  "source_sha256": "3cb55bce2e4c6daf7f4c6f2a455f4816f946a7d2c3a610c019ebe9c281ec6ac9",
+  "master_dimensions": [
+    4096,
+    2981
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    1536,
+    994
+  ],
+  "runtime_crop": "center-fit actual 17:11 board",
+  "art": "Original elemental academy floor; actual two roads rendered by native model geometry."
+}

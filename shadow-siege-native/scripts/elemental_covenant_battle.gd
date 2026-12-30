@@ -98,3 +98,22 @@ func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	e["covenant_link_left"]=LINK_COOLDOWN;resonance_count+=1;resonance_damage+=actual
 	add_fx(Vector2(t.cell),point(e),Color(SCHOOL_INK[school]),"covenant_link",.46,.85)
 	attack_fx[-1]["school_from"]=previous;attack_fx[-1]["school_to"]=school
+
+# Shared original Prism Oracle body follows the real timed seal outcome.
+var resolved_oracle_phases:Dictionary={}
+func resolve_oracle_seal(e:Dictionary)->void:
+	var key:="%d:%d"%[int(e.id),int(e.boss_phase)]
+	if resolved_oracle_phases.has(key):return
+	resolved_oracle_phases[key]=true;super(e);e["covenant_oracle_release"]=.48
+func break_oracle_seal(e:Dictionary)->void:
+	var active:bool=e.type=="prismoracle" and e.oracle_charge>0
+	super(e)
+	if active:e["covenant_oracle_release"]=0.0
+func update_oracle(e:Dictionary,dt:float)->void:
+	e["covenant_oracle_release"]=maxf(0.0,float(e.get("covenant_oracle_release",0.0))-dt)
+	super(e,dt)
+func oracle_pose(e:Dictionary)->int:
+	if float(e.get("covenant_oracle_release",0.0))>0:return 2
+	if e.oracle_charge>0:return 1
+	if e.oracle_recover>0:return 3
+	return 0
