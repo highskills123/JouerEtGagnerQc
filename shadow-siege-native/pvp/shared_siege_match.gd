@@ -6,13 +6,18 @@ const TICK_RATE:int=30
 const BUILD_TICKS:int=30*TICK_RATE
 const ACTIONS_PER_TICK:int=6
 const MAX_TICKS:int=360*TICK_RATE
-const ALLOWED:Dictionary={"place":["seq","op","x","y","kind"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"priority":["seq","op","x","y","priority"],"ready":["seq","op"]}
+const PING_KINDS:Array[String]=["help","hold","focus"]
+const PING_COOLDOWN:int=90
+const PING_DURATION:int=120
+const ALLOWED:Dictionary={"place":["seq","op","x","y","kind"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"priority":["seq","op","x","y","priority"],"ready":["seq","op"],"ping":["seq","op","kind","gate"]}
 var team_size:int
 var boards:Array[SiegeSharedBoard]=[]
 var next_seq:Array[int]=[]
 var action_tick:Array[int]=[]
 var action_count:Array[int]=[]
 var ready:Dictionary={}
+var pings:Dictionary={}
+var last_ping:Dictionary={}
 var forfeited:Dictionary={}
 var tick:int=0
 var combat_ticks:Array[int]=[0,0]
@@ -41,7 +46,9 @@ func submit(seat:int,command:Variant)->Dictionary:
 	if action_count[seat]>=ACTIONS_PER_TICK:return reject("rate")
 	action_count[seat]+=1;next_seq[seat]+=1
 	var ok:=false
-	if command.op=="ready":
+	if command.op=="ping":
+		ok=signal_gate(seat,command.kind,command.gate)
+	elif command.op=="ready":
 		ok=phase=="build"
 		if ok:ready[seat]=true
 	else:
@@ -55,6 +62,21 @@ func submit(seat:int,command:Variant)->Dictionary:
 				"sell":ok=board.sell_for(local,cell)
 				"priority":ok=command.priority is String and command.priority in SiegeBattle.PRIORITIES and board.priority_for(local,cell,command.priority)
 	return {"ok":ok,"seq":next_seq[seat],"reason":"" if ok else "illegal_action"}
+## Tactical signals are team-private, time-limited information only.
+## They cannot change gold, damage, guardian ownership or ranked scores.
+func signal_gate(seat:int,kind:Variant,gate:Variant)->bool:
+	if not valid_seat(seat) or finished or forfeited.has(seat) or not kind is String or kind not in PING_KINDS or not exact_int(gate,0,team_size-1):return false
+	if tick-int(last_ping.get(seat,-PING_COOLDOWN))<PING_COOLDOWN:return false
+	last_ping[seat]=tick;pings[seat]={"kind":kind,"gate":int(gate),"expires":tick+PING_DURATION}
+	return true
+func signals_for(side:int)->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	if side not in [0,1] or finished:return rows
+	for seat in range(side*team_size,(side+1)*team_size):
+		if not pings.has(seat) or forfeited.has(seat):continue
+		var p:Dictionary=pings[seat];var left:=int(p.expires)-tick
+		if left>0:rows.append({"seat":seat%team_size,"kind":p.kind,"gate":int(p.gate),"left":left})
+	return rows
 func forfeit(seat:int)->void:
 	if valid_seat(seat) and not finished:forfeited[seat]=true;ready.erase(seat)
 func active_count(side:int)->int:

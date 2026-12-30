@@ -107,6 +107,14 @@ static func frame(s:Variant,g:Dictionary)->bool:
 		gates[int(gate[0])]=true
 	var guard=s.get("shrine_guardian")
 	if not guard is Dictionary or not point(guard.get("at"),extent) or not integer(guard.get("pose"),-1,3) or (not integer(guard.get("face"),-1,1) or int(guard.face)==0):return false
+	# Optional capability keeps the existing shared-v2 wire compatible
+	# with older clients; no client should display malformed pings.
+	if s.has("pings"):
+		if not s.pings is Array or s.pings.size()>size:return false
+		var ping_seats:Dictionary={}
+		for p in s.pings:
+			if not p is Dictionary or p.size()!=4 or not integer(p.get("seat"),0,size-1) or ping_seats.has(int(p.seat)) or p.get("kind") not in SiegeSharedMatch.PING_KINDS or not integer(p.get("gate"),0,size-1) or not integer(p.get("left"),1,SiegeSharedMatch.PING_DURATION):return false
+			ping_seats[int(p.seat)]=true
 	if s.has("tower_wars") and not wars_view(s.tower_wars,size):return false
 	return JSON.stringify(s).to_utf8_buffer().size()<SiegeSharedProjection.MAX_FRAME_BYTES
 static func wars_view(view:Variant,size:int)->bool:

@@ -70,6 +70,15 @@ func real_match(size:int,group:Array[SiegeSharedLabClient],reconnect_one:bool)->
 	assert(ally.send({"op":"shared_action","match_id":mid,"command":{"op":"ready","seq":ally.shared_next_seq},"seat":0}))
 	await until(func():return ally.status=="Server: shared_not_available",true)
 	assert(ally.shared_next_seq==seq+1)
+	# A genuine teammate signal is projected only to allies, never rivals.
+	var ping_gold:int=int(ally.shared_state.gold)
+	assert(ally.shared_action("ping",{"kind":"help","gate":size-1}))
+	await until(func():return not ally.shared_pending and seats[0].shared_state.pings.size()==1,true)
+	for seat in range(size):
+		await until(func():return seats[seat].shared_state.pings.size()==1,true)
+		assert(seats[seat].shared_state.pings[0].seat==1 and seats[seat].shared_state.pings[0].gate==size-1 and seats[seat].shared_state.pings[0].kind=="help")
+		assert(seats[seat+size].shared_state.pings.is_empty())
+	assert(int(ally.shared_state.gold)==ping_gold)
 	if reconnect_one:
 		var lost:SiegeSharedLabClient=seats[0];var ident:=str(lost.identity.id);var previous_seq:=lost.shared_next_seq
 		lost.close()
