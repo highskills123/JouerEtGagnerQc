@@ -33,6 +33,9 @@ var shrine_threat_count:int=0
 var threat_lanes:Array[int]=[]
 var boss_lanes:Array[int]=[]
 var active_boss_count:int=0
+var raid_queued_lanes:Array[int]=[]
+var raid_live_lanes:Array[int]=[]
+var raid_next_wave:int=0
 var formation_index:Dictionary={}
 var formation_counts:Array[int]=[]
 var formation_tick:int=-1
@@ -70,9 +73,18 @@ func enemy_near_shrine(e:Dictionary)->bool:
 func refresh_shrine_threats()->void:
 	shrine_threat_count=0;threat_lanes.clear();threat_lanes.resize(geometry.get("routes",[]).size());threat_lanes.fill(0)
 	active_boss_count=0;boss_lanes.clear();boss_lanes.resize(threat_lanes.size());boss_lanes.fill(0)
+	raid_queued_lanes.resize(threat_lanes.size());raid_queued_lanes.fill(0)
+	raid_live_lanes.resize(threat_lanes.size());raid_live_lanes.fill(0);raid_next_wave=0
+	var wars:Dictionary=state.get("tower_wars",{})
+	if not wars.is_empty() and state.get("phase")=="build" and not state.get("finished",false):
+		raid_next_wave=int(wars.next_wave)
+		for lane in range(mini(raid_queued_lanes.size(),wars.incoming.size())):
+			raid_queued_lanes[lane]=int(wars.incoming[lane])
 	for e in state.get("enemies",[]):
 		var lane:=int(e.get("lane",-1))
 		if lane<0 or lane>=boss_lanes.size():continue
+		if not wars.is_empty() and bool(e.get("sent",false)) and float(e.get("hp",0))>0:
+			raid_live_lanes[lane]+=1
 		if e.get("kind")=="sovereign" and float(e.get("hp",0))>0:
 			boss_lanes[lane]+=1;active_boss_count+=1
 		if not enemy_near_shrine(e):continue
@@ -82,6 +94,14 @@ func boss_gate_caption()->String:
 	for i in range(boss_lanes.size()):
 		if boss_lanes[i]>0:gates.append("G%d%s"%[i+1,("×%d"%boss_lanes[i]) if boss_lanes[i]>1 else ""])
 	return "BOSS • "+"/".join(gates) if not gates.is_empty() else ""
+func raid_gate_caption()->String:
+	var queued:Array[String]=[];var live:Array[String]=[]
+	for lane in range(raid_queued_lanes.size()):
+		if raid_queued_lanes[lane]>0:queued.append("G%d+%d"%[lane+1,raid_queued_lanes[lane]])
+		if raid_live_lanes[lane]>0:live.append("G%d×%d"%[lane+1,raid_live_lanes[lane]])
+	if not live.is_empty():return "RAID LIVE • "+"/".join(live)
+	if not queued.is_empty():return "RAID W%d • "%raid_next_wave+"/".join(queued)
+	return ""
 func clamp_origin(origin:Vector2,board_size:Vector2)->Vector2:
 	var result:=origin
 	if board_size.x<=size.x:result.x=(size.x-board_size.x)*.5

@@ -64,6 +64,10 @@ func _draw()->void:
 			draw_polyline(line,Color("#161824"),3.5,true)
 			draw_polyline(line,SiegeSharedTerrain.COLORS[lane],1.5,true)
 			draw_circle(line[0],3.4,SiegeSharedTerrain.COLORS[lane])
+			var queued:int=arena.raid_queued_lanes[lane] if lane<arena.raid_queued_lanes.size() else 0
+			if queued>0:
+				draw_arc(line[0],5.7,0,TAU,16,Color("#ffb290"),1.8,true)
+				draw_string(ThemeDB.fallback_font,line[0]+Vector2(5,-4),"+"+str(queued),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#ffdfbd"))
 	var crop:=view_rect();draw_rect(crop,Color(1.0,.88,.62,.10))
 	var owners:Dictionary={};var threats:=arena.shrine_threat_count
 	for row in marker_rows():

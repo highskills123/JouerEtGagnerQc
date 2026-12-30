@@ -64,6 +64,11 @@ func play(size:int)->void:
 	await until(func():return local.shared_state.tower_wars.last.get("kind","")=="hound",true)
 	assert(int(local.shared_state.gold)==gold-145 and int(local.shared_state.tower_wars.last.gate)==size-1 and lobby.send_info.text.contains("hound"))
 	await action(rival,"send",{"kind":"scout","gate":0})
+	await until(func():return local.shared_state.tower_wars.incoming[0]>0,true)
+	assert(lobby.arena.raid_queued_lanes[0]==1 and lobby.arena.raid_live_lanes[0]==0)
+	assert(lobby.rival_label.text.contains("RAID W2 • G1+1") and lobby.gate_buttons[0].text=="1 +1")
+	assert(lobby.gate_buttons[0].tooltip_text.contains("1 incoming next wave"))
+	await process_frame;assert(view.encloses(lobby.gate_buttons[0].get_global_rect()) and view.encloses(lobby.ready_button.get_global_rect()))
 	for c in group:
 		if c==local:lobby.ready_button.pressed.emit()
 		else:assert(c.shared_action("ready"))
@@ -79,7 +84,9 @@ func play(size:int)->void:
 				else:c.shared_action("ready")
 		await pump(true)
 		for e in local.shared_state.get("enemies",[]):
-			if e.get("sent",false) and e.kind=="scout" and int(e.lane)==0:seen_sent=true
+			if e.get("sent",false) and e.kind=="scout" and int(e.lane)==0:
+				seen_sent=true
+				assert(lobby.arena.raid_live_lanes[0]>0 and lobby.arena.raid_queued_lanes[0]==0 and lobby.rival_label.text.contains("RAID LIVE"))
 		for e in rival.shared_state.get("enemies",[]):
 			if e.get("sent",false) and e.kind=="hound" and int(e.lane)==size-1:seen_rival=true
 	assert(seen_sent and seen_rival and not lobby.in_match and local.shared_result.ruleset==SiegeTowerWarsMatch.RULESET and int(local.shared_result.team_sent[0])==1 and int(local.shared_result.team_sent[1])==1)
