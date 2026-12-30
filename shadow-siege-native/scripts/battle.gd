@@ -2189,12 +2189,12 @@ func step(dt: float) -> void:
 			start_archer_draw(t,target,damage)
 			t.cooldown=guardian_interval(t)
 			continue
+		if start_custom_guardian_cast(t,target,damage):
+			t.cooldown=guardian_interval(t)
+			continue
 		if t.type=="bell":
 			bell_echoes.append({"target":impact,"time":float(spec.echoDelay),"duration":float(spec.echoDelay),"radius":float(spec.echoRadius),"slow":float(spec.echoSlow),"damage":damage,"source":t.id,"source_cell":t.cell})
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"shot",0.25)
-			t.cooldown=guardian_interval(t)
-			continue
-		if start_custom_guardian_cast(t,target,damage):
 			t.cooldown=guardian_interval(t)
 			continue
 		tower_hit(t,target,damage)
