@@ -33,7 +33,7 @@ adb("shell","input","text","738");adb("shell","input","keyevent","KEYCODE_BACK")
 tap("DRAFT_STORY");tap("DRAFT_FUSION")
 preview=wait(r"SS_NATIVE_RUNE_PREVIEW_DRAW 16 10 33 0 0 (\d+) (\d+)")
 pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-1536/961)<.02
-shot("00-real-fusion-mode");tap("DRAFT_PLAY")
+shot("00-real-fusion-mode");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET fusion story 33 (\d+) (\d+)");tap_xy(target.groups())
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/runeforge-fusion-painted.webp 1536 961 33")
 choices=["exorcist","nova","prism","glacier","etcher","dial","warder","frost"]

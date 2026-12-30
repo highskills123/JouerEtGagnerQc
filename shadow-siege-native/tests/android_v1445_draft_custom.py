@@ -32,7 +32,7 @@ adb("shell","input","text","738");adb("shell","input","keyevent","KEYCODE_BACK")
 tap("DRAFT_STORY")
 preview=wait(r"SS_NATIVE_RUNE_PREVIEW_DRAW 16 10 27 0 0 (\d+) (\d+)")
 pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-1536/961)<.02
-shot("00-real-draft-map-preview");tap("DRAFT_PLAY");wait(r"SS_NATIVE_DRAFT_PHASE build 0 520 738")
+shot("00-real-draft-map-preview");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET draft story 27 (\d+) (\d+)");adb("shell","input","tap",*target.groups());wait(r"SS_NATIVE_DRAFT_PHASE build 0 520 738")
 choices=["exorcist","nova","prism","glacier","etcher","dial","warder","frost"]
 catalog=json.loads(Path("shadow-siege-native/data/campaign.json").read_text())
 def state(wave):

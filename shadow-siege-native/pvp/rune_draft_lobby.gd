@@ -371,6 +371,15 @@ func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle!=null:return
 	report_point("DRAFT_CLASSIC",classic_button);report_point("DRAFT_FUSION",fusion_button);report_point("DRAFT_RUNEFORGE",runeforge_button);report_point("DRAFT_SPIRE",spire_button);report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
+	var target:=selection_play_target()
+	if not target.is_empty():
+		var p:=play_button.get_screen_transform()*(play_button.size*.5)
+		print("SS_NATIVE_RUNE_PLAY_TARGET ",target.mode," ",target.difficulty," ",target.cells," ",roundi(p.x)," ",roundi(p.y))
+# Real current visible native action; no stale coordinates from an earlier
+# map or difficulty selection, especially after the portrait art reflows.
+func selection_play_target()->Dictionary:
+	if battle!=null or not is_instance_valid(play_button) or not is_instance_valid(selection_art) or not play_button.is_visible_in_tree() or play_button.disabled or not get_viewport_rect().grow(.1).encloses(play_button.get_global_rect()):return {}
+	return {"mode":("spire" if spire_selected else "fusion") if fusion_selected else "draft","difficulty":"heroic" if heroic else "story","cells":selection_art.cells.size(),"center":play_button.get_global_rect().get_center()}
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle==null or not is_instance_valid(arena):return

@@ -33,7 +33,7 @@ adb("shell","input","text","738");adb("shell","input","keyevent","KEYCODE_BACK")
 tap("DRAFT_STORY");tap("DRAFT_FUSION");tap("DRAFT_SPIRE")
 preview=wait(r"SS_NATIVE_RUNE_PREVIEW_DRAW 10 16 41 2 2 (\d+) (\d+)")
 pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-961/1536)<.01
-shot("00-real-spire-mode");tap("DRAFT_PLAY")
+shot("00-real-spire-mode");target=wait(r"SS_NATIVE_RUNE_PLAY_TARGET spire story 41 (\d+) (\d+)");tap_xy(target.groups())
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/astral-spire-painted.webp 961 1536 41")
 view=wait(r"SS_NATIVE_SPIRE_VIEW (\d+) (\d+) (\d+) (\d+) 41")
