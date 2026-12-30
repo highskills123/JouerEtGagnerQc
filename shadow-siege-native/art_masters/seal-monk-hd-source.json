@@ -1,0 +1,122 @@
+{
+  "source": {
+    "dimensions": [
+      1263,
+      1246
+    ],
+    "bytes": 1935683,
+    "sha256": "c94116ed40cec3759565575ac7754bd21a60548682ee87aba561f1dee3fadee7"
+  },
+  "runtime": [
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 127236,
+      "sha256": "637a8c73b2a8ff1b7a8211deb345c936aa2f9f794a302e17fba4ac321b8d3e3b",
+      "source_crop": [
+        0,
+        0,
+        630,
+        623
+      ],
+      "source_anchor": [
+        317.0,
+        604
+      ],
+      "nontrivial_alpha_bounds": [
+        183,
+        136,
+        568,
+        730
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 156902,
+      "sha256": "133d7d3f741b37ef4efcddb79e2f789b250af13eb4c8ac2376e02e24f8faedc0",
+      "source_crop": [
+        630,
+        0,
+        1263,
+        623
+      ],
+      "source_anchor": [
+        267.0,
+        605
+      ],
+      "nontrivial_alpha_bounds": [
+        135,
+        102,
+        664,
+        730
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 195196,
+      "sha256": "0656e7008b624051038275fc01aeaae8d32259c349099c45057016d3c263b743",
+      "source_crop": [
+        0,
+        623,
+        700,
+        1246
+      ],
+      "source_anchor": [
+        310.0,
+        590
+      ],
+      "nontrivial_alpha_bounds": [
+        112,
+        163,
+        733,
+        730
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 142308,
+      "sha256": "ce9058055e12c8515e368eaf5fa8ed7b0cd07826ef150cd09248f1d774977174",
+      "source_crop": [
+        700,
+        623,
+        1263,
+        1246
+      ],
+      "source_anchor": [
+        244.0,
+        593
+      ],
+      "nontrivial_alpha_bounds": [
+        173,
+        131,
+        579,
+        730
+      ]
+    }
+  ],
+  "common_ground_anchor": [
+    384,
+    730
+  ],
+  "scale": 1.05,
+  "split_note": "Unequal bottom crop captures the complete cast glyph without including neighboring pose.",
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4041
+    ],
+    "bytes": 2761074,
+    "sha256": "59f6285c3a0aae9a29add98fc72bacca62ed9472474378087c50e5a48b56e7d8"
+  }
+}
