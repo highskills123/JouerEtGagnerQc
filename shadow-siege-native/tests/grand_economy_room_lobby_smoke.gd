@@ -69,6 +69,15 @@ func run()->void:
 		total+=int(queue[lane]);assert(lobby.gate_buttons[lane].text=="%d →%d"%[lane+1,int(queue[lane])])
 	assert(lobby.status_label.text.contains("NEXT WAVE: %d enemies"%total))
 	assert(viewport.encloses(lobby.status_label.get_global_rect()))
+	await process_frame
+	assert(lobby.shared_hud_icons.size()==3 and lobby.shared_hud_meters.size()==2)
+	for key in lobby.shared_hud_icons:
+		var icon:TextureRect=lobby.shared_hud_icons[key]
+		assert(icon.is_visible_in_tree() and viewport.encloses(icon.get_global_rect()) and icon.size.x>=24)
+		assert(icon.texture==SiegeSharedLobby.SHARED_HUD_ICONS[key])
+		assert(icon.get_parent().get_parent().get_parent().get_theme_stylebox("panel").texture==SiegeSharedLobby.SHARED_HUD_FRAME)
+	assert(is_equal_approx(lobby.shared_hud_meters.shrine.value,1.0) and is_zero_approx(lobby.shared_hud_meters.wave.value))
+	assert(viewport.encloses(lobby.ready_button.get_global_rect()))
 	var start_gold:int=lobby.client.shared_state.gold
 	var initial_board:=lobby.arena.board_rect
 	tap(SiegeSharedLobby.touch_report_pads(27)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)

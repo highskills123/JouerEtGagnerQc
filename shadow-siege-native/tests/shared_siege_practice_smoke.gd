@@ -58,6 +58,8 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 		if c.shared_state.towers.any(func(t):return int(t.owner)>0):saw_ai=true
 		if c.game.boards[1].towers.size()>0:saw_rival=true
 		if not c.shared_state.enemies.is_empty():saw_enemy=true
+		assert(absf(lobby.shared_hud_meters.shrine.value-float(c.shared_state.lives)/float(c.shared_state.max_lives))<=.001)
+		assert(absf(lobby.shared_hud_meters.wave.value-float(c.shared_state.own_score[0])/float(c.shared_geometry.waves))<=.001)
 		if lobby.arena.shrine_threat_count>0:
 			assert(lobby.shrine_label.text.contains("%d NEAR"%lobby.arena.shrine_threat_count))
 		for lane in range(lobby.arena.threat_lanes.size()):

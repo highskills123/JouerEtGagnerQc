@@ -5,6 +5,9 @@ signal back_requested
 signal private_wars_requested
 const MARATHON_KEYART:String="res://assets/grand-marathon-keyart.webp"
 const ECONOMY_KEYART:String="res://assets/ember-exchange-keyart.webp"
+const SHARED_HUD_FRAME=preload("res://assets/battle-frame-ornate.webp")
+const SHARED_HUD_ICONS={"gold":preload("res://assets/hud-gold.svg"),"shrine":preload("res://assets/hud-shrine.svg"),"wave":preload("res://assets/hud-wave.svg")}
+const SHARED_HUD_COLORS={"gold":Color("#ffda88"),"shrine":Color("#8ee5c4"),"wave":Color("#c8b5ff")}
 var catalog:Dictionary={}
 var audio_bus:Node
 var server_port:int=9081
@@ -58,6 +61,9 @@ var arena:SiegeSharedArena
 var gold_label:Label
 var shrine_label:Label
 var wave_label:Label
+var shared_hud_icons:Dictionary={}
+var shared_hud_meters:Dictionary={}
+var reported_shared_hud:String=""
 var rival_label:Label
 var member_labels:Array[Button]=[]
 var ready_button:Button
@@ -347,16 +353,51 @@ func report_room()->void:
 	if is_instance_valid(room_leave_button):report.call_deferred("SHARED_ROOM_LEAVE",room_leave_button)
 	for i in range(room_team_buttons.size()):report.call_deferred("SHARED_ROOM_TEAM_"+str(i),room_team_buttons[i])
 func score_caption(own:Array,rival:Array)->String:return "Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(own[0]),int(rival[0]),int(own[1]),int(rival[1]),int(own[2]),int(rival[2])]
-func stat(parent:Control,caption:String)->Label:
-	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.add_theme_stylebox_override("panel",frame(Color("#221a2e"),Color("#9b794d")));parent.add_child(panel)
-	var l:=label(caption,21);panel.add_child(l);return l
+func stat(parent:Control,key:String,caption:String)->Label:
+	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.custom_minimum_size.y=68
+	var art:=StyleBoxTexture.new();art.texture=SHARED_HUD_FRAME;art.texture_margin_left=28;art.texture_margin_right=28;art.texture_margin_top=18;art.texture_margin_bottom=18
+	art.content_margin_left=9;art.content_margin_right=9;art.content_margin_top=3;art.content_margin_bottom=3
+	art.modulate_color=Color.WHITE.lerp(SHARED_HUD_COLORS[key],.17)
+	panel.add_theme_stylebox_override("panel",art);parent.add_child(panel)
+	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",1);panel.add_child(box)
+	var row:=HBoxContainer.new();row.size_flags_vertical=Control.SIZE_EXPAND_FILL;row.add_theme_constant_override("separation",4);box.add_child(row)
+	var icon:=TextureRect.new();icon.texture=SHARED_HUD_ICONS[key];icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.custom_minimum_size=Vector2(28,28)
+	icon.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(icon);shared_hud_icons[key]=icon
+	var l:=label(caption,19);l.size_flags_horizontal=Control.SIZE_EXPAND_FILL;l.add_theme_color_override("font_color",SHARED_HUD_COLORS[key]);row.add_child(l)
+	if key!="gold":
+		var meter:=ProgressBar.new();meter.show_percentage=false;meter.custom_minimum_size.y=5;meter.max_value=1.0;meter.step=.001
+		meter.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		for part in ["background","fill"]:
+			var style:=StyleBoxFlat.new();style.bg_color=Color("#11101d") if part=="background" else SHARED_HUD_COLORS[key];style.set_corner_radius_all(2)
+			meter.add_theme_stylebox_override(part,style)
+		box.add_child(meter);shared_hud_meters[key]=meter
+	else:
+		var spacer:=Control.new();spacer.custom_minimum_size.y=5;spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(spacer)
+	return l
+func refresh_shared_hud_meters(s:Dictionary)->void:
+	if not shared_hud_meters.has_all(["shrine","wave"]):return
+	var lives:=int(s.lives);var maximum:=maxi(1,int(s.max_lives));var cleared:=int(s.own_score[0]);var waves:=maxi(1,int(client.shared_geometry.get("waves",3)))
+	shared_hud_meters.shrine.value=clampf(float(lives)/maximum,0,1)
+	shared_hud_meters.wave.value=clampf(float(cleared)/waves,0,1)
+	var tint:=Color("#ff777f") if lives*4<=maximum or arena.shrine_threat_count>0 else SHARED_HUD_COLORS.shrine
+	var fill:StyleBoxFlat=shared_hud_meters.shrine.get_theme_stylebox("fill")
+	fill.bg_color=tint
+	shrine_label.add_theme_color_override("font_color",tint)
+	shrine_label.tooltip_text="%d/%d actual sanctuary life"%[lives,maximum]
+	wave_label.tooltip_text="%d/%d waves cleared"%[cleared,waves]
+	var key:="%d %d %d %d"%[lives,maximum,cleared,waves]
+	if OS.is_debug_build() and OS.has_feature("android") and gold_label.is_visible_in_tree() and reported_shared_hud!=key:
+		reported_shared_hud=key
+		print("SS_NATIVE_SHARED_HUD_METERS ",key)
 func show_match()->void:
 	private_view=false;in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
 	var s:=client.shared_state
 	var rules= s.get("tower_wars",{}).get("ruleset")
 	header(("GRAND EMBER EXCHANGE" if rules==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET else ("EMBER EXCHANGE" if rules==SiegeWarEconomyMatch.ECONOMY_RULESET else ("TOWER WARS" if tower_wars_mode else ("GRAND MARATHON" if s.get("marathon",false) else ("GRAND CONVERGENCE" if s.get("grand",false) else "SHARED")))))+" • %dv%d"%[int(s.team_size),int(s.team_size)])
 	var hud:=HBoxContainer.new();layout.add_child(hud)
-	gold_label=stat(hud,"YOUR GOLD");shrine_label=stat(hud,"TEAM SHRINE");wave_label=stat(hud,"WAVE")
+	shared_hud_icons.clear();shared_hud_meters.clear();reported_shared_hud=""
+	gold_label=stat(hud,"gold","YOUR GOLD");shrine_label=stat(hud,"shrine","TEAM SHRINE");wave_label=stat(hud,"wave","WAVE")
 	rival_label=label("",18);layout.add_child(rival_label)
 	var members:=HBoxContainer.new();layout.add_child(members);member_labels.clear()
 	for i in range(int(s.team_size)):
@@ -473,7 +514,7 @@ func refresh_match()->void:
 			var income_key:="%d %d"%[int(income_view.income),int(income_view.income_paid)]
 			if income_key!=reported_income_key:reported_income_key=income_key;print("SS_NATIVE_ECONOMY_INCOME ",income_key)
 	if arena.shrine_threat_count>0:shrine_label.text+=" • %d NEAR"%arena.shrine_threat_count
-	shrine_label.add_theme_color_override("font_color",Color("#ffb1a0") if arena.shrine_threat_count>0 else Color("#f9e5ca"))
+	refresh_shared_hud_meters(s)
 	rival_label.text=score_caption(s.own_score,s.rival_score)+" • %.1fs / %.1fs"%[float(s.own_combat_ticks)/30.0,float(s.rival_combat_ticks)/30.0]
 	var boss_caption:=arena.boss_gate_caption()
 	var raid_caption:=arena.raid_gate_caption()
@@ -773,6 +814,8 @@ func report_match()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return
 	await get_tree().process_frame;await get_tree().process_frame
 	if not in_match or not is_instance_valid(arena):return
+	if shared_hud_icons.size()==3 and shared_hud_icons.values().all(func(icon):return icon.is_visible_in_tree() and icon.get_rect().size.x>=24 and icon.texture!=null):
+		print("SS_NATIVE_SHARED_HUD_ART ",shared_hud_icons.gold.texture.resource_path," ",shared_hud_icons.shrine.texture.resource_path," ",shared_hud_icons.wave.texture.resource_path)
 	print("SS_NATIVE_SHARED_MATCH ",int(client.shared_state.team_size)," ",int(client.shared_state.seat)," ",arena.extent.x," ",arena.extent.y," ",int(client.shared_state.team))
 	if client.shared_state.get("marathon",false) and is_instance_valid(wave_label) and wave_label.text.ends_with("/8"):print("SS_NATIVE_SHARED_MARATHON_HUD 8")
 	if client.shared_state.get("tower_wars",{}).get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET and wave_label.text.ends_with("/6") and is_instance_valid(arena.terrain.art):
