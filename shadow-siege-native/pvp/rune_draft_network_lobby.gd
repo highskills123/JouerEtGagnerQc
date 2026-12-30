@@ -110,10 +110,10 @@ func show_match()->void:
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),18)
 	arena=SiegeRuneDraftNetworkArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);(arena as SiegeRuneDraftNetworkArena).setup_seeded();arena.cell_pressed.connect(select_cell)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	duel_prev=button(row,"‹",func():roster.scroll_horizontal-=maxi(150,int(roster.size.x)-80),22);duel_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	duel_prev=button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1),22);duel_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)
 	roster_row=HBoxContainer.new();roster.add_child(roster_row)
-	duel_next=button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),22);duel_next.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	duel_next=button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),22);duel_next.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	if debug_android():roster.get_h_scroll_bar().value_changed.connect(func(_v):schedule_duel_controls())
 	row=HBoxContainer.new();layout.add_child(row)
 	build_button=button(row,"BUILD",buy,20,true);upgrade_button=button(row,"UPGRADE",upgrade,17);sell_button=button(row,"SELL",sell,17)

@@ -108,10 +108,10 @@ func start()->void:
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
 	arena=SiegeRuneDraftArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	button(row,"‹",func():roster.scroll_horizontal-=maxi(150,int(roster.size.x)-80),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)
 	roster_row=HBoxContainer.new();roster.add_child(roster_row)
-	button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	build_button=button(actions,"BUILD",buy,21,true);upgrade_button=button(actions,"UPGRADE",upgrade,17);sell_button=button(actions,"SELL",sell,17)
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)

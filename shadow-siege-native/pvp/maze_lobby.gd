@@ -80,14 +80,14 @@ func start()->void:
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0.0;refresh(),17)
 	arena=SiegeMazeArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	button(row,"‹",func():roster.scroll_horizontal-=maxi(150,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;row.add_child(roster)
 	var cards:=HBoxContainer.new();roster.add_child(cards);roster_buttons.clear()
 	for kind in SiegeRankedDuel.KIT:
 		var card:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
 		card.toggle_mode=true;card.custom_minimum_size=Vector2(170,70);card.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});card.expand_icon=true;card.add_theme_constant_override("icon_max_width",48)
 		roster_buttons[kind]=card
-	button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var action:=HBoxContainer.new();layout.add_child(action)
 	build_button=button(action,"BUILD",buy,21,true);upgrade_button=button(action,"UPGRADE",upgrade,18);sell_button=button(action,"SELL",sell,18)
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)

@@ -109,13 +109,13 @@ func start_battle()->void:
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),16)
 	arena=SiegeAbyssalArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	roster_prev=button(row,"‹",func():roster.scroll_horizontal-=maxi(160,int(roster.size.x)-80),23);roster_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	roster_prev=button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1),23);roster_prev.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)
 	var cards:=HBoxContainer.new();roster.add_child(cards);roster_buttons.clear()
 	for kind in SiegeAbyssalBattle.KIT:
 		var c:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
 		c.toggle_mode=true;c.custom_minimum_size=Vector2(172,73);c.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",50);roster_buttons[kind]=c
-	roster_next=button(row,"›",func():roster.scroll_horizontal+=maxi(160,int(roster.size.x)-80),23);roster_next.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	roster_next=button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),23);roster_next.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	if debug_android():roster.get_h_scroll_bar().value_changed.connect(func(_v):schedule_controls())
 	reward_row=HBoxContainer.new();layout.add_child(reward_row)
 	repair_button=button(reward_row,"REPAIR +3 SHRINE",func():salvage("repair"),18,true)
