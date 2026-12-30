@@ -24,6 +24,7 @@ func run()->void:
 	var previous:String=scene.campaign.export_backup();scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame
 	find_button(scene,"SHARED SIEGE • OFFLINE").pressed.emit();await process_frame;await process_frame
 	var l:SiegeSharedLobby=scene.shared_lobby;assert(l.marathon_button.visible and not l.marathon_button.disabled and scene.get_viewport_rect().encloses(l.marathon_button.get_global_rect()))
+	assert(l.marathon_button.icon.resource_path==SiegeSharedLobby.MARATHON_KEYART and l.marathon_button.icon.get_size()==Vector2(1536,1024))
 	l.marathon_button.pressed.emit();await process_frame;await process_frame
 	var c:SiegeSharedPracticeClient=l.client;assert(c.game.grand_marathon and l.wave_label.text=="WAVE\n0/8" and c.ws==null and l.arena.extent==Vector2i(27,27))
 	assert(l.arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ART and l.arena.terrain.art.get_width()==1536)

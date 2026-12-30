@@ -3,6 +3,7 @@ extends Control
 ## Native private shared-siege lab interface. No public matchmaking or RP.
 signal back_requested
 signal private_wars_requested
+const MARATHON_KEYART:String="res://assets/grand-marathon-keyart.webp"
 var catalog:Dictionary={}
 var audio_bus:Node
 var server_port:int=9081
@@ -130,9 +131,15 @@ func header(caption:String)->void:
 	var bar:=HBoxContainer.new();layout.add_child(bar)
 	back_button=button(bar,"‹ BACK",request_back,17);back_button.custom_minimum_size.x=105;back_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var title:=label(caption,25);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(title)
+func marathon_banner()->Texture2D:
+	var original:Texture2D=load(MARATHON_KEYART)
+	var crop:=AtlasTexture.new();crop.atlas=original
+	# Keep the Sovereign and the multi-gate citadel legible in the wide lobby.
+	crop.region=Rect2(0,45,1536,660)
+	return crop
 func show_lobby()->void:
 	private_view=false;in_match=false;clear_layout();header("TOWER WARS" if tower_wars_mode else "CONVERGENCE CITADEL")
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART if tower_wars_mode else SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART) if tower_wars_mode else marathon_banner();art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
 	layout.add_child(label(("TOWER WARS • OFFLINE" if practice_mode else "TOWER WARS • PRIVATE LOCAL TEST") if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
 	layout.add_child(label(("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if practice_mode else "Defend your shared shrine and send paid enemies to real rival players. Private local host required. No ranking points.") if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
 	status_label=label("",20);layout.add_child(status_label)
@@ -149,7 +156,7 @@ func show_lobby()->void:
 		grand_button.custom_minimum_size.y=78;grand_button.icon=load(SiegeSharedTerrain.GRAND_ART);grand_button.expand_icon=true;grand_button.add_theme_constant_override("icon_max_width",94)
 		if practice_mode:
 			marathon_button=button(layout,"GRAND MARATHON • 8 WAVES",start_marathon,20,true)
-			marathon_button.custom_minimum_size.y=61
+			marathon_button.custom_minimum_size.y=61;marathon_button.icon=load(MARATHON_KEYART);marathon_button.expand_icon=true;marathon_button.add_theme_constant_override("icon_max_width",88)
 	room_button=button(layout,"PRIVATE CUSTOM ROOM • INVITE FRIENDS",show_private_room,20,true)
 	cancel_button=button(layout,"CANCEL SEARCH",func():client.leave_shared_queue())
 	if tower_wars_mode and practice_mode:private_wars_button=button(layout,"PRIVATE LOCAL TOWER WARS TEST",func():private_wars_requested.emit(),20)
@@ -206,7 +213,7 @@ func refresh_lobby()->void:
 func show_private_room()->void:
 	if practice_mode or not client.private_room_advertised or not client.shared_enabled:return
 	private_view=true;in_match=false;room_exit_to_main=false;clear_layout();header("PRIVATE CUSTOM ROOM")
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART if tower_wars_mode else SiegeSharedTerrain.GRAND_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART) if tower_wars_mode else (marathon_banner() if client.private_room.get("marathon",false) else load(SiegeSharedTerrain.GRAND_ART));art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=210 if client.private_room.get("marathon",false) else 180;layout.add_child(art)
 	room_create_buttons.clear();room_team_buttons.clear();room_member_labels.clear();room_team_headers.clear();room_capacity_label=null;room_start_button=null;room_join_button=null;room_code_entry=null;room_leave_button=null
 	if client.private_room.is_empty():
 		layout.add_child(label("HOST OR JOIN WITH FRIENDS",27))
@@ -218,6 +225,7 @@ func show_private_room()->void:
 			room_create_buttons["GRAND"]=button(layout,"HOST GRAND 4v4 • 729 TILES",func():client.create_private_room(4,true),20,true)
 		if client.marathon_advertised:
 			room_create_buttons["MARATHON"]=button(layout,"HOST GRAND MARATHON • 8 WAVES",func():client.create_private_room(4,true,true),20,true)
+			room_create_buttons["MARATHON"].icon=load(MARATHON_KEYART);room_create_buttons["MARATHON"].expand_icon=true;room_create_buttons["MARATHON"].add_theme_constant_override("icon_max_width",88)
 		room_code_entry=LineEdit.new();room_code_entry.placeholder_text="8-character invite code";room_code_entry.max_length=8;room_code_entry.custom_minimum_size.y=58;layout.add_child(room_code_entry)
 		room_join_button=button(layout,"JOIN INVITE ROOM",join_private_code,22,true)
 		room_code_entry.text_submitted.connect(func(_value):join_private_code())

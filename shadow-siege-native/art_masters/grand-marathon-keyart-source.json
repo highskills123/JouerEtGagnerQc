@@ -1,0 +1,18 @@
+{
+  "asset": "Grand Marathon original promotional illustration",
+  "source_dimensions": [
+    1536,
+    1024
+  ],
+  "master_dimensions": [
+    4096,
+    2731
+  ],
+  "runtime_dimensions": [
+    1536,
+    1024
+  ],
+  "master_note": "4K long-edge derivative enlarged from original 1536x1024 illustration, not native 4K generation; gameplay map unchanged",
+  "source_sha256": "e9585578b96c8cc82627e7aeee26e445aa49cee466ec80b1d7c82504cad25eec",
+  "runtime": "assets/grand-marathon-keyart.webp"
+}
