@@ -53,8 +53,26 @@ func draw_sector_lines()->void:
 		for sign_x in [-1,1]:
 			for sign_y in [-1,1]:
 				draw_line(center+Vector2(sign_x,sign_y)*tile*3.5,Vector2(board_rect.position.x if sign_x<0 else bound.x,board_rect.position.y if sign_y<0 else bound.y),tint,maxf(1.2,tile*.04),true)
+## Decorative letterbox only: live route/cell coordinates stay exactly
+## inside board_rect. Full-viewport combat zoom gets no extra texture pass.
+func has_letterbox(view:Rect2)->bool:
+	return view.has_area() and not board_rect.encloses(view)
+func draw_battlefield_surround()->void:
+	var parent:=get_parent() as Control
+	if parent==null or not has_letterbox(Rect2(Vector2.ZERO,parent.size)):return
+	var view:=Rect2(Vector2.ZERO,parent.size)
+	draw_rect(view,Color("#0c0d17"))
+	if art!=null:
+		var scale_value:=maxf(view.size.x/float(art.get_width()),view.size.y/float(art.get_height()))
+		var cover_size:=art.get_size()*scale_value
+		var cover:=Rect2((view.size-cover_size)*.5,cover_size)
+		draw_texture_rect(art,cover,false,Color(.19,.16,.22,.72))
+		draw_rect(view,Color(.025,.024,.045,.42))
+	# Fine frame separates the accessible battle from atmosphere.
+	draw_rect(board_rect.grow(3.0),Color(.45,.32,.21,.84),false,2.0)
 func _draw()->void:
 	if tile<=0 or routes.is_empty():return
+	draw_battlefield_surround()
 	draw_rect(board_rect,Color("#151322"))
 	if art!=null:draw_texture_rect(art,board_rect,false)
 	draw_sector_lines()

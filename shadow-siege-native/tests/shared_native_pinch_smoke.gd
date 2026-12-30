@@ -18,6 +18,7 @@ func play(data:Dictionary,n:int,grand:bool=false)->void:
 	assert(a.setup(SiegeSharedProjection.geometry(board)) and a.apply_frame(SiegeSharedProjection.snapshot(m,0)))
 	var taps:Array[Vector2i]=[];a.cell_pressed.connect(func(p):taps.append(p))
 	var gold:=board.seat_gold.duplicate();var count:=board.towers.size();var original:=a.tile
+	assert(a.terrain.has_letterbox(Rect2(Vector2.ZERO,Vector2(680,860))) and not a.terrain.has_letterbox(Rect2(a.board_rect.position,a.board_rect.size)))
 	var center:=a.point(Vector2(board.shrine));var p:=center+Vector2(-65,0);var q:=center+Vector2(65,0)
 	finger(a,0,p,true);finger(a,1,q,true)
 	move(a,1,q+Vector2(75,0),Vector2(75,0))
