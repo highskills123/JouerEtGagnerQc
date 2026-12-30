@@ -267,6 +267,10 @@ func refresh_match()->void:
 		elif member.ready:caption+=" ✓"
 		member_labels[seat].text=caption
 	zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
+	for i in range(gate_buttons.size()):
+		var threats:int=arena.threat_lanes[i] if i<arena.threat_lanes.size() else 0
+		gate_buttons[i].text="%d !%d"%[i+1,threats] if threats>0 else str(i+1)
+		gate_buttons[i].add_theme_color_override("font_color",Color("#ffad90") if threats>0 else SiegeSharedTerrain.COLORS[i])
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty() and (not practice_mode or not (client as SiegeSharedPracticeClient).paused)
 	var t:=selected_tower();var yours:=not t.is_empty() and int(t.owner)==int(s.seat)

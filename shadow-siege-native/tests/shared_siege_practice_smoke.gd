@@ -60,6 +60,9 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 		if not c.shared_state.enemies.is_empty():saw_enemy=true
 		if lobby.arena.shrine_threat_count>0:
 			assert(lobby.shrine_label.text.contains("%d NEAR"%lobby.arena.shrine_threat_count))
+		for lane in range(lobby.arena.threat_lanes.size()):
+			var threats:int=lobby.arena.threat_lanes[lane]
+			assert(lobby.gate_buttons[lane].text==("%d !%d"%[lane+1,threats] if threats>0 else str(lane+1)))
 		if c.shared_state.enemies.any(func(e):return e.kind=="sovereign"):seen_boss=true
 	assert(c.game==null and not lobby.in_match and not c.shared_result.is_empty() and saw_enemy and saw_ai and saw_rival and seen_boss)
 	assert(c.shared_result.team_size==size and c.shared_result.team_scores.size()==2 and c.ws==null)
