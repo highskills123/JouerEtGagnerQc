@@ -29,8 +29,9 @@ func request_shared_queue(size:int)->bool:
 	return send({"op":"shared_queue","size":size})
 func leave_shared_queue()->bool:
 	return shared_enabled and shared_queued>0 and send({"op":"shared_leave"})
+func allowed_shared_action(op:String)->bool:return SiegeSharedMatch.ALLOWED.has(op)
 func shared_action(op:String,extra:Dictionary={})->bool:
-	if not shared_enabled or not authenticated or shared_match_id.is_empty() or shared_pending or not SiegeSharedMatch.ALLOWED.has(op):return false
+	if not shared_enabled or not authenticated or shared_match_id.is_empty() or shared_pending or not allowed_shared_action(op):return false
 	var cmd:=extra.duplicate();cmd["seq"]=shared_next_seq;cmd["op"]=op
 	if not send({"op":"shared_action","match_id":shared_match_id,"command":cmd}):return false
 	shared_pending=true;return true

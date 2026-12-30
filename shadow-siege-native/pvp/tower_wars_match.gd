@@ -36,6 +36,17 @@ func submit(seat:int,command:Variant)->Dictionary:
 	var record:Dictionary={"seat":seat,"wave":number,"kind":command.kind,"gate":int(command.gate),"cost":cost}
 	send_receipts.append(record)
 	return {"ok":true,"seq":next_seq[seat],"reason":"","receipt":record.duplicate()}
+# Per-seat view: own receipt only, relative team counts, no opposing
+# wallets or pending command contents. Shared by offline and real server.
+func wars_view(seat:int)->Dictionary:
+	if not valid_seat(seat):return {}
+	var side:=team_of(seat);var board:=boards[side];var number:=board.wave+1;var used:=sends_for(seat,number)
+	var available:=not finished and phase=="build" and number in [2,3] and used<MAX_SENDS_PER_SEAT and not forfeited.has(seat)
+	var last:Dictionary={};var totals:Array[int]=[0,0]
+	for receipt in send_receipts:
+		totals[0 if team_of(int(receipt.seat))==side else 1]+=1
+		if int(receipt.seat)==seat:last={"wave":receipt.wave,"kind":receipt.kind,"gate":receipt.gate,"cost":receipt.cost}
+	return {"ruleset":RULESET,"available":available,"next_wave":number,"used":used,"prices":PRICES.duplicate(),"team_sent":totals,"last":last}
 func finish(reason:String,forced:int=-2)->void:
 	if finished:return
 	var a:=score(boards[0]);var b:=score(boards[1]);winner=forced

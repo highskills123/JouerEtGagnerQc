@@ -81,6 +81,7 @@ func handle(id:int,raw:Dictionary)->void:
 			var response:Dictionary=row.game.submit(seat,raw.command)
 			send_to(id,{"event":"shared_ack","match_id":mid,"response":response,"next_seq":row.game.next_seq[seat]})
 		_:send_error(id,"shared_lab_only")
+func make_shared_match(size:int)->SiegeSharedMatch:return SiegeSharedMatch.new(catalog,size)
 func start_shared_matches()->void:
 	for size in [2,4]:
 		var group:Array[int]=[]
@@ -98,7 +99,7 @@ func start_shared_matches()->void:
 			for i in range(size):accounts.append(str(peers[group[i*2+side]].account))
 		var mid:=crypto.generate_random_bytes(16).hex_encode()
 		if shared_matches.has(mid):continue
-		var row:Dictionary={"accounts":accounts,"game":SiegeSharedMatch.new(catalog,size),"offline":{}}
+		var row:Dictionary={"accounts":accounts,"game":make_shared_match(size),"offline":{}}
 		shared_matches[mid]=row
 		for peer in group:shared_queue.erase(peer)
 		for seat in range(size*2):send_shared_start(mid,row,seat,false)
