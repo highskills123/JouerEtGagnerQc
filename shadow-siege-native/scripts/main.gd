@@ -48,6 +48,7 @@ var coop_hero_lobby:SiegeCoopHeroLobby
 var rune_draft_lobby:SiegeRuneDraftLobby
 var abyssal_lobby:SiegeAbyssalLobby
 var crownbreaker_lobby:SiegeCrownbreakerLobby
+var elemental_lobby:SiegeElementalCovenantLobby
 var custom_journal:SiegeCustomJournal
 var custom_games_open:bool=false
 var catalog:Dictionary
@@ -555,7 +556,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;custom_journal=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -778,7 +779,7 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	# The former decorative preview becomes a real game-mode entry,
 	# without adding anything to the intentionally uncluttered home.
-	var custom:=btn(root_box,"CUSTOM GAMES • 7 MODES\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
+	var custom:=btn(root_box,"CUSTOM GAMES • 8 MODES\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
 	custom.custom_minimum_size=Vector2(0,106)
 	custom.add_theme_font_size_override("font_size",22)
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
@@ -786,8 +787,8 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("CUSTOM_GAMES",custom)
 func custom_card(caption:String,art_path:String,tint:Color,edge:Color,action:Callable,target:String)->Button:
 	var card:=btn(root_box,caption,action)
-	card.custom_minimum_size=Vector2(0,90);card.add_theme_font_size_override("font_size",20)
-	card.icon=load(art_path);card.expand_icon=true;card.add_theme_constant_override("icon_max_width",116)
+	card.custom_minimum_size=Vector2(0,80);card.add_theme_font_size_override("font_size",19)
+	card.icon=load(art_path);card.expand_icon=true;card.add_theme_constant_override("icon_max_width",100)
 	card.add_theme_stylebox_override("normal",make_style(tint,edge,14))
 	report_touch_target.call_deferred(target,card);return card
 func show_custom_games()->void:
@@ -805,7 +806,7 @@ func show_custom_games()->void:
 	var hero_count:=0
 	for key in journal.records:
 		if str(key).begins_with("hero:") or str(key).begins_with("coop:"):hero_count+=int(journal.records[key].plays)
-	var heading:=text_label("7 original games • Solo / team / private",24)
+	var heading:=text_label("8 original games • Solo / team / private",24)
 	root_box.add_child(heading)
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • One shrine • AI teams%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE")
 	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS")
@@ -817,6 +818,7 @@ func show_custom_games()->void:
 	custom_card("ABYSSAL CONVERGENCE • ENDLESS\nTWO GATES • Best %d waves"%abyss_best,SiegeAbyssalTerrain.ABYSSAL_ART,Color("#263d55"),Color("#b6b6e7"),show_abyssal,"CUSTOM_ABYSSAL")
 	var crown_best:=maxi(int(journal.get_record("crown:story").best_waves),int(journal.get_record("crown:heroic").best_waves))
 	custom_card("CROWNBREAKER SANCTUM • BOSS GAUNTLET\nSTORY / HEROIC • Best %d/6"%crown_best,SiegeCrownbreakerTerrain.CROWN_ART,Color("#49364f"),Color("#e5bd7c"),show_crownbreaker,"CUSTOM_CROWN")
+	custom_card("ELEMENTAL COVENANT • TWO SCHOOLS\n10 WAVES • SIX REAL HYBRIDS",SiegeElementalCovenantTerrain.COVENANT_ART,Color("#304740"),Color("#b8dfba"),show_elemental_covenant,"CUSTOM_COVENANT")
 	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • REAL NETWORK • UNRANKED",show_shared_lobby)
 	lab.custom_minimum_size=Vector2(0,92);lab.add_theme_font_size_override("font_size",21)
 	lab.icon=load("res://assets/pvp-team-banner.webp");lab.expand_icon=true;lab.add_theme_constant_override("icon_max_width",102)
@@ -861,6 +863,10 @@ func show_crownbreaker()->void:
 	battle=null;clear_ui()
 	crownbreaker_lobby=SiegeCrownbreakerLobby.new();crownbreaker_lobby.setup(catalog);crownbreaker_lobby.audio_bus=combat_audio
 	crownbreaker_lobby.back_requested.connect(show_custom_games);root_box.add_child(crownbreaker_lobby)
+func show_elemental_covenant()->void:
+	battle=null;clear_ui()
+	elemental_lobby=SiegeElementalCovenantLobby.new();elemental_lobby.setup(catalog);elemental_lobby.audio_bus=combat_audio
+	elemental_lobby.back_requested.connect(show_custom_games);root_box.add_child(elemental_lobby)
 func show_maze_lobby()->void:
 	battle=null;clear_ui()
 	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog);maze_lobby.audio_bus=combat_audio
@@ -2896,6 +2902,11 @@ func handle_native_back()->void:
 		if focused_journal is TextEdit or focused_journal is LineEdit:
 			focused_journal.release_focus();DisplayServer.virtual_keyboard_hide();return
 		custom_journal.request_back();return
+	if is_instance_valid(elemental_lobby):
+		if is_instance_valid(elemental_lobby.leave_dialog):
+			elemental_lobby.leave_dialog.hide();elemental_lobby.leave_dialog.canceled.emit()
+		else:elemental_lobby.request_back()
+		return
 	if is_instance_valid(crownbreaker_lobby):
 		if is_instance_valid(crownbreaker_lobby.leave_dialog):
 			crownbreaker_lobby.leave_dialog.hide();crownbreaker_lobby.leave_dialog.canceled.emit()
