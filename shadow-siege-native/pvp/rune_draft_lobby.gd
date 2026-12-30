@@ -29,6 +29,7 @@ var fusion_selected:bool=false
 var fusion_aiming:bool=false
 var fusion_anchor:=Vector2i(-1,-1)
 var selection_intro:Label
+var selection_summary:Label
 var selection_art:SiegeRuneMapPreview
 var heroic:bool=false
 var seed_value:int=1
@@ -96,8 +97,8 @@ func header(caption:String)->void:
 func show_selection()->void:
 	battle=null;clear_layout();header("RUNE DRAFT / FUSION")
 	selection_art=SiegeRuneMapPreview.new();selection_art.select_map(fusion_selected,spire_selected);selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
-	layout.add_child(label("Eight waves • Draft one of three guardians each preparation",24))
-	selection_intro=label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
+	selection_summary=label("",22);layout.add_child(selection_summary)
+	selection_intro=label("Start with Blade and Spirit. Choose one of three guardian cards each wave, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
 	var row:=HBoxContainer.new();layout.add_child(row)
 	seed_entry=LineEdit.new();seed_entry.text=str(seed_value);seed_entry.max_length=10;seed_entry.placeholder_text="Run seed";seed_entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL;seed_entry.custom_minimum_size.y=58;row.add_child(seed_entry)
 	button(row,"NEW SEED",func():seed_value=randi_range(1,2147483646);seed_entry.text=str(seed_value);refresh_daily_status(),18)
@@ -141,8 +142,9 @@ func refresh_selection()->void:
 	forge_map_row.visible=fusion_selected
 	runeforge_button.set_pressed_no_signal(not spire_selected);spire_button.set_pressed_no_signal(spire_selected)
 	selection_art.select_map(fusion_selected,spire_selected)
+	selection_summary.text="%d×%d • %d route cells • Eight waves"%[selection_art.extent.x,selection_art.extent.y,selection_art.cells.size()]
 	play_button.text=("PLAY ASTRAL SPIRE" if spire_selected else "PLAY RUNE FUSION") if fusion_selected else "PLAY RUNE DRAFT"
-	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws."
+	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Start with Blade and Spirit. Choose one of three guardian cards each wave, then spend earned gold to build. No paid draws."
 	if fusion_selected and spire_selected:selection_intro.text+=" Teal wells: +10% range. Violet runes: −10% attack interval. Sentinels renew their shield once."
 	private_button.visible=not fusion_selected;private_button.disabled=fusion_selected
 	today_button.text="TODAY'S SEED" if fusion_selected else "TODAY UTC"

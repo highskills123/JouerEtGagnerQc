@@ -10,6 +10,7 @@ func verify_map(l:SiegeRuneDraftLobby,b:SiegeRuneDraftBattle,path:String)->void:
 	var p:=l.selection_art
 	assert(l.battle==null and p.mouse_filter==Control.MOUSE_FILTER_IGNORE and p.texture.resource_path==path)
 	assert(p.extent==b.board_extent() and p.cells.size()==b.path.size())
+	assert(l.selection_summary.text=="%d×%d • %d route cells • Eight waves"%[p.extent.x,p.extent.y,p.cells.size()])
 	var rect:=p.content_rect();assert(rect.has_area() and Rect2(Vector2.ZERO,p.size).grow(.1).encloses(rect))
 	var points:=p.route_points()
 	for i in range(points.size()):

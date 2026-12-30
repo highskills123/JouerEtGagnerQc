@@ -30,7 +30,10 @@ for control in ["MODES","CUSTOM_GAMES","CUSTOM_RUNE_DRAFT","DRAFT_SEED"]:tap(con
 adb("shell","input","keyevent","KEYCODE_MOVE_END")
 adb("shell","input","keyevent",*(["KEYCODE_DEL"]*10))
 adb("shell","input","text","738");adb("shell","input","keyevent","KEYCODE_BACK")
-tap("DRAFT_STORY");tap("DRAFT_FUSION");shot("00-real-fusion-mode");tap("DRAFT_PLAY")
+tap("DRAFT_STORY");tap("DRAFT_FUSION")
+preview=wait(r"SS_NATIVE_RUNE_PREVIEW_DRAW 16 10 33 0 0 (\d+) (\d+)")
+pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-1536/961)<.02
+shot("00-real-fusion-mode");tap("DRAFT_PLAY")
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/runeforge-fusion-painted.webp 1536 961 33")
 choices=["exorcist","nova","prism","glacier","etcher","dial","warder","frost"]
@@ -128,4 +131,4 @@ finally:
     if video is not None:
         video.wait(timeout=80);adb("pull",path,str(OUT/"03-real-fusion-combat.mp4"))
         assert (OUT/"03-real-fusion-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: installed original Rune Fusion 33-cell painted route, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, genuine independent offline win and visible saved personal best after native Back. Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: 33 connected cells actually drawn before battle; installed original Rune Fusion 33-cell painted route, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, genuine independent offline win and visible saved personal best after native Back. Android 14 emulator only.\n")

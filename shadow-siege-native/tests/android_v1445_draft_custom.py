@@ -29,7 +29,10 @@ for control in ["MODES","CUSTOM_GAMES","CUSTOM_RUNE_DRAFT","DRAFT_SEED"]:tap(con
 adb("shell","input","keyevent","KEYCODE_MOVE_END")
 adb("shell","input","keyevent",*(["KEYCODE_DEL"]*10))
 adb("shell","input","text","738");adb("shell","input","keyevent","KEYCODE_BACK")
-tap("DRAFT_STORY");tap("DRAFT_PLAY");wait(r"SS_NATIVE_DRAFT_PHASE build 0 520 738")
+tap("DRAFT_STORY")
+preview=wait(r"SS_NATIVE_RUNE_PREVIEW_DRAW 16 10 27 0 0 (\d+) (\d+)")
+pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-1536/961)<.02
+shot("00-real-draft-map-preview");tap("DRAFT_PLAY");wait(r"SS_NATIVE_DRAFT_PHASE build 0 520 738")
 choices=["exorcist","nova","prism","glacier","etcher","dial","warder","frost"]
 catalog=json.loads(Path("shadow-siege-native/data/campaign.json").read_text())
 def state(wave):
@@ -93,4 +96,4 @@ try:
 finally:
     video.wait(timeout=80);adb("pull",path,str(OUT/"04-real-draft-combat.mp4"))
     assert (OUT/"04-real-draft-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: genuine installed deterministic Rune Draft seed 738, eight legal guardian choices, paid placements, actual guardian and boss artwork, real spell touches, eight-wave victory and separate record; Android 14 emulator.\n")
+(OUT/"verification.txt").write_text("PASS: 27 connected cells actually drawn before battle; genuine installed deterministic Rune Draft seed 738, eight legal guardian choices, paid placements, actual guardian and boss artwork, real spell touches, eight-wave victory and separate record; Android 14 emulator.\n")

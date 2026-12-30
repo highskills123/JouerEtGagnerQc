@@ -30,7 +30,10 @@ for control in ["MODES","CUSTOM_GAMES","CUSTOM_RUNE_DRAFT","DRAFT_SEED"]:tap(con
 adb("shell","input","keyevent","KEYCODE_MOVE_END")
 adb("shell","input","keyevent",*(["KEYCODE_DEL"]*10))
 adb("shell","input","text","738");adb("shell","input","keyevent","KEYCODE_BACK")
-tap("DRAFT_STORY");tap("DRAFT_FUSION");tap("DRAFT_SPIRE");shot("00-real-spire-mode");tap("DRAFT_PLAY")
+tap("DRAFT_STORY");tap("DRAFT_FUSION");tap("DRAFT_SPIRE")
+preview=wait(r"SS_NATIVE_RUNE_PREVIEW_DRAW 10 16 41 2 2 (\d+) (\d+)")
+pw,ph=map(int,preview.groups());assert min(pw,ph)>=100 and abs(pw/ph-961/1536)<.01
+shot("00-real-spire-mode");tap("DRAFT_PLAY")
 wait(r"SS_NATIVE_DRAFT_PHASE build 0 650 738")
 wait(r"SS_NATIVE_FUSION_ART res://assets/astral-spire-painted.webp 961 1536 41")
 view=wait(r"SS_NATIVE_SPIRE_VIEW (\d+) (\d+) (\d+) (\d+) 41")
@@ -148,4 +151,4 @@ finally:
     if video is not None:
         video.wait(timeout=80);adb("pull",path,str(OUT/"03-real-fusion-combat.mp4"))
         assert (OUT/"03-real-fusion-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: installed original Astral Spire 41-cell painted portrait route and actual at-least-90-percent native camera height, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, all four actual rendered tactical rune pads, genuine paid constructions on both pad families, all four actual Starbound Sentinel moving poses and actual bounded renewal among three live sentinels, genuine independent offline win and visible saved personal best after native Back. Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: 41 connected cells and two range/two swift pads actually drawn before battle; installed original Astral Spire 41-cell painted portrait route and actual at-least-90-percent native camera height, actual paid same-tier adjacent guardian merge, all three rendered energy/contact/recovery phases, real capacity and unchanged gold, eight genuine seeded choices and battle waves, actual boss and spell touches, actual camera-visible next-tier coverage preview with real donor count, all four actual rendered tactical rune pads, genuine paid constructions on both pad families, all four actual Starbound Sentinel moving poses and actual bounded renewal among three live sentinels, genuine independent offline win and visible saved personal best after native Back. Android 14 emulator only.\n")
