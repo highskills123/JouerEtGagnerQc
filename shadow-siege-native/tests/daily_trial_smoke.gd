@@ -12,7 +12,7 @@ func run()->void:
 	scene.show_training_hall();await process_frame
 	var expected:Array=scene.daily_trial_for_day(scene.current_daily_day())
 	assert(scene.daily_trial_id==int(expected[0]) and str(expected[1]) in scene.daily_trial_button.text)
-	assert(scene.daily_trial_button.icon.get_width()==480 and scene.training_hall_buttons.size()==19)
+	assert(scene.daily_trial_button.icon.get_width()==480 and scene.training_hall_buttons.size()==20)
 	scene.daily_trial_button.pressed.emit();await process_frame
 	assert(scene.training and scene.battle and scene.realm_index==scene.daily_trial_realm(int(expected[0])))
 	assert(scene.battle.begin_wave() and scene.campaign.export_backup()==before)

@@ -493,6 +493,18 @@ func configure_archive_trial()->void:
 	gold=2300
 	place(Vector2i(2,0),"quill")
 	place(Vector2i(1,2),"spirit")
+func configure_forbidden_archive_trial()->void:
+	# Independent late-game trial, not a mutation to the campaign or Archive Trial.
+	map=map.duplicate(true)
+	map.name="Forbidden Archive"
+	map.waves=2
+	map.scale=1.9
+	map.waveQueues=[["ink","shield","archivist","nullscribe","swift","armor"],["cog","chronarch","hourglass","anchor","swift","healer"]]
+	configure_siege_layout(14)
+	gold=1900
+	max_lives=12;lives=max_lives
+	place(Vector2i(2,0),"quill")
+	place(Vector2i(1,2),"spirit")
 func configure_emberglass_trial()->void:
 	map=map.duplicate(true)
 	map.name="Emberglass Court"
