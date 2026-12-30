@@ -14,7 +14,7 @@ const STREAM_PATHS={
 const KINDS={
 	"hero":"blade","sword_impact":"blade","ren_impact":"blade","sora_impact":"blade","mira_impact":"blade","glacier_strike":"blade",
 	"arrow_impact":"arrow","frost_impact":"arrow","ember_impact":"arrow",
-	"ice_impact":"spell","quill_cast":"spell","seal_cast":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield","mirror_split":"shield","mirror_split_prevented":"spell","jade_ritual_heal":"spell","jade_ritual_break":"shield","boss_arrival":"boss","boss_charge":"boss_charge","guardian_place":"place","guardian_upgrade":"upgrade","boss_defeat":"boss_defeat"
+	"ice_impact":"spell","quill_cast":"spell","seal_cast":"spell","aiko_impact":"spell","hana_impact":"spell","hero_skill":"spell","skill":"spell","shield_break":"shield","mirror_split":"shield","mirror_split_prevented":"spell","jade_ritual_heal":"spell","jade_ritual_break":"shield","boss_arrival":"boss","boss_charge":"boss_charge","guardian_place":"place","guardian_upgrade":"upgrade","boss_defeat":"boss_defeat","draft_cinderfrost_impact":"spell","cinderfrost_dual":"shield"
 }
 var enabled:bool=true
 var volume:float=0.65

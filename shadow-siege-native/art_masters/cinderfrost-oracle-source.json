@@ -1,0 +1,99 @@
+{
+  "source_dimensions": [
+    1310,
+    1200
+  ],
+  "source_sha256": "ad6e09eff0c1689568bb273f94aec46362e134008cb0cf99b616f06d18352e64",
+  "master_dimensions": [
+    4096,
+    3752
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    896,
+    896
+  ],
+  "fixed_ground_anchor": [
+    448,
+    868
+  ],
+  "shared_scale": 1.344,
+  "frames": [
+    {
+      "pose": "idle",
+      "source_component_bbox": [
+        85,
+        5,
+        525,
+        560
+      ],
+      "cropped_source_dimensions": [
+        440,
+        555
+      ],
+      "source_ground_x": 209,
+      "runtime_offset": [
+        167,
+        122
+      ],
+      "runtime_ground_x": 448
+    },
+    {
+      "pose": "windup",
+      "source_component_bbox": [
+        731,
+        2,
+        1231,
+        559
+      ],
+      "cropped_source_dimensions": [
+        500,
+        557
+      ],
+      "source_ground_x": 212,
+      "runtime_offset": [
+        163,
+        119
+      ],
+      "runtime_ground_x": 448
+    },
+    {
+      "pose": "impact",
+      "source_component_bbox": [
+        31,
+        631,
+        656,
+        1158
+      ],
+      "cropped_source_dimensions": [
+        625,
+        527
+      ],
+      "source_ground_x": 287,
+      "runtime_offset": [
+        28,
+        160
+      ],
+      "runtime_ground_x": 414
+    },
+    {
+      "pose": "recovery",
+      "source_component_bbox": [
+        743,
+        615,
+        1215,
+        1145
+      ],
+      "cropped_source_dimensions": [
+        472,
+        530
+      ],
+      "source_ground_x": 232,
+      "runtime_offset": [
+        136,
+        156
+      ],
+      "runtime_ground_x": 448
+    }
+  ]
+}

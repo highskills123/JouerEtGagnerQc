@@ -1,12 +1,26 @@
 class_name SiegeElementalCovenantActors
 extends SiegeCrownbreakerActors
 func _init()->void:diagnostic_prefix="COVENANT"
+func guardian_texture(t:Dictionary)->Texture2D:
+	if t.kind=="cinderfrost":return texture("cinderfrost-oracle-hd-%d"%clampi(int(t.pose),0,3))
+	return super(t)
+func prewarm_cast_family(kind:String)->void:
+	if kind=="cinderfrost":
+		for i in range(4):guardian_texture({"kind":kind,"pose":i})
+	else:super(kind)
+func draw_tower(t:Dictionary)->void:
+	super(t)
+	if t.kind=="cinderfrost" and OS.is_debug_build() and OS.has_feature("android"):
+		var key:="cinderfrost:%d"%int(t.pose)
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_CINDERFROST_DRAW ",int(t.pose))
 func draw_enemy(e:Dictionary)->void:
 	super(e)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var lane:=int(e.lane);var key:="covenant-lane:%d"%lane
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_COVENANT_LANE_DRAW ",lane)
 func effect(fx:Dictionary)->void:
+	if fx.kind in ["draft_cinderfrost_impact","cinderfrost_dual"]:
+		draw_cinderfrost_impact(fx);return
 	if fx.kind!="covenant_link":super(fx);return
 	var p:=at(fx.target);var origin:=at(fx.origin)
 	if not visible(p,tile*2) and not visible(origin,tile):return
@@ -23,3 +37,23 @@ func effect(fx:Dictionary)->void:
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var key:="covenant-link:%s:%s"%[fx.school_from,fx.school_to]
 		if not reported.has(key):reported[key]=true;print("SS_NATIVE_COVENANT_REAL_LINK_DRAW ",fx.school_from," ",fx.school_to)
+
+func draw_cinderfrost_impact(fx:Dictionary)->void:
+	var p:=at(fx.target);var origin:=at(fx.origin)
+	if not visible(p,tile*2) and not visible(origin,tile):return
+	var alpha:=clampf(float(fx.time)/float(fx.duration),0,1);var dual:bool=fx.kind=="cinderfrost_dual"
+	var hot:=Color("#ffb372");var ice:=Color("#98e9ff")
+	var r:=tile*(.33+(1-alpha)*(.60 if dual else .32))
+	var dir:=(p-origin).normalized();var side:=dir.orthogonal()
+	for i in [-1,1]:
+		var ink:=hot if i==1 else ice
+		var elbow:=origin.lerp(p,.6)+side*float(i)*tile*.13
+		draw_polyline(PackedVector2Array([origin,elbow,p]),Color(ink,alpha*.86),maxf(1.5,tile*.065),true)
+		draw_arc(p,r,0 if i==1 else PI,PI if i==1 else TAU,24,Color(ink,alpha),maxf(1.5,tile*.065),true)
+	if dual:
+		for i in range(8):
+			var d:=Vector2.from_angle(TAU*float(i)/8)
+			draw_line(p+d*r*.5,p+d*r,Color(hot if i%2==0 else ice,alpha),maxf(1.3,tile*.032),true)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="cinderfrost-impact:"+str(fx.kind)
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_CINDERFROST_IMPACT ",fx.kind)

@@ -32,11 +32,13 @@ func run()->void:
 	for w in range(1,11):
 		if w==5:
 			assert(l.school_row.visible and l.wave_button.disabled and l.school_buttons.size()==3 and not l.school_buttons.has("frost"))
-			l.school_buttons["ember"].pressed.emit();assert(b.schools==["frost","ember"] and b.hybrid()=="bell" and l.roster_buttons.size()==9 and not l.school_row.visible and not l.wave_button.disabled)
+			l.school_buttons["ember"].pressed.emit();assert(b.schools==["frost","ember"] and b.hybrid()=="bell" and l.roster_buttons.size()==10 and l.roster_buttons.has("cinderfrost") and not l.school_row.visible and not l.wave_button.disabled)
 		if w>1:
 			var kit:Array=["spirit","frost"]
 			if w>=5:kit.append_array(["flame","nova","bell"])
+			if w==5:kit.push_front("cinderfrost")
 			for id in kit:buy(l,id)
+			if w>=5 and not b.towers.any(func(t):return t.type=="cinderfrost"):buy(l,"cinderfrost")
 			for t in b.towers:
 				var price:=b.upgrade_price_for_tower(t)
 				if price>0 and b.gold>=price:
@@ -60,6 +62,8 @@ func run()->void:
 		print("COVENANT UI REAL ",w," ",b.phase," ",b.lives," links ",b.resonance_count)
 		assert(b.phase in ["build","won"])
 	assert(b.phase=="won" and moves>0 and spells>0 and b.resonance_count>0 and l.wave_button.text=="PLAY AGAIN")
+	assert(b.towers.any(func(t):return t.type=="cinderfrost") and b.cinderfrost_synergy_hits>0)
+	print("COVENANT REAL HYBRID BOOSTS ",b.cinderfrost_synergy_hits)
 	assert(l.record_saved and b.custom_recorded and not l.records.record_covenant(b))
 	var win:=l.records.get_record("covenant:story")
 	assert(win.plays==1 and win.wins==1 and win.best_waves==10 and win.best_lives==12 and win.best_links==b.resonance_count)

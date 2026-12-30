@@ -62,7 +62,7 @@ func run()->void:
 			assert(fixture.choose_school(fixture.SCHOOLS[j]))
 			fixture.wave=4;assert(fixture.choose_school(fixture.SCHOOLS[i]))
 			var hybrid:=fixture.hybrid();assert(not hybrid.is_empty() and fixture.guardian_access.has(hybrid));hybrids[hybrid]=true
-			assert(fixture.guardian_access.size()==9 and not fixture.choose_school("storm"))
+			assert(fixture.guardian_access.size()==(10 if hybrid=="bell" else 9) and not fixture.choose_school("storm"))
 	assert(hybrids.size()==6)
 	# Real paid guardian contact fixture at the second attunement.
 	var link:=SiegeElementalCovenantBattle.new(data)

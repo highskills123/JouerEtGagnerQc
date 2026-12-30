@@ -8,15 +8,18 @@ const SCHOOLS:Array[String]=["ember","frost","storm","arcane"]
 const SCHOOL_KIT:Dictionary={"ember":["flame","nova","sun"],"frost":["frost","glacier","tide"],"storm":["thunder","gale","moon"],"arcane":["prism","quill","exorcist"]}
 const HYBRIDS:Dictionary={"ember:frost":"bell","ember:storm":"etcher","ember:arcane":"opalspear","frost:storm":"dial","frost:arcane":"warder","storm:arcane":"weaver"}
 const SCHOOL_INK:Dictionary={"ember":"#ffaf76","frost":"#99e9ff","storm":"#e6c2ff","arcane":"#a7f2bb"}
+const CINDERFROST_SPEC:Dictionary={"name":"Cinderfrost Oracle","symbol":"✶","cost":185,"damage":30,"range":2.30,"interval":1.25,"color":"#c8dfec","twilightBonus":1.65,"desc":"Timed divided-element strike. 65% more damage to an enemy already burning and slowed or frozen; does not create either status itself."}
 const CONTACT_WINDOW:float=2.5
 const LINK_COOLDOWN:float=1.6
 var schools:Array[String]=[]
 var heroic:bool=false
 var resonance_count:int=0
+var cinderfrost_synergy_hits:int=0
 var resonance_damage:float=0.0
 var custom_recorded:bool=false
 func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 	super(catalog.duplicate(true),0,"normal",chosen)
+	data.towers["cinderfrost"]=CINDERFROST_SPEC.duplicate(true)
 	heroic=hard;map=map.duplicate(true);map.name="Elemental Covenant";map.waves=10;map.scale=2.15 if hard else 1.20
 	difficulty=difficulty.duplicate(true);difficulty.speed=1.22 if hard else 1.0
 	map.waveQueues=[
@@ -64,7 +67,9 @@ func choose_school(school:String)->bool:
 	if not school_due() or school not in SCHOOLS or school in schools:return false
 	schools.append(school)
 	for kind in SCHOOL_KIT[school]:guardian_access[kind]=true
-	if schools.size()==2:guardian_access[hybrid()]=true
+	if schools.size()==2:
+		guardian_access[hybrid()]=true
+		if hybrid()=="bell":guardian_access["cinderfrost"]=true
 	changed.emit();return true
 func begin_wave()->bool:
 	if school_due():return false
@@ -78,9 +83,18 @@ func step(dt:float)->void:
 			e["covenant_contact_left"]=maxf(0.0,float(e.get("covenant_contact_left",0.0))-dt)
 			e["covenant_link_left"]=maxf(0.0,float(e.get("covenant_link_left",0.0))-dt)
 	super(dt)
+func start_custom_guardian_cast(t:Dictionary,e:Dictionary,damage:float)->bool:
+	if t.type!="cinderfrost":return super(t,e,damage)
+	if draft_casts.has(int(t.id)):return true
+	draft_casts[int(t.id)]={"windup":.32,"duration":.65,"kind":"cinderfrost","source":Vector2(t.cell),"target":point(e),"enemy":int(e.id),"elapsed":0.0,"damage":damage,"impact":false,"contact":false}
+	return true
 func tower_hit(t:Dictionary,e:Dictionary,damage:float)->void:
 	var before:=float(e.hp)+float(e.shield)
+	var dual:bool=t.type=="cinderfrost" and e.burn>0 and (e.slow>0 or e.freeze>0)
 	super(t,e,damage)
+	if dual and maxf(0.0,float(e.hp))+float(e.shield)<before:
+		cinderfrost_synergy_hits+=1
+		add_fx(Vector2(t.cell),point(e),Color("#d4e7ff"),"cinderfrost_dual",.48,.72)
 	var school:=school_for(str(t.type))
 	if e.hp<=0 or school not in schools or float(e.hp)+float(e.shield)>=before:return
 	var previous:=str(e.get("covenant_school",""))

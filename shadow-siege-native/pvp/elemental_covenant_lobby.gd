@@ -146,7 +146,7 @@ func rebuild_roster()->void:
 	for child in roster_row.get_children():roster_row.remove_child(child);child.queue_free()
 	roster_buttons.clear()
 	for kind in battle.guardian_access:
-		var c:=button(roster_row,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
+		var c:=button(roster_row,"%s\n%d G"%[battle.data.towers[kind].name,int(battle.data.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
 		c.toggle_mode=true;c.custom_minimum_size=Vector2(172,73);c.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",50);roster_buttons[kind]=c
 	if not roster_buttons.has(selected_kind):selected_kind="spirit"
 func rebuild_school_choices()->void:
@@ -156,11 +156,11 @@ func rebuild_school_choices()->void:
 		if school in battle.schools:continue
 		var pair:=battle.schools.duplicate();pair.append(school);pair.sort_custom(func(a,b):return SiegeElementalCovenantBattle.SCHOOLS.find(a)<SiegeElementalCovenantBattle.SCHOOLS.find(b))
 		var hybrid:String=SiegeElementalCovenantBattle.HYBRIDS[pair[0]+":"+pair[1]]
-		var c:=button(school_row,school.to_upper()+"\n+"+str(catalog.towers[hybrid].name),func():choose_second(school),16,true)
+		var c:=button(school_row,school.to_upper()+"\n+"+str(catalog.towers[hybrid].name)+(" + Oracle" if hybrid=="bell" else ""),func():choose_second(school),16,true)
 		c.custom_minimum_size.y=74;school_buttons[school]=c
 func choose_second(school:String)->void:
 	if battle.choose_school(school):
-		rebuild_roster();message="Covenant formed: "+str(catalog.towers[battle.hybrid()].name)+" unlocked."
+		rebuild_roster();message="Covenant formed: "+str(catalog.towers[battle.hybrid()].name)+(" + Cinderfrost Oracle" if battle.guardian_access.has("cinderfrost") else "")+" unlocked."
 		if debug_android():print("SS_NATIVE_COVENANT_SCHOOL ",school," ",battle.hybrid())
 	refresh()
 func select_cell(at:Vector2i)->void:
@@ -181,7 +181,7 @@ func select_cell(at:Vector2i)->void:
 func buy()->void:
 	if battle.place(cell,selected_kind):
 		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind)
-		message="Built "+str(catalog.towers[selected_kind].name)+"."
+		message="Built "+str(battle.data.towers[selected_kind].name)+"."
 		if debug_android():print("SS_NATIVE_COVENANT_BUILT ",selected_kind," ",battle.towers.size()," ",battle.gold)
 	else:message="Choose legal free ground and enough gold."
 	refresh()
@@ -237,8 +237,8 @@ func refresh()->void:
 	school_row.visible=is_build and battle.school_due()
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)
 	priority_button.disabled=not owned or not (is_build or active) or paused;priority_button.text=("TGT "+str(t.priority).to_upper()) if owned else "TARGET"
-	build_button.disabled=not is_build or not arena.build_hint(cell) or not battle.guardian_access.has(selected_kind) or battle.towers.size()>=battle.guardian_capacity or battle.gold<int(catalog.towers[selected_kind].cost)
-	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
+	build_button.disabled=not is_build or not arena.build_hint(cell) or not battle.guardian_access.has(selected_kind) or battle.towers.size()>=battle.guardian_capacity or battle.gold<int(battle.data.towers[selected_kind].cost)
+	build_button.text="BUILD %d G"%int(battle.data.towers[selected_kind].cost)
 	upgrade_button.disabled=not is_build or not owned or price<0 or battle.gold<price;upgrade_button.text="UPGRADE" if price<0 else "UP %d G"%price
 	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),price,is_build and owned)
 	sell_button.disabled=not is_build or not owned;sell_button.text="SELL +%d G"%battle.sell_value(cell) if owned else "SELL"
@@ -273,8 +273,8 @@ func report_selection()->void:
 	for id in school_buttons:report_point("COVENANT_FIRST_"+id.to_upper(),school_buttons[id])
 	report_point("COVENANT_STORY",story_button);report_point("COVENANT_HEROIC",heroic_button);report_point("COVENANT_PLAY",play_button)
 func recommended_cell()->Vector2i:
-	if battle==null or battle.phase!="build" or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity:return Vector2i(-1,-1)
-	var best:=Vector2i(-1,-1);var score:=0.0;var reach:=float(catalog.towers[selected_kind].range)
+	if battle==null or battle.phase!="build" or battle.gold<int(battle.data.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity:return Vector2i(-1,-1)
+	var best:=Vector2i(-1,-1);var score:=0.0;var reach:=float(battle.data.towers[selected_kind].range)
 	for x in range(battle.board_extent().x):
 		for y in range(battle.board_extent().y):
 			var p:=Vector2i(x,y)
