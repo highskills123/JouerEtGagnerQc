@@ -45,6 +45,7 @@ func caption(id:String)->String:
 		"wars:4":return "TOWER WARS • 4v4"
 		"maze":return "MAZE TD • LABYRINTH BASTION"
 	var parts:=id.split(":")
+	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()
 	if parts.size()==3 and parts[0]=="coop":return "CO-OP HERO DEFENSE • "+str(parts[1])+" HEROES • "+str(parts[2]).to_upper()
 	if parts.size()==3 and catalog.get("heroes",{}).has(parts[2]):return "HERO DEFENSE • "+str(catalog.heroes[parts[2]].name).to_upper()+" • "+str(parts[1]).to_upper()
 	return id

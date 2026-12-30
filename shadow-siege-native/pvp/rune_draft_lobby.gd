@@ -1,0 +1,192 @@
+class_name SiegeRuneDraftLobby
+extends Control
+signal back_requested
+var catalog:Dictionary={}
+var records:SiegeCustomRecords
+var record_saved:bool=false
+var battle:SiegeRuneDraftBattle
+var arena:SiegeRuneDraftArena
+var layout:VBoxContainer
+var seed_entry:LineEdit
+var story_button:Button
+var heroic_button:Button
+var play_button:Button
+var heroic:bool=false
+var seed_value:int=1
+var paused:bool=false
+var suspended:bool=false
+var aiming:bool=false
+var speed:float=1.0
+var accumulator:float=0
+var selected_kind:String="spirit"
+var cell:=Vector2i(-1,-1)
+var draft_row:HBoxContainer
+var draft_label:Label
+var draft_buttons:Dictionary={}
+var roster:ScrollContainer
+var roster_row:HBoxContainer
+var roster_buttons:Dictionary={}
+var hud:Label
+var message_label:Label
+var build_button:Button
+var upgrade_button:Button
+var sell_button:Button
+var wave_button:Button
+var spell_button:Button
+var pause_button:Button
+var speed_button:Button
+var zoom_button:Button
+var leave_dialog:ConfirmationDialog
+var message:String=""
+func setup(data:Dictionary)->void:catalog=data
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new()
+	var date:=Time.get_date_dict_from_system()
+	seed_value=int(date.year)*10000+int(date.month)*100+int(date.day)
+	show_selection()
+func _process(delta:float)->void:advance(delta)
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_PAUSED:suspended=true;accumulator=0; if_valid_cancel()
+	elif what==NOTIFICATION_APPLICATION_RESUMED:suspended=false;accumulator=0
+func if_valid_cancel()->void:
+	if is_instance_valid(arena):arena.cancel_gesture()
+func box(bg:Color,edge:Color)->StyleBoxFlat:
+	var s:=StyleBoxFlat.new();s.bg_color=bg;s.border_color=edge;s.set_border_width_all(1);s.set_corner_radius_all(10)
+	s.content_margin_left=8;s.content_margin_right=8;s.content_margin_top=5;s.content_margin_bottom=5;return s
+func label(caption:String,points:int=21)->Label:
+	var l:=Label.new();l.text=caption;l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_color",Color("#ede1f5"));l.add_theme_font_size_override("font_size",points);return l
+func button(parent:Control,caption:String,callback:Callable,points:int=19,primary:bool=false)->Button:
+	var b:=Button.new();b.text=caption;b.custom_minimum_size.y=50;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",points)
+	b.add_theme_stylebox_override("normal",box(Color("#433150") if primary else Color("#28263e"),Color("#dfbb82") if primary else Color("#8775a6")))
+	b.add_theme_stylebox_override("pressed",box(Color("#57406d"),Color("#f2d4ad")));b.add_theme_stylebox_override("hover",box(Color("#3c3555"),Color("#c7aadf")))
+	b.add_theme_stylebox_override("disabled",box(Color("#1f1d30"),Color("#4e475d")));b.add_theme_color_override("font_color",Color("#f6e8ff"))
+	b.pressed.connect(callback);parent.add_child(b);return b
+func clear_layout()->void:
+	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
+	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
+func header(caption:String)->void:
+	var row:=HBoxContainer.new();layout.add_child(row)
+	var back:=button(row,"‹ BACK",request_back,17);back.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
+func show_selection()->void:
+	battle=null;clear_layout();header("RUNE DRAFT")
+	var art:=TextureRect.new();art.texture=load(SiegeRuneDraftTerrain.DRAFT_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=280;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	layout.add_child(label("Eight waves • Draft one of three guardians each preparation",24))
+	layout.add_child(label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19))
+	var row:=HBoxContainer.new();layout.add_child(row)
+	seed_entry=LineEdit.new();seed_entry.text=str(seed_value);seed_entry.max_length=10;seed_entry.placeholder_text="Run seed";seed_entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL;seed_entry.custom_minimum_size.y=58;row.add_child(seed_entry)
+	button(row,"NEW SEED",func():seed_value=randi_range(1,2147483646);seed_entry.text=str(seed_value),20)
+	layout.add_child(label("Same seed = same draft order. Share it with friends.",18))
+	row=HBoxContainer.new();layout.add_child(row)
+	story_button=button(row,"STORY • 15 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
+	heroic_button=button(row,"HEROIC • 10 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
+	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
+	refresh_selection()
+func refresh_selection()->void:
+	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
+func start()->void:
+	if not seed_entry.text.strip_edges().is_valid_int():seed_entry.text=str(seed_value)
+	seed_value=clampi(int(seed_entry.text),1,2147483646);seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
+	battle=SiegeRuneDraftBattle.new(catalog,seed_value,heroic);record_saved=false;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
+	message="Choose one guardian for the run. Then place towers on free tiles."
+	clear_layout();header("RUNEFORGE • SEED %d"%seed_value)
+	hud=label("",22);layout.add_child(hud)
+	draft_label=label("Choose one guardian",20);layout.add_child(draft_label)
+	draft_row=HBoxContainer.new();layout.add_child(draft_row)
+	var nav:=HBoxContainer.new();layout.add_child(nav)
+	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
+	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
+	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
+	arena=SiegeRuneDraftArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell)
+	var row:=HBoxContainer.new();layout.add_child(row)
+	button(row,"‹",func():roster.scroll_horizontal-=maxi(150,int(roster.size.x)-80),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	roster=ScrollContainer.new();roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=78;roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(roster)
+	roster_row=HBoxContainer.new();roster.add_child(roster_row)
+	button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var actions:=HBoxContainer.new();layout.add_child(actions)
+	build_button=button(actions,"BUILD",buy,21,true);upgrade_button=button(actions,"UPGRADE",upgrade,17);sell_button=button(actions,"SELL",sell,17)
+	wave_button=button(actions,"START WAVE",next_wave,21,true)
+	spell_button=button(actions,"SPELL",func():aiming=not aiming;message="Tap an actual enemy group." if aiming else "Aim cancelled.";refresh(),18)
+	message_label=label(message,18);layout.add_child(message_label)
+	rebuild_draft();rebuild_roster();refresh()
+func rebuild_draft()->void:
+	for n in draft_row.get_children():draft_row.remove_child(n);n.queue_free()
+	draft_buttons.clear()
+	for id in battle.offers:
+		var spec:Dictionary=catalog.towers[id]
+		var c:=button(draft_row,"%s\n%d G"%[spec.name,int(spec.cost)],func():choose(id),19,true)
+		c.custom_minimum_size.y=114;c.icon=arena.actors.guardian_texture({"kind":id,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",76)
+		draft_buttons[id]=c
+func rebuild_roster()->void:
+	for n in roster_row.get_children():roster_row.remove_child(n);n.queue_free()
+	roster_buttons.clear()
+	for id in battle.guardian_access:
+		var c:=button(roster_row,"%s\n%d G"%[catalog.towers[id].name,int(catalog.towers[id].cost)],func():selected_kind=id;refresh(),17)
+		c.toggle_mode=true;c.custom_minimum_size=Vector2(170,72);c.icon=arena.actors.guardian_texture({"kind":id,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",52);roster_buttons[id]=c
+func choose(id:String)->void:
+	if battle.choose_guardian(id):
+		selected_kind=id;message="Drafted "+str(catalog.towers[id].name)+". Now build it with earned gold."
+		rebuild_roster()
+	refresh()
+func select_cell(at:Vector2i)->void:
+	if paused or suspended:return
+	cell=at
+	if aiming:
+		if battle.cast(at):aiming=false;message="Shrine defender spell cast."
+		else:message="No eligible targets or cooldown."
+	else:message="Selected cell. Confirm BUILD, upgrade or sell."
+	refresh()
+func buy()->void:
+	if battle.place(cell,selected_kind):message="Built "+str(catalog.towers[selected_kind].name)+"."
+	else:message="Choose a legal free cell and enough gold."
+	refresh()
+func upgrade()->void:
+	if battle.phase=="build" and battle.upgrade(cell):message="Guardian upgraded."
+	refresh()
+func sell()->void:
+	if battle.phase=="build" and battle.sell(cell):message="Guardian sold."
+	refresh()
+func next_wave()->void:
+	if battle.phase in ["won","lost"]:show_selection();return
+	if battle.begin_wave():paused=false;aiming=false;accumulator=0;message="Defend Runeforge!"
+	refresh()
+func advance(delta:float)->void:
+	if battle==null or paused or suspended or battle.phase!="wave":return
+	accumulator+=clampf(delta,0,.25)*speed;var steps:=0
+	while accumulator>=1.0/30.0 and steps<16 and battle.phase=="wave":
+		accumulator-=1.0/30.0;steps+=1;battle.step(1.0/30.0)
+	if steps==0:return
+	if battle.phase=="build":rebuild_draft();message="Wave cleared. Choose the next guardian."
+	if battle.phase in ["won","lost"]:
+		message=("VICTORY" if battle.phase=="won" else "DEFEAT")+" • %d/%d shrine • %d KOs"%[battle.lives,battle.max_lives,battle.kills]
+		record_saved=records.record_draft(battle)
+		if record_saved:message+=" • Personal record saved."
+	refresh()
+func refresh()->void:
+	if battle==null or not is_instance_valid(arena):return
+	arena.refresh_battle()
+	hud.text="GOLD %d • SHRINE %d/%d • WAVE %d/8"%[battle.gold,battle.lives,battle.max_lives,battle.wave]
+	var preparing:=battle.phase=="build";var selecting:=preparing and battle.chosen_this_wave.is_empty()
+	draft_row.visible=selecting
+	draft_label.text="DRAFT %d/8 • CHOOSE ONE"%[battle.wave+1] if selecting else ("DRAFTED • "+str(catalog.towers[battle.chosen_this_wave].name) if not battle.chosen_this_wave.is_empty() else "DRAFT COMPLETE")
+	for id in roster_buttons:roster_buttons[id].set_pressed_no_signal(id==selected_kind)
+	var t:=battle.tower_at(cell)
+	build_button.disabled=not preparing or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity
+	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
+	upgrade_button.disabled=not preparing or t.is_empty() or battle.upgrade_price(cell)<0 or battle.gold<battle.upgrade_price(cell)
+	sell_button.disabled=not preparing or t.is_empty()
+	wave_button.disabled=battle.phase=="wave" or selecting
+	wave_button.text="NEW RUN" if battle.phase in ["won","lost"] else ("FIGHTING" if battle.phase=="wave" else "START WAVE")
+	spell_button.disabled=battle.phase!="wave" or paused or battle.skill_cd>0
+	spell_button.text="CANCEL AIM" if aiming else "SPELL"+(" %ds"%ceili(battle.skill_cd) if battle.skill_cd>0 else "")
+	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
+	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
+	message_label.text=message if battle.boss_status().is_empty() else battle.boss_status()
+func request_back()->void:
+	if battle==null or battle.phase in ["won","lost"]:back_requested.emit();return
+	if is_instance_valid(leave_dialog):return
+	var prior:=paused;paused=true;leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave Rune Draft?";leave_dialog.dialog_text="Your current run will be discarded.";add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func():back_requested.emit())
+	leave_dialog.canceled.connect(func():paused=prior;leave_dialog.queue_free();leave_dialog=null)
+	leave_dialog.popup_centered()
