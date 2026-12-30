@@ -40,7 +40,7 @@ func marker_rows()->Array[Dictionary]:
 	for t in arena.state.get("towers",[]):
 		rows.append({"kind":"guardian","owner":int(t.owner),"point":map_point(Vector2(t.cell[0],t.cell[1]))})
 	for e in arena.state.get("enemies",[]):
-		rows.append({"kind":"boss" if str(e.kind) in SiegeBattle.BOSS_TYPES else "enemy","near":near_shrine(e),"point":map_point(Vector2(e.at[0],e.at[1]))})
+		rows.append({"kind":"boss" if str(e.kind) in SiegeBattle.BOSS_TYPES else "enemy","near":near_shrine(e),"sent":bool(e.get("sent",false)),"point":map_point(Vector2(e.at[0],e.at[1]))})
 	var guard:Dictionary=arena.state.get("shrine_guardian",{})
 	if not guard.is_empty():rows.append({"kind":"hero","point":map_point(Vector2(guard.at[0],guard.at[1]))})
 	return rows
@@ -78,7 +78,7 @@ func _draw()->void:
 				draw_rect(Rect2(p-Vector2.ONE*2.4,Vector2.ONE*4.8),Color("#171927"))
 				draw_rect(Rect2(p-Vector2.ONE*1.6,Vector2.ONE*3.2),SiegeSharedTerrain.COLORS[int(row.owner)])
 			"enemy","boss":
-				if row.near:draw_arc(p,4.0,0,TAU,14,Color("#ffe1a0"),1.0,true)
+				if row.near or row.sent:draw_arc(p,4.0,0,TAU,14,Color("#ffe1a0") if row.near else Color("#ffb290"),1.0,true)
 				draw_circle(p,3.2 if row.kind=="boss" else 1.65,Color("#ff907f"))
 			"hero":
 				var r:=3.7

@@ -36,6 +36,7 @@ var active_boss_count:int=0
 var raid_queued_lanes:Array[int]=[]
 var raid_live_lanes:Array[int]=[]
 var raid_next_wave:int=0
+var raid_markers_reported:String=""
 var formation_index:Dictionary={}
 var formation_counts:Array[int]=[]
 var formation_tick:int=-1
@@ -45,7 +46,7 @@ func _ready()->void:
 	resized.connect(update_camera)
 func setup(g:Dictionary)->bool:
 	if not SiegeSharedWire.integer(g.get("team_size"),2,4) or not SiegeSharedWire.geometry(g,int(g.team_size)):return false
-	geometry=g.duplicate(true);state={};refresh_shrine_threats();formation_index.clear();formation_counts.clear();formation_tick=-1;road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
+	geometry=g.duplicate(true);state={};raid_markers_reported="";refresh_shrine_threats();formation_index.clear();formation_counts.clear();formation_tick=-1;road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
 	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2i(int(g.shrine[0]),int(g.shrine[1]));focus=Vector2(shrine)
 	for route in g.routes:
 		for p in route:road[Vector2i(int(p[0]),int(p[1]))]=true
@@ -242,7 +243,40 @@ func _gui_input(event:InputEvent)->void:
 		else:release(-1,event.position)
 		accept_event()
 	elif event is InputEventMouseMotion and pointer==-1:drag(-1,event.relative);accept_event()
+func queued_raid_markers()->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	if tile<=0:return result
+	for lane in range(raid_queued_lanes.size()):
+		var count:=raid_queued_lanes[lane]
+		if count<=0:continue
+		var route:Array=geometry.routes[lane]
+		if route.size()<2:continue
+		var origin:=Vector2(float(route[0][0]),float(route[0][1]))
+		var follow:=Vector2(float(route[1][0]),float(route[1][1]))
+		# Badge stays just inside the genuine gate and follows camera/zoom.
+		var position:=point(origin.lerp(follow,.65))
+		if not Rect2(Vector2.ZERO,size).has_point(position):continue
+		result.append({"lane":lane,"count":count,"point":position})
+	return result
+func draw_queued_raid_gates()->void:
+	var shown:=queued_raid_markers()
+	var keys:Array[String]=[]
+	for marker in shown:
+		var center:Vector2=marker.point;var count:int=marker.count
+		var radius:=clampf(tile*.33,9.0,19.0)
+		var gold:=Color("#ffcb83")
+		draw_circle(center,radius+2,Color("#422236"))
+		draw_arc(center,radius+1,0,TAU,24,gold,2.0,true)
+		var value:="+"+str(count);var font:=ThemeDB.fallback_font;var pts:=clampi(roundi(radius*1.05),11,19)
+		var width:=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,pts).x
+		draw_string(font,center+Vector2(-width*.5,pts*.34),value,HORIZONTAL_ALIGNMENT_LEFT,-1,pts,gold)
+		keys.append("%d:%d"%[marker.lane,count])
+	var key:="|".join(keys)
+	if OS.is_debug_build() and OS.has_feature("android") and key!=raid_markers_reported:
+		raid_markers_reported=key
+		for marker in shown:print("SS_NATIVE_SHARED_RAID_GATE_DRAW ",int(marker.lane)," ",int(marker.count))
 func _draw()->void:
+	draw_queued_raid_gates()
 	if tile<=0 or selected.x<0:return
 	var at:=point(Vector2(selected))
 	var color:=Color("#f8d29a") if build_hint(selected) else Color("#eea2ac")

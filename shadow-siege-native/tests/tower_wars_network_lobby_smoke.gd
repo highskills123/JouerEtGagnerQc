@@ -68,6 +68,14 @@ func play(size:int)->void:
 	assert(lobby.arena.raid_queued_lanes[0]==1 and lobby.arena.raid_live_lanes[0]==0)
 	assert(lobby.rival_label.text.contains("RAID W2 • G1+1") and lobby.gate_buttons[0].text=="1 +1")
 	assert(lobby.gate_buttons[0].tooltip_text.contains("1 incoming next wave"))
+	lobby.arena.set_zoom(0)
+	var markers:=lobby.arena.queued_raid_markers()
+	assert(markers.size()==1 and markers[0].lane==0 and markers[0].count==1)
+	assert(Rect2(Vector2.ZERO,lobby.arena.size).has_point(markers[0].point))
+	assert(lobby.arena.focus_gate(0))
+	markers=lobby.arena.queued_raid_markers()
+	assert(markers.size()==1 and markers[0].lane==0 and markers[0].count==1)
+	lobby.arena.set_zoom(0)
 	await process_frame;assert(view.encloses(lobby.gate_buttons[0].get_global_rect()) and view.encloses(lobby.ready_button.get_global_rect()))
 	for c in group:
 		if c==local:lobby.ready_button.pressed.emit()
@@ -87,6 +95,8 @@ func play(size:int)->void:
 			if e.get("sent",false) and e.kind=="scout" and int(e.lane)==0:
 				seen_sent=true
 				assert(lobby.arena.raid_live_lanes[0]>0 and lobby.arena.raid_queued_lanes[0]==0 and lobby.rival_label.text.contains("RAID LIVE"))
+				assert(lobby.arena.queued_raid_markers().is_empty())
+				assert(lobby.minimap.marker_rows().any(func(row):return row.get("sent",false)))
 		for e in rival.shared_state.get("enemies",[]):
 			if e.get("sent",false) and e.kind=="hound" and int(e.lane)==size-1:seen_rival=true
 	assert(seen_sent and seen_rival and not lobby.in_match and local.shared_result.ruleset==SiegeTowerWarsMatch.RULESET and int(local.shared_result.team_sent[0])==1 and int(local.shared_result.team_sent[1])==1)
