@@ -21,6 +21,10 @@ var play_button:Button
 var private_button:Button
 var classic_button:Button
 var fusion_button:Button
+var forge_map_row:HBoxContainer
+var runeforge_button:Button
+var spire_button:Button
+var spire_selected:bool=false
 var fusion_selected:bool=false
 var fusion_aiming:bool=false
 var fusion_anchor:=Vector2i(-1,-1)
@@ -91,7 +95,7 @@ func header(caption:String)->void:
 	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 func show_selection()->void:
 	battle=null;clear_layout();header("RUNE DRAFT / FUSION")
-	selection_art=TextureRect.new();selection_art.texture=load(SiegeRuneDraftTerrain.FUSION_ART if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART);selection_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
+	selection_art=TextureRect.new();selection_art.texture=load(selected_art_path());selection_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
 	layout.add_child(label("Eight waves • Draft one of three guardians each preparation",24))
 	selection_intro=label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
 	var row:=HBoxContainer.new();layout.add_child(row)
@@ -109,16 +113,25 @@ func show_selection()->void:
 	classic_button.toggle_mode=true;fusion_button.toggle_mode=true
 	classic_button.tooltip_text="Normal paid upgrades with earned in-game gold; solo and private duel."
 	fusion_button.tooltip_text="Merge adjacent matching same-tier guardians; offline-only variant."
+	forge_map_row=HBoxContainer.new();layout.add_child(forge_map_row)
+	runeforge_button=button(forge_map_row,"RUNEFORGE • 16×10",func():spire_selected=false;refresh_selection(),17)
+	spire_button=button(forge_map_row,"ASTRAL SPIRE • 10×16",func():spire_selected=true;refresh_selection(),17)
+	runeforge_button.toggle_mode=true;spire_button.toggle_mode=true
+	spire_button.tooltip_text="Portrait field, winding 41-cell route and tougher enemy waves."
 	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
 	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():
 		if not fusion_selected:private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
 	refresh_selection()
+func selected_art_path()->String:
+	return (SiegeRuneDraftTerrain.SPIRE_ART if spire_selected else SiegeRuneDraftTerrain.FUSION_ART) if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART
+func selected_fusion_record()->String:
+	return "fusion:"+("spire:" if spire_selected else "")+("heroic" if heroic else "story")
 func refresh_daily_status()->void:
 	if not is_instance_valid(daily_status) or not is_instance_valid(seed_entry):return
 	var day:=SiegeCustomRecords.utc_daily_seed()
 	if fusion_selected:
-		var fusion_record:=records.get_record("fusion:heroic" if heroic else "fusion:story")
-		daily_status.text="FUSION SEED • Best %d/8 • Most fusions %d"%[int(fusion_record.best_waves),int(fusion_record.best_fusions)]
+		var fusion_record:=records.get_record(selected_fusion_record())
+		daily_status.text="%s • Best %d/8 • Most fusions %d"%["ASTRAL SPIRE" if spire_selected else "RUNEFORGE",int(fusion_record.best_waves),int(fusion_record.best_fusions)]
 		return
 	var row:=records.get_record("draft:daily:heroic" if heroic else "draft:daily:story")
 	var is_today:=seed_entry.text.is_valid_int() and int(seed_entry.text)==day
@@ -127,8 +140,11 @@ func refresh_daily_status()->void:
 func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	classic_button.set_pressed_no_signal(not fusion_selected);fusion_button.set_pressed_no_signal(fusion_selected)
-	selection_art.texture=load(SiegeRuneDraftTerrain.FUSION_ART if fusion_selected else SiegeRuneDraftTerrain.DRAFT_ART)
-	play_button.text="PLAY RUNE FUSION" if fusion_selected else "PLAY RUNE DRAFT"
+	forge_map_row.visible=fusion_selected
+	runeforge_button.set_pressed_no_signal(not spire_selected);spire_button.set_pressed_no_signal(spire_selected)
+	selection_art.texture=load(selected_art_path())
+	selection_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED if fusion_selected and spire_selected else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	play_button.text=("PLAY ASTRAL SPIRE" if spire_selected else "PLAY RUNE FUSION") if fusion_selected else "PLAY RUNE DRAFT"
 	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws."
 	private_button.visible=not fusion_selected;private_button.disabled=fusion_selected
 	today_button.text="TODAY'S SEED" if fusion_selected else "TODAY UTC"
@@ -137,13 +153,13 @@ func refresh_selection()->void:
 func start()->void:
 	if not seed_entry.text.strip_edges().is_valid_int():seed_entry.text=str(seed_value)
 	seed_value=clampi(int(seed_entry.text),1,2147483646);seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
-	battle=SiegeRuneFusionBattle.new(catalog,seed_value,heroic) if fusion_selected else SiegeRuneDraftBattle.new(catalog,seed_value,heroic)
+	battle=SiegeRuneFusionBattle.new(catalog,seed_value,heroic,spire_selected) if fusion_selected else SiegeRuneDraftBattle.new(catalog,seed_value,heroic)
 	fusion_aiming=false;fusion_anchor=Vector2i(-1,-1)
 	daily_seed_at_start=seed_value if not fusion_selected and seed_value==SiegeCustomRecords.utc_daily_seed() else -1;daily_saved=false;debrief=null
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	record_saved=false;debug_phase="";debug_state="";debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
-	clear_layout();header(("RUNE FUSION" if fusion_selected else "RUNEFORGE")+" • SEED %d"%seed_value)
+	clear_layout();header((("ASTRAL SPIRE" if spire_selected else "RUNE FUSION") if fusion_selected else "RUNEFORGE")+" • SEED %d"%seed_value)
 	hud=label("",22);layout.add_child(hud)
 	draft_label=label("Choose one guardian",20);layout.add_child(draft_label)
 	draft_row=HBoxContainer.new();layout.add_child(draft_row)
@@ -258,6 +274,7 @@ func advance(delta:float)->void:
 			var result:Dictionary={"phase":battle.phase,"seed":seed_value,"heroic":heroic,"waves":battle.wave,"lives":battle.lives,"kills":battle.kills,"drafted":battle.drafted,"recorded":record_saved}
 			if battle is SiegeRuneFusionBattle:
 				result.fused=int((battle as SiegeRuneFusionBattle).fused_count)
+				result.map="spire" if (battle as SiegeRuneFusionBattle).astral_spire else "runeforge"
 				print("SS_NATIVE_FUSION_RESULT ",JSON.stringify(result))
 			else:print("SS_NATIVE_DRAFT_RESULT ",JSON.stringify(result))
 	refresh()
@@ -268,7 +285,7 @@ func show_debrief()->void:
 	var fusion:=battle is SiegeRuneFusionBattle
 	var mode:="UTC DAILY" if daily_seed_at_start>=0 else "CUSTOM SEED"
 	if fusion:mode="FUSION • %d MERGES • SEED"%int((battle as SiegeRuneFusionBattle).fused_count)
-	debrief.present(("RUNE FUSION" if fusion else "RUNE DRAFT")+" • "+("HEROIC" if heroic else "STORY"),"%d/8 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s %d • %d KOs%s"%[mode,seed_value,battle.kills," • DAILY SAVED" if daily_saved else (" • RECORD SAVED" if record_saved else "")],battle.phase=="won",arena.terrain.art)
+	debrief.present((("ASTRAL SPIRE" if (battle as SiegeRuneFusionBattle).astral_spire else "RUNE FUSION") if fusion else "RUNE DRAFT")+" • "+("HEROIC" if heroic else "STORY"),"%d/8 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s %d • %d KOs%s"%[mode,seed_value,battle.kills," • DAILY SAVED" if daily_saved else (" • RECORD SAVED" if record_saved else "")],battle.phase=="won",arena.terrain.art)
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
 	arena.fusion_anchor=fusion_anchor if fusion_aiming else Vector2i(-1,-1)
@@ -313,7 +330,7 @@ func refresh()->void:
 func request_back()->void:
 	if battle==null or battle.phase in ["won","lost"]:back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
-	var prior:=paused;paused=true;leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave Rune Draft?";leave_dialog.dialog_text="Your current run will be discarded.";add_child(leave_dialog)
+	var prior:=paused;paused=true;leave_dialog=ConfirmationDialog.new();leave_dialog.title=("Leave Astral Spire?" if fusion_selected and spire_selected else ("Leave Rune Fusion?" if fusion_selected else "Leave Rune Draft?"));leave_dialog.dialog_text="Your current run will be discarded.";add_child(leave_dialog)
 	leave_dialog.confirmed.connect(func():back_requested.emit())
 	leave_dialog.canceled.connect(func():paused=prior;leave_dialog.queue_free();leave_dialog=null)
 	leave_dialog.popup_centered()
@@ -326,7 +343,7 @@ func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle!=null:return
-	report_point("DRAFT_CLASSIC",classic_button);report_point("DRAFT_FUSION",fusion_button);report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
+	report_point("DRAFT_CLASSIC",classic_button);report_point("DRAFT_FUSION",fusion_button);report_point("DRAFT_RUNEFORGE",runeforge_button);report_point("DRAFT_SPIRE",spire_button);report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle==null or not is_instance_valid(arena):return

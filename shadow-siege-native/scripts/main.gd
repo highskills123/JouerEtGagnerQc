@@ -853,6 +853,7 @@ func show_custom_games()->void:
 	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE",["SOLO","TEAM","PRIVATE"])
 	var draft_best:=maxi(int(journal.get_record("draft:story").best_waves),int(journal.get_record("draft:heroic").best_waves))
 	var fusion_best:=maxi(int(journal.get_record("fusion:story").best_waves),int(journal.get_record("fusion:heroic").best_waves))
+	fusion_best=maxi(fusion_best,maxi(int(journal.get_record("fusion:spire:story").best_waves),int(journal.get_record("fusion:spire:heroic").best_waves)))
 	custom_card("RUNE DRAFT / FUSION • CHOOSE & MERGE\nPRIVATE DUEL • Draft %d/8 • Fusion %d/8"%[draft_best,fusion_best],SiegeRuneDraftTerrain.DRAFT_ART,Color("#3f345b"),Color("#d0a9ed"),show_rune_draft,"CUSTOM_RUNE_DRAFT",["SOLO","PRIVATE"])
 	var abyss_best:=maxi(int(journal.get_record("abyss:story").best_waves),int(journal.get_record("abyss:heroic").best_waves))
 	custom_card("ABYSSAL CONVERGENCE • ENDLESS\nTWO GATES • Best %d waves"%abyss_best,SiegeAbyssalTerrain.ABYSSAL_ART,Color("#263d55"),Color("#b6b6e7"),show_abyssal,"CUSTOM_ABYSSAL",["SOLO"])

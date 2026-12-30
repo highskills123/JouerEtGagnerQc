@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    992,
+    1586
+  ],
+  "master_dimensions": [
+    2562,
+    4096
+  ],
+  "runtime_dimensions": [
+    961,
+    1536
+  ],
+  "source_sha256": "8b3a1c2446523bbe1f44782ce92cf4ced4bb33a259b845c969c3fc033f753a9d",
+  "master_is_upscaled": true,
+  "master_note": "Original generated portrait illustration; enlarged 4096-pixel long-edge derivative, not native 4K. Real connected route and blocked edges are native game geometry, not baked paths."
+}
