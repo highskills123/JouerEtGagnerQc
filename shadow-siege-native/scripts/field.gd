@@ -35,8 +35,9 @@ var SENTINEL_UNWARDED_WALK:Array[Texture2D]:
 const TITAN_WALK_IDLE=preload("res://assets/obsidian-titan-walk-0.webp")
 const WARDEN_FLOAT_IDLE=preload("res://assets/lantern-warden-float-0.webp")
 const HOUND_WALK_IDLE=preload("res://assets/eclipse-hound-walk-0.webp")
-const ENEMY_POSE_PREFIX={"titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual","cog":"cog-revenant-walk","hourglass_action":"hourglass-sprite-action"}
-const ENEMY_IDLE_TEXTURE={"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+const PAINTED_ARCHIVIST=preload("res://assets/archivist-hd-0.webp")
+const ENEMY_POSE_PREFIX={"archivist_charge":"archivist-hd","titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual","cog":"cog-revenant-walk","hourglass_action":"hourglass-sprite-action"}
+const ENEMY_IDLE_TEXTURE={"archivist_charge":PAINTED_ARCHIVIST,"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 const TEMPEST_KING_ART="res://assets/tempest-king-painted.webp"
 var tempest_king_art:Texture2D
 var planned_tempest_art:bool=false
@@ -102,6 +103,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if ENEMY_POSE_PREFIX.has(kind) and not families.has(kind):families.append(kind)
 		if kind=="titan" and not families.has("titan_fractured"):families.append("titan_fractured")
 		if kind=="shield" and not families.has("shield_unwarded"):families.append("shield_unwarded")
+		if kind=="archivist" and not families.has("archivist_charge"):families.append("archivist_charge")
 		if kind=="monarch" and not families.has("monarch_charge"):families.append("monarch_charge")
 		if kind=="rimedragon" and not families.has("dragon_charge"):families.append("dragon_charge")
 		if kind=="sphinx" and not families.has("sphinx_charge"):families.append("sphinx_charge")
@@ -398,7 +400,7 @@ var mirror_husk_reported:bool=false
 var mirror_husk_walk_reported:Dictionary={}
 var mirror_splinter_reported:bool=false
 var void_lord_reported:bool=false
-const PAINTED_ARCHIVIST=preload("res://assets/archivist-painted.webp")
+
 const PAINTED_RIME_DRAGON=preload("res://assets/rime-dragon-painted.webp")
 var dragon_charge_reported:Dictionary={}
 func dragon_charge_pose(e:Dictionary)->int:
@@ -610,6 +612,7 @@ var shadow_reported:bool=false
 var sphinx_reported:bool=false
 var oracle_reported:bool=false
 var archivist_reported:bool=false
+var archivist_pose_reported:Dictionary={}
 var archivist_ritual_phase_reported:Dictionary={}
 var monarch_reported:bool=false
 var rime_dragon_reported:bool=false
@@ -967,6 +970,19 @@ func enemy_walk_frame(e:Dictionary)->int:
 func tempest_action_texture(e:Dictionary)->Texture2D:
 	var pose:=SiegeBattle.tempest_action_pose(e)
 	return load_tempest_king_art() if pose<0 else enemy_pose_family("tempest_charge")[pose]
+func archivist_action_texture(e:Dictionary)->Texture2D:
+	var pose:=int(SiegeArchivistFX.visual(e).pose)
+	return PAINTED_ARCHIVIST if pose==0 else enemy_pose_family("archivist_charge")[pose]
+func draw_archivist_action(e:Dictionary,pos:Vector2,extent:float,tint:Color)->void:
+	var pose:=int(SiegeArchivistFX.visual(e).pose)
+	var art:=archivist_action_texture(e)
+	var cell:=battle.point(e)
+	var drawn_extent:=extent*(1.05 if cell.x<0.5 or cell.x>8.5 or cell.y<0.5 or cell.y>6.5 else 1.10)
+	var at:=grounded_art_center(pos,extent,drawn_extent)
+	draw_texture_rect(art,Rect2(at-Vector2.ONE*drawn_extent/2,Vector2.ONE*drawn_extent),false,tint)
+	if OS.is_debug_build() and OS.has_feature("android") and not archivist_pose_reported.has(pose):
+		archivist_pose_reported[pose]=true
+		print("SS_NATIVE_ARCHIVIST_HD_POSE ",pose," ",art.get_width())
 func chronarch_action_texture(e:Dictionary)->Texture2D:
 	var pose:=SiegeBattle.chronarch_action_pose(e)
 	return load_chronarch_art() if pose<0 else enemy_pose_family("chronarch_charge")[pose]
@@ -3080,6 +3096,7 @@ func _draw()->void:
 				draw_set_transform(unit_pos,0,Vector2(enemy_walk_facing(e),1))
 				draw_texture_rect(mirror_art("splinter"),Rect2(-Vector2.ONE*shard_extent/2,Vector2.ONE*shard_extent),false,hit_tint)
 				draw_set_transform(Vector2.ZERO)
+			elif e.type=="archivist":draw_archivist_action(e,unit_pos,extent,hit_tint)
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="tempest":

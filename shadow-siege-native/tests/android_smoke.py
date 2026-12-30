@@ -400,7 +400,7 @@ try:
     shot("23a-archive-ren")
     tap("START")
     wait_for("SS_NATIVE_WAVE 1")
-    wait_for("SS_NATIVE_PAINTED_ARCHIVIST 448 448")
+    wait_for("SS_NATIVE_PAINTED_ARCHIVIST 896 896")
     shot("23b-archive-wave")
     tap("SKILL")
     wait_for(r"SS_NATIVE_SKILL_TARGETS [1-9][0-9]*")
