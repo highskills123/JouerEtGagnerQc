@@ -25,6 +25,8 @@ var pause_button:Button
 var speed_button:Button
 var zoom_button:Button
 var spell_button:Button
+var difficulty_button:Button
+var heroic_mode:bool=false
 var selected_kind:String="blade"
 var cell:=Vector2i(-1,-1)
 var paused:bool=false
@@ -67,7 +69,7 @@ func hud(parent:Control,title:String)->Label:
 	var l:=label(title,20);panel.add_child(l);return l
 func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
-	battle=SiegeMazeBattle.new(catalog)
+	battle=SiegeMazeBattle.new(catalog,heroic_mode)
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	record_saved=false;paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
 	message="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
@@ -75,13 +77,14 @@ func start()->void:
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",8);add_child(layout)
 	var title:=HBoxContainer.new();layout.add_child(title)
 	button(title,"‹ BACK",request_back,18).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	var name:=label("MAZE TD • LABYRINTH BASTION",24);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(name)
+	var name:=label("MAZE TD • HEROIC LABYRINTH" if heroic_mode else "MAZE TD • LABYRINTH BASTION",24);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(name)
 	var top:=HBoxContainer.new();layout.add_child(top);gold_label=hud(top,"GOLD");lives_label=hud(top,"SHRINE");wave_label=hud(top,"WAVE")
 	route_label=label("",20);layout.add_child(route_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0.0;refresh(),17)
+	difficulty_button=button(nav,"STORY" if heroic_mode else "HEROIC",toggle_difficulty,17,true)
 	arena=SiegeMazeArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	var row:=HBoxContainer.new();layout.add_child(row)
@@ -100,7 +103,14 @@ func start()->void:
 	spell_button=button(action,"SPELL",func():aim_spell=not aim_spell;message="Tap enemies to cast the shrine defender's real spell." if aim_spell else "Spell cancelled.";refresh(),17)
 	message_label=label(message,18);layout.add_child(message_label)
 	refresh()
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MAZE_START ",arena.extent.x," ",arena.extent.y)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_MAZE_START ",arena.extent.x," ",arena.extent.y)
+		print("SS_NATIVE_MAZE_DIFFICULTY ","heroic" if heroic_mode else "story"," ",int(battle.map.waves)," ",battle.maze_blocks.size()," ",battle.lives)
+func can_change_difficulty()->bool:
+	return battle!=null and (battle.phase in ["won","lost"] or (battle.phase=="build" and battle.wave==0 and battle.route_revision==0 and battle.towers.is_empty()))
+func toggle_difficulty()->void:
+	if not can_change_difficulty():return
+	heroic_mode=not heroic_mode;start()
 func select_cell(at:Vector2i)->void:
 	cell=at
 	if aim_spell:
@@ -151,7 +161,7 @@ func advance_simulation(delta:float)->void:
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(gold_label):return
-	gold_label.text="GOLD\n%d"%battle.gold;lives_label.text="SHRINE\n%d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE\n%d/5"%battle.wave
+	gold_label.text="GOLD\n%d"%battle.gold;lives_label.text="SHRINE\n%d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE\n%d/%d"%[battle.wave,int(battle.map.waves)]
 	route_label.text="REAL PATH %d CELLS • BEST %d"%[battle.path.size(),battle.longest_route]
 	if not arena.proposed.is_empty():route_label.text+=" • PREVIEW %d"%arena.proposed.size()
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var build_phase:=battle.phase=="build"
@@ -164,6 +174,7 @@ func refresh()->void:
 	wave_button.disabled=battle.phase=="wave";wave_button.text="FIGHTING" if battle.phase=="wave" else ("PLAY AGAIN" if battle.phase in ["won","lost"] else "START WAVE")
 	spell_button.visible=battle.phase=="wave";spell_button.disabled=battle.skill_cd>0;spell_button.text="CANCEL SPELL" if aim_spell else ("SPELL %ds"%ceili(battle.skill_cd) if battle.skill_cd>0 else "SPELL")
 	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
+	difficulty_button.visible=can_change_difficulty();difficulty_button.disabled=not can_change_difficulty()
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	message_label.text=message
@@ -180,7 +191,7 @@ func report_point(name:String,control:Control,local:Vector2=Vector2(-1,-1))->voi
 func report_controls(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if generation!=report_generation or not is_instance_valid(arena):return
-	report_point("MAZE_WAVE",wave_button);report_point("MAZE_BUILD",build_button);report_point("MAZE_SPEED",speed_button);report_point("MAZE_PAUSE",pause_button)
+	report_point("MAZE_WAVE",wave_button);report_point("MAZE_BUILD",build_button);report_point("MAZE_SPEED",speed_button);report_point("MAZE_PAUSE",pause_button);report_point("MAZE_DIFFICULTY",difficulty_button)
 	for kind in ["blade","spirit"]:
 		if roster_buttons.has(kind) and roster.get_global_rect().has_point(roster_buttons[kind].get_global_rect().get_center()):report_point("MAZE_ROSTER_"+kind.to_upper(),roster_buttons[kind])
 	if battle.phase!="build":return

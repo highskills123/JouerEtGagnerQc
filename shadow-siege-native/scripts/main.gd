@@ -802,7 +802,7 @@ func show_custom_games()->void:
 	var journal:=SiegeCustomRecords.new()
 	var shared_count:=int(journal.get_record("shared:2").plays)+int(journal.get_record("shared:4").plays)+int(journal.get_record("shared:grand:4").plays)
 	var wars_count:=int(journal.get_record("wars:2").plays)+int(journal.get_record("wars:4").plays)
-	var maze_best:=int(journal.get_record("maze").best_waves)
+	var maze_best:=int(journal.get_record("maze").best_waves);var maze_heroic_best:=int(journal.get_record("maze:heroic").best_waves)
 	var hero_count:=0
 	for key in journal.records:
 		if str(key).begins_with("hero:") or str(key).begins_with("coop:"):hero_count+=int(journal.records[key].plays)
@@ -810,7 +810,7 @@ func show_custom_games()->void:
 	root_box.add_child(heading)
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 / GRAND • AI teams%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE")
 	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS")
-	custom_card("MAZE TD • BUILD YOUR OWN PATH\nLABYRINTH BASTION • Best %d/5"%maze_best,SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE")
+	custom_card("MAZE TD • BUILD YOUR OWN PATH\nSTORY %d/5 • HEROIC %d/8"%[maze_best,maze_heroic_best],SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE")
 	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE")
 	var draft_best:=maxi(int(journal.get_record("draft:story").best_waves),int(journal.get_record("draft:heroic").best_waves))
 	custom_card("RUNE DRAFT • CHOOSE YOUR ARMY\nSOLO / PRIVATE DUEL • Best %d/8"%draft_best,SiegeRuneDraftTerrain.DRAFT_ART,Color("#3f345b"),Color("#d0a9ed"),show_rune_draft,"CUSTOM_RUNE_DRAFT")
