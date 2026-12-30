@@ -3,6 +3,7 @@ extends SceneTree
 var clients:Array[SiegeSharedLabClient]=[]
 var size:int=4
 var grand:bool=false
+var room_code:String=""
 var queued:Dictionary={}
 var ended:Dictionary={}
 var failed:bool=false
@@ -14,8 +15,9 @@ func fail(reason:String)->void:
 func start()->void:
 	Engine.max_fps=60
 	var args:=OS.get_cmdline_user_args()
-	if args.size() not in [1,2] or not args[0].is_valid_int() or int(args[0]) not in [2,4] or (args.size()==2 and (args[0]!="4" or args[1]!="grand")):fail("Shared CI size required");return
-	grand=args.size()==2
+	if args.size() not in [1,2,3] or not args[0].is_valid_int() or int(args[0]) not in [2,4] or (args.size()>=2 and (args[0]!="4" or args[1]!="grand")) or (args.size()==3 and not SiegeSharedPrivateRoom.valid_code(args[2])):fail("Shared CI size required");return
+	grand=args.size()>=2
+	if args.size()==3:room_code=args[2]
 	size=int(args[0]);deadline=Time.get_ticks_msec()+420000
 	for i in range(size*2-1):
 		var c:=SiegeSharedLabClient.new("user://shared-ci-%d-%d.json"%[size,i]);clients.append(c);c.event_received.connect(receive.bind(c,i))
@@ -28,10 +30,16 @@ func receive(e:Dictionary,c:SiegeSharedLabClient,i:int)->void:
 			if not c.register_player("Shared CI %d-%d"%[size,i]):fail("Shared peer registration failed")
 		"registered":enable.call_deferred(c)
 		"shared_support":
-			if not (c.request_grand_queue() if grand else c.request_shared_queue(size)):fail("Shared queue failed")
+			if not room_code.is_empty():
+				if not c.join_private_room(room_code,0 if i<size-1 else 1):fail("Shared invite join failed")
+			elif not (c.request_grand_queue() if grand else c.request_shared_queue(size)):fail("Shared queue failed")
 		"shared_queued":
 			queued[i]=true
 			if queued.size()==clients.size():print("SHARED_CI_QUEUED ",size," ",queued.size())
+		"shared_room":
+			if room_code.is_empty() or c.private_room.code!=room_code:fail("Wrong private invite room");return
+			queued[i]=true
+			if queued.size()==clients.size():print("SHARED_CI_INVITED ",size," ",queued.size())
 		"shared_start":
 			if bool(c.shared_state.get("grand",false))!=grand:fail("Wrong actual arena queue");return
 			play.call_deferred(c)
