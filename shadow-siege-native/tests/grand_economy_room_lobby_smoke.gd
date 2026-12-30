@@ -78,6 +78,10 @@ func run()->void:
 		assert(icon.get_parent().get_parent().get_parent().get_theme_stylebox("panel").texture==SiegeSharedLobby.SHARED_HUD_FRAME)
 	assert(is_equal_approx(lobby.shared_hud_meters.shrine.value,1.0) and is_zero_approx(lobby.shared_hud_meters.wave.value))
 	assert(viewport.encloses(lobby.ready_button.get_global_rect()))
+	for key in ["ready","map","signal","send"]:
+		var button:Button=lobby.get(key+"_button")
+		assert(button.icon==SiegeSharedLobby.SHARED_ACTION_ART[key] and button.is_visible_in_tree() and viewport.encloses(button.get_global_rect()))
+	assert(lobby.ready_button.get_theme_stylebox("normal").texture==SiegeSharedLobby.SHARED_HUD_FRAME)
 	var start_gold:int=lobby.client.shared_state.gold
 	var initial_board:=lobby.arena.board_rect
 	tap(SiegeSharedLobby.touch_report_pads(27)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)

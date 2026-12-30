@@ -44,7 +44,9 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 	for i in range(5):
 		var cell:=SiegeSharedLobby.touch_report_pads(lobby.arena.extent.x)[i];assert(lobby.arena.visible_cell(cell) and lobby.arena.build_hint(cell));tap_cell(lobby,cell)
 	assert(c.shared_state.gold==95 and c.game.boards[0].owned_count(0)==5)
-	lobby.pause_button.pressed.emit();var frozen:=c.game.tick
+	assert(lobby.pause_button.icon==SiegeSharedLobby.SHARED_ACTION_ART.pause)
+	lobby.pause_button.pressed.emit()
+	assert(lobby.pause_button.icon==SiegeSharedLobby.SHARED_ACTION_ART.ready);var frozen:=c.game.tick
 	for i in range(20):c.advance_local(1.0/30.0)
 	assert(c.game.tick==frozen and lobby.pause_button.text=="RESUME")
 	lobby.pause_button.pressed.emit()

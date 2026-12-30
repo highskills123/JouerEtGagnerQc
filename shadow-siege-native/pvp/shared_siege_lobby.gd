@@ -8,6 +8,7 @@ const ECONOMY_KEYART:String="res://assets/ember-exchange-keyart.webp"
 const SHARED_HUD_FRAME=preload("res://assets/battle-frame-ornate.webp")
 const SHARED_HUD_ICONS={"gold":preload("res://assets/hud-gold.svg"),"shrine":preload("res://assets/hud-shrine.svg"),"wave":preload("res://assets/hud-wave.svg")}
 const SHARED_HUD_COLORS={"gold":Color("#ffda88"),"shrine":Color("#8ee5c4"),"wave":Color("#c8b5ff")}
+const SHARED_ACTION_ART={"ready":preload("res://assets/actions/march.svg"),"sell":preload("res://assets/actions/sell.svg"),"target":preload("res://assets/actions/target.svg"),"pause":preload("res://assets/actions/pause.svg"),"signal":preload("res://assets/actions/team-signal.svg"),"send":preload("res://assets/actions/send-raid.svg"),"map":preload("res://assets/actions/tactical-map.svg")}
 var catalog:Dictionary={}
 var audio_bus:Node
 var server_port:int=9081
@@ -390,6 +391,17 @@ func refresh_shared_hud_meters(s:Dictionary)->void:
 	if OS.is_debug_build() and OS.has_feature("android") and gold_label.is_visible_in_tree() and reported_shared_hud!=key:
 		reported_shared_hud=key
 		print("SS_NATIVE_SHARED_HUD_METERS ",key)
+func shared_action_icon(control:Button,key:String,width:int=22)->void:
+	control.icon=SHARED_ACTION_ART[key];control.expand_icon=true;control.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
+	control.add_theme_constant_override("icon_max_width",width)
+	control.add_theme_constant_override("h_separation",4)
+func shared_primary_frame(control:Button)->void:
+	for mode in ["normal","hover","pressed"]:
+		var art:=StyleBoxTexture.new();art.texture=SHARED_HUD_FRAME
+		art.texture_margin_left=28;art.texture_margin_right=28;art.texture_margin_top=18;art.texture_margin_bottom=18
+		art.content_margin_left=9;art.content_margin_right=9;art.content_margin_top=4;art.content_margin_bottom=4
+		art.modulate_color=Color("#fff1ce") if mode=="normal" else (Color("#ffffff") if mode=="hover" else Color("#ffda9f"))
+		control.add_theme_stylebox_override(mode,art)
 func show_match()->void:
 	private_view=false;in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
 	var s:=client.shared_state
@@ -414,7 +426,7 @@ func show_match()->void:
 			if arena.focus_gate(i) and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_FOCUS ",i)
 			refresh_match(),17);gate.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);gate_buttons.append(gate)
 	shrine_button=button(nav,"SHRINE",func():arena.focus_shrine();refresh_match(),15)
-	map_button=button(nav,"MAP",toggle_minimap,15)
+	map_button=button(nav,"MAP",toggle_minimap,15);shared_action_icon(map_button,"map",18)
 	arena=SiegeSharedArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	if not arena.setup(client.shared_geometry):return
@@ -436,22 +448,22 @@ func show_match()->void:
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	upgrade_button=button(actions,"UPGRADE",func():tower_action("upgrade"),18)
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
-	sell_button=button(actions,"SELL",func():tower_action("sell"),18)
-	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),22,true)
+	sell_button=button(actions,"SELL",func():tower_action("sell"),18);shared_action_icon(sell_button,"sell")
+	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),20,true);shared_action_icon(ready_button,"ready");shared_primary_frame(ready_button)
 	# Keep the bottom actions in two actual rows; the old six-button row
 	# could extend off a 720px phone when Upgrade/Sell and Wave text grew.
 	var tactical:=HBoxContainer.new();layout.add_child(tactical)
-	if practice_mode:pause_button=button(tactical,"PAUSE",toggle_practice_pause,19)
+	if practice_mode:pause_button=button(tactical,"PAUSE",toggle_practice_pause,19);shared_action_icon(pause_button,"pause")
 	else:pause_button=null
-	priority_button=button(tactical,"TARGET",cycle_shared_priority,16)
-	signal_button=button(tactical,"SIGNAL",toggle_signals,17)
+	priority_button=button(tactical,"TARGET",cycle_shared_priority,16);shared_action_icon(priority_button,"target")
+	signal_button=button(tactical,"SIGNAL",toggle_signals,17);shared_action_icon(signal_button,"signal")
 	signal_panel=HBoxContainer.new();layout.add_child(signal_panel)
 	signal_gate_label=label("GATE %d"%(signal_gate+1),17);signal_gate_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;signal_panel.add_child(signal_gate_label)
 	signal_buttons.clear()
 	for kind in SiegeSharedMatch.PING_KINDS:signal_buttons[kind]=button(signal_panel,kind.to_upper(),func():send_signal(kind),17)
 	signal_panel.hide()
 	if tower_wars_mode:
-		send_button=button(tactical,"SEND",toggle_sends,19,true)
+		send_button=button(tactical,"SEND",toggle_sends,18,true);shared_action_icon(send_button,"send");shared_primary_frame(send_button)
 		# Native arena drawer, not an expanding layout row that can hide
 		# the actual ready/send controls below the phone screen.
 		send_panel=PanelContainer.new();send_panel.mouse_filter=Control.MOUSE_FILTER_STOP;send_panel.add_theme_stylebox_override("panel",frame(Color("#211a32"),Color("#cfad72")));arena.add_child(send_panel)
@@ -582,7 +594,7 @@ func refresh_match()->void:
 		if int(view.lane_counts[i])>0:lane_labels.append("G%d: %d"%[i+1,int(view.lane_counts[i])])
 	selection_label.tooltip_text=("Actual server range %.2f • %d unique route cells in reach • "%[float(view.range),int(view.unique_cells)]+(", ".join(lane_labels) if not lane_labels.is_empty() else "No route centers in reach")+". Estimate of cell centers, not damage.") if not view.is_empty() else "Zoom into your sector: colored corner marks suggest legal route-side cells; gold marks shared space. Other legal cells remain buildable."
 	ready_button.disabled=not active or s.phase!="build" or bool(s.members[int(s.seat)].ready)
-	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
+	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "IN BATTLE"
 	reconnect_button.visible=not client.connected
 	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else ("Private Tower Wars • Unranked" if tower_wars_mode else "Private shared siege • Unranked")) if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
 	if client.connected and s.phase=="build" and s.board_phase=="build" and not s.finished:
@@ -596,7 +608,11 @@ func refresh_match()->void:
 			reported_wave_forecast=forecast_key
 			print("SS_NATIVE_SHARED_WAVE_FORECAST ",forecast_key)
 	else:reported_wave_forecast=""
-	if practice_mode and is_instance_valid(pause_button):pause_button.text="RESUME" if (client as SiegeSharedPracticeClient).paused else "PAUSE"
+	if practice_mode and is_instance_valid(pause_button):
+		var stopped:bool=(client as SiegeSharedPracticeClient).paused
+		pause_button.text="RESUME" if stopped else "PAUSE"
+		var icon:Texture2D=SHARED_ACTION_ART.ready if stopped else SHARED_ACTION_ART.pause
+		if pause_button.icon!=icon:pause_button.icon=icon
 	if tower_wars_mode:refresh_send_panel(active)
 	signal_button.visible=s.has("pings");signal_button.disabled=not active or not s.has("pings")
 	signal_gate_label.text="GATE %d"%(signal_gate+1)
@@ -814,6 +830,8 @@ func report_match()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return
 	await get_tree().process_frame;await get_tree().process_frame
 	if not in_match or not is_instance_valid(arena):return
+	if ready_button.is_visible_in_tree() and map_button.is_visible_in_tree() and signal_button.is_visible_in_tree() and ready_button.icon==SHARED_ACTION_ART.ready and map_button.icon==SHARED_ACTION_ART.map and signal_button.icon==SHARED_ACTION_ART.signal:
+		print("SS_NATIVE_SHARED_ACTION_ART ",ready_button.icon.resource_path," ",map_button.icon.resource_path," ",signal_button.icon.resource_path)
 	if shared_hud_icons.size()==3 and shared_hud_icons.values().all(func(icon):return icon.is_visible_in_tree() and icon.get_rect().size.x>=24 and icon.texture!=null):
 		print("SS_NATIVE_SHARED_HUD_ART ",shared_hud_icons.gold.texture.resource_path," ",shared_hud_icons.shrine.texture.resource_path," ",shared_hud_icons.wave.texture.resource_path)
 	print("SS_NATIVE_SHARED_MATCH ",int(client.shared_state.team_size)," ",int(client.shared_state.seat)," ",arena.extent.x," ",arena.extent.y," ",int(client.shared_state.team))
