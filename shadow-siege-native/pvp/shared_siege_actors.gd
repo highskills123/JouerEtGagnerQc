@@ -25,15 +25,18 @@ var frame_count:int=0
 var reported:Dictionary={}
 var reported_owners:int=-1
 const UPGRADE_BURST_TICKS:int=42
+const SUMMON_BURST_TICKS:int=36
 var upgrade_bursts:Dictionary={}
 var reported_upgrade_phases:Dictionary={}
+var summon_bursts:Dictionary={}
+var reported_summon_phases:Dictionary={}
 func setup(g:Dictionary)->void:
 	routes.clear()
 	for raw in g.routes:
 		var route:=PackedVector2Array()
 		for p in raw:route.append(Vector2(float(p[0]),float(p[1])))
 		routes.append(route)
-	state={};reported.clear();reported_owners=-1;upgrade_bursts.clear();reported_upgrade_phases.clear();queue_redraw()
+	state={};reported.clear();reported_owners=-1;upgrade_bursts.clear();reported_upgrade_phases.clear();summon_bursts.clear();reported_summon_phases.clear();queue_redraw()
 func set_view(rect:Rect2,unit:float,view:Vector2)->void:
 	if rect==board_rect and is_equal_approx(unit,tile) and viewport_size==view:return
 	board_rect=rect;tile=unit;viewport_size=view;queue_redraw()
@@ -45,20 +48,56 @@ func set_frame(value:Dictionary)->void:
 ## without a previous matching tower are not upgrades.
 func capture_paid_tier_changes(value:Dictionary)->void:
 	if not value.has("team_size") or not state.has("team_size") or int(value.get("tick",-1))<int(state.get("tick",0)) or value.get("team")!=state.get("team") or value.get("seat")!=state.get("seat"):
-		upgrade_bursts.clear();reported_upgrade_phases.clear();return
+		upgrade_bursts.clear();reported_upgrade_phases.clear();summon_bursts.clear();reported_summon_phases.clear();return
 	var now:=int(value.tick)
 	var old:Dictionary={};var current:Dictionary={}
 	for row in state.get("towers",[]):old[int(row.id)]=row
 	for row in value.get("towers",[]):
 		var id:=int(row.id);current[id]=true
-		if not old.has(id):continue
+		if not old.has(id):
+			if not value.get("finished",false) and int(row.level)==1:
+				summon_bursts[id]={"id":id,"owner":int(row.owner),"cell":row.cell.duplicate(),"kind":row.kind,"start":now}
+				reported_summon_phases.erase(id)
+			continue
 		var before:Dictionary=old[id]
 		if int(row.level)>int(before.level) and row.cell==before.cell and row.kind==before.kind and int(row.owner)==int(before.owner):
 			upgrade_bursts[id]={"id":id,"owner":int(row.owner),"cell":row.cell.duplicate(),"level":int(row.level),"start":now}
-			reported_upgrade_phases.erase(id)
+			reported_upgrade_phases.erase(id);summon_bursts.erase(id);reported_summon_phases.erase(id)
 	for id in upgrade_bursts.keys():
 		if not current.has(id) or now-int(upgrade_bursts[id].start)>=UPGRADE_BURST_TICKS:
 			upgrade_bursts.erase(id);reported_upgrade_phases.erase(id)
+	for id in summon_bursts.keys():
+		if not current.has(id) or now-int(summon_bursts[id].start)>=SUMMON_BURST_TICKS:
+			summon_bursts.erase(id);reported_summon_phases.erase(id)
+func summon_burst_view(id:int)->Dictionary:
+	if not summon_bursts.has(id) or state.is_empty():return {}
+	var event:Dictionary=summon_bursts[id]
+	var elapsed:=int(state.tick)-int(event.start)
+	if elapsed<0 or elapsed>=SUMMON_BURST_TICKS:return {}
+	var progress:=float(elapsed)/SUMMON_BURST_TICKS
+	var view:=event.duplicate()
+	view.merge({"progress":progress,"alpha":1.0-progress,"phase":clampi(floori(progress*3.0),0,2),"point":at(event.cell)})
+	return view
+func draw_summon_burst(id:int)->void:
+	var event:=summon_burst_view(id)
+	if event.is_empty():return
+	var p:Vector2=event.point;var progress:float=event.progress;var alpha:float=event.alpha
+	var ink:=SiegeSharedTerrain.COLORS[int(event.owner)]
+	var r:=tile*(.88-progress*.45)
+	draw_circle(p,tile*.42,Color(ink,.13*alpha),true,-1,true)
+	draw_arc(p,r,0,TAU,30,Color(ink,.85*alpha),maxf(1.4,tile*.05),true)
+	var sigil:=PackedVector2Array()
+	for i in range(4):
+		var d:=Vector2.from_angle(TAU*float(i)/3.0-PI*.5+progress*.30)
+		sigil.append(p+d*r*.80)
+	draw_polyline(sigil,Color(ink.lightened(.28),alpha*.68),maxf(1.2,tile*.035),true)
+	for i in range(4):
+		var d:=Vector2.from_angle(TAU*float(i)/4.0+PI*.25-progress*.5)
+		var at:=p+d*r
+		draw_line(at,at+d*tile*.16,Color("#ffe5bd",alpha),maxf(1.2,tile*.045),true)
+	if OS.is_debug_build() and OS.has_feature("android") and reported_summon_phases.get(id,-1)!=int(event.phase):
+		reported_summon_phases[id]=int(event.phase)
+		print("SS_NATIVE_SHARED_SUMMON_FX_DRAW ",id," ",event.owner," ",event.kind," ",event.phase)
 func upgrade_burst_view(id:int)->Dictionary:
 	if not upgrade_bursts.has(id) or state.is_empty():return {}
 	var event:Dictionary=upgrade_bursts[id]
@@ -137,6 +176,7 @@ func draw_tower(t:Dictionary)->void:
 	var point:=at(t.cell);var owner:=int(t.owner);var ink:=SiegeSharedTerrain.COLORS[owner];var yours:=owner==int(state.seat)
 	draw_circle(point+Vector2(0,tile*.24),tile*.39,Color("#131522"))
 	draw_arc(point+Vector2(0,tile*.24),tile*.38,0,TAU,26,Color(ink,.95 if yours else .68),maxf(1.3,tile*.055),true)
+	draw_summon_burst(int(t.id))
 	var body:=tile*(1.55 if t.kind=="prism" else 1.42)
 	actor(guardian_texture(t),point-Vector2(0,tile*.10),body,int(t.face))
 	# Exact original scalable tier art; owner remains a distinct colored
