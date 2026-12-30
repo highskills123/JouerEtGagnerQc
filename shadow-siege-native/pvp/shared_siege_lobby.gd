@@ -1,0 +1,262 @@
+class_name SiegeSharedLobby
+extends Control
+## Native private shared-siege lab interface. No public matchmaking or RP.
+signal back_requested
+var catalog:Dictionary={}
+var server_port:int=9081
+var identity_path:String="user://shared-lab-identity-v1.json"
+var client:SiegeSharedLabClient
+var layout:VBoxContainer
+var status_label:Label
+var connect_button:Button
+var name_field:LineEdit
+var register_button:Button
+var two_button:Button
+var four_button:Button
+var cancel_button:Button
+var back_button:Button
+var arena:SiegeSharedArena
+var gold_label:Label
+var shrine_label:Label
+var wave_label:Label
+var rival_label:Label
+var member_labels:Array[Label]=[]
+var ready_button:Button
+var zoom_button:Button
+var gate_buttons:Array[Button]=[]
+var shrine_button:Button
+var reconnect_button:Button
+var scroll:ScrollContainer
+var roster_buttons:Dictionary={}
+var upgrade_button:Button
+var sell_button:Button
+var selection_label:Label
+var selected_kind:String="spirit"
+var selected_cell:=Vector2i(-1,-1)
+var in_match:bool=false
+var retry_after:float=0.0
+var retry_count:int=0
+var leave_dialog:ConfirmationDialog
+var last_status:String=""
+var reported_towers:int=-1
+func setup(data:Dictionary,port:int=9081,path:String="user://shared-lab-identity-v1.json")->void:
+	catalog=data;server_port=port;identity_path=path
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	client=SiegeSharedLabClient.new(identity_path);client.event_received.connect(on_event)
+	show_lobby()
+func _process(delta:float)->void:
+	if client==null:return
+	client.poll()
+	if in_match and not client.connected:
+		retry_after-=delta
+		if retry_after<=0 and retry_count<6 and (client.ws==null or client.ws.get_ready_state()==WebSocketPeer.STATE_CLOSED):
+			retry_count+=1;retry_after=2.0;client.reconnect()
+			refresh_match()
+func _exit_tree()->void:
+	if client!=null:client.close()
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(arena):arena.cancel_gesture()
+func frame(fill:Color,border:Color)->StyleBoxFlat:
+	var box:=StyleBoxFlat.new();box.bg_color=fill;box.border_color=border;box.set_border_width_all(1);box.set_corner_radius_all(9)
+	box.content_margin_left=9;box.content_margin_right=9;box.content_margin_top=5;box.content_margin_bottom=5
+	return box
+func label(caption:String,pixels:int=22)->Label:
+	var l:=Label.new();l.text=caption;l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size",pixels);l.add_theme_color_override("font_color",Color("#f5dec1"));return l
+func button(parent:Control,caption:String,callback:Callable,pixels:int=20,primary:bool=false)->Button:
+	var b:=Button.new();b.text=caption;b.custom_minimum_size.y=50;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",pixels)
+	b.add_theme_stylebox_override("normal",frame(Color("#35243a") if primary else Color("#201b30"),Color("#dfb879") if primary else Color("#76658c")))
+	b.add_theme_stylebox_override("hover",frame(Color("#49314b"),Color("#f4d79e")))
+	b.add_theme_stylebox_override("pressed",frame(Color("#592f50"),Color("#ffe3ac")))
+	b.add_theme_stylebox_override("disabled",frame(Color("#1b1827"),Color("#464050")))
+	b.add_theme_color_override("font_color",Color("#f7e0bd"));b.pressed.connect(callback);parent.add_child(b);return b
+func clear_layout()->void:
+	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
+	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
+func header(caption:String)->void:
+	var bar:=HBoxContainer.new();layout.add_child(bar)
+	back_button=button(bar,"‹ BACK",request_back,17);back_button.custom_minimum_size.x=105;back_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var title:=label(caption,25);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(title)
+func show_lobby()->void:
+	in_match=false;clear_layout();header("CONVERGENCE CITADEL")
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
+	layout.add_child(label("SHARED SIEGE • PRIVATE TEST",25))
+	layout.add_child(label("One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only.",20))
+	status_label=label("",20);layout.add_child(status_label)
+	name_field=LineEdit.new();name_field.placeholder_text="Choose a local test name";name_field.max_length=20;name_field.custom_minimum_size.y=55;layout.add_child(name_field)
+	name_field.text_submitted.connect(func(_value):name_field.release_focus();DisplayServer.virtual_keyboard_hide();register_name())
+	connect_button=button(layout,"CONNECT TO LOCAL LAB",connect_lab,23,true)
+	register_button=button(layout,"CREATE LOCAL PROFILE",register_name,22,true)
+	var row:=HBoxContainer.new();layout.add_child(row)
+	two_button=button(row,"2v2 • 17×13",func():queue_size(2),22,true)
+	four_button=button(row,"4v4 • 21×21",func():queue_size(4),22,true)
+	cancel_button=button(layout,"CANCEL SEARCH",func():client.leave_shared_queue())
+	if not client.shared_result.is_empty():
+		var r:=client.shared_result;var side:=int(client.shared_state.get("team",-2))
+		var caption:="DRAW" if int(r.winner)<0 else ("VICTORY" if int(r.winner)==side else "DEFEAT")
+		var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",frame(Color("#292034"),Color("#dfb879")));layout.add_child(card)
+		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label("LAST SHARED MATCH • "+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
+	refresh_lobby()
+func connect_lab()->void:
+	if client.connected:return
+	var err:=client.connect_local(server_port) if client.endpoint.is_empty() else client.reconnect()
+	if err!=OK:last_status="Local lab connection unavailable"
+	else:last_status="Connecting to local test server…"
+	refresh_lobby()
+func register_name()->void:
+	if not client.connected or client.authenticated:return
+	name_field.release_focus();DisplayServer.virtual_keyboard_hide()
+	client.register_player(name_field.text.strip_edges());refresh_lobby()
+func queue_size(size:int)->void:
+	if client.request_shared_queue(size):last_status="Joining %dv%d local search…"%[size,size]
+	refresh_lobby()
+func enable_after_auth()->void:
+	if client.authenticated and client.shared_advertised and not client.shared_opt_in:client.enable_shared()
+func refresh_lobby()->void:
+	if in_match or not is_instance_valid(status_label):return
+	status_label.text=last_status if not last_status.is_empty() else client.status
+	if client.shared_enabled:status_label.text="SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else "Local shared server ready • unranked"
+	var awaiting:=client.connected and not client.authenticated
+	name_field.visible=awaiting;register_button.visible=awaiting
+	connect_button.visible=not client.connected;connect_button.disabled=client.ws!=null and client.ws.get_ready_state()!=WebSocketPeer.STATE_CLOSED and not client.connected
+	two_button.disabled=not client.shared_enabled or client.shared_queued>0
+	four_button.disabled=not client.shared_enabled or client.shared_queued>0
+	cancel_button.visible=client.shared_queued>0
+	report_lobby.call_deferred()
+func score_caption(own:Array,rival:Array)->String:return "Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(own[0]),int(rival[0]),int(own[1]),int(rival[1]),int(own[2]),int(rival[2])]
+func stat(parent:Control,caption:String)->Label:
+	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.add_theme_stylebox_override("panel",frame(Color("#221a2e"),Color("#9b794d")));parent.add_child(panel)
+	var l:=label(caption,21);panel.add_child(l);return l
+func show_match()->void:
+	in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
+	var s:=client.shared_state;header("SHARED • %dv%d"%[int(s.team_size),int(s.team_size)])
+	var hud:=HBoxContainer.new();layout.add_child(hud)
+	gold_label=stat(hud,"YOUR GOLD");shrine_label=stat(hud,"TEAM SHRINE");wave_label=stat(hud,"WAVE")
+	rival_label=label("",18);layout.add_child(rival_label)
+	var members:=HBoxContainer.new();layout.add_child(members);member_labels.clear()
+	for i in range(int(s.team_size)):
+		var chip:=label("P%d"%(i+1),17);chip.size_flags_horizontal=Control.SIZE_EXPAND_FILL;chip.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);members.add_child(chip);member_labels.append(chip)
+	var nav:=HBoxContainer.new();layout.add_child(nav)
+	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh_match(),16)
+	gate_buttons.clear()
+	for i in range(int(s.team_size)):
+		var gate:=button(nav,str(i+1),func():arena.focus_gate(i);refresh_match(),17);gate.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);gate_buttons.append(gate)
+	shrine_button=button(nav,"SHRINE",func():arena.focus_shrine();refresh_match(),15)
+	arena=SiegeSharedArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
+	if not arena.setup(client.shared_geometry):return
+	arena.cell_pressed.connect(on_cell);arena.apply_frame(s)
+	var roster:=HBoxContainer.new();layout.add_child(roster)
+	button(roster,"‹",func():scroll.scroll_horizontal-=maxi(140,int(scroll.size.x)-100),24).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	scroll=ScrollContainer.new();scroll.custom_minimum_size.y=80;scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.add_child(scroll)
+	var cards:=HBoxContainer.new();scroll.add_child(cards);roster_buttons.clear()
+	for kind in SiegeRankedDuel.KIT:
+		var price:=int(catalog.towers[kind].cost);var card:=button(cards,"%s\n%d G"%[str(catalog.towers[kind].name),price],func():select_kind(kind),17)
+		card.custom_minimum_size=Vector2(170,72);card.toggle_mode=true
+		card.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});card.expand_icon=true;card.add_theme_constant_override("icon_max_width",50)
+		roster_buttons[kind]=card
+	button(roster,"›",func():scroll.scroll_horizontal+=maxi(140,int(scroll.size.x)-100),24).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	selection_label=label("",19);layout.add_child(selection_label)
+	var actions:=HBoxContainer.new();layout.add_child(actions)
+	upgrade_button=button(actions,"UPGRADE",func():tower_action("upgrade"),18)
+	sell_button=button(actions,"SELL",func():tower_action("sell"),18)
+	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),22,true)
+	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
+	status_label=label("",18);layout.add_child(status_label)
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1
+	refresh_match();report_match.call_deferred()
+func select_kind(kind:String)->void:
+	if kind not in SiegeRankedDuel.KIT:return
+	selected_kind=kind;selected_cell=Vector2i(-1,-1);arena.selected=selected_cell;arena.queue_redraw();refresh_match()
+func selected_tower()->Dictionary:
+	for t in client.shared_state.get("towers",[]):
+		if Vector2i(int(t.cell[0]),int(t.cell[1]))==selected_cell:return t
+	return {}
+func on_cell(cell:Vector2i)->void:
+	selected_cell=cell
+	var t:=selected_tower()
+	if t.is_empty() and arena.build_hint(cell) and not client.shared_pending and client.connected and int(client.shared_state.gold)>=int(catalog.towers[selected_kind].cost):
+		client.shared_action("place",{"kind":selected_kind,"x":cell.x,"y":cell.y})
+	refresh_match()
+func tower_action(op:String)->void:
+	var t:=selected_tower()
+	if t.is_empty() or int(t.owner)!=int(client.shared_state.seat) or client.shared_pending or not client.connected:return
+	client.shared_action(op,{"x":selected_cell.x,"y":selected_cell.y});refresh_match()
+func refresh_match()->void:
+	if not in_match or not is_instance_valid(arena) or client.shared_state.is_empty():return
+	var s:=client.shared_state
+	gold_label.text="YOUR GOLD\n%d"%int(s.gold);shrine_label.text="TEAM SHRINE\n%d/%d"%[int(s.lives),int(s.max_lives)];wave_label.text="WAVE\n%d/3"%int(s.wave)
+	rival_label.text=score_caption(s.own_score,s.rival_score)
+	for member in s.members:
+		var seat:=int(member.seat)
+		var caption:="P%d"%[seat+1]+(" YOU" if seat==int(s.seat) else "")
+		if member.forfeited:caption+=" • OUT"
+		elif int(member.get("offline_ticks",0))>0:caption+=" • LOST"
+		elif member.ready:caption+=" ✓"
+		member_labels[seat].text=caption
+	zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
+	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
+	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty()
+	var t:=selected_tower();var yours:=not t.is_empty() and int(t.owner)==int(s.seat)
+	upgrade_button.visible=yours;sell_button.visible=yours
+	upgrade_button.disabled=not active or not yours or int(t.get("upgrade_cost",-1))<0 or int(s.gold)<int(t.get("upgrade_cost",999999))
+	sell_button.disabled=not active or not yours
+	if yours:
+		upgrade_button.text="UPGRADE %d G"%int(t.get("upgrade_cost",0)) if int(t.get("upgrade_cost",-1))>=0 else "MAX TIER"
+		sell_button.text="SELL +%d G"%int(t.get("sell_value",0))
+	selection_label.text=("%s • P%d • Tier %d"%[str(catalog.towers[t.kind].name),int(t.owner)+1,int(t.level)]) if not t.is_empty() else ("%s • %d G • Tap owned/shared free cell"%[str(catalog.towers[selected_kind].name),int(catalog.towers[selected_kind].cost)])
+	ready_button.disabled=not active or s.phase!="build" or bool(s.members[int(s.seat)].ready)
+	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
+	reconnect_button.visible=not client.connected
+	status_label.text="Private shared siege • Unranked" if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
+	if OS.is_debug_build() and OS.has_feature("android") and reported_towers!=s.towers.size():
+		reported_towers=s.towers.size();print("SS_NATIVE_SHARED_TOWERS ",int(s.team_size)," ",reported_towers," ",int(s.gold))
+func request_back()->void:
+	if not in_match:
+		client.close();back_requested.emit();return
+	if is_instance_valid(leave_dialog):return
+	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave shared siege?"
+	leave_dialog.dialog_text="Your team continues. You can reconnect within the short grace period. This local test has no ranked points."
+	add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func():client.close();back_requested.emit())
+	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null)
+	leave_dialog.popup_centered()
+func on_event(e:Dictionary)->void:
+	match str(e.get("event","")):
+		"connected":last_status="Local server connected";refresh_lobby()
+		"registered","authenticated":last_status="Local profile authenticated";enable_after_auth.call_deferred();refresh_lobby()
+		"shared_support":
+			last_status=""
+			if in_match and client.shared_match_id.is_empty() and not e.get("resumable",false):show_lobby()
+			elif not in_match:refresh_lobby()
+		"shared_queued","shared_left":refresh_lobby()
+		"shared_start":show_match()
+		"shared_state":
+			if in_match and is_instance_valid(arena):arena.apply_frame(client.shared_state);refresh_match()
+		"shared_ack":refresh_match()
+		"shared_end":show_lobby()
+		"disconnected":
+			last_status="Local test server disconnected";retry_after=0.0
+			if in_match:refresh_match()
+			else:refresh_lobby()
+		"error":last_status=client.status;refresh_lobby();refresh_match()
+func report(target:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
+	if not OS.is_debug_build() or not OS.has_feature("android") or not is_instance_valid(control):return
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(control) or not control.is_visible_in_tree():return
+	var p:=control.get_screen_transform()*(control.size*.5 if local.x<0 else local)
+	print("SS_NATIVE_TOUCH ",target," ",roundi(p.x)," ",roundi(p.y))
+func report_lobby()->void:
+	if in_match:return
+	for pair in [["SHARED_CONNECT",connect_button],["SHARED_NAME",name_field],["SHARED_REGISTER",register_button],["SHARED_QUEUE_2",two_button],["SHARED_QUEUE_4",four_button],["SHARED_CANCEL",cancel_button]]:
+		if is_instance_valid(pair[1]):report.call_deferred(pair[0],pair[1])
+func report_match()->void:
+	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return
+	await get_tree().process_frame;await get_tree().process_frame
+	if not in_match or not is_instance_valid(arena):return
+	print("SS_NATIVE_SHARED_MATCH ",int(client.shared_state.team_size)," ",int(client.shared_state.seat)," ",arena.extent.x," ",arena.extent.y)
+	report.call_deferred("SHARED_ZOOM",zoom_button);report.call_deferred("SHARED_READY",ready_button)
+	var cell:=arena.shrine+Vector2i(-1,-1)
+	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
+	for i in range(gate_buttons.size()):report.call_deferred("SHARED_GATE_%d"%i,gate_buttons[i])
+	report.call_deferred("SHARED_SHRINE",shrine_button)
