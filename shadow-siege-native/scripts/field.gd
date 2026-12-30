@@ -610,6 +610,7 @@ var shadow_reported:bool=false
 var sphinx_reported:bool=false
 var oracle_reported:bool=false
 var archivist_reported:bool=false
+var archivist_ritual_phase_reported:Dictionary={}
 var monarch_reported:bool=false
 var rime_dragon_reported:bool=false
 var loaded_pose_hero:String=""
@@ -3165,7 +3166,14 @@ func _draw()->void:
 				breath_ring.append(pos+2.2*Vector2(cos(a)*dx,sin(a)*dy))
 			draw_polyline(breath_ring,Color(0.60,0.83,1.0,0.68),3,true)
 		if e.crystal_charge>0:draw_monarch_ward(pos,e,enemy_size)
-		if e.study_charge>0:draw_arc(pos,enemy_size*0.78,-PI/2,-PI/2+TAU*e.study_charge/3.2,36,Color("#cfd4ff"),5,true)
+		if e.type=="archivist":
+			SiegeArchivistFX.draw_ritual(self,pos,enemy_size,e,visual_quality!="balanced")
+			if OS.is_debug_build() and OS.has_feature("android"):
+				var state:=SiegeArchivistFX.visual(e)
+				var key:="%s %d"%[state.phase,int(state.get("hits",0))]
+				if archivist_ritual_phase_reported.get(int(e.id),"")!=key:
+					archivist_ritual_phase_reported[int(e.id)]=key
+					if state.phase!="idle":print("SS_NATIVE_ARCHIVIST_RITUAL_DRAW ",key)
 		if e.oracle_charge>0:draw_oracle_seal(pos,e,enemy_size)
 		elif e.oracle_surge>0:draw_arc(pos,enemy_size*0.83,0,TAU,32,Color("#ffce85"),4,true)
 		if e.sphinx_charge>0:draw_opal_riddle(pos,e,enemy_size)
