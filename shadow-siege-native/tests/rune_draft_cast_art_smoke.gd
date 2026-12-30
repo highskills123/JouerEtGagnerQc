@@ -30,6 +30,6 @@ func play(data:Dictionary,kind:String)->void:
 	print("DRAFT GENUINE PAINTED CAST ",kind," four actual battle phases, distinct texture bytes and actual hit FX")
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	await play(data,"nova");await play(data,"gale");await play(data,"bell");await play(data,"moon");await play(data,"sun");await play(data,"warder")
-	print("NATIVE_RUNE_DRAFT_CAST_ART PASS real Nova/Gale/Bell/Moon/Sun/Warder wind-up, impact and recovery art driven by actual combat; original sheets and enlarged masters separately retained")
+	await play(data,"nova");await play(data,"gale");await play(data,"bell");await play(data,"moon");await play(data,"sun");await play(data,"warder");await play(data,"weaver");await play(data,"dial")
+	print("NATIVE_RUNE_DRAFT_CAST_ART PASS real all eight draft guardian wind-up, impact and recovery art driven by actual combat; original sheets and enlarged masters separately retained")
 	quit()
