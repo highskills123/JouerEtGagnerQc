@@ -79,6 +79,11 @@ func _draw()->void:
 			"hero":
 				var r:=3.7
 				draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r),p+Vector2(r,0),p+Vector2(0,r),p+Vector2(-r,0)]),Color("#ffe09a"))
+	for ping in arena.state.get("pings",[]):
+		var raw:Array=arena.geometry.routes[int(ping.gate)][0]
+		var p:=map_point(Vector2(raw[0],raw[1]));var ink:=SiegeSharedTerrain.COLORS[int(ping.seat)]
+		draw_arc(p,6.7,0,TAU,20,Color("#18253a"),3.0,true)
+		draw_arc(p,6.7,0,TAU,20,ink,1.7,true)
 	var shrine:=map_point(Vector2(arena.shrine))
 	if threats>0:
 		draw_circle(shrine,8.0,Color(1,.30,.20,.32));draw_arc(shrine,8.0,0,TAU,20,Color("#ffae86"),1.6,true)

@@ -37,6 +37,12 @@ var ready_button:Button
 var zoom_button:Button
 var minimap:SiegeSharedMinimap
 var map_button:Button
+var signal_button:Button
+var signal_panel:HBoxContainer
+var signal_gate_label:Label
+var signal_label:Label
+var signal_buttons:Dictionary={}
+var signal_gate:int=0
 var gate_buttons:Array[Button]=[]
 var shrine_button:Button
 var reconnect_button:Button
@@ -170,11 +176,14 @@ func show_match()->void:
 	var members:=HBoxContainer.new();layout.add_child(members);member_labels.clear()
 	for i in range(int(s.team_size)):
 		var chip:=label("P%d"%(i+1),17);chip.size_flags_horizontal=Control.SIZE_EXPAND_FILL;chip.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);members.add_child(chip);member_labels.append(chip)
+	signal_label=label("",17);layout.add_child(signal_label);signal_label.hide()
+	signal_gate=int(s.seat)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh_match(),16)
 	gate_buttons.clear()
 	for i in range(int(s.team_size)):
 		var gate:=button(nav,str(i+1),func():
+			signal_gate=i
 			if arena.focus_gate(i) and OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_FOCUS ",i)
 			refresh_match(),17);gate.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);gate_buttons.append(gate)
 	shrine_button=button(nav,"SHRINE",func():arena.focus_shrine();refresh_match(),15)
@@ -201,6 +210,12 @@ func show_match()->void:
 	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),22,true)
 	if practice_mode:pause_button=button(actions,"PAUSE",toggle_practice_pause,19)
 	else:pause_button=null
+	signal_button=button(actions,"SIGNAL",toggle_signals,17)
+	signal_panel=HBoxContainer.new();layout.add_child(signal_panel)
+	signal_gate_label=label("GATE %d"%(signal_gate+1),17);signal_gate_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;signal_panel.add_child(signal_gate_label)
+	signal_buttons.clear()
+	for kind in SiegeSharedMatch.PING_KINDS:signal_buttons[kind]=button(signal_panel,kind.to_upper(),func():send_signal(kind),17)
+	signal_panel.hide()
 	if tower_wars_mode:
 		send_button=button(actions,"SEND",toggle_sends,19,true)
 		send_panel=VBoxContainer.new();send_panel.add_theme_constant_override("separation",3);layout.add_child(send_panel)
@@ -267,6 +282,12 @@ func refresh_match()->void:
 	status_label.text=("Offline rehearsal • AI teammates and rivals • unranked" if practice_mode else ("Private Tower Wars • Unranked" if tower_wars_mode else "Private shared siege • Unranked")) if client.connected else ("Reconnecting (%d/6)"%retry_count if retry_count<6 else "Connection lost. Reconnect to resume if grace remains.")
 	if practice_mode and is_instance_valid(pause_button):pause_button.text="RESUME" if (client as SiegeSharedPracticeClient).paused else "PAUSE"
 	if tower_wars_mode:refresh_send_panel(active)
+	signal_button.visible=s.has("pings");signal_button.disabled=not active or not s.has("pings")
+	signal_gate_label.text="GATE %d"%(signal_gate+1)
+	var team_signals:Array[String]=[]
+	for ping in s.get("pings",[]):team_signals.append("P%d %s G%d"%[int(ping.seat)+1,str(ping.kind).to_upper(),int(ping.gate)+1])
+	signal_label.text=" • ".join(team_signals);signal_label.visible=not team_signals.is_empty()
+	for kind in signal_buttons:signal_buttons[kind].disabled=not active
 	if OS.is_debug_build() and OS.has_feature("android"):
 		if reported_towers!=s.towers.size():
 			reported_towers=s.towers.size();print("SS_NATIVE_SHARED_TOWERS ",int(s.team_size)," ",reported_towers," ",int(s.gold))
@@ -289,9 +310,20 @@ func toggle_minimap()->void:
 	minimap.visible=not minimap.visible
 	map_button.text="HIDE MAP" if minimap.visible else "MAP"
 	if minimap.visible:minimap.refresh()
+func toggle_signals()->void:
+	if not is_instance_valid(signal_panel) or not client.shared_state.has("pings"):return
+	signal_panel.visible=not signal_panel.visible
+	if signal_panel.visible and is_instance_valid(send_panel):send_panel.hide()
+	refresh_match()
+func send_signal(kind:String)->void:
+	if not client.shared_state.has("pings") or kind not in SiegeSharedMatch.PING_KINDS:return
+	if client.shared_action("ping",{"kind":kind,"gate":signal_gate}):signal_panel.hide()
+	refresh_match()
 func toggle_sends()->void:
 	if not tower_wars_mode or not is_instance_valid(send_panel):return
-	send_panel.visible=not send_panel.visible;refresh_match()
+	send_panel.visible=not send_panel.visible
+	if send_panel.visible and is_instance_valid(signal_panel):signal_panel.hide()
+	refresh_match()
 func choose_send_gate(index:int)->void:
 	if index<0 or index>=send_gate_buttons.size():return
 	send_gate=index;refresh_match()

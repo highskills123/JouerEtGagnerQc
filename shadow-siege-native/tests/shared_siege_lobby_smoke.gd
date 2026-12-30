@@ -53,6 +53,15 @@ func play(size:int)->void:
 	lobby.zoom_button.pressed.emit();assert(lobby.arena.zoom_index==1)
 	lobby.gate_buttons[size-1].pressed.emit();var gate:Array=local.shared_geometry.routes[size-1][0]
 	assert(lobby.arena.visible_cell(Vector2i(int(gate[0]),int(gate[1]))))
+	assert(lobby.signal_button.visible and lobby.signal_gate==size-1)
+	lobby.signal_button.pressed.emit();await process_frame;assert(lobby.signal_panel.visible)
+	var before_ping:int=int(local.shared_state.gold)
+	lobby.signal_buttons["help"].pressed.emit()
+	await until(func():return not local.shared_pending and local.shared_state.pings.size()==1,true)
+	assert(local.shared_state.pings[0].gate==size-1 and local.shared_state.pings[0].kind=="help" and lobby.signal_label.visible and lobby.signal_label.text.contains("HELP G%d"%size) and int(local.shared_state.gold)==before_ping)
+	for peer in group:
+		if int(peer.shared_state.team)!=team:assert(peer.shared_state.pings.is_empty())
+	# The selected real gate marker and map remain camera-only.
 	lobby.arena.set_zoom(0)
 	var placed_cell:=choose(local);touch(placed_cell)
 	await until(func():return not local.shared_pending and local.shared_state.towers.size()==1,true)

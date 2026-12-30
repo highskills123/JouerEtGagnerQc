@@ -185,6 +185,17 @@ func _draw()->void:
 		var gate:=routes[int(g[0])][0]
 		var point:=at([gate.x,gate.y]);var alpha:=clampf(float(g[1])/.46,0.0,1.0)
 		if visible(point,tile):draw_arc(point,tile*(.55+(1-alpha)*.4),0,TAU,32,Color(SiegeSharedTerrain.COLORS[int(g[0])],alpha),maxf(1.5,tile*.06),true)
+	# Actual team-only tactical signals, never a rival position.
+	for ping in state.get("pings",[]):
+		var gate:=routes[int(ping.gate)][0];var p:=at([gate.x,gate.y])
+		if not visible(p,tile*1.7):continue
+		var alpha:=clampf(float(ping.left)/float(SiegeSharedMatch.PING_DURATION),0,1)
+		var ink:=SiegeSharedTerrain.COLORS[int(ping.seat)]
+		draw_arc(p,tile*(.7+.22*(1-alpha)),0,TAU,36,Color(ink,.55+.45*alpha),maxf(2.0,tile*.055),true)
+		label_at(p-Vector2(0,tile*.92),"P%d %s"%[int(ping.seat)+1,str(ping.kind).to_upper()],ink,maxi(12,roundi(tile*.24)))
+		if OS.is_debug_build() and OS.has_feature("android"):
+			var key:="signal:%d:%s:%d"%[int(ping.seat),ping.kind,int(ping.gate)]
+			if not reported.has(key):reported[key]=true;print("SS_NATIVE_SHARED_SIGNAL_DRAW ",ping.seat," ",ping.kind," ",ping.gate)
 	var visible_towers:=visible_tower_rows()
 	for t in visible_towers:draw_tower(t)
 	if OS.is_debug_build() and OS.has_feature("android"):
