@@ -192,7 +192,7 @@ func show_match()->void:
 	var members:=HBoxContainer.new();layout.add_child(members);member_labels.clear()
 	for i in range(int(s.team_size)):
 		var chip:=button(members,"P%d"%(i+1),func():focus_member(i),17)
-		chip.custom_minimum_size.y=38;chip.tooltip_text="Focus this player's actual sector";chip.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);member_labels.append(chip)
+		chip.custom_minimum_size.y=38;chip.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;chip.tooltip_text="Focus this player's actual sector";chip.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);member_labels.append(chip)
 	signal_label=label("",17);layout.add_child(signal_label);signal_label.hide()
 	signal_gate=int(s.seat)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -302,6 +302,10 @@ func refresh_match()->void:
 	for member in s.members:
 		var seat:=int(member.seat)
 		var caption:="P%d"%[seat+1]+(" YOU" if seat==int(s.seat) else (" AI" if practice_mode else ""))
+		var spoken_name:=str(member.get("name",""))
+		if not practice_mode and not spoken_name.is_empty() and seat!=int(s.seat):
+			caption+=" "+spoken_name.left(8)
+		member_labels[seat].tooltip_text="Focus %s • actual sector"%(spoken_name if not spoken_name.is_empty() else caption)
 		if member.forfeited:caption+=" • OUT"
 		elif int(member.get("offline_ticks",0))>0:caption+=" • LOST"
 		elif member.ready:caption+=" ✓"

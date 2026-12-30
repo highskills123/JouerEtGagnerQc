@@ -51,6 +51,10 @@ func play(size:int)->void:
 	# Native player chips focus actual personal lanes without a shared
 	# command or spending. Every roster guardian must fully page into view.
 	var no_spend:=int(local.shared_state.gold);var no_towers:int=local.shared_state.towers.size()
+	for member in local.shared_state.members:
+		var chip:Button=lobby.member_labels[int(member.seat)]
+		assert(view.encloses(chip.get_global_rect()) and chip.tooltip_text.contains(member.name))
+		if int(member.seat)!=seat:assert(chip.text.contains(str(member.name).left(8)))
 	for i in range(size):
 		lobby.member_labels[i].pressed.emit()
 		var route:Array=local.shared_geometry.routes[i];var mid:Array=route[roundi(float(route.size()-1)*.55)]
