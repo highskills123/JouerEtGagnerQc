@@ -26,7 +26,7 @@ func build(l:SiegeRuneDraftLobby,id:String)->void:
 	if p.x<0:return
 	l.roster_buttons[id].pressed.emit();tap(l.arena,p)
 	var before:=b.towers.size()
-	assert(not l.build_button.disabled);l.build_button.pressed.emit();assert(b.towers.size()==before+1)
+	assert(not l.build_button.disabled);l.build_button.pressed.emit();assert(b.towers.size()==before+1 and l.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(2))
 func play(scene:Node,hard:bool,seed_id:int)->void:
 	var l:SiegeRuneDraftLobby=scene.rune_draft_lobby
 	l.seed_entry.text=str(seed_id)

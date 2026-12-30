@@ -65,10 +65,10 @@ func play(size:int)->void:
 	lobby.arena.set_zoom(0)
 	var placed_cell:=choose(local);touch(placed_cell)
 	await until(func():return not local.shared_pending and local.shared_state.towers.size()==1,true)
-	assert(lobby.gold_label.text.contains("595") and lobby.upgrade_button.visible)
+	assert(lobby.gold_label.text.contains("595") and lobby.upgrade_button.visible and lobby.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(2))
 	lobby.upgrade_button.pressed.emit()
 	await until(func():return not local.shared_pending and int(local.shared_state.towers[0].level)==2,true)
-	assert(lobby.selection_label.text.contains("Tier 2"))
+	assert(lobby.selection_label.text.contains("Tier 2") and lobby.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(3))
 	# Other genuine clients deploy, and UI sees same ally owner and not the
 	# other team's actual pieces. Own control cannot sell their guardian.
 	var ally:SiegeSharedLabClient

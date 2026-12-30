@@ -87,9 +87,16 @@ func draw_tower(t:Dictionary)->void:
 	draw_arc(point+Vector2(0,tile*.24),tile*.38,0,TAU,26,Color(ink,.95 if yours else .68),maxf(1.3,tile*.055),true)
 	var body:=tile*(1.55 if t.kind=="prism" else 1.42)
 	actor(guardian_texture(t),point-Vector2(0,tile*.10),body,int(t.face))
-	var tag:=str(owner+1)+" • "+str(int(t.level))
-	var height:=maxi(10,roundi(tile*.22))
-	label_at(point+Vector2(0,tile*.56),tag,ink,height)
+	# Exact original scalable tier art; owner remains a distinct colored
+	# chip (team modes only), not a tiny mixed owner/level text string.
+	SiegeGuardianTierFX.draw_seal(self,point,tile,t.level)
+	if state.has("team_size"):
+		var chip:=point+Vector2(-tile*.31,-tile*.34);var r:=maxf(5.0,tile*.13)
+		draw_circle(chip,r,Color("#151424"));draw_arc(chip,r,0,TAU,20,ink,maxf(1.2,tile*.028),true)
+		label_at(chip+Vector2(0,r*.36),str(owner+1),ink,maxi(9,roundi(r*1.4)))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="tier:%d:%d"%[owner,int(t.level)]
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_SHARED_TIER_DRAW ",owner," ",int(t.level))
 	if t.has("cue"):
 		var alpha:=clampf(float(t.cue[1])/.5,0.0,1.0)
 		draw_arc(point,tile*(.47+(1.0-alpha)*.23),0,TAU,28,Color(ink,alpha),maxf(1.2,tile*.055),true)

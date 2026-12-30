@@ -207,6 +207,7 @@ func show_match()->void:
 	selection_label=label("",19);layout.add_child(selection_label)
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	upgrade_button=button(actions,"UPGRADE",func():tower_action("upgrade"),18)
+	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	sell_button=button(actions,"SELL",func():tower_action("sell"),18)
 	ready_button=button(actions,"READY",func():client.shared_action("ready");refresh_match(),22,true)
 	if practice_mode:pause_button=button(actions,"PAUSE",toggle_practice_pause,19)
@@ -277,6 +278,7 @@ func refresh_match()->void:
 	upgrade_button.visible=yours;sell_button.visible=yours
 	upgrade_button.disabled=not active or not yours or int(t.get("upgrade_cost",-1))<0 or int(s.gold)<int(t.get("upgrade_cost",999999))
 	sell_button.disabled=not active or not yours
+	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),int(t.get("upgrade_cost",-1)),yours)
 	if yours:
 		upgrade_button.text="UPGRADE %d G"%int(t.get("upgrade_cost",0)) if int(t.get("upgrade_cost",-1))>=0 else "MAX TIER"
 		sell_button.text="SELL +%d G"%int(t.get("sell_value",0))

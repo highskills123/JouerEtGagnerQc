@@ -117,6 +117,7 @@ func show_match()->void:
 	if debug_android():roster.get_h_scroll_bar().value_changed.connect(func(_v):schedule_duel_controls())
 	row=HBoxContainer.new();layout.add_child(row)
 	build_button=button(row,"BUILD",buy,20,true);upgrade_button=button(row,"UPGRADE",upgrade,17);sell_button=button(row,"SELL",sell,17)
+	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	row=HBoxContainer.new();layout.add_child(row)
 	wave_button=button(row,"READY",next_wave,23,true)
 	spell_button=button(row,"SPELL",func():aiming=not aiming;message="Tap actual enemies." if aiming else "Aim cancelled.";refresh(),20)
@@ -184,6 +185,7 @@ func refresh()->void:
 	build_button.text="BUILD %d G"%cost
 	upgrade_button.disabled=not prep or selected.is_empty() or int(selected.get("upgrade_cost",-1))<0 or int(f.gold)<int(selected.get("upgrade_cost",1000000))
 	upgrade_button.text="UPGRADE" if selected.is_empty() or int(selected.get("upgrade_cost",-1))<0 else "UP %d G"%int(selected.upgrade_cost)
+	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,selected.get("level"),int(selected.get("upgrade_cost",-1)),f.phase=="build" and not selected.is_empty())
 	sell_button.disabled=not prep or selected.is_empty();sell_button.text="SELL +%d G"%int(selected.sell_value) if not selected.is_empty() else "SELL"
 	wave_button.disabled=not prep or selecting
 	wave_button.text="READY ✓" if f.ready else ("WAITING FOR RIVAL" if f.phase=="wave" and f.board_phase!="wave" else ("FIGHTING" if f.phase=="wave" else "READY • %ds"%ceili(float(f.build_left)/30.0)))

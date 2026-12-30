@@ -114,6 +114,7 @@ func start()->void:
 	button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	build_button=button(actions,"BUILD",buy,21,true);upgrade_button=button(actions,"UPGRADE",upgrade,17);sell_button=button(actions,"SELL",sell,17)
+	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	wave_button=button(actions,"START WAVE",next_wave,21,true)
 	spell_button=button(actions,"SPELL",func():aiming=not aiming;message="Tap an actual enemy group." if aiming else "Aim cancelled.";refresh(),18)
 	message_label=label(message,18);layout.add_child(message_label)
@@ -190,6 +191,7 @@ func refresh()->void:
 	build_button.disabled=not preparing or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
 	upgrade_button.disabled=not preparing or t.is_empty() or battle.upgrade_price(cell)<0 or battle.gold<battle.upgrade_price(cell)
+	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),battle.upgrade_price(cell),preparing and not t.is_empty())
 	sell_button.disabled=not preparing or t.is_empty()
 	wave_button.disabled=battle.phase=="wave" or selecting
 	wave_button.text="NEW RUN" if battle.phase in ["won","lost"] else ("FIGHTING" if battle.phase=="wave" else "START WAVE")

@@ -122,6 +122,7 @@ func start_battle()->void:
 	reinforce_button=button(reward_row,"REINFORCE +180 G",func():salvage("reinforce"),18,true)
 	row=HBoxContainer.new();layout.add_child(row)
 	build_button=button(row,"BUILD",buy,20,true);upgrade_button=button(row,"UPGRADE",upgrade,17);sell_button=button(row,"SELL",sell,17)
+	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	row=HBoxContainer.new();layout.add_child(row)
 	wave_button=button(row,"START WAVE",next_wave,23,true)
 	spell_button=button(row,"SPELL",func():aiming=not aiming;message="Tap a real enemy group." if aiming else "Spell cancelled.";refresh(),19)
@@ -191,6 +192,7 @@ func refresh()->void:
 	build_button.disabled=not is_build or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost)
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
 	upgrade_button.disabled=not is_build or not owned or price<0 or battle.gold<price;upgrade_button.text="UPGRADE" if price<0 else "UP %d G"%price
+	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),price,is_build and owned)
 	sell_button.disabled=not is_build or not owned;sell_button.text="SELL +%d G"%battle.sell_value(cell) if owned else "SELL"
 	wave_button.disabled=active or battle.reward_pending
 	wave_button.text="PLAY AGAIN" if battle.phase=="lost" else ("FIGHTING" if active else "START WAVE %d"%(battle.wave+1))

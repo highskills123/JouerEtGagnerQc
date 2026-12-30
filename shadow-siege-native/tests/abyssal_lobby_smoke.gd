@@ -26,7 +26,7 @@ func buy(l:SiegeAbyssalLobby,id:String)->void:
 	l.roster_buttons[id].pressed.emit();var p:=best(l,id)
 	assert(p.x>=0);touch(l,p)
 	assert(not l.build_button.disabled);var old:=b.gold;l.build_button.pressed.emit()
-	assert(b.gold==old-int(b.data.towers[id].cost) and b.tower_at(p).type==id)
+	assert(b.gold==old-int(b.data.towers[id].cost) and b.tower_at(p).type==id and l.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(2))
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
 	var before:String=scene.campaign.export_backup()

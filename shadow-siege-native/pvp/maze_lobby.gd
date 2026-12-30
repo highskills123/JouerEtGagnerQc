@@ -90,6 +90,7 @@ func start()->void:
 	button(row,"›",func():roster.scroll_horizontal+=maxi(150,int(roster.size.x)-80),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var action:=HBoxContainer.new();layout.add_child(action)
 	build_button=button(action,"BUILD",buy,21,true);upgrade_button=button(action,"UPGRADE",upgrade,18);sell_button=button(action,"SELL",sell,18)
+	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	wave_button=button(action,"START WAVE",next_wave,21,true)
 	spell_button=button(action,"SPELL",func():aim_spell=not aim_spell;message="Tap enemies to cast the shrine defender's real spell." if aim_spell else "Spell cancelled.";refresh(),17)
 	message_label=label(message,18);layout.add_child(message_label)
@@ -153,6 +154,7 @@ func refresh()->void:
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
 	upgrade_button.visible=owned and battle.phase in ["build","wave"];var cost:=battle.upgrade_price(cell)
 	upgrade_button.disabled=cost<0 or battle.gold<cost;upgrade_button.text="MAX TIER" if cost<0 else "UP %d G"%cost
+	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),cost,owned and battle.phase in ["build","wave"])
 	sell_button.visible=owned and build_phase;sell_button.text="SELL +%d G"%battle.sell_value(cell)
 	wave_button.disabled=battle.phase=="wave";wave_button.text="FIGHTING" if battle.phase=="wave" else ("PLAY AGAIN" if battle.phase in ["won","lost"] else "START WAVE")
 	spell_button.visible=battle.phase=="wave";spell_button.disabled=battle.skill_cd>0;spell_button.text="CANCEL SPELL" if aim_spell else ("SPELL %ds"%ceili(battle.skill_cd) if battle.skill_cd>0 else "SPELL")
