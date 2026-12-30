@@ -1586,6 +1586,7 @@ func show_match()->void:
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	ready_button=button(actions,"READY",func():battle_action("ready"))
 	upgrade_button=button(actions,"UPGRADE",func():cell_action("upgrade"))
+	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	sell_button=button(actions,"SELL",func():cell_action("sell"))
 	priority_button=button(actions,"TARGET",cycle_target)
 	var hero_row:=HBoxContainer.new();layout.add_child(hero_row)
@@ -1941,6 +1942,7 @@ func refresh_match()->void:
 		tint=Color("#ffc18c")
 	if not battle_connected():action_text="Connection lost • reconnecting to "+("private beta" if client.endpoint_secure else "local test server")
 	upgrade_button.disabled=upgrade_disabled;upgrade_button.text=upgrade_text;upgrade_button.tooltip_text=upgrade_tip;sell_button.text=sell_text
+	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),int(t.get("upgrade_cost",-1)),s.phase in ["build","wave"] and not t.is_empty())
 	time_summary.text=time_text;update_hud_tint(time_summary,tint)
 	if team_battle and is_instance_valid(team_aid_button):
 		var support=s.get("support",{})

@@ -91,7 +91,8 @@ func run()->void:
 	var actual:Dictionary=lobby.client.state.towers[0]
 	assert(actual.range==server.matches[lobby.client.match_id].duel.boards[int(lobby.client.state.seat)].guardian_range(server.matches[lobby.client.match_id].duel.boards[int(lobby.client.state.seat)].towers[0]))
 	assert(is_equal_approx(board.selected_range(),float(actual.range)) and lobby.upgrade_button.text=="UP %d G"%int(actual.upgrade_cost) and lobby.sell_button.text=="SELL +75")
-	assert(lobby.action_summary.text.contains("Range"))
+	assert(lobby.action_summary.text.contains("Range") and lobby.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(2))
+	var original_icon:=lobby.upgrade_button.icon
 	# Identical authoritative snapshots must not invalidate HUD theme or
 	# reset the final upgrade/sell/selection labels through intermediate text.
 	var theme_changes:=[0]
@@ -99,7 +100,7 @@ func run()->void:
 		control.theme_changed.connect(func():theme_changes[0]+=1)
 	var stable_text:=[lobby.action_summary.text,lobby.upgrade_button.text,lobby.upgrade_button.tooltip_text,lobby.sell_button.text]
 	for i in range(30):lobby.refresh_match()
-	assert(theme_changes[0]==0)
+	assert(theme_changes[0]==0 and lobby.upgrade_button.icon==original_icon)
 	assert(stable_text==[lobby.action_summary.text,lobby.upgrade_button.text,lobby.upgrade_button.tooltip_text,lobby.sell_button.text])
 	assert(opponent.state.gold==720 and opponent.state.towers.is_empty())
 	assert(scene.campaign.export_backup()==original and scene.battle==null)

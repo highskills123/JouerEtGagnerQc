@@ -9,6 +9,8 @@ func verify(level:int,unit:float)->void:
 	assert(is_equal_approx(rect.get_center().x,cell.x) and rect.position.y>cell.y)
 func run()->void:
 	assert(SiegeGuardianTierFX.ART.get_size()==Vector2(640,64))
+	assert(SiegeGuardianTierFX.upgrade_icon(1,80)==SiegeGuardianTierFX.badge_icon(2) and SiegeGuardianTierFX.upgrade_icon(5,-1)==SiegeGuardianTierFX.badge_icon(5))
+	assert(SiegeGuardianTierFX.upgrade_icon(0,-1)==null and SiegeGuardianTierFX.upgrade_icon(3,-1)==null)
 	for invalid in [-1,0,6,1.5,"5",INF]:
 		assert(not SiegeGuardianTierFX.valid_level(invalid) and not SiegeGuardianTierFX.atlas_region(invalid).has_area())
 	for level in range(1,6):
@@ -25,6 +27,9 @@ func run()->void:
 	for level in range(1,6):
 		var t:=b.tower_at(cell);assert(int(t.level)==level)
 		verify(int(t.level),64.0)
+		scene.selected=cell;scene.update_hud()
+		assert(scene.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(mini(level+1,5)))
+		assert(scene.upgrade_button.disabled==(level==5))
 		await process_frame
 		if level<5:
 			var before:=b.gold;var price:=b.upgrade_price(cell);assert(price>0 and b.upgrade(cell) and b.gold==before-price)

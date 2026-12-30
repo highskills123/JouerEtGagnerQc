@@ -4,6 +4,7 @@ extends RefCounted
 ## campaign and ranked arenas. Cosmetic-only: does not mutate the battle.
 const ART:Texture2D=preload("res://assets/guardian-tier-seals.svg")
 const ICON_SIZE:=Vector2(128,64)
+static var icons:Dictionary={}
 static func valid_level(value:Variant)->bool:
 	return (value is int or value is float) and is_finite(float(value)) and float(value)==floorf(float(value)) and float(value)>=1.0 and float(value)<=5.0
 static func atlas_region(value:Variant)->Rect2:
@@ -19,3 +20,23 @@ static func draw_seal(canvas:CanvasItem,center:Vector2,unit:float,value:Variant)
 	var rect:=seal_rect(center,unit,value)
 	if rect.size.x<=0:return
 	canvas.draw_texture_rect_region(ART,rect,atlas_region(value))
+
+static func badge_icon(level:Variant)->AtlasTexture:
+	if not valid_level(level):return null
+	var index:=int(level)
+	if not icons.has(index):
+		var icon:=AtlasTexture.new();icon.atlas=ART;icon.region=atlas_region(index);icon.filter_clip=true
+		icons[index]=icon
+	return icons[index]
+static func upgrade_icon(current:Variant,cost:int)->AtlasTexture:
+	if not valid_level(current):return null
+	if cost>=0 and int(current)<5:return badge_icon(int(current)+1)
+	if cost<0 and int(current)==5:return badge_icon(current)
+	return null
+static func configure_upgrade_button(button:Button)->void:
+	button.expand_icon=true
+	button.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_constant_override("icon_max_width",30)
+static func update_upgrade_icon(button:Button,current:Variant,cost:int,active:bool)->void:
+	var next:=upgrade_icon(current,cost) if active else null
+	if button.icon!=next:button.icon=next

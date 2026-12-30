@@ -2207,6 +2207,7 @@ func start(realm:int,practice:bool=false,survival:bool=false,restored:SiegeBattl
 	battle_action_icon(sell_button,"sell",17)
 	var tools:=HBoxContainer.new();tools.custom_minimum_size=Vector2(0,72);root_box.add_child(tools)
 	upgrade_button=btn(tools,"UPGRADE",func():battle.upgrade(selected);update_hud())
+	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	upgrade_button.custom_minimum_size=Vector2(210,72)
 	build_action_hint=text_label("BUILD",20)
 	build_action_hint.add_theme_color_override("font_color",Color("#a9b6cd"))
@@ -3222,8 +3223,10 @@ func update_hud()->void:
 	update_boss_meters()
 	var price:=battle.upgrade_price(selected)
 	upgrade_button.disabled=price<0 or battle.gold<price or battle.phase not in ["build","wave"]
-	upgrade_button.text="UPGRADE %d G" % price if price>=0 else "UPGRADE"
+	upgrade_button.text="UP %d G" % price if price>=0 else "UPGRADE"
 	var t:=battle.tower_at(selected)
+	if not t.is_empty() and int(t.level)==5:upgrade_button.text="MAX LV"
+	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),price,battle.phase in ["build","wave"] and not t.is_empty())
 	# A clean deployment bar only shows actions that apply to a selected tower.
 	priority_button.visible=not t.is_empty()
 	sell_button.visible=not t.is_empty()
