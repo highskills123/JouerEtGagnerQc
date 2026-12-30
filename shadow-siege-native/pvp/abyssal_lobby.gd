@@ -4,6 +4,7 @@ extends Control
 ## and cleared waves come from the real battle, never a score animation.
 signal back_requested
 var catalog:Dictionary={}
+var audio_bus:Node
 var battle:SiegeAbyssalBattle
 var records:SiegeCustomRecords
 var record_saved:bool=false
@@ -52,6 +53,7 @@ func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCu
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(audio_bus):audio_bus.stop_all()
 		suspended=true;accumulator=0
 		if is_instance_valid(arena):arena.cancel_gesture()
 	elif what==NOTIFICATION_APPLICATION_RESUMED:suspended=false;accumulator=0
@@ -96,7 +98,9 @@ func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	if debug_android():report_selection.call_deferred()
 func start_battle()->void:
-	battle=SiegeAbyssalBattle.new(catalog,chosen,heroic);record_saved=false;clear_layout();header("ABYSSAL • "+("HEROIC" if heroic else "STORY"))
+	battle=SiegeAbyssalBattle.new(catalog,chosen,heroic)
+	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
+	record_saved=false;clear_layout();header("ABYSSAL • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;speed=1;accumulator=0
 	message="Choose a guardian and tap a free tile. Prepare both gates."
 	reported_phase="";reported_state="";generation+=1;spell_report=-100.0

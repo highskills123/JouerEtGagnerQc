@@ -830,7 +830,7 @@ func show_custom_journal()->void:
 	root_box.add_child(custom_journal)
 func show_hero_defense()->void:
 	battle=null;clear_ui()
-	hero_defense_lobby=SiegeHeroDefenseLobby.new();hero_defense_lobby.setup(catalog)
+	hero_defense_lobby=SiegeHeroDefenseLobby.new();hero_defense_lobby.setup(catalog);hero_defense_lobby.audio_bus=combat_audio
 	hero_defense_lobby.back_requested.connect(show_custom_games)
 	hero_defense_lobby.coop_requested.connect(show_hero_coop)
 	root_box.add_child(hero_defense_lobby)
@@ -847,7 +847,7 @@ func show_hero_coop_network(hero:String)->void:
 	root_box.add_child(local)
 func show_rune_draft()->void:
 	battle=null;clear_ui()
-	rune_draft_lobby=SiegeRuneDraftLobby.new();rune_draft_lobby.setup(catalog)
+	rune_draft_lobby=SiegeRuneDraftLobby.new();rune_draft_lobby.setup(catalog);rune_draft_lobby.audio_bus=combat_audio
 	rune_draft_lobby.back_requested.connect(show_custom_games);rune_draft_lobby.private_requested.connect(show_rune_draft_network);root_box.add_child(rune_draft_lobby)
 func show_rune_draft_network(seed_id:int,hard:bool)->void:
 	battle=null;clear_ui()
@@ -855,15 +855,15 @@ func show_rune_draft_network(seed_id:int,hard:bool)->void:
 	rune_draft_lobby=local;local.back_requested.connect(show_rune_draft);root_box.add_child(local)
 func show_abyssal()->void:
 	battle=null;clear_ui()
-	abyssal_lobby=SiegeAbyssalLobby.new();abyssal_lobby.setup(catalog)
+	abyssal_lobby=SiegeAbyssalLobby.new();abyssal_lobby.setup(catalog);abyssal_lobby.audio_bus=combat_audio
 	abyssal_lobby.back_requested.connect(show_custom_games);root_box.add_child(abyssal_lobby)
 func show_crownbreaker()->void:
 	battle=null;clear_ui()
-	crownbreaker_lobby=SiegeCrownbreakerLobby.new();crownbreaker_lobby.setup(catalog)
+	crownbreaker_lobby=SiegeCrownbreakerLobby.new();crownbreaker_lobby.setup(catalog);crownbreaker_lobby.audio_bus=combat_audio
 	crownbreaker_lobby.back_requested.connect(show_custom_games);root_box.add_child(crownbreaker_lobby)
 func show_maze_lobby()->void:
 	battle=null;clear_ui()
-	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog)
+	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog);maze_lobby.audio_bus=combat_audio
 	maze_lobby.back_requested.connect(show_custom_games)
 	root_box.add_child(maze_lobby)
 func show_shared_lobby(offline:bool=false,wars:bool=false)->void:

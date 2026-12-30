@@ -5,6 +5,7 @@ extends Control
 signal back_requested
 signal coop_requested(hero:String)
 var catalog:Dictionary={}
+var audio_bus:Node
 var records:SiegeCustomRecords
 var record_saved:bool=false
 var battle:SiegeHeroDefenseBattle
@@ -49,6 +50,7 @@ func _ready()->void:
 func _process(delta:float)->void:advance_simulation(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(audio_bus):audio_bus.stop_all()
 		suspended=true;accumulator=0
 		if is_instance_valid(arena):arena.cancel_gesture()
 	elif what==NOTIFICATION_APPLICATION_RESUMED:suspended=false;accumulator=0
@@ -104,7 +106,9 @@ func stat(row:Control,caption:String)->Label:
 	var c:=PanelContainer.new();c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.add_theme_stylebox_override("panel",box(Color("#263548"),Color("#998761")));row.add_child(c)
 	var l:=label(caption,20);c.add_child(l);return l
 func start_battle()->void:
-	battle=SiegeHeroDefenseBattle.new(catalog,selected_hero,heroic);record_saved=false
+	battle=SiegeHeroDefenseBattle.new(catalog,selected_hero,heroic)
+	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
+	record_saved=false
 	in_battle=true;paused=false;suspended=false;aim_spell=false;speed=1.0;accumulator=0.0
 	message="Buy temporary equipment, then move along the true road and cast at enemies."
 	reported_phase="";reported_gear="";last_target_report=-999.0

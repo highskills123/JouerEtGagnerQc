@@ -4,6 +4,7 @@ extends Control
 ## then use the real battle simulation, not a local score animation.
 signal back_requested
 var catalog:Dictionary={}
+var audio_bus:Node
 var records:SiegeCustomRecords
 var record_saved:bool=false
 var battle:SiegeMazeBattle
@@ -43,6 +44,7 @@ func _ready()->void:
 func _process(delta:float)->void:advance_simulation(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(audio_bus):audio_bus.stop_all()
 		suspended=true;accumulator=0.0
 		if is_instance_valid(arena):arena.cancel_gesture()
 	elif what==NOTIFICATION_APPLICATION_RESUMED:suspended=false;accumulator=0.0
@@ -65,7 +67,9 @@ func hud(parent:Control,title:String)->Label:
 	var l:=label(title,20);panel.add_child(l);return l
 func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
-	battle=SiegeMazeBattle.new(catalog);record_saved=false;paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
+	battle=SiegeMazeBattle.new(catalog)
+	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
+	record_saved=false;paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
 	message="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
 	reported_plan="";reported_phase="";report_generation+=1
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",8);add_child(layout)

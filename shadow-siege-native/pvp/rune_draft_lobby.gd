@@ -3,6 +3,7 @@ extends Control
 signal back_requested
 signal private_requested(seed_id:int,hard:bool)
 var catalog:Dictionary={}
+var audio_bus:Node
 var records:SiegeCustomRecords
 var record_saved:bool=false
 var battle:SiegeRuneDraftBattle
@@ -52,7 +53,9 @@ func _ready()->void:
 	show_selection()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
-	if what==NOTIFICATION_APPLICATION_PAUSED:suspended=true;accumulator=0; if_valid_cancel()
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(audio_bus):audio_bus.stop_all()
+		suspended=true;accumulator=0; if_valid_cancel()
 	elif what==NOTIFICATION_APPLICATION_RESUMED:suspended=false;accumulator=0
 func if_valid_cancel()->void:
 	if is_instance_valid(arena):arena.cancel_gesture()
@@ -96,7 +99,9 @@ func refresh_selection()->void:
 func start()->void:
 	if not seed_entry.text.strip_edges().is_valid_int():seed_entry.text=str(seed_value)
 	seed_value=clampi(int(seed_entry.text),1,2147483646);seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
-	battle=SiegeRuneDraftBattle.new(catalog,seed_value,heroic);record_saved=false;debug_phase="";debug_state="";debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
+	battle=SiegeRuneDraftBattle.new(catalog,seed_value,heroic)
+	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
+	record_saved=false;debug_phase="";debug_state="";debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
 	clear_layout();header("RUNEFORGE • SEED %d"%seed_value)
 	hud=label("",22);layout.add_child(hud)
