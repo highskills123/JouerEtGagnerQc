@@ -108,6 +108,8 @@ func show_lobby()->void:
 		var caption:="DRAW" if int(r.winner)<0 else ("VICTORY" if int(r.winner)==side else "DEFEAT")
 		var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",frame(Color("#292034"),Color("#dfb879")));layout.add_child(card)
 		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label("LAST SHARED MATCH • "+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
+		if side in [0,1] and r.has("team_combat_ticks"):
+			box.add_child(label("Combat %.1fs / %.1fs%s"%[float(r.team_combat_ticks[side])/30.0,float(r.team_combat_ticks[1-side])/30.0," • CLEAR TIME DECIDED" if r.reason=="combat_time" else ""],18))
 	refresh_lobby()
 func connect_lab()->void:
 	if client.connected:return
@@ -199,7 +201,7 @@ func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.shared_state.is_empty():return
 	var s:=client.shared_state
 	gold_label.text="YOUR GOLD\n%d"%int(s.gold);shrine_label.text="TEAM SHRINE\n%d/%d"%[int(s.lives),int(s.max_lives)];wave_label.text="WAVE\n%d/3"%int(s.wave)
-	rival_label.text=score_caption(s.own_score,s.rival_score)
+	rival_label.text=score_caption(s.own_score,s.rival_score)+" • %.1fs / %.1fs"%[float(s.own_combat_ticks)/30.0,float(s.rival_combat_ticks)/30.0]
 	for member in s.members:
 		var seat:=int(member.seat)
 		var caption:="P%d"%[seat+1]+(" YOU" if seat==int(s.seat) else (" AI" if practice_mode else ""))

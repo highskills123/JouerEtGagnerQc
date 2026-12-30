@@ -15,6 +15,7 @@ var action_count:Array[int]=[]
 var ready:Dictionary={}
 var forfeited:Dictionary={}
 var tick:int=0
+var combat_ticks:Array[int]=[0,0]
 var build_left:int=BUILD_TICKS
 var phase:String="build"
 var finished:bool=false
@@ -74,8 +75,12 @@ func finish(reason:String,forced:int=-2)->void:
 		winner=-1
 		for i in range(a.size()):
 			if a[i]!=b[i]:winner=0 if a[i]>b[i] else 1;break
+	var ending_reason:=reason
+	if forced==-2 and winner==-1 and boards[0].phase=="won" and boards[1].phase=="won" and combat_ticks[0]!=combat_ticks[1]:
+		winner=0 if combat_ticks[0]<combat_ticks[1] else 1
+		ending_reason="combat_time"
 	finished=true;phase="finished"
-	result={"team_size":team_size,"winner":winner,"team_scores":[a,b],"reason":reason,"ticks":tick}
+	result={"team_size":team_size,"winner":winner,"team_scores":[a,b],"team_combat_ticks":combat_ticks.duplicate(),"reason":ending_reason,"ticks":tick}
 func advance_tick()->void:
 	if finished:return
 	tick+=1
@@ -92,8 +97,10 @@ func advance_tick()->void:
 				if not board.begin_wave():finish("invalid_state",-1);return
 			phase="wave"
 		return
-	for board in boards:
-		if board.phase=="wave":board.step(1.0/TICK_RATE)
+	for side in range(2):
+		var board:=boards[side]
+		if board.phase=="wave":
+			combat_ticks[side]+=1;board.step(1.0/TICK_RATE)
 		else:board.tick_fx(1.0/TICK_RATE)
 	if boards.any(func(board):return board.phase=="wave"):return
 	if boards.any(func(board):return board.phase in ["lost","won"]):finish("battle_complete");return

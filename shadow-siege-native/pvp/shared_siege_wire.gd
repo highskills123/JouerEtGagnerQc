@@ -51,6 +51,7 @@ static func frame(s:Variant,g:Dictionary)->bool:
 	if s.get("phase") not in ["build","wave","finished"] or s.get("board_phase") not in ["build","wave","won","lost"] or not s.get("finished") is bool or s.finished!=(s.phase=="finished"):return false
 	if not integer(s.get("winner"),-2,1) or (s.finished and int(s.winner)==-2) or (not s.finished and int(s.winner)!=-2):return false
 	if not integer(s.get("wave"),0,3) or not integer(s.get("gold"),0,1000000) or not integer(s.get("max_lives"),size*10,size*10) or not integer(s.get("lives"),0,size*10) or not integer(s.get("kills"),0,100000) or not integer(s.get("build_ticks"),0,SiegeSharedMatch.BUILD_TICKS):return false
+	if not integer(s.get("own_combat_ticks"),0,int(s.tick)) or not integer(s.get("rival_combat_ticks"),0,int(s.tick)):return false
 	if not counts(s.get("pending_lanes"),size,128) or not counts(s.get("active_lanes"),size,128) or not score(s.get("own_score"),size*10) or not score(s.get("rival_score"),size*10):return false
 	var cleared:=int(s.wave) if s.board_phase in ["build","won"] else maxi(0,int(s.wave)-1)
 	if int(s.own_score[0])!=cleared or int(s.own_score[1])!=int(s.lives) or int(s.own_score[2])!=int(s.kills):return false
@@ -107,5 +108,10 @@ static func frame(s:Variant,g:Dictionary)->bool:
 	if not guard is Dictionary or not point(guard.get("at"),extent) or not integer(guard.get("pose"),-1,3) or (not integer(guard.get("face"),-1,1) or int(guard.face)==0):return false
 	return JSON.stringify(s).to_utf8_buffer().size()<SiegeSharedProjection.MAX_FRAME_BYTES
 static func result(r:Variant,s:Dictionary)->bool:
-	if not r is Dictionary or not s.get("finished",false) or r.get("team_size")!=s.team_size or r.get("winner")!=s.winner or r.get("ticks")!=s.tick or r.get("reason") not in ["battle_complete","timeout","team_forfeit","invalid_state"] or not r.get("team_scores") is Array or r.team_scores.size()!=2:return false
-	return r.team_scores[int(s.team)]==s.own_score and r.team_scores[1-int(s.team)]==s.rival_score
+	if not r is Dictionary or not s.get("finished",false) or r.get("team_size")!=s.team_size or r.get("winner")!=s.winner or r.get("ticks")!=s.tick or r.get("reason") not in ["battle_complete","combat_time","timeout","team_forfeit","invalid_state"] or not r.get("team_scores") is Array or r.team_scores.size()!=2:return false
+	if not counts(r.get("team_combat_ticks"),2,int(s.tick)):return false
+	var side:=int(s.team)
+	if r.team_scores[side]!=s.own_score or r.team_scores[1-side]!=s.rival_score or r.team_combat_ticks[side]!=s.own_combat_ticks or r.team_combat_ticks[1-side]!=s.rival_combat_ticks:return false
+	if r.reason=="combat_time":
+		if s.own_score!=s.rival_score or int(s.own_score[0])!=3 or r.team_combat_ticks[0]==r.team_combat_ticks[1] or int(r.winner)!=(0 if r.team_combat_ticks[0]<r.team_combat_ticks[1] else 1):return false
+	return true
