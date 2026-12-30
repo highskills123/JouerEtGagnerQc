@@ -45,6 +45,9 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 		if action.visible:assert(view.encloses(action.get_global_rect()),action.text)
 	await click(lobby.send_button);await process_frame;await process_frame
 	assert(lobby.send_panel.visible and lobby.arena.get_global_rect().encloses(lobby.send_panel.get_global_rect()))
+	assert(lobby.send_info.text.contains("4 payouts left"))
+	var preview:=SiegeSharedLobby.economy_send_preview(c.shared_state.tower_wars,"scout",6)
+	assert(lobby.send_kind_buttons.scout.text.contains("+%d/W"%int(preview.rate)) and lobby.send_kind_buttons.scout.tooltip_text.contains("Not guaranteed"))
 	for gate in lobby.send_gate_buttons:assert(view.encloses(gate.get_global_rect()),gate.text)
 	for card in lobby.send_kind_buttons.values():assert(view.encloses(card.get_global_rect()),card.text)
 	await click(lobby.send_gate_buttons[size-1]);await process_frame

@@ -559,6 +559,13 @@ func send_monster(kind:String)->void:
 	# Network action is only a request; render/report a receipt after the
 	# authoritative server frame confirms the actual payment.
 	refresh_match()
+# Preview only, derived from the actual bounded income rule. The model
+# still owns every payment; this never credits gold or predicts a clear.
+static func economy_send_preview(wars:Dictionary,kind:String,waves:int)->Dictionary:
+	if wars.get("ruleset")!=SiegeWarEconomyMatch.ECONOMY_RULESET or not wars.get("income_steps",{}).has(kind):return {}
+	var marginal:=clampi(int(wars.income_steps[kind]),0,maxi(0,int(wars.income_cap)-int(wars.income)))
+	var clears:=maxi(0,waves-int(wars.next_wave))
+	return {"rate":marginal,"eligible_clears":clears,"max_additional_gold":marginal*clears}
 func refresh_send_panel(active:bool)->void:
 	if not is_instance_valid(send_button) or not is_instance_valid(send_panel):return
 	var s:=client.shared_state;var wars:Dictionary=s.get("tower_wars",{})
@@ -578,7 +585,9 @@ func refresh_send_panel(active:bool)->void:
 	for gate in range(wars.incoming.size()):
 		if int(wars.incoming[gate])>0:alerts.append("G%d +%d"%[gate+1,int(wars.incoming[gate])])
 	if not alerts.is_empty():send_info.text+=" • Incoming "+", ".join(alerts)
-	if wars.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:send_info.text+="\nIncome +%d/%d G per cleared wave • Earned %d G"%[int(wars.income),int(wars.income_cap),int(wars.income_paid)]
+	if wars.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:
+		var remaining:=maxi(0,int(client.shared_geometry.get("waves",6))-int(wars.next_wave))
+		send_info.text+="\nIncome +%d/%d G/W • Earned %d G • %s"%[int(wars.income),int(wars.income_cap),int(wars.income_paid),("%d payouts left"%remaining) if remaining>0 else "Final wave: no payout"]
 	for gate in range(send_gate_buttons.size()):
 		send_gate_buttons[gate].text="GATE %d%s"%[gate+1," +%d"%int(wars.outgoing[gate]) if int(wars.outgoing[gate])>0 else ""]
 	if not wars.last.is_empty():send_info.text+="\nLast: %s → gate %d (%d G)"%[str(wars.last.kind),int(wars.last.gate)+1,int(wars.last.cost)]
@@ -586,7 +595,18 @@ func refresh_send_panel(active:bool)->void:
 	for kind in send_kind_buttons:
 		var unlocked:=int(wars.next_wave)>=int(wars.unlocks[kind])
 		send_kind_buttons[kind].text="%s\n%s"%[str(catalog.enemies[kind].name),"%d G"%int(wars.prices[kind]) if unlocked else "WAVE %d"%int(wars.unlocks[kind])]
-		if unlocked and wars.has("income_steps"):send_kind_buttons[kind].text+=" • +%d/W"%int(wars.income_steps[kind])
+		send_kind_buttons[kind].tooltip_text=""
+		if unlocked and wars.has("income_steps"):
+			var preview:=economy_send_preview(wars,kind,int(client.shared_geometry.get("waves",6)))
+			if int(preview.eligible_clears)==0:
+				send_kind_buttons[kind].text+=" • FINAL"
+				send_kind_buttons[kind].tooltip_text="Final wave: this send pressures the rival, but there is no later income payout."
+			elif int(preview.rate)==0:
+				send_kind_buttons[kind].text+=" • CAP"
+				send_kind_buttons[kind].tooltip_text="Income cap reached. You may still dispatch this enemy for pressure, but it adds no income."
+			else:
+				send_kind_buttons[kind].text+=" • +%d/W"%int(preview.rate)
+				send_kind_buttons[kind].tooltip_text="Adds +%dG per successful non-final clear; at most +%dG across %d eligible clears. Not guaranteed."%[int(preview.rate),int(preview.max_additional_gold),int(preview.eligible_clears)]
 		send_kind_buttons[kind].disabled=not active or not bool(wars.available) or not unlocked or int(s.gold)<int(wars.prices[kind])
 	if OS.is_debug_build() and OS.has_feature("android"):
 		for i in range(send_gate_buttons.size()):report.call_deferred("SHARED_SEND_GATE_%d"%i,send_gate_buttons[i])

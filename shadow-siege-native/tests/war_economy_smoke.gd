@@ -49,6 +49,8 @@ func play(data:Dictionary,size:int)->void:
 	for seat in range(size*2):build_initial(m,seat)
 	assert(not command(m,0,"send",{"kind":"scout","gate":0}).ok and m.income_rates[0]==0)
 	clear_wave(m);assert(m.phase=="build" and a.wave==1 and b.wave==1 and m.income_paid[0]==0)
+	var initial_preview:=SiegeSharedLobby.economy_send_preview(m.wars_view(0),"scout",6)
+	assert(initial_preview=={"rate":12,"eligible_clears":4,"max_additional_gold":48})
 	var original_delta:=a.seat_gold[0]-a.seat_gold[1]
 	var price:=int(SiegeTowerWarsMatch.PRICES.scout);var old:=a.seat_gold[0]
 	assert(command(m,0,"send",{"kind":"scout","gate":0}).ok and a.seat_gold[0]==old-price and m.income_rates[0]==12)
@@ -66,12 +68,21 @@ func play(data:Dictionary,size:int)->void:
 	assert(m.income_paid==paid)
 	var terminal:Dictionary={}
 	for number in range(3,7):
+		if number==4:
+			var capped_preview:=SiegeSharedLobby.economy_send_preview(m.wars_view(0),"hound",6)
+			assert(capped_preview=={"rate":12,"eligible_clears":2,"max_additional_gold":24})
 		if number==3 or number==4:
 			for seat in [0,size]:
 				var board:=m.boards[m.team_of(seat)]
 				var local:int=int(seat)%size
 				for kind in ["scout","scout"]:
 					if board.seat_gold[local]>=price:assert(command(m,seat,"send",{"kind":kind,"gate":local}).ok)
+		if number==4:
+			var near_cap:=SiegeSharedLobby.economy_send_preview(m.wars_view(0),"hound",6)
+			assert(near_cap.rate==0 and near_cap.eligible_clears==2 and near_cap.max_additional_gold==0)
+		if number==6:
+			var final_preview:=SiegeSharedLobby.economy_send_preview(m.wars_view(1),"scout",6)
+			assert(final_preview.rate==12 and final_preview.eligible_clears==0 and final_preview.max_additional_gold==0)
 		for seat in range(size*2):defend(m,seat)
 		clear_wave(m)
 		if m.finished:terminal=m.result;break
