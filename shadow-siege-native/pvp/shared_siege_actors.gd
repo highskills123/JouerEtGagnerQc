@@ -155,8 +155,9 @@ func effect(fx:Dictionary)->void:
 		if OS.is_debug_build() and OS.has_feature("android") and not reported.has("spell:"+str(fx.hero_spell)):
 			reported["spell:"+str(fx.hero_spell)]=true;print("SS_NATIVE_CUSTOM_HERO_SPELL_DRAW ",fx.hero_spell," ",fx.get("contacts",[]).size())
 	elif fx.kind=="shrine_hit":
-		draw_arc(target,tile*(.65+(1.0-alpha)*.65),0,TAU,34,Color("#ff856d",alpha),maxf(2.0,tile*.07),true)
-		if fx.has("loss"):label_at(target-Vector2(0,tile*.85),"-%d"%int(fx.loss),Color("#ffad91"),maxi(13,roundi(tile*.32)))
+		var impact:=shrine_impact_marker(fx)
+		if not impact.is_empty():draw_shrine_breach(impact)
+		else:draw_arc(target,tile*(.65+(1.0-alpha)*.65),0,TAU,34,Color("#ff856d",alpha),maxf(2.0,tile*.07),true)
 	elif fx.kind=="prism_beam" or fx.kind=="thunder_cast":
 		draw_line(from,target,Color(ink,alpha*.3),tile*.15,true);draw_line(from,target,Color(ink,alpha),maxf(2.0,tile*.04),true)
 		draw_circle(target,tile*.10,Color(1,1,1,alpha),true,-1.0,true)
@@ -227,6 +228,59 @@ func draw_gate_spawn(marker:Dictionary)->void:
 		if not reported.has(key):
 			reported[key]=true
 			print("SS_NATIVE_SHARED_GATE_FX_DRAW ",lane," ",int(marker.phase)," ",int(marker.gate.x)," ",int(marker.gate.y))
+func arrival_fx_markers()->Array[Dictionary]:
+	var markers:Array[Dictionary]=[]
+	for arrival in state.get("arrivals",[]):
+		var phase:=SiegeSharedEventFX.phase(float(arrival.time),SiegeBattle.BOSS_ARRIVAL_TIME)
+		if phase.is_empty():continue
+		phase.merge({"id":int(arrival.id),"kind":str(arrival.kind),"lane":int(arrival.lane),"point":at(arrival.at)})
+		markers.append(phase)
+	return markers
+func draw_boss_arrival(marker:Dictionary)->void:
+	var p:Vector2=marker.point
+	if not visible(p,tile*2.1):return
+	var age:=float(marker.progress);var alpha:=float(marker.alpha)
+	var hot:=Color("#fff2c2");var amber:=Color("#ffcf74")
+	var r:=tile*(.48+age*1.03);var outer:=tile*(.7+age*1.17)
+	# A real boss manifesting event, drawn behind the actual painted boss.
+	draw_circle(p,tile*.60,Color(amber,alpha*.11),true,-1.0,true)
+	draw_arc(p,r,0,TAU,48,Color(amber,alpha*.94),maxf(2.0,tile*.09),true)
+	draw_arc(p,outer,0,TAU,48,Color(amber,alpha*.34),maxf(1.5,tile*.045),true)
+	for i in range(8):
+		var d:=Vector2.from_angle(TAU*i/8.0+age*.45)
+		var n:=d.orthogonal()*tile*.075
+		var a:=p+d*(r+tile*.04);var z:=p+d*(outer+tile*.12)
+		draw_colored_polygon(PackedVector2Array([a-n,z,a+n]),Color(hot,alpha*.83))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="arrival:%d:%d"%[int(marker.id),int(marker.phase)]
+		if not reported.has(key):
+			reported[key]=true
+			print("SS_NATIVE_SHARED_BOSS_ARRIVAL_FX_DRAW ",marker.kind," ",marker.lane," ",int(marker.phase))
+func shrine_impact_marker(fx:Dictionary)->Dictionary:
+	if fx.get("kind")!="shrine_hit" or int(fx.get("loss",0))<=0:return {}
+	var phase:=SiegeSharedEventFX.phase(float(fx.get("time",0)),float(fx.get("duration",0)))
+	if phase.is_empty():return {}
+	phase.merge({"loss":int(fx.loss),"point":at(fx.target)})
+	return phase
+func draw_shrine_breach(marker:Dictionary)->void:
+	var p:Vector2=marker.point;var age:=float(marker.progress);var alpha:=float(marker.alpha)
+	if not visible(p,tile*2.0):return
+	var coral:=Color("#ff866c");var hot:=Color("#ffd7a1")
+	var inner:=tile*(.47+.54*age);var outer:=tile*(.66+.82*age)
+	draw_circle(p,tile*.58,Color(coral,alpha*.18),true,-1.0,true)
+	draw_arc(p,inner,0,TAU,40,Color(hot,alpha*.92),maxf(2.0,tile*.075),true)
+	draw_arc(p,outer,0,TAU,40,Color(coral,alpha),maxf(1.5,tile*.055),true)
+	for i in range(6):
+		var d:=Vector2.from_angle(TAU*i/6.0+.19);var n:=d.orthogonal()
+		var a:=p+d*(inner+tile*.04);var b:=a+d*tile*.13+n*tile*.07;var z:=p+d*(outer+tile*.10)
+		draw_polyline(PackedVector2Array([a,b,z]),Color(coral,alpha*.82),maxf(1.5,tile*.04),true)
+		draw_circle(z,maxf(1.4,tile*.045),Color(hot,alpha*.8),true,-1,true)
+	label_at(p-Vector2(0,tile*(.86+.32*age)),"-%d"%int(marker.loss),Color("#ffad91"),maxi(13,roundi(tile*.32)))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="breach:%d"%int(marker.phase)
+		if not reported.has(key):
+			reported[key]=true
+			print("SS_NATIVE_SHARED_SHRINE_BREACH_FX_DRAW ",int(marker.loss)," ",int(marker.phase))
 func _draw()->void:
 	if tile<=0 or state.is_empty():return
 	for marker in gate_fx_markers():draw_gate_spawn(marker)
@@ -248,9 +302,7 @@ func _draw()->void:
 		for t in visible_towers:owners[int(t.owner)]=true
 		if owners.size()!=reported_owners:
 			reported_owners=owners.size();print("SS_NATIVE_SHARED_DRAW_OWNERS ",reported_owners)
-	for arrival in state.arrivals:
-		var point:=at(arrival.at);var alpha:=clampf(float(arrival.time)/.78,0.0,1.0)
-		if visible(point,tile*2):draw_arc(point,tile*(.6+(1-alpha)*.9),0,TAU,36,Color("#ffe3a1",alpha),maxf(2.0,tile*.07),true)
+	for marker in arrival_fx_markers():draw_boss_arrival(marker)
 	for e in visible_enemy_rows():draw_enemy(e)
 	if state.get("heroes") is Array:
 		for row in state.heroes:

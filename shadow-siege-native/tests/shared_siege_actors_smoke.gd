@@ -28,7 +28,7 @@ func play(catalog:Dictionary,size:int)->void:
 		own_ids[int(t.owner)]=true
 		var art:=a.actors.guardian_texture(t);assert(art!=null and art.get_width()==768)
 	assert(own_ids.size()==size and a.actors.visible_tower_rows().size()==size*5)
-	var count:=a.terrain.update_count;var saw_arrow:=false;var saw_beam:=false;var saw_boss:=false;var saw_defeat:=false;var seen_poses:Dictionary={};var seen_enemy_motion:=false;var gate_phases:Dictionary={};var gate_lanes:Dictionary={}
+	var count:=a.terrain.update_count;var saw_arrow:=false;var saw_beam:=false;var saw_boss:=false;var saw_defeat:=false;var seen_poses:Dictionary={};var seen_enemy_motion:=false;var gate_phases:Dictionary={};var gate_lanes:Dictionary={};var boss_phases:Dictionary={}
 	var last_enemy:Dictionary={}
 	for i in range(SiegeSharedMatch.MAX_TICKS):
 		if m.phase=="build":
@@ -45,6 +45,13 @@ func play(catalog:Dictionary,size:int)->void:
 			assert(marker.gate==m.boards[0].routes[lane][0] and marker.point.is_equal_approx(a.point(marker.gate)) and marker.alpha>0.0 and marker.alpha<=1.0)
 			var accepted:Array=snap.gate_pulses.filter(func(g):return int(g[0])==lane)
 			assert(accepted.size()==1 and is_equal_approx(marker.alpha,clampf(float(accepted[0][1])/SiegeBattle.GATE_SPAWN_PULSE_TIME,0,1)))
+		var arrivals:=a.actors.arrival_fx_markers()
+		assert(arrivals.size()==snap.arrivals.size())
+		for marker in arrivals:
+			boss_phases[int(marker.phase)]=true
+			var real_rows:Array=snap.arrivals.filter(func(r):return int(r.id)==int(marker.id))
+			assert(real_rows.size()==1 and marker.kind==real_rows[0].kind and marker.lane==real_rows[0].lane and marker.point.is_equal_approx(a.actors.at(real_rows[0].at)))
+			assert(is_equal_approx(marker.alpha,clampf(float(real_rows[0].time)/SiegeBattle.BOSS_ARRIVAL_TIME,0,1)))
 		for t in a.actors.visible_tower_rows():
 			var art:=a.actors.guardian_texture(t)
 			assert(art!=null)
@@ -59,10 +66,10 @@ func play(catalog:Dictionary,size:int)->void:
 		if not snap.projectiles.is_empty():saw_arrow=true
 		if snap.effects.any(func(fx):return fx.kind=="prism_beam"):saw_beam=true
 		if not snap.defeats.is_empty():saw_defeat=true
-		if saw_arrow and saw_beam and saw_boss and saw_defeat and seen_enemy_motion:break
+		if saw_arrow and saw_beam and saw_boss and saw_defeat and seen_enemy_motion and boss_phases.size()==3:break
 		if m.finished:break
 	assert(saw_arrow and saw_beam and saw_boss and saw_defeat and seen_enemy_motion)
-	assert(gate_phases.size()==3 and gate_lanes.size()==size)
+	assert(gate_phases.size()==3 and gate_lanes.size()==size and boss_phases.size()==3)
 	assert(seen_poses.has("spirit:0") and seen_poses.keys().any(func(k):return k.begins_with("spirit:") and k!="spirit:0"))
 	a.set_zoom(2,Vector2(m.boards[0].shrine));a.focus_gate(0);await process_frame
 	assert(a.actors.visible_tower_rows().size()<size*5)
@@ -72,5 +79,5 @@ func play(catalog:Dictionary,size:int)->void:
 func run()->void:
 	var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	await play(catalog,2);await play(catalog,4)
-	print("NATIVE_SHARED_ACTORS PASS original guardian/enemy sprite poses driven by actual accepted server frame, real effects, all actual gate phases and owner/camera")
+	print("NATIVE_SHARED_ACTORS PASS original guardian/enemy sprite poses driven by actual accepted server frame, real effects, all actual gate/boss arrival phases and owner/camera")
 	quit()
