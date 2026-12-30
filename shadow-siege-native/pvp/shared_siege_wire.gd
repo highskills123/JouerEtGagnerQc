@@ -22,7 +22,9 @@ static func score(v:Variant,max_lives:int)->bool:
 	return v is Array and v.size()==3 and integer(v[0],0,3) and integer(v[1],0,max_lives) and integer(v[2],0,100000)
 static func geometry(g:Variant,size:int)->bool:
 	if size not in [2,4] or not g is Dictionary or g.get("protocol")!=SiegeSharedProjection.PROTOCOL or not integer(g.get("team_size"),size,size) or not short_string(g.get("name")) or not g.get("extent") is Array or not g.get("routes") is Array:return false
-	var extent:=[17,13] if size==2 else [21,21]
+	var grand:bool=g.name==SiegeGrandSharedBoard.GRAND_NAME
+	if grand and size!=4:return false
+	var extent:=[27,27] if grand else ([17,13] if size==2 else [21,21])
 	if g.extent.size()!=2 or not integer(g.extent[0],extent[0],extent[0]) or not integer(g.extent[1],extent[1],extent[1]) or g.routes.size()!=size:return false
 	if not integer(g.get("max_lives"),size*10,size*10) or not integer(g.get("waves"),3,3):return false
 	var shrine=g.get("shrine");var sx:=int((extent[0]-1)/2);var sy:=int((extent[1]-1)/2)
@@ -47,6 +49,9 @@ static func geometry(g:Variant,size:int)->bool:
 static func frame(s:Variant,g:Dictionary)->bool:
 	if not s is Dictionary or s.get("protocol")!=SiegeSharedProjection.PROTOCOL or not integer(s.get("team_size"),2,4) or int(s.team_size) not in [2,4]:return false
 	var size:=int(s.team_size);var extent:Array=g.get("extent",[])
+	var grand:bool=g.get("name")==SiegeGrandSharedBoard.GRAND_NAME
+	if grand and (not s.get("grand") is bool or not s.grand):return false
+	if not grand and s.has("grand"):return false
 	if extent.size()!=2 or g.get("team_size")!=size or not integer(s.get("seat"),0,size-1) or not integer(s.get("team"),0,1) or not integer(s.get("tick"),0,SiegeSharedMatch.MAX_TICKS) or not integer(s.get("next_seq"),0,SiegeSharedMatch.MAX_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
 	if s.get("phase") not in ["build","wave","finished"] or s.get("board_phase") not in ["build","wave","won","lost"] or not s.get("finished") is bool or s.finished!=(s.phase=="finished"):return false
 	if not integer(s.get("winner"),-2,1) or (s.finished and int(s.winner)==-2) or (not s.finished and int(s.winner)!=-2):return false
@@ -142,6 +147,8 @@ static func result(r:Variant,s:Dictionary)->bool:
 	if not counts(r.get("team_combat_ticks"),2,int(s.tick)):return false
 	var side:=int(s.team)
 	if r.team_scores[side]!=s.own_score or r.team_scores[1-side]!=s.rival_score or r.team_combat_ticks[side]!=s.own_combat_ticks or r.team_combat_ticks[1-side]!=s.rival_combat_ticks:return false
+	if s.get("grand",false) and r.get("arena")!="grand":return false
+	if not s.get("grand",false) and r.has("arena"):return false
 	var wars:bool=r.get("ruleset")==SiegeTowerWarsMatch.RULESET
 	if wars:
 		if not s.has("tower_wars") or not counts(r.get("team_sent"),2,int(s.team_size)*4) or r.team_sent[side]!=s.tower_wars.team_sent[0] or r.team_sent[1-side]!=s.tower_wars.team_sent[1]:return false

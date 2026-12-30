@@ -11,6 +11,7 @@ const PING_COOLDOWN:int=90
 const PING_DURATION:int=120
 const ALLOWED:Dictionary={"place":["seq","op","x","y","kind"],"upgrade":["seq","op","x","y"],"sell":["seq","op","x","y"],"priority":["seq","op","x","y","priority"],"ready":["seq","op"],"ping":["seq","op","kind","gate"]}
 var team_size:int
+var grand_shared:bool=false
 var boards:Array[SiegeSharedBoard]=[]
 var next_seq:Array[int]=[]
 var action_tick:Array[int]=[]
@@ -27,9 +28,9 @@ var finished:bool=false
 var custom_recorded:bool=false
 var winner:int=-2
 var result:Dictionary={}
-func _init(catalog:Dictionary,size:int)->void:
-	assert(size in [2,4]);team_size=size
-	for side in range(2):boards.append(SiegeSharedBoard.new(catalog,size))
+func _init(catalog:Dictionary,size:int,grand:bool=false)->void:
+	assert(size in [2,4]);team_size=size;grand_shared=grand and size==4
+	for side in range(2):boards.append(SiegeGrandSharedBoard.new(catalog) if grand_shared else SiegeSharedBoard.new(catalog,size))
 	for seat in range(size*2):next_seq.append(0);action_tick.append(-1);action_count.append(0)
 func valid_seat(seat:int)->bool:return seat>=0 and seat<team_size*2
 func team_of(seat:int)->int:return 0 if seat<team_size else 1
@@ -104,6 +105,7 @@ func finish(reason:String,forced:int=-2)->void:
 		ending_reason="combat_time"
 	finished=true;phase="finished"
 	result={"team_size":team_size,"winner":winner,"team_scores":[a,b],"team_combat_ticks":combat_ticks.duplicate(),"reason":ending_reason,"ticks":tick}
+	if grand_shared:result["arena"]="grand"
 func advance_tick()->void:
 	if finished:return
 	tick+=1

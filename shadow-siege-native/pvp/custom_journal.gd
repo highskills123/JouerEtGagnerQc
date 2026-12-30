@@ -41,6 +41,7 @@ func caption(id:String)->String:
 	match id:
 		"shared:2":return "SHARED SIEGE • 2v2"
 		"shared:4":return "SHARED SIEGE • 4v4"
+		"shared:grand:4":return "GRAND CONVERGENCE • 4v4"
 		"wars:2":return "TOWER WARS • 2v2"
 		"wars:4":return "TOWER WARS • 4v4"
 		"maze":return "MAZE TD • LABYRINTH BASTION"

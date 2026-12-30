@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -120,7 +120,7 @@ func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,lev
 func record_team(game:SiegeSharedMatch)->bool:
 	# Called exclusively by the offline practice controller at true end.
 	if game==null or game.custom_recorded or not game.finished or game.winner not in [-1,0,1]:return false
-	var id:=("wars:" if game is SiegeTowerWarsMatch else "shared:")+str(game.team_size)
+	var id:="shared:grand:4" if game.grand_shared else (("wars:" if game is SiegeTowerWarsMatch else "shared:")+str(game.team_size))
 	var score:Array=game.score(game.boards[0])
 	var outcome:="win" if game.winner==0 else ("draw" if game.winner==-1 else "loss")
 	if not update(id,outcome,int(score[0]),int(score[1]),int(score[2]),0,0,int(game.combat_ticks[0])):return false
