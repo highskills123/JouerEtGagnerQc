@@ -234,6 +234,8 @@ func report_duel_controls(token:int)->void:
 	var f:=client.draft_state
 	print("SS_NATIVE_DRAFT_DUEL_CONTROLS ",token," ",int(f.round)," ",f.phase," ",roster.scroll_horizontal)
 	report_point("DUEL_BUILD",build_button);report_point("DUEL_READY",wave_button);report_point("DUEL_SPELL",spell_button)
+	print("SS_NATIVE_DRAFT_DUEL_SELECTED ",selected_kind," ",cell.x," ",cell.y," ",not build_button.disabled)
+	if not build_button.disabled:report_point("DUEL_BUILD_READY",build_button)
 	report_point("DUEL_PREV",duel_prev);report_point("DUEL_NEXT",duel_next)
 	for id in draft_buttons:report_point("DUEL_OFFER_"+str(id).to_upper(),draft_buttons[id])
 	for id in roster_buttons:
@@ -247,7 +249,7 @@ func report_duel_state(f:Dictionary)->void:
 	if phase_key!=duel_phase_key:
 		duel_phase_key=phase_key;print("SS_NATIVE_DRAFT_DUEL_PHASE ",f.phase," ",f.board_phase," ",int(f.round)," ",int(f.seed)," ",int(f.player_seat));schedule_duel_controls()
 	if f.phase=="build":
-		var key:="%d:%s:%d:%d:%s:%s:%d:%d"%[int(f.round),selected_kind,f.towers.size(),int(f.gold),f.chosen,str(f.ready),cell.x,cell.y]
+		var key:="%d:%s:%d:%d:%s:%s:%d:%d:%s:%s"%[int(f.round),selected_kind,f.towers.size(),int(f.gold),f.chosen,str(f.ready),cell.x,cell.y,str(client.draft_pending),str(build_button.disabled)]
 		if key!=duel_state_key:
 			duel_state_key=key;print("SS_NATIVE_DRAFT_DUEL_STATE ",int(f.round)," ",f.towers.size()," ",int(f.gold)," ",f.chosen if f.chosen!="" else "_");schedule_duel_controls()
 	elif f.phase=="wave" and f.board_phase=="wave" and float(f.skill_cd)<=0 and not f.enemies.is_empty() and int(f.tick)-duel_last_spell>=15:
