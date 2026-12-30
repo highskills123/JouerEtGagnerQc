@@ -46,11 +46,13 @@ static func score(v:Variant,max_lives:int,max_waves:int=3)->bool:
 static func geometry(g:Variant,size:int)->bool:
 	if size not in [2,4] or not g is Dictionary or g.get("protocol")!=SiegeSharedProjection.PROTOCOL or not integer(g.get("team_size"),size,size) or not short_string(g.get("name")) or not g.get("extent") is Array or not g.get("routes") is Array:return false
 	var marathon:bool=g.name==SiegeGrandMarathonBoard.MARATHON_NAME
+	var economy:bool=g.name==SiegeWarEconomyBoard.ECONOMY_NAME
 	var grand:bool=g.name==SiegeGrandSharedBoard.GRAND_NAME or marathon
 	if grand and size!=4:return false
 	var extent:=[27,27] if grand else ([17,13] if size==2 else [21,21])
 	if g.extent.size()!=2 or not integer(g.extent[0],extent[0],extent[0]) or not integer(g.extent[1],extent[1],extent[1]) or g.routes.size()!=size:return false
-	if not integer(g.get("max_lives"),size*10,size*10) or not integer(g.get("waves"),8 if marathon else 3,8 if marathon else 3):return false
+	var waves:=8 if marathon else (6 if economy else 3)
+	if not integer(g.get("max_lives"),size*10,size*10) or not integer(g.get("waves"),waves,waves):return false
 	var shrine=g.get("shrine");var sx:=int((extent[0]-1)/2);var sy:=int((extent[1]-1)/2)
 	if not point(shrine,extent,true) or int(shrine[0])!=sx or int(shrine[1])!=sy:return false
 	var entrances:Dictionary={};var length:=-1
@@ -75,8 +77,9 @@ static func frame(s:Variant,g:Dictionary)->bool:
 	var size:=int(s.team_size);var extent:Array=g.get("extent",[])
 	var marathon:bool=g.get("name")==SiegeGrandMarathonBoard.MARATHON_NAME
 	var grand:bool=g.get("name")==SiegeGrandSharedBoard.GRAND_NAME or marathon
-	var waves:=8 if marathon else 3
-	var tick_limit:=SiegeSharedMatch.MARATHON_MAX_TICKS if marathon else SiegeSharedMatch.MAX_TICKS
+	var economy:bool=g.get("name")==SiegeWarEconomyBoard.ECONOMY_NAME
+	var waves:=8 if marathon else (6 if economy else 3)
+	var tick_limit:=SiegeSharedMatch.MARATHON_MAX_TICKS if marathon else (SiegeWarEconomyMatch.ECONOMY_TICKS if economy else SiegeSharedMatch.MAX_TICKS)
 	if marathon and (not s.get("marathon") is bool or not s.marathon or s.has("tower_wars")):return false
 	if not marathon and s.has("marathon"):return false
 	if grand and (not s.get("grand") is bool or not s.grand):return false
@@ -150,10 +153,13 @@ static func frame(s:Variant,g:Dictionary)->bool:
 		for p in s.pings:
 			if not p is Dictionary or p.size()!=4 or not integer(p.get("seat"),0,size-1) or ping_seats.has(int(p.seat)) or p.get("kind") not in SiegeSharedMatch.PING_KINDS or not integer(p.get("gate"),0,size-1) or not integer(p.get("left"),1,SiegeSharedMatch.PING_DURATION):return false
 			ping_seats[int(p.seat)]=true
-	if s.has("tower_wars") and not wars_view(s.tower_wars,size):return false
+	if economy and not s.has("tower_wars"):return false
+	if s.has("tower_wars") and not wars_view(s.tower_wars,size,economy):return false
 	return JSON.stringify(s).to_utf8_buffer().size()<SiegeSharedProjection.MAX_FRAME_BYTES
-static func wars_view(view:Variant,size:int)->bool:
-	if not view is Dictionary or view.get("ruleset")!=SiegeTowerWarsMatch.RULESET or not view.get("available") is bool or not integer(view.get("next_wave"),1,4) or not integer(view.get("used"),0,SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT) or not view.get("prices") is Dictionary or view.prices.size()!=SiegeTowerWarsMatch.PRICES.size():return false
+static func wars_view(view:Variant,size:int,economy:bool=false)->bool:
+	var waves:=6 if economy else 3
+	var ruleset:=SiegeWarEconomyMatch.ECONOMY_RULESET if economy else SiegeTowerWarsMatch.RULESET
+	if not view is Dictionary or view.get("ruleset")!=ruleset or not view.get("available") is bool or not integer(view.get("next_wave"),1,waves+1) or not integer(view.get("used"),0,SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT) or not view.get("prices") is Dictionary or view.prices.size()!=SiegeTowerWarsMatch.PRICES.size():return false
 	for kind in SiegeTowerWarsMatch.PRICES:
 		var price:=int(SiegeTowerWarsMatch.PRICES[kind])
 		if not integer(view.prices.get(kind),price,price):return false
@@ -161,7 +167,13 @@ static func wars_view(view:Variant,size:int)->bool:
 	for kind in SiegeTowerWarsMatch.UNLOCK_WAVE:
 		var wave:int=SiegeTowerWarsMatch.UNLOCK_WAVE[kind]
 		if not integer(view.unlocks.get(kind),wave,wave):return false
-	if not counts(view.get("team_sent"),2,size*4) or not view.get("last") is Dictionary:return false
+	if economy:
+		if view.size()!=14 or not integer(view.get("income"),0,SiegeWarEconomyMatch.INCOME_CAP) or not integer(view.get("income_paid"),0,5*SiegeWarEconomyMatch.INCOME_CAP) or not integer(view.get("income_cap"),SiegeWarEconomyMatch.INCOME_CAP,SiegeWarEconomyMatch.INCOME_CAP) or not view.get("income_steps") is Dictionary or view.income_steps.size()!=SiegeWarEconomyMatch.INCOME_STEP.size():return false
+		for kind in SiegeWarEconomyMatch.INCOME_STEP:
+			var gain:int=SiegeWarEconomyMatch.INCOME_STEP[kind]
+			if not integer(view.income_steps.get(kind),gain,gain):return false
+	elif view.has("income") or view.has("income_paid") or view.has("income_cap") or view.has("income_steps"):return false
+	if not counts(view.get("team_sent"),2,size*(waves-1)*2) or not view.get("last") is Dictionary:return false
 	for key in ["incoming","outgoing"]:
 		var lanes=view.get(key)
 		if not counts(lanes,size,size*2):return false
@@ -170,7 +182,7 @@ static func wars_view(view:Variant,size:int)->bool:
 		if total>size*2:return false
 	if not view.last.is_empty():
 		var last:Dictionary=view.last
-		if not integer(last.get("wave"),2,3) or not integer(last.get("gate"),0,size-1) or last.get("kind") not in SiegeTowerWarsMatch.PRICES or not integer(last.get("cost"),int(view.prices[last.kind]),int(view.prices[last.kind])):return false
+		if not integer(last.get("wave"),2,waves) or not integer(last.get("gate"),0,size-1) or last.get("kind") not in SiegeTowerWarsMatch.PRICES or not integer(last.get("cost"),int(view.prices[last.kind]),int(view.prices[last.kind])):return false
 	return true
 static func result(r:Variant,s:Dictionary)->bool:
 	if not r is Dictionary or not s.get("finished",false) or r.get("team_size")!=s.team_size or r.get("winner")!=s.winner or r.get("ticks")!=s.tick or r.get("reason") not in ["battle_complete","combat_time","timeout","team_forfeit","invalid_state"] or not r.get("team_scores") is Array or r.team_scores.size()!=2:return false
@@ -179,11 +191,12 @@ static func result(r:Variant,s:Dictionary)->bool:
 	if r.team_scores[side]!=s.own_score or r.team_scores[1-side]!=s.rival_score or r.team_combat_ticks[side]!=s.own_combat_ticks or r.team_combat_ticks[1-side]!=s.rival_combat_ticks:return false
 	if s.get("grand",false) and r.get("arena")!=("grand_marathon" if s.get("marathon",false) else "grand"):return false
 	if not s.get("grand",false) and r.has("arena"):return false
-	var wars:bool=r.get("ruleset")==SiegeTowerWarsMatch.RULESET
+	var economy:bool=r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET
+	var wars:bool=r.get("ruleset")==SiegeTowerWarsMatch.RULESET or economy
 	if wars:
-		if not s.has("tower_wars") or not counts(r.get("team_sent"),2,int(s.team_size)*4) or r.team_sent[side]!=s.tower_wars.team_sent[0] or r.team_sent[1-side]!=s.tower_wars.team_sent[1]:return false
+		if not s.has("tower_wars") or r.ruleset!=s.tower_wars.get("ruleset") or not counts(r.get("team_sent"),2,int(s.team_size)*(10 if economy else 4)) or r.team_sent[side]!=s.tower_wars.team_sent[0] or r.team_sent[1-side]!=s.tower_wars.team_sent[1]:return false
 	elif s.has("tower_wars"):return false
 	if r.reason=="combat_time":
 		var equal:bool=int(s.own_score[0])==int(s.rival_score[0]) and int(s.own_score[1])==int(s.rival_score[1]) if wars else s.own_score==s.rival_score
-		if not equal or int(s.own_score[0])!=(8 if s.get("marathon",false) else 3) or r.team_combat_ticks[0]==r.team_combat_ticks[1] or int(r.winner)!=(0 if r.team_combat_ticks[0]<r.team_combat_ticks[1] else 1):return false
+		if not equal or int(s.own_score[0])!=(8 if s.get("marathon",false) else (6 if economy else 3)) or r.team_combat_ticks[0]==r.team_combat_ticks[1] or int(r.winner)!=(0 if r.team_combat_ticks[0]<r.team_combat_ticks[1] else 1):return false
 	return true

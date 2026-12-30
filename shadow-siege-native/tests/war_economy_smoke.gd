@@ -39,6 +39,12 @@ func clear_wave(m:SiegeWarEconomyMatch)->void:
 	assert(false,"wave did not resolve")
 func play(data:Dictionary,size:int)->void:
 	var m:=SiegeWarEconomyMatch.new(data,size);var a:=m.boards[0];var b:=m.boards[1]
+	var geometry:=SiegeSharedProjection.geometry(a);assert(SiegeSharedWire.geometry(geometry,size))
+	var wrong:=geometry.duplicate(true);wrong.waves=3;assert(not SiegeSharedWire.geometry(wrong,size))
+	var initial:=SiegeSharedProjection.snapshot(m,0);assert(SiegeSharedWire.frame(initial,geometry))
+	var bad:=initial.duplicate(true);bad.tower_wars.income=61;assert(not SiegeSharedWire.frame(bad,geometry))
+	bad=initial.duplicate(true);bad.tower_wars.rival_income=10;assert(not SiegeSharedWire.frame(bad,geometry))
+	bad=initial.duplicate(true);bad.erase("tower_wars");assert(not SiegeSharedWire.frame(bad,geometry))
 	assert(a.map.waves==6 and m.tick_limit()==720*30)
 	for seat in range(size*2):build_initial(m,seat)
 	assert(not command(m,0,"send",{"kind":"scout","gate":0}).ok and m.income_rates[0]==0)
@@ -49,6 +55,7 @@ func play(data:Dictionary,size:int)->void:
 	assert(command(m,0,"send",{"kind":"scout","gate":size-1}).ok and a.seat_gold[0]==old-2*price and m.income_rates[0]==24)
 	assert(not command(m,0,"send",{"kind":"scout","gate":0}).ok and m.income_rates[0]==24)
 	assert(m.wars_view(0).income==24 and m.wars_view(1).income==0)
+	assert(SiegeSharedWire.frame(SiegeSharedProjection.snapshot(m,0),geometry))
 	# Symmetric opposing sends prevent a trivial asymmetric gold comparison.
 	assert(command(m,size,"send",{"kind":"scout","gate":0}).ok)
 	assert(command(m,size,"send",{"kind":"scout","gate":size-1}).ok)
@@ -70,6 +77,9 @@ func play(data:Dictionary,size:int)->void:
 		if m.finished:terminal=m.result;break
 	assert(not terminal.is_empty() and terminal.ruleset==SiegeWarEconomyMatch.ECONOMY_RULESET)
 	assert(m.income_rates[0]==60 and m.income_rates[size]==60 and m.income_paid[0]==192 and m.income_paid[size]==192 and m.income_paid[1]==0)
+	var final:=SiegeSharedProjection.snapshot(m,0)
+	assert(SiegeSharedWire.frame(final,geometry) and SiegeSharedWire.result(terminal,final))
+	var fake:=terminal.duplicate(true);fake.ruleset=SiegeTowerWarsMatch.RULESET;assert(not SiegeSharedWire.result(fake,final))
 	var ending_income:=m.income_paid.duplicate()
 	m.advance_tick();assert(m.income_paid==ending_income)
 	assert(terminal.team_scores[0][0]==6 and terminal.team_scores[1][0]==6,"real six-wave final required")
