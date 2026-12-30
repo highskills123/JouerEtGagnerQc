@@ -28,6 +28,12 @@ func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 			map.waveQueues[i].append_array(["armor","hound"] if i<4 else ["warden","sovereign"])
 	# Real continuous larger route, separate from the ordinary story map.
 	path.clear();path_cells.clear();alternate_path.clear();map.path=[]
+	var points:=echo_route()
+	for cell in points:path.append(Vector2(cell));path_cells[cell]=true;map.path.append([cell.x,cell.y])
+	hero_cell=path[2]
+	guardian_capacity=0;gold=220;max_lives=8 if heroic else 12;lives=max_lives
+	base_hero=hero.duplicate(true);rebuild_hero()
+static func echo_route()->Array[Vector2i]:
 	var points:Array[Vector2i]=[]
 	for x in range(4):points.append(Vector2i(x,4))
 	for y in range(5,7):points.append(Vector2i(3,y))
@@ -36,10 +42,7 @@ func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 	for x in range(7,11):points.append(Vector2i(x,2))
 	for y in range(3,5):points.append(Vector2i(10,y))
 	for x in range(11,14):points.append(Vector2i(x,4))
-	for cell in points:path.append(Vector2(cell));path_cells[cell]=true;map.path.append([cell.x,cell.y])
-	hero_cell=path[2]
-	guardian_capacity=0;gold=220;max_lives=8 if heroic else 12;lives=max_lives
-	base_hero=hero.duplicate(true);rebuild_hero()
+	return points
 func board_extent()->Vector2i:return ARENA_EXTENT
 func rebuild_hero()->void:
 	hero=base_hero.duplicate(true)

@@ -156,6 +156,29 @@ func effect(fx:Dictionary)->void:
 	else:
 		draw_line(from,target,Color(ink,alpha*.65),maxf(1.3,tile*.045),true)
 		draw_circle(target,tile*.15,Color(ink,alpha),true,-1.0,true)
+# Cooperative heroes are actual seat-projected actors. Offset only
+# overlapping sprites, never the battle coordinate or effect endpoint.
+func draw_hero(guard:Dictionary,offset:Vector2=Vector2.ZERO,coop:bool=false)->void:
+	var actual:=at(guard.at);var guardian_at:=actual+offset
+	if not visible(guardian_at,tile*1.4):return
+	if guard.get("mode","")=="relocation":
+		var trace:=PackedVector2Array()
+		for p in guard.get("relocation_route",[]):trace.append(at(p))
+		if trace.size()>1:draw_polyline(trace,Color(.63,.9,1.0,clampf(float(guard.relocation_time)/.42,0,1)*.42),maxf(1.2,tile*.06),true)
+	if coop:
+		var owner:=int(guard.owner);var ink:=SiegeSharedTerrain.COLORS[owner];var own:=owner==int(state.seat)
+		draw_circle(guardian_at+Vector2(0,tile*.25),tile*.34,Color("#121621"))
+		draw_arc(guardian_at+Vector2(0,tile*.25),tile*.34,0,TAU,28,Color(ink,.98 if own else .65),maxf(1.3,tile*.045),true)
+		label_at(guardian_at+Vector2(0,tile*.66),"YOU" if own else "P%d"%[owner+1],ink,maxi(10,roundi(tile*.22)))
+	actor(hero_texture(guard),guardian_at,tile*(1.29 if coop else 1.48),int(guard.face))
+	if OS.is_debug_build() and OS.has_feature("android") and guard.has("hero_id"):
+		var key:="hero:%s:%s"%[str(guard.hero_id),str(guard.mode)]
+		if not reported.has(key):
+			reported[key]=true;print("SS_NATIVE_CUSTOM_HERO_DRAW ",guard.hero_id," ",guard.mode," ",int(guard.pose))
+		if coop:
+			var seat_key:="coop:%d:%s"%[int(guard.owner),str(guard.mode)]
+			if not reported.has(seat_key):
+				reported[seat_key]=true;print("SS_NATIVE_COOP_HERO_DRAW ",int(guard.owner)," ",guard.hero_id," ",guard.mode," ",int(guard.pose))
 func _draw()->void:
 	if tile<=0 or state.is_empty():return
 	for g in state.gate_pulses:
@@ -173,17 +196,15 @@ func _draw()->void:
 		var point:=at(arrival.at);var alpha:=clampf(float(arrival.time)/.78,0.0,1.0)
 		if visible(point,tile*2):draw_arc(point,tile*(.6+(1-alpha)*.9),0,TAU,36,Color("#ffe3a1",alpha),maxf(2.0,tile*.07),true)
 	for e in visible_enemy_rows():draw_enemy(e)
-	var guard:Dictionary=state.shrine_guardian;var guardian_at:=at(guard.at)
-	if visible(guardian_at,tile*1.4):
-		if guard.get("mode","")=="relocation":
-			var trace:=PackedVector2Array()
-			for p in guard.get("relocation_route",[]):trace.append(at(p))
-			if trace.size()>1:draw_polyline(trace,Color(.63,.9,1.0,clampf(float(guard.relocation_time)/.42,0,1)*.42),maxf(1.2,tile*.06),true)
-		actor(hero_texture(guard),guardian_at,tile*1.48,int(guard.face))
-		if OS.is_debug_build() and OS.has_feature("android") and guard.has("hero_id"):
-			var key:="hero:%s:%s"%[str(guard.hero_id),str(guard.mode)]
-			if not reported.has(key):
-				reported[key]=true;print("SS_NATIVE_CUSTOM_HERO_DRAW ",guard.hero_id," ",guard.mode," ",int(guard.pose))
+	if state.get("heroes") is Array:
+		for row in state.heroes:
+			var same:Array=[]
+			for other in state.heroes:
+				if other.at==row.at:same.append(int(other.owner))
+			var index:=same.find(int(row.owner));var offset:=Vector2.ZERO
+			if same.size()>1:offset=Vector2.from_angle(TAU*float(index)/float(same.size())-PI*.5)*tile*.26
+			draw_hero(row,offset,true)
+	else:draw_hero(state.shrine_guardian)
 	for fx in state.defeats:
 		var point:=at(fx.at);var alpha:=clampf(float(fx.time)/float(fx.duration),0.0,1.0)
 		if visible(point,tile*1.4):

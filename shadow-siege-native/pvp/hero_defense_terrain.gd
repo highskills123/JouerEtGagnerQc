@@ -2,7 +2,9 @@ class_name SiegeHeroDefenseTerrain
 extends SiegeSharedTerrain
 const ECHO_ART="res://assets/echo-gate-painted.webp"
 func setup_echo(b:SiegeHeroDefenseBattle)->void:
-	extent=b.board_extent();shrine=b.path[-1];routes=[PackedVector2Array(b.path)]
+	setup_echo_route(b.board_extent(),PackedVector2Array(b.path))
+func setup_echo_route(board_extent:Vector2i,route:PackedVector2Array)->void:
+	extent=board_extent;shrine=route[-1];routes=[route]
 	if art==null:art=load(ECHO_ART)
 	if portal==null:portal=load(PORTAL)
 	if shrine_art==null:shrine_art=load(SHRINE)
