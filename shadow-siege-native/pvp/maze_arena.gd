@@ -55,6 +55,13 @@ func set_preview_kind(kind:String)->void:
 func route_coverage()->Dictionary:
 	if route_delta().is_empty():return {}
 	return projected_coverage
+## Same economic and capacity conditions as the actual Maze purchase.
+## A legal route preview remains available even if it is unaffordable.
+func purchase_state(kind:String)->String:
+	if route_delta().is_empty() or not battle.guardian_available(kind):return "invalid"
+	if battle.towers.size()>=battle.guardian_capacity:return "capacity"
+	if battle.gold<int(battle.data.towers[kind].cost):return "gold"
+	return "ready"
 func build_hint(cell:Vector2i)->bool:return cell==selected and not proposed.is_empty() and battle!=null and battle.phase=="build"
 func apply_purchase(kind:String)->bool:
 	if battle==null or proposed.is_empty():return false

@@ -170,7 +170,8 @@ func refresh()->void:
 		var change:=("+" if int(delta.delta)>=0 else "")+str(int(delta.delta))
 		route_label.text+=" • PREVIEW %d (%s)"%[int(delta.new_cells),change]
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var build_phase:=battle.phase=="build"
-	build_button.visible=not owned and build_phase;build_button.disabled=arena.proposed.is_empty() or battle.gold<int(catalog.towers[selected_kind].cost)
+	var purchase:=arena.purchase_state(selected_kind)
+	build_button.visible=not owned and build_phase;build_button.disabled=purchase!="ready"
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
 	upgrade_button.visible=owned and battle.phase in ["build","wave"];var cost:=battle.upgrade_price(cell)
 	upgrade_button.disabled=cost<0 or battle.gold<cost;upgrade_button.text="MAX TIER" if cost<0 else "UP %d G"%cost
@@ -183,6 +184,10 @@ func refresh()->void:
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	message_label.text=message
+	# Preserve the actual path preview and coverage even when the purchase
+	# is unavailable, rather than inviting a click the model would refuse.
+	if purchase=="capacity":message_label.text="Guardian limit %d/%d • Sell one to build."%[battle.towers.size(),battle.guardian_capacity]
+	elif purchase=="gold":message_label.text="Need %d more G to build this guardian."%[int(catalog.towers[selected_kind].cost)-battle.gold]
 	var coverage:=arena.route_coverage()
 	if not delta.is_empty() and not coverage.is_empty():
 		message_label.text+="\nTEAL +%d / RED −%d edges • %d cells in range"%[delta.added.size(),delta.removed.size(),coverage.covered.size()]

@@ -58,6 +58,41 @@ func verify(l:SiegeMazeLobby,hard:bool)->void:
 	tap(l,SiegeMazeBattle.GATE);await process_frame
 	assert(l.arena.route_delta().is_empty() and l.arena.route_coverage().is_empty() and l.build_button.disabled and b.path==candidate and l.build_touch_target().is_empty())
 	assert(l.message_label.text.contains("fixed gate"))
+	# Simulated capacity boundary on this isolated test instance only.
+	# The production guardian limit remains unchanged in both modes.
+	var real_cap:=b.guardian_capacity;b.guardian_capacity=b.towers.size()
+	var next_cell:=Vector2i(2,5)
+	assert(not b.candidate_route(next_cell).is_empty())
+	tap(l,next_cell);await process_frame;await process_frame
+	assert(l.arena.purchase_state("spirit")=="capacity" and l.build_button.disabled and l.build_touch_target().is_empty() and l.message_label.text.contains("Guardian limit"))
+	assert(not l.arena.route_delta().is_empty() and not l.arena.route_coverage().is_empty())
+	b.guardian_capacity=real_cap;l.refresh()
+	assert(l.arena.purchase_state("spirit")=="ready" and not l.build_button.disabled)
+	# Spend real actually available gold on legal guardians until the
+	# next Spirit purchase is unaffordable. No injected currency.
+	while b.gold>=int(l.catalog.towers.spirit.cost):
+		var legal:=Vector2i(-1,-1)
+		for x in range(b.board_extent().x):
+			for y in range(b.board_extent().y):
+				var c:=Vector2i(x,y)
+				if not b.candidate_route(c).is_empty():legal=c;break
+			if legal.x>=0:break
+		assert(legal.x>=0)
+		tap(l,legal);assert(l.arena.purchase_state("spirit")=="ready")
+		var prior_gold:=b.gold
+		l.build_button.pressed.emit()
+		assert(b.gold==prior_gold-int(l.catalog.towers.spirit.cost))
+	var gold_left:=b.gold
+	var unpaid:=Vector2i(-1,-1)
+	for x in range(b.board_extent().x):
+		for y in range(b.board_extent().y):
+			var c:=Vector2i(x,y)
+			if not b.candidate_route(c).is_empty():unpaid=c;break
+		if unpaid.x>=0:break
+	assert(unpaid.x>=0)
+	tap(l,unpaid);await process_frame;await process_frame
+	assert(l.arena.purchase_state("spirit")=="gold" and l.build_button.disabled and l.build_touch_target().is_empty() and b.gold==gold_left and l.message_label.text.contains("Need %d more G"%[int(l.catalog.towers.spirit.cost)-gold_left]))
+	assert(not l.arena.route_coverage().is_empty() and not l.arena.route_delta().is_empty())
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
 	var backup:String=scene.campaign.export_backup()
@@ -69,5 +104,5 @@ func run()->void:
 		assert(scene.campaign.export_backup()==backup)
 		scene.maze_lobby.request_back();await process_frame;await process_frame
 		assert(scene.custom_games_open)
-	print("NATIVE_MAZE_ROUTE_DELTA PASS actual changed edges, initial blade/spirit range coverage, stable paid native touch, both difficulties and unchanged campaign")
+	print("NATIVE_MAZE_ROUTE_DELTA PASS actual changed edges, initial blade/spirit range coverage, stable paid native touch, both difficulties, actual insufficient gold, isolated capacity boundary and unchanged campaign")
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame;quit()
