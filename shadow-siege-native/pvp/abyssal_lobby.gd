@@ -5,6 +5,8 @@ extends Control
 signal back_requested
 var catalog:Dictionary={}
 var battle:SiegeAbyssalBattle
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var arena:SiegeAbyssalArena
 var layout:VBoxContainer
 var chosen:String="akira"
@@ -39,7 +41,7 @@ var accumulator:float=0.0
 var message:String=""
 var leave_dialog:ConfirmationDialog
 func setup(data:Dictionary)->void:catalog=data
-func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
+func _ready()->void:size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
@@ -86,7 +88,7 @@ func refresh_selection()->void:
 	for id in hero_buttons:hero_buttons[id].set_pressed_no_signal(id==chosen)
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 func start_battle()->void:
-	battle=SiegeAbyssalBattle.new(catalog,chosen,heroic);clear_layout();header("ABYSSAL • "+("HEROIC" if heroic else "STORY"))
+	battle=SiegeAbyssalBattle.new(catalog,chosen,heroic);record_saved=false;clear_layout();header("ABYSSAL • "+("HEROIC" if heroic else "STORY"))
 	selected_kind="spirit";cell=Vector2i(-1,-1);paused=false;suspended=false;aiming=false;speed=1;accumulator=0
 	message="Choose a guardian and tap a free tile. Prepare both gates."
 	hud=label("",21);layout.add_child(hud)
@@ -148,6 +150,9 @@ func advance(delta:float)->void:
 	if steps==0:return
 	if battle.phase=="build":message="Boss wave survived! Choose one earned reward." if battle.reward_pending else "Wave survived. Prepare for the next omen."
 	if battle.phase=="lost":message="SHRINE FALLEN • %d waves survived • %d KOs"%[battle.cleared,battle.kills]
+	if battle.phase in ["build","lost"]:
+		record_saved=records.record_abyssal(battle)
+		if record_saved:message+=" • Best saved."
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
@@ -175,6 +180,8 @@ func request_back()->void:
 	if is_instance_valid(leave_dialog):return
 	var prior:=paused;paused=true;accumulator=0
 	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave the Abyss?";leave_dialog.dialog_text="This run will end. Campaign and other modes are unaffected.";add_child(leave_dialog)
-	leave_dialog.confirmed.connect(func():back_requested.emit())
+	leave_dialog.confirmed.connect(func():
+		if battle.wave>0:records.record_abyssal(battle,true)
+		back_requested.emit())
 	leave_dialog.canceled.connect(func():paused=prior;leave_dialog.queue_free();leave_dialog=null;refresh())
 	leave_dialog.popup_centered()

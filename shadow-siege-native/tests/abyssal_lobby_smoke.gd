@@ -67,6 +67,8 @@ func run()->void:
 			for e in l.arena.state.enemies:seen[e.lane]=true
 			if b.phase!="wave":break
 		assert(b.phase=="build" and b.cleared==w)
+		var rec:=SiegeCustomRecords.new().get_record("abyss:story")
+		assert(rec.plays==1 and rec.best_waves==w and rec.best_lives==b.last_clear_lives and rec.best_kills==b.last_clear_kills and rec.last=="active")
 	assert(casts>0 and seen.size()==2 and b.reward_pending and l.reward_row.visible and l.wave_button.disabled)
 	var gold:=b.gold;l.reinforce_button.pressed.emit()
 	assert(b.gold==gold+180 and not l.reward_row.visible and not l.wave_button.disabled)
@@ -74,6 +76,8 @@ func run()->void:
 	scene.handle_native_back();await process_frame;assert(not is_instance_valid(l.leave_dialog) and not l.paused)
 	scene.handle_native_back();await process_frame;l.leave_dialog.confirmed.emit();await process_frame
 	assert(scene.custom_games_open and scene.campaign.export_backup()==before)
+	var final:=SiegeCustomRecords.new().get_record("abyss:story")
+	assert(final.plays==1 and final.best_waves==5 and final.last=="retired" and final.wins==0)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_ABYSSAL_LOBBY PASS six-card native hub, seven heroes, eight horizontal towers, actual dual-gate five-wave play, spell and pause, earned salvage, Back safely and campaign unchanged")
 	quit()

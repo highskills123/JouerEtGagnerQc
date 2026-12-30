@@ -13,6 +13,9 @@ var reward_pending:bool=false
 var reward_claims:int=0
 var reward_history:Dictionary={}
 var custom_recorded:bool=false
+var record_started:bool=false
+var last_clear_lives:int=0
+var last_clear_kills:int=0
 func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 	super(catalog.duplicate(true),0,"normal",chosen)
 	survival=true;heroic=hard;map=map.duplicate(true);map.name="Abyssal Convergence";map.waves=2;map.scale=1.35 if heroic else 1.0
@@ -78,7 +81,7 @@ func step(dt:float)->void:
 	var previous:=phase
 	super(dt)
 	if previous=="wave" and phase=="build":
-		cleared=wave
+		cleared=wave;last_clear_lives=lives;last_clear_kills=kills
 		if wave%5==0:reward_pending=true
 		changed.emit()
 func salvage(kind:String)->bool:

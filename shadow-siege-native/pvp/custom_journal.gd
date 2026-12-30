@@ -46,6 +46,7 @@ func caption(id:String)->String:
 		"maze":return "MAZE TD • LABYRINTH BASTION"
 	var parts:=id.split(":")
 	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()
+	if parts.size()==2 and parts[0]=="abyss":return "ABYSSAL ENDLESS • "+str(parts[1]).to_upper()
 	if parts.size()==3 and parts[0]=="coop":return "CO-OP HERO DEFENSE • "+str(parts[1])+" HEROES • "+str(parts[2]).to_upper()
 	if parts.size()==3 and catalog.get("heroes",{}).has(parts[2]):return "HERO DEFENSE • "+str(catalog.heroes[parts[2]].name).to_upper()+" • "+str(parts[1]).to_upper()
 	return id
@@ -63,6 +64,8 @@ func show_records()->void:
 		var content:=VBoxContainer.new();panel.add_child(content)
 		var title:=label(caption(id),21);title.add_theme_color_override("font_color",Color("#f3cc92"));content.add_child(title)
 		var desc:="%d played • %d wins • %d draws\nBest: %d/%d waves • %d shrine • %d KOs"%[int(record.plays),int(record.wins),int(record.draws),int(record.best_waves),SiegeCustomRecords.max_waves(id),int(record.best_lives),int(record.best_kills)]
+		if id.begins_with("abyss:"):
+			desc="%d runs • Endless personal best\n%d cleared waves • %d shrine • %d KOs"%[int(record.plays),int(record.best_waves),int(record.best_lives),int(record.best_kills)]
 		if int(record.best_route)>0:desc+=" • Maze %d cells"%int(record.best_route)
 		if int(record.best_level)>0:desc+=" • Level %d"%int(record.best_level)
 		if int(record.fastest_full_win_ticks)>0:desc+="\nFastest full win %.1fs"%(float(record.fastest_full_win_ticks)/30.0)

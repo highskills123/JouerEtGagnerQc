@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -23,11 +23,13 @@ static func empty_row()->Dictionary:
 	return {"plays":0,"wins":0,"draws":0,"best_waves":0,"best_lives":0,"best_kills":0,"best_route":0,"best_level":0,"fastest_full_win_ticks":0,"last":""}
 static func exact(v:Variant,lo:int,hi:int)->bool:return (v is int or v is float) and is_finite(float(v)) and float(v)==floorf(float(v)) and v>=lo and v<=hi
 static func max_waves(id:String)->int:
+	if id.begins_with("abyss:"):return 1000000 # storage bound, not a gameplay limit
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 3
 	return 8 if id.begins_with("draft:") else 5
 static func max_lives(id:String)->int:
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 20 if id.ends_with(":2") else 40
 	if id=="maze":return 15
+	if id.begins_with("abyss:"):return 12 if id.ends_with(":heroic") else 18
 	if id.begins_with("draft:"):return 10 if id.ends_with(":heroic") else 15
 	if id.begins_with("coop:"):
 		if id.begins_with("coop:2:"):return 12 if id.ends_with(":heroic") else 16
@@ -42,7 +44,10 @@ static func valid(data:Variant)->bool:
 		for k in ["plays","wins","draws","best_kills","fastest_full_win_ticks"]:
 			if not exact(row[k],0,1000000):return false
 		if int(row.wins)+int(row.draws)>int(row.plays) or not exact(row.best_waves,0,max_waves(id)) or not exact(row.best_lives,0,max_lives(id)) or not exact(row.best_route,0,1024) or not exact(row.best_level,0,1000):return false
-		if row.last not in ["","win","draw","loss"] or (int(row.plays)==0)!=(row.last==""):return false
+		var endless:=str(id).begins_with("abyss:")
+		var states:Array=["","active","retired","loss"] if endless else ["","win","draw","loss"]
+		if row.last not in states or (int(row.plays)==0)!=(row.last==""):return false
+		if endless and (int(row.wins)!=0 or int(row.draws)!=0 or int(row.fastest_full_win_ticks)!=0):return false
 		if int(row.fastest_full_win_ticks)>0 and (int(row.wins)==0 or int(row.best_waves)<max_waves(id)):return false
 		if id!="maze" and int(row.best_route)!=0:return false
 		if not (id.begins_with("hero:") or id.begins_with("coop:")) and int(row.best_level)!=0:return false
@@ -64,7 +69,7 @@ func write_records(next:Dictionary)->bool:
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file_path+".tmp"),ProjectSettings.globalize_path(file_path))!=OK:return false
 	records=normalize(next);return true
 func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,level:int,active_ticks:int)->bool:
-	if id not in KEYS or outcome not in ["win","draw","loss"] or not warning.is_empty():return false
+	if id not in KEYS or id.begins_with("abyss:") or outcome not in ["win","draw","loss"] or not warning.is_empty():return false
 	var row:=get_record(id)
 	if int(row.plays)>=1000000:return false
 	row.plays+=1;row.last=outcome
@@ -110,6 +115,27 @@ func record_draft(b:SiegeRuneDraftBattle)->bool:
 	var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0)):return false
 	b.custom_recorded=true;return true
+## Capture only real completed-wave state, never award a fictitious win.
+## Persist on each clear, once per run count. A forced app close therefore
+## retains the last actual success, separate from original Survival.
+func record_abyssal(b:SiegeAbyssalBattle,retired:bool=false)->bool:
+	if b==null or b.custom_recorded or b.wave<1 or not warning.is_empty():return false
+	if not retired and b.phase not in ["build","lost"]:return false
+	if not retired and b.phase=="build" and b.cleared<1:return false
+	var key:="abyss:heroic" if b.heroic else "abyss:story"
+	var row:=get_record(key)
+	if not b.record_started:
+		if int(row.plays)>=1000000:return false
+		row.plays+=1
+	var waves:=b.cleared;var shrine:=b.last_clear_lives;var kills:=b.last_clear_kills
+	if waves>int(row.best_waves) or (waves==int(row.best_waves) and (shrine>int(row.best_lives) or (shrine==int(row.best_lives) and kills>int(row.best_kills)))):
+		row.best_waves=waves;row.best_lives=shrine;row.best_kills=kills
+	row.last="loss" if b.phase=="lost" else ("retired" if retired else "active")
+	var next:=records.duplicate(true);next[key]=row
+	if not write_records(next):return false
+	b.record_started=true
+	if retired or b.phase=="lost":b.custom_recorded=true
+	return true
 func export_backup()->String:
 	if not warning.is_empty() or records.is_empty():return ""
 	var payload:=JSON.stringify({"schema":1,"records":records})
