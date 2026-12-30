@@ -5,7 +5,7 @@ extends SiegeTimedGuardianBattle
 ## It never changes the original 200-wave Survival or campaign catalogue.
 const EXTENT:=Vector2i(17,11)
 const SHRINE:=Vector2i(16,5)
-const BOSSES:Array[String]=["tempest","sovereign","archivist","empress","chronarch","regent","matriarch","monarch","rimedragon","prismoracle"]
+const BOSSES:Array[String]=["tempest","sovereign","prismoracle","empress","chronarch","regent","matriarch","monarch","rimedragon","archivist"]
 const OMENS:Array[String]=["RUSH","BASTION","COVEN"]
 var heroic:bool=false
 const KIT:Array[String]=["blade","frost","spirit","flame","prism","tide","glacier","thunder","nova","gale","bell","sun","moon","warder","weaver","dial"]
@@ -17,10 +17,14 @@ var custom_recorded:bool=false
 var record_started:bool=false
 var last_clear_lives:int=0
 var last_clear_kills:int=0
+var abyssal_reinforcements:int=0
+var abyssal_interrupts:int=0
+var resolved_seals:Dictionary={}
 func _init(catalog:Dictionary,chosen:String="akira",hard:bool=false)->void:
 	super(catalog.duplicate(true),0,"normal",chosen)
 	survival=true;heroic=hard;map=map.duplicate(true);map.name="Abyssal Convergence";map.waves=2;map.scale=1.35 if heroic else 1.0
 	difficulty=difficulty.duplicate(true);difficulty.speed=1.15 if heroic else 1.0
+	data.enemies.prismoracle.name="Abyssal Oracle"
 	gold=550 if heroic else 650;max_lives=12 if heroic else 18;lives=max_lives;guardian_capacity=28 if heroic else 32
 	path.clear();alternate_path.clear();path_cells.clear();map.path=[]
 	# Two connected roads weave around separate highlands, join at x=12,
@@ -92,3 +96,35 @@ func salvage(kind:String)->bool:
 		lives=mini(max_lives,lives+3)
 	else:gold+=180
 	reward_history[cleared]=kind;reward_claims+=1;reward_pending=false;changed.emit();return true
+
+## The original three-seal oracle is a distinct Abyssal encounter only:
+## a failed timed seal also opens the OTHER real gate. Interrupting
+## with distinct guardian contacts or the actual hero skill prevents it.
+func resolve_oracle_seal(e:Dictionary)->void:
+	var key:="%d:%d"%[int(e.id),int(e.boss_phase)]
+	if resolved_seals.has(key):return
+	resolved_seals[key]=true
+	super(e)
+	if phase!="wave" or e.hp<=0:return
+	var other:=1-int(e.lane);var gate:=alternate_path[0] if other==1 else path[0]
+	var kinds:Array=["shield","swift"] if int(e.boss_phase)==1 else (["warden","hourglass"] if int(e.boss_phase)==2 else ["nullscribe","hound"])
+	for kind in kinds:
+		spawn(kind,other);abyssal_reinforcements+=1
+	gate_spawn_pulses[other]=GATE_SPAWN_PULSE_TIME
+	e["abyssal_release_visual"]=.45
+	boss_notice="ABYSSAL SEAL • GATE %d REINFORCEMENTS"%(other+1)
+	add_fx(point(e),gate,Color("#a1daff"),"abyssal_gate_call",.65,1.0)
+func break_oracle_seal(e:Dictionary)->void:
+	var active:bool=e.type=="prismoracle" and e.oracle_charge>0
+	super(e)
+	if active:
+		e["abyssal_release_visual"]=0.0;abyssal_interrupts+=1
+		boss_notice="ABYSSAL SEAL SHATTERED • NO REINFORCEMENTS"
+func update_oracle(e:Dictionary,dt:float)->void:
+	e["abyssal_release_visual"]=maxf(0.0,float(e.get("abyssal_release_visual",0.0))-dt)
+	super(e,dt)
+func oracle_pose(e:Dictionary)->int:
+	if float(e.get("abyssal_release_visual",0.0))>0:return 2
+	if e.oracle_charge>0:return 1
+	if e.oracle_recover>0:return 3
+	return 0

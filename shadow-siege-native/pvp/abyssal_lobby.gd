@@ -164,6 +164,10 @@ func refresh()->void:
 	var pressure:=battle.upcoming_lane_counts()
 	intel.text="WAVE %d • %s • G1 %d / G2 %d%s"%[n,battle.omen(n),pressure[0],pressure[1]," • BOSS" if n%5==0 else ""]
 	if battle.phase=="lost":intel.text="ENDLESS RESULT • %d survived"%battle.cleared
+	if active:
+		for e in battle.enemies:
+			if e.type=="prismoracle" and e.oracle_charge>0:
+				intel.text="ABYSSAL SEAL %.1fs • %d/%d contacts or hero spell"%(float(e.oracle_charge),e.oracle_sources.size(),int(e.boss_phase)+1);break
 	reward_row.visible=is_build and battle.reward_pending;repair_button.disabled=battle.lives>=battle.max_lives
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var price:=battle.upgrade_price(cell)
 	build_button.disabled=not is_build or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost)

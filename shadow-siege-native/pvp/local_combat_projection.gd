@@ -40,6 +40,8 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 		if e.type=="hourglass":row["action_pose"]=SiegeHourglassFX.pose_for_phase(str(b.hourglass_visual_state(e).get("phase","idle")))
 		if e.type=="tempest":row["action_pose"]=SiegeBattle.tempest_action_pose(e)
 		if e.type=="archivist":row["action_pose"]=int(SiegeArchivistFX.visual(e).pose)
+		if b is SiegeAbyssalBattle and e.type=="prismoracle":
+			row["abyssal_oracle"]=true;row["action_pose"]=(b as SiegeAbyssalBattle).oracle_pose(e);row["seal_left"]=e.oracle_charge;row["seal_sources"]=e.oracle_sources.size();row["seal_required"]=int(e.boss_phase)+1
 		enemies.append(row)
 	var projectiles:Array=[]
 	for arrow in b.arrows:projectiles.append({"at":SiegeSharedProjection.coord(arrow.position),"previous":SiegeSharedProjection.coord(arrow.previous),"kind":arrow.source.type,"target":SiegeSharedProjection.coord(arrow.target),"origin":SiegeSharedProjection.coord(arrow.origin)})

@@ -31,7 +31,7 @@ func run()->void:
 	assert(not b.salvage("reinforce") and not b.place(Vector2i(b.path[0]),"spirit"))
 	for kind in ["spirit","spirit","frost","flame","blade"]:assert(buy(b,kind))
 	var lane_hits:Dictionary={};var bosses:Dictionary={}
-	for w in range(1,11):
+	for w in range(1,16):
 		if b.reward_pending:
 			assert(not b.begin_wave())
 			var g:=b.gold;var hp:=b.lives
@@ -62,8 +62,8 @@ func run()->void:
 			if b.phase!="wave":break
 		print("ABYSSAL REAL WAVE ",w," ",b.phase," shrine ",b.lives," gold ",b.gold," guardians ",b.towers.size())
 		assert(b.phase=="build" and b.cleared==w)
-	assert(b.reward_pending and b.reward_claims==1 and lane_hits.size()==2 and bosses.has("tempest") and bosses.has("sovereign"))
-	assert(b.salvage("reinforce") and b.reward_claims==2)
+	assert(b.reward_pending and b.reward_claims==2 and lane_hits.size()==2 and bosses.has("tempest") and bosses.has("sovereign") and bosses.has("prismoracle"))
+	assert(b.salvage("reinforce") and b.reward_claims==3)
 	# Separate boundary fixture: advance to the 201st actual planned wave
 	# and verify no artificial terminal win. This is not a 201-wave playthrough.
 	var late:=SiegeAbyssalBattle.new(data)
@@ -82,5 +82,5 @@ func run()->void:
 	assert(idle.phase=="lost" and idle.cleared<5 and not idle.reward_pending)
 	print("ABYSSAL HEROIC UNPREPARED LOST wave ",idle.wave," cleared ",idle.cleared)
 	assert(JSON.stringify(data)==original)
-	print("NATIVE_ABYSSAL_BATTLE PASS actual ten-wave survival, two real routes, genuine rotating bosses and one earned salvage per milestone; separate post-200 boundary")
+	print("NATIVE_ABYSSAL_BATTLE PASS actual fifteen-wave survival, two real routes, genuine rotating bosses and one earned salvage per milestone; separate post-200 boundary")
 	quit()
