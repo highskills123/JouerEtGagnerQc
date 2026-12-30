@@ -1,0 +1,99 @@
+{
+  "source_dimensions": [
+    1312,
+    1199
+  ],
+  "source_sha256": "f13131aa9bf663f4fd3b3e9962d6e15efcf13d1ab66073ce63f30d73b4604700",
+  "master_dimensions": [
+    4096,
+    3743
+  ],
+  "master_is_upscaled": true,
+  "runtime_dimensions": [
+    896,
+    896
+  ],
+  "fixed_ground_anchor": [
+    448,
+    868
+  ],
+  "shared_scale": 1.443298969072165,
+  "frames": [
+    {
+      "pose": "warded_walk_a",
+      "source_component_bbox": [
+        33,
+        70,
+        593,
+        560
+      ],
+      "cropped_source_dimensions": [
+        560,
+        490
+      ],
+      "source_ground_x": 319,
+      "runtime_offset": [
+        24,
+        161
+      ],
+      "runtime_ground_x": 484
+    },
+    {
+      "pose": "warded_walk_b",
+      "source_component_bbox": [
+        700,
+        71,
+        1274,
+        558
+      ],
+      "cropped_source_dimensions": [
+        574,
+        487
+      ],
+      "source_ground_x": 340,
+      "runtime_offset": [
+        24,
+        165
+      ],
+      "runtime_ground_x": 515
+    },
+    {
+      "pose": "exposed_walk_a",
+      "source_component_bbox": [
+        31,
+        670,
+        597,
+        1137
+      ],
+      "cropped_source_dimensions": [
+        566,
+        467
+      ],
+      "source_ground_x": 333,
+      "runtime_offset": [
+        24,
+        194
+      ],
+      "runtime_ground_x": 505
+    },
+    {
+      "pose": "exposed_walk_b",
+      "source_component_bbox": [
+        694,
+        671,
+        1276,
+        1130
+      ],
+      "cropped_source_dimensions": [
+        582,
+        459
+      ],
+      "source_ground_x": 363,
+      "runtime_offset": [
+        24,
+        206
+      ],
+      "runtime_ground_x": 548
+    }
+  ]
+}

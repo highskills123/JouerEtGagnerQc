@@ -36,6 +36,7 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 	var enemies:Array=[]
 	for e in b.enemies:
 		var row:Dictionary={"id":e.id,"kind":e.type,"lane":int(e.get("lane",0)),"at":SiegeSharedProjection.coord(b.point(e)),"progress":e.progress,"hp":e.hp,"max_hp":e.max_hp,"shield":e.shield,"frozen":e.freeze>0.0}
+		if b is SiegeElementalCovenantBattle and e.type=="concordance":row["concordance_ward"]=bool(e.get("concordance_ward",false));row["concordance_break_left"]=float(e.get("concordance_break_left",0.0))
 		if e.type=="sovereign":
 			var left:=float(e.jade_charge);row["ritual_left"]=left;row["ritual_pose"]=-1 if left<=0 else clampi(floori((1.0-clampf(left/2.6,0,1))*4),0,3)
 		if e.type=="hourglass":row["action_pose"]=SiegeHourglassFX.pose_for_phase(str(b.hourglass_visual_state(e).get("phase","idle")))
@@ -74,7 +75,10 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 			row["contacts"]=contacts
 		effects.append(row)
 	var defeats:Array=[]
-	for fx in b.defeat_fx:defeats.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":int(fx.get("lane",0)),"time":fx.time,"duration":fx.duration,"boss":fx.boss})
+	for fx in b.defeat_fx:
+		var defeat:Dictionary={"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":int(fx.get("lane",0)),"time":fx.time,"duration":fx.duration,"boss":fx.boss}
+		if fx.has("concordance_ward"):defeat["concordance_ward"]=fx.concordance_ward
+		defeats.append(defeat)
 	var arrivals:Array=[]
 	for fx in b.boss_arrivals:arrivals.append({"id":fx.id,"kind":fx.type,"at":SiegeSharedProjection.coord(fx.position),"lane":int(fx.get("lane",0)),"time":fx.time})
 	var gates:Array=[]

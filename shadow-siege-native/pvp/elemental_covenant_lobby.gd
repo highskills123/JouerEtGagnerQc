@@ -85,7 +85,7 @@ func show_selection()->void:
 	battle=null;clear_layout();header("ELEMENTAL COVENANT")
 	var art:=TextureRect.new();art.texture=load(SiegeElementalCovenantTerrain.COVENANT_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=205;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
 	layout.add_child(label("CHOOSE TWO ELEMENTS • TEN WAVES",25))
-	layout.add_child(label("Choose one permanent school now and a second after wave four. Actual mixed-school hits unlock resonance and one hybrid guardian.",19))
+	layout.add_child(label("Choose one permanent school now and a second after wave four. Actual mixed-school hits resonate, break Concordance Golem wards and unlock hybrid guardians.",19))
 	school_buttons.clear();var schools:=HBoxContainer.new();layout.add_child(schools)
 	for id in SiegeElementalCovenantBattle.SCHOOLS:
 		var pick:=button(schools,id.to_upper(),func():school_pick=id;refresh_selection(),18,true)
@@ -231,7 +231,7 @@ func refresh()->void:
 	hud.text="GOLD %d • SHRINE %d/%d • %d/10 WAVES"%[battle.gold,battle.lives,battle.max_lives,cleared]
 	var is_build:=battle.phase=="build";var active:=battle.phase=="wave";var n:=battle.wave+1 if is_build else battle.wave
 	var pressure:=battle.upcoming_lane_counts();var schools_text:=" + ".join(battle.schools).to_upper()
-	intel.text="%s • LINKS %d\nWAVE %d • G1 %d / G2 %d"%[schools_text,battle.resonance_count,n,pressure[0],pressure[1]]
+	intel.text="%s • LINKS %d • WARDS %d\nWAVE %d • G1 %d / G2 %d"%[schools_text,battle.resonance_count,battle.concordance_wards_broken,n,pressure[0],pressure[1]]
 	if active and not battle.boss_notice.is_empty():intel.text="%s • LINKS %d\n%s"%[schools_text,battle.resonance_count,battle.boss_notice]
 	if battle.phase in ["won","lost"]:intel.text="%s • LINKS %d\n%s"%[schools_text,battle.resonance_count,"ALL TEN WAVES DEFEATED" if battle.phase=="won" else "COVENANT LOST"]
 	school_row.visible=is_build and battle.school_due()

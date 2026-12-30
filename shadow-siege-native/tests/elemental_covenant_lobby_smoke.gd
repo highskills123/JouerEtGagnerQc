@@ -62,7 +62,7 @@ func run()->void:
 		print("COVENANT UI REAL ",w," ",b.phase," ",b.lives," links ",b.resonance_count)
 		assert(b.phase in ["build","won"])
 	assert(b.phase=="won" and moves>0 and spells>0 and b.resonance_count>0 and l.wave_button.text=="PLAY AGAIN")
-	assert(b.towers.any(func(t):return t.type=="cinderfrost") and b.cinderfrost_synergy_hits>0)
+	assert(b.towers.any(func(t):return t.type=="cinderfrost") and b.cinderfrost_synergy_hits>0 and b.concordance_wards_broken>0)
 	print("COVENANT REAL HYBRID BOOSTS ",b.cinderfrost_synergy_hits)
 	assert(l.record_saved and b.custom_recorded and not l.records.record_covenant(b))
 	var win:=l.records.get_record("covenant:story")

@@ -1,0 +1,21 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func health(e:Dictionary)->float:return maxf(0.0,float(e.hp))+float(e.shield)
+func run()->void:
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"));var before:=JSON.stringify(data)
+	var b:=SiegeElementalCovenantBattle.new(data);assert(b.choose_school("ember"));b.wave=4;assert(b.choose_school("frost"))
+	assert(b.place(Vector2i(11,4),"flame") and b.place(Vector2i(11,6),"frost") and b.place(Vector2i(12,4),"spirit"))
+	assert(b.begin_wave() and "concordance" in b.queue);b.queue.clear();b.spawn("concordance",0);var e:Dictionary=b.enemies[0]
+	assert(e.concordance_ward and b.concordance_wards_broken==0)
+	var hp:=health(e);b.hit(e,10);var warded:=hp-health(e)
+	b.tower_hit(b.towers[0],e,3);b.tower_hit(b.towers[0],e,3);b.tower_hit(b.towers[2],e,3)
+	assert(e.concordance_ward and b.concordance_wards_broken==0 and b.resonance_count==0)
+	b.tower_hit(b.towers[1],e,3)
+	assert(not e.concordance_ward and b.concordance_wards_broken==1 and b.resonance_count==1 and e.concordance_break_left>0)
+	assert(b.attack_fx.any(func(fx):return fx.kind=="concordance_ward_break"))
+	hp=health(e);b.hit(e,10);var unwarded:=hp-health(e);assert(is_equal_approx(warded,unwarded*.58))
+	b.tower_hit(b.towers[0],e,3);assert(b.concordance_wards_broken==1 and not e.concordance_ward)
+	var row:Dictionary=SiegeLocalCombatProjection.snapshot(b).enemies[0];assert(row.kind=="concordance" and not row.concordance_ward and row.concordance_break_left>0)
+	assert(JSON.stringify(data)==before and not data.enemies.has("concordance"))
+	print("NATIVE_CONCORDANCE_GOLEM PASS genuine 42% ward mitigation, real two-school contacts break once, no fake shield damage or old catalogue mutation")
+	quit()

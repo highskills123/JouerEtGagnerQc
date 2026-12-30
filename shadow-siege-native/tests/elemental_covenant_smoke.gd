@@ -49,7 +49,7 @@ func play(data:Dictionary,hard:bool,first:String,second:String)->void:
 			if b.phase!="wave":break
 		print("COVENANT REAL ",hard," ",first,"+",second," ",w," ",b.phase," ",b.lives," links ",b.resonance_count)
 		assert(b.phase in ["build","won"])
-	assert(b.phase=="won" and b.resonance_count>0 and b.resonance_damage>0 and actual_lanes.size()==2 and actual_bosses.size()>=3)
+	assert(b.phase=="won" and b.resonance_count>0 and b.resonance_damage>0 and actual_lanes.size()==2 and actual_bosses.size()>=3 and b.concordance_wards_broken>0)
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	var before:=JSON.stringify(data)
