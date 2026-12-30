@@ -41,6 +41,8 @@ const PAINTED_AIKO=preload("res://assets/aiko-hd-0.webp")
 const PAINTED_MIRA=preload("res://assets/mira-hd-0.webp")
 const PAINTED_HANA=preload("res://assets/hana-hd-0.webp")
 var ranked_lobby:SiegeRankedLobby
+var shared_lobby:SiegeSharedLobby
+var custom_games_open:bool=false
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -546,7 +548,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null
+	ranked_lobby=null;shared_lobby=null;custom_games_open=false
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -767,13 +769,34 @@ func show_mode_menu()->void:
 	root_box.move_child(ranked_button,adventure_difficulty_detail.get_index()+1)
 	ranked_button.add_theme_stylebox_override("normal",make_style(Color("#392b42"),Color("#d8b584"),14))
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
-	var preview:=TextureRect.new()
-	preview.texture=load(realm_preview_path(int(featured[0])))
-	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	preview.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	preview.custom_minimum_size=Vector2(0,120)
-	root_box.add_child(preview)
+	# The former decorative preview becomes a real game-mode entry,
+	# without adding anything to the intentionally uncluttered home.
+	var custom:=btn(root_box,"CUSTOM GAMES • SHARED SIEGE\n2v2 / 4v4 • PRIVATE LAB",show_custom_games)
+	custom.custom_minimum_size=Vector2(0,106)
+	custom.add_theme_font_size_override("font_size",22)
+	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
+	custom.add_theme_stylebox_override("normal",make_style(Color("#283a48"),Color("#8bc4cf"),14))
+	report_touch_target.call_deferred("CUSTOM_GAMES",custom)
+func show_custom_games()->void:
+	battle=null;clear_ui();custom_games_open=true
+	root_box.add_child(text_label("CUSTOM GAMES",46))
+	var back:=btn(root_box,"← Adventure",show_mode_menu)
+	report_touch_target.call_deferred("CUSTOM_BACK",back)
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=320;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(art)
+	root_box.add_child(text_label("CONVERGENCE CITADEL",29))
+	var detail:=text_label("One shared shrine. Two or four defenders on one continuous battlefield.",22)
+	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(detail)
+	var lab:=btn(root_box,"SHARED SIEGE • 2v2 / 4v4\nPRIVATE LOCAL TEST • UNRANKED",show_shared_lobby)
+	lab.custom_minimum_size=Vector2(0,100);lab.add_theme_font_size_override("font_size",23)
+	report_touch_target.call_deferred("CUSTOM_SHARED_LAB",lab)
+	var notice_label:=text_label("Requires a separate local test server. No public matchmaking or ranked points.",18)
+	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(notice_label)
+func show_shared_lobby()->void:
+	battle=null;clear_ui()
+	shared_lobby=SiegeSharedLobby.new()
+	shared_lobby.setup(catalog)
+	shared_lobby.back_requested.connect(show_custom_games)
+	root_box.add_child(shared_lobby)
 func show_ranked_lobby()->void:
 	battle=null
 	clear_ui()
@@ -2787,6 +2810,17 @@ func toggle_pause()->void:
 # losing typed backups, or use the existing battle-leave confirmation.
 func handle_native_back()->void:
 	if not is_node_ready():return
+	if is_instance_valid(shared_lobby):
+		var shared_focus:=get_viewport().gui_get_focus_owner()
+		if shared_focus is LineEdit or shared_focus is TextEdit:
+			shared_focus.release_focus();DisplayServer.virtual_keyboard_hide()
+			if OS.is_debug_build():print("SS_NATIVE_SHARED_BACK text_preserved")
+			return
+		if is_instance_valid(shared_lobby.leave_dialog):
+			shared_lobby.leave_dialog.hide();shared_lobby.leave_dialog.canceled.emit()
+		else:shared_lobby.request_back()
+		return
+	if custom_games_open:show_mode_menu();return
 	if is_instance_valid(ranked_lobby):
 		var ranked_focus:=get_viewport().gui_get_focus_owner()
 		if ranked_focus is LineEdit or ranked_focus is TextEdit:
