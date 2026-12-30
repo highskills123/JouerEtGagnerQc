@@ -28,6 +28,16 @@ var register_button:Button
 var two_button:Button
 var four_button:Button
 var grand_button:Button
+var room_button:Button
+var private_view:bool=false
+var room_exit_to_main:bool=false
+var room_code_entry:LineEdit
+var room_start_button:Button
+var room_create_buttons:Dictionary={}
+var room_join_button:Button
+var room_team_buttons:Array[Button]=[]
+var room_leave_button:Button
+var room_member_labels:Array[Label]=[]
 var cancel_button:Button
 var back_button:Button
 var arena:SiegeSharedArena
@@ -118,7 +128,7 @@ func header(caption:String)->void:
 	back_button=button(bar,"‹ BACK",request_back,17);back_button.custom_minimum_size.x=105;back_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var title:=label(caption,25);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.add_child(title)
 func show_lobby()->void:
-	in_match=false;clear_layout();header("TOWER WARS" if tower_wars_mode else "CONVERGENCE CITADEL")
+	private_view=false;in_match=false;clear_layout();header("TOWER WARS" if tower_wars_mode else "CONVERGENCE CITADEL")
 	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART if tower_wars_mode else SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=230;layout.add_child(art)
 	layout.add_child(label(("TOWER WARS • OFFLINE" if practice_mode else "TOWER WARS • PRIVATE LOCAL TEST") if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
 	layout.add_child(label(("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if practice_mode else "Defend your shared shrine and send paid enemies to real rival players. Private local host required. No ranking points.") if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
@@ -134,6 +144,7 @@ func show_lobby()->void:
 	if not tower_wars_mode:
 		grand_button=button(layout,"GRAND 4v4 • 27×27\n729 TILES • 65% LARGER ARENA",queue_grand,20,true)
 		grand_button.custom_minimum_size.y=78;grand_button.icon=load(SiegeSharedTerrain.GRAND_ART);grand_button.expand_icon=true;grand_button.add_theme_constant_override("icon_max_width",94)
+	room_button=button(layout,"PRIVATE CUSTOM ROOM • INVITE FRIENDS",show_private_room,20,true)
 	cancel_button=button(layout,"CANCEL SEARCH",func():client.leave_shared_queue())
 	if tower_wars_mode and practice_mode:private_wars_button=button(layout,"PRIVATE LOCAL TOWER WARS TEST",func():private_wars_requested.emit(),20)
 	else:private_wars_button=null
@@ -168,6 +179,9 @@ func enable_after_auth()->void:
 	if client.authenticated and client.shared_advertised and not client.shared_opt_in:client.enable_shared()
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
+	if private_view:
+		status_label.text=last_status if not last_status.is_empty() else "Private local test • no ranked points"
+		return
 	status_label.text=last_status if not last_status.is_empty() else client.status
 	if client.shared_enabled:status_label.text="Offline AI rehearsal • choose team size" if practice_mode else ("SEARCHING • GRAND 4v4 • UNRANKED" if client.grand_queued else ("SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else ("Local Tower Wars server ready • unranked" if tower_wars_mode else "Local shared server ready • unranked")))
 	var awaiting:=client.connected and not client.authenticated
@@ -177,14 +191,62 @@ func refresh_lobby()->void:
 	four_button.disabled=not client.shared_enabled or client.shared_queued>0
 	if is_instance_valid(grand_button):
 		grand_button.visible=client.grand_advertised;grand_button.disabled=not client.shared_enabled or client.shared_queued>0
+	room_button.visible=not practice_mode and client.private_room_advertised;room_button.disabled=not client.shared_enabled or client.shared_queued>0
 	cancel_button.visible=client.shared_queued>0
 	report_lobby.call_deferred()
+func show_private_room()->void:
+	if practice_mode or not client.private_room_advertised or not client.shared_enabled:return
+	private_view=true;in_match=false;room_exit_to_main=false;clear_layout();header("PRIVATE CUSTOM ROOM")
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.WARS_ART if tower_wars_mode else SiegeSharedTerrain.GRAND_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;layout.add_child(art)
+	room_create_buttons.clear();room_team_buttons.clear();room_member_labels.clear();room_start_button=null;room_join_button=null;room_code_entry=null;room_leave_button=null
+	if client.private_room.is_empty():
+		layout.add_child(label("HOST OR JOIN WITH FRIENDS",27))
+		layout.add_child(label("Private local test • Invite-only rooms • Choose your own teams",19))
+		var row:=HBoxContainer.new();layout.add_child(row)
+		room_create_buttons["2"]=button(row,"HOST 2v2",func():client.create_private_room(2),20,true)
+		room_create_buttons["4"]=button(row,"HOST 4v4",func():client.create_private_room(4),20,true)
+		if client.grand_advertised:
+			room_create_buttons["GRAND"]=button(layout,"HOST GRAND 4v4 • 729 TILES",func():client.create_private_room(4,true),20,true)
+		room_code_entry=LineEdit.new();room_code_entry.placeholder_text="8-character invite code";room_code_entry.max_length=8;room_code_entry.custom_minimum_size.y=58;layout.add_child(room_code_entry)
+		room_join_button=button(layout,"JOIN INVITE ROOM",join_private_code,22,true)
+		room_code_entry.text_submitted.connect(func(_value):join_private_code())
+	else:
+		var r:=client.private_room
+		layout.add_child(label(("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else ""))+"%dv%d"%[int(r.team_size),int(r.team_size)],26))
+		button(layout,"INVITE CODE • "+str(r.code)+" • COPY",func():DisplayServer.clipboard_set(str(r.code));last_status="Invite code copied";refresh_lobby(),23,true)
+		var teams:=HBoxContainer.new();layout.add_child(teams)
+		for side in range(2):
+			var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.add_theme_stylebox_override("panel",frame(Color("#242434"),SiegeSharedTerrain.COLORS[side]));teams.add_child(panel)
+			var column:=VBoxContainer.new();panel.add_child(column);column.add_child(label("TEAM "+("A" if side==0 else "B"),23))
+			for member in r.members:
+				if int(member.team)!=side:continue
+				var name:=str(member.name) if not str(member.name).is_empty() else "OPEN"
+				if member.host:name+=" • HOST"
+				if member.you:name+=" • YOU"
+				var chip:=label(name,17);chip.custom_minimum_size.y=38;chip.tooltip_text=str(member.name);column.add_child(chip);room_member_labels.append(chip)
+			var pick:=button(column,"JOIN TEAM "+("A" if side==0 else "B"),func():client.move_private_room(side),18);room_team_buttons.append(pick)
+		room_start_button=button(layout,"START MATCH" if r.can_start else "WAITING FOR HOST / PLAYERS",func():client.start_private_room(),23,true)
+		room_start_button.disabled=not r.can_start
+		room_leave_button=button(layout,"LEAVE INVITE ROOM",func():client.leave_private_room(),19)
+	status_label=label("",19);layout.add_child(status_label);refresh_lobby();report_room.call_deferred()
+func join_private_code()->void:
+	if not is_instance_valid(room_code_entry):return
+	room_code_entry.release_focus();DisplayServer.virtual_keyboard_hide()
+	if not client.join_private_room(room_code_entry.text):last_status="Enter a valid eight-character invite code";refresh_lobby()
+func report_room()->void:
+	if not private_view:return
+	for key in room_create_buttons:report.call_deferred("SHARED_ROOM_CREATE_"+str(key),room_create_buttons[key])
+	if is_instance_valid(room_code_entry):report.call_deferred("SHARED_ROOM_CODE",room_code_entry)
+	if is_instance_valid(room_join_button):report.call_deferred("SHARED_ROOM_JOIN",room_join_button)
+	if is_instance_valid(room_start_button):report.call_deferred("SHARED_ROOM_START",room_start_button)
+	if is_instance_valid(room_leave_button):report.call_deferred("SHARED_ROOM_LEAVE",room_leave_button)
+	for i in range(room_team_buttons.size()):report.call_deferred("SHARED_ROOM_TEAM_"+str(i),room_team_buttons[i])
 func score_caption(own:Array,rival:Array)->String:return "Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(own[0]),int(rival[0]),int(own[1]),int(rival[1]),int(own[2]),int(rival[2])]
 func stat(parent:Control,caption:String)->Label:
 	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.add_theme_stylebox_override("panel",frame(Color("#221a2e"),Color("#9b794d")));parent.add_child(panel)
 	var l:=label(caption,21);panel.add_child(l);return l
 func show_match()->void:
-	in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
+	private_view=false;in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
 	var s:=client.shared_state;header(("TOWER WARS" if tower_wars_mode else ("GRAND CONVERGENCE" if s.get("grand",false) else "SHARED"))+" • %dv%d"%[int(s.team_size),int(s.team_size)])
 	var hud:=HBoxContainer.new();layout.add_child(hud)
 	gold_label=stat(hud,"YOUR GOLD");shrine_label=stat(hud,"TEAM SHRINE");wave_label=stat(hud,"WAVE")
@@ -438,6 +500,12 @@ func toggle_practice_pause()->void:
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_PAUSE ",client.paused," ",client.game.tick)
 	refresh_match()
 func request_back()->void:
+	if private_view:
+		if not client.private_room.is_empty():
+			room_exit_to_main=true
+			if not client.leave_private_room():room_exit_to_main=false
+		else:show_lobby()
+		return
 	if not in_match:
 		client.close();back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
@@ -465,6 +533,15 @@ func on_event(e:Dictionary)->void:
 				print("SS_NATIVE_SHARED_QUEUED ",int(client.shared_queued))
 				if client.grand_queued:print("SS_NATIVE_SHARED_GRAND_QUEUED")
 			refresh_lobby()
+		"shared_room":
+			last_status=""
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_ROOM ",client.private_room.code," ",int(client.private_room.team_size)," ",client.private_room.grand," ",client.private_room.full," ",client.private_room.can_start)
+			show_private_room()
+		"shared_room_left":
+			last_status=""
+			if room_exit_to_main:show_lobby()
+			else:show_private_room()
+		"shared_room_starting":last_status="Starting private match…";refresh_lobby()
 		"shared_start":show_match()
 		"shared_state":
 			if in_match and is_instance_valid(arena):arena.apply_frame(client.shared_state);refresh_match()
@@ -475,6 +552,7 @@ func on_event(e:Dictionary)->void:
 		"disconnected":
 			last_status="Local test server disconnected";retry_after=0.0
 			if in_match:refresh_match()
+			elif private_view:show_lobby()
 			else:refresh_lobby()
 		"error":last_status=client.status;refresh_lobby();refresh_match()
 func report(target:String,control:Control,local:Vector2=Vector2(-1,-1))->void:
@@ -491,6 +569,7 @@ func report_lobby()->void:
 		if is_instance_valid(pair[1]):report.call_deferred(pair[0],pair[1])
 	if is_instance_valid(private_wars_button):report.call_deferred("WARS_PRIVATE",private_wars_button)
 	if is_instance_valid(grand_button) and grand_button.visible:report.call_deferred("SHARED_QUEUE_GRAND",grand_button)
+	if is_instance_valid(room_button) and room_button.visible:report.call_deferred("SHARED_ROOMS",room_button)
 func report_match()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return
 	await get_tree().process_frame;await get_tree().process_frame
