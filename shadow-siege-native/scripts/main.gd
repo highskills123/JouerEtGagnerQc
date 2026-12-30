@@ -51,6 +51,9 @@ var crownbreaker_lobby:SiegeCrownbreakerLobby
 var elemental_lobby:SiegeElementalCovenantLobby
 var custom_journal:SiegeCustomJournal
 var custom_games_open:bool=false
+var custom_mode_cards:Array[Button]=[]
+var custom_filter_buttons:Dictionary={}
+var custom_filter:String="ALL"
 var catalog:Dictionary
 var chosen_hero:String="akira"
 var chosen_difficulty:String="normal"
@@ -557,6 +560,7 @@ func make_game_theme()->Theme:
 
 func clear_ui()->void:
 	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
+	custom_mode_cards.clear();custom_filter_buttons.clear();custom_filter="ALL"
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -785,45 +789,69 @@ func show_mode_menu()->void:
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
 	custom.add_theme_stylebox_override("normal",make_style(Color("#283a48"),Color("#8bc4cf"),14))
 	report_touch_target.call_deferred("CUSTOM_GAMES",custom)
-func custom_card(caption:String,art_path:String,tint:Color,edge:Color,action:Callable,target:String)->Button:
+func custom_card(caption:String,art_path:String,tint:Color,edge:Color,action:Callable,target:String,groups:Array[String])->Button:
 	var card:=btn(root_box,caption,action)
 	card.custom_minimum_size=Vector2(0,80);card.add_theme_font_size_override("font_size",19)
 	card.icon=load(art_path);card.expand_icon=true;card.add_theme_constant_override("icon_max_width",100)
 	card.add_theme_stylebox_override("normal",make_style(tint,edge,14))
+	card.add_theme_stylebox_override("hover",make_style(tint.lightened(.10),edge.lightened(.15),14))
+	card.add_theme_stylebox_override("pressed",make_style(tint.lightened(.20),edge.lightened(.25),14))
+	card.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	card.add_theme_constant_override("h_separation",14)
+	card.set_meta("custom_groups",groups);card.set_meta("custom_target",target);custom_mode_cards.append(card)
 	report_touch_target.call_deferred(target,card);return card
+func filter_custom_games(group:String)->void:
+	if not custom_games_open or not custom_filter_buttons.has(group):return
+	custom_filter=group
+	for key in custom_filter_buttons:custom_filter_buttons[key].set_pressed_no_signal(key==group)
+	for card in custom_mode_cards:
+		card.visible=group=="ALL" or group in card.get_meta("custom_groups",[])
+		if card.visible:report_touch_target.call_deferred(card.get_meta("custom_target"),card)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_CUSTOM_FILTER ",group," ",custom_mode_cards.filter(func(c):return c.visible).size())
+
 func show_custom_games()->void:
 	battle=null;clear_ui();custom_games_open=true
-	root_box.add_child(text_label("CUSTOM GAMES",46))
+	root_box.add_theme_constant_override("separation",8)
+	root_box.add_child(text_label("CUSTOM GAMES",42))
 	var top:=HBoxContainer.new();root_box.add_child(top)
 	var back:=btn(top,"← ADVENTURE",show_mode_menu);back.custom_minimum_size.y=60
 	report_touch_target.call_deferred("CUSTOM_BACK",back)
 	var records_button:=btn(top,"PERSONAL BESTS",show_custom_journal);records_button.custom_minimum_size.y=60
 	report_touch_target.call_deferred("CUSTOM_RECORDS",records_button)
 	var journal:=SiegeCustomRecords.new()
-	var shared_count:=int(journal.get_record("shared:2").plays)+int(journal.get_record("shared:4").plays)+int(journal.get_record("shared:grand:4").plays)
+	var shared_count:=int(journal.get_record("shared:2").plays)+int(journal.get_record("shared:4").plays)+int(journal.get_record("shared:grand:4").plays)+int(journal.get_record("shared:marathon:4").plays)
 	var wars_count:=int(journal.get_record("wars:2").plays)+int(journal.get_record("wars:4").plays)
 	var maze_best:=int(journal.get_record("maze").best_waves);var maze_heroic_best:=int(journal.get_record("maze:heroic").best_waves)
 	var hero_count:=0
 	for key in journal.records:
 		if str(key).begins_with("hero:") or str(key).begins_with("coop:"):hero_count+=int(journal.records[key].plays)
-	var heading:=text_label("8 original games • Solo / team / private",24)
-	root_box.add_child(heading)
-	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 / GRAND • AI teams%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE")
-	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS")
-	custom_card("MAZE TD • BUILD YOUR OWN PATH\nSTORY %d/5 • HEROIC %d/8"%[maze_best,maze_heroic_best],SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE")
-	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE")
+	var filters:=HBoxContainer.new();root_box.add_child(filters)
+	filters.add_theme_constant_override("separation",6)
+	for group in ["ALL","SOLO","TEAM","PRIVATE"]:
+		var choice:=btn(filters,group,func():filter_custom_games(group))
+		choice.custom_minimum_size.y=43;choice.toggle_mode=true
+		choice.add_theme_font_size_override("font_size",17)
+		choice.add_theme_stylebox_override("normal",make_style(Color("#24263b"),Color("#665779"),9))
+		choice.add_theme_stylebox_override("pressed",make_style(Color("#60462e"),Color("#f4d49a"),9))
+		custom_filter_buttons[group]=choice
+		report_touch_target.call_deferred("CUSTOM_FILTER_"+group,choice)
+	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • Grand/Marathon • AI%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE",["TEAM"])
+	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
+	custom_card("MAZE TD • BUILD YOUR OWN PATH\nSTORY %d/5 • HEROIC %d/8"%[maze_best,maze_heroic_best],SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
+	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE",["SOLO","TEAM","PRIVATE"])
 	var draft_best:=maxi(int(journal.get_record("draft:story").best_waves),int(journal.get_record("draft:heroic").best_waves))
-	custom_card("RUNE DRAFT • CHOOSE YOUR ARMY\nSOLO / PRIVATE DUEL • Best %d/8"%draft_best,SiegeRuneDraftTerrain.DRAFT_ART,Color("#3f345b"),Color("#d0a9ed"),show_rune_draft,"CUSTOM_RUNE_DRAFT")
+	custom_card("RUNE DRAFT • CHOOSE YOUR ARMY\nSOLO / PRIVATE DUEL • Best %d/8"%draft_best,SiegeRuneDraftTerrain.DRAFT_ART,Color("#3f345b"),Color("#d0a9ed"),show_rune_draft,"CUSTOM_RUNE_DRAFT",["SOLO","PRIVATE"])
 	var abyss_best:=maxi(int(journal.get_record("abyss:story").best_waves),int(journal.get_record("abyss:heroic").best_waves))
-	custom_card("ABYSSAL CONVERGENCE • ENDLESS\nTWO GATES • Best %d waves"%abyss_best,SiegeAbyssalTerrain.ABYSSAL_ART,Color("#263d55"),Color("#b6b6e7"),show_abyssal,"CUSTOM_ABYSSAL")
+	custom_card("ABYSSAL CONVERGENCE • ENDLESS\nTWO GATES • Best %d waves"%abyss_best,SiegeAbyssalTerrain.ABYSSAL_ART,Color("#263d55"),Color("#b6b6e7"),show_abyssal,"CUSTOM_ABYSSAL",["SOLO"])
 	var crown_best:=maxi(int(journal.get_record("crown:story").best_waves),int(journal.get_record("crown:heroic").best_waves))
-	custom_card("CROWNBREAKER SANCTUM • BOSS GAUNTLET\nSTORY / HEROIC • Best %d/6"%crown_best,SiegeCrownbreakerTerrain.CROWN_ART,Color("#49364f"),Color("#e5bd7c"),show_crownbreaker,"CUSTOM_CROWN")
+	custom_card("CROWNBREAKER SANCTUM • BOSS GAUNTLET\nSTORY / HEROIC • Best %d/6"%crown_best,SiegeCrownbreakerTerrain.CROWN_ART,Color("#49364f"),Color("#e5bd7c"),show_crownbreaker,"CUSTOM_CROWN",["SOLO"])
 	var covenant_best:=maxi(int(journal.get_record("covenant:story").best_waves),int(journal.get_record("covenant:heroic").best_waves))
-	custom_card("ELEMENTAL COVENANT • TWO SCHOOLS\nSIX HYBRIDS • Best %d/10"%covenant_best,SiegeElementalCovenantTerrain.COVENANT_ART,Color("#304740"),Color("#b8dfba"),show_elemental_covenant,"CUSTOM_COVENANT")
-	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 / GRAND • REAL NETWORK • UNRANKED",show_shared_lobby)
+	custom_card("ELEMENTAL COVENANT • TWO SCHOOLS\nSIX HYBRIDS • Best %d/10"%covenant_best,SiegeElementalCovenantTerrain.COVENANT_ART,Color("#304740"),Color("#b8dfba"),show_elemental_covenant,"CUSTOM_COVENANT",["SOLO"])
+	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • Grand/Marathon • UNRANKED",show_shared_lobby)
 	lab.custom_minimum_size=Vector2(0,92);lab.add_theme_font_size_override("font_size",21)
 	lab.icon=load("res://assets/pvp-team-banner.webp");lab.expand_icon=true;lab.add_theme_constant_override("icon_max_width",102)
-	report_touch_target.call_deferred("CUSTOM_SHARED_LAB",lab)
+	lab.set_meta("custom_groups",["PRIVATE"]);lab.set_meta("custom_target","CUSTOM_SHARED_LAB");custom_mode_cards.append(lab)
+	filter_custom_games("ALL")
 	var notice_label:=text_label("Offline modes need no connection. Private games require a local test host; public service is not deployed. Personal bests are separate from ranked play.",18)
 	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(notice_label)
 func show_custom_journal()->void:
