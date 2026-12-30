@@ -7,6 +7,7 @@ const DRAFT_IDLE:Dictionary={"nova":"draft-nova-painted","gale":"draft-gale-pain
 const ADDITIONAL_POSES:Dictionary={"etcher":"etcher-hd","quill":"runic-quill-hd","exorcist":"seal-monk-hd"}
 func guardian_texture(t:Dictionary)->Texture2D:
 	var kind:=str(t.kind)
+	if kind in ["nova","gale"] and int(t.pose)>=0:return texture("draft-%s-cast-%d"%[kind,clampi(int(t.pose),0,3)])
 	if DRAFT_IDLE.has(kind):return texture(DRAFT_IDLE[kind])
 	if ADDITIONAL_POSES.has(kind):return texture("%s-%d"%[ADDITIONAL_POSES[kind],clampi(int(t.pose),0,3)])
 	return super(t)
@@ -23,8 +24,35 @@ func draw_tower(t:Dictionary)->void:
 	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("draft-tower:"+str(t.kind)):
 		reported["draft-tower:"+str(t.kind)]=true
 		print("SS_NATIVE_DRAFT_TOWER_DRAW ",t.kind)
+	if OS.is_debug_build() and OS.has_feature("android") and t.kind in ["nova","gale"]:
+		var key:="draft-cast:%s:%d"%[t.kind,int(t.pose)]
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_DRAFT_CAST_DRAW ",t.kind," ",int(t.pose))
 func draw_enemy(e:Dictionary)->void:
 	super(e)
 	if OS.is_debug_build() and OS.has_feature("android") and e.kind in ["tempest","archivist","sovereign"] and not reported.has("draft-boss:"+str(e.kind)):
 		reported["draft-boss:"+str(e.kind)]=true
 		print("SS_NATIVE_DRAFT_BOSS_DRAW ",e.kind," ",int(e.id))
+
+func effect(fx:Dictionary)->void:
+	if fx.kind not in ["draft_nova_impact","draft_gale_impact"]:super(fx);return
+	var origin:=at(fx.origin);var target:=at(fx.target)
+	if not visible(origin,tile*2) and not visible(target,tile*2):return
+	var alpha:=clampf(float(fx.time)/float(fx.duration),0,1);var ink:=Color.from_string(str(fx.color),Color.WHITE)
+	if fx.kind=="draft_nova_impact":
+		var radius:=float(fx.radius)*tile
+		var art:=texture("storm-sigil-vfx")
+		draw_set_transform(target,(1-alpha)*.7)
+		draw_texture_rect(art,Rect2(-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color(1,1,1,alpha*.85))
+		draw_set_transform(Vector2.ZERO)
+		draw_arc(target,radius*(.65+.35*(1-alpha)),0,TAU,40,Color(ink,alpha),maxf(1.4,tile*.05),true)
+		for i in range(8):
+			var d:=Vector2.from_angle(TAU*float(i)/8.0)
+			draw_line(target+d*radius*.45,target+d*radius*(.72+.28*(1-alpha)),Color(ink,alpha*.8),maxf(1.0,tile*.025),true)
+	else:
+		var art:=texture("sora-gale-vfx");var d:=target-origin
+		draw_set_transform(target,d.angle())
+		draw_texture_rect(art,Rect2(-Vector2.ONE*tile*.66,Vector2.ONE*tile*1.32),false,Color(1,1,1,alpha))
+		draw_set_transform(Vector2.ZERO)
+		draw_line(origin,target,Color(ink,alpha*.40),maxf(1.3,tile*.06),true)
+	if OS.is_debug_build() and OS.has_feature("android") and not reported.has(str(fx.kind)):
+		reported[str(fx.kind)]=true;print("SS_NATIVE_DRAFT_ACTUAL_IMPACT_DRAW ",fx.kind)
