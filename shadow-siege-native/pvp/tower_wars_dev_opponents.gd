@@ -2,6 +2,8 @@ extends SceneTree
 ## CI-only real independent peers; Android is one of the actual seats.
 var clients:Array[SiegeTowerWarsLabClient]=[]
 var size:int=4
+var economy:bool=false
+var room_code:String=""
 var queued:Dictionary={}
 var ended:Dictionary={}
 var failed:bool=false
@@ -13,7 +15,9 @@ func fail(reason:String)->void:
 func start()->void:
 	Engine.max_fps=60
 	var args:=OS.get_cmdline_user_args()
-	if args.size()!=1 or not args[0].is_valid_int() or int(args[0]) not in [2,4]:fail("Wars CI size required");return
+	if args.size() not in [1,3] or not args[0].is_valid_int() or int(args[0]) not in [2,4] or (args.size()==3 and (args[1]!="economy" or not SiegeSharedPrivateRoom.valid_code(args[2]))):fail("Wars CI size required");return
+	economy=args.size()==3
+	if economy:room_code=args[2]
 	size=int(args[0]);deadline=Time.get_ticks_msec()+420000
 	for i in range(size*2-1):
 		var c:=SiegeTowerWarsLabClient.new("user://wars-ci-%d-%d.json"%[size,i]);clients.append(c);c.event_received.connect(receive.bind(c,i))
@@ -26,12 +30,21 @@ func receive(e:Dictionary,c:SiegeTowerWarsLabClient,i:int)->void:
 			if not c.register_player("Wars CI %d-%d"%[size,i]):fail("Wars peer registration failed")
 		"registered":enable.call_deferred(c)
 		"shared_support":
-			if not c.request_shared_queue(size):fail("Wars queue failed")
+			if economy:
+				if not c.join_private_room(room_code,0 if i<size-1 else 1):fail("Economy room join failed")
+			elif not c.request_shared_queue(size):fail("Wars queue failed")
 		"shared_queued":
 			queued[i]=true
 			if queued.size()==clients.size():print("WARS_CI_QUEUED ",size," ",queued.size())
-		"shared_start":play.call_deferred(c)
+		"shared_room":
+			if not economy or not c.private_room.get("economy",false) or c.private_room.code!=room_code:fail("Wrong economy invitation");return
+			queued[i]=true
+			if queued.size()==clients.size():print("WARS_CI_ECONOMY_INVITED ",size," ",queued.size())
+		"shared_start":
+			if c.shared_state.tower_wars.ruleset!=(SiegeWarEconomyMatch.ECONOMY_RULESET if economy else SiegeTowerWarsMatch.RULESET):fail("Wrong actual wars ruleset");return
+			play.call_deferred(c)
 		"shared_end":
+			if c.shared_result.ruleset!=(SiegeWarEconomyMatch.ECONOMY_RULESET if economy else SiegeTowerWarsMatch.RULESET):fail("Wrong economy result");return
 			ended[i]=true;print("WARS_CI_REAL_RESULT ",size," ",int(c.shared_state.team)," ",int(c.shared_state.seat)," ",int(c.shared_result.winner))
 			if ended.size()==clients.size():quit()
 		"error":fail("Wars lab peer error "+str(e.get("reason","")))

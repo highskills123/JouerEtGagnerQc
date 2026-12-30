@@ -15,6 +15,7 @@ var economy_toggle:Button
 var lobby_art:TextureRect
 var economy_selected:bool=false
 var reported_wars_receipt:String=""
+var reported_income_key:String=""
 var reported_signal_key:String=""
 var send_button:Button
 var send_panel:PanelContainer
@@ -378,7 +379,7 @@ func show_match()->void:
 	else:send_button=null;send_panel=null
 	reconnect_button=button(layout,"RECONNECT",func():retry_count=0;retry_after=0;client.reconnect(),20,true)
 	status_label=label("",18);layout.add_child(status_label)
-	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_signal_key="";reported_priority_key=""
+	selected_cell=Vector2i(-1,-1);selected_kind="spirit";reported_towers=-1;reported_own_towers=-1;reported_phase="";reported_zoom=-1;reported_wars_receipt="";reported_income_key="";reported_signal_key="";reported_priority_key=""
 	refresh_match();report_match.call_deferred()
 func select_kind(kind:String)->void:
 	if kind not in SiegeRankedDuel.KIT:return
@@ -418,6 +419,9 @@ func refresh_match()->void:
 	if income_view.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:
 		gold_label.text+=" • +%d/W"%int(income_view.income)
 		gold_label.tooltip_text="Earned income %d G • Income paid once per cleared non-final wave"%int(income_view.income_paid)
+		if OS.is_debug_build() and OS.has_feature("android") and gold_label.is_visible_in_tree():
+			var income_key:="%d %d"%[int(income_view.income),int(income_view.income_paid)]
+			if income_key!=reported_income_key:reported_income_key=income_key;print("SS_NATIVE_ECONOMY_INCOME ",income_key)
 	if arena.shrine_threat_count>0:shrine_label.text+=" • %d NEAR"%arena.shrine_threat_count
 	shrine_label.add_theme_color_override("font_color",Color("#ffb1a0") if arena.shrine_threat_count>0 else Color("#f9e5ca"))
 	rival_label.text=score_caption(s.own_score,s.rival_score)+" • %.1fs / %.1fs"%[float(s.own_combat_ticks)/30.0,float(s.rival_combat_ticks)/30.0]
@@ -645,6 +649,8 @@ func report_match()->void:
 	if not in_match or not is_instance_valid(arena):return
 	print("SS_NATIVE_SHARED_MATCH ",int(client.shared_state.team_size)," ",int(client.shared_state.seat)," ",arena.extent.x," ",arena.extent.y," ",int(client.shared_state.team))
 	if client.shared_state.get("marathon",false) and is_instance_valid(wave_label) and wave_label.text.ends_with("/8"):print("SS_NATIVE_SHARED_MARATHON_HUD 8")
+	if client.shared_state.get("tower_wars",{}).get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET and wave_label.text.ends_with("/6") and is_instance_valid(arena.terrain.art):
+		print("SS_NATIVE_ECONOMY_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height()," 6")
 	report.call_deferred("SHARED_ZOOM",zoom_button);report.call_deferred("SHARED_READY",ready_button)
 	var cell:=arena.shrine+Vector2i(-1,-1)
 	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
