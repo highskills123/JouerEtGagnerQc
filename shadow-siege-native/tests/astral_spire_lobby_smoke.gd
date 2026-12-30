@@ -25,9 +25,13 @@ func best(b:SiegeRuneFusionBattle,kind:String)->Vector2i:
 var real_rune_builds:Dictionary={}
 func place(l:SiegeRuneDraftLobby,kind:String,at:Vector2i)->void:
 	var before:=l.battle.towers.size()
-	l.roster_buttons[kind].pressed.emit();tap(l.arena,at)
-	assert(not l.build_button.disabled)
-	l.build_button.pressed.emit();assert(l.battle.towers.size()==before+1)
+	l.roster_buttons[kind].pressed.emit();await process_frame;await process_frame
+	var old_center:=l.build_button.get_global_rect().get_center()
+	tap(l.arena,at);await process_frame;await process_frame
+	assert(not l.build_button.disabled and l.build_button.get_global_rect().has_point(old_center),"build button shifted after actual cell selection")
+	var event:=InputEventMouseButton.new();event.button_index=MOUSE_BUTTON_LEFT;event.position=old_center;event.global_position=old_center;event.pressed=true
+	root.push_input(event,true);event.pressed=false;root.push_input(event,true)
+	await process_frame;assert(l.battle.towers.size()==before+1)
 	var b:=l.battle as SiegeRuneFusionBattle
 	var rune:=b.spire_pad_kind(at)
 	if not rune.is_empty():
@@ -124,7 +128,7 @@ func run()->void:
 				checked_cancel=true
 			l.roster_buttons[kind].pressed.emit()
 			var cell:=l.recommended_cell()
-			if cell.x>=0:place(l,kind,cell)
+			if cell.x>=0:await place(l,kind,cell)
 		if b.towers.size()>6 and wave>=2 and b.fused_count<wave-1:
 			if try_fuse(l,not checked_cancel):checked_cancel=true
 		await process_frame;await process_frame

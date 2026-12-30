@@ -183,7 +183,10 @@ func start()->void:
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	wave_button=button(actions,"START WAVE",next_wave,21,true)
 	spell_button=button(actions,"SPELL",func():aiming=not aiming;message="Tap an actual enemy group." if aiming else "Aim cancelled.";refresh(),18)
-	message_label=label(message,18);layout.add_child(message_label)
+	message_label=label(message,18)
+	# Reserve the two-line tactical caption, so an Astral rune selection
+	# cannot shift the actual build action down/up under the player's thumb.
+	message_label.custom_minimum_size.y=55;layout.add_child(message_label)
 	rebuild_draft();rebuild_roster();refresh()
 func rebuild_draft()->void:
 	for n in draft_row.get_children():draft_row.remove_child(n);n.queue_free()
@@ -233,6 +236,14 @@ func select_cell(at:Vector2i)->void:
 			if not rune.is_empty():message=rune+("\n"+message if not neighbors.is_empty() else "\nBuild here or fuse matching guardians.")
 		else:message="Selected cell. Confirm BUILD, upgrade or sell."
 	refresh()
+	if debug_android():report_actual_build_target.call_deferred()
+func report_actual_build_target()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not debug_android() or not battle is SiegeRuneFusionBattle or battle.phase!="build" or not is_instance_valid(build_button) or not build_button.is_visible_in_tree() or build_button.disabled or not get_viewport_rect().encloses(build_button.get_global_rect()):return
+	if not is_instance_valid(arena) or not arena.build_hint(cell):return
+	var p:=build_button.get_screen_transform()*(build_button.size*.5)
+	print("SS_NATIVE_FUSION_BUILD_TARGET ",battle.wave," ",battle.towers.size()," ",battle.gold," ",cell.x," ",cell.y," ",roundi(p.x)," ",roundi(p.y))
+	report_controls.call_deferred()
 func buy()->void:
 	if fusion_aiming:return
 	if battle.place(cell,selected_kind):
