@@ -8,8 +8,11 @@ var proposed:Array[Vector2]=[]
 var projected_delta:Dictionary={}
 var delta_revision:int=-1
 var last_delta_draw:String=""
+var last_coverage_draw:String=""
+var coverage_key:String=""
+var projected_coverage:Dictionary={}
 func setup_battle(b:SiegeMazeBattle)->void:
-	battle=b;extent=b.board_extent();shrine=SiegeMazeBattle.SHRINE;focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1);proposed.clear();projected_delta.clear();delta_revision=-1;last_delta_draw=""
+	battle=b;extent=b.board_extent();shrine=SiegeMazeBattle.SHRINE;focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1);proposed.clear();projected_delta.clear();delta_revision=-1;last_delta_draw="";last_coverage_draw="";coverage_key="";projected_coverage.clear()
 	if terrain==null:
 		terrain=SiegeMazeTerrain.new();terrain.show_behind_parent=true;add_child(terrain)
 	if actors==null:
@@ -29,16 +32,34 @@ func refresh_battle()->void:
 	actors.set_frame(state);queue_redraw();snapshot_changed.emit()
 func preview(cell:Vector2i)->Array[Vector2]:
 	selected=cell;proposed=battle.candidate_route(cell)
-	projected_delta=SiegeMazeRouteDelta.compare(battle.path,proposed);delta_revision=battle.route_revision
+	projected_delta=SiegeMazeRouteDelta.compare(battle.path,proposed);delta_revision=battle.route_revision;coverage_key="";projected_coverage.clear()
 	queue_redraw();return proposed.duplicate()
 func route_delta()->Dictionary:
 	if battle==null or battle.phase!="build" or proposed.is_empty() or delta_revision!=battle.route_revision:return {}
 	return projected_delta
+## Actual initial guardian range rule from the battle engine. Coverage
+## means candidate route cell centers in nominal range, not guaranteed DPS.
+func set_preview_kind(kind:String)->void:
+	if route_delta().is_empty() or not battle.guardian_available(kind):
+		if not projected_coverage.is_empty():projected_coverage.clear();coverage_key="";queue_redraw()
+		return
+	var k:="%d:%d:%d:%s"%[delta_revision,selected.x,selected.y,kind]
+	if k==coverage_key:return
+	coverage_key=k
+	var radius:=battle.guardian_range({"type":kind,"level":1,"weave":0.0,"cell":selected})
+	var covered:Array[Vector2i]=[]
+	for p in proposed:
+		if Vector2(selected).distance_to(p)<=radius:covered.append(Vector2i(p))
+	projected_coverage={"kind":kind,"range":radius,"covered":covered}
+	queue_redraw()
+func route_coverage()->Dictionary:
+	if route_delta().is_empty():return {}
+	return projected_coverage
 func build_hint(cell:Vector2i)->bool:return cell==selected and not proposed.is_empty() and battle!=null and battle.phase=="build"
 func apply_purchase(kind:String)->bool:
 	if battle==null or proposed.is_empty():return false
 	var ok:=battle.place(selected,kind)
-	proposed.clear();projected_delta.clear();delta_revision=-1;refresh_battle();return ok
+	proposed.clear();projected_delta.clear();delta_revision=-1;coverage_key="";projected_coverage.clear();refresh_battle();return ok
 func project()->Dictionary:return SiegeLocalCombatProjection.snapshot(battle)
 func draw_edge(e:Vector4i,tint:Color,width:float,dash:bool=false,arrow:bool=false)->void:
 	var a:=point(Vector2(e.x,e.y));var z:=point(Vector2(e.z,e.w))
@@ -63,10 +84,21 @@ func _draw()->void:
 		for e in delta.added:
 			draw_edge(e,Color(.045,.13,.17,.90),maxf(3.0,tile*.20))
 			draw_edge(e,Color("#8cfce3"),maxf(2.0,tile*.085),true,true)
+		var coverage:=route_coverage()
+		if not coverage.is_empty():
+			var center:=point(Vector2(selected));var radius:=float(coverage.range)*tile
+			draw_arc(center,radius,0,TAU,64,Color(.93,.82,.51,.64),maxf(1.4,tile*.04),true)
+			for p in coverage.covered:
+				var at:=point(Vector2(p));draw_circle(at,maxf(2.0,tile*.085),Color("#fff0b4"),true,-1,true)
 		if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and visible_cell(selected):
 			var k:="%d:%d:%d:%d:%d:%d"%[delta_revision,selected.x,selected.y,delta.added.size(),delta.removed.size(),delta.retained.size()]
 			if k!=last_delta_draw:
 				last_delta_draw=k
 				print("SS_NATIVE_MAZE_DELTA_DRAW ",delta_revision," ",selected.x," ",selected.y," ",delta.added.size()," ",delta.removed.size()," ",delta.retained.size()," ",delta.old_cells," ",delta.new_cells)
-	else:last_delta_draw=""
+			if not coverage.is_empty():
+				var ck:="%s:%s:%d"%[k,coverage.kind,coverage.covered.size()]
+				if ck!=last_coverage_draw:
+					last_coverage_draw=ck
+					print("SS_NATIVE_MAZE_COVERAGE_DRAW ",delta_revision," ",selected.x," ",selected.y," ",coverage.kind," ",coverage.covered.size()," ",roundi(float(coverage.range)*1000))
+	else:last_delta_draw="";last_coverage_draw=""
 	super()

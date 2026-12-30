@@ -79,7 +79,7 @@ func start()->void:
 	button(title,"‹ BACK",request_back,18).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var name:=label("MAZE TD • HEROIC LABYRINTH" if heroic_mode else "MAZE TD • LABYRINTH BASTION",24);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(name)
 	var top:=HBoxContainer.new();layout.add_child(top);gold_label=hud(top,"GOLD");lives_label=hud(top,"SHRINE");wave_label=hud(top,"WAVE")
-	route_label=label("",20);layout.add_child(route_label)
+	route_label=label("",20);route_label.custom_minimum_size.y=48;layout.add_child(route_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
@@ -101,7 +101,7 @@ func start()->void:
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
 	wave_button=button(action,"START WAVE",next_wave,21,true)
 	spell_button=button(action,"SPELL",func():aim_spell=not aim_spell;message="Tap enemies to cast the shrine defender's real spell." if aim_spell else "Spell cancelled.";refresh(),17)
-	message_label=label(message,18);layout.add_child(message_label)
+	message_label=label(message,18);message_label.custom_minimum_size.y=55;layout.add_child(message_label)
 	refresh()
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_MAZE_START ",arena.extent.x," ",arena.extent.y)
@@ -164,7 +164,11 @@ func refresh()->void:
 	if battle==null or not is_instance_valid(gold_label):return
 	gold_label.text="GOLD\n%d"%battle.gold;lives_label.text="SHRINE\n%d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE\n%d/%d"%[battle.wave,int(battle.map.waves)]
 	route_label.text="REAL PATH %d CELLS • BEST %d"%[battle.path.size(),battle.longest_route]
-	if not arena.proposed.is_empty():route_label.text+=" • PREVIEW %d"%arena.proposed.size()
+	arena.set_preview_kind(selected_kind)
+	var delta:=arena.route_delta()
+	if not delta.is_empty():
+		var change:=("+" if int(delta.delta)>=0 else "")+str(int(delta.delta))
+		route_label.text+=" • PREVIEW %d (%s)"%[int(delta.new_cells),change]
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var build_phase:=battle.phase=="build"
 	build_button.visible=not owned and build_phase;build_button.disabled=arena.proposed.is_empty() or battle.gold<int(catalog.towers[selected_kind].cost)
 	build_button.text="BUILD %d G"%int(catalog.towers[selected_kind].cost)
@@ -179,6 +183,9 @@ func refresh()->void:
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	message_label.text=message
+	var coverage:=arena.route_coverage()
+	if not delta.is_empty() and not coverage.is_empty():
+		message_label.text+="\nTEAL +%d / RED −%d edges • %d cells in range"%[delta.added.size(),delta.removed.size(),coverage.covered.size()]
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var phase_key:="%s %d"%[battle.phase,battle.wave]
 		if reported_phase!=phase_key:reported_phase=phase_key;print("SS_NATIVE_MAZE_PHASE ",phase_key," ",battle.gold)
