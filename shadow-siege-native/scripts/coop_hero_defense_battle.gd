@@ -92,3 +92,21 @@ func step(dt:float)->void:
 		if phase!="wave":hero_swing.clear();ice_shards.clear()
 		seats[i]=capture()
 	restore(seats[0])
+
+# One immutable visual frame, with every real hero and actual in-flight
+# ice shards; only the requesting seat's private economy is included.
+func projection(seat:int)->Dictionary:
+	if not valid_seat(seat):return {}
+	var primary:=capture()
+	var frame:=SiegeLocalCombatProjection.snapshot(self)
+	var heroes:Array=[]
+	for i in range(team_size):
+		if i>0:restore(seats[i])
+		var row:=SiegeLocalCombatProjection.hero_state(self)
+		row["owner"]=i;heroes.append(row)
+		if i>0:frame.projectiles.append_array(SiegeLocalCombatProjection.ice_projectiles(self))
+		if i==seat:frame.shrine_guardian=row
+	restore(primary)
+	frame["heroes"]=heroes;frame["seat"]=seat;frame["own"]=seat_state(seat)
+	frame["wave"]=wave;frame["phase"]=phase;frame["lives"]=lives;frame["max_lives"]=max_lives;frame["kills"]=kills
+	return frame

@@ -18,6 +18,11 @@ static func hero_state(b:SiegeBattle)->Dictionary:
 		state["relocation_time"]=fx.time;state["relocation_route"]=[]
 		for p in fx.get("route",[]):state.relocation_route.append(SiegeSharedProjection.coord(Vector2(p)))
 	return state
+static func ice_projectiles(b:SiegeBattle)->Array:
+	var rows:Array=[]
+	for shard in b.ice_shards:
+		rows.append({"at":SiegeSharedProjection.coord(shard.position),"previous":SiegeSharedProjection.coord(shard.previous),"kind":"frost","target":SiegeSharedProjection.coord(shard.target),"origin":SiegeSharedProjection.coord(shard.origin),"hero_ice":true})
+	return rows
 static func snapshot(b:SiegeBattle)->Dictionary:
 	var towers:Array=[]
 	for t in b.towers:
@@ -35,12 +40,13 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 		enemies.append(row)
 	var projectiles:Array=[]
 	for arrow in b.arrows:projectiles.append({"at":SiegeSharedProjection.coord(arrow.position),"previous":SiegeSharedProjection.coord(arrow.previous),"kind":arrow.source.type,"target":SiegeSharedProjection.coord(arrow.target),"origin":SiegeSharedProjection.coord(arrow.origin)})
+	projectiles.append_array(ice_projectiles(b))
 	var effects:Array=[]
 	for fx in b.attack_fx:
 		var row:Dictionary={"origin":SiegeSharedProjection.coord(fx.origin),"target":SiegeSharedProjection.coord(fx.target),"kind":fx.kind,"color":fx.color.to_html(),"time":fx.time,"duration":fx.duration,"radius":fx.radius}
 		if fx.has("loss"):row["loss"]=fx.loss
-		if fx.get("hero_spell","")==b.hero_id:
-			row["hero_spell"]=b.hero_id
+		if b.data.heroes.has(str(fx.get("hero_spell",""))):
+			row["hero_spell"]=str(fx.hero_spell)
 			var contacts:Array=[]
 			for p in fx.get("hit_points",PackedVector2Array()):contacts.append(SiegeSharedProjection.coord(p))
 			row["contacts"]=contacts
