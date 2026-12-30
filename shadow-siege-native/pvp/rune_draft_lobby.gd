@@ -10,6 +10,11 @@ var battle:SiegeRuneDraftBattle
 var arena:SiegeRuneDraftArena
 var layout:VBoxContainer
 var seed_entry:LineEdit
+var today_button:Button
+var daily_status:Label
+var daily_seed_at_start:int=-1
+var daily_saved:bool=false
+var debrief:SiegeCustomDebrief
 var story_button:Button
 var heroic_button:Button
 var play_button:Button
@@ -48,8 +53,7 @@ var debug_tick:float=-100.0
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new()
-	var date:=Time.get_date_dict_from_system()
-	seed_value=int(date.year)*10000+int(date.month)*100+int(date.day)
+	seed_value=SiegeCustomRecords.utc_daily_seed()
 	show_selection()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
@@ -85,21 +89,31 @@ func show_selection()->void:
 	layout.add_child(label("Your army changes every run. Start with Blade and Spirit. Unlock new guardians by choosing one card, then spend earned gold to build. No paid draws.",19))
 	var row:=HBoxContainer.new();layout.add_child(row)
 	seed_entry=LineEdit.new();seed_entry.text=str(seed_value);seed_entry.max_length=10;seed_entry.placeholder_text="Run seed";seed_entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL;seed_entry.custom_minimum_size.y=58;row.add_child(seed_entry)
-	button(row,"NEW SEED",func():seed_value=randi_range(1,2147483646);seed_entry.text=str(seed_value),20)
-	layout.add_child(label("Same seed = same draft order. Share it with friends.",18))
+	button(row,"NEW SEED",func():seed_value=randi_range(1,2147483646);seed_entry.text=str(seed_value);refresh_daily_status(),18)
+	today_button=button(row,"TODAY UTC",func():seed_value=SiegeCustomRecords.utc_daily_seed();seed_entry.text=str(seed_value);refresh_daily_status(),18,true)
+	daily_status=label("",18);daily_status.custom_minimum_size.y=44;layout.add_child(daily_status)
+	seed_entry.text_changed.connect(func(_text):refresh_daily_status())
 	row=HBoxContainer.new();layout.add_child(row)
 	story_button=button(row,"STORY • 15 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
 	heroic_button=button(row,"HEROIC • 10 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
 	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
 	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
 	refresh_selection()
+func refresh_daily_status()->void:
+	if not is_instance_valid(daily_status) or not is_instance_valid(seed_entry):return
+	var day:=SiegeCustomRecords.utc_daily_seed()
+	var row:=records.get_record("draft:daily:heroic" if heroic else "draft:daily:story")
+	var is_today:=seed_entry.text.is_valid_int() and int(seed_entry.text)==day
+	var progress:="Best %d/8 • %d attempts"%[int(row.best_waves),int(row.plays)] if int(row.daily_seed)==day else "New daily challenge"
+	daily_status.text=("UTC DAILY %d • "%day+progress) if is_today else ("CUSTOM SEED • today's UTC challenge %d"%day)
 func refresh_selection()->void:
-	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
+	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic);refresh_daily_status()
 	if debug_android():report_selection.call_deferred()
 func start()->void:
 	if not seed_entry.text.strip_edges().is_valid_int():seed_entry.text=str(seed_value)
 	seed_value=clampi(int(seed_entry.text),1,2147483646);seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
 	battle=SiegeRuneDraftBattle.new(catalog,seed_value,heroic)
+	daily_seed_at_start=seed_value if seed_value==SiegeCustomRecords.utc_daily_seed() else -1;daily_saved=false;debrief=null
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	record_saved=false;debug_phase="";debug_state="";debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
@@ -182,9 +196,18 @@ func advance(delta:float)->void:
 	if battle.phase in ["won","lost"]:
 		message=("VICTORY" if battle.phase=="won" else "DEFEAT")+" • %d/%d shrine • %d KOs"%[battle.lives,battle.max_lives,battle.kills]
 		record_saved=records.record_draft(battle)
-		if record_saved:message+=" • Personal record saved."
+		if daily_seed_at_start>=0:daily_saved=records.record_draft_daily(battle,daily_seed_at_start)
+		if daily_saved:message+=" • Daily record saved."
+		elif record_saved:message+=" • Personal record saved."
+		show_debrief()
 		if debug_android():print("SS_NATIVE_DRAFT_RESULT ",JSON.stringify({"phase":battle.phase,"seed":seed_value,"heroic":heroic,"waves":battle.wave,"lives":battle.lives,"kills":battle.kills,"drafted":battle.drafted,"recorded":record_saved}))
 	refresh()
+func show_debrief()->void:
+	if is_instance_valid(debrief) or battle.phase not in ["won","lost"]:return
+	var cleared:=battle.wave if battle.phase=="won" else maxi(0,battle.wave-1)
+	debrief=SiegeCustomDebrief.new();arena.add_child(debrief)
+	var mode:="UTC DAILY" if daily_seed_at_start>=0 else "CUSTOM SEED"
+	debrief.present("RUNE DRAFT • "+("HEROIC" if heroic else "STORY"),"%d/8 WAVES • %d/%d SHRINE"%[cleared,battle.lives,battle.max_lives],"%s %d • %d KOs%s"%[mode,seed_value,battle.kills," • DAILY SAVED" if daily_saved else (" • RECORD SAVED" if record_saved else "")],battle.phase=="won",arena.terrain.art)
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
 	arena.refresh_battle()
@@ -223,7 +246,7 @@ func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle!=null:return
-	report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
+	report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_TODAY",today_button);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button);report_point("DRAFT_PRIVATE",private_button)
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle==null or not is_instance_valid(arena):return

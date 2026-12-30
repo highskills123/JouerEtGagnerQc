@@ -30,6 +30,7 @@ func build(l:SiegeRuneDraftLobby,id:String)->void:
 func play(scene:Node,hard:bool,seed_id:int)->void:
 	var l:SiegeRuneDraftLobby=scene.rune_draft_lobby
 	l.seed_entry.text=str(seed_id)
+	var before_wins:int=l.records.get_record("draft:heroic" if hard else "draft:story").wins
 	if hard:l.heroic_button.pressed.emit()
 	else:l.story_button.pressed.emit()
 	l.play_button.pressed.emit();await process_frame;await process_frame
@@ -73,7 +74,13 @@ func play(scene:Node,hard:bool,seed_id:int)->void:
 		if b.phase=="lost":break
 	assert(b.phase=="won" and b.lives>0 and b.drafted.size()==8 and actual_casts>0 and saw_art and l.record_saved)
 	var key:="draft:heroic" if hard else "draft:story";var r:=l.records.get_record(key)
-	assert(r.wins==1 and r.best_waves==8 and r.best_lives==b.lives and not l.records.record_draft(b))
+	assert(r.wins==before_wins+1 and r.best_waves==8 and r.best_lives>=b.lives and not l.records.record_draft(b))
+	await process_frame;await process_frame
+	assert(is_instance_valid(l.debrief) and view.encloses(l.debrief.get_global_rect()) and l.debrief.result_text.contains(str(seed_id)))
+	if seed_id==SiegeCustomRecords.utc_daily_seed():
+		assert(l.daily_saved and l.records.get_record("draft:daily:story").best_waves==8 and l.debrief.detail.text.contains("UTC DAILY"))
+		assert(not l.records.record_draft_daily(b,seed_id))
+	else:assert(not l.daily_saved)
 	print("RUNE DRAFT UI REAL ",hard," seed ",seed_id," ",b.lives,"/",b.max_lives," shrine, ",actual_casts," actual spell taps, eight legal draft selections")
 	l.wave_button.pressed.emit();await process_frame
 func run()->void:
@@ -84,10 +91,13 @@ func run()->void:
 	assert(entry!=null and scene.get_viewport_rect().encloses(entry.get_global_rect()))
 	entry.pressed.emit();await process_frame;await process_frame
 	await play(scene,false,738);await play(scene,true,972)
+	var l:SiegeRuneDraftLobby=scene.rune_draft_lobby;var day:=SiegeCustomRecords.utc_daily_seed();l.today_button.pressed.emit();assert(l.seed_entry.text==str(day) and l.daily_status.text.contains("UTC DAILY"))
+	await play(scene,false,day)
+	assert(l.daily_status.text.contains("Best 8/8"))
 	assert(scene.campaign.export_backup()==old)
 	scene.handle_native_back();await process_frame;assert(scene.custom_games_open)
 	find_button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;await process_frame
-	assert(scene.custom_journal.row_labels.size()==2 and scene.custom_journal.caption("draft:heroic").contains("HEROIC"))
+	assert(scene.custom_journal.row_labels.size()==3 and scene.custom_journal.caption("draft:heroic").contains("HEROIC"))
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_RUNE_DRAFT_LOBBY PASS native seeded eight-wave mode, legal paid builds/upgrade/actual spells and isolated personal records")
 	quit()
