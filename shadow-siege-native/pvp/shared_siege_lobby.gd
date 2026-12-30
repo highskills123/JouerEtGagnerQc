@@ -303,6 +303,12 @@ func refresh_send_panel(active:bool)->void:
 	if s.phase!="build":send_panel.hide()
 	if not send_panel.visible:return
 	send_info.text="Next wave %d • rival gate %d • %d/2 paid sends"%[int(wars.next_wave),send_gate+1,int(wars.used)]
+	var alerts:PackedStringArray=[]
+	for gate in range(wars.incoming.size()):
+		if int(wars.incoming[gate])>0:alerts.append("G%d +%d"%[gate+1,int(wars.incoming[gate])])
+	if not alerts.is_empty():send_info.text+=" • Incoming "+", ".join(alerts)
+	for gate in range(send_gate_buttons.size()):
+		send_gate_buttons[gate].text="GATE %d%s"%[gate+1," +%d"%int(wars.outgoing[gate]) if int(wars.outgoing[gate])>0 else ""]
 	if not wars.last.is_empty():send_info.text+="\nLast: %s → gate %d (%d G)"%[str(wars.last.kind),int(wars.last.gate)+1,int(wars.last.cost)]
 	for index in range(send_gate_buttons.size()):send_gate_buttons[index].set_pressed_no_signal(index==send_gate)
 	for kind in send_kind_buttons:

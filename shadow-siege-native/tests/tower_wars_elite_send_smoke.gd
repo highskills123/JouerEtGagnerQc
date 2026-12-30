@@ -44,6 +44,7 @@ func run()->void:
 	assert(cmd(m,0,"send",{"kind":"healer","gate":0}).ok and m.boards[0].seat_gold[0]==a-185)
 	assert(cmd(m,1,"send",{"kind":"scarab","gate":1}).ok and m.boards[0].seat_gold[1]==b-240)
 	assert(m.wars_view(0).last.kind=="healer" and m.wars_view(1).last.kind=="scarab" and m.wars_view(2).last.is_empty())
+	assert(m.wars_view(0).outgoing==[1,1] and m.wars_view(0).incoming==[0,0] and m.wars_view(2).incoming==[1,1] and m.wars_view(2).outgoing==[0,0])
 	var snapshot:=SiegeSharedProjection.snapshot(m,2);assert(SiegeSharedWire.frame(snapshot,SiegeSharedProjection.geometry(m.boards[1])))
 	assert(snapshot.tower_wars.unlocks.healer==3 and snapshot.tower_wars.unlocks.scarab==3)
 	var seen:Dictionary={}

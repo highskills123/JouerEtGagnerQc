@@ -44,10 +44,16 @@ func wars_view(seat:int)->Dictionary:
 	var side:=team_of(seat);var board:=boards[side];var number:=board.wave+1;var used:=sends_for(seat,number)
 	var available:=not finished and phase=="build" and number in [2,3] and used<MAX_SENDS_PER_SEAT and not forfeited.has(seat) and not ready.has(seat)
 	var last:Dictionary={};var totals:Array[int]=[0,0]
+	var incoming:Array[int]=[];var outgoing:Array[int]=[]
+	incoming.resize(team_size);incoming.fill(0);outgoing.resize(team_size);outgoing.fill(0)
 	for receipt in send_receipts:
-		totals[0 if team_of(int(receipt.seat))==side else 1]+=1
+		var own:=team_of(int(receipt.seat))==side
+		totals[0 if own else 1]+=1
+		if int(receipt.wave)==number:
+			if own:outgoing[int(receipt.gate)]+=1
+			else:incoming[int(receipt.gate)]+=1
 		if int(receipt.seat)==seat:last={"wave":receipt.wave,"kind":receipt.kind,"gate":receipt.gate,"cost":receipt.cost}
-	return {"ruleset":RULESET,"available":available,"next_wave":number,"used":used,"prices":PRICES.duplicate(),"unlocks":UNLOCK_WAVE.duplicate(),"team_sent":totals,"last":last}
+	return {"ruleset":RULESET,"available":available,"next_wave":number,"used":used,"prices":PRICES.duplicate(),"unlocks":UNLOCK_WAVE.duplicate(),"team_sent":totals,"incoming":incoming,"outgoing":outgoing,"last":last}
 func finish(reason:String,forced:int=-2)->void:
 	if finished:return
 	var a:=score(boards[0]);var b:=score(boards[1]);winner=forced

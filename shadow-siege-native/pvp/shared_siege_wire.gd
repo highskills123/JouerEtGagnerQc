@@ -119,6 +119,12 @@ static func wars_view(view:Variant,size:int)->bool:
 		var wave:int=SiegeTowerWarsMatch.UNLOCK_WAVE[kind]
 		if not integer(view.unlocks.get(kind),wave,wave):return false
 	if not counts(view.get("team_sent"),2,size*4) or not view.get("last") is Dictionary:return false
+	for key in ["incoming","outgoing"]:
+		var lanes=view.get(key)
+		if not counts(lanes,size,size*2):return false
+		var total:int=0
+		for v in lanes:total+=int(v)
+		if total>size*2:return false
 	if not view.last.is_empty():
 		var last:Dictionary=view.last
 		if not integer(last.get("wave"),2,3) or not integer(last.get("gate"),0,size-1) or last.get("kind") not in SiegeTowerWarsMatch.PRICES or not integer(last.get("cost"),int(view.prices[last.kind]),int(view.prices[last.kind])):return false
