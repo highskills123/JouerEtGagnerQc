@@ -136,7 +136,9 @@ func draw_projectile(p:Dictionary)->void:
 	draw_set_transform(tip,motion.angle())
 	draw_texture_rect(art,Rect2(Vector2(-length*.90,-height*.5),Vector2(length,height)),false)
 	draw_set_transform(Vector2.ZERO)
-	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("arrow"):reported.arrow=true;print("SS_NATIVE_SHARED_DRAW_ARROW ",str(p.kind))
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="arrow:"+str(p.kind)
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_SHARED_DRAW_ARROW ",str(p.kind))
 func effect(fx:Dictionary)->void:
 	var from:=at(fx.origin);var target:=at(fx.target)
 	if not visible(from,tile*3) and not visible(target,tile*3):return
@@ -202,7 +204,7 @@ func _draw()->void:
 		label_at(p-Vector2(0,tile*.92),"P%d %s"%[int(ping.seat)+1,str(ping.kind).to_upper()],ink,maxi(12,roundi(tile*.24)))
 		if OS.is_debug_build() and OS.has_feature("android"):
 			var key:="signal:%d:%s:%d"%[int(ping.seat),ping.kind,int(ping.gate)]
-			if not reported.has(key):reported[key]=true;print("SS_NATIVE_SHARED_SIGNAL_DRAW ",ping.seat," ",ping.kind," ",ping.gate)
+			if not reported.has(key):reported[key]=true;print("SS_NATIVE_SHARED_SIGNAL_DRAW ",int(ping.seat)," ",ping.kind," ",int(ping.gate))
 	var visible_towers:=visible_tower_rows()
 	for t in visible_towers:draw_tower(t)
 	if OS.is_debug_build() and OS.has_feature("android"):

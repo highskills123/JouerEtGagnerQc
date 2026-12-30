@@ -22,3 +22,4 @@ func present(title:String,stats:String,extra:String,won:bool,art:Texture2D)->voi
 	summary=text(stats,22,Color("#f5edd8"));flow.add_child(summary)
 	detail=text(extra,18,Color("#b9d9e3"));flow.add_child(detail)
 	flow.add_child(text("PLAY AGAIN or BACK",16,Color("#c0a6d1")))
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_CUSTOM_DEBRIEF ",title," ",won)
