@@ -48,7 +48,8 @@ static func utc_daily_seed()->int:
 	return int(date.year)*10000+int(date.month)*100+int(date.day)
 static func max_waves(id:String)->int:
 	if id.begins_with("covenant:"):return 10
-	if id in ["maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4"]:return 8
+	if id.begins_with("wars:economy:"):return SiegeWarEconomyBoard.ECONOMY_WAVES
+	if id in ["maze:heroic","shared:marathon:4"]:return 8
 	if id.begins_with("crown:"):return 6
 	if id.begins_with("abyss:"):return 1000000 # storage bound, not a gameplay limit
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 3
