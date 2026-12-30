@@ -4,11 +4,12 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	var before:String=scene.campaign.export_backup()
 	scene.show_enemy_guide();await process_frame
-	for kind in ["riftduelist","sphinx","nullscribe","ink"]:
+	for kind in ["riftduelist","sphinx","nullscribe","ink","leech"]:
 		scene.enemy_guide_cards[kind].inspect.pressed.emit();await process_frame
 		assert(scene.enemy_preview_frames.is_empty() and scene.enemy_preview_timer.is_stopped())
 		if kind=="nullscribe":assert(scene.enemy_preview_motion.text=="PLAY CLEANSE")
 		if kind=="ink":assert(scene.enemy_preview_motion.text=="PLAY VEIL BREAK")
+		if kind=="leech":assert(scene.enemy_preview_motion.text=="PLAY DRAIN")
 		scene.enemy_preview_motion.pressed.emit();assert(scene.enemy_preview_frames.size()==4 and not scene.enemy_preview_timer.is_stopped())
 		var hashes:Dictionary={}
 		for i in range(4):

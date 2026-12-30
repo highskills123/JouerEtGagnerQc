@@ -1302,7 +1302,7 @@ func show_enemy_preview(id:String)->void:
 	enemy_preview_kind=id;enemy_preview_frames.clear();enemy_preview_frame=0
 	var family:=enemy_preview_family(id)
 	if not family.is_empty():
-		enemy_preview_motion=btn(box,"PLAY "+("VEIL BREAK" if family=="ink_veil" else ("CLEANSE" if family=="nullscribe_action" else ("CHARGE" if family.ends_with("_charge") else "MOVEMENT"))),toggle_enemy_preview_motion)
+		enemy_preview_motion=btn(box,"PLAY "+enemy_preview_motion_label(family),toggle_enemy_preview_motion)
 		enemy_preview_motion.custom_minimum_size=Vector2(0,58)
 		enemy_preview_timer=Timer.new();enemy_preview_timer.wait_time=.18
 		enemy_preview_timer.timeout.connect(advance_enemy_preview_frame)
@@ -1329,19 +1329,26 @@ func enemy_preview_family(id:String)->String:
 	if id=="archivist":return "archivist_charge"
 	if id=="nullscribe":return "nullscribe_action"
 	if id=="ink":return "ink_veil"
+	if id=="leech":return "leech_action"
 	if id=="monarch":return "monarch_charge"
 	if id=="rimedragon":return "dragon_charge"
 	if id=="sphinx":return "sphinx_charge"
 	if id=="empress":return "mirror_charge"
 	if id=="sovereign":return "jade_charge"
 	return id if FIELD.ENEMY_POSE_PREFIX.has(id) else ""
+func enemy_preview_motion_label(family:String)->String:
+	match family:
+		"ink_veil":return "VEIL BREAK"
+		"nullscribe_action":return "CLEANSE"
+		"leech_action":return "DRAIN"
+	return "CHARGE" if family.ends_with("_charge") else "MOVEMENT"
 func toggle_enemy_preview_motion()->void:
 	if not is_instance_valid(enemy_preview_timer) or not is_instance_valid(enemy_preview_motion):return
 	var family:=enemy_preview_family(enemy_preview_kind)
 	if family.is_empty():return
 	if not enemy_preview_timer.is_stopped():
 		enemy_preview_timer.stop();enemy_preview_art.texture=enemy_portrait(enemy_preview_kind)
-		enemy_preview_motion.text="PLAY "+("VEIL BREAK" if family=="ink_veil" else ("CLEANSE" if family=="nullscribe_action" else ("CHARGE" if family.ends_with("_charge") else "MOVEMENT")))
+		enemy_preview_motion.text="PLAY "+enemy_preview_motion_label(family)
 		enemy_preview_frames.clear()
 		return
 	# Reuse the exact combat asset family; only load its other three
@@ -1353,12 +1360,12 @@ func toggle_enemy_preview_motion()->void:
 		enemy_preview_frames.clear();return
 	enemy_preview_frame=0;enemy_preview_art.texture=enemy_preview_frames[0]
 	enemy_preview_motion.text="STOP PREVIEW"
-	enemy_preview_timer.wait_time=float({"ink_veil":.55,"nullscribe_action":.40,"archivist_charge":.80,"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":SiegeBattle.MIRROR_MANIFEST_TIME/4.0,"jade_charge":.65,"tempest_charge":.60}.get(family,.18))
+	enemy_preview_timer.wait_time=float({"leech_action":.42,"ink_veil":.55,"nullscribe_action":.40,"archivist_charge":.80,"monarch_charge":.85,"dragon_charge":.75,"sphinx_charge":.65,"mirror_charge":SiegeBattle.MIRROR_MANIFEST_TIME/4.0,"jade_charge":.65,"tempest_charge":.60}.get(family,.18))
 	enemy_preview_timer.start()
 func advance_enemy_preview_frame()->void:
 	if not is_instance_valid(enemy_preview_art) or enemy_preview_frames.size()!=4:return
 	var family:=enemy_preview_family(enemy_preview_kind)
-	if (family.ends_with("_charge") or family in ["nullscribe_action","ink_veil"]) and enemy_preview_frame==3:
+	if (family.ends_with("_charge") or family in ["nullscribe_action","ink_veil","leech_action"]) and enemy_preview_frame==3:
 		toggle_enemy_preview_motion();return
 	enemy_preview_frame=(enemy_preview_frame+1)%4
 	enemy_preview_art.texture=enemy_preview_frames[enemy_preview_frame]
@@ -2595,6 +2602,7 @@ func enemy_portrait(id:String)->Texture2D:
 	if id=="archivist":return PAINTED_ARCHIVIST
 	if id=="nullscribe":return FIELD.NULL_SCRIBE_IDLE
 	if id=="ink":return FIELD.INK_SHADE_IDLE
+	if id=="leech":return FIELD.RUNE_LEECH_IDLE
 	if id=="monarch":return PAINTED_MONARCH
 	if id=="rimedragon":return PAINTED_RIME_DRAGON
 	var a:=AtlasTexture.new();a.atlas=ENEMY_ART

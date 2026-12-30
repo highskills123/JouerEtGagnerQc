@@ -38,10 +38,13 @@ const HOUND_WALK_IDLE=preload("res://assets/eclipse-hound-walk-0.webp")
 const PAINTED_ARCHIVIST=preload("res://assets/archivist-hd-0.webp")
 const NULL_SCRIBE_IDLE=preload("res://assets/null-scribe-hd-0.webp")
 const INK_SHADE_IDLE=preload("res://assets/ink-shade-hd-0.webp")
+const RUNE_LEECH_IDLE=preload("res://assets/rune-leech-hd-0.webp")
+var rune_leech_poses_reported:Dictionary={}
+var rune_leech_link_reported:String=""
 var ink_shade_poses_reported:Dictionary={}
 var null_scribe_poses_reported:Dictionary={}
-const ENEMY_POSE_PREFIX={"ink_veil":"ink-shade-hd","nullscribe_action":"null-scribe-hd","archivist_charge":"archivist-hd","titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual","cog":"cog-revenant-walk","hourglass_action":"hourglass-sprite-action"}
-const ENEMY_IDLE_TEXTURE={"ink_veil":INK_SHADE_IDLE,"nullscribe_action":NULL_SCRIBE_IDLE,"archivist_charge":PAINTED_ARCHIVIST,"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
+const ENEMY_POSE_PREFIX={"leech_action":"rune-leech-hd","ink_veil":"ink-shade-hd","nullscribe_action":"null-scribe-hd","archivist_charge":"archivist-hd","titan":"obsidian-titan-walk","titan_fractured":"obsidian-titan-fractured","warden":"lantern-warden-float","hound":"eclipse-hound-walk","riftduelist":"rift-duelist-walk","swift":"wisp-float","scarab":"scarab-walk","binder":"binder-float","opal":"opal-float","healer":"shaman-walk","scout":"shadow-walk","armor":"oni-walk","shield":"sentinel-walk","shield_unwarded":"sentinel-unwarded","monarch_charge":"monarch-charge","dragon_charge":"rime-charge","sphinx_charge":"sphinx-charge","mirror_charge":"mirror-manifest","husk":"mirror-husk-walk","jade_charge":"jade-sovereign-ritual","tempest_charge":"tempest-king-action","chronarch_charge":"chronarch-ritual","cog":"cog-revenant-walk","hourglass_action":"hourglass-sprite-action"}
+const ENEMY_IDLE_TEXTURE={"leech_action":RUNE_LEECH_IDLE,"ink_veil":INK_SHADE_IDLE,"nullscribe_action":NULL_SCRIBE_IDLE,"archivist_charge":PAINTED_ARCHIVIST,"titan":TITAN_WALK_IDLE,"warden":WARDEN_FLOAT_IDLE,"hound":HOUND_WALK_IDLE,"riftduelist":RIFT_DUELIST_IDLE,"swift":WISP_FLOAT_IDLE,"scarab":SCARAB_WALK_IDLE,"binder":BINDER_FLOAT_IDLE,"opal":OPAL_FLOAT_IDLE,"healer":SHAMAN_WALK_IDLE,"scout":SHADOW_WALK_IDLE,"armor":ONI_WALK_IDLE,"shield":SENTINEL_WALK_IDLE,"shield_unwarded":SENTINEL_UNWARDED_WALK_IDLE}
 const TEMPEST_KING_ART="res://assets/tempest-king-painted.webp"
 var tempest_king_art:Texture2D
 var planned_tempest_art:bool=false
@@ -110,6 +113,7 @@ func needed_enemy_families(queue:Array)->Array[String]:
 		if kind=="archivist" and not families.has("archivist_charge"):families.append("archivist_charge")
 		if kind=="nullscribe" and not families.has("nullscribe_action"):families.append("nullscribe_action")
 		if kind=="ink" and not families.has("ink_veil"):families.append("ink_veil")
+		if kind=="leech" and not families.has("leech_action"):families.append("leech_action")
 		if kind=="monarch" and not families.has("monarch_charge"):families.append("monarch_charge")
 		if kind=="rimedragon" and not families.has("dragon_charge"):families.append("dragon_charge")
 		if kind=="sphinx" and not families.has("sphinx_charge"):families.append("sphinx_charge")
@@ -975,6 +979,7 @@ func enemy_texture(kind:String)->Texture2D:
 	if kind=="archivist":return PAINTED_ARCHIVIST
 	if kind=="nullscribe":return NULL_SCRIBE_IDLE
 	if kind=="ink":return INK_SHADE_IDLE
+	if kind=="leech":return RUNE_LEECH_IDLE
 	if kind=="monarch":return PAINTED_MONARCH
 	if kind=="rimedragon":return PAINTED_RIME_DRAGON
 	return PAINTED_SHADOW if kind=="scout" else atlas_enemy
@@ -1025,6 +1030,18 @@ func draw_ink_shade_action(e:Dictionary,pos:Vector2,extent:float,tint:Color)->vo
 	if OS.is_debug_build() and OS.has_feature("android") and not ink_shade_poses_reported.has(pose):
 		ink_shade_poses_reported[pose]=true
 		print("SS_NATIVE_INK_SHADE_HD_POSE ",pose," ",art.get_width()," ",int(state.remaining_hits))
+func rune_leech_action_texture(e:Dictionary,view:Dictionary,at_time:float)->Texture2D:
+	var pose:=SiegeRuneLeechFX.pose_for(e,view,at_time)
+	return RUNE_LEECH_IDLE if pose==0 else enemy_pose_family("leech_action")[pose]
+func draw_rune_leech_action(e:Dictionary,pos:Vector2,extent:float,tint:Color,view:Dictionary)->void:
+	var pose:=SiegeRuneLeechFX.pose_for(e,view,battle.elapsed)
+	var art:=rune_leech_action_texture(e,view,battle.elapsed)
+	draw_set_transform(pos,0,Vector2(enemy_walk_facing(e),1))
+	draw_texture_rect(art,Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent),false,tint)
+	draw_set_transform(Vector2.ZERO)
+	if OS.is_debug_build() and OS.has_feature("android") and not rune_leech_poses_reported.has(pose):
+		rune_leech_poses_reported[pose]=true
+		print("SS_NATIVE_RUNE_LEECH_HD_POSE ",pose," ",art.get_width()," ",int(view.get("source_id",-1))==int(e.id))
 func chronarch_action_texture(e:Dictionary)->Texture2D:
 	var pose:=SiegeBattle.chronarch_action_pose(e)
 	return load_chronarch_art() if pose<0 else enemy_pose_family("chronarch_charge")[pose]
@@ -1038,6 +1055,7 @@ func enemy_walk_texture(e:Dictionary)->Texture2D:
 	if e.type=="chronarch":return chronarch_action_texture(e)
 	if e.type=="nullscribe":return null_scribe_action_texture(e)
 	if e.type=="ink":return ink_shade_action_texture(e)
+	if e.type=="leech":return rune_leech_action_texture(e,SiegeRuneLeechFX.link_state(battle) if battle else {},battle.elapsed if battle else 0.0)
 	if e.type=="cog":return enemy_pose_family("cog")[enemy_walk_frame(e)]
 	if e.type=="hourglass":return hourglass_action_texture(e)
 	if e.type=="titan":return enemy_pose_family("titan_fractured" if float(e.get("shield",0.0))<=0.0 else "titan")[enemy_walk_frame(e)]
@@ -1090,7 +1108,7 @@ func enemy_walk_facing(e:Dictionary)->float:
 func enemy_visual_offset(e:Dictionary)->Vector2:
 	if e.type=="titan":return Vector2(0,sin(float(e.progress)*TAU*1.8)*1.3)
 	if e.type=="splinter":return Vector2(0,-3.5+sin(float(e.progress)*TAU*1.6)*4.0)
-	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle","nullscribe","ink"] else 2.2))
+	return Vector2(0,sin(float(e.progress)*TAU*1.8)*(4.0 if e.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle","nullscribe","ink","leech"] else 2.2))
 func guardian_texture(kind:String)->Texture2D:
 	if kind=="blade":return PAINTED_BLADE_EMBER if battle and battle.guardian_skin_id=="ember" else PAINTED_BLADE
 	if kind=="frost":return PAINTED_FROST
@@ -2504,7 +2522,7 @@ func unit_art_visible(local:Vector2,unit:float,large:bool=false)->bool:
 # All illustrated enemy contact shadows share one retained mesh under
 # the actual sprites. This preserves their position, alpha and ellipse,
 # with one draw command instead of one textured quad per visible foe.
-const SHADOWED_ENEMIES=["ink","nullscribe","titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign","tempest","chronarch","cog","hourglass"]
+const SHADOWED_ENEMIES=["leech","ink","nullscribe","titan","warden","hound","riftduelist","scout","armor","shield","healer","swift","opal","binder","scarab","matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","splinter","sphinx","prismoracle","sovereign","tempest","chronarch","cog","hourglass"]
 var enemy_shadow_mesh:MultiMesh
 var enemy_shadow_capacity:int=0
 var enemy_shadow_reported:bool=false
@@ -2927,6 +2945,11 @@ func _draw()->void:
 	var leech_view:=SiegeRuneLeechFX.link_state(battle)
 	if bool(leech_view.active):
 		SiegeRuneLeechFX.draw(self,center(battle.hero_cell),center(leech_view.source_point),r,battle.elapsed,bool(leech_view.recovering),visual_quality!="balanced")
+		if OS.is_debug_build() and OS.has_feature("android"):
+			var key:="%d:%s"%[int(leech_view.source_id),str(leech_view.recovering)]
+			if key!=rune_leech_link_reported:
+				rune_leech_link_reported=key;print("SS_NATIVE_RUNE_LEECH_TETHER ",int(leech_view.source_id)," ",bool(leech_view.recovering)," ",float(leech_view.recovery))
+	else:rune_leech_link_reported=""
 	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
 	draw_hero_relocation(r)
 	var hero_pos:=center(battle.hero_cell)
@@ -3147,6 +3170,7 @@ func _draw()->void:
 			elif e.type=="archivist":draw_archivist_action(e,unit_pos,extent,hit_tint)
 			elif e.type=="nullscribe":draw_null_scribe_action(e,unit_pos,extent,hit_tint)
 			elif e.type=="ink":draw_ink_shade_action(e,unit_pos,extent,hit_tint)
+			elif e.type=="leech":draw_rune_leech_action(e,unit_pos,extent,hit_tint,leech_view)
 			elif e.type=="monarch":draw_monarch_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="rimedragon":draw_dragon_charge(e,unit_pos,extent,hit_tint)
 			elif e.type=="tempest":
@@ -3471,7 +3495,7 @@ func _draw()->void:
 			draw_set_transform(Vector2.ZERO)
 		elif ghost.type=="ink":
 			draw_texture_rect(ink_shade_action_texture(ghost),Rect2(pos-Vector2.ONE*extent/2,Vector2.ONE*extent),false,fade)
-		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle","chronarch","nullscribe"]:
+		elif ghost.type in ["matriarch","archivist","monarch","rimedragon","boss","empress","reflection","husk","sphinx","prismoracle","chronarch","nullscribe","leech"]:
 			draw_texture_rect(enemy_texture(ghost.type),Rect2(pos-Vector2(extent,extent)/2,Vector2(extent,extent)),false,fade)
 		else:sprite(atlas_enemy,battle.data.enemyRows.find(ghost.type),0,pos,extent,fade)
 		ink.a=alpha*0.85

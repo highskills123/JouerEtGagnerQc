@@ -1,0 +1,121 @@
+{
+  "source": {
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "bytes": 1540057,
+    "sha256": "7c5ad026928ed8beadc8b1695cffa1593e6f041a177665bf6381b706ae96c337"
+  },
+  "runtime": [
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 128316,
+      "sha256": "2d1d689a038697913465f20901fbdc30a16b1747db6a2b13f52162d67535f27f",
+      "quadrant": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "source_orb_anchor": [
+        335,
+        402
+      ],
+      "nontrivial_alpha_bounds": [
+        82,
+        162,
+        655,
+        646
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 154988,
+      "sha256": "78def5647509557a54f63b17d4aab46c69282dfe79cd661b947a60a6ef818846",
+      "quadrant": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "source_orb_anchor": [
+        298,
+        410
+      ],
+      "nontrivial_alpha_bounds": [
+        60,
+        152,
+        702,
+        639
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 175242,
+      "sha256": "89398194d62afa35249780e6a0fe22047ea2873cae611ebb6a14f96d4a5f64b6",
+      "quadrant": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "source_orb_anchor": [
+        337,
+        415
+      ],
+      "nontrivial_alpha_bounds": [
+        32,
+        91,
+        703,
+        636
+      ]
+    },
+    {
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 119892,
+      "sha256": "0d0440a4f8bdaa961cd9e6a9a8481fcb62776e9f59f4522713973e5bf42b650e",
+      "quadrant": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "source_orb_anchor": [
+        301,
+        410
+      ],
+      "nontrivial_alpha_bounds": [
+        106,
+        124,
+        660,
+        619
+      ]
+    }
+  ],
+  "common_orb_anchor": [
+    384,
+    520
+  ],
+  "scale": 1.2,
+  "upscaled_4k_master": {
+    "dimensions": [
+      4096,
+      4096
+    ],
+    "bytes": 2122338,
+    "sha256": "30c278b72a3cb8a3d6796009a07df588d05a50bef8816b72dd984fc739388faa"
+  }
+}
