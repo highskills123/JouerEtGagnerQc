@@ -33,6 +33,7 @@ var selection_summary:Label
 var selection_art:SiegeRuneMapPreview
 var heroic:bool=false
 var seed_value:int=1
+var challenge_loaded:bool=false
 var paused:bool=false
 var suspended:bool=false
 var aiming:bool=false
@@ -99,31 +100,67 @@ func show_selection()->void:
 	battle=null;clear_layout();header("RUNE DRAFT / FUSION")
 	selection_art=SiegeRuneMapPreview.new();selection_art.select_map(fusion_selected,spire_selected);selection_art.custom_minimum_size.y=280;selection_art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(selection_art)
 	selection_summary=label("",22);layout.add_child(selection_summary)
-	selection_intro=label("Start with Blade and Spirit. Choose one of three guardian cards each wave, then spend earned gold to build. No paid draws.",19);layout.add_child(selection_intro)
+	selection_intro=label("Start with Blade and Spirit. Choose one of three cards each wave, then spend earned gold. Paste a challenge code to replay a run.",19);layout.add_child(selection_intro)
 	var row:=HBoxContainer.new();layout.add_child(row)
-	seed_entry=LineEdit.new();seed_entry.text=str(seed_value);seed_entry.max_length=10;seed_entry.placeholder_text="Run seed";seed_entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL;seed_entry.custom_minimum_size.y=58;row.add_child(seed_entry)
-	button(row,"NEW SEED",func():seed_value=randi_range(1,2147483646);seed_entry.text=str(seed_value);refresh_daily_status(),18)
-	today_button=button(row,"TODAY UTC",func():seed_value=SiegeCustomRecords.utc_daily_seed();seed_entry.text=str(seed_value);refresh_daily_status(),18,true)
+	seed_entry=LineEdit.new();seed_entry.text=str(seed_value);seed_entry.max_length=24;seed_entry.placeholder_text="Seed / challenge code";seed_entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL;seed_entry.custom_minimum_size.y=58;row.add_child(seed_entry)
+	button(row,"NEW SEED",func():challenge_loaded=false;seed_value=randi_range(1,2147483646);seed_entry.text=str(seed_value);refresh_daily_status(),18)
+	today_button=button(row,"TODAY UTC",func():challenge_loaded=false;seed_value=SiegeCustomRecords.utc_daily_seed();seed_entry.text=str(seed_value);refresh_daily_status(),18,true)
 	daily_status=label("",18);daily_status.custom_minimum_size.y=44;layout.add_child(daily_status)
-	seed_entry.text_changed.connect(func(_text):refresh_daily_status())
+	seed_entry.text_changed.connect(seed_text_changed)
 	row=HBoxContainer.new();layout.add_child(row)
-	story_button=button(row,"STORY • 15 SHRINE",func():heroic=false;refresh_selection(),20);story_button.toggle_mode=true
-	heroic_button=button(row,"HEROIC • 10 SHRINE",func():heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
+	story_button=button(row,"STORY • 15 SHRINE",func():clear_challenge_selection();heroic=false;refresh_selection(),20);story_button.toggle_mode=true
+	heroic_button=button(row,"HEROIC • 10 SHRINE",func():clear_challenge_selection();heroic=true;refresh_selection(),20);heroic_button.toggle_mode=true
 	row=HBoxContainer.new();layout.add_child(row)
-	classic_button=button(row,"CLASSIC DRAFT",func():fusion_selected=false;refresh_selection(),19,true)
-	fusion_button=button(row,"RUNE FUSION",func():fusion_selected=true;refresh_selection(),19,true)
+	classic_button=button(row,"CLASSIC DRAFT",func():clear_challenge_selection();fusion_selected=false;refresh_selection(),19,true)
+	fusion_button=button(row,"RUNE FUSION",func():clear_challenge_selection();fusion_selected=true;refresh_selection(),19,true)
 	classic_button.toggle_mode=true;fusion_button.toggle_mode=true
 	classic_button.tooltip_text="Normal paid upgrades with earned in-game gold; solo and private duel."
 	fusion_button.tooltip_text="Merge adjacent matching same-tier guardians; offline-only variant."
 	forge_map_row=HBoxContainer.new();layout.add_child(forge_map_row)
-	runeforge_button=button(forge_map_row,"RUNEFORGE • 16×10",func():spire_selected=false;refresh_selection(),17)
-	spire_button=button(forge_map_row,"ASTRAL SPIRE • 10×16",func():spire_selected=true;refresh_selection(),17)
+	runeforge_button=button(forge_map_row,"RUNEFORGE • 16×10",func():clear_challenge_selection();spire_selected=false;refresh_selection(),17)
+	spire_button=button(forge_map_row,"ASTRAL SPIRE • 10×16",func():clear_challenge_selection();spire_selected=true;refresh_selection(),17)
 	runeforge_button.toggle_mode=true;spire_button.toggle_mode=true
 	spire_button.tooltip_text="Portrait field, winding 41-cell route and tougher enemy waves."
 	play_button=button(layout,"PLAY RUNE DRAFT",start,24,true);play_button.custom_minimum_size.y=70
 	private_button=button(layout,"PRIVATE DUEL • LOCAL TEST",func():
-		if not fusion_selected:private_requested.emit(clampi(int(seed_entry.text),1,2147483646),heroic),20)
+		if apply_seed_entry() and not fusion_selected:private_requested.emit(seed_value,heroic),20)
 	refresh_selection()
+func selected_challenge_mode()->String:return ("spire" if spire_selected else "fusion") if fusion_selected else "draft"
+func challenge_code()->String:return SiegeRuneChallengeCode.encode(selected_challenge_mode(),heroic,seed_value)
+func seed_text_changed(value:String)->void:
+	challenge_loaded=false
+	var code:=SiegeRuneChallengeCode.decode(value)
+	if not code.is_empty():
+		load_challenge(code,false)
+	else:
+		var seed:=valid_numeric_seed(value)
+		if seed>0:seed_value=seed
+		refresh_daily_status()
+func valid_numeric_seed(raw:String)->int:
+	var value:=raw.strip_edges()
+	if value.length()>10 or not value.is_valid_int():return 0
+	var seed:=int(value)
+	return seed if seed>=SiegeRuneChallengeCode.MIN_SEED and seed<=SiegeRuneChallengeCode.MAX_SEED else 0
+func clear_challenge_selection()->void:
+	if challenge_loaded and is_instance_valid(seed_entry):seed_entry.text=str(seed_value)
+	challenge_loaded=false
+func load_challenge(code:Dictionary,normalize:bool)->void:
+	fusion_selected=code.mode!="draft";spire_selected=code.mode=="spire";heroic=bool(code.heroic);seed_value=int(code.seed)
+	# Do not replace a partially typed valid code (e.g. seed 7) while
+	# another digit is about to arrive. Normalize only on explicit play.
+	if normalize:seed_entry.text=str(seed_value)
+	challenge_loaded=true
+	refresh_selection()
+func apply_seed_entry()->bool:
+	var value:=seed_entry.text.strip_edges()
+	var code:=SiegeRuneChallengeCode.decode(value)
+	if not code.is_empty():
+		load_challenge(code,true);return true
+	var numeric:=valid_numeric_seed(value)
+	if numeric>0:
+		seed_value=numeric;seed_entry.text=str(seed_value);return true
+	daily_status.text="Invalid seed or challenge code • example SS1-A-H-738"
+	return false
 func selected_fusion_record()->String:
 	return "fusion:"+("spire:" if spire_selected else "")+("heroic" if heroic else "story")
 func refresh_daily_status()->void:
@@ -132,11 +169,13 @@ func refresh_daily_status()->void:
 	if fusion_selected:
 		var fusion_record:=records.get_record(selected_fusion_record())
 		daily_status.text="%s • Best %d/8 • Most fusions %d"%["ASTRAL SPIRE" if spire_selected else "RUNEFORGE",int(fusion_record.best_waves),int(fusion_record.best_fusions)]
+		if challenge_loaded:daily_status.text+=" • CODE READY"
 		return
 	var row:=records.get_record("draft:daily:heroic" if heroic else "draft:daily:story")
-	var is_today:=seed_entry.text.is_valid_int() and int(seed_entry.text)==day
+	var is_today:=(challenge_loaded or seed_entry.text.is_valid_int()) and seed_value==day
 	var progress:="Best %d/8 • %d attempts"%[int(row.best_waves),int(row.plays)] if int(row.daily_seed)==day else "New daily challenge"
 	daily_status.text=("UTC DAILY %d • "%day+progress) if is_today else ("CUSTOM SEED • today's UTC challenge %d"%day)
+	if challenge_loaded:daily_status.text+=" • CODE READY"
 func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
 	classic_button.set_pressed_no_signal(not fusion_selected);fusion_button.set_pressed_no_signal(fusion_selected)
@@ -145,15 +184,15 @@ func refresh_selection()->void:
 	selection_art.select_map(fusion_selected,spire_selected)
 	selection_summary.text="%d×%d • %d route cells • Eight waves"%[selection_art.extent.x,selection_art.extent.y,selection_art.cells.size()]
 	play_button.text=("PLAY ASTRAL SPIRE" if spire_selected else "PLAY RUNE FUSION") if fusion_selected else "PLAY RUNE DRAFT"
-	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only." if fusion_selected else "Start with Blade and Spirit. Choose one of three guardian cards each wave, then spend earned gold to build. No paid draws."
+	selection_intro.text="Forge two adjacent matching guardians of the same tier into a stronger guardian. Earn gold through combat, free the donor slot, and defend eight waves. Offline only. Paste a challenge code to replay." if fusion_selected else "Start with Blade and Spirit. Choose one of three cards each wave, then spend earned gold. Paste a challenge code to replay a run."
 	if fusion_selected and spire_selected:selection_intro.text+=" Teal wells: +10% range. Violet runes: −10% attack interval. Sentinels renew their shield once."
 	private_button.visible=not fusion_selected;private_button.disabled=fusion_selected
 	today_button.text="TODAY'S SEED" if fusion_selected else "TODAY UTC"
 	refresh_daily_status()
 	if debug_android():report_selection.call_deferred()
 func start()->void:
-	if not seed_entry.text.strip_edges().is_valid_int():seed_entry.text=str(seed_value)
-	seed_value=clampi(int(seed_entry.text),1,2147483646);seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
+	if not apply_seed_entry():return
+	seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
 	battle=SiegeRuneFusionBattle.new(catalog,seed_value,heroic,spire_selected) if fusion_selected else SiegeRuneDraftBattle.new(catalog,seed_value,heroic)
 	fusion_aiming=false;fusion_anchor=Vector2i(-1,-1)
 	daily_seed_at_start=seed_value if not fusion_selected and seed_value==SiegeCustomRecords.utc_daily_seed() else -1;daily_saved=false;debrief=null
