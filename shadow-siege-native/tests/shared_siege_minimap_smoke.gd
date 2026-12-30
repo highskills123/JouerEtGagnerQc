@@ -34,6 +34,10 @@ func play(data:Dictionary,n:int)->void:
 		if i%10!=0:continue
 		var f:=SiegeSharedProjection.snapshot(m,0)
 		assert(a.apply_frame(f))
+		var expected:=0
+		for enemy in f.enemies:
+			if map.near_shrine(enemy):expected+=1
+		assert(a.shrine_threat_count==expected and a.threat_lanes.reduce(func(total,n):return total+n,0)==expected)
 		for e in f.enemies:
 			var actual:=map.map_point(Vector2(e.at[0],e.at[1]))
 			assert(map.marker_rows().any(func(row):return row.kind in ["enemy","boss"] and row.point.is_equal_approx(actual)))

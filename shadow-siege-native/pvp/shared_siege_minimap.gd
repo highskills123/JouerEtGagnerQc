@@ -33,9 +33,7 @@ func view_rect()->Rect2:
 	var shown:=arena.board_rect.intersection(Rect2(Vector2.ZERO,arena.size))
 	var rect:=map_rect()
 	return Rect2(rect.position+(shown.position-arena.board_rect.position)/arena.board_rect.size*rect.size,shown.size/arena.board_rect.size*rect.size)
-func near_shrine(e:Dictionary)->bool:
-	var lane:=int(e.lane);var routes:Array=arena.geometry.routes
-	return lane>=0 and lane<routes.size() and float(e.progress)>=float(routes[lane].size()-1)-2.5
+func near_shrine(e:Dictionary)->bool:return arena.enemy_near_shrine(e)
 func marker_rows()->Array[Dictionary]:
 	var rows:Array[Dictionary]=[]
 	if not is_instance_valid(arena):return rows
@@ -67,7 +65,7 @@ func _draw()->void:
 			draw_polyline(line,SiegeSharedTerrain.COLORS[lane],1.5,true)
 			draw_circle(line[0],3.4,SiegeSharedTerrain.COLORS[lane])
 	var crop:=view_rect();draw_rect(crop,Color(1.0,.88,.62,.10))
-	var owners:Dictionary={};var threats:=0
+	var owners:Dictionary={};var threats:=arena.shrine_threat_count
 	for row in marker_rows():
 		var p:Vector2=row.point
 		match row.kind:
@@ -76,7 +74,7 @@ func _draw()->void:
 				draw_rect(Rect2(p-Vector2.ONE*2.4,Vector2.ONE*4.8),Color("#171927"))
 				draw_rect(Rect2(p-Vector2.ONE*1.6,Vector2.ONE*3.2),SiegeSharedTerrain.COLORS[int(row.owner)])
 			"enemy","boss":
-				if row.near:threats+=1;draw_arc(p,4.0,0,TAU,14,Color("#ffe1a0"),1.0,true)
+				if row.near:draw_arc(p,4.0,0,TAU,14,Color("#ffe1a0"),1.0,true)
 				draw_circle(p,3.2 if row.kind=="boss" else 1.65,Color("#ff907f"))
 			"hero":
 				var r:=3.7

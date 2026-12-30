@@ -58,6 +58,8 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 		if c.shared_state.towers.any(func(t):return int(t.owner)>0):saw_ai=true
 		if c.game.boards[1].towers.size()>0:saw_rival=true
 		if not c.shared_state.enemies.is_empty():saw_enemy=true
+		if lobby.arena.shrine_threat_count>0:
+			assert(lobby.shrine_label.text.contains("%d NEAR"%lobby.arena.shrine_threat_count))
 		if c.shared_state.enemies.any(func(e):return e.kind=="sovereign"):seen_boss=true
 	assert(c.game==null and not lobby.in_match and not c.shared_result.is_empty() and saw_enemy and saw_ai and saw_rival and seen_boss)
 	assert(c.shared_result.team_size==size and c.shared_result.team_scores.size()==2 and c.ws==null)

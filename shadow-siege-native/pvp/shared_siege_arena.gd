@@ -22,13 +22,15 @@ var pointer:int=-2
 var dragged:bool=false
 var accumulated:=Vector2.ZERO
 var selected:=Vector2i(-1,-1)
+var shrine_threat_count:int=0
+var threat_lanes:Array[int]=[]
 func _ready()->void:
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,360)
 	resized.connect(update_camera)
 func setup(g:Dictionary)->bool:
 	if not SiegeSharedWire.integer(g.get("team_size"),2,4) or not SiegeSharedWire.geometry(g,int(g.team_size)):return false
-	geometry=g.duplicate(true);state={};road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
+	geometry=g.duplicate(true);state={};refresh_shrine_threats();road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
 	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2i(int(g.shrine[0]),int(g.shrine[1]));focus=Vector2(shrine)
 	for route in g.routes:
 		for p in route:road[Vector2i(int(p[0]),int(p[1]))]=true
@@ -42,9 +44,19 @@ func setup(g:Dictionary)->bool:
 func apply_frame(s:Dictionary)->bool:
 	if geometry.is_empty() or not SiegeSharedWire.frame(s,geometry):return false
 	if not state.is_empty() and (int(s.tick)<int(state.tick) or s.team!=state.team or s.seat!=state.seat or s.team_size!=state.team_size):return false
-	state=s.duplicate(true)
+	state=s.duplicate(true);refresh_shrine_threats()
 	if is_instance_valid(actors):actors.set_frame(state)
 	queue_redraw();snapshot_changed.emit();return true
+## One bounded scan of the accepted real snapshot. The full HUD and
+## optional minimap both consume this same route-distance projection.
+func enemy_near_shrine(e:Dictionary)->bool:
+	var lane:=int(e.get("lane",0));var routes:Array=geometry.get("routes",[])
+	return lane>=0 and lane<routes.size() and float(e.get("progress",0))>=float(routes[lane].size()-1)-2.5
+func refresh_shrine_threats()->void:
+	shrine_threat_count=0;threat_lanes.clear();threat_lanes.resize(geometry.get("routes",[]).size());threat_lanes.fill(0)
+	for e in state.get("enemies",[]):
+		if not enemy_near_shrine(e):continue
+		shrine_threat_count+=1;threat_lanes[int(e.lane)]+=1
 func clamp_origin(origin:Vector2,board_size:Vector2)->Vector2:
 	var result:=origin
 	if board_size.x<=size.x:result.x=(size.x-board_size.x)*.5

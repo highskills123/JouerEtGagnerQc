@@ -240,6 +240,8 @@ func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.shared_state.is_empty():return
 	var s:=client.shared_state
 	gold_label.text="YOUR GOLD\n%d"%int(s.gold);shrine_label.text="TEAM SHRINE\n%d/%d"%[int(s.lives),int(s.max_lives)];wave_label.text="WAVE\n%d/3"%int(s.wave)
+	if arena.shrine_threat_count>0:shrine_label.text+=" • %d NEAR"%arena.shrine_threat_count
+	shrine_label.add_theme_color_override("font_color",Color("#ffb1a0") if arena.shrine_threat_count>0 else Color("#f9e5ca"))
 	rival_label.text=score_caption(s.own_score,s.rival_score)+" • %.1fs / %.1fs"%[float(s.own_combat_ticks)/30.0,float(s.rival_combat_ticks)/30.0]
 	for member in s.members:
 		var seat:=int(member.seat)
