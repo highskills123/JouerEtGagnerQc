@@ -46,4 +46,4 @@ func draw_enemy(e:Dictionary)->void:
 			var r:=tile*.09;draw_colored_polygon(PackedVector2Array([at+Vector2(0,-r),at+Vector2(r,0),at+Vector2(0,r),at+Vector2(-r,0)]),Color("#e0aaff"))
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var key:="crown-boss:%s:%d"%[e.kind,int(e.get("action_pose",-1))]
-		if not reported.has(key):reported[key]=true;print("SS_NATIVE_CROWN_BOSS_DRAW ",e.kind," ",int(e.get("action_pose",-1)))
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_CROWN_BOSS_POSE_DRAW ",e.kind," ",int(e.get("action_pose",-1)))
