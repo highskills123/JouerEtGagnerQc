@@ -280,6 +280,8 @@ var daily_result_copy:Button
 var daily_share_text:String=""
 var training_filter_buttons:Dictionary={}
 var training_filter:String="all"
+var training_find_button:Button
+var training_search:LineEdit
 var training_scroll:ScrollContainer
 var training_touch_index:int=-1
 var training_touch_start:Vector2
@@ -985,6 +987,19 @@ func show_training_hall()->void:
 		button.toggle_mode=true
 		training_filter_buttons[key]=button
 		report_touch_target.call_deferred("TRAINING_FILTER_"+key.to_upper(),button)
+	training_find_button=btn(filters,"FIND",toggle_training_search)
+	training_find_button.custom_minimum_size=Vector2(0,54)
+	training_find_button.add_theme_font_size_override("font_size",20)
+	report_touch_target.call_deferred("TRAINING_FIND",training_find_button)
+	training_search=LineEdit.new()
+	training_search.placeholder_text="Find a trial, hero or tactic"
+	training_search.custom_minimum_size=Vector2(0,60)
+	training_search.add_theme_font_size_override("font_size",22)
+	training_search.visible=false
+	root_box.add_child(training_search)
+	training_search.text_changed.connect(func(_text:String):apply_training_filter(training_filter))
+	training_search.text_submitted.connect(func(_text:String):
+		training_search.release_focus();DisplayServer.virtual_keyboard_hide();apply_training_filter(training_filter))
 	var trial_data:=training_catalog()
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -1021,25 +1036,46 @@ func show_training_hall()->void:
 		report_visible_eclipse_trial.call_deferred()
 func report_visible_eclipse_trial()->void:
 	if not is_instance_valid(training_scroll):return
-	for key in {8:"JADE_TRIAL",5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL",35:"FORBIDDEN_ARCHIVE_TRIAL"}:
+	var targets:Dictionary={8:"JADE_TRIAL",5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL",35:"FORBIDDEN_ARCHIVE_TRIAL",11:"MIST_TRIAL",12:"ASTRAL_TRIAL",13:"CLOCKWORK_TRIAL",23:"OPAL_TRIAL",14:"RUNE_TRIAL",25:"ARCHIVE_TRIAL",26:"INK_TRIAL"}
+	for key in targets:
 		if not training_hall_buttons.has(key):continue
 		var card:Button=training_hall_buttons[key]
 		if not is_instance_valid(card) or not card.is_visible_in_tree():continue
 		if training_scroll.get_global_rect().has_point(card.get_global_rect().get_center()):
-			report_touch_target.call_deferred({8:"JADE_TRIAL",5:"ECLIPSE_TRIAL",15:"FROSTSPIRE_TRIAL",16:"EMBERGLASS_TRIAL",29:"SPHINX_TRIAL",30:"ORACLE_TRIAL",31:"RIFT_TRIAL",35:"FORBIDDEN_ARCHIVE_TRIAL"}[key],card)
+			report_touch_target.call_deferred(targets[key],card)
+func toggle_training_search()->void:
+	if not is_instance_valid(training_search) or not is_instance_valid(training_find_button):return
+	if training_search.visible:
+		training_search.text="";training_search.release_focus();DisplayServer.virtual_keyboard_hide()
+		training_search.visible=false;training_find_button.text="FIND";apply_training_filter(training_filter)
+	else:
+		training_search.visible=true;training_find_button.text="CLEAR"
+		training_search.grab_focus()
+		report_touch_target.call_deferred("TRAINING_SEARCH",training_search)
+func trial_matches_search(trial:Array,query:String)->bool:
+	var aliases:Dictionary={25:"Archivist Null Scribe seal",35:"Archivist Chronarch two boss dual gate",13:"Chronarch",14:"Rune Leech",26:"Ink Shade",12:"Astral Matriarch",8:"Jade Sovereign",9:"Mirror Empress",10:"Tempest King",11:"Mist Regent",15:"Frostspire Monarch",16:"Rime Dragon",19:"Phase Stalker",23:"Opal Manta",27:"Hourglass Sprite",28:"two gates",29:"Opal Sphinx",30:"Prism Oracle",31:"Rift Duelist",5:"Void Lord"}
+	var words:=("%s %s %s"%[trial[1],trial[2],aliases.get(int(trial[0]),"")]).to_lower()
+	for token in query.to_lower().strip_edges().split(" ",false):
+		if token not in words:return false
+	return true
 func apply_training_filter(key:String)->void:
 	if not training_filter_buttons.has(key):return
 	training_filter=key
 	for filter in training_filter_buttons:training_filter_buttons[filter].set_pressed_no_signal(filter==key)
+	var query:=training_search.text.strip_edges() if is_instance_valid(training_search) else ""
 	var count:int=0
 	for trial in training_catalog():
 		var journal:SiegeTraining=trial[3]
-		var show:bool=key=="all" or (key=="uncleared" and journal.clears==0) or (key=="perfect" and journal.perfect>0)
+		var show:bool=(key=="all" or (key=="uncleared" and journal.clears==0) or (key=="perfect" and journal.perfect>0)) and trial_matches_search(trial,query)
 		training_hall_buttons[trial[0]].visible=show
 		if show:count+=1
+	training_empty.text="No trials match your search." if not query.is_empty() else "No trials in this category yet."
 	training_empty.visible=count==0
 	training_scroll.scroll_vertical=0
-	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_TRAINING_FILTER ",key," ",count)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_TRAINING_FILTER ",key," ",count)
+		if not query.is_empty():print("SS_NATIVE_TRAINING_SEARCH ",count)
+		report_visible_eclipse_trial.call_deferred()
 func show_guardian_guide()->void:
 	clear_ui()
 	guardian_guide_cards.clear();guardian_inspect_buttons.clear()
