@@ -96,6 +96,9 @@ func finish(reason:String)->void:
 	if finished:return
 	finished=true;phase="finished";winner=decide() if reason in ["battle_complete","timeout"] else -1
 	result={"winner":winner,"reason":reason,"seed":seed_value,"heroic":heroic,"score":[score(0),score(1)],"drafted":[boards[0].drafted.duplicate(),boards[1].drafted.duplicate()]}
+func forfeit(seat:int,reason:String="forfeit")->void:
+	if finished or not valid_seat(seat):return
+	finish(reason);winner=1-seat;result.winner=winner
 func frame(seat:int)->Dictionary:
 	if not valid_seat(seat):return {}
 	var b:=boards[seat];var other:=1-seat
