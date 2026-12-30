@@ -60,7 +60,11 @@ func play(size:int)->void:
 		var route:Array=local.shared_geometry.routes[i];var mid:Array=route[roundi(float(route.size()-1)*.55)]
 		assert(lobby.arena.zoom_index>=1 and lobby.arena.visible_cell(Vector2i(mid[0],mid[1])) and lobby.signal_gate==i)
 	assert(local.shared_state.gold==no_spend and local.shared_state.towers.size()==no_towers and not local.shared_pending)
+	lobby.member_labels[seat].pressed.emit()
+	assert(lobby.arena.placement_guide_enabled and not lobby.arena.placement_guide_cells().is_empty() and lobby.selection_label.text.contains("Route-side hints"))
+	assert(local.shared_state.gold==no_spend and not local.shared_pending)
 	lobby.arena.set_zoom(0)
+	assert(lobby.arena.placement_guide_cells().is_empty())
 	var roster_controls:=lobby.scroll.get_parent().get_children();var prev:Button=roster_controls[0];var next:Button=roster_controls[-1]
 	var seen:Dictionary={}
 	for i in range(20):
@@ -97,7 +101,7 @@ func play(size:int)->void:
 	assert(lobby.selection_label.text.contains("Tier 2") and lobby.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(3))
 	var range_view:=lobby.arena.current_selected_range()
 	assert(range_view.id==int(local.shared_state.towers[0].id) and range_view.owner==seat and range_view.level==2 and is_equal_approx(range_view.range,float(local.shared_state.towers[0].range)) and lobby.selection_label.text.contains("R "))
-	assert(range_view.lane_counts.size()==size)
+	assert(range_view.lane_counts.size()==size and not lobby.arena.placement_guide_enabled and lobby.arena.placement_guide_cells().is_empty())
 	var priority_wallet:int=local.shared_state.gold
 	assert(lobby.priority_button.visible and not lobby.priority_button.disabled)
 	var priorities:Array[String]=["strong","near","weak","shielded","boss","support","etched","first"]
@@ -118,6 +122,7 @@ func play(size:int)->void:
 	touch(ally_pad);assert(not lobby.upgrade_button.visible and not lobby.sell_button.visible and not lobby.priority_button.visible)
 	var observed:=lobby.arena.current_selected_range()
 	var row:=lobby.selected_tower()
+	assert(not lobby.arena.placement_guide_enabled and lobby.arena.placement_guide_cells().is_empty())
 	assert(not observed.is_empty() and observed.owner==int(ally.shared_state.seat) and observed.id==int(row.id) and is_equal_approx(observed.range,float(row.range)) and int(local.shared_state.gold)==before_inspect)
 	for c in group:
 		if int(c.shared_state.team)!=team:assert(c.shared_state.towers.is_empty())

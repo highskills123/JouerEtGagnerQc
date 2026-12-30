@@ -506,6 +506,9 @@ func refresh_match()->void:
 	var active:=client.connected and client.authenticated and client.shared_enabled and not client.shared_pending and not client.shared_match_id.is_empty() and (not practice_mode or not (client as SiegeSharedPracticeClient).paused)
 	var t:=selected_tower();var yours:=not t.is_empty() and int(t.owner)==int(s.seat)
 	arena.set_selected_range(t)
+	# Do not promise a purchase during connection/pending/paused states,
+	# with insufficient gold, or while inspecting an existing guardian.
+	arena.set_placement_guide(active and t.is_empty() and int(s.gold)>=int(catalog.towers[selected_kind].cost))
 	upgrade_button.visible=yours;sell_button.visible=yours;priority_button.visible=yours
 	priority_button.disabled=not active or not yours or s.board_phase not in ["build","wave"]
 	priority_button.text="TGT "+str(t.get("priority","first")).to_upper() if yours else "TARGET"
@@ -526,10 +529,12 @@ func refresh_match()->void:
 		sell_button.text="SELL +%d G"%int(t.get("sell_value",0))
 	var view:=arena.current_selected_range()
 	selection_label.text=("%s • P%d • Tier %d • R %.1f • %s"%[str(catalog.towers[t.kind].name),int(t.owner)+1,int(t.level),float(t.range),str(t.priority).to_upper()]) if not view.is_empty() else (("FORMATION FULL • 12/12 • upgrade or sell a guardian" if arena.formation_count(int(s.seat))>=SiegeSharedBoard.PLAYER_TOWER_CAP else "%s • %d G • Tap owned/shared free cell"%[str(catalog.towers[selected_kind].name),int(catalog.towers[selected_kind].cost)]) if t.is_empty() else "%s • P%d • Tier %d • %s"%[str(catalog.towers[t.kind].name),int(t.owner)+1,int(t.level),str(t.priority).to_upper()])
+	if t.is_empty() and arena.placement_guide_enabled and arena.zoom_index>0 and s.phase=="build" and arena.formation_count(int(s.seat))<SiegeSharedBoard.PLAYER_TOWER_CAP:
+		selection_label.text="%s • %d G • Route-side hints"%[str(catalog.towers[selected_kind].name),int(catalog.towers[selected_kind].cost)]
 	var lane_labels:Array[String]=[]
 	for i in range(view.get("lane_counts",[]).size()):
 		if int(view.lane_counts[i])>0:lane_labels.append("G%d: %d"%[i+1,int(view.lane_counts[i])])
-	selection_label.tooltip_text=("Actual server range %.2f • %d unique route cells in reach • "%[float(view.range),int(view.unique_cells)]+(", ".join(lane_labels) if not lane_labels.is_empty() else "No route centers in reach")+". Estimate of cell centers, not damage.") if not view.is_empty() else ""
+	selection_label.tooltip_text=("Actual server range %.2f • %d unique route cells in reach • "%[float(view.range),int(view.unique_cells)]+(", ".join(lane_labels) if not lane_labels.is_empty() else "No route centers in reach")+". Estimate of cell centers, not damage.") if not view.is_empty() else "Zoom into your sector: colored corner marks suggest legal route-side cells; gold marks shared space. Other legal cells remain buildable."
 	ready_button.disabled=not active or s.phase!="build" or bool(s.members[int(s.seat)].ready)
 	ready_button.text=("READY ✓" if s.members[int(s.seat)].ready else "READY • %ds"%ceili(float(s.build_ticks)/30.0)) if s.phase=="build" else "WAVE IN PROGRESS"
 	reconnect_button.visible=not client.connected

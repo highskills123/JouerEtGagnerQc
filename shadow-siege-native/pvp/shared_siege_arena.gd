@@ -44,6 +44,11 @@ var selected_range_view:Dictionary={}
 var selected_range_key:String=""
 var selected_range_updates:int=0
 var selected_range_drawn:String=""
+# Route-side placement hints are visual only and follow the exact team
+# sector/occupancy rules. No new command and no fabricated legal cells.
+var route_side_cells:Array[Vector2i]=[]
+var placement_guide_enabled:bool=false
+var placement_guide_drawn:String=""
 func _ready()->void:
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,360)
@@ -54,6 +59,14 @@ func setup(g:Dictionary)->bool:
 	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2i(int(g.shrine[0]),int(g.shrine[1]));focus=Vector2(shrine)
 	for route in g.routes:
 		for p in route:road[Vector2i(int(p[0]),int(p[1]))]=true
+	route_side_cells.clear();placement_guide_enabled=false;placement_guide_drawn=""
+	var near:Dictionary={}
+	for cell in road:
+		for offset in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var p:Vector2i=cell+offset
+			if Rect2i(Vector2i.ZERO,extent).has_point(p) and not road.has(p):near[p]=true
+	for p in near:route_side_cells.append(p)
+	route_side_cells.sort()
 	if terrain==null:
 		terrain=SiegeSharedTerrain.new();terrain.show_behind_parent=true;add_child(terrain)
 	terrain.setup(g)
@@ -313,7 +326,41 @@ func draw_selected_shared_range()->void:
 	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and visible_cell(v.cell) and selected_range_key!=selected_range_drawn:
 		selected_range_drawn=selected_range_key
 		print("SS_NATIVE_SHARED_RANGE_DRAW ",v.id," ",v.owner," ",v.cell.x," ",v.cell.y," ",v.level," ",roundi(float(v.range)*1000)," ",v.unique_cells)
+func set_placement_guide(enabled:bool)->void:
+	if placement_guide_enabled==enabled:return
+	placement_guide_enabled=enabled;placement_guide_drawn="";queue_redraw()
+func placement_guide_cells()->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	if not placement_guide_enabled or zoom_index<=0 or state.get("board_phase")!="build" or state.get("phase")!="build" or state.get("finished",false):return result
+	if not current_selected_range().is_empty():return result
+	for p in route_side_cells:
+		if not visible_cell(p) or not build_hint(p):continue
+		var owner:=SiegeSharedBoard.sector_at(p,shrine,int(state.team_size))
+		result.append({"cell":p,"shared":owner<0})
+	return result
+func draw_placement_guide()->void:
+	var cells:=placement_guide_cells()
+	if cells.is_empty():placement_guide_drawn="";return
+	var local_color:=SiegeSharedTerrain.COLORS[int(state.seat)]
+	var shared_color:=Color("#f0d8a4")
+	var span:=tile*.24
+	var weight:=maxf(1.3,tile*.035)
+	var own:=0;var common:=0
+	for item in cells:
+		var at:=point(Vector2(item.cell))
+		var ink:=Color(shared_color if item.shared else local_color,.67)
+		# A tiny open corner bracket, never a filled tile covering the art.
+		var low:=at-Vector2.ONE*span;var high:=at+Vector2.ONE*span
+		draw_polyline(PackedVector2Array([low+Vector2(0,span*.62),low,low+Vector2(span*.62,0)]),ink,weight,true)
+		draw_polyline(PackedVector2Array([high-Vector2(0,span*.62),high,high-Vector2(span*.62,0)]),ink,weight,true)
+		if item.shared:common+=1
+		else:own+=1
+	var key:="%d:%d:%d:%d"%[int(state.seat),zoom_index,own,common]
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and placement_guide_drawn!=key:
+		placement_guide_drawn=key
+		print("SS_NATIVE_SHARED_PLACEMENT_GUIDE ",int(state.seat)," ",zoom_index," ",own," ",common)
 func _draw()->void:
+	draw_placement_guide()
 	draw_selected_shared_range()
 	draw_queued_raid_gates()
 	if tile<=0 or selected.x<0:return
