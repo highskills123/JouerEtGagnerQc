@@ -3267,9 +3267,7 @@ func _draw()->void:
 			draw_arc(pos,enemy_size*0.68,PI*0.22,PI*1.08,20,Color("#f5e2ff"),4,true)
 		if e.type=="nullscribe":SiegeNullScribeFX.draw(self,pos,enemy_size,e,visual_quality!="balanced")
 		if SiegeSealFX.is_silenced(e):SiegeSealFX.draw_silence(self,pos,enemy_size,e)
-		if e.etcher_time>0:draw_arc(pos,enemy_size*0.75,-PI/2,-PI/2+TAU*e.etcher_time/3.5,30,Color("#e6c3ff"),4,true)
-		if e.quill_time>0:draw_arc(pos,enemy_size*0.68,-PI/2,-PI/2+TAU*e.quill_time/2.8,25,Color("#b4e3ff"),3,true)
-		if e.harp_time>0:draw_arc(pos,enemy_size*0.61,-PI/2,-PI/2+TAU*e.harp_time/3.0,25,Color("#edadd9"),3,true)
+		if e.etcher_time>0 or e.quill_time>0 or e.harp_time>0:SiegeMarkFX.draw_badges(self,pos,enemy_size,e)
 		if e.courier_haste>0:draw_arc(pos,enemy_size*0.57,0,TAU,25,Color("#8cf1e7"),3,true)
 		if battle.hound_surging(e):draw_arc(pos,enemy_size*0.59,0,PI,18,Color("#ff9d6b"),4,true)
 		if e.type=="hourglass":
