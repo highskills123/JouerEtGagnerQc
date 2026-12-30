@@ -19,7 +19,7 @@ func fuse_one(b:SiegeRuneFusionBattle)->bool:
 		var neighbors:=b.fusion_neighbors(t.cell)
 		if not neighbors.is_empty():return b.fuse(t.cell,neighbors[0])
 	return false
-func play(data:Dictionary,seed_id:int,hard:bool)->void:
+func play(data:Dictionary,seed_id:int,hard:bool)->SiegeRuneFusionBattle:
 	var b:=SiegeRuneFusionBattle.new(data,seed_id,hard)
 	var max_level:=1
 	for wave in range(8):
@@ -50,8 +50,9 @@ func play(data:Dictionary,seed_id:int,hard:bool)->void:
 		if b.phase=="lost":break
 	print("REAL_FUSION ",seed_id," ",hard," ",b.phase," W",b.wave," HP ",b.lives," KO ",b.kills," fusions ",b.fused_count," tier ",max_level)
 	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and b.lives>0 and max_level>=2)
-func unprepared(data:Dictionary)->void:
-	var b:=SiegeRuneFusionBattle.new(data,972,true)
+	return b
+func unprepared(data:Dictionary)->SiegeRuneFusionBattle:
+	var b:=SiegeRuneFusionBattle.new(data,20261230,true)
 	for i in range(4):assert(b.place(best(b,"spirit"),"spirit"))
 	for wave in range(8):
 		assert(b.choose_guardian(b.offers[0]) and b.begin_wave())
@@ -61,8 +62,27 @@ func unprepared(data:Dictionary)->void:
 		if b.phase=="lost":break
 	assert(b.phase=="lost" and b.lives==0 and b.fused_count==0)
 	print("REAL_FUSION_UNPREPARED Heroic defeat wave ",b.wave)
+	return b
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	play(data,738,false);play(data,972,true);unprepared(data)
+	var stable:=JSON.stringify(data)
+	var store:=SiegeCustomRecords.new("user://fusion-personal.json")
+	var story:=play(data,738,false);var heroic:=play(data,972,true);var loss:=unprepared(data)
+	assert(not store.record_draft(story) and not store.record_draft_daily(loss,20261230))
+	assert(store.record_fusion(story) and not store.record_fusion(story))
+	assert(store.record_fusion(heroic) and store.record_fusion(loss))
+	var row:=store.get_record("fusion:heroic")
+	assert(row.plays==2 and row.wins==1 and row.best_waves==8 and row.best_lives==10 and row.best_fusions==heroic.fused_count and row.last=="loss")
+	assert(store.get_record("fusion:story").best_fusions==story.fused_count and store.get_record("draft:story").plays==0 and store.get_record("draft:daily:story").plays==0)
+	var restored:=SiegeCustomRecords.new("user://fusion-restored.json")
+	assert(restored.import_backup(store.export_backup()).ok and restored.records==store.records)
+	var invalid:=restored.records.duplicate(true);invalid["fusion:story"].best_fusions=-1
+	assert(not SiegeCustomRecords.valid({"schema":1,"records":invalid}) and not restored.write_records(invalid))
+	assert(restored.records==store.records and JSON.stringify(data)==stable)
+	var journal:=SiegeCustomJournal.new()
+	journal.setup(data,"user://fusion-restored.json");root.add_child(journal);journal.size=Vector2(720,1280);await process_frame
+	assert(journal.caption("fusion:story")=="RUNE FUSION • STORY")
+	assert(journal.row_labels.any(func(label):return label.text.contains("Most fusions: "+str(story.fused_count))))
+	journal.queue_free();await process_frame
 	print("NATIVE_RUNE_FUSION_CAMPAIGN PASS actual legal eight-wave clear in Story and Heroic with real fusions")
 	quit()

@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4","fusion:story","fusion:heroic"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -23,11 +23,13 @@ static func fields_for(id:String)->Array[String]:
 	var fields:=FIELDS.duplicate()
 	if id.begins_with("covenant:"):fields.append("best_links")
 	if id.begins_with("draft:daily:"):fields.append("daily_seed")
+	if id.begins_with("fusion:"):fields.append("best_fusions")
 	return fields
 static func empty_row(id:String="")->Dictionary:
 	var row:Dictionary={"plays":0,"wins":0,"draws":0,"best_waves":0,"best_lives":0,"best_kills":0,"best_route":0,"best_level":0,"fastest_full_win_ticks":0,"last":""}
 	if id.begins_with("covenant:"):row["best_links"]=0
 	if id.begins_with("draft:daily:"):row["daily_seed"]=0
+	if id.begins_with("fusion:"):row["best_fusions"]=0
 	return row
 static func exact(v:Variant,lo:int,hi:int)->bool:return (v is int or v is float) and is_finite(float(v)) and float(v)==floorf(float(v)) and v>=lo and v<=hi
 static func valid_daily_seed(seed:Variant)->bool:
@@ -50,7 +52,7 @@ static func max_waves(id:String)->int:
 	if id.begins_with("crown:"):return 6
 	if id.begins_with("abyss:"):return 1000000 # storage bound, not a gameplay limit
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 3
-	return 8 if id.begins_with("draft:") else 5
+	return 8 if id.begins_with("draft:") or id.begins_with("fusion:") else 5
 static func max_lives(id:String)->int:
 	if id.begins_with("shared:") or id.begins_with("wars:"):return 20 if id.ends_with(":2") else 40
 	if id=="maze":return 15
@@ -58,7 +60,7 @@ static func max_lives(id:String)->int:
 	if id.begins_with("covenant:"):return 8 if id.ends_with(":heroic") else 12
 	if id.begins_with("crown:"):return 5 if id.ends_with(":heroic") else 8
 	if id.begins_with("abyss:"):return 12 if id.ends_with(":heroic") else 18
-	if id.begins_with("draft:"):return 10 if id.ends_with(":heroic") else 15
+	if id.begins_with("draft:") or id.begins_with("fusion:"):return 10 if id.ends_with(":heroic") else 15
 	if id.begins_with("coop:"):
 		if id.begins_with("coop:2:"):return 12 if id.ends_with(":heroic") else 16
 		return 16 if id.ends_with(":heroic") else 24
@@ -71,6 +73,7 @@ static func valid(data:Variant)->bool:
 		var fields:=fields_for(str(id))
 		if not row is Dictionary or row.size()!=fields.size() or not fields.all(func(k):return row.has(k)):return false
 		if str(id).begins_with("covenant:") and not exact(row.best_links,0,1000000):return false
+		if str(id).begins_with("fusion:") and not exact(row.best_fusions,0,1000000):return false
 		for k in ["plays","wins","draws","best_kills","fastest_full_win_ticks"]:
 			if not exact(row[k],0,1000000):return false
 		if str(id).begins_with("draft:daily:") and ((int(row.plays)>0 and not valid_daily_seed(row.daily_seed)) or (int(row.plays)==0 and row.daily_seed!=0)):return false
@@ -99,7 +102,7 @@ func write_records(next:Dictionary)->bool:
 	f.store_string(JSON.stringify(payload));f.close()
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file_path+".tmp"),ProjectSettings.globalize_path(file_path))!=OK:return false
 	records=normalize(next);return true
-func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,level:int,active_ticks:int,links:int=0,daily_seed:int=0)->bool:
+func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,level:int,active_ticks:int,links:int=0,daily_seed:int=0,fusions:int=0)->bool:
 	if id not in KEYS or id.begins_with("abyss:") or outcome not in ["win","draw","loss"] or not warning.is_empty():return false
 	var row:=get_record(id)
 	if id.begins_with("draft:daily:"):
@@ -115,6 +118,7 @@ func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,lev
 	if better:row.best_waves=waves;row.best_lives=lives;row.best_kills=kills
 	row.best_route=maxi(int(row.best_route),route);row.best_level=maxi(int(row.best_level),level)
 	if id.begins_with("covenant:"):row.best_links=maxi(int(row.best_links),links)
+	if id.begins_with("fusion:"):row.best_fusions=maxi(int(row.best_fusions),fusions)
 	if outcome=="win" and waves==max_waves(id) and active_ticks>0:
 		var fastest:=int(row.fastest_full_win_ticks);row.fastest_full_win_ticks=active_ticks if fastest==0 else mini(fastest,active_ticks)
 	var next:=records.duplicate(true);next[id]=row
@@ -145,15 +149,22 @@ func record_coop(practice:SiegeCoopHeroPractice)->bool:
 	if not update(key,"win" if r.won else "loss",int(r.waves),b.lives,b.kills,0,b.hero_level,roundi(b.elapsed*30.0)):return false
 	b.custom_recorded=true;return true
 func record_draft(b:SiegeRuneDraftBattle)->bool:
-	if b==null or b.custom_recorded or b.phase not in ["won","lost"]:return false
+	if b==null or b is SiegeRuneFusionBattle or b.custom_recorded or b.phase not in ["won","lost"]:return false
 	var key:="draft:heroic" if b.heroic else "draft:story"
 	var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0)):return false
 	b.custom_recorded=true;return true
+func record_fusion(b:SiegeRuneFusionBattle)->bool:
+	if b==null or b.custom_recorded or b.phase not in ["won","lost"]:return false
+	if b.phase=="won" and (b.wave!=8 or b.drafted.size()!=8):return false
+	var key:="fusion:heroic" if b.heroic else "fusion:story"
+	var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
+	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0),0,0,b.fused_count):return false
+	b.custom_recorded=true;return true
 func record_draft_daily(b:SiegeRuneDraftBattle,day:int)->bool:
 	# A genuine completed offline run on its explicit UTC day seed; no
 	# online ladder, purchase, credits, or claim of tamper-proof rewards.
-	if b==null or b.daily_recorded or b.phase not in ["won","lost"] or b.seed_value!=day or not valid_daily_seed(day):return false
+	if b==null or b is SiegeRuneFusionBattle or b.daily_recorded or b.phase not in ["won","lost"] or b.seed_value!=day or not valid_daily_seed(day):return false
 	var key:="draft:daily:heroic" if b.heroic else "draft:daily:story"
 	var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0),0,day):return false
