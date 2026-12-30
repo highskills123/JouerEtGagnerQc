@@ -23,7 +23,8 @@ func run()->void:
 	for queue in b.map.waveQueues:
 		for kind in queue:assert(data.enemies.has(kind))
 	var start_path:=b.path.size()
-	for i in range(6):assert(buy(b,"blade"))
+	assert(buy(b,"blade") and b.path.size()>start_path)
+	for i in range(5):assert(buy(b,"blade"))
 	while buy(b,"spirit"):pass
 	assert(b.path.size()>start_path)
 	var seen:Dictionary={}
