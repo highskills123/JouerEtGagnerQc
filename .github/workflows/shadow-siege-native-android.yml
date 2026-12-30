@@ -41,6 +41,7 @@ jobs:
           python3 shadow-siege-native/tests/android_ci_identity.py --verify
           python3 shadow-siege-native/tests/android_ci_identity_test.py
           python3 shadow-siege-native/tests/android_draft_evidence_test.py
+          python3 shadow-siege-native/tests/android_draft_duel_controls_test.py
           python3 shadow-siege-native/tests/android_shared_evidence_test.py
           python3 shadow-siege-native/tests/android_login_test.py
       - name: Native source verification

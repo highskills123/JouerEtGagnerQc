@@ -74,6 +74,15 @@ func run()->void:
 		var b:=game.boards[seat];var rb:=game.boards[other];var pick:=b.offers[0];var rpick:=rb.offers[1]
 		assert(lobby.draft_buttons.has(pick));lobby.draft_buttons[pick].pressed.emit()
 		until(func():return settled(lobby.client),true)
+		if w==7:
+			await process_frame;await process_frame
+			assert(lobby.duel_prev.is_visible_in_tree() and lobby.duel_next.is_visible_in_tree())
+			lobby.duel_next.pressed.emit();await process_frame;await process_frame
+			assert(lobby.roster.scroll_horizontal>0)
+			lobby.duel_generation+=1;await lobby.report_duel_controls(lobby.duel_generation)
+			lobby.duel_prev.pressed.emit();await process_frame;await process_frame
+			assert(lobby.roster.scroll_horizontal==0)
+			lobby.duel_generation+=1;await lobby.report_duel_controls(lobby.duel_generation)
 		for kind in [pick,"spirit","blade"]:buy_human(b,kind)
 		while b.towers.size()<8 and b.gold>=125:buy_human(b,"spirit")
 		assert(not lobby.wave_button.disabled);lobby.wave_button.pressed.emit()

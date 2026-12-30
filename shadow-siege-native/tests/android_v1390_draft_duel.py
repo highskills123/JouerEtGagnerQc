@@ -1,5 +1,6 @@
 """Installed Android plus one independently authenticated real WebSocket rival."""
 from pathlib import Path
+from android_draft_duel_controls import complete_controls
 import atexit,json,os,re,subprocess,tempfile,time
 PACKAGE="com.shadow.siege.nativev1390test"
 OUT=Path("android-v1390-draft-duel-evidence");OUT.mkdir(exist_ok=True)
@@ -20,17 +21,13 @@ def simple(name):
 def block(round_id,phase,after=-1):
     deadline=time.monotonic()+65
     while time.monotonic()<deadline:
-        log=logs();markers=list(re.finditer(r"SS_NATIVE_DRAFT_DUEL_CONTROLS (\d+) (\d+) (\w+) (\d+)",log))
-        if markers:
-            m=markers[-1]
-            if int(m.group(2))==round_id and m.group(3)==phase and int(m.group(1))>after:
-                c=(int(m.group(1)),int(m.group(4)),log[m.end():])
-                if re.search(r"SS_NATIVE_TOUCH DUEL_NEXT \d+ \d+",c[2]):
-                    time.sleep(.15)
-                    current=logs();now=list(re.finditer(r"SS_NATIVE_DRAFT_DUEL_CONTROLS (\d+) (\d+) (\w+) (\d+)",current))[-1]
-                    if int(now.group(2))==round_id and now.group(3)==phase:return int(now.group(1)),int(now.group(4)),current[now.end():]
+        c=complete_controls(logs(),round_id,phase,after)
+        if c:
+            time.sleep(.10)
+            current=complete_controls(logs(),round_id,phase,after)
+            if current and current[0]==c[0]:return current
         time.sleep(.18)
-    raise AssertionError(f"Fresh controls missing round={round_id} phase={phase}")
+    raise AssertionError(f"Complete current controls missing round={round_id} phase={phase}")
 def point(c,name):
     m=re.search(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",c[2]);return m.groups() if m else None
 def tap(round_id,phase,name):

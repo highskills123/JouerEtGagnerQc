@@ -245,6 +245,8 @@ func report_duel_controls(token:int)->void:
 	if best.x>=0:
 		print("SS_NATIVE_DRAFT_DUEL_HINT ",int(f.round)," ",selected_kind," ",f.towers.size()," ",int(f.gold))
 		report_point("DUEL_BEST",arena,arena.point(Vector2(best)))
+	# The installed fixture must not read a partially emitted generation.
+	print("SS_NATIVE_DRAFT_DUEL_CONTROLS_END ",token)
 func report_duel_state(f:Dictionary)->void:
 	var phase_key:="%s:%s:%d"%[f.phase,f.board_phase,int(f.round)]
 	if phase_key!=duel_phase_key:
