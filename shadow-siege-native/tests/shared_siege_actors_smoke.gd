@@ -28,7 +28,7 @@ func play(catalog:Dictionary,size:int)->void:
 		own_ids[int(t.owner)]=true
 		var art:=a.actors.guardian_texture(t);assert(art!=null and art.get_width()==768)
 	assert(own_ids.size()==size and a.actors.visible_tower_rows().size()==size*5)
-	var count:=a.terrain.update_count;var saw_arrow:=false;var saw_beam:=false;var saw_boss:=false;var saw_defeat:=false;var seen_poses:Dictionary={};var seen_enemy_motion:=false
+	var count:=a.terrain.update_count;var saw_arrow:=false;var saw_beam:=false;var saw_boss:=false;var saw_defeat:=false;var seen_poses:Dictionary={};var seen_enemy_motion:=false;var gate_phases:Dictionary={};var gate_lanes:Dictionary={}
 	var last_enemy:Dictionary={}
 	for i in range(SiegeSharedMatch.MAX_TICKS):
 		if m.phase=="build":
@@ -37,6 +37,14 @@ func play(catalog:Dictionary,size:int)->void:
 		if i%3!=0 and not m.finished:continue
 		var snap:=SiegeSharedProjection.snapshot(m,0)
 		assert(a.apply_frame(snap) and a.actors.state==snap and a.terrain.update_count==count)
+		var markers:=a.actors.gate_fx_markers()
+		assert(markers.size()==snap.gate_pulses.size())
+		for marker in markers:
+			var lane:=int(marker.lane)
+			gate_phases[int(marker.phase)]=true;gate_lanes[lane]=true
+			assert(marker.gate==m.boards[0].routes[lane][0] and marker.point.is_equal_approx(a.point(marker.gate)) and marker.alpha>0.0 and marker.alpha<=1.0)
+			var accepted:Array=snap.gate_pulses.filter(func(g):return int(g[0])==lane)
+			assert(accepted.size()==1 and is_equal_approx(marker.alpha,clampf(float(accepted[0][1])/SiegeBattle.GATE_SPAWN_PULSE_TIME,0,1)))
 		for t in a.actors.visible_tower_rows():
 			var art:=a.actors.guardian_texture(t)
 			assert(art!=null)
@@ -54,6 +62,7 @@ func play(catalog:Dictionary,size:int)->void:
 		if saw_arrow and saw_beam and saw_boss and saw_defeat and seen_enemy_motion:break
 		if m.finished:break
 	assert(saw_arrow and saw_beam and saw_boss and saw_defeat and seen_enemy_motion)
+	assert(gate_phases.size()==3 and gate_lanes.size()==size)
 	assert(seen_poses.has("spirit:0") and seen_poses.keys().any(func(k):return k.begins_with("spirit:") and k!="spirit:0"))
 	a.set_zoom(2,Vector2(m.boards[0].shrine));a.focus_gate(0);await process_frame
 	assert(a.actors.visible_tower_rows().size()<size*5)
@@ -63,5 +72,5 @@ func play(catalog:Dictionary,size:int)->void:
 func run()->void:
 	var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	await play(catalog,2);await play(catalog,4)
-	print("NATIVE_SHARED_ACTORS PASS original guardian/enemy sprite poses driven by actual accepted server frame, real effects and owner/camera")
+	print("NATIVE_SHARED_ACTORS PASS original guardian/enemy sprite poses driven by actual accepted server frame, real effects, all actual gate phases and owner/camera")
 	quit()

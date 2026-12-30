@@ -188,12 +188,48 @@ func draw_hero(guard:Dictionary,offset:Vector2=Vector2.ZERO,coop:bool=false)->vo
 			var seat_key:="coop:%d:%s"%[int(guard.owner),str(guard.mode)]
 			if not reported.has(seat_key):
 				reported[seat_key]=true;print("SS_NATIVE_COOP_HERO_DRAW ",int(guard.owner)," ",guard.hero_id," ",guard.mode," ",int(guard.pose))
+## Actual gate events are from accepted snapshots of queued wave spawns;
+## generic summons and static portals never invent a pulse.
+func gate_fx_markers()->Array[Dictionary]:
+	var markers:Array[Dictionary]=[]
+	for g in state.get("gate_pulses",[]):
+		var lane:=int(g[0])
+		if lane<0 or lane>=routes.size() or routes[lane].is_empty():continue
+		var phase:=SiegeSharedEventFX.phase(float(g[1]),SiegeBattle.GATE_SPAWN_PULSE_TIME)
+		if phase.is_empty():continue
+		var gate:=routes[lane][0]
+		phase.merge({"lane":lane,"gate":gate,"point":at([gate.x,gate.y])})
+		markers.append(phase)
+	return markers
+func draw_gate_spawn(marker:Dictionary)->void:
+	var p:Vector2=marker.point
+	if not visible(p,tile*1.3):return
+	var lane:=int(marker.lane);var age:=float(marker.progress);var alpha:=float(marker.alpha)
+	var ink:=SiegeSharedTerrain.COLORS[lane]
+	var radius:=tile*(.43+.54*age)
+	var outer:=tile*(.54+.62*age)
+	# A brief luminous core, expanding shock ring and rotating split sigil.
+	# Eight bounded sparks are driven entirely by the same real event age.
+	draw_circle(p,tile*.44,Color(ink,.16*alpha),true,-1.0,true)
+	draw_arc(p,radius,0,TAU,40,Color(ink,.90*alpha),maxf(1.8,tile*.09),true)
+	draw_arc(p,outer,0,TAU,40,Color(ink,.34*alpha),maxf(1.2,tile*.037),true)
+	var gap:=PI*.20;var spin:=age*PI*.8
+	for half in range(2):
+		var from:=spin+PI*half+gap;var to:=spin+PI*(half+1)-gap
+		draw_arc(p,tile*(.38+.24*age),from,to,18,Color(ink.lightened(.35),alpha),maxf(1.5,tile*.045),true)
+	for i in range(8):
+		var d:=Vector2.from_angle(TAU*float(i)/8.0+spin*.33)
+		var a:=p+d*(radius+tile*.05);var z:=p+d*(radius+tile*(.11+.14*age))
+		draw_line(a,z,Color(ink.lightened(.30),alpha*.78),maxf(1.2,tile*.035),true)
+		if i%2==0:draw_circle(z,maxf(1.4,tile*.045),Color(1,1,1,alpha*.72),true,-1,true)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="gate_fx:%d:%d"%[lane,int(marker.phase)]
+		if not reported.has(key):
+			reported[key]=true
+			print("SS_NATIVE_SHARED_GATE_FX_DRAW ",lane," ",int(marker.phase)," ",int(marker.gate.x)," ",int(marker.gate.y))
 func _draw()->void:
 	if tile<=0 or state.is_empty():return
-	for g in state.gate_pulses:
-		var gate:=routes[int(g[0])][0]
-		var point:=at([gate.x,gate.y]);var alpha:=clampf(float(g[1])/.46,0.0,1.0)
-		if visible(point,tile):draw_arc(point,tile*(.55+(1-alpha)*.4),0,TAU,32,Color(SiegeSharedTerrain.COLORS[int(g[0])],alpha),maxf(1.5,tile*.06),true)
+	for marker in gate_fx_markers():draw_gate_spawn(marker)
 	# Actual team-only tactical signals, never a rival position.
 	for ping in state.get("pings",[]):
 		var gate:=routes[int(ping.gate)][0];var p:=at([gate.x,gate.y])
