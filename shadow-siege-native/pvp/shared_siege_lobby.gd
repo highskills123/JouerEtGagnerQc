@@ -214,12 +214,14 @@ func show_private_room()->void:
 		room_create_buttons["4"]=button(row,"HOST 4v4",func():client.create_private_room(4),20,true)
 		if client.grand_advertised:
 			room_create_buttons["GRAND"]=button(layout,"HOST GRAND 4v4 • 729 TILES",func():client.create_private_room(4,true),20,true)
+		if client.marathon_advertised:
+			room_create_buttons["MARATHON"]=button(layout,"HOST GRAND MARATHON • 8 WAVES",func():client.create_private_room(4,true,true),20,true)
 		room_code_entry=LineEdit.new();room_code_entry.placeholder_text="8-character invite code";room_code_entry.max_length=8;room_code_entry.custom_minimum_size.y=58;layout.add_child(room_code_entry)
 		room_join_button=button(layout,"JOIN INVITE ROOM",join_private_code,22,true)
 		room_code_entry.text_submitted.connect(func(_value):join_private_code())
 	else:
 		var r:=client.private_room
-		layout.add_child(label(("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else ""))+"%dv%d"%[int(r.team_size),int(r.team_size)],26))
+		layout.add_child(label(("MARATHON " if r.get("marathon",false) else ("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else "")))+"%dv%d"%[int(r.team_size),int(r.team_size)],26))
 		button(layout,"INVITE CODE • "+str(r.code)+" • COPY",func():DisplayServer.clipboard_set(str(r.code));last_status="Invite code copied";refresh_lobby(),23,true)
 		var teams:=HBoxContainer.new();layout.add_child(teams)
 		for side in range(2):
