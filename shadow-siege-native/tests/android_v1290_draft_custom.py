@@ -1,6 +1,7 @@
 """Actual installed native seeded Rune Draft, eight genuine choices and purchases."""
 from pathlib import Path
 import atexit,json,re,subprocess,time
+from android_draft_evidence import tower_draw,current_offer
 PACKAGE="com.shadow.siege.nativev1290test"
 OUT=Path("android-v1290-draft-custom-evidence");OUT.mkdir(exist_ok=True)
 def adb(*args):return subprocess.check_output(["adb",*args])
@@ -22,6 +23,7 @@ def diag():
     try:(OUT/"final-logcat.txt").write_text(logs());shot("99-final-screen")
     except Exception as err:print(err)
 adb("shell","am","force-stop",PACKAGE);assert b"Success" in adb("shell","pm","clear",PACKAGE)
+subprocess.run(["adb","logcat","-G","16M"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
 adb("logcat","-c");assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PACKAGE+"/com.godot.game.GodotAppLauncher")
 for control in ["MODES","CUSTOM_GAMES","CUSTOM_RUNE_DRAFT","DRAFT_SEED"]:tap(control)
 adb("shell","input","keyevent","KEYCODE_MOVE_END")
@@ -53,11 +55,14 @@ try:
     for w,kind in enumerate(choices):
         # Never tap an offer coordinate from an older preparation. The
         # actual next-wave card order can differ and controls publish after layout.
-        offer=wait(fr"SS_NATIVE_DRAFT_PHASE build {w} \d+ 738[\s\S]*?SS_NATIVE_TOUCH DRAFT_OFFER_{kind.upper()} (\d+) (\d+)")
+        offer=wait(current_offer(w,738,kind))
         adb("shell","input","tap",*offer.groups());time.sleep(.20)
         wait(fr"SS_NATIVE_DRAFT_CHOICE {w+1} {kind}")
         if w==0:shot("01-real-draft-guardian-choice")
-        buy(kind,w)
+        bought=buy(kind,w)
+        if kind=="nova":
+            assert bought
+            wait(tower_draw("nova"))
         # Starting Spirit and Blade remain at the left of the real scrollable roster.
         buy("spirit",w,True);buy("blade",w,True)
         while state(w)[0]<8 and buy("spirit",w,True):pass
@@ -80,7 +85,7 @@ try:
         else:raise AssertionError("Actual Rune Draft wave timed out")
     m=wait(r"SS_NATIVE_DRAFT_RESULT (\{[^\n]+\})");result=json.loads(m.group(1))
     assert result["phase"]=="won" and result["seed"]==738 and result["waves"]==8 and result["drafted"]==choices and result["recorded"] and result["kills"]>0
-    wait(r"SS_NATIVE_DRAFT_TOWER_DRAW nova ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW tempest ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW archivist ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW sovereign ")
+    wait(tower_draw("nova"));wait(r"SS_NATIVE_DRAFT_BOSS_DRAW tempest ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW archivist ");wait(r"SS_NATIVE_DRAFT_BOSS_DRAW sovereign ")
     assert spell_count>0
     shot("03-real-rune-draft-victory")
     rec=json.loads(adb("shell","run-as",PACKAGE,"cat","files/custom-games-records-v1.json"))
