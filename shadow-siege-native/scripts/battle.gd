@@ -1214,6 +1214,21 @@ func etcher_direction(t:Dictionary)->float:
 	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
 	var target:=target_for(t)
 	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
+func quill_pulse(t:Dictionary)->Dictionary:
+	for i in range(attack_fx.size()-1,-1,-1):
+		var fx:Dictionary=attack_fx[i]
+		if fx.kind=="quill_cast" and int(fx.get("guardian_id",-1))==int(t.id):return fx
+	return {}
+func quill_pose(t:Dictionary)->int:
+	var pulse:=quill_pulse(t)
+	if not pulse.is_empty():return 2 if pulse.time>.36 else 3
+	if phase=="wave" and t.cooldown>0.0 and t.cooldown<=.24 and t.time_lock<=0 and not target_for(t).is_empty():return 1
+	return 0
+func quill_direction(t:Dictionary)->float:
+	var pulse:=quill_pulse(t)
+	if not pulse.is_empty():return -1.0 if pulse.target.x<float(t.cell.x) else 1.0
+	var target:=target_for(t)
+	return -1.0 if not target.is_empty() and point(target).x<float(t.cell.x) else 1.0
 func tide_pulse(t:Dictionary)->Dictionary:
 	for i in range(attack_fx.size()-1,-1,-1):
 		var fx:Dictionary=attack_fx[i]
@@ -2150,6 +2165,13 @@ func step(dt: float) -> void:
 		elif t.type=="prism":
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"prism_beam",0.30,0.35)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PRISM_BEAM ",t.id," ",target.id)
+		elif t.type=="quill":
+			# Damage and mark were already resolved by the actual tower hit.
+			# Hold impact/recovery art only; no fake travelling mark on a dead foe.
+			var marked:bool=target.hp>0 and target.quill_time>0
+			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"quill_cast",0.72,0.35 if marked else 0.0)
+			attack_fx[-1]["guardian_id"]=int(t.id)
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_QUILL_CAST ",t.id," ",target.id," ",marked)
 		elif t.type=="etcher":
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"etcher_mark",0.30,0.35)
 			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ETCHER_MARK ",t.id," ",target.id)

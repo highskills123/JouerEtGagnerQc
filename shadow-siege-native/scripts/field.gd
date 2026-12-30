@@ -3451,6 +3451,8 @@ func _draw()->void:
 			draw_circle(z,r*0.06+2.0*alpha,Color(1.0,0.95,0.54,alpha))
 		elif fx.kind=="tide_pulse":
 			draw_painted_tide_pulse(a,z,fx,alpha,dx,dy,r)
+		elif fx.kind=="quill_cast":
+			SiegeQuillFX.draw(self,a,z,r,alpha,float(fx.radius)>0.0,visual_quality!="balanced")
 		elif fx.kind=="etcher_mark":
 			draw_painted_etcher_mark(a,z,fx,alpha,r)
 		elif fx.kind=="prism_beam":
