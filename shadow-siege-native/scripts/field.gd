@@ -2924,10 +2924,9 @@ func _draw()->void:
 	if not weaver.is_empty():
 		draw_line(center(Vector2(weaver.cell)),center(battle.hero_cell),Color("#e2bdff"),3,true)
 		draw_arc(center(battle.hero_cell),r*0.56,0,TAU,28,Color("#e2bdff"),3,true)
-	var leech:=battle.hero_leech_source()
-	if not leech.is_empty():
-		draw_line(center(battle.point(leech)),center(battle.hero_cell),Color("#b4a7ef"),4,true)
-		draw_arc(center(battle.hero_cell),r*0.62,0,TAU,28,Color("#b4a7ef"),3,true)
+	var leech_view:=SiegeRuneLeechFX.link_state(battle)
+	if bool(leech_view.active):
+		SiegeRuneLeechFX.draw(self,center(battle.hero_cell),center(leech_view.source_point),r,battle.elapsed,bool(leech_view.recovering),visual_quality!="balanced")
 	if battle.hero_seal_time>0:draw_arc(center(battle.hero_cell),r*0.73,-PI/2,-PI/2+TAU*battle.hero_seal_time/4.0,32,Color("#cfd4ff"),5,true)
 	draw_hero_relocation(r)
 	var hero_pos:=center(battle.hero_cell)
