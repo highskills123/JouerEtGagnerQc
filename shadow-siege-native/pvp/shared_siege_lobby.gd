@@ -193,7 +193,7 @@ func show_lobby()->void:
 		grand_economy_button=button(layout,"GRAND EMBER • 4v4 • 27×27 • 8 WAVES",start_grand_economy,19,true)
 		grand_economy_button.custom_minimum_size.y=57
 		grand_economy_button.icon=load(SiegeSharedTerrain.GRAND_ECONOMY_ART);grand_economy_button.expand_icon=true;grand_economy_button.add_theme_constant_override("icon_max_width",70)
-		grand_economy_button.tooltip_text="729 actual tiles, eight waves, earned gold and genuine local AI. Not yet available in a private network room."
+		grand_economy_button.tooltip_text="729 actual tiles, eight waves, earned gold and genuine local AI. Private local test room available separately."
 	if not tower_wars_mode:
 		grand_button=button(layout,"GRAND 4v4 • 27×27\n729 TILES • 65% LARGER ARENA",queue_grand,20,true)
 		grand_button.custom_minimum_size.y=78;grand_button.icon=load(SiegeSharedTerrain.GRAND_ART);grand_button.expand_icon=true;grand_button.add_theme_constant_override("icon_max_width",94)
@@ -267,7 +267,7 @@ func refresh_lobby()->void:
 func show_private_room()->void:
 	if practice_mode or not client.private_room_advertised or not client.shared_enabled:return
 	private_view=true;in_match=false;room_exit_to_main=false;clear_layout();header("PRIVATE CUSTOM ROOM")
-	room_art=TextureRect.new();room_art.texture=load(SiegeSharedTerrain.ECONOMY_ART if client.private_room.get("economy",false) else SiegeSharedTerrain.WARS_ART) if tower_wars_mode else (marathon_banner() if client.private_room.get("marathon",false) else load(SiegeSharedTerrain.GRAND_ART));room_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;room_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;room_art.custom_minimum_size.y=210 if client.private_room.get("marathon",false) else 180;layout.add_child(room_art)
+	room_art=TextureRect.new();room_art.texture=load(SiegeSharedTerrain.GRAND_ECONOMY_ART if client.private_room.get("grand_economy",false) else (SiegeSharedTerrain.ECONOMY_ART if client.private_room.get("economy",false) else SiegeSharedTerrain.WARS_ART)) if tower_wars_mode else (marathon_banner() if client.private_room.get("marathon",false) else load(SiegeSharedTerrain.GRAND_ART));room_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;room_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;room_art.custom_minimum_size.y=210 if client.private_room.get("marathon",false) else 180;layout.add_child(room_art)
 	room_create_buttons.clear();room_team_buttons.clear();room_member_labels.clear();room_team_headers.clear();room_capacity_label=null;room_start_button=null;room_join_button=null;room_code_entry=null;room_leave_button=null
 	if client.private_room.is_empty():
 		layout.add_child(label("HOST OR JOIN WITH FRIENDS",27))
@@ -284,6 +284,10 @@ func show_private_room()->void:
 			var economy_row:=HBoxContainer.new();layout.add_child(economy_row)
 			room_create_buttons["ECONOMY_2"]=button(economy_row,"EMBER 2v2 • 6 WAVES",func():client.create_private_room(2,false,false,true),18,true)
 			room_create_buttons["ECONOMY_4"]=button(economy_row,"EMBER 4v4 • 6 WAVES",func():client.create_private_room(4,false,false,true),18,true)
+		if client.grand_economy_advertised and tower_wars_mode:
+			room_create_buttons["GRAND_ECONOMY"]=button(layout,"HOST GRAND EMBER • 4v4 • 729 TILES",func():client.create_grand_economy_room(),18,true)
+			room_create_buttons["GRAND_ECONOMY"].icon=load(SiegeSharedTerrain.GRAND_ECONOMY_ART);room_create_buttons["GRAND_ECONOMY"].expand_icon=true;room_create_buttons["GRAND_ECONOMY"].add_theme_constant_override("icon_max_width",78)
+
 		room_code_entry=LineEdit.new();room_code_entry.placeholder_text="8-character invite code";room_code_entry.max_length=8;room_code_entry.custom_minimum_size.y=58;layout.add_child(room_code_entry)
 		room_join_button=button(layout,"JOIN INVITE ROOM",join_private_code,22,true)
 		room_code_entry.text_submitted.connect(func(_value):join_private_code())
@@ -294,7 +298,7 @@ func show_private_room()->void:
 		var own_team:int=-1
 		for member in r.members:
 			if member.you:own_team=int(member.team)
-		room_capacity_label=label(("%s%dv%d • %d/%d PLAYERS"%[("EMBER EXCHANGE " if r.get("economy",false) else ("MARATHON " if r.get("marathon",false) else ("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else "")))),int(r.team_size),int(r.team_size),filled,total]),23)
+		room_capacity_label=label(("%s%dv%d • %d/%d PLAYERS"%[("GRAND EMBER EXCHANGE " if r.get("grand_economy",false) else ("EMBER EXCHANGE " if r.get("economy",false) else ("MARATHON " if r.get("marathon",false) else ("GRAND " if r.grand else ("TOWER WARS " if tower_wars_mode else ""))))),int(r.team_size),int(r.team_size),filled,total]),23)
 		room_capacity_label.add_theme_color_override("font_color",Color("#e7cd97") if not r.full else Color("#9be1b4"))
 		layout.add_child(room_capacity_label)
 		button(layout,"INVITE CODE • "+str(r.code)+" • COPY",func():DisplayServer.clipboard_set(str(r.code));last_status="Invite code copied";refresh_lobby(),23,true)
@@ -330,6 +334,9 @@ func report_room()->void:
 		if is_instance_valid(room_art) and room_art.is_visible_in_tree() and room_art.texture is AtlasTexture:
 			var original:Texture2D=room_art.texture.atlas
 			print("SS_NATIVE_MARATHON_ROOM_ART ",original.resource_path," ",original.get_width()," ",original.get_height())
+	if OS.is_debug_build() and OS.has_feature("android") and is_instance_valid(room_capacity_label) and room_capacity_label.is_visible_in_tree() and client.private_room.get("grand_economy",false):
+		print("SS_NATIVE_GRAND_ECONOMY_CAPACITY ",room_capacity_label.text)
+		if is_instance_valid(room_art) and room_art.is_visible_in_tree() and room_art.texture.resource_path==SiegeSharedTerrain.GRAND_ECONOMY_ART:print("SS_NATIVE_GRAND_ECONOMY_ROOM_ART ",room_art.texture.resource_path," ",room_art.texture.get_width()," ",room_art.texture.get_height())
 	for key in room_create_buttons:report.call_deferred("SHARED_ROOM_CREATE_"+str(key),room_create_buttons[key])
 	if is_instance_valid(room_code_entry):report.call_deferred("SHARED_ROOM_CODE",room_code_entry)
 	if is_instance_valid(room_join_button):report.call_deferred("SHARED_ROOM_JOIN",room_join_button)
@@ -731,6 +738,8 @@ func report_match()->void:
 	if client.shared_state.get("marathon",false) and is_instance_valid(wave_label) and wave_label.text.ends_with("/8"):print("SS_NATIVE_SHARED_MARATHON_HUD 8")
 	if client.shared_state.get("tower_wars",{}).get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET and wave_label.text.ends_with("/6") and is_instance_valid(arena.terrain.art):
 		print("SS_NATIVE_ECONOMY_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height()," 6")
+	if client.shared_state.get("tower_wars",{}).get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET and wave_label.text.ends_with("/8") and is_instance_valid(arena.terrain.art) and arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ECONOMY_ART:
+		print("SS_NATIVE_GRAND_ECONOMY_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height()," 8")
 	report.call_deferred("SHARED_ZOOM",zoom_button);report.call_deferred("SHARED_READY",ready_button)
 	var cell:=arena.shrine+Vector2i(-1,-1)
 	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
