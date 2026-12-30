@@ -79,6 +79,8 @@ func play(size:int)->void:
 	for n in local.shared_state.pending_lanes:total+=int(n)
 	assert(lobby.status_label.text.contains("NEXT WAVE: %d enemies"%total))
 	assert(lobby.gate_buttons[0].tooltip_text.contains("%d enemies queued (includes raids)"%int(local.shared_state.pending_lanes[0])))
+	var marks:=lobby.minimap.forecast_markers()
+	assert(marks.size()==size and marks[0].raid==1 and marks[0].waiting==int(local.shared_state.pending_lanes[0]) and marks[0].caption=="+1")
 	lobby.arena.set_zoom(0)
 	var markers:=lobby.arena.queued_raid_markers()
 	assert(markers.size()==1 and markers[0].lane==0 and markers[0].count==1)

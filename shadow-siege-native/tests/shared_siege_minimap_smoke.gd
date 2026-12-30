@@ -15,6 +15,11 @@ func play(data:Dictionary,n:int)->void:
 	assert(a.setup(SiegeSharedProjection.geometry(board)) and a.apply_frame(SiegeSharedProjection.snapshot(m,0)))
 	var map:=SiegeSharedMinimap.new();a.add_child(map);map.size=Vector2(170,140);map.setup(a);await process_frame
 	assert(map.routes_cache.size()==n)
+	var forecast:=map.forecast_markers()
+	assert(forecast.size()==n)
+	for row in forecast:
+		assert(row.waiting==board.upcoming_lane_counts()[int(row.lane)] and row.raid==0 and row.caption==str(row.waiting))
+		assert(row.gate.is_equal_approx(map.map_point(board.routes[row.lane][0])) and Rect2(Vector2.ZERO,map.size).has_point(row.point))
 	var owners:Dictionary={}
 	for row in map.marker_rows():
 		if row.kind=="guardian":owners[row.owner]=true
@@ -34,6 +39,7 @@ func play(data:Dictionary,n:int)->void:
 		if i%10!=0:continue
 		var f:=SiegeSharedProjection.snapshot(m,0)
 		assert(a.apply_frame(f))
+		if m.phase=="wave":assert(map.forecast_markers().is_empty())
 		var expected:=0
 		for enemy in f.enemies:
 			if map.near_shrine(enemy):expected+=1

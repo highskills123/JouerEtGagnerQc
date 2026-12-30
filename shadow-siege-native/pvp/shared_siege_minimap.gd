@@ -6,6 +6,7 @@ var arena:SiegeSharedArena
 var routes_cache:Array[PackedVector2Array]=[]
 var reported_threat:int=-1
 var reported_owners:int=-1
+var reported_forecast:String=""
 func setup(board:SiegeSharedArena)->void:
 	arena=board;mouse_filter=Control.MOUSE_FILTER_STOP;clip_contents=true;z_index=8
 	tooltip_text="Tap the map to focus your camera. No battle action."
@@ -52,6 +53,38 @@ func focus_from_map(p:Vector2)->bool:
 	arena.set_zoom(maxi(1,arena.zoom_index),cell)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_MINIMAP_FOCUS ",roundi(cell.x)," ",roundi(cell.y))
 	return true
+## Exact next-wave lane totals from the accepted own-team snapshot.
+## Raid badges retain the +paid count instead of showing it twice.
+func forecast_markers()->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	if not is_instance_valid(arena) or arena.state.get("phase")!="build" or arena.state.get("board_phase")!="build" or arena.state.get("finished",false):return rows
+	if map_rect().size.x<=0:return rows
+	var queued:Array=arena.state.get("pending_lanes",[])
+	for lane in range(mini(routes_cache.size(),queued.size())):
+		var route:=routes_cache[lane]
+		var waiting:=int(queued[lane])
+		if route.size()<2 or waiting<=0:continue
+		var raid:int=arena.raid_queued_lanes[lane] if lane<arena.raid_queued_lanes.size() else 0
+		var d:=(route[1]-route[0]).normalized()
+		var position:=(route[0]+d*12.0).clamp(Vector2(14,10),size-Vector2(14,10))
+		rows.append({"lane":lane,"gate":route[0],"point":position,"waiting":waiting,"raid":raid,"caption":"+%d"%raid if raid>0 else str(waiting)})
+	return rows
+func draw_forecast()->void:
+	var rows:=forecast_markers()
+	if rows.is_empty():reported_forecast="";return
+	var keys:Array[String]=[]
+	for row in rows:
+		var p:Vector2=row.point;var ink:=Color("#ffb290") if int(row.raid)>0 else SiegeSharedTerrain.COLORS[int(row.lane)]
+		var caption:String=row.caption;var font:=ThemeDB.fallback_font
+		var width:=maxf(14.0,font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x+6.0)
+		var badge:=Rect2(p-Vector2(width*.5,7),Vector2(width,14))
+		draw_rect(badge,Color("#171323"));draw_rect(badge,ink,false,1.0)
+		draw_string(font,p+Vector2(-font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x*.5,4),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,11,ink.lightened(.20))
+		keys.append(caption)
+	var key:="%d %s"%[int(arena.state.wave)+1," ".join(keys)]
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and reported_forecast!=key:
+		reported_forecast=key
+		print("SS_NATIVE_SHARED_MINIMAP_FORECAST ",key)
 func _draw()->void:
 	if not is_instance_valid(arena):return
 	var rect:=map_rect()
@@ -67,7 +100,6 @@ func _draw()->void:
 			var queued:int=arena.raid_queued_lanes[lane] if lane<arena.raid_queued_lanes.size() else 0
 			if queued>0:
 				draw_arc(line[0],5.7,0,TAU,16,Color("#ffb290"),1.8,true)
-				draw_string(ThemeDB.fallback_font,line[0]+Vector2(5,-4),"+"+str(queued),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#ffdfbd"))
 	var crop:=view_rect();draw_rect(crop,Color(1.0,.88,.62,.10))
 	var owners:Dictionary={};var threats:=arena.shrine_threat_count
 	for row in marker_rows():
@@ -92,6 +124,7 @@ func _draw()->void:
 	if threats>0:
 		draw_circle(shrine,8.0,Color(1,.30,.20,.32));draw_arc(shrine,8.0,0,TAU,20,Color("#ffae86"),1.6,true)
 		draw_string(ThemeDB.fallback_font,shrine+Vector2(6,-6),str(threats),HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff2ca"))
+	draw_forecast()
 	draw_rect(crop,Color("#fff0c3"),false,1.8);draw_rect(Rect2(Vector2.ONE,size-Vector2.ONE*2),Color("#b6c9e9"),false,1.6)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		if reported_threat!=threats:reported_threat=threats;print("SS_NATIVE_SHARED_MINIMAP_THREAT ",threats)
