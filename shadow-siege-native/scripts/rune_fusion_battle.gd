@@ -41,6 +41,22 @@ func fusion_neighbors(anchor:Vector2i)->Array[Vector2i]:
 		var donor:Vector2i=anchor+offset
 		if can_fuse(anchor,donor):cells.append(donor)
 	return cells
+# Pure tactical comparison of the actual two towers against the
+# hypothetical surviving anchor. Cells refer to route samples, not DPS.
+func fusion_preview(anchor:Vector2i,donor:Vector2i)->Dictionary:
+	if not can_fuse(anchor,donor):return {}
+	var a:=tower_at(anchor);var d:=tower_at(donor)
+	var upgraded:=a.duplicate(true);upgraded.level=int(a.level)+1;upgraded.weave=0.0
+	var before_range:=guardian_range(a);var donor_range:=guardian_range(d);var after_range:=guardian_range(upgraded)
+	var old_cells:=0;var new_cells:=0;var gained:Array[Vector2i]=[];var lost:Array[Vector2i]=[]
+	for cell in path:
+		var prior:=Vector2(anchor).distance_to(cell)<=before_range or Vector2(donor).distance_to(cell)<=donor_range
+		var after:=Vector2(anchor).distance_to(cell)<=after_range
+		if prior:old_cells+=1
+		if after:new_cells+=1
+		if prior and not after:lost.append(Vector2i(cell))
+		if after and not prior:gained.append(Vector2i(cell))
+	return {"tier":int(upgraded.level),"range_before":before_range,"range_after":after_range,"before_cells":old_cells,"after_cells":new_cells,"gained":gained,"lost":lost}
 func fuse(anchor:Vector2i,donor:Vector2i)->bool:
 	if not can_fuse(anchor,donor):return false
 	var a:=tower_at(anchor);var b:=tower_at(donor)

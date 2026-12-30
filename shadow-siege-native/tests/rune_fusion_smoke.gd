@@ -19,8 +19,17 @@ func run()->void:
 	assert(not b.fuse(a,d) and not b.fuse(a,reserved) and not b.fuse(a,a) and not b.upgrade(a))
 	assert(b.gold==starting_gold and b.towers.size()==start_count and b.fused_count==0)
 	assert(b.fusion_neighbors(a)==[c])
+	var stable_towers:=b.towers.duplicate(true)
+	var preview:=b.fusion_preview(a,c)
+	assert(preview.tier==2 and is_equal_approx(preview.range_before,b.guardian_range(b.tower_at(a))) and is_equal_approx(preview.range_after,preview.range_before+.2))
+	assert(preview.before_cells==preview.after_cells+preview.lost.size()-preview.gained.size())
+	assert(preview.before_cells==5 and preview.after_cells==5 and preview.lost.is_empty() and preview.gained.is_empty() and b.fusion_preview(a,d).is_empty() and b.fusion_preview(a,reserved).is_empty())
+	assert(b.gold==starting_gold and b.towers==stable_towers and b.last_fusion.is_empty())
+	var reverse:=b.fusion_preview(c,a)
+	assert(reverse.before_cells==preview.before_cells and reverse.tier==preview.tier)
 	assert(b.fuse(a,c) and b.gold==starting_gold and b.tower_at(c).is_empty() and b.towers.size()==start_count-1)
 	assert(b.tower_at(a).id==first_id and b.tower_at(a).level==2 and b.tower_at(a).spent==cost*2)
+	assert(is_equal_approx(b.guardian_range(b.tower_at(a)),preview.range_after) and b.fusion_preview(a,c).is_empty())
 	assert(not b.fuse(a,d) and b.fuse(d,e))
 	# The released square permits a later real purchase. Two neighboring
 	# level-2 guardians can be merged only after an actual valid adjacency.
@@ -43,6 +52,16 @@ func run()->void:
 	assert(chain.fuse(c,a) and chain.fuse(d,e) and chain.fuse(c,d))
 	assert(chain.towers.size()==1 and chain.tower_at(c).level==3 and chain.tower_at(c).spent==4*cost and chain.tower_at(c).id==2)
 	assert(chain.gold==650-4*cost and chain.fused_count==3)
+	# This legal pair really loses coverage near the northern turn while
+	# gaining a new route cell at the western entrance.
+	var coverage:=SiegeRuneFusionBattle.new(catalog,739,false)
+	var western:=Vector2i(4,2);var eastern:=Vector2i(5,2)
+	assert(coverage.place(western,"spirit") and coverage.place(eastern,"spirit"))
+	var tradeoff:=coverage.fusion_preview(western,eastern)
+	assert(tradeoff.before_cells==4 and tradeoff.after_cells==2)
+	assert(tradeoff.gained==[Vector2i(2,4)] and tradeoff.lost==[Vector2i(7,3),Vector2i(7,2),Vector2i(7,1)])
+	assert(coverage.fuse(western,eastern) and is_equal_approx(coverage.guardian_range(coverage.tower_at(western)),tradeoff.range_after))
+
 	# Normal seed, kit and direct upgrades remain unchanged.
 	assert(original.place(a,"spirit") and original.upgrade(a) and original.tower_at(a).level==2)
 	print("NATIVE_RUNE_FUSION PASS two actually purchased adjacent guardians consumed/leveled, invalid rules, exact spent/refund, freed pad, true clear and unchanged normal Draft")

@@ -68,6 +68,18 @@ func draw_fusion_fx()->void:
 	if OS.is_debug_build() and OS.has_feature("android") and not fusion_drawn.has(phase):
 		fusion_drawn[phase]=true
 		print("SS_NATIVE_FUSION_FLASH_DRAW ",int(fx.serial)," ",phase," ",int(fx.tier))
+func fusion_aim_preview()->Dictionary:
+	if not battle is SiegeRuneFusionBattle or fusion_anchor.x<0:return {}
+	var b:=battle as SiegeRuneFusionBattle
+	var donors:=b.fusion_neighbors(fusion_anchor)
+	if donors.is_empty():return {}
+	# The resulting anchor range is identical for every legal donor;
+	# show pair-specific coverage change only when there is one donor.
+	var result:=b.fusion_preview(fusion_anchor,donors[0])
+	result["donor_count"]=donors.size()
+	if donors.size()!=1:
+		result.erase("lost");result.erase("gained");result.erase("before_cells");result.erase("after_cells")
+	return result
 func _draw()->void:
 	super()
 	draw_fusion_fx()
@@ -75,6 +87,14 @@ func _draw()->void:
 	var t:=battle.tower_at(selected)
 	if not t.is_empty():draw_arc(point(Vector2(selected)),battle.guardian_range(t)*tile,0,TAU,48,Color(.82,.78,1.0,.44),maxf(1.3,tile*.045),true)
 	if battle is SiegeRuneFusionBattle and fusion_anchor.x>=0:
+		var preview:=fusion_aim_preview()
+		if not preview.is_empty():
+			var anchor_at:=point(Vector2(fusion_anchor))
+			draw_arc(anchor_at,float(preview.range_after)*tile,0,TAU,56,Color(.36,1.0,.84,.8),maxf(1.6,tile*.065),true)
+			for entry in preview.get("gained",[]):
+				if visible_cell(entry):draw_circle(point(Vector2(entry)),maxf(3.0,tile*.11),Color("#76f4d2"))
+			for entry in preview.get("lost",[]):
+				if visible_cell(entry):draw_arc(point(Vector2(entry)),maxf(4.0,tile*.15),0,TAU,16,Color("#f39a76"),maxf(1.5,tile*.045),true)
 		for donor in (battle as SiegeRuneFusionBattle).fusion_neighbors(fusion_anchor):
 			if not visible_cell(donor):continue
 			var at:=point(Vector2(donor))

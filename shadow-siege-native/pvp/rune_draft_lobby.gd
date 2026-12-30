@@ -294,6 +294,17 @@ func refresh()->void:
 	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	message_label.text=message if battle.boss_status().is_empty() else battle.boss_status()
+	if fusion_aiming:
+		var preview:=arena.fusion_aim_preview()
+		if not preview.is_empty():
+			message_label.text="Tier %d • New range %.1f • Tap matching donor"%[int(preview.tier),float(preview.range_after)]
+			if message.begins_with("Choose a glowing"):message_label.text="Invalid donor • "+message_label.text
+			if int(preview.donor_count)==1:
+				message_label.text+="\nRoute cells %d → %d • +%d gain / −%d loss"%[int(preview.before_cells),int(preview.after_cells),preview.gained.size(),preview.lost.size()]
+			else:message_label.text+="\n%d eligible donors • 1 slot freed"%int(preview.donor_count)
+			message_label.tooltip_text="Teal marks the surviving guardian's range. When a single donor is eligible, teal dots gain coverage and orange rings lose coverage. Coverage counts route cells in range, not guaranteed damage."
+		else:message_label.tooltip_text=""
+	else:message_label.tooltip_text=""
 	if debug_android():report_state()
 func request_back()->void:
 	if battle==null or battle.phase in ["won","lost"]:back_requested.emit();return
