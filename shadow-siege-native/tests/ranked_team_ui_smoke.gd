@@ -129,6 +129,16 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	await until(func():return lobby.team_history_open and int(lobby.client.team_history.get("team_size",0))==size)
 	assert(lobby.client.team_history.rows.size()==1 and lobby.client.team_history.rows[0].outcome=="win" and lobby.client.team_history.rows[0].delta==16)
 	assert(lobby.client.team_history.rows[0].own_score[0]==size*2 and not lobby.client.team_history.rows[0].has("accounts"))
+	# The actual WebSocket JSON wire format represents numbers as floats.
+	var streak:Dictionary=lobby.client.team_history.win_streak
+	assert(int(streak.current)==1 and int(streak.best)==1 and int(streak.dated_matches)==1 and int(streak.legacy_count)==0)
+	var records:Array=lobby.client.team_history.arena_records.rows
+	assert(records.size()==1 and records[0].arena=="Sakura Crossroads" and int(records[0].wins)==1 and int(records[0].losses)==0 and int(records[0].draws)==0 and int(records[0].rp)==16)
+	var streak_label:=lobby.team_rows.find_child("TeamHistoryWinStreak",true,false) as Label
+	var arena_records_label:=lobby.team_rows.find_child("TeamHistoryArenaRecords",true,false) as Label
+	assert(streak_label!=null and streak_label.text=="TEAM WIN STREAK 1 • BEST 1")
+	assert(arena_records_label!=null and arena_records_label.text=="%dv%d • YOUR ARENA RECORDS"%[size,size])
+
 	var visible_history:=false
 	for row in lobby.team_rows.get_children():
 		if row is Label and row.text.contains("MY RANKED MATCHES"):visible_history=true

@@ -1313,6 +1313,15 @@ func refresh_team_lobby()->void:
 		if int(history.get("team_size",0))!=team_size_choice:
 			team_rows.add_child(label("Loading team results…",18));return
 		var rows:Array=history.get("rows",[])
+		var streak=history.get("win_streak",{})
+		if streak is Dictionary and streak.has("current") and streak.has("best") and int(streak.get("dated_matches",0))>0:
+			var now:=int(streak.current);var best:=int(streak.best);var dated:=int(streak.dated_matches)
+			if now>=0 and best>=now and best<=dated:
+				var streak_line:=label("TEAM WIN STREAK %d • BEST %d"%[now,best],18)
+				streak_line.name="TeamHistoryWinStreak"
+				streak_line.add_theme_color_override("font_color",Color("#f8d38f"))
+				streak_line.tooltip_text="Only dated results in this team mode count. Earlier unordered matches are excluded."
+				team_rows.add_child(streak_line)
 		if rows.is_empty():team_rows.add_child(label("No recorded team matches yet.",18))
 		for record in rows:
 			var top:=label("%s • %s • %+d TEAM RP"%[str(record.outcome).to_upper(),str(record.arena) if not str(record.arena).is_empty() else "Arena not recorded",int(record.delta)],19)
@@ -1320,6 +1329,20 @@ func refresh_team_lobby()->void:
 			var a:Array=record.own_score;var b:Array=record.rival_score
 			team_rows.add_child(label("Waves %d–%d • Shrine %d–%d • KOs %d–%d • %d RP after"%[int(a[0]),int(b[0]),int(a[1]),int(b[1]),int(a[2]),int(b[2]),int(record.rating_after)],15))
 		if int(history.get("legacy_count",0))>0:team_rows.add_child(label("%d older ranked matches retained without trustworthy order."%int(history.legacy_count),16))
+		var records=history.get("arena_records",{})
+		var record_rows=records.get("rows",[]) if records is Dictionary else []
+		if record_rows is Array and not record_rows.is_empty():
+			var record_title:=label("%dv%d • YOUR ARENA RECORDS"%[team_size_choice,team_size_choice],21)
+			record_title.name="TeamHistoryArenaRecords";record_title.add_theme_color_override("font_color",Color("#f8d38f"));team_rows.add_child(record_title)
+			for row in record_rows:
+				if not row is Dictionary or str(row.get("arena","")) not in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:continue
+				var panel:=PanelContainer.new()
+				var frame:=StyleBoxFlat.new();frame.bg_color=Color("#22182d");frame.border_color=Color("#b5d9e0");frame.set_corner_radius_all(7);frame.border_width_left=3
+				frame.content_margin_left=8;frame.content_margin_right=8;frame.content_margin_top=5;frame.content_margin_bottom=5
+				panel.add_theme_stylebox_override("panel",frame);team_rows.add_child(panel)
+				var box:=VBoxContainer.new();box.add_theme_constant_override("separation",2);panel.add_child(box)
+				box.add_child(label(str(row.arena).to_upper(),18))
+				box.add_child(label("%dW / %dL / %dD • %+d TEAM RP"%[int(row.get("wins",0)),int(row.get("losses",0)),int(row.get("draws",0)),int(row.get("rp",0))],17))
 		return
 	team_rows.add_child(label("%dv%d SEASON LADDER"%[team_size_choice,team_size_choice],22))
 	if int(client.team_profile.get("team_size",0))==team_size_choice:

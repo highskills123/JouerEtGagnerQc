@@ -143,15 +143,12 @@ func personal_history(size:int,id:String)->Dictionary:
 	var response:Dictionary={"team_size":size,"rows":[],"legacy_count":0}
 	if not healthy or not valid_mode(size) or not identity.players.has(id):return response
 	var rows:Array[Dictionary]=[]
+	var totals:Dictionary={}
 	for id_key in history_index[str(size)].get(id,[]):
 		var entry=matches.get(id_key)
 		if not valid_saved_match(id_key,entry,modes) or int(entry.team_size)!=size:continue
 		var accounts=entry.get("accounts",[])
 		if not accounts is Array or accounts.size()!=size*2 or id not in accounts:continue
-		var ordinal=entry.get("ordinal")
-		var ratings=entry.get("ratings_after",[])
-		if not (ordinal is int or ordinal is float) or not is_finite(float(ordinal)) or float(ordinal)!=floorf(float(ordinal)) or int(ordinal)<1 or int(ordinal)>MAX_MATCHES or not ratings is Array or ratings.size()!=size*2:
-			response.legacy_count+=1;continue
 		var result=entry.get("result")
 		if not result is Dictionary or int(result.get("winner",-2)) not in [-1,0,1]:continue
 		var scores=result.get("team_scores",[])
@@ -159,8 +156,34 @@ func personal_history(size:int,id:String)->Dictionary:
 		var seat:int=accounts.find(id);var own:=0 if seat<size else 1
 		var outcome:="draw" if int(result.winner)==-1 else ("win" if int(result.winner)==own else "loss")
 		var arena:=identity.recorded_arena(result)
-		rows.append({"ordinal":int(ordinal),"outcome":outcome,"arena":arena,"delta":int(entry.get("delta",0))*(1 if own==0 else -1),"rating_after":int(ratings[seat]),"own_score":[int(scores[own][0]),int(scores[own][1]),int(scores[own][2])],"rival_score":[int(scores[1-own][0]),int(scores[1-own][1]),int(scores[1-own][2])]})
+		var delta:=int(entry.get("delta",0))*(1 if own==0 else -1)
+		# Legacy matches still have a true outcome/map. Only their chronology
+		# is unavailable; retain their lifetime totals, never invent streaks.
+		if not arena.is_empty():
+			if not totals.has(arena):totals[arena]={"arena":arena,"wins":0,"losses":0,"draws":0,"rp":0}
+			var stats:Dictionary=totals[arena]
+			stats.rp+=delta
+			match outcome:
+				"win":stats.wins+=1
+				"loss":stats.losses+=1
+				"draw":stats.draws+=1
+		var ordinal=entry.get("ordinal")
+		var ratings=entry.get("ratings_after",[])
+		if not (ordinal is int or ordinal is float) or not is_finite(float(ordinal)) or float(ordinal)!=floorf(float(ordinal)) or int(ordinal)<1 or int(ordinal)>MAX_MATCHES or not ratings is Array or ratings.size()!=size*2:
+			response.legacy_count+=1;continue
+		rows.append({"ordinal":int(ordinal),"outcome":outcome,"arena":arena,"delta":delta,"rating_after":int(ratings[seat]),"own_score":[int(scores[own][0]),int(scores[own][1]),int(scores[own][2])],"rival_score":[int(scores[1-own][0]),int(scores[1-own][1]),int(scores[1-own][2])]})
 	rows.sort_custom(func(a:Dictionary,b:Dictionary):return a.ordinal>b.ordinal)
+	var current:=0;var best:=0;var run:=0;var leading:=true
+	for row in rows:
+		if row.outcome=="win":
+			run+=1;best=maxi(best,run)
+			if leading:current+=1
+		else:run=0;leading=false
+	if not rows.is_empty():response["win_streak"]={"current":current,"best":best,"dated_matches":rows.size(),"legacy_count":response.legacy_count}
+	var records:Array[Dictionary]=[]
+	for arena in ["Sakura Crossroads","Moonbridge","Thunderforge","Clockwork Gauntlet"]:
+		if totals.has(arena):records.append(totals[arena])
+	if not records.is_empty():response["arena_records"]={"rows":records}
 	rows.resize(mini(12,rows.size()))
 	for row in rows:row.erase("ordinal")
 	response.rows=rows
