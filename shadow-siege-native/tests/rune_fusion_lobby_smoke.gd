@@ -33,8 +33,12 @@ func try_fuse(l:SiegeRuneDraftLobby,check_cancel:bool=false)->bool:
 		var donors:=b.fusion_neighbors(t.cell)
 		if donors.is_empty():continue
 		var before:=b.towers.size();var money:=b.gold;var tier:=int(t.level);var target:=Vector2i(t.cell);var old_fusions:=b.fused_count
-		tap(l.arena,target);assert(not l.upgrade_button.disabled and l.upgrade_button.text=="FUSE")
-		l.upgrade_button.pressed.emit()
+		tap(l.arena,target);await process_frame;await process_frame
+		var action:=l.fusion_touch_target()
+		assert(not action.is_empty() and action.wave==b.wave and action.count==before and action.gold==money and action.fusions==old_fusions and action.cell==target and action.choice==b.chosen_this_wave and l.upgrade_button.get_global_rect().has_point(action.center))
+		var press:=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_LEFT;press.global_position=action.center;press.position=action.center;press.pressed=true
+		root.push_input(press,true);press.pressed=false;root.push_input(press,true)
+		await process_frame
 		assert(l.fusion_aiming and l.arena.fusion_anchor==target and l.build_button.disabled and l.wave_button.disabled and l.sell_button.disabled)
 		var preview:=l.arena.fusion_aim_preview()
 		assert(preview.tier==tier+1 and preview.donor_count==donors.size() and l.message_label.text.contains("New range"))
@@ -87,12 +91,12 @@ func run()->void:
 		for kind in [chosen,"spirit","blade","spirit","spirit","spirit"]:
 			if b.gold<int(b.data.towers[kind].cost):continue
 			if b.towers.size()>=b.guardian_capacity:
-				if not try_fuse(l,not checked_cancel):continue
+				if not await try_fuse(l,not checked_cancel):continue
 				checked_cancel=true
 			var cell:=best(b,kind)
 			if cell.x>=0:place(l,kind,cell)
 		if b.towers.size()>6 and wave>=2 and b.fused_count<wave-1:
-			if try_fuse(l,not checked_cancel):checked_cancel=true
+			if await try_fuse(l,not checked_cancel):checked_cancel=true
 		await process_frame;await process_frame
 		assert(view.encloses(l.wave_button.get_global_rect()) and view.encloses(l.upgrade_button.get_global_rect()) and view.encloses(l.arena.get_global_rect()))
 		l.wave_button.pressed.emit()

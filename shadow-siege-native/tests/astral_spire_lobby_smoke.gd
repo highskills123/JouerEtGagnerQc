@@ -47,8 +47,12 @@ func try_fuse(l:SiegeRuneDraftLobby,check_cancel:bool=false)->bool:
 		var donors:=b.fusion_neighbors(t.cell)
 		if donors.is_empty():continue
 		var before:=b.towers.size();var money:=b.gold;var tier:=int(t.level);var target:=Vector2i(t.cell);var old_fusions:=b.fused_count
-		tap(l.arena,target);assert(not l.upgrade_button.disabled and l.upgrade_button.text=="FUSE")
-		l.upgrade_button.pressed.emit()
+		tap(l.arena,target);await process_frame;await process_frame
+		var action:=l.fusion_touch_target()
+		assert(not action.is_empty() and action.wave==b.wave and action.count==before and action.gold==money and action.fusions==old_fusions and action.cell==target and action.choice==b.chosen_this_wave and l.upgrade_button.get_global_rect().has_point(action.center))
+		var press:=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_LEFT;press.global_position=action.center;press.position=action.center;press.pressed=true
+		root.push_input(press,true);press.pressed=false;root.push_input(press,true)
+		await process_frame
 		assert(l.fusion_aiming and l.arena.fusion_anchor==target and l.build_button.disabled and l.wave_button.disabled and l.sell_button.disabled)
 		var preview:=l.arena.fusion_aim_preview()
 		assert(preview.tier==tier+1 and preview.donor_count==donors.size() and l.message_label.text.contains("New range"))
@@ -112,25 +116,42 @@ func run()->void:
 	assert(b.towers.is_empty() and b.gold==650)
 
 
-	var checked_cancel:=false
+	var checked_cancel:=false;var checked_reflow:=false
 	var actual_guard_poses:Dictionary={}
 	var actual_recharge_fx:=false
 	for wave in range(8):
 		assert(b.phase=="build" and l.wave_button.disabled)
+		await process_frame;await process_frame
+		var pending_anchor:=Vector2i(-1,-1);var prior_point:=Vector2.ZERO
+		var prior_board:=l.arena.board_rect.size
+		var prior_gold:=b.gold;var prior_count:=b.towers.size();var prior_fusions:=b.fused_count
+		for existing in b.towers:
+			if b.fusion_neighbors(existing.cell).is_empty():continue
+			pending_anchor=Vector2i(existing.cell)
+			prior_point=l.arena.get_global_transform()*l.arena.point(Vector2(pending_anchor))
+			break
 		var chosen:=b.offers[0]
 		for kind in b.offers:
 			if kind in ["prism","thunder","flame","frost","glacier","nova"]:chosen=kind;break
-		l.draft_buttons[chosen].pressed.emit();await process_frame
+		l.draft_buttons[chosen].pressed.emit();await process_frame;await process_frame
+		if pending_anchor.x>=0:
+			var current_point:=l.arena.get_global_transform()*l.arena.point(Vector2(pending_anchor))
+			assert(l.arena.board_rect.size.y>prior_board.y and b.gold==prior_gold and b.towers.size()==prior_count and b.fused_count==prior_fusions)
+			var stale_local:=l.arena.get_global_transform().affine_inverse()*prior_point
+			if l.arena.cell_at(stale_local)!=pending_anchor:
+				assert(l.arena.cell_at(l.arena.get_global_transform().affine_inverse()*current_point)==pending_anchor)
+				checked_reflow=true
+				print("NATIVE_SPIRE_ACTUAL_DRAFT_REFLOW ",b.wave," ",pending_anchor," ",prior_point," -> ",current_point)
 		for kind in [chosen,"spirit","blade","spirit","spirit","spirit"]:
 			if b.gold<int(b.data.towers[kind].cost):continue
 			if b.towers.size()>=b.guardian_capacity:
-				if not try_fuse(l,not checked_cancel):continue
+				if not await try_fuse(l,not checked_cancel):continue
 				checked_cancel=true
 			l.roster_buttons[kind].pressed.emit()
 			var cell:=l.recommended_cell()
 			if cell.x>=0:await place(l,kind,cell)
 		if b.towers.size()>6 and wave>=2 and b.fused_count<wave-1:
-			if try_fuse(l,not checked_cancel):checked_cancel=true
+			if await try_fuse(l,not checked_cancel):checked_cancel=true
 		await process_frame;await process_frame
 		assert(view.encloses(l.wave_button.get_global_rect()) and view.encloses(l.upgrade_button.get_global_rect()) and view.encloses(l.arena.get_global_rect()))
 		l.wave_button.pressed.emit()
@@ -155,7 +176,7 @@ func run()->void:
 			if l.arena.state.effects.any(func(f):return f.kind=="spire_guard_recharge"):actual_recharge_fx=true
 			if b.phase!="wave":break
 		if b.phase=="lost":break
-	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and checked_cancel and l.record_saved and not l.daily_saved)
+	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and checked_cancel and checked_reflow and l.record_saved and not l.daily_saved)
 	assert(real_rune_builds=={"range":2,"swift":2})
 	var hashes:Dictionary={}
 	for pose in actual_guard_poses:hashes[actual_guard_poses[pose]]=true

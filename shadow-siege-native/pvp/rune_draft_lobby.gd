@@ -60,6 +60,7 @@ var leave_dialog:ConfirmationDialog
 var message:String=""
 var debug_phase:String=""
 var debug_state:String=""
+var debug_fusion_generation:int=0
 var debug_hint:String=""
 var debug_tick:float=-100.0
 func setup(data:Dictionary)->void:catalog=data
@@ -157,7 +158,7 @@ func start()->void:
 	fusion_aiming=false;fusion_anchor=Vector2i(-1,-1)
 	daily_seed_at_start=seed_value if not fusion_selected and seed_value==SiegeCustomRecords.utc_daily_seed() else -1;daily_saved=false;debrief=null
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
-	record_saved=false;debug_phase="";debug_state="";debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
+	record_saved=false;debug_phase="";debug_state="";debug_fusion_generation+=1;debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
 	clear_layout();header((("ASTRAL SPIRE" if spire_selected else "RUNE FUSION") if fusion_selected else "RUNEFORGE")+" • SEED %d"%seed_value)
 	hud=label("",22);layout.add_child(hud)
@@ -235,7 +236,24 @@ func select_cell(at:Vector2i)->void:
 			if not rune.is_empty():message=rune+("\n"+message if not neighbors.is_empty() else "\nBuild here or fuse matching guardians.")
 		else:message="Selected cell. Confirm BUILD, upgrade or sell."
 	refresh()
-	if debug_android():report_actual_build_target.call_deferred()
+	if debug_android():
+		report_actual_build_target.call_deferred()
+		report_actual_fuse_target.call_deferred()
+# Actual eligible currently selected fusion action after native layout.
+# The board can grow when a draft card is chosen; never use an older
+# pre-draft anchor coordinate or a different selection's FUSE button.
+func fusion_touch_target()->Dictionary:
+	if not battle is SiegeRuneFusionBattle or battle.phase!="build" or fusion_aiming or not is_instance_valid(upgrade_button) or not upgrade_button.is_visible_in_tree() or upgrade_button.disabled or upgrade_button.text!="FUSE" or not get_viewport_rect().grow(.1).encloses(upgrade_button.get_global_rect()):return {}
+	var b:=battle as SiegeRuneFusionBattle
+	if b.fusion_neighbors(cell).is_empty():return {}
+	return {"wave":b.wave,"count":b.towers.size(),"gold":b.gold,"fusions":b.fused_count,"cell":cell,"choice":b.chosen_this_wave,"center":upgrade_button.get_global_rect().get_center()}
+func report_actual_fuse_target()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not debug_android():return
+	var target:=fusion_touch_target()
+	if target.is_empty() or str(target.choice).is_empty():return
+	var p:=upgrade_button.get_screen_transform()*(upgrade_button.size*.5)
+	print("SS_NATIVE_FUSION_ACTION_TARGET ",target.wave," ",target.count," ",target.gold," ",target.fusions," ",target.cell.x," ",target.cell.y," ",target.choice," ",debug_fusion_generation," ",roundi(p.x)," ",roundi(p.y))
 func report_actual_build_target()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not debug_android() or not battle is SiegeRuneFusionBattle or battle.phase!="build" or not is_instance_valid(build_button) or not build_button.is_visible_in_tree() or build_button.disabled or not get_viewport_rect().encloses(build_button.get_global_rect()):return
@@ -417,20 +435,24 @@ func recommended_cell()->Vector2i:
 					if not neighbor.is_empty() and neighbor.type==selected_kind and int(neighbor.level)==1:hits+=3
 			if hits>score:score=hits;best=p
 	return best
-func report_fusion_ready()->void:
+func report_fusion_ready(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
-	if not battle is SiegeRuneFusionBattle or battle.phase!="build" or not is_instance_valid(arena):return
+	if generation!=debug_fusion_generation or not battle is SiegeRuneFusionBattle or battle.phase!="build" or not is_instance_valid(arena):return
 	var b:=battle as SiegeRuneFusionBattle
-	print("SS_NATIVE_FUSION_BUILD_STATE ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count)
+	# Choosing a guardian hides the draft row and reflows the board. A
+	# pre-choice group must never authorize a post-choice anchor touch.
+	var choice:=b.chosen_this_wave
+	if choice.is_empty():return
+	print("SS_NATIVE_FUSION_BUILD_STATE ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count," ",choice," ",generation)
 	if not fusion_aiming:
 		for t in b.towers:
 			var at:=Vector2i(t.cell)
 			var neighbors:=b.fusion_neighbors(at)
 			if not arena.visible_cell(at) or not neighbors.any(func(n):return arena.visible_cell(n)):continue
-			print("SS_NATIVE_FUSION_PAIR ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count," ",at.x," ",at.y)
+			print("SS_NATIVE_FUSION_PAIR ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count," ",at.x," ",at.y," ",choice," ",generation)
 			report_point("FUSION_PAIR_ANCHOR",arena,arena.point(Vector2(at)))
 			break
-	print("SS_NATIVE_FUSION_BUILD_END ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count)
+	print("SS_NATIVE_FUSION_BUILD_END ",b.wave," ",b.towers.size()," ",b.gold," ",b.fused_count," ",choice," ",generation)
 func report_state()->void:
 	var phase_key:="%s %d"%[battle.phase,battle.wave]
 	if phase_key!=debug_phase:
@@ -440,7 +462,7 @@ func report_state()->void:
 	if key!=debug_state:
 		debug_state=key;report_controls.call_deferred()
 		report_hint.call_deferred()
-		if battle is SiegeRuneFusionBattle:report_fusion_ready.call_deferred()
+		if battle is SiegeRuneFusionBattle:debug_fusion_generation+=1;report_fusion_ready.call_deferred(debug_fusion_generation)
 	if battle.phase=="wave" and battle.skill_cd<=0 and battle.elapsed-debug_tick>.4 and not battle.enemies.is_empty():
 		debug_tick=battle.elapsed;var target:Dictionary=battle.enemies[0]
 		for e in battle.enemies:

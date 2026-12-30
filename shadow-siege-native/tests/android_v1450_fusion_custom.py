@@ -41,7 +41,7 @@ catalog=json.loads(Path("shadow-siege-native/data/campaign.json").read_text())
 def state(w,expected=None,timeout=45):
     deadline=time.monotonic()+timeout
     while time.monotonic()<deadline:
-        found=current_build(logs(),w,expected)
+        found=current_build(logs(),w,expected,choice=choices[w])
         if found:return found
         time.sleep(.1)
     raise AssertionError("Missing complete actual Fusion generation "+str((w,expected)))
@@ -63,7 +63,9 @@ def fuse(w):
     current=state(w)
     if not current["touch"]:return False
     wave,count,gold,fusions=current["state"];x,y=current["anchor"]
-    tap_xy(current["touch"]);tap("DRAFT_FUSE")
+    tap_xy(current["touch"])
+    target=wait(fr"SS_NATIVE_FUSION_ACTION_TARGET {w} {count} {gold} {fusions} {x} {y} {choices[w]} {current['generation']} (\d+) (\d+)")
+    tap_xy(target.groups())
     wait(fr"SS_NATIVE_FUSION_AIM {x} {y} {fusions}")
     preview=wait(fr"SS_NATIVE_FUSION_PREVIEW_DRAW {x} {y} {fusions} ([2-5]) ([1-4]) (-?\d+) (-?\d+)")
     next_tier,donors,before_cells,after_cells=map(int,preview.groups())
