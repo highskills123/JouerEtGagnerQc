@@ -28,7 +28,7 @@ static func snapshot(b:SiegeBattle)->Dictionary:
 	for t in b.towers:
 		var pose:=SiegeSharedProjection.tower_pose(b,t)
 		var row:Dictionary={"id":t.id,"owner":0,"cell":[int(t.cell.x),int(t.cell.y)],"kind":t.type,"level":t.level,"pose":pose,"face":SiegeRankedDuel.guardian_facing(b,t,pose)}
-		if b is SiegeRuneDraftBattle and t.type in ["nova","gale","bell","moon"]:row.face=(b as SiegeRuneDraftBattle).draft_cast_face(t)
+		if b is SiegeRuneDraftBattle and t.type in ["nova","gale","bell","moon","sun","warder","weaver","dial"]:row.face=(b as SiegeRuneDraftBattle).draft_cast_face(t)
 		var cue:Dictionary=b.guardian_cues.get(int(t.id),{})
 		if not cue.is_empty():row["cue"]=[cue.kind,cue.time]
 		towers.append(row)

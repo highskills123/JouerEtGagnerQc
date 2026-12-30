@@ -71,7 +71,7 @@ func step(dt:float)->void:
 		if phase=="build":refresh_offers();changed.emit()
 
 func start_custom_guardian_cast(t:Dictionary,e:Dictionary,damage:float)->bool:
-	if t.type not in ["nova","gale","bell","moon"]:return false
+	if t.type not in ["nova","gale","bell","moon","sun","warder","weaver","dial"]:return false
 	if draft_casts.has(int(t.id)):return true
 	var windup:=float(data.towers.bell.echoDelay) if t.type=="bell" else CAST_WINDUP
 	draft_casts[int(t.id)]={"windup":windup,"duration":windup+.33,"kind":str(t.type),"source":Vector2(t.cell),"target":point(e),"enemy":int(e.id),"elapsed":0.0,"damage":damage,"impact":false,"contact":false}
@@ -103,7 +103,7 @@ func advance_custom_guardian_casts(dt:float)->void:
 						if not is_same(neighbor,e) and neighbor.hp>0 and point(neighbor).distance_to(Vector2(cast.target))<=1.05:tower_hit(t,neighbor,float(cast.damage))
 					add_fx(Vector2(cast.source),Vector2(cast.target),ink,"draft_nova_impact",.42,1.05)
 				elif t.type=="gale":add_fx(Vector2(cast.source),Vector2(cast.target),ink,"draft_gale_impact",.42,.48)
-				else:add_fx(Vector2(cast.source),Vector2(cast.target),ink,"draft_moon_impact",.42,.25)
+				else:add_fx(Vector2(cast.source),Vector2(cast.target),ink,"draft_"+str(t.type)+"_impact",.42,.25)
 				break
 		if float(cast.elapsed)>=float(cast.duration):draft_casts.erase(id)
 func draft_cast_pose(t:Dictionary)->int:
