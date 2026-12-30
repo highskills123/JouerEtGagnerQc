@@ -47,6 +47,7 @@ func caption(id:String)->String:
 		"wars:4":return "TOWER WARS • 4v4"
 		"wars:economy:2":return "EMBER EXCHANGE • 2v2"
 		"wars:economy:4":return "EMBER EXCHANGE • 4v4"
+		"wars:economy:grand:4":return "GRAND EMBER EXCHANGE • 4v4"
 		"maze":return "MAZE TD • LABYRINTH BASTION"
 		"maze:heroic":return "MAZE TD • HEROIC LABYRINTH"
 	var parts:=id.split(":")
