@@ -12,6 +12,8 @@ var identity:SiegeRankedLadder
 var path:String
 var modes:Dictionary={"2":{},"4":{}}
 var matches:Dictionary={}
+# Separate derived mode/account lookup; no identity leaks or schema change.
+var history_index:Dictionary={"2":{},"4":{}}
 var healthy:bool=true
 
 func _init(accounts:SiegeRankedLadder,store_path:String="user://pvp-team-ladder-v1.json")->void:
@@ -36,6 +38,24 @@ func _init(accounts:SiegeRankedLadder,store_path:String="user://pvp-team-ladder-
 			if ordinal>raw.matches.size() or ordinals.has(ordinal):healthy=false;return
 			ordinals[ordinal]=true
 	modes=raw.modes;matches=raw.matches
+	rebuild_history_index()
+
+func rebuild_history_index()->void:
+	var next:Dictionary={"2":{},"4":{}}
+	for key in matches:
+		var entry=matches[key]
+		if not entry is Dictionary or not bounded_int(entry.get("team_size"),2,4) or int(entry.team_size) not in TEAM_SIZES:continue
+		var size:=int(entry.team_size)
+		var members=entry.get("accounts")
+		if not members is Array or members.size()!=size*2:continue
+		var group:Dictionary=next[str(size)]
+		var seen:Dictionary={}
+		for id in members:
+			if not id is String or not identity.players.has(id) or seen.has(id):continue
+			seen[id]=true
+			if not group.has(id):group[id]=[]
+			group[id].append(key)
+	history_index=next
 
 func bounded_int(value:Variant,minimum:int,maximum:int)->bool:
 	return (value is int or value is float) and is_finite(float(value)) and float(value)==floorf(float(value)) and value>=minimum and value<=maximum
@@ -123,8 +143,8 @@ func personal_history(size:int,id:String)->Dictionary:
 	var response:Dictionary={"team_size":size,"rows":[],"legacy_count":0}
 	if not healthy or not valid_mode(size) or not identity.players.has(id):return response
 	var rows:Array[Dictionary]=[]
-	for id_key in matches:
-		var entry=matches[id_key]
+	for id_key in history_index[str(size)].get(id,[]):
+		var entry=matches.get(id_key)
 		if not valid_saved_match(id_key,entry,modes) or int(entry.team_size)!=size:continue
 		var accounts=entry.get("accounts",[])
 		if not accounts is Array or accounts.size()!=size*2 or id not in accounts:continue
@@ -155,6 +175,7 @@ func persist(next_modes:Dictionary,next_matches:Dictionary)->bool:
 	if err!=OK:return false
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(path))!=OK:return false
 	modes=next_modes;matches=next_matches
+	rebuild_history_index()
 	return true
 func record_match(match_id:String,accounts:Array,game:RefCounted)->Dictionary:
 	# Never callable from a score packet. Only the trusted team match service

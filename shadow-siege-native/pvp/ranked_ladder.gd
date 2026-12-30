@@ -13,6 +13,8 @@ const HISTORY_LIMIT:int=12
 var path:String
 var players:Dictionary={}
 var matches:Dictionary={}
+# Derived server-only index; never serialized or sent to the client.
+var history_index:Dictionary={}
 var healthy:bool=true
 var crypto:=Crypto.new()
 
@@ -28,6 +30,23 @@ func _init(store_path:String="user://pvp-dev-ladder-v2.json")->void:
 			var p=raw.players[id]
 			if not id is String or id.length()!=32 or not p is Dictionary or not p.get("name") is String or not p.get("token_hash") is String or p.token_hash.length()!=64 or not valid_name(p.name) or not valid_stats(p):healthy=false;return
 		players=raw.players;matches=raw.matches
+		rebuild_history_index()
+
+# Keep an exact per-account list of persisted match keys. A new match or
+# explicit migration swaps the whole index only after its durable write;
+# a failing write leaves both prior history and its lookup untouched.
+func rebuild_history_index()->void:
+	var next:Dictionary={}
+	for key in matches:
+		var entry=matches[key]
+		if not entry is Dictionary:continue
+		var a=entry.get("a")
+		var b=entry.get("b")
+		for id in [a,b] if a!=b else [a]:
+			if not id is String or not players.has(id):continue
+			if not next.has(id):next[id]=[]
+			next[id].append(key)
+	history_index=next
 
 func valid_stats(p:Dictionary)->bool:
 	for key in ["rating","wins","losses","draws"]:
@@ -52,6 +71,7 @@ func persist(next_players:Dictionary,next_matches:Dictionary)->bool:
 	if err!=OK:return false
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(path))!=OK:return false
 	players=next_players;matches=next_matches
+	rebuild_history_index()
 	return true
 
 func register(name:String)->Dictionary:
@@ -126,7 +146,8 @@ func personal_arena_records(id:String)->Dictionary:
 	var totals:Dictionary={}
 	var unknown:=0
 	if not players.has(id):return {"rows":[],"unknown":0}
-	for entry in matches.values():
+	for key in history_index.get(id,[]):
+		var entry=matches.get(key)
 		if not entry is Dictionary or (entry.get("a")!=id and entry.get("b")!=id):continue
 		var result=entry.get("result")
 		if not result is Dictionary:continue
@@ -159,7 +180,8 @@ func personal_history(id:String)->Dictionary:
 	if not players.has(id):return {"rows":[],"legacy_count":0}
 	var rows:Array[Dictionary]=[]
 	var legacy_count:=0
-	for entry in matches.values():
+	for key in history_index.get(id,[]):
+		var entry=matches.get(key)
 		if not entry is Dictionary or (entry.get("a")!=id and entry.get("b")!=id):continue
 		var ordinal=entry.get("ordinal")
 		if not (ordinal is int or ordinal is float) or not is_finite(float(ordinal)) or ordinal!=floorf(float(ordinal)) or ordinal<1 or ordinal>MAX_MATCHES:
