@@ -1,4 +1,4 @@
-name: Shadow Siege native Android V1290
+name: Shadow Siege native Android V1300
 on:
   push:
     branches: [shadow-siege]
@@ -40,6 +40,7 @@ jobs:
         run: |
           python3 shadow-siege-native/tests/android_ci_identity.py --verify
           python3 shadow-siege-native/tests/android_ci_identity_test.py
+          python3 shadow-siege-native/tests/android_draft_evidence_test.py
           python3 shadow-siege-native/tests/android_login_test.py
       - name: Native source verification
         run: |
@@ -62,18 +63,18 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/ss-native/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V1290-Test.apk"
+          godot --headless --path shadow-siege-native --export-debug 'Android Test' "$GITHUB_WORKSPACE/ShadowSiege-Native-V1300-Test.apk"
       - name: Verify signed APK, identity, Godot libraries and packaged resources
         run: |
           set -euo pipefail
-          apk=ShadowSiege-Native-V1290-Test.apk
+          apk=ShadowSiege-Native-V1300-Test.apk
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee Native-apk-verification.txt
           "$tools/aapt" dump badging "$apk" | tee -a Native-apk-verification.txt
-          grep -F "package: name='com.shadow.siege.nativev1290test' versionCode='1290'" Native-apk-verification.txt
+          grep -F "package: name='com.shadow.siege.nativev1300test' versionCode='1300'" Native-apk-verification.txt
           python - <<'PY'
           import zipfile
-          with zipfile.ZipFile('ShadowSiege-Native-V1290-Test.apk') as z:
+          with zipfile.ZipFile('ShadowSiege-Native-V1300-Test.apk') as z:
               entries=z.namelist()
               for arch in ('arm64-v8a','x86_64'):
                   assert any(x.startswith('lib/'+arch+'/') and 'godot' in x and x.endswith('.so') for x in entries), arch
@@ -134,9 +135,9 @@ jobs:
           sha256sum "$apk" >> Native-apk-verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: |
-            ShadowSiege-Native-V1290-Test.apk
+            ShadowSiege-Native-V1300-Test.apk
             Native-source-verification.txt
             Native-apk-verification.txt
           if-no-files-found: error
@@ -148,12 +149,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -180,7 +181,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -195,18 +196,18 @@ jobs:
             adb shell dumpsys activity configurations > android-emulator-config-before.txt
             adb shell wm size
             adb shell wm density
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             python -u shadow-siege-native/tests/android_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Android-full-evidence
+          name: ShadowSiege-Native-V1300-Android-full-evidence
           path: android-native-evidence/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Android-evidence
+          name: ShadowSiege-Native-V1300-Android-evidence
           path: |
             android-native-evidence/verification.txt
             android-native-evidence/visual-performance-log.txt
@@ -235,12 +236,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -267,7 +268,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -275,13 +276,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_rift_boss.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_rift_boss.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-rift-boss-evidence
-          path: android-v1290-rift-boss-evidence/
+          name: ShadowSiege-Native-V1300-Focused-rift-boss-evidence
+          path: android-v1300-rift-boss-evidence/
           if-no-files-found: warn
   focused_ui_mastery_boss:
     name: Focused native enemy inspection, mastery, scout and boss focus
@@ -292,12 +293,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -324,7 +325,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -332,13 +333,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_ui_mastery_boss.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_ui_mastery_boss.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-ui-mastery-boss-evidence
-          path: android-v1290-ui-mastery-boss-evidence/
+          name: ShadowSiege-Native-V1300-Focused-ui-mastery-boss-evidence
+          path: android-v1300-ui-mastery-boss-evidence/
           if-no-files-found: warn
   focused_mirror_court:
     name: Focused native original Mirror Court and genuine Empress ward
@@ -349,12 +350,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -381,7 +382,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -389,13 +390,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_mirror_court.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_mirror_court.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-mirror-court-evidence
-          path: android-v1290-mirror-court-evidence/
+          name: ShadowSiege-Native-V1300-Focused-mirror-court-evidence
+          path: android-v1300-mirror-court-evidence/
           if-no-files-found: warn
   focused_jade_throne:
     name: Focused native original Jade Throne and genuine Sovereign rituals
@@ -406,12 +407,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -438,7 +439,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -446,13 +447,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_jade_throne.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_jade_throne.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-jade-throne-evidence
-          path: android-v1290-jade-throne-evidence/
+          name: ShadowSiege-Native-V1300-Focused-jade-throne-evidence
+          path: android-v1300-jade-throne-evidence/
           if-no-files-found: warn
   focused_forbidden_archive:
     name: Focused native Forbidden Archive and genuine two-boss mastery
@@ -463,12 +464,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -495,7 +496,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -503,13 +504,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_forbidden_archive.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_forbidden_archive.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-forbidden-archive-evidence
-          path: android-v1290-forbidden-archive-evidence/
+          name: ShadowSiege-Native-V1300-Focused-forbidden-archive-evidence
+          path: android-v1300-forbidden-archive-evidence/
           if-no-files-found: warn
   focused_support_art:
     name: Focused native support enemy artwork and genuine challenge search
@@ -520,12 +521,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -552,7 +553,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -560,13 +561,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_support_art.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_support_art.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-support-art-evidence
-          path: android-v1290-support-art-evidence/
+          name: ShadowSiege-Native-V1300-Focused-support-art-evidence
+          path: android-v1300-support-art-evidence/
           if-no-files-found: warn
   focused_guardian_art:
     name: Focused actual guardian cast animations and marks
@@ -577,12 +578,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -609,7 +610,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -617,13 +618,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_guardian_art.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_guardian_art.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-guardian-art-evidence
-          path: android-v1290-guardian-art-evidence/
+          name: ShadowSiege-Native-V1300-Focused-guardian-art-evidence
+          path: android-v1300-guardian-art-evidence/
           if-no-files-found: warn
   focused_shared_custom:
     name: Actual Android offline shared siege and Tower Wars custom games
@@ -634,12 +635,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -666,7 +667,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -674,13 +675,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_shared_custom.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_shared_custom.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-shared-custom-evidence
-          path: android-v1290-shared-custom-evidence/
+          name: ShadowSiege-Native-V1300-Focused-shared-custom-evidence
+          path: android-v1300-shared-custom-evidence/
           if-no-files-found: warn
   focused_maze_custom:
     name: Actual Android Maze TD native route construction and five-wave run
@@ -691,12 +692,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -723,7 +724,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -731,13 +732,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_maze_custom.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_maze_custom.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-maze-custom-evidence
-          path: android-v1290-maze-custom-evidence/
+          name: ShadowSiege-Native-V1300-Focused-maze-custom-evidence
+          path: android-v1300-maze-custom-evidence/
           if-no-files-found: warn
   focused_hero_custom:
     name: Actual Android Hero Defense hero gear and real skill touches
@@ -748,12 +749,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -780,7 +781,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -788,13 +789,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_hero_custom.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_hero_custom.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-hero-custom-evidence
-          path: android-v1290-hero-custom-evidence/
+          name: ShadowSiege-Native-V1300-Focused-hero-custom-evidence
+          path: android-v1300-hero-custom-evidence/
           if-no-files-found: warn
   focused_density:
     name: Focused actual 1080p terrain density and combat
@@ -805,12 +806,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -845,13 +846,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_density.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_density.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-density-evidence
-          path: android-v1290-density-evidence/
+          name: ShadowSiege-Native-V1300-Focused-density-evidence
+          path: android-v1300-density-evidence/
           if-no-files-found: warn
   pacing:
     name: Recording-free emulator pacing comparison
@@ -863,7 +864,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Download immutable signed V950 baseline
         shell: bash
@@ -876,7 +877,7 @@ jobs:
           echo '08a48fd3aa08707cf508ff8d43a5d255b51a9e9e180011655f754081a8bae3bd  /tmp/exact-v950.zip' | sha256sum -c
           unzip -q /tmp/exact-v950.zip -d baseline
           (cd baseline && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V950-Test.apk$' Native-apk-verification.txt | sha256sum -c)
-          (cd delivered && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c)
+          (cd delivered && grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c)
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -903,7 +904,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -912,12 +913,12 @@ jobs:
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
             adb install baseline/ShadowSiege-Native-V950-Test.apk
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            bash shadow-siege-native/tests/android_pacing_pair.sh com.shadow.siege.nativev950test com.shadow.siege.nativev1290test
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            bash shadow-siege-native/tests/android_pacing_pair.sh com.shadow.siege.nativev950test com.shadow.siege.nativev1300test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-V950-V1290-pacing-evidence
+          name: ShadowSiege-V950-V1300-pacing-evidence
           path: pacing-evidence/
           if-no-files-found: warn
   focused_ranked_pvp:
@@ -929,12 +930,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -973,20 +974,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-pvp-evidence
-          path: android-v1290-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-pvp-evidence
+          path: android-v1300-pvp-evidence/
           if-no-files-found: warn
   focused_friend_pvp:
     name: Actual Android private friend-room duel without rating change
@@ -997,12 +998,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1041,20 +1042,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_friend_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-friend-evidence
-          path: android-v1290-friend-evidence/
+          name: ShadowSiege-Native-V1300-Focused-friend-evidence
+          path: android-v1300-friend-evidence/
           if-no-files-found: warn
   focused_moonbridge_pvp:
     name: Actual Android Moonbridge practice, room choice and unranked combat
@@ -1065,12 +1066,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1109,20 +1110,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_moonbridge_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-moonbridge-evidence
-          path: android-v1290-moonbridge-evidence/
+          name: ShadowSiege-Native-V1300-Focused-moonbridge-evidence
+          path: android-v1300-moonbridge-evidence/
           if-no-files-found: warn
   focused_mixed_ranked_pvp:
     name: Actual Android mixed ranked Moonbridge victory and history
@@ -1133,12 +1134,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1177,20 +1178,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_mixed_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-mixed-pvp-evidence
-          path: android-v1290-mixed-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-mixed-pvp-evidence
+          path: android-v1300-mixed-pvp-evidence/
           if-no-files-found: warn
   focused_tactical_pvp:
     name: Actual Android tactical PvP Warden and Titan reactive effects
@@ -1201,12 +1202,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1245,20 +1246,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_tactical_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-tactical-pvp-evidence
-          path: android-v1290-tactical-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-tactical-pvp-evidence
+          path: android-v1300-tactical-pvp-evidence/
           if-no-files-found: warn
   focused_forge_ranked_pvp:
     name: Actual Android Thunderforge ranked Tempest boss victory
@@ -1269,12 +1270,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1313,20 +1314,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_forge_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-forge-pvp-evidence
-          path: android-v1290-forge-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-forge-pvp-evidence
+          path: android-v1300-forge-pvp-evidence/
           if-no-files-found: warn
   focused_clockwork_ranked_pvp:
     name: Actual Android Clockwork ranked Chronarch boss victory
@@ -1337,12 +1338,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1381,20 +1382,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_clockwork_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-clockwork-pvp-evidence
-          path: android-v1290-clockwork-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-clockwork-pvp-evidence
+          path: android-v1300-clockwork-pvp-evidence/
           if-no-files-found: warn
 
   focused_team_ranked_pvp:
@@ -1406,12 +1407,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1450,20 +1451,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_team_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-team-pvp-evidence
-          path: android-v1290-team-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-team-pvp-evidence
+          path: android-v1300-team-pvp-evidence/
           if-no-files-found: warn
 
   focused_shared_lab:
@@ -1475,12 +1476,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1519,20 +1520,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_shared_lab_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-shared-lab-evidence
-          path: android-v1290-shared-lab-evidence/
+          name: ShadowSiege-Native-V1300-Focused-shared-lab-evidence
+          path: android-v1300-shared-lab-evidence/
           if-no-files-found: warn
 
   focused_team_mixed_pvp:
@@ -1544,12 +1545,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1588,20 +1589,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_team_mixed_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-team-mixed-pvp-evidence
-          path: android-v1290-team-mixed-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-team-mixed-pvp-evidence
+          path: android-v1300-team-mixed-pvp-evidence/
           if-no-files-found: warn
 
   focused_party_ranked_pvp:
@@ -1613,12 +1614,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1657,20 +1658,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_party_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-party-pvp-evidence
-          path: android-v1290-party-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-party-pvp-evidence
+          path: android-v1300-party-pvp-evidence/
           if-no-files-found: warn
 
 
@@ -1683,12 +1684,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -1715,20 +1716,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_team_practice.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_team_practice.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-offline-team-practice-evidence
-          path: android-v1290-team-practice-evidence/
+          name: ShadowSiege-Native-V1300-Focused-offline-team-practice-evidence
+          path: android-v1300-team-practice-evidence/
           if-no-files-found: warn
 
   focused-veteran-team-practice:
@@ -1740,12 +1741,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -1772,20 +1773,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_veteran_practice.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_veteran_practice.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-veteran-practice-evidence
-          path: android-v1290-veteran-practice-evidence/
+          name: ShadowSiege-Native-V1300-Focused-veteran-practice-evidence
+          path: android-v1300-veteran-practice-evidence/
           if-no-files-found: warn
 
   focused-spectator-team-practice:
@@ -1797,12 +1798,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -1829,20 +1830,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_spectator_practice.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_spectator_practice.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-spectator-practice-evidence
-          path: android-v1290-spectator-practice-evidence/
+          name: ShadowSiege-Native-V1300-Focused-spectator-practice-evidence
+          path: android-v1300-spectator-practice-evidence/
           if-no-files-found: warn
 
   focused-zoom-team-practice:
@@ -1854,12 +1855,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -1886,20 +1887,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_zoom_pvp.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_zoom_pvp.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-zoom-pvp-evidence
-          path: android-v1290-zoom-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-zoom-pvp-evidence
+          path: android-v1300-zoom-pvp-evidence/
           if-no-files-found: warn
 
   focused_online_watch_pvp:
@@ -1911,12 +1912,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -1955,20 +1956,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_online_watch_pvp_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-online-watch-pvp-evidence
-          path: android-v1290-online-watch-pvp-evidence/
+          name: ShadowSiege-Native-V1300-Focused-online-watch-pvp-evidence
+          path: android-v1300-online-watch-pvp-evidence/
           if-no-files-found: warn
 
   focused_coop_custom:
@@ -1980,12 +1981,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -2012,7 +2013,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -2020,13 +2021,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_coop_custom.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_coop_custom.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-coop-custom-evidence
-          path: android-v1290-coop-custom-evidence/
+          name: ShadowSiege-Native-V1300-Focused-coop-custom-evidence
+          path: android-v1300-coop-custom-evidence/
           if-no-files-found: warn
 
   focused_coop_lab:
@@ -2038,12 +2039,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -2082,20 +2083,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_coop_lab_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-coop-lab-evidence
-          path: android-v1290-coop-lab-evidence/
+          name: ShadowSiege-Native-V1300-Focused-coop-lab-evidence
+          path: android-v1300-coop-lab-evidence/
           if-no-files-found: warn
 
   focused_draft_custom:
@@ -2107,12 +2108,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -2139,7 +2140,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -2147,13 +2148,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_draft_custom.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_draft_custom.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-draft-custom-evidence
-          path: android-v1290-draft-custom-evidence/
+          name: ShadowSiege-Native-V1300-Focused-draft-custom-evidence
+          path: android-v1300-draft-custom-evidence/
           if-no-files-found: warn
 
   focused_wars_lab:
@@ -2165,12 +2166,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Install pinned headless Godot server
         shell: bash
         run: |
@@ -2209,20 +2210,20 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
             adb shell svc wifi disable
             adb shell svc data disable
             sleep 90
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
             bash shadow-siege-native/tests/android_wars_lab_ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-wars-lab-evidence
-          path: android-v1290-wars-lab-evidence/
+          name: ShadowSiege-Native-V1300-Focused-wars-lab-evidence
+          path: android-v1300-wars-lab-evidence/
           if-no-files-found: warn
 
   focused_draft_casts:
@@ -2234,12 +2235,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -2266,7 +2267,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -2274,13 +2275,13 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_draft_casts.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_draft_casts.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-draft-casts-evidence
-          path: android-v1290-draft-casts-evidence/
+          name: ShadowSiege-Native-V1300-Focused-draft-casts-evidence
+          path: android-v1300-draft-casts-evidence/
           if-no-files-found: warn
 
 
@@ -2293,12 +2294,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ShadowSiege-Native-V1290-Test
+          name: ShadowSiege-Native-V1300-Test
           path: delivered
       - name: Verify exact package digest
         run: |
           cd delivered
-          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1290-Test.apk$' Native-apk-verification.txt | sha256sum -c
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
       - name: Enable KVM on isolated runner
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare Android 14 system image with bounded retries
@@ -2325,7 +2326,7 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            adb shell wm size 720x1290
+            adb shell wm size 720x1280
             adb shell wm density 240
             adb shell wm user-rotation lock 0
             adb shell input keyevent KEYCODE_HOME
@@ -2333,12 +2334,82 @@ jobs:
             adb shell svc data disable
             sleep 90
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb install delivered/ShadowSiege-Native-V1290-Test.apk
-            python -u shadow-siege-native/tests/android_v1290_abyssal.py
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            python -u shadow-siege-native/tests/android_v1300_abyssal.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ShadowSiege-Native-V1290-Focused-abyssal-evidence
-          path: android-v1290-abyssal-evidence/
+          name: ShadowSiege-Native-V1300-Focused-abyssal-evidence
+          path: android-v1300-abyssal-evidence/
+          if-no-files-found: warn
+
+
+  focused_draft_duel:
+    name: Actual Android Rune Draft duel with one independent local rival
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ShadowSiege-Native-V1300-Test
+          path: delivered
+      - name: Verify exact package digest
+        run: |
+          cd delivered
+          grep -E '^[0-9a-f]{64}  ShadowSiege-Native-V1300-Test.apk$' Native-apk-verification.txt | sha256sum -c
+      - name: Install pinned headless Godot server
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o engine.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  engine.zip' | sha256sum -c
+          unzip -q engine.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/godot" --headless --path "$GITHUB_WORKSPACE/shadow-siege-native" --editor --import --quit
+      - name: Enable KVM on isolated runner
+        run: sudo chmod a+rw /dev/kvm
+      - name: Prepare Android 14 system image with bounded retries
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager=$(find "${ANDROID_HOME:?}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          test -x "$sdkmanager"
+          image="$ANDROID_HOME/system-images/android-34/google_apis/x86_64"
+          if [[ -s "$image/system.img" && -s "$image/source.properties" ]]; then exit 0; fi
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          for delay in 0 10 30; do
+            sleep "$delay"
+            if "$sdkmanager" --install 'system-images;android-34;google_apis;x86_64' --channel=0 && [[ -s "$image/system.img" && -s "$image/source.properties" ]]; then exit 0; fi
+            echo "Android 14 system image provisioning failed; bounded retry if available."
+          done
+          exit 1
+      - name: Real seeded duel touch controls with one independent authenticated rival
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          disable-animations: true
+          script: |
+            adb shell wm size 720x1280
+            adb shell wm density 240
+            adb shell wm user-rotation lock 0
+            adb shell input keyevent KEYCODE_HOME
+            adb shell svc wifi disable
+            adb shell svc data disable
+            sleep 90
+            adb install delivered/ShadowSiege-Native-V1300-Test.apk
+            bash shadow-siege-native/tests/android_draft_duel_ci.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadowSiege-Native-V1300-Focused-draft-duel-evidence
+          path: android-v1300-draft-duel-evidence/
           if-no-files-found: warn
 
