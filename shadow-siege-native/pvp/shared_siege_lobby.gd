@@ -120,6 +120,9 @@ func show_lobby()->void:
 		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label("LAST SHARED MATCH • "+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
 		if side in [0,1] and r.has("team_combat_ticks"):
 			box.add_child(label("Combat %.1fs / %.1fs%s"%[float(r.team_combat_ticks[side])/30.0,float(r.team_combat_ticks[1-side])/30.0," • CLEAR TIME DECIDED" if r.reason=="combat_time" else ""],18))
+		if practice_mode and client is SiegeSharedPracticeClient and client.records!=null:
+			var personal:Dictionary=client.records.get_record(("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size)))
+			box.add_child(label("Personal offline • %d played • %d wins • %d draws"%[int(personal.plays),int(personal.wins),int(personal.draws)],18))
 	refresh_lobby()
 func connect_lab()->void:
 	if client.connected:return

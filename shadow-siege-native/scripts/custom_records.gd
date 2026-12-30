@@ -1,0 +1,109 @@
+class_name SiegeCustomRecords
+extends RefCounted
+## Personal offline custom-game achievements only; separate from the
+## campaign, old training/Survival records, ranked accounts and payments.
+const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
+const MAX_BYTES:int=65536
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana"]
+const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
+var file_path:String
+var records:Dictionary={}
+var warning:String=""
+func _init(path:String="user://custom-games-records-v1.json")->void:
+	file_path=path
+	if not FileAccess.file_exists(path):return
+	var f:=FileAccess.open(path,FileAccess.READ)
+	if f==null or f.get_length()>MAX_BYTES:
+		warning="Custom-game record unreadable; preserved.";return
+	var parser:=JSON.new();var err:=parser.parse(f.get_as_text());f.close()
+	var data=parser.data
+	if err!=OK or not valid(data):warning="Custom-game record unreadable; preserved.";return
+	records=normalize(data.records)
+static func empty_row()->Dictionary:
+	return {"plays":0,"wins":0,"draws":0,"best_waves":0,"best_lives":0,"best_kills":0,"best_route":0,"best_level":0,"fastest_full_win_ticks":0,"last":""}
+static func exact(v:Variant,lo:int,hi:int)->bool:return (v is int or v is float) and is_finite(float(v)) and float(v)==floorf(float(v)) and v>=lo and v<=hi
+static func max_waves(id:String)->int:return 3 if id.begins_with("shared:") or id.begins_with("wars:") else 5
+static func max_lives(id:String)->int:
+	if id.begins_with("shared:") or id.begins_with("wars:"):return 20 if id.ends_with(":2") else 40
+	if id=="maze":return 15
+	return 8 if id.begins_with("hero:heroic:") else 12
+static func valid(data:Variant)->bool:
+	if not data is Dictionary or data.size()!=2 or data.get("schema")!=1 or not data.get("records") is Dictionary or data.records.size()>KEYS.size():return false
+	for id in data.records:
+		if id not in KEYS:return false
+		var row=data.records[id]
+		if not row is Dictionary or row.size()!=FIELDS.size() or not FIELDS.all(func(k):return row.has(k)):return false
+		for k in ["plays","wins","draws","best_kills","fastest_full_win_ticks"]:
+			if not exact(row[k],0,1000000):return false
+		if int(row.wins)+int(row.draws)>int(row.plays) or not exact(row.best_waves,0,max_waves(id)) or not exact(row.best_lives,0,max_lives(id)) or not exact(row.best_route,0,1024) or not exact(row.best_level,0,1000):return false
+		if row.last not in ["","win","draw","loss"] or (int(row.plays)==0)!=(row.last==""):return false
+		if int(row.fastest_full_win_ticks)>0 and (int(row.wins)==0 or int(row.best_waves)<max_waves(id)):return false
+		if id!="maze" and int(row.best_route)!=0:return false
+		if not id.begins_with("hero:") and int(row.best_level)!=0:return false
+	return true
+static func normalize(source:Dictionary)->Dictionary:
+	var result:Dictionary={}
+	for id in source:
+		var row:Dictionary=source[id];var clean:Dictionary={}
+		for key in FIELDS:clean[key]=str(row[key]) if key=="last" else int(row[key])
+		result[id]=clean
+	return result
+func get_record(id:String)->Dictionary:return records.get(id,empty_row()).duplicate(true)
+func write_records(next:Dictionary)->bool:
+	var payload:Dictionary={"schema":1,"records":next}
+	if not warning.is_empty() or not valid(payload):return false
+	var f:=FileAccess.open(file_path+".tmp",FileAccess.WRITE)
+	if f==null:return false
+	f.store_string(JSON.stringify(payload));f.close()
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file_path+".tmp"),ProjectSettings.globalize_path(file_path))!=OK:return false
+	records=normalize(next);return true
+func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,level:int,active_ticks:int)->bool:
+	if id not in KEYS or outcome not in ["win","draw","loss"] or not warning.is_empty():return false
+	var row:=get_record(id)
+	if int(row.plays)>=1000000:return false
+	row.plays+=1;row.last=outcome
+	if outcome=="win":row.wins+=1
+	elif outcome=="draw":row.draws+=1
+	# One coherent best result for waves/shrine/KOs, not independently
+	# combined values from several incompatible games.
+	var better:=waves>int(row.best_waves) or (waves==int(row.best_waves) and (lives>int(row.best_lives) or (lives==int(row.best_lives) and kills>int(row.best_kills))))
+	if better:row.best_waves=waves;row.best_lives=lives;row.best_kills=kills
+	row.best_route=maxi(int(row.best_route),route);row.best_level=maxi(int(row.best_level),level)
+	if outcome=="win" and waves==max_waves(id) and active_ticks>0:
+		var fastest:=int(row.fastest_full_win_ticks);row.fastest_full_win_ticks=active_ticks if fastest==0 else mini(fastest,active_ticks)
+	var next:=records.duplicate(true);next[id]=row
+	return write_records(next)
+func record_team(game:SiegeSharedMatch)->bool:
+	# Called exclusively by the offline practice controller at true end.
+	if game==null or game.custom_recorded or not game.finished or game.winner not in [-1,0,1]:return false
+	var id:=("wars:" if game is SiegeTowerWarsMatch else "shared:")+str(game.team_size)
+	var score:Array=game.score(game.boards[0])
+	var outcome:="win" if game.winner==0 else ("draw" if game.winner==-1 else "loss")
+	if not update(id,outcome,int(score[0]),int(score[1]),int(score[2]),0,0,int(game.combat_ticks[0])):return false
+	game.custom_recorded=true;return true
+func record_solo(b:SiegeBattle)->bool:
+	if b==null or b.phase not in ["won","lost"] or not (b is SiegeMazeBattle or b is SiegeHeroDefenseBattle) or b.custom_recorded:return false
+	var id:="maze" if b is SiegeMazeBattle else "hero:"+("heroic" if b.heroic else "story")+":"+b.hero_id
+	var waves:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
+	var route:=int(b.longest_route) if b is SiegeMazeBattle else 0
+	var level:=int(b.hero_level) if b is SiegeHeroDefenseBattle else 0
+	if not update(id,"win" if b.phase=="won" else "loss",waves,b.lives,b.kills,route,level,roundi(b.elapsed*30.0)):return false
+	b.custom_recorded=true;return true
+func export_backup()->String:
+	if not warning.is_empty() or records.is_empty():return ""
+	var payload:=JSON.stringify({"schema":1,"records":records})
+	return JSON.stringify({"kind":BACKUP_KIND,"payload":payload,"sha256":payload.sha256_text()})
+func import_backup(text:String,allow_replace:bool=false)->Dictionary:
+	if not warning.is_empty():return {"ok":false,"reason":"local_preserved"}
+	if text.is_empty() or text.to_utf8_buffer().size()>MAX_BYTES:return {"ok":false,"reason":"invalid"}
+	var parser:=JSON.new()
+	if parser.parse(text)!=OK:return {"ok":false,"reason":"invalid"}
+	var outer=parser.data
+	if not outer is Dictionary or outer.size()!=3 or outer.get("kind")!=BACKUP_KIND or not outer.get("payload") is String or outer.get("sha256")!=outer.payload.sha256_text():return {"ok":false,"reason":"invalid"}
+	if parser.parse(outer.payload)!=OK:return {"ok":false,"reason":"invalid"}
+	var data=parser.data
+	if not valid(data) or data.records.is_empty():return {"ok":false,"reason":"invalid"}
+	var incoming:=normalize(data.records)
+	if incoming==records:return {"ok":true,"reason":"unchanged"}
+	if not records.is_empty() and not allow_replace:return {"ok":false,"reason":"replace_confirmation"}
+	return {"ok":write_records(incoming),"reason":"restored" if records==incoming else "write_failed"}

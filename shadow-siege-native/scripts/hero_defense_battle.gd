@@ -9,6 +9,7 @@ const BASE_COSTS:Dictionary={"edge":85,"focus":95,"stride":75}
 var base_hero:Dictionary={}
 var equipment:Dictionary={"edge":0,"focus":0,"stride":0}
 var earned_xp:int=0
+var custom_recorded:bool=false
 var hero_level:int=1
 var spell_casts:int=0
 var heroic:bool=false

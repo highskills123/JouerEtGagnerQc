@@ -4,6 +4,8 @@ extends Control
 ## then use the real battle simulation, not a local score animation.
 signal back_requested
 var catalog:Dictionary={}
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var battle:SiegeMazeBattle
 var arena:SiegeMazeArena
 var layout:VBoxContainer
@@ -34,7 +36,7 @@ var leave_dialog:ConfirmationDialog
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
-	start()
+	records=SiegeCustomRecords.new();start()
 func _process(delta:float)->void:advance_simulation(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
@@ -60,7 +62,7 @@ func hud(parent:Control,title:String)->Label:
 	var l:=label(title,20);panel.add_child(l);return l
 func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
-	battle=SiegeMazeBattle.new(catalog);paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
+	battle=SiegeMazeBattle.new(catalog);record_saved=false;paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
 	message="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",8);add_child(layout)
 	var title:=HBoxContainer.new();layout.add_child(title)
@@ -129,6 +131,9 @@ func advance_simulation(delta:float)->void:
 	if battle.phase=="won":message="VICTORY • %d/%d shrine • longest route %d cells."%[battle.lives,battle.max_lives,battle.longest_route]
 	elif battle.phase=="lost":message="DEFEAT • Rebuild a longer maze and try again."
 	elif battle.phase=="build":message="Wave cleared. Preview new turns and upgrades before the next wave."
+	if battle.phase in ["won","lost"] and not battle.custom_recorded:
+		record_saved=records.record_solo(battle)
+		if record_saved:message+=" • Personal record saved."
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(gold_label):return

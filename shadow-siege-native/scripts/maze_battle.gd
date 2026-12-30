@@ -6,6 +6,7 @@ const EXTENT:=Vector2i(16,11)
 const GATE:=Vector2i(0,5)
 const SHRINE:=Vector2i(15,5)
 var route_revision:int=0
+var custom_recorded:bool=false
 var longest_route:int=0
 var maze_blocks:Dictionary={}
 func _init(catalog:Dictionary)->void:

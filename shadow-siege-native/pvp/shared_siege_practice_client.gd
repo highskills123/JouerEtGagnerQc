@@ -4,6 +4,8 @@ extends SiegeSharedLabClient
 ## AI defenders, never network players. Uses the same real shared match
 ## controller, commands, resources, route geometry and view projection.
 var practice_catalog:Dictionary={}
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var game:SiegeSharedMatch
 var paused:bool=false
 var suspended:bool=false
@@ -14,6 +16,7 @@ var ai_actions:Dictionary={}
 const AI_INTERVAL:int=8
 func initialize_practice(data:Dictionary)->void:
 	practice_catalog=data
+	records=SiegeCustomRecords.new()
 	connected=true;authenticated=true;shared_advertised=true;shared_opt_in=true;shared_enabled=true
 	status="Offline rehearsal • AI allies and rivals"
 func poll()->void:pass
@@ -24,7 +27,7 @@ func allowed_action(op:String)->bool:return SiegeSharedMatch.ALLOWED.has(op)
 func request_shared_queue(size:int)->bool:
 	if not shared_enabled or size not in [2,4] or game!=null:return false
 	game=make_game(size);shared_match_id="offline-shared-practice";shared_geometry=SiegeSharedProjection.geometry(game.boards[0]);shared_result={};shared_queued=0;shared_next_seq=0;shared_pending=false
-	accumulator=0.0;paused=false;suspended=false;candidates.clear();planned_wave=-1;ai_actions.clear()
+	accumulator=0.0;paused=false;suspended=false;record_saved=false;candidates.clear();planned_wave=-1;ai_actions.clear()
 	shared_state=practice_frame()
 	event_received.emit({"event":"shared_start","ranked":false,"practice":true})
 	return true
@@ -108,7 +111,9 @@ func advance_local(delta:float)->void:
 				if not game.ready.has(seat) and (game.tick+seat)%AI_INTERVAL==0:ai_act(seat)
 		game.advance_tick()
 		if game.finished:
-			shared_state=practice_frame();shared_result=game.result.duplicate(true);shared_match_id="";game=null
+			shared_state=practice_frame();shared_result=game.result.duplicate(true);shared_match_id=""
+			record_saved=records.record_team(game)
+			game=null
 			event_received.emit({"event":"shared_end","ranked":false,"practice":true,"result":shared_result})
 			return
 		if game.tick%3==0:publish_frame()

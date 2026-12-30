@@ -4,6 +4,8 @@ extends Control
 ## apply only to this real run, never to campaign or cosmetic statistics.
 signal back_requested
 var catalog:Dictionary={}
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var battle:SiegeHeroDefenseBattle
 var arena:SiegeHeroDefenseArena
 var layout:VBoxContainer
@@ -38,7 +40,7 @@ var message:String=""
 var leave_dialog:ConfirmationDialog
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
-	size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
+	size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();show_selection()
 func _process(delta:float)->void:advance_simulation(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
@@ -93,7 +95,7 @@ func stat(row:Control,caption:String)->Label:
 	var c:=PanelContainer.new();c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.add_theme_stylebox_override("panel",box(Color("#263548"),Color("#998761")));row.add_child(c)
 	var l:=label(caption,20);c.add_child(l);return l
 func start_battle()->void:
-	battle=SiegeHeroDefenseBattle.new(catalog,selected_hero,heroic)
+	battle=SiegeHeroDefenseBattle.new(catalog,selected_hero,heroic);record_saved=false
 	in_battle=true;paused=false;suspended=false;aim_spell=false;speed=1.0;accumulator=0.0
 	message="Buy temporary equipment, then move along the true road and cast at enemies."
 	clear_layout();header(str(battle.hero.name).to_upper()+" • ECHO GATE")
@@ -143,6 +145,9 @@ func advance_simulation(delta:float)->void:
 	if battle.phase=="won":message="VICTORY • Level %d • %d/%d shrine • %d spells."%[battle.hero_level,battle.lives,battle.max_lives,battle.spell_casts]
 	elif battle.phase=="lost":message="DEFEAT • Level %d • Try different gear and positioning."%battle.hero_level
 	elif battle.phase=="build":message="Wave cleared. Spend earned gold on temporary gear."
+	if battle.phase in ["won","lost"] and not battle.custom_recorded:
+		record_saved=records.record_solo(battle)
+		if record_saved:message+=" • Personal record saved."
 	refresh()
 func refresh()->void:
 	if not in_battle or battle==null or not is_instance_valid(gold_label):return

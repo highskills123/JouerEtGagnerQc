@@ -19,6 +19,7 @@ var combat_ticks:Array[int]=[0,0]
 var build_left:int=BUILD_TICKS
 var phase:String="build"
 var finished:bool=false
+var custom_recorded:bool=false
 var winner:int=-2
 var result:Dictionary={}
 func _init(catalog:Dictionary,size:int)->void:
