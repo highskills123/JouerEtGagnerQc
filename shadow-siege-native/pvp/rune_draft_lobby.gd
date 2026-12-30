@@ -235,8 +235,13 @@ func buy()->void:
 		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind)
 		message="Built "+str(catalog.towers[selected_kind].name)+"."
 		if battle is SiegeRuneFusionBattle:
-			var rune:=(battle as SiegeRuneFusionBattle).spire_pad_caption(cell)
-			if not rune.is_empty():message+=" • "+rune
+			var fusion:=battle as SiegeRuneFusionBattle
+			var rune:=fusion.spire_pad_caption(cell)
+			if not rune.is_empty():
+				message+=" • "+rune
+				if debug_android():
+					var guardian:=fusion.tower_at(cell)
+					print("SS_NATIVE_SPIRE_RUNE_BUILT ",fusion.spire_pad_kind(cell)," ",cell.x," ",cell.y," ",str(guardian.type)," ",fusion.gold," ",roundi(fusion.terrain_range_multiplier(cell)*1000)," ",roundi(fusion.terrain_interval_multiplier(cell)*1000))
 		if debug_android():print("SS_NATIVE_DRAFT_BUILT ",selected_kind," ",battle.towers.size()," ",battle.gold)
 	else:message="Choose a legal free cell and enough gold."
 	refresh()

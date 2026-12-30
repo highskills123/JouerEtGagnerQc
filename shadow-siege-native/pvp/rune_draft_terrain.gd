@@ -4,9 +4,10 @@ const DRAFT_ART="res://assets/runeforge-draft-painted.webp"
 const FUSION_ART="res://assets/runeforge-fusion-painted.webp"
 const SPIRE_ART="res://assets/astral-spire-painted.webp"
 var rune_pads:Dictionary={}
+var rune_draw_reported:Dictionary={}
 func setup_draft(b:SiegeRuneDraftBattle)->void:
 	art=load((SPIRE_ART if b.astral_spire else FUSION_ART) if b is SiegeRuneFusionBattle else DRAFT_ART)
-	rune_pads.clear()
+	rune_pads.clear();rune_draw_reported.clear()
 	if b is SiegeRuneFusionBattle and b.astral_spire:
 		for cell in SiegeRuneFusionBattle.SPIRE_RANGE_PADS:rune_pads[cell]=b.spire_pad_kind(cell)
 		for cell in SiegeRuneFusionBattle.SPIRE_SWIFT_PADS:rune_pads[cell]=b.spire_pad_kind(cell)
@@ -37,3 +38,8 @@ func _draw()->void:
 			# Original stylized hourglass mark, not letters or fake props.
 			var h:=radius*.60;var w:=radius*.38
 			draw_polyline(PackedVector2Array([p+Vector2(-w,-h),p+Vector2(w,-h),p+Vector2(-w,h),p+Vector2(w,h),p+Vector2(-w,-h)]),tint,maxf(1.3,tile*.04),true)
+		if OS.is_debug_build() and OS.has_feature("android") and not rune_draw_reported.has(cell):
+			var parent:=get_parent() as Control
+			if parent!=null and Rect2(Vector2.ZERO,parent.size).has_point(p):
+				rune_draw_reported[cell]=true
+				print("SS_NATIVE_SPIRE_RUNE_DRAW ",rune_pads[cell]," ",cell.x," ",cell.y)

@@ -22,11 +22,21 @@ func best(b:SiegeRuneFusionBattle,kind:String)->Vector2i:
 				if not neighbor.is_empty() and neighbor.type==kind and int(neighbor.level)==1:score+=3
 			if score>high:at=p;high=score
 	return at
+var real_rune_builds:Dictionary={}
 func place(l:SiegeRuneDraftLobby,kind:String,at:Vector2i)->void:
 	var before:=l.battle.towers.size()
 	l.roster_buttons[kind].pressed.emit();tap(l.arena,at)
 	assert(not l.build_button.disabled)
 	l.build_button.pressed.emit();assert(l.battle.towers.size()==before+1)
+	var b:=l.battle as SiegeRuneFusionBattle
+	var rune:=b.spire_pad_kind(at)
+	if not rune.is_empty():
+		real_rune_builds[rune]=int(real_rune_builds.get(rune,0))+1
+		print("REAL_SPIRE_RUNE_BUILD ",rune," ",kind," ",at," ",b.gold)
+		assert(is_equal_approx(b.terrain_range_multiplier(at),1.10 if rune=="range" else 1.0))
+		assert(is_equal_approx(b.terrain_interval_multiplier(at),.90 if rune=="swift" else 1.0))
+
+
 func try_fuse(l:SiegeRuneDraftLobby,check_cancel:bool=false)->bool:
 	var b:=l.battle as SiegeRuneFusionBattle
 	for t in b.towers.duplicate():
@@ -130,6 +140,7 @@ func run()->void:
 			if b.phase!="wave":break
 		if b.phase=="lost":break
 	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and checked_cancel and l.record_saved and not l.daily_saved)
+	assert(real_rune_builds=={"range":2,"swift":2})
 	assert(l.records.get_record("fusion:spire:story").best_fusions==b.fused_count and l.records.get_record("fusion:story").plays==0 and l.records.get_record("draft:story").plays==0)
 	await process_frame;await process_frame
 	assert(is_instance_valid(l.debrief) and l.debrief.result_text.contains("ASTRAL SPIRE") and view.encloses(l.debrief.get_global_rect()))
