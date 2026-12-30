@@ -74,7 +74,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee Native-apk-verification.txt
           "$tools/aapt" dump badging "$apk" | tee -a Native-apk-verification.txt
-          grep -F "package: name='com.shadow.siege.nativev1370test' versionCode='1370'" Native-apk-verification.txt
+          grep -F "package: name='com.shadow.siege.nativev1370test' versionCode='1370' versionName='1.3.70-native-test'" Native-apk-verification.txt
           python - <<'PY'
           import zipfile
           with zipfile.ZipFile('ShadowSiege-Native-V1370-Test.apk') as z:

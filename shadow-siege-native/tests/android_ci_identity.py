@@ -13,18 +13,23 @@ class Identity:
     version: int
     package: str
     apk: str
+    version_name: str
 
 def current_identity(root=ROOT):
     preset = (root / "export_presets.cfg").read_text()
     versions = re.findall(r"^version/code=(\d+)$", preset, re.M)
     packages = re.findall(r'^package/unique_name="([^"]+)"$', preset, re.M)
-    if len(versions) != 1 or len(packages) != 1:
+    names = re.findall(r'^version/name="([^"]+)"$', preset, re.M)
+    if len(versions) != 1 or len(packages) != 1 or len(names) != 1:
         raise ValueError("Expected one exact test export preset")
     version = int(versions[0])
     package = f"com.shadow.siege.nativev{version}test"
     if packages[0] != package:
         raise ValueError(f"Export version/package mismatch: {version} / {packages[0]}")
-    return Identity(version, package, f"ShadowSiege-Native-V{version}-Test.apk")
+    version_name = f"{version//1000}.{version//100%10}.{version%100:02d}-native-test"
+    if names[0] != version_name:
+        raise ValueError(f"Display version mismatch: {names[0]} / {version_name}")
+    return Identity(version, package, f"ShadowSiege-Native-V{version}-Test.apk",version_name)
 
 def literal_package(path):
     for node in ast.parse(path.read_text(), filename=str(path)).body:
@@ -40,7 +45,7 @@ def verify(root=ROOT):
     version = identity.version
     if f"name: Shadow Siege native Android V{version}" not in workflow or identity.apk not in workflow:
         raise ValueError("Workflow and export preset differ")
-    if f"package: name='{identity.package}' versionCode='{version}'" not in workflow:
+    if f"package: name='{identity.package}' versionCode='{version}' versionName='{identity.version_name}'" not in workflow:
         raise ValueError("Workflow signature/package gate differs from preset")
     refs = set(re.findall(r"tests/(android_v\d+_\w+\.py)", workflow))
     wrappers = set(re.findall(r"tests/(android_\w+_ci\.sh)", workflow))
