@@ -161,6 +161,9 @@ func effect(fx:Dictionary)->void:
 	elif fx.kind in ["prism_beam","thunder_cast","thunder_jump"]:
 		var beam:=guardian_beam_marker(fx)
 		if not beam.is_empty():draw_guardian_beam(beam)
+	elif fx.kind in ["glacier_strike","tide_pulse"]:
+		var surface:=guardian_surface_marker(fx)
+		if not surface.is_empty():draw_guardian_surface(surface)
 	elif float(fx.radius)>0.01:
 		draw_arc(target,tile*float(fx.radius)*(.75+(1-alpha)*.25),0,TAU,28,Color(ink,alpha*.8),maxf(1.5,tile*.045),true)
 	else:
@@ -261,6 +264,44 @@ func draw_guardian_beam(beam:Dictionary)->void:
 		var key:="guardian_beam:"+kind
 		if not reported.has(key):
 			reported[key]=true;print("SS_NATIVE_SHARED_GUARDIAN_FX_DRAW ",kind)
+## Original shared guardian art aligned with actual server/local contact,
+## and the actual Tide radius, never new targets or simulated damage.
+func guardian_surface_marker(fx:Dictionary)->Dictionary:
+	var kind:=str(fx.get("kind",""))
+	if kind not in ["glacier_strike","tide_pulse"] or tile<=0:return {}
+	var phase:=SiegeSharedEventFX.phase(float(fx.get("time",0)),float(fx.get("duration",0)))
+	if phase.is_empty():return {}
+	var radius:=float(fx.get("radius",0))
+	if kind=="tide_pulse" and radius<=0:return {}
+	var origin:=at(fx.origin);var target:=at(fx.target);var direction:=(target-origin).normalized()
+	if direction==Vector2.ZERO:direction=Vector2.RIGHT
+	phase.merge({"kind":kind,"art":"glacier-slash-vfx" if kind=="glacier_strike" else "tide-pulse-painted","origin":origin,"target":target,"direction":direction,"radius":radius})
+	return phase
+func draw_guardian_surface(marker:Dictionary)->void:
+	var art:=texture(marker.art)
+	if art==null:return
+	var a:Vector2=marker.origin;var z:Vector2=marker.target;var d:Vector2=marker.direction
+	var alpha:=float(marker.alpha);var age:=float(marker.progress);var kind:=str(marker.kind)
+	if kind=="glacier_strike":
+		var width:=maxf(tile*1.25,minf(a.distance_to(z)*1.5,tile*2.8))*(1.0+age*.15)
+		draw_set_transform(z-d*width*.20,d.angle()+PI*.75)
+		draw_texture_rect(art,Rect2(-Vector2.ONE*width*.5,Vector2.ONE*width),false,Color(1,1,1,alpha))
+		draw_set_transform(Vector2.ZERO)
+		draw_circle(z,tile*(.07+.09*age),Color("#bcefff",alpha*.60),true,-1,true)
+		for i in range(3):
+			var ray:=d.rotated((float(i)-1.0)*.65)
+			draw_line(z+ray*tile*.06,z+ray*tile*(.19+.16*age),Color("#dcf5ff",alpha*.8),maxf(1.3,tile*.031),true)
+	else:
+		var radius:=float(marker.radius)*tile
+		var start:=a+d*minf(tile*.40,a.distance_to(z)*.35)
+		draw_line(start,z,Color(.29,.75,.97,alpha*.27),tile*.20,true)
+		draw_line(start,z,Color(.69,.96,1.0,alpha),maxf(1.7,tile*.045),true)
+		var width:=radius*2.0*(.20+.80*age)
+		draw_texture_rect(art,Rect2(z-Vector2.ONE*width*.5,Vector2.ONE*width),false,Color(1,1,1,alpha*.83))
+		draw_arc(z,radius,0,TAU,36,Color(.49,.88,1.0,alpha*.58),maxf(1.5,tile*.044),true)
+	if OS.is_debug_build() and OS.has_feature("android"):
+		var key:="guardian_surface:"+kind
+		if not reported.has(key):reported[key]=true;print("SS_NATIVE_SHARED_GUARDIAN_FX_DRAW ",kind)
 func arrival_fx_markers()->Array[Dictionary]:
 	var markers:Array[Dictionary]=[]
 	for arrival in state.get("arrivals",[]):
