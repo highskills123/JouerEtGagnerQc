@@ -88,6 +88,12 @@ func set_zoom(index:int,at:Vector2=Vector2(-1,-1))->void:
 func focus_gate(lane:int)->bool:
 	if geometry.is_empty() or lane<0 or lane>=geometry.routes.size():return false
 	var p:Array=geometry.routes[lane][0];set_zoom(maxi(1,zoom_index),Vector2(float(p[0]),float(p[1])));return true
+func focus_sector(seat:int)->bool:
+	if geometry.is_empty() or seat<0 or seat>=geometry.routes.size():return false
+	var route:Array=geometry.routes[seat]
+	if route.size()<2:return false
+	var midpoint:Array=route[clampi(roundi(float(route.size()-1)*.55),0,route.size()-1)]
+	set_zoom(maxi(1,zoom_index),Vector2(float(midpoint[0]),float(midpoint[1])));return true
 func focus_shrine()->void:set_zoom(maxi(1,zoom_index),Vector2(shrine))
 func pan_by(delta:Vector2)->void:
 	if zoom_index==0 or tile<=0:return

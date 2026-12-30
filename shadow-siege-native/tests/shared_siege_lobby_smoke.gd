@@ -48,6 +48,28 @@ func play(size:int)->void:
 	assert(lobby.shrine_label.text.contains("%d/%d"%[size*10,size*10]))
 	assert(lobby.gold_label.text.contains("720") and lobby.roster_buttons.size()==8)
 	var local:=lobby.client;var team:=int(local.shared_state.team);var seat:=int(local.shared_state.seat)
+	# Native player chips focus actual personal lanes without a shared
+	# command or spending. Every roster guardian must fully page into view.
+	var no_spend:=int(local.shared_state.gold);var no_towers:int=local.shared_state.towers.size()
+	for i in range(size):
+		lobby.member_labels[i].pressed.emit()
+		var route:Array=local.shared_geometry.routes[i];var mid:Array=route[roundi(float(route.size()-1)*.55)]
+		assert(lobby.arena.zoom_index>=1 and lobby.arena.visible_cell(Vector2i(mid[0],mid[1])) and lobby.signal_gate==i)
+	assert(local.shared_state.gold==no_spend and local.shared_state.towers.size()==no_towers and not local.shared_pending)
+	lobby.arena.set_zoom(0)
+	var roster_controls:=lobby.scroll.get_parent().get_children();var prev:Button=roster_controls[0];var next:Button=roster_controls[-1]
+	var seen:Dictionary={}
+	for i in range(20):
+		await process_frame
+		for id in lobby.roster_buttons:
+			if lobby.scroll.get_global_rect().encloses(lobby.roster_buttons[id].get_global_rect()):seen[id]=true
+		var old:=lobby.scroll.scroll_horizontal;next.pressed.emit();await process_frame
+		if old==lobby.scroll.scroll_horizontal:break
+	assert(seen.size()==lobby.roster_buttons.size())
+	for i in range(20):
+		var old:=lobby.scroll.scroll_horizontal;prev.pressed.emit();await process_frame
+		if old==lobby.scroll.scroll_horizontal:break
+	assert(lobby.scroll.scroll_horizontal==0)
 	# True UI zoom and gate focus use the continuous actual terrain. Return
 	# to overview, then deploy legally via native release-to-select tap.
 	lobby.zoom_button.pressed.emit();assert(lobby.arena.zoom_index==1)

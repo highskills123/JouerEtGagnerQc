@@ -33,7 +33,7 @@ var gold_label:Label
 var shrine_label:Label
 var wave_label:Label
 var rival_label:Label
-var member_labels:Array[Label]=[]
+var member_labels:Array[Button]=[]
 var ready_button:Button
 var zoom_button:Button
 var minimap:SiegeSharedMinimap
@@ -176,7 +176,8 @@ func show_match()->void:
 	rival_label=label("",18);layout.add_child(rival_label)
 	var members:=HBoxContainer.new();layout.add_child(members);member_labels.clear()
 	for i in range(int(s.team_size)):
-		var chip:=label("P%d"%(i+1),17);chip.size_flags_horizontal=Control.SIZE_EXPAND_FILL;chip.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);members.add_child(chip);member_labels.append(chip)
+		var chip:=button(members,"P%d"%(i+1),func():focus_member(i),17)
+		chip.custom_minimum_size.y=38;chip.tooltip_text="Focus this player's actual sector";chip.add_theme_color_override("font_color",SiegeSharedTerrain.COLORS[i]);member_labels.append(chip)
 	signal_label=label("",17);layout.add_child(signal_label);signal_label.hide()
 	signal_gate=int(s.seat)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -196,7 +197,7 @@ func show_match()->void:
 	minimap=SiegeSharedMinimap.new();arena.add_child(minimap);minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	minimap.offset_left=-174;minimap.offset_right=-8;minimap.offset_top=8;minimap.offset_bottom=140;minimap.setup(arena);minimap.hide()
 	var roster:=HBoxContainer.new();layout.add_child(roster)
-	button(roster,"‹",func():scroll.scroll_horizontal-=maxi(140,int(scroll.size.x)-100),24).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	button(roster,"‹",func():SiegeGuardianRosterPaging.page(scroll,-1),24).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	scroll=ScrollContainer.new();scroll.custom_minimum_size.y=80;scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.add_child(scroll)
 	var cards:=HBoxContainer.new();scroll.add_child(cards);roster_buttons.clear()
 	for kind in SiegeRankedDuel.KIT:
@@ -204,7 +205,7 @@ func show_match()->void:
 		card.custom_minimum_size=Vector2(170,72);card.toggle_mode=true
 		card.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});card.expand_icon=true;card.add_theme_constant_override("icon_max_width",50)
 		roster_buttons[kind]=card
-	button(roster,"›",func():scroll.scroll_horizontal+=maxi(140,int(scroll.size.x)-100),24).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	button(roster,"›",func():SiegeGuardianRosterPaging.page(scroll,1),24).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	selection_label=label("",19);layout.add_child(selection_label)
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	upgrade_button=button(actions,"UPGRADE",func():tower_action("upgrade"),18)
@@ -254,6 +255,11 @@ func tower_action(op:String)->void:
 	var t:=selected_tower()
 	if t.is_empty() or int(t.owner)!=int(client.shared_state.seat) or client.shared_pending or not client.connected:return
 	client.shared_action(op,{"x":selected_cell.x,"y":selected_cell.y});refresh_match()
+func focus_member(seat:int)->void:
+	if not is_instance_valid(arena) or not arena.focus_sector(seat):return
+	signal_gate=seat
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_SECTOR ",seat)
+	refresh_match()
 func refresh_match()->void:
 	if not in_match or not is_instance_valid(arena) or client.shared_state.is_empty():return
 	var s:=client.shared_state
@@ -440,7 +446,8 @@ func report_match()->void:
 	report.call_deferred("SHARED_ZOOM",zoom_button);report.call_deferred("SHARED_READY",ready_button)
 	var cell:=arena.shrine+Vector2i(-1,-1)
 	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
-	for i in range(gate_buttons.size()):report.call_deferred("SHARED_GATE_%d"%i,gate_buttons[i])
+	for i in range(gate_buttons.size()):
+		report.call_deferred("SHARED_GATE_%d"%i,gate_buttons[i]);report.call_deferred("SHARED_PLAYER_%d"%i,member_labels[i])
 	report.call_deferred("SHARED_SHRINE",shrine_button)
 	report.call_deferred("SHARED_MAP",map_button)
 	report.call_deferred("SHARED_SIGNAL",signal_button)
