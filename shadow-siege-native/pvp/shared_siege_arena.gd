@@ -40,6 +40,7 @@ var raid_markers_reported:String=""
 var formation_index:Dictionary={}
 var formation_counts:Array[int]=[]
 var formation_tick:int=-1
+var formation_revision:int=0
 var selected_range_view:Dictionary={}
 var selected_range_key:String=""
 var selected_range_updates:int=0
@@ -49,17 +50,20 @@ var selected_range_drawn:String=""
 var route_side_cells:Array[Vector2i]=[]
 var placement_guide_enabled:bool=false
 var placement_guide_drawn:String=""
+var placement_guide_cache_key:Array=[]
+var placement_guide_cache:Array[Dictionary]=[]
+var placement_guide_rebuilds:int=0
 func _ready()->void:
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,360)
 	resized.connect(update_camera)
 func setup(g:Dictionary)->bool:
 	if not SiegeSharedWire.integer(g.get("team_size"),2,4) or not SiegeSharedWire.geometry(g,int(g.team_size)):return false
-	geometry=g.duplicate(true);state={};selected_range_view.clear();selected_range_key="";selected_range_updates=0;selected_range_drawn="";raid_markers_reported="";refresh_shrine_threats();formation_index.clear();formation_counts.clear();formation_tick=-1;road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
+	geometry=g.duplicate(true);state={};selected_range_view.clear();selected_range_key="";selected_range_updates=0;selected_range_drawn="";raid_markers_reported="";refresh_shrine_threats();formation_index.clear();formation_counts.clear();formation_tick=-1;formation_revision=0;road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
 	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2i(int(g.shrine[0]),int(g.shrine[1]));focus=Vector2(shrine)
 	for route in g.routes:
 		for p in route:road[Vector2i(int(p[0]),int(p[1]))]=true
-	route_side_cells.clear();placement_guide_enabled=false;placement_guide_drawn=""
+	route_side_cells.clear();placement_guide_enabled=false;placement_guide_drawn="";placement_guide_cache_key.clear();placement_guide_cache.clear();placement_guide_rebuilds=0
 	var near:Dictionary={}
 	for cell in road:
 		for offset in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
@@ -167,9 +171,13 @@ func cell_at(screen:Vector2)->Vector2i:
 	return c if Rect2i(Vector2i.ZERO,extent).has_point(c) else Vector2i(-1,-1)
 func visible_cell(cell:Vector2i)->bool:return tile>0 and Rect2(Vector2.ZERO,size).has_point(point(Vector2(cell)))
 func refresh_formation_index()->void:
-	formation_index.clear();formation_counts.resize(int(state.team_size));formation_counts.fill(0);formation_tick=int(state.tick)
+	var next_index:Dictionary={}
+	formation_counts.resize(int(state.team_size));formation_counts.fill(0);formation_tick=int(state.tick)
 	for t in state.towers:
-		var owner:=int(t.owner);formation_index[Vector2i(int(t.cell[0]),int(t.cell[1]))]=owner;formation_counts[owner]+=1
+		var owner:=int(t.owner);next_index[Vector2i(int(t.cell[0]),int(t.cell[1]))]=owner;formation_counts[owner]+=1
+	# Enemy movement, gold, and same-cell tier updates don't change which
+	# route-side pads are available. Same-tick placements/sales still do.
+	if next_index!=formation_index:formation_revision+=1;formation_index=next_index
 func has_formation_index()->bool:
 	return state.get("protocol")==SiegeSharedProjection.PROTOCOL and int(state.get("tick",-2))==formation_tick
 func formation_count(seat:int)->int:
@@ -333,10 +341,13 @@ func placement_guide_cells()->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if not placement_guide_enabled or zoom_index<=0 or state.get("board_phase")!="build" or state.get("phase")!="build" or state.get("finished",false):return result
 	if not current_selected_range().is_empty():return result
+	var key:Array=[formation_revision,int(state.seat),zoom_index,board_rect,size]
+	if key==placement_guide_cache_key:return placement_guide_cache
 	for p in route_side_cells:
 		if not visible_cell(p) or not build_hint(p):continue
 		var owner:=SiegeSharedBoard.sector_at(p,shrine,int(state.team_size))
 		result.append({"cell":p,"shared":owner<0})
+	placement_guide_cache_key=key;placement_guide_cache=result;placement_guide_rebuilds+=1
 	return result
 func draw_placement_guide()->void:
 	var cells:=placement_guide_cells()

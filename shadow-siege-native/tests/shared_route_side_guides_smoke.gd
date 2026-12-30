@@ -12,6 +12,11 @@ func run()->void:
 		assert(a.focus_sector(0))
 		var marks:=a.placement_guide_cells()
 		assert(not marks.is_empty() and b.seat_gold[0]==gold and b.towers.is_empty())
+		var rebuilds:=a.placement_guide_rebuilds
+		for query in range(1000):assert(a.placement_guide_cells()==marks)
+		assert(a.placement_guide_rebuilds==rebuilds)
+		for tick in range(3):m.advance_tick();assert(a.apply_frame(SiegeSharedProjection.snapshot(m,0)))
+		assert(a.placement_guide_cells()==marks and a.placement_guide_rebuilds==rebuilds)
 		var seen:Dictionary={}
 		for mark in marks:
 			var cell:Vector2i=mark.cell
@@ -24,6 +29,9 @@ func run()->void:
 		assert(b.place_for(0,chosen,"spirit") and b.seat_gold[0]==gold-int(data.towers.spirit.cost))
 		assert(a.apply_frame(SiegeSharedProjection.snapshot(m,0)))
 		assert(not a.placement_guide_cells().any(func(mark):return mark.cell==chosen))
+		assert(a.placement_guide_rebuilds==rebuilds+1)
+		rebuilds=a.placement_guide_rebuilds;a.set_zoom(2,Vector2(chosen))
+		assert(not a.placement_guide_cells().is_empty() and a.placement_guide_rebuilds==rebuilds+1)
 		a.selected=chosen
 		for t in a.state.towers:
 			if Vector2i(t.cell[0],t.cell[1])==chosen:a.set_selected_range(t)
