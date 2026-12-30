@@ -38,6 +38,10 @@ var speed_button:Button
 var zoom_button:Button
 var leave_dialog:ConfirmationDialog
 var message:String=""
+var debug_phase:String=""
+var debug_state:String=""
+var debug_hint:String=""
+var debug_tick:float=-100.0
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new()
@@ -85,10 +89,11 @@ func show_selection()->void:
 	refresh_selection()
 func refresh_selection()->void:
 	story_button.set_pressed_no_signal(not heroic);heroic_button.set_pressed_no_signal(heroic)
+	if debug_android():report_selection.call_deferred()
 func start()->void:
 	if not seed_entry.text.strip_edges().is_valid_int():seed_entry.text=str(seed_value)
 	seed_value=clampi(int(seed_entry.text),1,2147483646);seed_entry.release_focus();DisplayServer.virtual_keyboard_hide()
-	battle=SiegeRuneDraftBattle.new(catalog,seed_value,heroic);record_saved=false;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
+	battle=SiegeRuneDraftBattle.new(catalog,seed_value,heroic);record_saved=false;debug_phase="";debug_state="";debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
 	clear_layout();header("RUNEFORGE • SEED %d"%seed_value)
 	hud=label("",22);layout.add_child(hud)
@@ -127,18 +132,23 @@ func rebuild_roster()->void:
 func choose(id:String)->void:
 	if battle.choose_guardian(id):
 		selected_kind=id;message="Drafted "+str(catalog.towers[id].name)+". Now build it with earned gold."
+		if debug_android():print("SS_NATIVE_DRAFT_CHOICE ",battle.wave+1," ",id)
 		rebuild_roster()
 	refresh()
 func select_cell(at:Vector2i)->void:
 	if paused or suspended:return
 	cell=at
 	if aiming:
-		if battle.cast(at):aiming=false;message="Shrine defender spell cast."
+		if battle.cast(at):
+			aiming=false;message="Shrine defender spell cast."
+			if debug_android():print("SS_NATIVE_DRAFT_SPELL ",battle.wave," ",at.x," ",at.y)
 		else:message="No eligible targets or cooldown."
 	else:message="Selected cell. Confirm BUILD, upgrade or sell."
 	refresh()
 func buy()->void:
-	if battle.place(cell,selected_kind):message="Built "+str(catalog.towers[selected_kind].name)+"."
+	if battle.place(cell,selected_kind):
+		message="Built "+str(catalog.towers[selected_kind].name)+"."
+		if debug_android():print("SS_NATIVE_DRAFT_BUILT ",selected_kind," ",battle.towers.size()," ",battle.gold)
 	else:message="Choose a legal free cell and enough gold."
 	refresh()
 func upgrade()->void:
@@ -162,6 +172,7 @@ func advance(delta:float)->void:
 		message=("VICTORY" if battle.phase=="won" else "DEFEAT")+" • %d/%d shrine • %d KOs"%[battle.lives,battle.max_lives,battle.kills]
 		record_saved=records.record_draft(battle)
 		if record_saved:message+=" • Personal record saved."
+		if debug_android():print("SS_NATIVE_DRAFT_RESULT ",JSON.stringify({"phase":battle.phase,"seed":seed_value,"heroic":heroic,"waves":battle.wave,"lives":battle.lives,"kills":battle.kills,"drafted":battle.drafted,"recorded":record_saved}))
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
@@ -183,6 +194,7 @@ func refresh()->void:
 	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	message_label.text=message if battle.boss_status().is_empty() else battle.boss_status()
+	if debug_android():report_state()
 func request_back()->void:
 	if battle==null or battle.phase in ["won","lost"]:back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
@@ -190,3 +202,55 @@ func request_back()->void:
 	leave_dialog.confirmed.connect(func():back_requested.emit())
 	leave_dialog.canceled.connect(func():paused=prior;leave_dialog.queue_free();leave_dialog=null)
 	leave_dialog.popup_centered()
+
+func debug_android()->bool:return OS.is_debug_build() and OS.has_feature("android")
+func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
+	if not is_instance_valid(c) or not c.is_visible_in_tree():return
+	var p:=c.get_screen_transform()*(c.size*.5 if local.x<0 else local)
+	print("SS_NATIVE_TOUCH ",name," ",roundi(p.x)," ",roundi(p.y))
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if battle!=null:return
+	report_point("DRAFT_SEED",seed_entry);report_point("DRAFT_STORY",story_button);report_point("DRAFT_HEROIC",heroic_button);report_point("DRAFT_PLAY",play_button)
+func report_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if battle==null or not is_instance_valid(arena):return
+	for id in draft_buttons:report_point("DRAFT_OFFER_"+str(id).to_upper(),draft_buttons[id])
+	for id in roster_buttons:
+		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("DRAFT_ROSTER_"+str(id).to_upper(),roster_buttons[id])
+	report_point("DRAFT_BUILD",build_button);report_point("DRAFT_WAVE",wave_button);report_point("DRAFT_SPELL",spell_button)
+func recommended_cell()->Vector2i:
+	if battle==null or battle.phase!="build" or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity:return Vector2i(-1,-1)
+	var best:=Vector2i(-1,-1);var score:float=-1;var reach:float=catalog.towers[selected_kind].range
+	for x in range(battle.board_extent().x):
+		for y in range(battle.board_extent().y):
+			var p:=Vector2i(x,y)
+			if not arena.build_hint(p) or not arena.visible_cell(p):continue
+			var hits:float=0
+			for point in battle.path:
+				if Vector2(p).distance_to(point)<=reach:hits+=1
+			if hits>score:score=hits;best=p
+	return best
+func report_state()->void:
+	var phase_key:="%s %d"%[battle.phase,battle.wave]
+	if phase_key!=debug_phase:
+		debug_phase=phase_key;print("SS_NATIVE_DRAFT_PHASE ",phase_key," ",battle.gold," ",seed_value)
+		report_controls.call_deferred()
+	var key:="%s:%s:%d:%d:%s"%[phase_key,selected_kind,battle.gold,battle.towers.size(),battle.chosen_this_wave]
+	if key!=debug_state:
+		debug_state=key;report_controls.call_deferred()
+		report_hint.call_deferred()
+	if battle.phase=="wave" and battle.skill_cd<=0 and battle.elapsed-debug_tick>.4 and not battle.enemies.is_empty():
+		debug_tick=battle.elapsed;var target:Dictionary=battle.enemies[0]
+		for e in battle.enemies:
+			if e.progress>target.progress:target=e
+		var p:=Vector2i(battle.point(target).round())
+		if arena.visible_cell(p):report_point("DRAFT_SPELL_TARGET",arena,arena.point(Vector2(p)))
+
+func report_hint()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if battle==null or not is_instance_valid(arena):return
+	var pad:=recommended_cell()
+	if pad.x>=0:
+		print("SS_NATIVE_DRAFT_HINT ",selected_kind," ",battle.towers.size()," ",battle.gold)
+		report_point("DRAFT_BEST",arena,arena.point(Vector2(pad)))

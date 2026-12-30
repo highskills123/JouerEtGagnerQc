@@ -17,3 +17,14 @@ func enemy_texture(e:Dictionary)->Texture2D:
 		var pose:=int(e.get("action_pose",-1))
 		return texture("tempest-king-action-%d"%pose) if pose>=0 else texture("tempest-king-painted")
 	return super(e)
+
+func draw_tower(t:Dictionary)->void:
+	super(t)
+	if OS.is_debug_build() and OS.has_feature("android") and not reported.has("draft-tower:"+str(t.kind)):
+		reported["draft-tower:"+str(t.kind)]=true
+		print("SS_NATIVE_DRAFT_TOWER_DRAW ",t.kind)
+func draw_enemy(e:Dictionary)->void:
+	super(e)
+	if OS.is_debug_build() and OS.has_feature("android") and e.kind in ["tempest","archivist","sovereign"] and not reported.has("draft-boss:"+str(e.kind)):
+		reported["draft-boss:"+str(e.kind)]=true
+		print("SS_NATIVE_DRAFT_BOSS_DRAW ",e.kind," ",int(e.id))
