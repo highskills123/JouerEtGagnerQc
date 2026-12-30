@@ -84,6 +84,7 @@ func advance_tick()->void:
 		finish("team_forfeit",-1 if active_a==active_b else (1 if active_a==0 else 0));return
 	if tick>=MAX_TICKS:finish("timeout");return
 	if phase=="build":
+		for board in boards:board.tick_fx(1.0/TICK_RATE)
 		build_left=maxi(0,build_left-1)
 		if build_left==0 or all_ready():
 			ready.clear()
@@ -93,6 +94,7 @@ func advance_tick()->void:
 		return
 	for board in boards:
 		if board.phase=="wave":board.step(1.0/TICK_RATE)
+		else:board.tick_fx(1.0/TICK_RATE)
 	if boards.any(func(board):return board.phase=="wave"):return
 	if boards.any(func(board):return board.phase in ["lost","won"]):finish("battle_complete");return
 	phase="build";build_left=BUILD_TICKS;ready.clear()
