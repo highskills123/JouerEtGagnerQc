@@ -64,7 +64,7 @@ def verify(root=ROOT):
     main = (root / "tests/android_smoke.py").read_text()
     if "current_identity().package" not in main or re.search(r"com\.shadow\.siege\.nativev\d+test", main):
         raise ValueError("Main installed smoke must resolve test identity from preset")
-    if len(refs) != 27 or len(wrappers) != 12:
+    if len(refs) != 29 or len(wrappers) != 13:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")
 

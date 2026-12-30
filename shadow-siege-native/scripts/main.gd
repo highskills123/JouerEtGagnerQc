@@ -2866,6 +2866,9 @@ func handle_native_back()->void:
 			focused_journal.release_focus();DisplayServer.virtual_keyboard_hide();return
 		custom_journal.request_back();return
 	if is_instance_valid(coop_hero_lobby):
+		var coop_focus:=get_viewport().gui_get_focus_owner()
+		if coop_focus is LineEdit or coop_focus is TextEdit:
+			coop_focus.release_focus();DisplayServer.virtual_keyboard_hide();return
 		if is_instance_valid(coop_hero_lobby.leave_dialog):
 			coop_hero_lobby.leave_dialog.hide();coop_hero_lobby.leave_dialog.canceled.emit()
 		else:coop_hero_lobby.request_back()
