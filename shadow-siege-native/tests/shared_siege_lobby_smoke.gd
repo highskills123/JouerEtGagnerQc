@@ -95,6 +95,9 @@ func play(size:int)->void:
 	lobby.upgrade_button.pressed.emit()
 	await until(func():return not local.shared_pending and int(local.shared_state.towers[0].level)==2,true)
 	assert(lobby.selection_label.text.contains("Tier 2") and lobby.upgrade_button.icon==SiegeGuardianTierFX.badge_icon(3))
+	var range_view:=lobby.arena.current_selected_range()
+	assert(range_view.id==int(local.shared_state.towers[0].id) and range_view.owner==seat and range_view.level==2 and is_equal_approx(range_view.range,float(local.shared_state.towers[0].range)) and lobby.selection_label.text.contains("R "))
+	assert(range_view.lane_counts.size()==size)
 	var priority_wallet:int=local.shared_state.gold
 	assert(lobby.priority_button.visible and not lobby.priority_button.disabled)
 	var priorities:Array[String]=["strong","near","weak","shielded","boss","support","etched","first"]
@@ -111,7 +114,11 @@ func play(size:int)->void:
 	assert(ally!=null);var ally_pad:=choose(ally)
 	assert(ally.shared_action("place",{"kind":"spirit","x":ally_pad.x,"y":ally_pad.y}))
 	await until(func():return local.shared_state.towers.size()==2,true)
+	var before_inspect:int=int(local.shared_state.gold)
 	touch(ally_pad);assert(not lobby.upgrade_button.visible and not lobby.sell_button.visible and not lobby.priority_button.visible)
+	var observed:=lobby.arena.current_selected_range()
+	var row:=lobby.selected_tower()
+	assert(not observed.is_empty() and observed.owner==int(ally.shared_state.seat) and observed.id==int(row.id) and is_equal_approx(observed.range,float(row.range)) and int(local.shared_state.gold)==before_inspect)
 	for c in group:
 		if int(c.shared_state.team)!=team:assert(c.shared_state.towers.is_empty())
 	# Actual affordable remaining UI placements and all participating allies.

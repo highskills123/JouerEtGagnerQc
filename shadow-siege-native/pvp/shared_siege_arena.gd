@@ -40,13 +40,17 @@ var raid_markers_reported:String=""
 var formation_index:Dictionary={}
 var formation_counts:Array[int]=[]
 var formation_tick:int=-1
+var selected_range_view:Dictionary={}
+var selected_range_key:String=""
+var selected_range_updates:int=0
+var selected_range_drawn:String=""
 func _ready()->void:
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_STOP
 	custom_minimum_size=Vector2(0,360)
 	resized.connect(update_camera)
 func setup(g:Dictionary)->bool:
 	if not SiegeSharedWire.integer(g.get("team_size"),2,4) or not SiegeSharedWire.geometry(g,int(g.team_size)):return false
-	geometry=g.duplicate(true);state={};raid_markers_reported="";refresh_shrine_threats();formation_index.clear();formation_counts.clear();formation_tick=-1;road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
+	geometry=g.duplicate(true);state={};selected_range_view.clear();selected_range_key="";selected_range_updates=0;selected_range_drawn="";raid_markers_reported="";refresh_shrine_threats();formation_index.clear();formation_counts.clear();formation_tick=-1;road.clear();selected=Vector2i(-1,-1);zoom_index=0;cancel_gesture()
 	extent=Vector2i(int(g.extent[0]),int(g.extent[1]));shrine=Vector2i(int(g.shrine[0]),int(g.shrine[1]));focus=Vector2(shrine)
 	for route in g.routes:
 		for p in route:road[Vector2i(int(p[0]),int(p[1]))]=true
@@ -275,7 +279,42 @@ func draw_queued_raid_gates()->void:
 	if OS.is_debug_build() and OS.has_feature("android") and key!=raid_markers_reported:
 		raid_markers_reported=key
 		for marker in shown:print("SS_NATIVE_SHARED_RAID_GATE_DRAW ",int(marker.lane)," ",int(marker.count))
+# Called only by the real shared-match lobby with an accepted server
+# tower row. No wire additions, no input/action, no simulation mutation.
+func set_selected_range(row:Dictionary)->void:
+	if row.is_empty() or not row.has("range") or not row.has("cell") or not row.has("id"):
+		if not selected_range_view.is_empty():selected_range_view.clear();selected_range_key="";selected_range_drawn="";queue_redraw()
+		return
+	var at:=Vector2i(int(row.cell[0]),int(row.cell[1]));var reach:=float(row.range)
+	if at!=selected or reach<=0.0 or not is_finite(reach) or reach>12.0 or geometry.is_empty():
+		if not selected_range_view.is_empty():selected_range_view.clear();selected_range_key="";selected_range_drawn="";queue_redraw()
+		return
+	var k:="%d:%d:%d:%d:%d:%.5f"%[int(row.id),int(row.owner),at.x,at.y,int(row.level),reach]
+	if k==selected_range_key:return
+	selected_range_key=k;selected_range_updates+=1
+	selected_range_view=SiegeSharedRangeCoverage.project(geometry.routes,at,reach)
+	selected_range_view.merge({"id":int(row.id),"owner":int(row.owner),"cell":at,"level":int(row.level),"range":reach})
+	queue_redraw()
+func current_selected_range()->Dictionary:
+	if selected_range_view.is_empty() or selected_range_view.cell!=selected:return {}
+	return selected_range_view
+func draw_selected_shared_range()->void:
+	var v:=current_selected_range()
+	if v.is_empty() or tile<=0:return
+	var center:=point(Vector2(v.cell));var radius:=float(v.range)*tile
+	var owner:=clampi(int(v.owner),0,SiegeSharedTerrain.COLORS.size()-1);var tint:=SiegeSharedTerrain.COLORS[owner]
+	draw_circle(center,radius,Color(tint,.035))
+	draw_arc(center,radius,0,TAU,64,Color(.03,.04,.09,.80),maxf(3.0,tile*.12),true)
+	draw_arc(center,radius,0,TAU,64,Color(tint,.9),maxf(1.8,tile*.06),true)
+	for lane in range(v.by_lane.size()):
+		for cell in v.by_lane[lane]:
+			var at:=point(Vector2(cell));draw_circle(at,maxf(2.0,tile*.115),Color("#181324"),true,-1,true)
+			draw_circle(at,maxf(1.5,tile*.072),SiegeSharedTerrain.COLORS[lane],true,-1,true)
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and visible_cell(v.cell) and selected_range_key!=selected_range_drawn:
+		selected_range_drawn=selected_range_key
+		print("SS_NATIVE_SHARED_RANGE_DRAW ",v.id," ",v.owner," ",v.cell.x," ",v.cell.y," ",v.level," ",roundi(float(v.range)*1000)," ",v.unique_cells)
 func _draw()->void:
+	draw_selected_shared_range()
 	draw_queued_raid_gates()
 	if tile<=0 or selected.x<0:return
 	var at:=point(Vector2(selected))

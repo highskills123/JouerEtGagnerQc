@@ -65,6 +65,34 @@ func run()->void:
 	tap(SiegeSharedLobby.touch_report_pads(27)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)
 	assert(lobby.client.shared_state.gold==start_gold-125 and lobby.arena.formation_count(0)==1)
 	assert(server.private_rooms.is_empty() and server.shared_matches.size()==1)
+	await process_frame;await process_frame
+	var actual_cell:=SiegeSharedLobby.touch_report_pads(27)[0]
+	var state:Dictionary=lobby.client.shared_state.towers[0]
+	var match_row:Dictionary=server.shared_matches.values()[0]
+	var actual_board:SiegeSharedBoard=match_row.game.boards[0]
+	var actual_tower:=actual_board.tower_at(actual_cell)
+	var presented:=lobby.arena.current_selected_range()
+	assert(presented.id==state.id and presented.cell==actual_cell and is_equal_approx(presented.range,actual_board.guardian_range(actual_tower)) and is_equal_approx(presented.range,float(state.range)))
+	var unique:Dictionary={}
+	for lane in range(4):
+		var expected:Array[Vector2i]=[]
+		for p in actual_board.routes[lane]:
+			if Vector2(actual_cell).distance_to(p)<=float(state.range):expected.append(Vector2i(p));unique[Vector2i(p)]=true
+		assert(presented.by_lane[lane]==expected and presented.lane_counts[lane]==expected.size())
+	assert(presented.unique_cells==unique.size() and presented.unique_cells>0 and lobby.selection_label.text.contains("R "))
+	var updates:=lobby.arena.selected_range_updates
+	for i in range(8):await pump()
+	assert(lobby.arena.current_selected_range()==presented and lobby.arena.selected_range_updates==updates)
+	lobby.arena.set_zoom(1,Vector2(actual_cell));assert(lobby.arena.current_selected_range()==presented and lobby.arena.visible_cell(actual_cell))
+	lobby.arena.set_zoom(0)
+	var before_upgrade:=int(lobby.client.shared_state.gold)
+	lobby.upgrade_button.pressed.emit()
+	await until(func():return not lobby.client.shared_pending and int(lobby.client.shared_state.towers[0].level)==2)
+	await process_frame
+	var upgraded:=lobby.arena.current_selected_range()
+	assert(upgraded.level==2 and float(upgraded.range)>float(presented.range) and lobby.arena.selected_range_updates==updates+1 and int(lobby.client.shared_state.gold)<before_upgrade and is_equal_approx(upgraded.range,actual_board.guardian_range(actual_board.tower_at(actual_cell))))
+	lobby.roster_buttons.blade.pressed.emit();await process_frame
+	assert(lobby.arena.current_selected_range().is_empty() and not lobby.selection_label.text.contains("R "))
 	for c in peers:c.close()
 	lobby.queue_free();await process_frame;server.stop()
 	print("NATIVE_GRAND_ECONOMY_ROOM_LOBBY PASS actual native Grand host, original art, explicit team move, eight real users, correct 0/8 HUD and paid touch")
