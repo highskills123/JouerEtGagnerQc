@@ -1,0 +1,44 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func find_button(node:Node,caption:String)->Button:
+	if node is Button and node.text.begins_with(caption):return node
+	for child in node.get_children():
+		var result:=find_button(child,caption)
+		if result!=null:return result
+	return null
+func run()->void:
+	# Validated UI fixture in the isolated test user-data directory; actual
+	# completed-game record creation is tested separately.
+	var record:=SiegeCustomRecords.new()
+	assert(record.update("shared:4","win",3,40,49,0,0,1800))
+	assert(record.update("wars:2","draw",3,20,29,0,0,0))
+	assert(record.update("maze","win",5,15,39,24,0,3200))
+	assert(record.update("hero:heroic:yuki","win",5,8,38,0,8,2400))
+	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
+	var stable:String=scene.campaign.export_backup()
+	assert(find_button(scene,"PERSONAL BESTS")==null)
+	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
+	for caption in ["SHARED SIEGE • OFFLINE","TOWER WARS","MAZE TD","HERO DEFENSE","SHARED SIEGE • PRIVATE","PERSONAL BESTS"]:
+		var card:=find_button(scene,caption);assert(card!=null and scene.get_viewport_rect().encloses(card.get_global_rect()),caption)
+	assert(find_button(scene,"MAZE TD").text.contains("Best 5/5"))
+	find_button(scene,"PERSONAL BESTS").pressed.emit();await process_frame;await process_frame
+	var journal:SiegeCustomJournal=scene.custom_journal;assert(journal.row_labels.size()==4)
+	assert(journal.row_labels.any(func(l):return l.text.contains("Maze 24 cells")) and journal.row_labels.any(func(l):return l.text.contains("Level 8")))
+	journal.backup_button.pressed.emit();await process_frame
+	var stored:String=journal.backup_text.text;assert(stored==record.export_backup())
+	var data:Dictionary=JSON.parse_string(JSON.parse_string(stored).payload);data.records["shared:4"].plays+=1
+	var payload:=JSON.stringify(data);var different:=JSON.stringify({"kind":SiegeCustomRecords.BACKUP_KIND,"payload":payload,"sha256":payload.sha256_text()})
+	journal.backup_text.text=different;journal.restore_button.pressed.emit();await process_frame
+	assert(is_instance_valid(journal.confirm) and journal.store.get_record("shared:4").plays==1)
+	journal.confirm.hide();journal.confirm.canceled.emit();await process_frame
+	assert(journal.store.get_record("shared:4").plays==1)
+	journal.restore_button.pressed.emit();await process_frame;assert(is_instance_valid(journal.confirm))
+	journal.confirm.hide();journal.confirm.confirmed.emit();await process_frame
+	assert(journal.store.get_record("shared:4").plays==2)
+	journal.backup_text.text="corrupt";journal.restore_button.pressed.emit();assert(journal.store.get_record("shared:4").plays==2)
+	journal.request_back();await process_frame;assert(not journal.backup_open and journal.row_labels.size()==4)
+	journal.request_back();await process_frame;assert(scene.custom_games_open)
+	assert(scene.campaign.export_backup()==stable)
+	scene.combat_audio.stop_all();scene.queue_free();await process_frame
+	print("NATIVE_CUSTOM_JOURNAL PASS all native custom cards fit, distinct earned record rows, export/confirm/cancel/invalid restore and campaign exact")
+	quit()

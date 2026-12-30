@@ -44,6 +44,7 @@ var ranked_lobby:SiegeRankedLobby
 var shared_lobby:SiegeSharedLobby
 var maze_lobby:SiegeMazeLobby
 var hero_defense_lobby:SiegeHeroDefenseLobby
+var custom_journal:SiegeCustomJournal
 var custom_games_open:bool=false
 var catalog:Dictionary
 var chosen_hero:String="akira"
@@ -550,7 +551,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;custom_journal=null;custom_games_open=false
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
 	result_next=null
@@ -779,38 +780,44 @@ func show_mode_menu()->void:
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
 	custom.add_theme_stylebox_override("normal",make_style(Color("#283a48"),Color("#8bc4cf"),14))
 	report_touch_target.call_deferred("CUSTOM_GAMES",custom)
+func custom_card(caption:String,art_path:String,tint:Color,edge:Color,action:Callable,target:String)->Button:
+	var card:=btn(root_box,caption,action)
+	card.custom_minimum_size=Vector2(0,106);card.add_theme_font_size_override("font_size",22)
+	card.icon=load(art_path);card.expand_icon=true;card.add_theme_constant_override("icon_max_width",116)
+	card.add_theme_stylebox_override("normal",make_style(tint,edge,14))
+	report_touch_target.call_deferred(target,card);return card
 func show_custom_games()->void:
 	battle=null;clear_ui();custom_games_open=true
 	root_box.add_child(text_label("CUSTOM GAMES",46))
-	var back:=btn(root_box,"← Adventure",show_mode_menu)
+	var top:=HBoxContainer.new();root_box.add_child(top)
+	var back:=btn(top,"← ADVENTURE",show_mode_menu);back.custom_minimum_size.y=60
 	report_touch_target.call_deferred("CUSTOM_BACK",back)
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=110;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;root_box.add_child(art)
-	root_box.add_child(text_label("CONVERGENCE CITADEL",29))
-	var detail:=text_label("One shared shrine. Two or four defenders on one continuous battlefield.",22)
-	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(detail)
-	var practice:=btn(root_box,"SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • AI ALLIES AND RIVALS",func():show_shared_lobby(true))
-	practice.custom_minimum_size=Vector2(0,92);practice.add_theme_font_size_override("font_size",22)
-	practice.add_theme_stylebox_override("normal",make_style(Color("#31454b"),Color("#9dd7cc"),14))
-	report_touch_target.call_deferred("CUSTOM_SHARED_PRACTICE",practice)
-	var wars:=btn(root_box,"TOWER WARS • SEND MONSTERS\nOFFLINE AI • 2v2 / 4v4",func():show_shared_lobby(true,true))
-	wars.custom_minimum_size=Vector2(0,92);wars.add_theme_font_size_override("font_size",22)
-	wars.add_theme_stylebox_override("normal",make_style(Color("#493040"),Color("#e0a36c"),14))
-	report_touch_target.call_deferred("CUSTOM_TOWER_WARS",wars)
-	var maze:=btn(root_box,"MAZE TD • BUILD YOUR OWN PATH\nLABYRINTH BASTION • OFFLINE",show_maze_lobby)
-	maze.custom_minimum_size=Vector2(0,90);maze.add_theme_font_size_override("font_size",22)
-	maze.icon=load(SiegeMazeTerrain.MAZE_ART);maze.expand_icon=true;maze.add_theme_constant_override("icon_max_width",94)
-	maze.add_theme_stylebox_override("normal",make_style(Color("#35453b"),Color("#b6a777"),14))
-	report_touch_target.call_deferred("CUSTOM_MAZE",maze)
-	var hero_mode:=btn(root_box,"HERO DEFENSE • 7 HEROES\nSOLO • GEAR AND SPELLS",show_hero_defense)
-	hero_mode.custom_minimum_size=Vector2(0,90);hero_mode.add_theme_font_size_override("font_size",22)
-	hero_mode.icon=load(SiegeHeroDefenseTerrain.ECHO_ART);hero_mode.expand_icon=true;hero_mode.add_theme_constant_override("icon_max_width",94)
-	hero_mode.add_theme_stylebox_override("normal",make_style(Color("#2f3e55"),Color("#a1c1d4"),14))
-	report_touch_target.call_deferred("CUSTOM_HERO_DEFENSE",hero_mode)
-	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • UNRANKED",show_shared_lobby)
-	lab.custom_minimum_size=Vector2(0,100);lab.add_theme_font_size_override("font_size",23)
+	var records_button:=btn(top,"PERSONAL BESTS",show_custom_journal);records_button.custom_minimum_size.y=60
+	report_touch_target.call_deferred("CUSTOM_RECORDS",records_button)
+	var journal:=SiegeCustomRecords.new()
+	var shared_count:=int(journal.get_record("shared:2").plays)+int(journal.get_record("shared:4").plays)
+	var wars_count:=int(journal.get_record("wars:2").plays)+int(journal.get_record("wars:4").plays)
+	var maze_best:=int(journal.get_record("maze").best_waves)
+	var hero_count:=0
+	for key in journal.records:
+		if str(key).begins_with("hero:"):hero_count+=int(journal.records[key].plays)
+	var heading:=text_label("Four different games • Play offline",24)
+	root_box.add_child(heading)
+	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • One shrine • AI teams%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE")
+	custom_card("TOWER WARS • SEND MONSTERS\n2v2 / 4v4 • Paid rival waves%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS")
+	custom_card("MAZE TD • BUILD YOUR OWN PATH\nLABYRINTH BASTION • Best %d/5"%maze_best,SiegeMazeTerrain.MAZE_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE")
+	custom_card("HERO DEFENSE • 7 HEROES\nSOLO • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE")
+	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • REAL NETWORK • UNRANKED",show_shared_lobby)
+	lab.custom_minimum_size=Vector2(0,92);lab.add_theme_font_size_override("font_size",21)
+	lab.icon=load("res://assets/pvp-team-banner.webp");lab.expand_icon=true;lab.add_theme_constant_override("icon_max_width",102)
 	report_touch_target.call_deferred("CUSTOM_SHARED_LAB",lab)
-	var notice_label:=text_label("Offline rehearsal needs no connection. The private test requires a local server; neither changes rankings.",18)
+	var notice_label:=text_label("Offline modes need no connection. Private test requires a local server. Personal records are separate from ranked play.",18)
 	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;root_box.add_child(notice_label)
+func show_custom_journal()->void:
+	battle=null;clear_ui()
+	custom_journal=SiegeCustomJournal.new();custom_journal.setup(catalog)
+	custom_journal.back_requested.connect(show_custom_games)
+	root_box.add_child(custom_journal)
 func show_hero_defense()->void:
 	battle=null;clear_ui()
 	hero_defense_lobby=SiegeHeroDefenseLobby.new();hero_defense_lobby.setup(catalog)
@@ -2840,6 +2847,11 @@ func toggle_pause()->void:
 # losing typed backups, or use the existing battle-leave confirmation.
 func handle_native_back()->void:
 	if not is_node_ready():return
+	if is_instance_valid(custom_journal):
+		var focused_journal:=get_viewport().gui_get_focus_owner()
+		if focused_journal is TextEdit or focused_journal is LineEdit:
+			focused_journal.release_focus();DisplayServer.virtual_keyboard_hide();return
+		custom_journal.request_back();return
 	if is_instance_valid(hero_defense_lobby):
 		if is_instance_valid(hero_defense_lobby.leave_dialog):
 			hero_defense_lobby.leave_dialog.hide();hero_defense_lobby.leave_dialog.canceled.emit()
