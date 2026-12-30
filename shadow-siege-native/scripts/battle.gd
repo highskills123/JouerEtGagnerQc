@@ -2120,12 +2120,9 @@ func update_bell_echoes(dt:float)->void:
 			if enemy.hp>0:enemy.slow=maxf(enemy.slow,echo.slow)
 		add_fx(echo.target,echo.target,Color(str(data.towers.bell.color)),"bell_echo",0.44,echo.radius)
 		bell_echoes.remove_at(i)
-func step(dt: float) -> void:
-	tick_fx(dt)
-	if phase != "wave":
-		return
-	elapsed += dt
-	var shrine_before:int=lives
+# The hero pass is a single distinct phase; cooperative custom modes
+# can apply that same pass to independent hero contexts before enemy movement.
+func advance_hero_cooldowns(dt:float)->void:
 	hero_cd=maxf(0.0,hero_cd-dt)
 	var sealed:=minf(dt,hero_seal_time)
 	hero_seal_time=maxf(0.0,hero_seal_time-dt)
@@ -2136,6 +2133,23 @@ func step(dt: float) -> void:
 	skill_cd=maxf(0.0,skill_cd-free_time*recovery)
 	if skill_before>0.0 and skill_cd<=0.0:
 		skill_ready_pulse=SKILL_READY_PULSE_TIME
+func advance_hero_combat(dt:float)->void:
+	update_ice_shards(dt)
+	update_hero_swing(dt)
+	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
+	if hero_attack_cd<=0.0 and hero_swing.is_empty():
+		var target:=normal_hero_target()
+		if not target.is_empty():
+			if hero_id in ["akira","yuki"]:start_hero_swing(target)
+			else:hero_normal_hit(target)
+			hero_attack_cd=float(hero.interval)
+func step(dt: float) -> void:
+	tick_fx(dt)
+	if phase != "wave":
+		return
+	elapsed += dt
+	var shrine_before:int=lives
+	advance_hero_cooldowns(dt)
 	spawn_timer -= dt
 	while not queue.is_empty() and spawn_timer <= 0.0:
 		spawn(str(queue.pop_front()))
@@ -2211,15 +2225,7 @@ func step(dt: float) -> void:
 				if not is_same(e,target) and float(e.hp)>0.0 and point(e).distance_to(point(target))<=radius:
 					tower_hit(t,e,damage)
 		t.cooldown=guardian_interval(t)
-	update_ice_shards(dt)
-	update_hero_swing(dt)
-	hero_attack_cd=maxf(0.0,hero_attack_cd-dt)
-	if hero_attack_cd<=0.0 and hero_swing.is_empty():
-		var target:=normal_hero_target()
-		if not target.is_empty():
-			if hero_id in ["akira","yuki"]:start_hero_swing(target)
-			else:hero_normal_hit(target)
-			hero_attack_cd=float(hero.interval)
+	advance_hero_combat(dt)
 	# Resolve all periodic damage and death pulses before any movement.
 	for e in enemies:
 		if e.hp>0 and e.burn>0.0:
