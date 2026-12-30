@@ -27,6 +27,7 @@ var name_field:LineEdit
 var register_button:Button
 var two_button:Button
 var four_button:Button
+var grand_button:Button
 var cancel_button:Button
 var back_button:Button
 var arena:SiegeSharedArena
@@ -129,6 +130,10 @@ func show_lobby()->void:
 	var row:=HBoxContainer.new();layout.add_child(row)
 	two_button=button(row,"2v2 • 17×13",func():queue_size(2),22,true)
 	four_button=button(row,"4v4 • 21×21",func():queue_size(4),22,true)
+	grand_button=null
+	if not tower_wars_mode:
+		grand_button=button(layout,"GRAND 4v4 • 27×27\n729 TILES • 65% LARGER ARENA",queue_grand,20,true)
+		grand_button.custom_minimum_size.y=78;grand_button.icon=load(SiegeSharedTerrain.GRAND_ART);grand_button.expand_icon=true;grand_button.add_theme_constant_override("icon_max_width",94)
 	cancel_button=button(layout,"CANCEL SEARCH",func():client.leave_shared_queue())
 	if tower_wars_mode and practice_mode:private_wars_button=button(layout,"PRIVATE LOCAL TOWER WARS TEST",func():private_wars_requested.emit(),20)
 	else:private_wars_button=null
@@ -136,11 +141,11 @@ func show_lobby()->void:
 		var r:=client.shared_result;var side:=int(client.shared_state.get("team",-2))
 		var caption:="DRAW" if int(r.winner)<0 else ("VICTORY" if int(r.winner)==side else "DEFEAT")
 		var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",frame(Color("#292034"),Color("#dfb879")));layout.add_child(card)
-		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label(("LAST TOWER WARS MATCH • " if tower_wars_mode else "LAST SHARED MATCH • ")+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
+		var box:=VBoxContainer.new();card.add_child(box);box.add_child(label(("LAST TOWER WARS MATCH • " if tower_wars_mode else ("LAST GRAND MATCH • " if r.get("arena")=="grand" else "LAST SHARED MATCH • "))+caption,23));box.add_child(label(score_caption(r.team_scores[int(side)],r.team_scores[1-int(side)]) if side in [0,1] else "Unranked result",18))
 		if side in [0,1] and r.has("team_combat_ticks"):
 			box.add_child(label("Combat %.1fs / %.1fs%s"%[float(r.team_combat_ticks[side])/30.0,float(r.team_combat_ticks[1-side])/30.0," • CLEAR TIME DECIDED" if r.reason=="combat_time" else ""],18))
 		if practice_mode and client is SiegeSharedPracticeClient and client.records!=null:
-			var personal:Dictionary=client.records.get_record(("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size)))
+			var personal:Dictionary=client.records.get_record("shared:grand:4" if r.get("arena")=="grand" else (("wars:" if tower_wars_mode else "shared:")+str(int(r.team_size))))
 			box.add_child(label("Personal offline • %d played • %d wins • %d draws"%[int(personal.plays),int(personal.wins),int(personal.draws)],18))
 	refresh_lobby()
 func connect_lab()->void:
@@ -156,17 +161,22 @@ func register_name()->void:
 func queue_size(size:int)->void:
 	if client.request_shared_queue(size):last_status="Joining %dv%d local search…"%[size,size]
 	refresh_lobby()
+func queue_grand()->void:
+	if not tower_wars_mode and client.request_grand_queue():last_status="Joining Grand 4v4 • 27×27 local search…"
+	refresh_lobby()
 func enable_after_auth()->void:
 	if client.authenticated and client.shared_advertised and not client.shared_opt_in:client.enable_shared()
 func refresh_lobby()->void:
 	if in_match or not is_instance_valid(status_label):return
 	status_label.text=last_status if not last_status.is_empty() else client.status
-	if client.shared_enabled:status_label.text="Offline AI rehearsal • choose team size" if practice_mode else ("SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else ("Local Tower Wars server ready • unranked" if tower_wars_mode else "Local shared server ready • unranked"))
+	if client.shared_enabled:status_label.text="Offline AI rehearsal • choose team size" if practice_mode else ("SEARCHING • GRAND 4v4 • UNRANKED" if client.grand_queued else ("SEARCHING • %dv%d • UNRANKED"%[client.shared_queued,client.shared_queued] if client.shared_queued>0 else ("Local Tower Wars server ready • unranked" if tower_wars_mode else "Local shared server ready • unranked")))
 	var awaiting:=client.connected and not client.authenticated
 	name_field.visible=awaiting;register_button.visible=awaiting
 	connect_button.visible=not client.connected;connect_button.disabled=client.ws!=null and client.ws.get_ready_state()!=WebSocketPeer.STATE_CLOSED and not client.connected
 	two_button.disabled=not client.shared_enabled or client.shared_queued>0
 	four_button.disabled=not client.shared_enabled or client.shared_queued>0
+	if is_instance_valid(grand_button):
+		grand_button.visible=client.grand_advertised;grand_button.disabled=not client.shared_enabled or client.shared_queued>0
 	cancel_button.visible=client.shared_queued>0
 	report_lobby.call_deferred()
 func score_caption(own:Array,rival:Array)->String:return "Waves %d–%d • Shrine %d–%d • KOs %d–%d"%[int(own[0]),int(rival[0]),int(own[1]),int(rival[1]),int(own[2]),int(rival[2])]
@@ -175,7 +185,7 @@ func stat(parent:Control,caption:String)->Label:
 	var l:=label(caption,21);panel.add_child(l);return l
 func show_match()->void:
 	in_match=true;retry_count=0;retry_after=0;last_status="";clear_layout()
-	var s:=client.shared_state;header(("TOWER WARS" if tower_wars_mode else "SHARED")+" • %dv%d"%[int(s.team_size),int(s.team_size)])
+	var s:=client.shared_state;header(("TOWER WARS" if tower_wars_mode else ("GRAND CONVERGENCE" if s.get("grand",false) else "SHARED"))+" • %dv%d"%[int(s.team_size),int(s.team_size)])
 	var hud:=HBoxContainer.new();layout.add_child(hud)
 	gold_label=stat(hud,"YOUR GOLD");shrine_label=stat(hud,"TEAM SHRINE");wave_label=stat(hud,"WAVE")
 	rival_label=label("",18);layout.add_child(rival_label)
@@ -447,7 +457,9 @@ func on_event(e:Dictionary)->void:
 			if in_match and client.shared_match_id.is_empty() and not e.get("resumable",false):show_lobby()
 			elif not in_match:refresh_lobby()
 		"shared_queued","shared_left":
-			if OS.is_debug_build() and OS.has_feature("android") and e.event=="shared_queued":print("SS_NATIVE_SHARED_QUEUED ",int(client.shared_queued))
+			if OS.is_debug_build() and OS.has_feature("android") and e.event=="shared_queued":
+				print("SS_NATIVE_SHARED_QUEUED ",int(client.shared_queued))
+				if client.grand_queued:print("SS_NATIVE_SHARED_GRAND_QUEUED")
 			refresh_lobby()
 		"shared_start":show_match()
 		"shared_state":
@@ -474,6 +486,7 @@ func report_lobby()->void:
 	for pair in [["SHARED_CONNECT",connect_button],["SHARED_NAME",name_field],["SHARED_REGISTER",register_button],["SHARED_QUEUE_2",two_button],["SHARED_QUEUE_4",four_button],["SHARED_CANCEL",cancel_button]]:
 		if is_instance_valid(pair[1]):report.call_deferred(pair[0],pair[1])
 	if is_instance_valid(private_wars_button):report.call_deferred("WARS_PRIVATE",private_wars_button)
+	if is_instance_valid(grand_button) and grand_button.visible:report.call_deferred("SHARED_QUEUE_GRAND",grand_button)
 func report_match()->void:
 	if not OS.is_debug_build() or not OS.has_feature("android") or not in_match:return
 	await get_tree().process_frame;await get_tree().process_frame
