@@ -2143,6 +2143,10 @@ func advance_hero_combat(dt:float)->void:
 			if hero_id in ["akira","yuki"]:start_hero_swing(target)
 			else:hero_normal_hit(target)
 			hero_attack_cd=float(hero.interval)
+# Custom battles may schedule a genuine extra guardian action. The
+# ordinary campaign/ranked/survival implementation is unchanged.
+func advance_custom_guardian_casts(_dt:float)->void:pass
+func start_custom_guardian_cast(_tower:Dictionary,_target:Dictionary,_damage:float)->bool:return false
 func step(dt: float) -> void:
 	tick_fx(dt)
 	if phase != "wave":
@@ -2161,6 +2165,7 @@ func step(dt: float) -> void:
 	update_arrows(dt)
 	update_archer_draws(dt)
 	update_blade_strikes(dt)
+	advance_custom_guardian_casts(dt)
 	reveal_phase_stalkers()
 	for t in towers:
 		t.weave=maxf(0.0,float(t.weave)-dt)
@@ -2187,6 +2192,9 @@ func step(dt: float) -> void:
 		if t.type=="bell":
 			bell_echoes.append({"target":impact,"time":float(spec.echoDelay),"duration":float(spec.echoDelay),"radius":float(spec.echoRadius),"slow":float(spec.echoSlow),"damage":damage,"source":t.id,"source_cell":t.cell})
 			add_fx(Vector2(t.cell),impact,Color(str(spec.color)),"shot",0.25)
+			t.cooldown=guardian_interval(t)
+			continue
+		if start_custom_guardian_cast(t,target,damage):
 			t.cooldown=guardian_interval(t)
 			continue
 		tower_hit(t,target,damage)
