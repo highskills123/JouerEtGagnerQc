@@ -70,6 +70,7 @@ func play(lobby:SiegeSharedLobby,size:int)->void:
 	await process_frame;await process_frame
 	var debrief:=lobby.match_debrief
 	assert(is_instance_valid(debrief) and debrief.result_mode=="EMBER EXCHANGE")
+	assert(lobby.lobby_art.texture.resource_path==SiegeSharedLobby.ECONOMY_KEYART and lobby.lobby_art.texture.get_size()==Vector2(1536,1024) and view.encloses(lobby.lobby_art.get_global_rect()))
 	var r:=c.shared_result;var side:=int(c.shared_state.team)
 	assert(debrief.headline.text==("DRAW" if r.winner<0 else ("VICTORY" if r.winner==side else "DEFEAT")))
 	assert(debrief.own_label.text=="%dW  •  %dHP  •  %dKO"%r.team_scores[side] and debrief.rival_label.text=="%dW  •  %dHP  •  %dKO"%r.team_scores[1-side])

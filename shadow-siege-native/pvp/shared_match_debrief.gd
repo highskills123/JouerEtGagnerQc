@@ -61,6 +61,12 @@ func present(r:Dictionary,s:Dictionary,offline:bool,record:Dictionary={})->bool:
 	detail_label=caption(details,16,Color("#d5d9e9"));flow.add_child(detail_label)
 	result_text="SHADOW SIEGE • "+outcome+"\n"+mode_label.text+"\nYour team: "+own_label.text+"\nRival team: "+rival_label.text+"\n"+details
 	var actions:=HBoxContainer.new();flow.add_child(actions)
-	copy_button=result_button(actions,"COPY RESULT",func():DisplayServer.clipboard_set(result_text);copy_button.text="COPIED")
+	copy_button=result_button(actions,"COPY RESULT",copy_result)
 	if offline:replay_button=result_button(actions,"PLAY AGAIN",func():replay_requested.emit())
 	return true
+
+func copy_result()->void:
+	if result_text.is_empty() or not is_instance_valid(copy_button):return
+	DisplayServer.clipboard_set(result_text)
+	copy_button.text="COPIED"
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_SHARED_RESULT_COPIED ",result_mode)

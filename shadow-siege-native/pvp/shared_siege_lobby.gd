@@ -4,6 +4,7 @@ extends Control
 signal back_requested
 signal private_wars_requested
 const MARATHON_KEYART:String="res://assets/grand-marathon-keyart.webp"
+const ECONOMY_KEYART:String="res://assets/ember-exchange-keyart.webp"
 var catalog:Dictionary={}
 var audio_bus:Node
 var server_port:int=9081
@@ -151,7 +152,9 @@ func show_lobby()->void:
 	var has_result:bool=not r.is_empty() and SiegeSharedWire.result(r,client.shared_state)
 	if has_result:
 		lobby_art.custom_minimum_size.y=112
-		if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:lobby_art.texture=load(SiegeSharedTerrain.ECONOMY_ART)
+		if r.get("ruleset")==SiegeWarEconomyMatch.ECONOMY_RULESET:
+			lobby_art.texture=load(ECONOMY_KEYART)
+			lobby_art.custom_minimum_size.y=172
 		elif tower_wars_mode:lobby_art.texture=load(SiegeSharedTerrain.WARS_ART)
 		elif r.get("arena")=="grand":lobby_art.texture=load(SiegeSharedTerrain.GRAND_ART)
 		var personal:Dictionary={}
@@ -160,7 +163,10 @@ func show_lobby()->void:
 		match_debrief=SiegeSharedMatchDebrief.new();layout.add_child(match_debrief)
 		if not match_debrief.present(r,client.shared_state,practice_mode,personal):
 			match_debrief.queue_free();match_debrief=null
-		else:match_debrief.replay_requested.connect(replay_last_match)
+		else:
+			match_debrief.replay_requested.connect(replay_last_match)
+			var outcome:=match_debrief.headline.text
+			lobby_art.modulate=Color(.70,.65,.73) if outcome=="DEFEAT" else (Color(.86,.90,1) if outcome=="DRAW" else Color.WHITE)
 	else:
 		layout.add_child(label(("TOWER WARS • OFFLINE" if practice_mode else "TOWER WARS • PRIVATE LOCAL TEST") if tower_wars_mode else ("SHARED SIEGE • OFFLINE REHEARSAL" if practice_mode else "SHARED SIEGE • PRIVATE TEST"),25))
 		layout.add_child(label(("Defend your shrine, then spend earned gold to send enemies to the rival gate. Real AI opponents. No ranking." if practice_mode else "Defend your shared shrine and send paid enemies to real rival players. Private local host required. No ranking points.") if tower_wars_mode else ("You defend one shared shrine with AI teammates against AI rivals. No internet or ranking points." if practice_mode else "One allied battlefield, one shrine. Separate personal gold and shared defense. Unranked local test server only."),20))
@@ -656,6 +662,7 @@ func report_lobby()->void:
 	if is_instance_valid(match_debrief) and match_debrief.is_visible_in_tree():
 		if OS.is_debug_build() and OS.has_feature("android"):
 			print("SS_NATIVE_TEAM_DEBRIEF ",match_debrief.result_mode," ",match_debrief.headline.text," ",match_debrief.own_label.text," / ",match_debrief.rival_label.text)
+			if is_instance_valid(lobby_art) and lobby_art.texture!=null and lobby_art.texture.resource_path==ECONOMY_KEYART:print("SS_NATIVE_ECONOMY_KEYART_RESULT ",int(lobby_art.texture.get_width())," ",int(lobby_art.texture.get_height()))
 		report.call_deferred("SHARED_COPY_RESULT",match_debrief.copy_button)
 		if is_instance_valid(match_debrief.replay_button):report.call_deferred("SHARED_REPLAY_RESULT",match_debrief.replay_button)
 	for pair in [["SHARED_CONNECT",connect_button],["SHARED_NAME",name_field],["SHARED_REGISTER",register_button],["SHARED_QUEUE_2",two_button],["SHARED_QUEUE_4",four_button],["SHARED_CANCEL",cancel_button]]:

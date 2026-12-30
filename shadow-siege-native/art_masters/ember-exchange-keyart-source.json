@@ -1,0 +1,18 @@
+{
+  "asset": "Original Ember Exchange team defense key illustration",
+  "source_dimensions": [
+    1536,
+    1024
+  ],
+  "master_dimensions": [
+    4096,
+    2731
+  ],
+  "runtime_dimensions": [
+    1536,
+    1024
+  ],
+  "master_note": "4K long-edge derivative enlarged from original 1536x1024 illustration, not native 4K; this is key art, not a gameplay render or replacement map",
+  "source_sha256": "c7c3c84ea50ad30e933c136f9c3b214f71874997dc17fb4a1ed4c8eedcc557f0",
+  "runtime": "assets/ember-exchange-keyart.webp"
+}

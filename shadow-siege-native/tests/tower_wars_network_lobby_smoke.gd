@@ -84,6 +84,13 @@ func play(size:int)->void:
 			if e.get("sent",false) and e.kind=="hound" and int(e.lane)==size-1:seen_rival=true
 	assert(seen_sent and seen_rival and not lobby.in_match and local.shared_result.ruleset==SiegeTowerWarsMatch.RULESET and int(local.shared_result.team_sent[0])==1 and int(local.shared_result.team_sent[1])==1)
 	assert(server.ladder.matches.is_empty() and server.team_ladder.matches.is_empty())
+	await process_frame;await process_frame
+	var debrief:=lobby.match_debrief;var end:=local.shared_result;var side:=int(local.shared_state.team)
+	assert(is_instance_valid(debrief) and debrief.result_mode=="TOWER WARS" and not is_instance_valid(debrief.replay_button))
+	assert(debrief.own_label.text=="%dW  •  %dHP  •  %dKO"%end.team_scores[side] and debrief.rival_label.text=="%dW  •  %dHP  •  %dKO"%end.team_scores[1-side])
+	assert(view.encloses(debrief.get_global_rect()) and view.encloses(debrief.copy_button.get_global_rect()) and view.encloses(lobby.room_button.get_global_rect()))
+	assert(debrief.result_text.contains("PRIVATE TEST") and not debrief.result_text.contains("Wars UI Peer") and not debrief.result_text.contains("Personal offline"))
+
 	print("TOWER WARS LOCAL UI REAL ",size,"v",size," actual user paid send, rival actual gate and result ",local.shared_result)
 func run()->void:
 	var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
