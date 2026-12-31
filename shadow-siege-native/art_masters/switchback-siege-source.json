@@ -1,0 +1,18 @@
+{
+  "original_dimensions": [
+    1433,
+    1098
+  ],
+  "master_dimensions": [
+    4096,
+    3132
+  ],
+  "runtime_dimensions": [
+    1360,
+    1040
+  ],
+  "source_sha256": "ea82595c2331f5405949d2d237305860b2904ee5d877e1fd04eceac2f9f9b83b",
+  "master_is_upscaled": true,
+  "master_note": "Original generated top-down Switchback Siege environment. 4096px long-edge Lanczos archival derivative is not native 4K. Mobile terrain keeps actual orthographic playable geometry separate.",
+  "generation_prompt": "Premium hand-painted dark fantasy fortress, strict orthographic top-down, wide 17:13 charcoal slate buildable floor, amber brass perimeter, crimson north and turquoise south inlays, subtle torchlight and original golden runes, no baked paths/characters/UI/text."
+}

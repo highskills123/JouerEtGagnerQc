@@ -3075,3 +3075,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1501 — Switchback Siege custom rule foundation
 - Original 17×13 shared-junction arena with mirrored equal-length roads. Each preparation defaults to alternating route; player may spend one scarce earned switch charge to reroute the upcoming real queue. One switch per wave, one charge earned every two cleared waves, cap two, both roads always reserved, no live teleport or illegal placement.
 - Source: eight real Story waves, three tactical switches, 64 KOs and 16/16 shrine; independent undefended native simulations prove both actual branches; Heroic tougher queues and genuine undefended defeat, no post-defeat switching; catalog unchanged. Isolated core only, not yet selectable in the app.
+
+### V1502 — Original Switchback Siege terrain
+- New orthographic charcoal-slate and amber-brass fortress with crimson/turquoise perimeter identity, original 1433×1098 generated painting. Separate 4096×3132 Lanczos enlarged archival master (not native 4K), exact 1360×1040 17:13 mobile terrain and lossily optimized Godot import. No baked roads or UI; actual routes remain the genuine model geometry.
+- Source validates imported pixel dimensions, ratio, exact source hash and separate master. Ready to integrate into actual arena, not yet a playable menu entry.
