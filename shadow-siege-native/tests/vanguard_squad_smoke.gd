@@ -16,7 +16,16 @@ func run()->void:
 		l.squad_button.pressed.emit();await process_frame;await process_frame
 		assert(l.squad_dialog.visible and view.encloses(l.squad_dialog.get_ok_button().get_global_rect()) and l.squad_dialog.dialog_text.contains("GATE %d"%size))
 		assert(l.squad_dialog.dialog_text.contains("YOU • PREPARING") and l.squad_dialog.dialog_text.contains("Only your team's accepted formation"))
-		l.request_back();assert(not l.squad_dialog.visible and l.current_frame().gold==600 and l.current_frame().vanguard.embers==0)
+		assert(l.squad_gate_buttons.size()==size and l.squad_gate_buttons.all(func(b):return view.encloses(b.get_global_rect())))
+		var selected_before:=l.selected_slot
+		l.squad_gate_buttons[size-1].pressed.emit();await process_frame
+		assert(not l.squad_dialog.visible and l.arena.zoom_index==1 and l.selected_slot==selected_before)
+		var gate:Array=l.arena.geometry.routes[size-1][0]
+		assert(l.arena.visible_cell(Vector2i(int(gate[0]),int(gate[1]))))
+		assert(l.current_frame().gold==600 and l.current_frame().vanguard.embers==0 and l.current_frame().vanguard.owned==0)
+		l.request_back();assert(l.arena.zoom_index==0 and l.practice!=null)
+		l.squad_button.pressed.emit();await process_frame;l.request_back()
+		assert(not l.squad_dialog.visible and l.current_frame().gold==600)
 		l.queue_free();await process_frame
 	print("VANGUARD_SQUAD PASS true native 2v2 and 4v4 overview, no solo clutter, accepted own-side gate rows, map and controls fit, Back and resource neutrality")
 	quit()

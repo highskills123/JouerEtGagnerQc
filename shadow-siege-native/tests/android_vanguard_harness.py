@@ -209,8 +209,12 @@ class Fixture:
         assert f"GATE {self.size}" in summary and "YOUR SHARED SHRINE" in summary and "4/4 warriors alive" in summary
         assert "Only your team's accepted formation" in summary and "base queued" in summary
         self.shot("01b-native-squad-overview")
-        self.control("VANGUARD_SQUAD_CLOSE",after)
-        self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],available=True)
+        self.control("VANGUARD_SQUAD_GATE_"+str(self.size-1),after)
+        self.wait(fr"SS_NATIVE_VANGUARD_SQUAD_FOCUS {self.size-1} 1",after=after)
+        self.shot("01c-native-squad-gate-focus")
+        back=len(self.logs());self.adb("shell","input","keyevent","KEYCODE_BACK")
+        self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 false",after=back)
+        self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],slot=s["slot"],available=True)
         (self.out/"squad-overview.txt").write_text(summary)
     def team_ping_proof(self):
         state=self.state(available=True)

@@ -32,6 +32,7 @@ var diagnostic_recap_wave:int=-1
 var team_label:Label
 var squad_button:Button
 var squad_dialog:SiegeVanguardInfoDialog
+var squad_gate_buttons:Array[Button]=[]
 var message_label:Label
 var worker_button:Button
 var raids_button:Button
@@ -99,7 +100,7 @@ func button(parent:Control,caption:String,callback:Callable,points:int=18,primar
 	b.add_theme_stylebox_override("pressed",style(Color("#684837"),Color("#ffe0a0")));b.add_theme_stylebox_override("hover",style(Color("#443844"),Color("#c0a48d")))
 	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
-	if is_instance_valid(squad_dialog):squad_dialog.queue_free();squad_dialog=null
+	if is_instance_valid(squad_dialog):squad_dialog.queue_free();squad_dialog=null;squad_gate_buttons.clear()
 	if is_instance_valid(debrief_dialog):debrief_dialog.queue_free();debrief_dialog=null;debrief_copy_button=null
 	if is_instance_valid(raid_guide_dialog):raid_guide_dialog.queue_free();raid_guide_dialog=null
 	if is_instance_valid(audio_bus):audio_bus.stop_all()
@@ -249,13 +250,27 @@ func show_squad()->void:
 	if summary.is_empty():return
 	if not is_instance_valid(squad_dialog):
 		squad_dialog=SiegeVanguardInfoDialog.new();squad_dialog.title="VANGUARD • SQUAD";squad_dialog.evidence_tag="SQUAD";squad_dialog.evidence_enabled=diagnostic();add_child(squad_dialog)
+		squad_gate_buttons.clear()
+		for lane in range(party_size):
+			var gate:=squad_dialog.add_button("G%d"%[lane+1],true,str(lane))
+			gate.tooltip_text="Focus the actual allied gate %d without changing formation."%(lane+1);squad_gate_buttons.append(gate)
+		squad_dialog.custom_action.connect(func(action_name):
+			if action_name.is_valid_int():focus_squad_gate(int(action_name)))
 	squad_dialog.dialog_text=summary;squad_dialog.popup_centered(Vector2i(640,870))
 	if diagnostic():
 		report_json_payload("SQUAD",{"text":summary})
 		report_squad_controls.call_deferred()
+func focus_squad_gate(lane:int)->bool:
+	if not is_instance_valid(squad_dialog) or not squad_dialog.visible or not is_instance_valid(arena) or lane not in range(party_size):return false
+	if not arena.focus_gate(lane):return false
+	squad_dialog.hide()
+	if diagnostic():print("SS_NATIVE_VANGUARD_SQUAD_FOCUS ",lane," ",arena.zoom_index)
+	return true
 func report_squad_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
-	if is_instance_valid(squad_dialog) and squad_dialog.visible:report_point("VANGUARD_SQUAD_CLOSE",squad_dialog.get_ok_button())
+	if is_instance_valid(squad_dialog) and squad_dialog.visible:
+		report_point("VANGUARD_SQUAD_CLOSE",squad_dialog.get_ok_button())
+		for lane in range(squad_gate_buttons.size()):report_point("VANGUARD_SQUAD_GATE_%d"%lane,squad_gate_buttons[lane])
 func squad_back()->bool:
 	if not is_instance_valid(squad_dialog) or not squad_dialog.visible:return false
 	squad_dialog.hide();return true
