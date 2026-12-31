@@ -3199,3 +3199,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1537 — Original Ranger archery sprite atlas
 - Original green-bronze ranger distinct from campaign towers, nine actual idle/walk/draw/release/recovery poses selected from the real mobile fighter state. Preserves real moving arrows and delayed contact. No duplicated campaign sprite for this role.
 - Transparent 1281×1228 source, padded 1536×1536 runtime (512×512 cells, 589 KiB imported texture), separate enlarged 4096px master, not native 4K. Source-cell cuts preserve tall bow tips. Four focused tests passed, including original nine frames, real walking and bow poses, original Bulwark preserved, full offline 1v1/4v4. Next: align projectile launch to the actual bow-release pose.
+
+### V1538 — Real ranged release aligned to animation
+- Actual ranger bow draw and arcanist channel hold the moving fighter in place. The server releases the tracked shot at the third attack pose, not before the draw; real contact remains delayed to impact. A fallen warrior or defeated original target cancels an unlaunched shot. Debug-only release and impact evidence ties the actual fighter and target IDs.
+- Nine focused source tests pass, including genuine two-step draw/release/flight/impact, canceled fallen-windup, full offline 1/2/4, native 1v1/4v4 UI, full actual 4/8 independent-client private six-wave matches, and sound from actual impacts. No Android release claim yet.

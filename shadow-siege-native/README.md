@@ -3325,3 +3325,5 @@ V1535: actual accepted Vanguard frames drive original local combat SFX, confirme
 V1536: dedicated original Bulwark shield-warrior atlas, nine transparent idle/walk/bash poses selected by actual fighter projection. Original 1263×1246 source, optimized 1536×1536 atlas with 512px cells and enlarged 4096px master, explicitly not native 4K. Three focused source tests passed; installed proof remains separate.
 
 V1537: dedicated original Ranger nine-frame transparent sprite atlas, real walk and bow draw/release poses. Original 1281×1228 source, 1536px mobile atlas/512px cells and enlarged 4096px master, not native 4K. Four focused tests pass, full native offline duel/grand combat unchanged.
+
+V1538: ranged fighters now hold the genuine draw/channel and launch on attack pose two (third frame), then apply damage only on the original living target's true impact. Fallen-before-release cancels. Nine focused native tests pass, including full independent 2v2 and 4v4 and native private UI.

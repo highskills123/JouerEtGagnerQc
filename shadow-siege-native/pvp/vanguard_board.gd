@@ -97,7 +97,7 @@ func recruit(seat:int,slot:int,kind:String)->bool:
 	if seat_gold[seat]<cost:return false
 	seat_gold[seat]-=cost
 	var stats:=fighter_stats(kind,1)
-	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"walk":false,"face":1,"spent":cost})
+	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"walk":false,"face":1,"spent":cost,"shot_target":-1})
 	next_fighter_id+=1;return true
 func upgrade_price_fighter(seat:int,slot:int)->int:
 	var f:=fighter_in_slot(seat,slot)
@@ -118,7 +118,7 @@ func begin_wave()->bool:
 	# Warriors revive at their bought formation only on the next wave.
 	engaged.clear();enemy_attack_cd.clear()
 	for f in fighters:
-		f.progress=float(f.home);f.hp=float(f.max_hp);f.cd=0.0;f.attack_fx=0.0;f.walk=false;f.face=1
+		f.progress=float(f.home);f.hp=float(f.max_hp);f.cd=0.0;f.attack_fx=0.0;f.walk=false;f.face=1;f.shot_target=-1
 	return super()
 func fighter_position(f:Dictionary)->Vector2:
 	var route:Array[Vector2]=routes[int(f.owner)];var progress:=float(f.progress);var index:=clampi(floori(progress),0,route.size()-2)
@@ -139,9 +139,19 @@ func advance_hero_combat(dt:float)->void:
 	engaged.clear();var block_counts:Dictionary={}
 	for f in fighters:
 		f.attack_fx=maxf(0.0,float(f.attack_fx)-dt);f.walk=false
-		if f.hp<=0:continue
+		if f.hp<=0:f.shot_target=-1;continue
 		var stats:=fighter_stats(str(f.kind),int(f.level))
 		f.cd=maxf(0.0,float(f.cd)-dt)
+		# A real bow/cast wind-up holds the fighter in place. The third
+		# animation pose is the actual release, not just a visual flash.
+		if int(f.shot_target)>=0:
+			if float(f.attack_fx)>.135:continue
+			var shot_id:=int(f.shot_target);f.shot_target=-1
+			for foe in enemies:
+				if int(foe.id)==shot_id and foe.hp>0:
+					launch_warrior_projectile(f,foe,stats);break
+			continue
+		if f.kind in ["ranger","arcanist"] and float(f.attack_fx)>0.0:continue
 		var target:=closest_foe(f);var prior:=float(f.progress);var prior_position:=fighter_position(f)
 		if target.is_empty():f.progress=move_toward(prior,float(f.home),float(stats.speed)*dt)
 		else:
@@ -154,7 +164,7 @@ func advance_hero_combat(dt:float)->void:
 				f.cd=float(stats.interval);f.attack_fx=.27
 				var horizontal:=point(target).x-fighter_position(f).x
 				if absf(horizontal)>.001:f.face=1 if horizontal>0 else -1
-				if f.kind in ["ranger","arcanist"]:launch_warrior_projectile(f,target,stats)
+				if f.kind in ["ranger","arcanist"]:f.shot_target=int(target.id)
 				else:
 					hit(target,float(stats.damage),0.0,false,float(stats.shield));fighter_hits+=1
 					add_fx(fighter_position(f),point(target),Color("#ffe1b0"),"vanguard_strike",.25)
@@ -199,6 +209,7 @@ func launch_warrior_projectile(f:Dictionary,e:Dictionary,stats:Dictionary)->void
 	var source:Dictionary={"type":"spirit" if f.kind=="ranger" else "frost","role":f.kind,"id":int(f.id)}
 	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"trace":PackedVector2Array([origin]),"enemy_id":int(e.id),"source":source,"damage":float(stats.damage),"shield_multiplier":float(stats.shield),"duration":duration,"time":duration})
 	ranged_launches+=1
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_VANGUARD_RELEASE ",f.id," ",f.kind," ",clampi(floori((1.0-clampf(float(f.attack_fx)/.27,0,1))*4.0),0,3)," ",e.id)
 func update_arrows(dt:float)->void:
 	for i in range(arrows.size()-1,-1,-1):
 		var arrow:=arrows[i];var target:Dictionary={}
@@ -212,5 +223,6 @@ func update_arrows(dt:float)->void:
 		if arrow.time<=.000001:
 			if not target.is_empty():
 				hit(target,float(arrow.damage),0.0,false,float(arrow.shield_multiplier));fighter_hits+=1;ranged_impacts+=1
+				if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_VANGUARD_IMPACT ",arrow.source.id," ",arrow.source.role," ",arrow.enemy_id)
 				add_fx(arrow.target,arrow.target,Color("#a1edff") if arrow.source.role=="arcanist" else Color("#ffe1b0"),"vanguard_arcane_impact" if arrow.source.role=="arcanist" else "vanguard_arrow_impact",.24,.32)
 			arrows.remove_at(i)
