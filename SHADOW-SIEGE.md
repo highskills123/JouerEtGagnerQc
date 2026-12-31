@@ -3059,3 +3059,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1497 — Shared co-op Hero Defense resource HUD
 - Offline and independent local real-player 2/4 hero battle screens now show the same ornate own-gold/shared shrine/wave/team level cards. Authoritative shared experience is projected explicitly, never inferred from an account; an older frame without XP hides its progress bar. Actual action icons shared with solo play.
 - Source: four- and two-player real loopback native lobby wins, offline Story/Heroic co-op victories, actual paid gear/movement/spells, team XP and exact no-RP/campaign isolation.
+
+### V1498 — Exact Hero Defense gear previews
+- Each equipment action shows real next-tier stat gain; attack, spell, cooldown, range and attack interval details derive from the same pure stats formula used on successful paid purchases. Preview calculations cached until actual tier/level change; no gold/equipment/XP mutations.
+- Source: preview equals actual paid Edge/Focus stats, insufficient-gold Stride retains state; full solo Story/Heroic victories and real co-op core still pass.

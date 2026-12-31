@@ -27,6 +27,7 @@ var wave_label:Label
 var level_label:Label
 var solo_stats:Dictionary={}
 var reported_meters:String=""
+var gear_preview_key:String=""
 var stats_label:Label
 var message_label:Label
 var start_button:Button
@@ -113,7 +114,7 @@ func start_battle()->void:
 	reported_phase="";reported_gear="";last_target_report=-999.0
 	clear_layout();header(str(battle.hero.name).to_upper()+" • ECHO GATE")
 	var hud:=HBoxContainer.new();layout.add_child(hud)
-	solo_stats.clear();reported_meters=""
+	solo_stats.clear();reported_meters="";gear_preview_key=""
 	for key in ["gold","shrine","wave","level"]:solo_stats[key]=SiegeSoloHud.card(hud,key,key.to_upper(),true)
 	gold_label=solo_stats.gold.label;shrine_label=solo_stats.shrine.label;wave_label=solo_stats.wave.label;level_label=solo_stats.level.label
 	stats_label=label("",18);layout.add_child(stats_label)
@@ -178,10 +179,24 @@ func refresh()->void:
 	gold_label.text="GOLD %d"%battle.gold;shrine_label.text="SHRINE %d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE %d/5"%battle.wave
 	SiegeSoloHud.meters(solo_stats,battle);SiegeSoloHud.experience(solo_stats.level,battle.earned_xp,SiegeHeroDefenseBattle.XP_PER_LEVEL,battle.hero_level)
 	stats_label.text="Attack %.1f • Range %.1f • Skill %.1f • %.1fs cooldown"%[float(battle.hero.damage),float(battle.hero.range),float(battle.hero.skillDamage),float(battle.hero.cooldown)]
+	var next_key:="%d:%d:%d:%d"%[battle.hero_level,int(battle.equipment.edge),int(battle.equipment.focus),int(battle.equipment.stride)]
+	var changed_preview:=gear_preview_key!=next_key
+	gear_preview_key=next_key
 	for kind in gear_buttons:
 		var price:=battle.equipment_price(kind)
-		var info:="DAMAGE" if kind=="edge" else ("SPELL" if kind=="focus" else "RANGE / SPEED")
-		gear_buttons[kind].text="%s %d\n%s\n%s"%[kind.to_upper(),int(battle.equipment[kind]),info,"MAX" if price<0 else "%d G"%price]
+		if changed_preview:
+			var preview:=battle.equipment_preview(kind)
+			var info:="DAMAGE" if kind=="edge" else ("SPELL" if kind=="focus" else "RANGE / SPEED")
+			var detail:="Maximum tier reached."
+			if not preview.is_empty():
+				var old:Dictionary=preview.before;var next:Dictionary=preview.after
+				match kind:
+					"edge":info="+%.1f ATK"%(float(next.damage)-float(old.damage));detail="Attack %.1f → %.1f"%[float(old.damage),float(next.damage)]
+					"focus":info="+%.1f SKILL"%(float(next.skillDamage)-float(old.skillDamage));detail="Skill %.1f → %.1f • Cooldown %.2fs → %.2fs"%[float(old.skillDamage),float(next.skillDamage),float(old.cooldown),float(next.cooldown)]
+					"stride":info="+%.2f RANGE"%(float(next.range)-float(old.range));detail="Range %.2f → %.2f tiles • Attack interval %.2fs → %.2fs"%[float(old.range),float(next.range),float(old.interval),float(next.interval)]
+				detail+=" • Actual next tier %d for %d earned gold"%[int(preview.tier),int(preview.price)]
+			gear_buttons[kind].text="%s %d\n%s\n%s"%[kind.to_upper(),int(battle.equipment[kind]),info,"MAX" if price<0 else "%d G"%price]
+			gear_buttons[kind].tooltip_text=detail
 		gear_buttons[kind].disabled=battle.phase!="build" or price<0 or battle.gold<price
 	start_button.disabled=battle.phase=="wave"
 	start_button.text="FIGHTING" if battle.phase=="wave" else ("NEW RUN" if battle.phase in ["won","lost"] else "START WAVE")

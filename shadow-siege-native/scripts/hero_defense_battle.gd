@@ -45,13 +45,22 @@ static func echo_route()->Array[Vector2i]:
 	for x in range(11,14):points.append(Vector2i(x,4))
 	return points
 func board_extent()->Vector2i:return ARENA_EXTENT
-func rebuild_hero()->void:
-	hero=base_hero.duplicate(true)
-	hero.damage=float(base_hero.damage)*(1.50+.16*float(hero_level-1)+.28*float(equipment.edge))
-	hero.range=float(base_hero.range)+.35+.20*float(equipment.stride)
-	hero.interval=float(base_hero.interval)*.85*pow(.90,int(equipment.stride))
-	hero.skillDamage=float(base_hero.skillDamage)*(1.25+.12*float(hero_level-1)+.22*float(equipment.focus))
-	hero.cooldown=maxf(4.0,float(base_hero.cooldown)*.50*pow(.86,int(equipment.focus)))
+func hero_with_equipment(gear:Dictionary)->Dictionary:
+	var result:=base_hero.duplicate(true)
+	result.damage=float(base_hero.damage)*(1.50+.16*float(hero_level-1)+.28*float(gear.edge))
+	result.range=float(base_hero.range)+.35+.20*float(gear.stride)
+	result.interval=float(base_hero.interval)*.85*pow(.90,int(gear.stride))
+	result.skillDamage=float(base_hero.skillDamage)*(1.25+.12*float(hero_level-1)+.22*float(gear.focus))
+	result.cooldown=maxf(4.0,float(base_hero.cooldown)*.50*pow(.86,int(gear.focus)))
+	return result
+func rebuild_hero()->void:hero=hero_with_equipment(equipment)
+## Exact run-local next tier using the same stats function as a paid upgrade.
+## No gold, gear, level or hero mutation before explicit purchase.
+func equipment_preview(kind:String)->Dictionary:
+	var price:=equipment_price(kind)
+	if price<0:return {}
+	var next:=equipment.duplicate();next[kind]=int(next[kind])+1
+	return {"tier":int(next[kind]),"price":price,"before":hero_with_equipment(equipment),"after":hero_with_equipment(next)}
 func equipment_price(kind:String)->int:
 	if kind not in EQUIPMENT or int(equipment[kind])>=MAX_TIER:return -1
 	return int(BASE_COSTS[kind])*(int(equipment[kind])+1)
