@@ -46,6 +46,17 @@ class Legion:
     def control(self,tag,after=0):self.tap("LEGION_"+tag,after)
     def shot(self,name):
         path=self.out/(name+".png");path.write_bytes(self.adb("exec-out","screencap","-p"));return path
+    def overview_shot(self,name,camera,extent=(57,36),camp_width=27):
+        # The camera diagnostic can precede the actual Android composited
+        # frame. Save and validate the *rendered* overview, with a bounded
+        # wait, never accepting the bright old zoom as two camps.
+        deadline=time.monotonic()+15
+        while True:
+            try:
+                return assert_both_camps(self.shot(name),camera,extent,camp_width)
+            except AssertionError:
+                if time.monotonic()>=deadline:raise
+                time.sleep(.35)
     def paid_raid(self,mode,after,gate=1):
         row=self.wait(r"SS_NATIVE_LEGION_RAID_RECEIPT "+mode+rf" 2 armor {gate} 110 (\d+) (\d+)\b",after=after)
         before,remaining=map(int,row.groups());assert before-remaining==110 and 0<=remaining<before<=480
@@ -117,7 +128,7 @@ def run_offline(package,out):
     f.wait(r"SS_NATIVE_LEGION_CAMPS 57 36 ")
     own_camera=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("02-my-square"),own_camera)
     n=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,n)
-    both_pixels=assert_both_camps(f.shot("03-two-camps-eight-squares"),overview)
+    both_pixels=f.overview_shot("03-two-camps-eight-squares",overview)
     (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
     n=len(f.logs());f.control("FULL_MAP");expanded=f.camera(0,True,n)
     assert expanded[-1]>overview[-1]+150,(overview,expanded)
@@ -198,7 +209,7 @@ def run_private(package,out):
     s=f.state(mode="private",policy="free",team=1,seat=0,rounds=6,phase="build",gold=600)
     assert len(s["choices"])==12
     own_camera=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("03-right-side-own-square"),own_camera)
-    f.control("BOTH_CAMPS");overview=f.camera(0,False);both_pixels=assert_both_camps(f.shot("04-real-two-camp-match"),overview)
+    mark=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,mark);both_pixels=f.overview_shot("04-real-two-camp-match",overview)
     (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
     n=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,n)
     built=[]

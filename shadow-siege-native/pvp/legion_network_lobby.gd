@@ -65,7 +65,7 @@ func present_ladder()->void:
 	var data:=client.ranked_status
 	if data.is_empty():return
 	if not is_instance_valid(ranking_dialog):
-		ranking_dialog=SiegeVanguardInfoDialog.new();ranking_dialog.title="LEGION • LOCAL LADDER";ranking_dialog.evidence_tag="LEGION_LADDER";ranking_dialog.evidence_enabled=diagnostic();add_child(ranking_dialog)
+		ranking_dialog=SiegeVanguardInfoDialog.new();ranking_dialog.title="LEGION • LOCAL LADDER";ranking_dialog.evidence_tag="LEGION_LADDER";ranking_dialog.evidence_enabled=diagnostic();ranking_dialog.owner_handles_android_back=true;add_child(ranking_dialog)
 	var p:Dictionary=data.profile
 	var lines:Array[String]=["%dv%d • %s • FULL 30 WAVES"%[int(data.size),int(data.size),str(data.policy).to_upper()],"%s • %d RP • %s"%[p.name,int(p.rating),p.tier],"%d W / %d L / %d D • Streak %d"%[int(p.wins),int(p.losses),int(p.draws),int(p.streak)],"LOCAL TEST SEASON","TOP 10"]
 	for row in data.leaderboard.slice(0,10):lines.append("%02d  %s  %d RP"%[int(row.position),row.name,int(row.rating)])
@@ -181,7 +181,11 @@ func _process(delta:float)->void:
 			retry_timer=1.0;retry_count+=1;client.reconnect()
 	if not active:refresh_selection()
 func request_back()->void:
-	if is_instance_valid(ranking_dialog) and ranking_dialog.visible:ranking_dialog.close();return
+	if is_instance_valid(ranking_dialog) and ranking_dialog.visible:
+		ranking_dialog.close()
+		if diagnostic():
+			print("SS_NATIVE_LEGION_MODAL_BACK LADDER");report_selection.call_deferred()
+		return
 	if close_intel():return
 	if full_open and active:toggle_full();return
 	if not active:back_requested.emit();return

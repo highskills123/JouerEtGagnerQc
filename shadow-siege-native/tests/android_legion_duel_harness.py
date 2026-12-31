@@ -21,7 +21,7 @@ def prove_duel(f,private):
     f.wait(r"SS_NATIVE_LEGION_CAMPS 29 23 \d+ \d+ 320 320 \d+ \d+")
     own=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("02-full-owned-square"),own)
     at=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,at)
-    both=assert_both_camps(f.shot("03-two-duel-camps"),overview,(29,23),13)
+    both=f.overview_shot("03-two-duel-camps",overview,(29,23),13)
     (f.out/"duel-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both}))
     at=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,at)
     choices=s["choices"]

@@ -29,7 +29,9 @@ func run()->void:
 	l.intel_button.pressed.emit();await process_frame;l.intel_toggle.pressed.emit();await process_frame
 	assert(l.intel_dialog.visible and l.intel_dialog.dialog_text.contains("TARGET: RIVAL 1") and l.intel_dialog.heading.text.contains("RAID GUIDE") and l.frame.gold==600)
 	l.intel_toggle.pressed.emit();assert(l.intel_dialog.dialog_text.contains("NEXT WAVE 1"))
-	l.request_back();assert(not l.intel_dialog.visible)
+	assert(l.intel_dialog.cancel_key(true) and l.intel_dialog.visible)
+	l.request_back();assert(not l.intel_dialog.visible and l.frame.gold==600)
+	assert(not l.intel_dialog.cancel_key(true))
 	l.queue_free();await process_frame
 	print("LEGION_RAID_INTEL PASS actual seven costs/unlocks/capped income, exact earned/paid raid and last receipt, real read-only guide toggle")
 	quit()

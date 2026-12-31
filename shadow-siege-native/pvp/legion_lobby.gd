@@ -123,11 +123,15 @@ func show_selection()->void:
 	refresh_selection()
 func show_guide()->void:
 	if not is_instance_valid(guide_dialog):
-		guide_dialog=SiegeVanguardInfoDialog.new();guide_dialog.title="LEGION • HOW TO PLAY";guide_dialog.evidence_tag="LEGION_GUIDE";guide_dialog.evidence_enabled=diagnostic();add_child(guide_dialog)
+		guide_dialog=SiegeVanguardInfoDialog.new();guide_dialog.title="LEGION • HOW TO PLAY";guide_dialog.evidence_tag="LEGION_GUIDE";guide_dialog.evidence_enabled=diagnostic();guide_dialog.owner_handles_android_back=true;add_child(guide_dialog)
 	guide_dialog.dialog_text=SiegeLegionIntel.guide(players,policy)
 	guide_dialog.popup_centered(Vector2i(640,900))
 func close_guide()->bool:
-	if is_instance_valid(guide_dialog) and guide_dialog.visible:guide_dialog.close();return true
+	if is_instance_valid(guide_dialog) and guide_dialog.visible:
+		guide_dialog.close()
+		if diagnostic():
+			print("SS_NATIVE_LEGION_MODAL_BACK GUIDE");report_selection.call_deferred()
+		return true
 	return false
 func refresh_selection()->void:
 	for k in size_buttons:size_buttons[k].set_pressed_no_signal(int(k)==players)
@@ -251,7 +255,7 @@ func refresh_seat_strip()->void:
 func show_intel()->void:
 	if frame.is_empty():return
 	if not is_instance_valid(intel_dialog):
-		intel_dialog=SiegeVanguardInfoDialog.new();intel_dialog.title="LEGION • WAVE INTEL";intel_dialog.evidence_tag="LEGION_INTEL";intel_dialog.evidence_enabled=diagnostic();add_child(intel_dialog)
+		intel_dialog=SiegeVanguardInfoDialog.new();intel_dialog.title="LEGION • WAVE INTEL";intel_dialog.evidence_tag="LEGION_INTEL";intel_dialog.evidence_enabled=diagnostic();intel_dialog.owner_handles_android_back=true;add_child(intel_dialog)
 		intel_toggle=intel_dialog.add_button("RAID GUIDE",true,"raid")
 		intel_dialog.custom_action.connect(toggle_intel_tab)
 	intel_raid=false;refresh_intel()
@@ -273,7 +277,11 @@ func refresh_intel()->void:
 	intel_toggle.text="WAVE INTEL" if intel_raid else "RAID GUIDE"
 	intel_dialog.dialog_text=SiegeLegionIntel.raid_text(catalog,frame,gate) if intel_raid else SiegeLegionIntel.text(catalog,frame,str(unit.get("kind",selected_role)),int(unit.get("level",1)))
 func close_intel()->bool:
-	if is_instance_valid(intel_dialog) and intel_dialog.visible:intel_dialog.close();return true
+	if is_instance_valid(intel_dialog) and intel_dialog.visible:
+		intel_dialog.close()
+		if diagnostic():
+			print("SS_NATIVE_LEGION_MODAL_BACK INTEL");report_field.call_deferred()
+		return true
 	return false
 func focus_king_card(side:int)->void:
 	if not is_instance_valid(arena) or not arena.focus_king(side):return

@@ -30,6 +30,9 @@ var squad_key:String=""
 var preferred:=Vector2(650,780)
 var evidence_tag:String=""
 var evidence_enabled:bool=false
+# In Legion, Android delivers a system Back notification to the root as
+# well as a ui_cancel key. Only the owner should close the modal there.
+var owner_handles_android_back:bool=false
 func squad_label(value:String,font_size:int,color:Color)->Label:
 	var node:=Label.new();node.text=value;node.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	node.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -165,6 +168,10 @@ func build()->void:
 	okay=button_skin(true);okay.pressed.connect(close);actions.add_child(okay)
 	for b in extra_buttons:actions.add_child(b)
 	resized.connect(fit)
+func cancel_key(android:bool)->bool:
+	if not visible:return false
+	if not (android and owner_handles_android_back):close()
+	return true
 func _unhandled_key_input(event:InputEvent)->void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled();close()
+	if event.is_action_pressed("ui_cancel") and cancel_key(OS.has_feature("android")):
+		get_viewport().set_input_as_handled()

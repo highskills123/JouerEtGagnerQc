@@ -54,6 +54,13 @@ def assert_both_camps(path,camera,extent=(57,36),camp_width=27):
     for side,v in enumerate(values):
         assert v["median"]>=35 and v["bright_fraction"]>=.58, f"Camp {side} hidden or too dark: {values}"
     assert min(v["median"] for v in values)>=.60*max(v["median"] for v in values), f"Camp contrast mismatch: {values}"
+    # Both camps are separated by a real three-cell dark corridor. A stale
+    # zoomed-in square can cover both sample regions with bright terrain;
+    # requiring the actual central gap rejects that misleading screenshot.
+    _,_,cx,cy,w,h=camera
+    unit=min(w/extent[0],h/extent[1])
+    gap=sampled_luma(decode_png(path),(cx-unit*.65,cy-extent[1]*unit*.37,cx+unit*.65,cy+extent[1]*unit*.37))
+    assert gap["median"]<40 and gap["bright_fraction"]<.22, f"Overview gap missing (stale zoom or obscured camps): {gap}"
     return values
 
 def assert_own_zoom(path,camera):
