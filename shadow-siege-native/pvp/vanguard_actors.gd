@@ -3,10 +3,11 @@ extends SiegeSharedActors
 ## Temporary existing original project character art, driven by real
 ## warrior movement/attack/HP frames. Separate new fighter art may replace
 ## these textures without changing authoritative combat.
-const HERO_FOR_ROLE={"vanguard":"akira","arcanist":"yuki"}
+const HERO_FOR_ROLE={"vanguard":"akira"}
 const BULWARK_ATLAS=preload("res://assets/vanguard-bulwark-atlas.webp")
 const RANGER_ATLAS=preload("res://assets/vanguard-ranger-atlas.webp")
-const ROLE_ATLASES={"bulwark":BULWARK_ATLAS,"ranger":RANGER_ATLAS}
+const ARCANIST_ATLAS=preload("res://assets/vanguard-arcanist-atlas.webp")
+const ROLE_ATLASES={"bulwark":BULWARK_ATLAS,"ranger":RANGER_ATLAS,"arcanist":ARCANIST_ATLAS}
 var fighter_frames:Dictionary={}
 func role_frame(role:String,mode:String,pose:int)->Texture2D:
 	var index:=0

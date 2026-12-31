@@ -3327,3 +3327,5 @@ V1536: dedicated original Bulwark shield-warrior atlas, nine transparent idle/wa
 V1537: dedicated original Ranger nine-frame transparent sprite atlas, real walk and bow draw/release poses. Original 1281×1228 source, 1536px mobile atlas/512px cells and enlarged 4096px master, not native 4K. Four focused tests pass, full native offline duel/grand combat unchanged.
 
 V1538: ranged fighters now hold the genuine draw/channel and launch on attack pose two (third frame), then apply damage only on the original living target's true impact. Fallen-before-release cancels. Nine focused native tests pass, including full independent 2v2 and 4v4 and native private UI.
+
+V1539: new original Arcanist nine-frame transparent battlemage atlas with actual staff cast/release state. Original 1312×1199, 1536px atlas/512px cells and enlarged 4096px master, not native 4K. Four focused source tests pass.

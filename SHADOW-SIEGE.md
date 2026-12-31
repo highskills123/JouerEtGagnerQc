@@ -3203,3 +3203,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1538 — Real ranged release aligned to animation
 - Actual ranger bow draw and arcanist channel hold the moving fighter in place. The server releases the tracked shot at the third attack pose, not before the draw; real contact remains delayed to impact. A fallen warrior or defeated original target cancels an unlaunched shot. Debug-only release and impact evidence ties the actual fighter and target IDs.
 - Nine focused source tests pass, including genuine two-step draw/release/flight/impact, canceled fallen-windup, full offline 1/2/4, native 1v1/4v4 UI, full actual 4/8 independent-client private six-wave matches, and sound from actual impacts. No Android release claim yet.
+
+### V1539 — Original Arcanist casting sprite atlas
+- Original midnight-blue robed battlemage with emerald crystal staff replaces the provisional Yuki art for Vanguard's ranged shield specialist. Nine unique transparent idle, walk, channel, release and recovery poses, actual cast selection. The genuine server release and delayed impact remain synchronized.
+- Original 1312×1199 transparent source, 1536px/512px-cell runtime atlas, imported 637 KiB, separately enlarged 4096px master explicitly not native 4K. Four focused native tests passed: actual arcanist walk/cast, Ranger/Bulwark art preservation and real arena.
