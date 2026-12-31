@@ -79,6 +79,11 @@ func run()->void:
 		await pump(true)
 	assert(game.finished and game.result.winner==0 and l.message_label.text.contains("+16 RP") and l.message_label.text.contains("1016 RP"))
 	assert(server.competitive_ladder.ledger.size()==1 and l.client.ranking.recorded and rival.ranking.delta==-16)
+	assert(l.debrief_button.visible and not l.debrief_button.disabled and view.encloses(l.debrief_button.get_global_rect()))
+	l.debrief_button.pressed.emit();await process_frame
+	assert(l.debrief_dialog.visible and l.debrief_dialog.dialog_text.contains("SHADOW SIEGE • VICTORY") and l.debrief_dialog.dialog_text.contains("+16 RP → 1016 RP") and l.debrief_dialog.dialog_text.contains("Waves 2 / 1") and l.debrief_dialog.dialog_text.contains("RANKED LOCAL"))
+	assert(l.debrief_copy_button.visible and not l.debrief_dialog.dialog_text.contains(l.client.identity.id))
+	l.request_back();assert(not l.debrief_dialog.visible and l.active)
 	l.ready_button.pressed.emit();await until(func():return not l.active and l.rank_caption.text.contains("1016 RP"))
 	l.ladder_button.pressed.emit();await until(func():return l.rank_dialog.visible)
 	assert(l.rank_dialog.dialog_text.contains("POSITION #1 / 2") and l.rank_dialog.dialog_text.contains("WIN STREAK 1") and l.rank_dialog.dialog_text.contains("134 RP TO SILVER"))

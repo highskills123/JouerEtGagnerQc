@@ -80,6 +80,25 @@ func play(data:Dictionary,n:int)->void:
 		assert(changes[i]==(16 if m.winner==own_side else -16))
 	var saved:=SiegeVanguardLadder.new(identity,ranking.path)
 	assert(saved.healthy and saved.modes==ranking.modes and saved.personal_history(n,accounts[0])[0].own_score==m.result.team_scores[0].map(func(value):return int(value)))
+	# Actual terminal wire consistency and shareable text for both perspectives.
+	for side in [0,1]:
+		var terminal:=SiegeVanguardProjection.snapshot(m,side*n)
+		assert(SiegeVanguardWire.result(m.result,terminal))
+		assert(SiegeVanguardWire.result(JSON.parse_string(JSON.stringify(m.result)),JSON.parse_string(JSON.stringify(terminal))))
+		var rank_receipt={"recorded":true,"delta":changes[side*n],"profile":ranking.profile(n,accounts[side*n])}
+		var summary:=SiegeVanguardDebrief.text(m.result,terminal,"ranked",rank_receipt)
+		assert(summary.contains("CLEAR TIME DECIDED") and summary.contains("%+d RP"%changes[side*n]) and summary.contains("Raids %d / %d"%[int(m.result.team_sent[side]),int(m.result.team_sent[1-side])]))
+		assert(not summary.contains(accounts[side*n]) and not summary.contains("Real Tiebreak"))
+		assert(SiegeVanguardDebrief.text(m.result,terminal,"private",rank_receipt).contains("UNRANKED • NO RP"))
+		assert(SiegeVanguardDebrief.text(m.result,terminal,"ranked").contains("RANKING NOT RECORDED"))
+		var wrong:=m.result.duplicate(true);wrong.team_combat_ticks[side]+=1
+		assert(not SiegeVanguardWire.result(wrong,terminal) and SiegeVanguardDebrief.text(wrong,terminal,"private").is_empty())
+		wrong=m.result.duplicate(true);wrong.team_scores[side][2]+=1
+		assert(not SiegeVanguardWire.result(wrong,terminal))
+		wrong=m.result.duplicate(true);wrong.team_sent[side]+=1
+		assert(not SiegeVanguardWire.result(wrong,terminal))
+		wrong=m.result.duplicate(true);wrong.fighter_deaths[side]=1000001
+		assert(not SiegeVanguardWire.result(wrong,terminal))
 	var altered:Dictionary=ranking.ledger[0].duplicate(true);altered.winner=1-m.winner
 	assert(not ranking.valid_entry(altered))
 	print("VANGUARD_REAL_RANKED_TIEBREAK ",n," unequal KOs, actual time, durable RP ",changes)

@@ -43,6 +43,7 @@ func local_mode()->bool:return false
 func mode_name()->String:return "ranked" if client!=null and client.vanguard_match_ranked else "private"
 func network_match_caption()->String:return "RANKED LOCAL • NO PUBLIC HOST" if client!=null and client.vanguard_match_ranked else "PRIVATE LOCAL • UNRANKED"
 func result_view()->Dictionary:return client.vanguard_result.duplicate(true) if client!=null else {}
+func debrief_rank_receipt()->Dictionary:return client.ranking.duplicate(true) if client!=null and client.vanguard_match_ranked else {}
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if active:return
@@ -235,6 +236,7 @@ func advance(delta:float)->void:
 		if retry_timer<=0 and attempts<8:
 			attempts+=1;retry_timer=1.0;client.reconnect()
 func request_back()->void:
+	if debrief_back():return
 	if not active:
 		if is_instance_valid(profile_field) and profile_field.has_focus():finish_text_entry(profile_field);return
 		if is_instance_valid(room_field) and room_field.has_focus():finish_text_entry(room_field);return

@@ -102,15 +102,45 @@ static func frame(f:Variant,g:Dictionary)->bool:
 	for key in ["prices","unlocks"]:
 		if not wars.get(key) is Dictionary or not wars[key].has_all(SiegeTowerWarsMatch.PRICES.keys()):return false
 	if not wars.get("last") is Dictionary:return false
+	if not wars.get("team_sent") is Array or wars.team_sent.size()!=2 or not wars.team_sent.all(func(x):return integer(x,0,n*(SiegeVanguardBoard.WAVES-1)*SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT)):return false
 	if f.has("round_recap"):
 		var recap=f.round_recap
 		var fields:=["wave","gold_earned","income_earned","embers_earned","team_kills","shrine_lost","fighters_alive","fighters_total"]
 		if not recap is Dictionary or recap.size()!=fields.size() or not recap.has_all(fields):return false
 		if not integer(recap.wave,1,int(f.wave)) or not integer(recap.gold_earned,0,1000000) or not integer(recap.income_earned,0,SiegeWarEconomyMatch.INCOME_CAP) or float(recap.income_earned)>float(recap.gold_earned) or not integer(recap.embers_earned,0,SiegeVanguardMatch.EMBER_CAP) or not integer(recap.team_kills,0,1000000) or not integer(recap.shrine_lost,0,int(f.max_lives)) or not integer(recap.fighters_total,0,SiegeVanguardBoard.ROSTER_CAP) or not integer(recap.fighters_alive,0,int(recap.fighters_total)):return false
 	return true
+static func same_score(a:Variant,b:Variant,n:int)->bool:
+	if not score(a,n) or not score(b,n):return false
+	for i in range(3):
+		if int(a[i])!=int(b[i]):return false
+	return true
+
 static func result(r:Variant,f:Dictionary)->bool:
-	if not r is Dictionary:return false
+	if not r is Dictionary or not f.get("finished",false) or not integer(f.get("team"),0,1) or not integer(f.get("team_size"),1,4):return false
+	var n:=int(f.team_size);var side:=int(f.team)
+	if n not in [1,2,4] or r.get("support_roster",false)!=f.get("support_roster",false) or r.get("ruleset")!=SiegeVanguardMatch.VANGUARD_RULESET or r.get("arena")!="vanguard" or r.get("arena_variant","classic")!=f.get("arena_variant","classic"):return false
+	if not integer(r.get("team_size"),n,n) or not integer(r.get("winner"),-1,1) or int(r.winner)!=int(f.winner) or not integer(r.get("ticks"),int(f.tick),int(f.tick)):return false
+	if not r.get("team_scores") is Array or r.team_scores.size()!=2 or not same_score(r.team_scores[side],f.get("own_score"),n) or not same_score(r.team_scores[1-side],f.get("rival_score"),n):return false
+	for key in ["team_combat_ticks","team_sent","fighter_hits","fighter_deaths"]:
+		if not r.get(key) is Array or r[key].size()!=2:return false
+		var limit:int=1000000
+		if key=="team_combat_ticks":limit=int(r.ticks)
+		elif key=="team_sent":limit=n*(SiegeVanguardBoard.WAVES-1)*SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT
+		elif key=="fighter_deaths":limit=n*SiegeVanguardBoard.ROSTER_CAP*SiegeVanguardBoard.WAVES
+		if not r[key].all(func(x):return integer(x,0,limit)):return false
+	if int(r.team_combat_ticks[side])!=int(f.get("own_combat_ticks",-1)) or int(r.team_combat_ticks[1-side])!=int(f.get("rival_combat_ticks",-1)):return false
+	var public_sends=f.get("tower_wars",{}).get("team_sent")
+	if not public_sends is Array or public_sends.size()!=2 or int(r.team_sent[side])!=int(public_sends[0]) or int(r.team_sent[1-side])!=int(public_sends[1]):return false
 	if f.get("support_roster",false):
 		if not r.get("healing_casts") is Array or r.healing_casts.size()!=2 or not r.healing_casts.all(func(x):return integer(x,0,1000000)):return false
 	elif r.has("healing_casts"):return false
-	return r is Dictionary and r.get("support_roster",false)==f.get("support_roster",false) and r.get("ruleset")==SiegeVanguardMatch.VANGUARD_RULESET and r.get("arena")=="vanguard" and r.get("arena_variant","classic")==f.get("arena_variant","classic") and integer(r.get("team_size"),int(f.team_size),int(f.team_size)) and integer(r.get("winner"),-1,1) and r.winner==f.winner and r.get("team_scores") is Array and r.team_scores.size()==2 and score(r.team_scores[0],int(f.team_size)) and score(r.team_scores[1],int(f.team_size)) and r.get("reason") is String and integer(r.get("ticks"),int(f.tick),int(f.tick)) and bool(f.finished)
+	var reason=r.get("reason")
+	if reason=="invalid_state":return int(r.winner)==-1
+	if reason=="team_forfeit":return true
+	if reason not in ["battle_complete","combat_time","timeout"]:return false
+	if reason=="timeout" and int(r.ticks)!=SiegeVanguardMatch.VANGUARD_TICKS:return false
+	for i in range(2):
+		if int(r.team_scores[0][i])!=int(r.team_scores[1][i]):return reason!="combat_time" and int(r.winner)==(0 if int(r.team_scores[0][i])>int(r.team_scores[1][i]) else 1)
+	if int(r.team_scores[0][0])==SiegeVanguardBoard.WAVES and int(r.team_combat_ticks[0])!=int(r.team_combat_ticks[1]):
+		return reason=="combat_time" and int(r.winner)==(0 if int(r.team_combat_ticks[0])<int(r.team_combat_ticks[1]) else 1)
+	return reason!="combat_time" and int(r.winner)==-1

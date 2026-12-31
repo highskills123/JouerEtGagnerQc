@@ -43,6 +43,9 @@ var recruit_button:Button
 var forge_button:Button
 var release_button:Button
 var ready_button:Button
+var debrief_button:Button
+var debrief_dialog:AcceptDialog
+var debrief_copy_button:Button
 var pause_button:Button
 var speed_button:Button
 var zoom_button:Button
@@ -88,6 +91,7 @@ func button(parent:Control,caption:String,callback:Callable,points:int=18,primar
 	b.add_theme_stylebox_override("pressed",style(Color("#684837"),Color("#ffe0a0")));b.add_theme_stylebox_override("hover",style(Color("#443844"),Color("#c0a48d")))
 	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
+	if is_instance_valid(debrief_dialog):debrief_dialog.queue_free();debrief_dialog=null;debrief_copy_button=null
 	if is_instance_valid(audio_bus):audio_bus.stop_all()
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
@@ -196,6 +200,7 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	recruit_button=button(actions,"RECRUIT",recruit,19,true);SiegeSoloHud.action(recruit_button,"build",20,true)
 	forge_button=button(actions,"FORGE",forge,18);SiegeGuardianTierFX.configure_upgrade_button(forge_button)
 	release_button=button(actions,"SELL",release,18);SiegeSoloHud.action(release_button,"sell",18)
+	debrief_button=button(actions,"MATCH SUMMARY",show_debrief,18);debrief_button.hide()
 	ready_button=button(actions,"READY",ready,20,true);SiegeSoloHud.action(ready_button,"wave",20,true)
 	message_label=label(message,18);message_label.custom_minimum_size.y=52;layout.add_child(message_label)
 	refresh()
@@ -284,6 +289,30 @@ func refresh_round_recap(f:Dictionary)->void:
 	round_recap_label.tooltip_text="Actual cleared wave. Gold includes investment income. Team shrine lost %d life."%int(recap.shrine_lost)
 	if diagnostic() and diagnostic_recap_wave!=int(recap.wave):
 		diagnostic_recap_wave=int(recap.wave);print("SS_NATIVE_VANGUARD_ROUND_RECAP ",recap.wave," ",recap.gold_earned," ",recap.income_earned," ",recap.embers_earned," ",recap.team_kills," ",recap.fighters_alive," ",recap.fighters_total," ",recap.shrine_lost)
+func debrief_rank_receipt()->Dictionary:return {}
+func debrief_text()->String:
+	return SiegeVanguardDebrief.text(result_view(),current_frame(),mode_name(),debrief_rank_receipt())
+func show_debrief()->void:
+	var summary:=debrief_text()
+	if summary.is_empty():return
+	if not is_instance_valid(debrief_dialog):
+		debrief_dialog=AcceptDialog.new();debrief_dialog.title="VANGUARD • MATCH SUMMARY";add_child(debrief_dialog)
+		debrief_copy_button=debrief_dialog.add_button("COPY RESULT",true,"copy")
+		debrief_dialog.custom_action.connect(func(action_name):
+			if action_name!="copy" or not is_instance_valid(debrief_dialog):return
+			var accepted:=debrief_text()
+			if accepted.is_empty():return
+			DisplayServer.clipboard_set(accepted)
+			var verified:=DisplayServer.clipboard_get()==accepted
+			debrief_copy_button.text="COPIED" if verified else "COPY RESULT"
+			if verified and diagnostic():print("SS_NATIVE_VANGUARD_DEBRIEF_COPIED"))
+	debrief_copy_button.text="COPY RESULT"
+	debrief_dialog.dialog_text=summary
+	debrief_dialog.popup_centered(Vector2i(640,420))
+	if diagnostic():print("SS_NATIVE_VANGUARD_DEBRIEF ",JSON.stringify({"text":summary}))
+func debrief_back()->bool:
+	if not is_instance_valid(debrief_dialog) or not debrief_dialog.visible:return false
+	debrief_dialog.hide();return true
 func result_explanation(f:Dictionary)->String:
 	if not f.get("finished",false):return ""
 	var result:=result_view()
@@ -356,6 +385,8 @@ func refresh()->void:
 		c.disabled=not preparing or not bool(wars.available) or int(wars.next_wave)<unlock or int(v.embers)<price
 		var spec:Dictionary=catalog.enemies[kind]
 		c.tooltip_text="%s • %d base HP • %d base shield • Wave %d • %d Ember • +%d later income"%[spec.name,int(spec.hp),int(spec.get("shield",0)),unlock,price,int(SiegeWarEconomyMatch.INCOME_STEP[kind])]
+	debrief_button.visible=done;debrief_button.disabled=not done or result_view().is_empty()
+	if done:recruit_button.hide();forge_button.hide();release_button.hide()
 	ready_button.disabled=not preparing and not done;ready_button.text="NEW MATCH" if done else ("READY • %ds"%ceili(float(f.build_ticks)/30.0) if preparing else ("WAITING" if f.phase=="build" else "AUTO FIGHT"))
 	pause_button.disabled=done;pause_button.text="RESUME" if practice!=null and practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);message_label.text=message
 	if diagnostic():
@@ -392,6 +423,7 @@ func report_battle(generation:int)->void:
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
 	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
+	report_point("VANGUARD_DEBRIEF",debrief_button)
 	report_point("VANGUARD_TEAM_PING",team_ping_button)
 	if team_ping_panel.visible:
 		report_point("VANGUARD_PING_GATE",team_ping_gate_button)
@@ -435,6 +467,7 @@ func report_battle(generation:int)->void:
 			if not c.disabled and c.is_visible_in_tree():
 				var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_SEND_TARGET ",w," ",embers," ",raid_gate," ",kind," ",roundi(p.x)," ",roundi(p.y))
 func request_back()->void:
+	if debrief_back():return
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return
 	if camera_back():return
