@@ -3171,3 +3171,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1525 — Crossroads final-wave stale Android touch correction
 - V1510 installed evidence shows genuine Heroic battle through seven cleared waves, 12/12 shrine and 24 guardians; at final preparation the old combat action coordinate activated an actual 144-gold guardian upgrade instead of Start Wave (gold 768→624, final screenshot confirms upgraded guardian). Do not deliver that failed package.
 - Fresh actual wave/switch targets include exact wave, route, charges/count/gold and current visible button position after native layout settles. Source reproduces stale wave-7 combat coordinate landing in upgrade after reflow, presses exact current wave-8 target, preserves gold/tier and wins 12/12, 80 KOs, 24 guardians. Parser rejects stale mismatched target. 42 Python tests.
+
+### V1526 — Vanguard local test host and independent Android peer runners
+- Dedicated loopback-only port 9084 host, fixed 30Hz, distinct local account store; CI peers register independently, choose actual room/team, spend their own authentic gold/Ember, auto-fight, report common result. No public deployment or fake client slots.
+- Both native headless entry points compile; real independent client behavior previously proven by full source matches.
