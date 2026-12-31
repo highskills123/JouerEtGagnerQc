@@ -22,6 +22,17 @@ const ROLES:Dictionary={
 }
 # The experimental support roster is explicitly opt-in for casual
 # matches. Ranked season 1 uses the unchanged four original roles.
+# New Legion Camps combat roster is isolated from all existing Vanguard
+# rosters and their wire contract. Only SiegeLegionBoard may recruit these.
+const LEGION_SPECS:Dictionary={
+	"ironclad":{"cost":180,"hp":520.0,"damage":24.0,"range":.68,"interval":1.2,"speed":1.12,"block":2,"shield":1.0,"art":"blade"},
+	"windrunner":{"cost":95,"hp":120.0,"damage":19.0,"range":.66,"interval":.55,"speed":2.15,"block":1,"shield":1.0,"art":"tide"},
+	"stormshot":{"cost":160,"hp":205.0,"damage":43.0,"range":2.8,"interval":1.20,"speed":1.25,"block":0,"shield":1.0,"art":"thunder","ranged":true,"arrow":"spirit"},
+	"frostbow":{"cost":140,"hp":155.0,"damage":24.0,"range":2.5,"interval":.76,"speed":1.35,"block":0,"shield":1.0,"art":"frost","ranged":true,"arrow":"spirit"},
+	"emberseer":{"cost":170,"hp":210.0,"damage":50.0,"range":1.65,"interval":1.42,"speed":1.10,"block":0,"shield":1.25,"art":"flame","ranged":true,"arrow":"frost"},
+	"spearwarden":{"cost":125,"hp":250.0,"damage":31.0,"range":.95,"interval":.83,"speed":1.60,"block":1,"shield":1.0,"art":"glacier"},
+	"runelord":{"cost":200,"hp":240.0,"damage":56.0,"range":2.05,"interval":1.5,"speed":1.18,"block":0,"shield":2.0,"art":"prism","ranged":true,"arrow":"frost"}
+}
 const SUPPORT_ROLE:String="dawnkeeper"
 const SUPPORT_SPEC:Dictionary={"cost":160,"hp":190.0,"damage":14.0,"range":2.05,"interval":1.25,"speed":1.30,"block":0,"shield":1.0,"art":"prism","heal":45.0,"heal_interval":2.20}
 var support_roster:bool=false
@@ -29,7 +40,9 @@ var heal_recovery:Dictionary={}
 var healing_casts:int=0
 var healing_done:float=0.0
 static func role_spec(kind:String)->Dictionary:
-	return SUPPORT_SPEC if kind==SUPPORT_ROLE else ROLES.get(kind,{})
+	return SUPPORT_SPEC if kind==SUPPORT_ROLE else ROLES.get(kind,LEGION_SPECS.get(kind,{}))
+static func ranged_role(kind:String)->bool:
+	return kind in ["ranger","arcanist",SUPPORT_ROLE] or bool(LEGION_SPECS.get(kind,{}).get("ranged",false))
 static func roster(support:bool)->Dictionary:
 	var result:=ROLES.duplicate(true)
 	if support:result[SUPPORT_ROLE]=SUPPORT_SPEC.duplicate(true)
@@ -267,7 +280,7 @@ func advance_hero_combat(dt:float)->void:
 			var shot_id:=int(f.shot_target);f.shot_target=-1
 			for foe in enemies:
 				if int(foe.id)==shot_id and foe.hp>0:
-					if f.kind in ["ranger","arcanist",SUPPORT_ROLE]:launch_warrior_projectile(f,foe,stats)
+					if ranged_role(str(f.kind)):launch_warrior_projectile(f,foe,stats)
 					elif absf(float(foe.progress)-float(f.progress))<=float(stats.range)+.08:
 						hit(foe,float(stats.damage),0.0,false,float(stats.shield));fighter_hits+=1
 						var bash:bool=f.kind=="bulwark"
@@ -334,7 +347,7 @@ func path_speed_multiplier(e:Dictionary)->float:
 func launch_warrior_projectile(f:Dictionary,e:Dictionary,stats:Dictionary)->void:
 	var origin:=fighter_position(f);var target:=point(e)
 	var duration:=clampf(origin.distance_to(target)/11.0,.12,.22)
-	var source:Dictionary={"type":"spirit" if f.kind=="ranger" else "frost","role":f.kind,"id":int(f.id)}
+	var source:Dictionary={"type":str(LEGION_SPECS.get(str(f.kind),{}).get("arrow","spirit" if f.kind=="ranger" else "frost")),"role":f.kind,"id":int(f.id)}
 	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"trace":PackedVector2Array([origin]),"enemy_id":int(e.id),"source":source,"damage":float(stats.damage),"shield_multiplier":float(stats.shield),"duration":duration,"time":duration})
 	ranged_launches+=1
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_VANGUARD_RELEASE ",f.id," ",f.kind," ",clampi(floori((1.0-clampf(float(f.attack_fx)/.27,0,1))*4.0),0,3)," ",e.id)
