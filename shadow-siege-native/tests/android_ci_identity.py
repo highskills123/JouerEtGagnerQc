@@ -150,7 +150,10 @@ def verify(root=ROOT):
             if "android_legion_ranked_harness" not in actual or "run_ranked(" not in actual:raise ValueError("Missing actual installed local ranked proof")
         for atlas in ("legion-stormshot-atlas.webp","legion-ironclad-atlas.webp"):
             if atlas not in workflow:raise ValueError("Missing original Legion animation APK gate")
-    expected=64 if version>=1651 else 62 if version>=1640 else 60 if version>=1630 else 58 if version>=1620 else (56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45))))))
+    if version>=1658:
+        actual=(root/"tests"/f"android_v{version}_legion_showcase.py").read_text()
+        if "android_legion_showcase_harness" not in actual or "run_showcase(" not in actual or "legion-frostbow-atlas.webp" not in workflow:raise ValueError("Missing actual installed Legion showcase proof")
+    expected=65 if version>=1658 else 64 if version>=1651 else 62 if version>=1640 else 60 if version>=1630 else 58 if version>=1620 else (56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45))))))
     expected_wrappers=31 if version>=1651 else 29 if version>=1640 else 28 if version>=1630 else 27 if version>=1620 else (26 if version>=1560 else (24 if version>=1550 else (22 if version>=1530 else 20)))
     if len(refs) != expected or len(wrappers) != expected_wrappers:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
