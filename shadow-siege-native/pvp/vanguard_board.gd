@@ -5,6 +5,7 @@ extends SiegeTowerWarsBoard
 ## One shared sanctuary, one enemy simulation, earned gold only.
 const BOARD_NAME:String="Vanguard Clash"
 const PORTRAIT_DUEL:String="emerald-stair"
+const FOUNDRY_DUEL:String="obsidian-foundry"
 var arena_variant:String="classic"
 const WAVES:=6
 const START_GOLD:=600
@@ -48,11 +49,37 @@ var fighter_deaths:int=0
 var fighter_distance:float=0
 var ranged_launches:int=0
 var ranged_impacts:int=0
+static func valid_variant(size:int,variant:Variant)->bool:
+	return size in [1,2,4] and variant is String and (variant=="classic" or (size==1 and variant in [PORTRAIT_DUEL,FOUNDRY_DUEL]))
+static func portrait_variant(variant:String)->bool:return variant in [PORTRAIT_DUEL,FOUNDRY_DUEL]
+static func map_name(size:int,variant:String)->String:
+	if size>1:return "GRAND CONVERGENCE"
+	match variant:
+		PORTRAIT_DUEL:return "EMERALD STAIR"
+		FOUNDRY_DUEL:return "OBSIDIAN FOUNDRY"
+	return "CLASSIC DUEL"
+static func map_extent(size:int,variant:String)->Vector2i:
+	if size>1:return Vector2i(27,27)
+	match variant:
+		PORTRAIT_DUEL:return Vector2i(13,17)
+		FOUNDRY_DUEL:return Vector2i(15,19)
+	return Vector2i(21,13)
+static func shrine_cell(size:int,variant:String)->Vector2i:
+	if size>1:return Vector2i(13,13)
+	match variant:
+		PORTRAIT_DUEL:return Vector2i(6,16)
+		FOUNDRY_DUEL:return Vector2i(7,18)
+	return Vector2i(20,6)
+static func solo_route(variant:String)->Array[Vector2]:
+	match variant:
+		PORTRAIT_DUEL:return portrait_route()
+		FOUNDRY_DUEL:return foundry_route()
+	return duel_route()
 func _init(catalog:Dictionary,size:int,variant:String="classic",support:bool=false)->void:
 	super(catalog,2 if size==1 else size)
-	assert(size in [1,2,4] and (variant=="classic" or (variant==PORTRAIT_DUEL and size==1)))
-	support_roster=support;arena_variant=variant;team_size=size;extent=Vector2i(27,27) if size>1 else (Vector2i(13,17) if variant==PORTRAIT_DUEL else Vector2i(21,13))
-	shrine=Vector2i(13,13) if size>1 else (Vector2i(6,16) if variant==PORTRAIT_DUEL else Vector2i(20,6))
+	assert(valid_variant(size,variant))
+	support_roster=support;arena_variant=variant;team_size=size;extent=map_extent(size,variant)
+	shrine=shrine_cell(size,variant)
 	map=map.duplicate(true);map.name=BOARD_NAME;map.waves=WAVES;map.scale=1.10
 	map.waveQueues=[]
 	for i in range(WAVES):
@@ -61,7 +88,7 @@ func _init(catalog:Dictionary,size:int,variant:String="classic",support:bool=fal
 			for lane in range(size):row.append(kind)
 		map.waveQueues.append(row)
 	path.clear();path_cells.clear();alternate_path.clear();blocked_cells.clear();routes.clear()
-	if size==1:routes.append(portrait_route() if variant==PORTRAIT_DUEL else duel_route())
+	if size==1:routes.append(solo_route(variant))
 	else:
 		var full:=SiegeGrandEconomyBoard.grand_routes()
 		for index in ([0,2] if size==2 else [0,1,2,3]):routes.append(full[index])
@@ -96,6 +123,18 @@ static func portrait_route()->Array[Vector2]:
 	for y in range(8,12):result.append(Vector2(10,y))
 	for x in range(9,5,-1):result.append(Vector2(x,11))
 	for y in range(12,17):result.append(Vector2(6,y))
+	return result
+## Longer winding foundry procession, 47 contiguous cells with eight
+## deliberate turns. Both sides use this identical authoritative route.
+static func foundry_route()->Array[Vector2]:
+	var result:Array[Vector2]=[]
+	var waypoints:Array[Vector2i]=[Vector2i(7,0),Vector2i(7,3),Vector2i(11,3),Vector2i(11,7),Vector2i(2,7),Vector2i(2,12),Vector2i(12,12),Vector2i(12,16),Vector2i(7,16),Vector2i(7,18)]
+	result.append(Vector2(waypoints[0]))
+	for i in range(1,waypoints.size()):
+		var at:=waypoints[i-1];var target:=waypoints[i]
+		var step:=Vector2i(signi(target.x-at.x),signi(target.y-at.y))
+		while at!=target:
+			at+=step;result.append(Vector2(at))
 	return result
 # This is explicitly not a tower mode.
 func place(_cell:Vector2i,_kind:String)->bool:return false

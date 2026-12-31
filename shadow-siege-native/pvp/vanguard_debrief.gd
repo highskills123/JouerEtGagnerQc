@@ -8,7 +8,8 @@ static func text(result:Dictionary,frame:Dictionary,mode:String,receipt:Dictiona
 	var side:=int(frame.team);var other:=1-side;var size:=int(result.team_size)
 	var outcome:="DRAW" if int(result.winner)==-1 else ("VICTORY" if int(result.winner)==side else "DEFEAT")
 	if result.reason=="invalid_state":outcome="INTERRUPTED"
-	var arena:="EMERALD STAIR" if result.get("arena_variant","classic")==SiegeVanguardBoard.PORTRAIT_DUEL else ("GRAND VANGUARD" if size==4 else "VANGUARD CLASH")
+	var variant:=str(result.get("arena_variant","classic"))
+	var arena:=SiegeVanguardBoard.map_name(1,variant) if SiegeVanguardBoard.portrait_variant(variant) else ("GRAND VANGUARD" if size==4 else "VANGUARD CLASH")
 	var scope:=("OFFLINE VETERAN" if difficulty=="veteran" else "OFFLINE AI") if mode=="offline" else ("RANKED LOCAL" if mode=="ranked" else "PRIVATE LOCAL")
 	var own:Array=result.team_scores[side];var rival:Array=result.team_scores[other]
 	var reason:="FINAL OBJECTIVES"

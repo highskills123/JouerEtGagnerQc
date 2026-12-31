@@ -24,7 +24,7 @@ func fighter_texture(f:Dictionary)->Texture2D:
 	if ROLE_ATLASES.has(role):return role_frame(role,mode,pose)
 	return null
 func fighter_metrics(f:Dictionary)->Dictionary:
-	var p:=at(f.at);var portrait:bool=state.get("arena_variant","classic")==SiegeVanguardBoard.PORTRAIT_DUEL
+	var p:=at(f.at);var portrait:bool=SiegeVanguardBoard.portrait_variant(str(state.get("arena_variant","classic")))
 	var scale:float=(1.82 if f.kind=="bulwark" else 1.65) if portrait else (1.50 if f.kind=="bulwark" else 1.38)
 	var body:=tile*scale;var ground:=p+Vector2(0,tile*.18)
 	# All four original atlas frames use the same 450/512 foot baseline.

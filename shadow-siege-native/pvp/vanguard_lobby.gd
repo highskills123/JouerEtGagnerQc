@@ -86,7 +86,7 @@ var diagnostic_meter:String=""
 var diagnostic_result:bool=false
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
-	size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
+	size_flags_vertical=Control.SIZE_EXPAND_FILL;resized.connect(fit_offline_selection);show_selection()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
 	if practice==null:return
@@ -124,13 +124,13 @@ func show_selection()->void:
 	map_preview=SiegeVanguardMapPreview.new();map_preview.custom_minimum_size.y=245;map_preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(map_preview)
 	map_caption=label("",18);layout.add_child(map_caption)
 	layout.add_child(label("RECRUIT • FIGHT • SEND",31))
-	layout.add_child(label("Recruit moving warriors, earn Ember through workers, send rival hordes. Your fighters battle automatically. Gold buys fighters and workers; Ember buys enemies.",20))
+	layout.add_child(label("Recruit moving warriors with Gold. Earn Ember from clears and workers to send rival hordes.",20))
 	var row:=HBoxContainer.new();layout.add_child(row);size_buttons.clear()
 	for n in [1,2,4]:
 		var b:=button(row,"%dv%d"%[n,n],func():choose_size(n),23,true);b.custom_minimum_size.y=68;b.toggle_mode=true;size_buttons[n]=b
 	variant_row=HBoxContainer.new();layout.add_child(variant_row);variant_buttons.clear()
-	for choice in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL]:
-		var b:=button(variant_row,"CLASSIC" if choice=="classic" else "EMERALD STAIR",func():arena_variant=choice;refresh_selection(),19,true)
+	for choice in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL,SiegeVanguardBoard.FOUNDRY_DUEL]:
+		var b:=button(variant_row,"CLASSIC" if choice=="classic" else SiegeVanguardBoard.map_name(1,choice),func():arena_variant=choice;refresh_selection(),19,true)
 		b.toggle_mode=true;variant_buttons[choice]=b
 	var levels:=HBoxContainer.new();layout.add_child(levels);difficulty_buttons.clear()
 	for level in ["standard","veteran"]:
@@ -140,8 +140,11 @@ func show_selection()->void:
 	layout.add_child(label("OFFLINE REHEARSAL • AI allies and rivals • No ranked points",19))
 	play_button=button(layout,"PLAY OFFLINE",start_match,24,true);play_button.custom_minimum_size.y=70
 	# Enabled when the actual independent local client lobby is integrated.
-	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():private_requested.emit(party_size,arena_variant),20)
-	refresh_selection()
+	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():if arena_variant!=SiegeVanguardBoard.FOUNDRY_DUEL:private_requested.emit(party_size,arena_variant),20)
+	fit_offline_selection();refresh_selection()
+func fit_offline_selection()->void:
+	if practice!=null or not is_instance_valid(map_preview) or map_preview.get_parent()!=layout:return
+	map_preview.custom_minimum_size.y=245 if size.y>=1000 or size.y<1 else 118
 func choose_size(n:int)->void:
 	party_size=n
 	if n!=1:arena_variant="classic"
@@ -152,11 +155,12 @@ func refresh_selection()->void:
 	for key in variant_buttons:variant_buttons[key].set_pressed_no_signal(key==arena_variant)
 	map_preview.set_map(party_size,arena_variant)
 	var portrait:=party_size==1 and arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL
-	map_caption.text=("%s • "%("EMERALD STAIR" if portrait else ("CLASSIC DUEL" if party_size==1 else "GRAND CONVERGENCE")))+("%d×%d • %d ROUTE CELLS"%[map_preview.extent.x,map_preview.extent.y,map_preview.route_cells()])
+	var foundry:=party_size==1 and arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL
+	map_caption.text=("%s • "%SiegeVanguardBoard.map_name(party_size,arena_variant))+("%d×%d • %d ROUTE CELLS"%[map_preview.extent.x,map_preview.extent.y,map_preview.route_cells()])
 	for level in difficulty_buttons:difficulty_buttons[level].set_pressed_no_signal(level==difficulty)
 	difficulty_caption.text="Veteran AI: denser firing lines, early Ember investment and sustained raiding." if difficulty=="veteran" else "Standard AI: learn formations, workers and raids."
 	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]+(" • VETERAN" if difficulty=="veteran" else "")
-	private_button.disabled=false;private_button.text="PRIVATE LOCAL • EMERALD STAIR" if portrait else "PRIVATE LOCAL • REAL PLAYERS"
+	private_button.disabled=foundry;private_button.text="FOUNDRY • OFFLINE REHEARSAL" if foundry else ("PRIVATE LOCAL • EMERALD STAIR" if portrait else "PRIVATE LOCAL • REAL PLAYERS")
 	if diagnostic():report_selection.call_deferred()
 func local_mode()->bool:return true
 func network_match_caption()->String:return "PRIVATE LOCAL • UNRANKED"
@@ -165,7 +169,7 @@ func command_available()->bool:return practice!=null and not practice.paused and
 func submit_command(op:String,args:Dictionary={})->bool:return practice.human(op,args) if practice!=null else false
 func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant,difficulty)
-	var title:="EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size]
+	var title:="%s • 1v1 • OFFLINE"%SiegeVanguardBoard.map_name(1,arena_variant) if SiegeVanguardBoard.portrait_variant(arena_variant) else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size]
 	if difficulty=="veteran":title+=" • VETERAN"
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),title)
 func open_battle_ui(g:Dictionary,caption:String)->void:

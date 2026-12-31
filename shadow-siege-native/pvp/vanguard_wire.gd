@@ -16,13 +16,13 @@ static func geometry(g:Variant)->bool:
 	var n:=int(g.team_size)
 	if n not in [1,2,4] or not integer(g.get("waves"),6,6) or not integer(g.get("max_lives"),10*n,10*n):return false
 	var variant:Variant=g.get("arena_variant","classic")
-	if variant not in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL] or (variant!= "classic" and n!=1):return false
-	var extent:=Vector2i(27,27) if n>1 else (Vector2i(13,17) if variant==SiegeVanguardBoard.PORTRAIT_DUEL else Vector2i(21,13))
-	var shrine:=Vector2i(13,13) if n>1 else (Vector2i(6,16) if variant==SiegeVanguardBoard.PORTRAIT_DUEL else Vector2i(20,6))
+	if not SiegeVanguardBoard.valid_variant(n,variant):return false
+	var extent:=SiegeVanguardBoard.map_extent(n,variant)
+	var shrine:=SiegeVanguardBoard.shrine_cell(n,variant)
 	if not exact_cell(g.get("extent"),extent) or not exact_cell(g.get("shrine"),shrine):return false
 	if not g.get("routes") is Array or g.routes.size()!=n or not g.get("formation_slots") is Array or g.formation_slots.size()!=n:return false
 	var routes:Array=[]
-	if n==1:routes.append(SiegeVanguardBoard.portrait_route() if variant==SiegeVanguardBoard.PORTRAIT_DUEL else SiegeVanguardBoard.duel_route())
+	if n==1:routes.append(SiegeVanguardBoard.solo_route(variant))
 	else:
 		var full:=SiegeGrandEconomyBoard.grand_routes()
 		for i in ([0,2] if n==2 else [0,1,2,3]):routes.append(full[i])

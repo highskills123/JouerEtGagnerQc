@@ -20,7 +20,7 @@ var round_start:Array[Dictionary]=[]
 var round_receipts:Array[Dictionary]=[]
 func _init(catalog:Dictionary,size:int,variant:String="classic",support:bool=false)->void:
 	super(catalog,2 if size==1 else size)
-	assert(size in [1,2,4] and (variant=="classic" or (variant==SiegeVanguardBoard.PORTRAIT_DUEL and size==1)))
+	assert(SiegeVanguardBoard.valid_variant(size,variant))
 	support_roster=support;arena_variant=variant;team_size=size;grand_shared=size==4;grand_marathon=false
 	boards.clear()
 	for side in range(2):boards.append(SiegeVanguardBoard.new(catalog,size,variant,support))

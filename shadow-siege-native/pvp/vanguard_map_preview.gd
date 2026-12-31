@@ -14,8 +14,8 @@ func _ready()->void:
 func set_map(n:int,arena_variant:String)->void:
 	party_size=n;variant=arena_variant;routes.clear()
 	if n==1:
-		extent=Vector2i(13,17) if variant==SiegeVanguardBoard.PORTRAIT_DUEL else Vector2i(21,13)
-		routes.append(SiegeVanguardBoard.portrait_route() if variant==SiegeVanguardBoard.PORTRAIT_DUEL else SiegeVanguardBoard.duel_route())
+		extent=SiegeVanguardBoard.map_extent(n,variant)
+		routes.append(SiegeVanguardBoard.solo_route(variant))
 	else:
 		extent=Vector2i(27,27)
 		var full:=SiegeGrandEconomyBoard.grand_routes()

@@ -57,6 +57,8 @@ func caption(id:String)->String:
 	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="fusion":return "RUNE FUSION • "+str(parts[1]).to_upper()
 	if parts.size()==3 and parts[0]=="fusion" and parts[1]=="spire":return "ASTRAL SPIRE • "+str(parts[2]).to_upper()
+	if id=="vanguard:1:obsidian-foundry:veteran":return "VANGUARD • OBSIDIAN FOUNDRY 1v1 • VETERAN"
+	if id=="vanguard:1:obsidian-foundry":return "VANGUARD • OBSIDIAN FOUNDRY 1v1"
 	if id=="vanguard:1:emerald-stair:veteran":return "VANGUARD • EMERALD STAIR 1v1 • VETERAN"
 	if parts.size()==3 and parts[0]=="vanguard" and parts[2]=="veteran":return "VANGUARD • %dv%d • VETERAN"%[int(parts[1]),int(parts[1])]
 	if id=="vanguard:1:emerald-stair":return "VANGUARD • EMERALD STAIR 1v1"

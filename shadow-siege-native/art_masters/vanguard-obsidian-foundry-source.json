@@ -1,0 +1,19 @@
+{
+  "original_dimensions": [
+    1114,
+    1411
+  ],
+  "runtime_dimensions": [
+    1215,
+    1539
+  ],
+  "master_dimensions": [
+    3240,
+    4104
+  ],
+  "source_sha256": "8e99670fa76b5ede39281b533a66b1b93e879f2ee191dce1e8c0e00f19ead27b",
+  "runtime_sha256": "e81dc1422882fae60637ce718427fd4ca5d499de8e6cb75f9ca3837cedac61d7",
+  "master_sha256": "a58d6797339a94609df268d8e5c4d9f7db0cc48568a70663fb73baadbcb97474",
+  "master_is_upscaled": true,
+  "master_note": "Original generated orthographic volcanic Obsidian Foundry arena floor, with a separately rendered actual 15:19 formation road. 4104px long-edge archival enlargement, not native 4K."
+}
