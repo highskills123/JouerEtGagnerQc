@@ -22,6 +22,16 @@ def target_pattern(kind,*fields):
     def token(v):return str(v).lower() if isinstance(v,bool) else re.escape(str(v))
     return r"SS_NATIVE_VANGUARD_"+kind+" "+" ".join(map(token,fields))+r" (\d+) (\d+)\b"
 
+def verify_meters(log,size):
+    rows=re.findall(r"SS_NATIVE_VANGUARD_HUD_VALUES (\w+) (\d+) (\d+) (\d+) (\d+) (\d+)\b",log)
+    assert rows
+    for phase,wave,lives,maximum,lm,wm in rows:
+        w,lives,maximum,lm,wm=map(int,(wave,lives,maximum,lm,wm))
+        assert maximum==size*10 and 0<=lives<=maximum
+        assert abs(lm-round(1000*lives/maximum))<=1
+        assert abs(wm-round(1000*max(0,w-int(phase in ("wave","lost")))/6))<=1
+    assert any(phase=="won" and int(wave)==6 and int(wm)==1000 for phase,wave,lives,maximum,lm,wm in rows)
+
 class Fixture:
     def __init__(self,package,out,mode,size,expected_art):
         self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
@@ -73,10 +83,11 @@ class Fixture:
         for name in ["MODES","CUSTOM_GAMES","CUSTOM_VANGUARD"]:self.control(name)
         if self.mode=="private":
             after=len(self.logs());self.control("VANGUARD_PRIVATE");self.control("VANGUARD_CONNECT",after)
-            self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true false false")
-            self.control("VANGUARD_NAME",after);a("shell","input","text","AndroidVanguard");a("shell","input","keyevent","KEYCODE_BACK")
-            self.control("VANGUARD_REGISTER",after)
-            self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true true true")
+            connected=self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true false false")
+            self.control("VANGUARD_NAME",connected.end());a("shell","input","text","AndroidVanguard");a("shell","input","keyevent","KEYCODE_BACK")
+            self.control("VANGUARD_REGISTER",connected.end())
+            authenticated=self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true true true")
+            after=authenticated.end()
             self.control("VANGUARD_SIZE_"+str(self.size),after);self.control("VANGUARD_TEAM_0",after);self.control("VANGUARD_JOIN",after)
             self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_STATUS true true true {self.size} 0 VANGUARD")
             self.peer_data=tempfile.TemporaryDirectory()
@@ -142,6 +153,8 @@ class Fixture:
         m=self.wait(r"SS_NATIVE_VANGUARD_RESULT (\{[^\n]+\})",timeout=300)
         result=json.loads(m.group(1));assert result["team_size"]==self.size and result["winner"] in (-1,0,1)
         assert result["arena"]=="vanguard" and result["team_sent"][0]>=sent>0 and all(score[0]==6 for score in result["team_scores"]),result
+        verify_meters(self.logs(),self.size)
+        assert all(hits>0 for hits in result["fighter_hits"])
         self.shot("04-real-six-wave-result")
         if self.peer:
             assert self.peer.wait(timeout=90)==0
