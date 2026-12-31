@@ -13,10 +13,12 @@ func play(data:Dictionary,n:int)->void:
 		var board:=m.boards[m.team_of(seat)] as SiegeVanguardBoard;var local:=seat%n
 		for pair in [[6,"bulwark"],[8,"ranger"],[10,"arcanist"],[12,"vanguard"]]:
 			assert(command(m,seat,"recruit",{"slot":pair[0],"kind":pair[1]}).ok)
-		assert(board.seat_gold[local]==75)
+		assert(board.seat_gold[local]==75 and m.embers[seat]==0)
+		assert(command(m,seat,"worker").ok and board.seat_gold[local]==15 and m.workers[seat]==1 and m.ember_rate(seat)==110)
 		assert(command(m,seat,"ready").ok)
 		assert(not command(m,seat,"recruit",{"slot":15,"kind":"vanguard"}).ok)
 	m.advance_tick();assert(m.phase=="wave")
+	assert(not command(m,0,"worker").ok and not m.buy_worker(0) and m.workers[0]==1)
 	var first_ticks:=0
 	while m.phase=="wave" and not m.finished and first_ticks<20000:
 		m.advance_tick();first_ticks+=1
@@ -27,11 +29,13 @@ func play(data:Dictionary,n:int)->void:
 	# Genuine paid rival dispatch after first cleared wave. It adds exactly
 	# one foe to the opponent's chosen lane, not to the buyer's board.
 	var old_a:int=a.seat_gold[0];var old_b:int=b.seat_gold[0];var prior:int=b.map.waveQueues[1].size()
+	assert(m.embers[0]==110 and m.embers[n]==110 and m.ember_earned[0]==110)
 	var receipt:=command(m,0,"send",{"kind":"armor","gate":n-1})
-	assert(receipt.ok and receipt.receipt.cost==110 and a.seat_gold[0]==old_a-110 and b.seat_gold[0]==old_b and b.map.waveQueues[1].size()==prior+1)
+	assert(receipt.ok and receipt.receipt.cost==110 and a.seat_gold[0]==old_a and m.embers[0]==0 and m.embers[n]==110 and b.seat_gold[0]==old_b and b.map.waveQueues[1].size()==prior+1)
 	assert(b.planned_lane(prior,2)==n-1 and m.income_rates[0]==16 and m.income_rates[n]==0)
+	assert(not command(m,0,"send",{"kind":"scout","gate":0}).ok and m.embers[0]==0 and b.map.waveQueues[1].size()==prior+1)
 	var private_view:=m.wars_view(n)
-	assert(private_view.ruleset==m.VANGUARD_RULESET and private_view.incoming[n-1]==1 and private_view.last.is_empty())
+	assert(private_view.ruleset==m.VANGUARD_RULESET and private_view.incoming[n-1]==1 and private_view.last.is_empty() and private_view.send_currency=="ember" and private_view.embers==110 and private_view.workers==1 and private_view.worker_cost==85)
 	assert(m.wars_view(0).last.kind=="armor" and m.wars_view(0).outgoing[n-1]==1)
 	var sent_seen:=false;var rounds:=0;var income_after_two:=0
 	while not m.finished and rounds<7:
@@ -55,7 +59,7 @@ func play(data:Dictionary,n:int)->void:
 			m.advance_tick()
 			if m.phase!="wave":break
 		if a.wave==2 and m.phase=="build":
-			income_after_two=m.income_paid[0];assert(income_after_two==16 and m.income_paid[n]==0)
+			income_after_two=m.income_paid[0];assert(income_after_two==16 and m.income_paid[n]==0 and m.embers[0]==110 and m.embers[n]==220)
 		print("VANGUARD_MATCH_REAL ",n," wave ",a.wave," / ",b.wave," shrine ",a.lives," / ",b.lives," phase ",m.phase)
 	assert(m.finished and m.result.ruleset==m.VANGUARD_RULESET and m.result.team_size==n and m.result.winner in [-1,0,1] and sent_seen and income_after_two==16)
 	assert(m.result.fighter_hits[0]>0 and m.result.fighter_hits[1]>0)
@@ -64,5 +68,5 @@ func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"));var prior:=JSON.stringify(data)
 	for n in [1,2,4]:play(data,n)
 	assert(JSON.stringify(data)==prior)
-	print("NATIVE_VANGUARD_MATCH PASS true 1v1/2v2/4v4 automatic combat, exact paid rival send and earned income, authority/formation guards and real result")
+	print("NATIVE_VANGUARD_MATCH PASS true 1v1/2v2/4v4 automatic combat, exact earned ember rival send, worker purchase and earned income, authority/formation guards and real result")
 	quit()

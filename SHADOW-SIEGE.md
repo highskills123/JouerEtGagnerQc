@@ -3123,3 +3123,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1513 — Authoritative Vanguard 1v1, 2v2 and 4v4 economy matches
 - Two independent shared team boards; exact seat-scoped recruit/forge/release commands, strict sequence/rate/field guards, no tower commands, no action after ready. Actual purchased opposing next-wave enemy with directed gate, bounded earned income per completed wave and objective result unaffected by extra raw KOs.
 - Source: fully completed genuine six-wave 1v1, 2v2 and 4v4 matches (both teams cleared; 1/2/4 actual team formations, real sent armor and earned income), real combat tie-break, attacks/deaths and no catalog mutation. No local multiplayer service or UI claim yet.
+
+### V1514 — Vanguard workforce and separate earned Ember economy
+- Gold buys warriors/workers; earned Ember buys enemy reinforcements. One worker costs 60 gold, increasing cost up to six, each worker earns 40 extra Ember per cleared wave on top of 70, capped stored Ember at 480. Sends increase later gold income; no real money, no mid-wave worker purchase or double reward.
+- Source actual 1v1/2v2/4v4 six-wave matches complete, genuine worker debit, exact Ember dispatch spending and opponent gate, insufficient Ember rejected, earned income once; no classic tower or RPG progression change.
