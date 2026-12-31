@@ -3357,3 +3357,5 @@ V1551: actual per-seat cleared-wave receipt for earned gold, investment subset, 
 V1552: genuine compact cleared-wave reward recap on the native HUD, actual own earned gold/Ember/income, shared KOs and living fighters. Hides during combat to retain field space. Four focused tests pass.
 
 V1553: all seven real legal Vanguard rival monster sends now reachable in two native pages with current wave unlock/Ember/target and accurate stat/income hints. Actual paid shield, warden and scarab spawns on opponent board proven. Four focused source tests pass.
+
+V1554: actual cause of result shown in native HUD, including exact authoritative active combat seconds for tied objectives. Both full offline and real private native 1v1/4v4 source tests pass.

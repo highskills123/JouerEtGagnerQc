@@ -244,6 +244,18 @@ func refresh_round_recap(f:Dictionary)->void:
 	round_recap_label.tooltip_text="Actual cleared wave. Gold includes investment income. Team shrine lost %d life."%int(recap.shrine_lost)
 	if diagnostic() and diagnostic_recap_wave!=int(recap.wave):
 		diagnostic_recap_wave=int(recap.wave);print("SS_NATIVE_VANGUARD_ROUND_RECAP ",recap.wave," ",recap.gold_earned," ",recap.income_earned," ",recap.embers_earned," ",recap.team_kills," ",recap.fighters_alive," ",recap.fighters_total," ",recap.shrine_lost)
+func result_explanation(f:Dictionary)->String:
+	if not f.get("finished",false):return ""
+	var result:=result_view()
+	if result.is_empty() or not result.get("team_scores") is Array or not result.get("team_combat_ticks") is Array:return ""
+	var side:=int(f.team);var own:Array=result.team_scores[side];var rival:Array=result.team_scores[1-side]
+	if result.get("reason")=="combat_time":
+		return "TIME TIEBREAK • YOU %.1fs • RIVAL %.1fs"%[float(result.team_combat_ticks[side])/30.0,float(result.team_combat_ticks[1-side])/30.0]
+	if result.get("reason")=="team_forfeit":return "TEAM FORFEIT • match ended by disconnection"
+	if int(own[0])!=int(rival[0]):return "DECIDED BY CLEARED WAVES • %d vs %d"%[int(own[0]),int(rival[0])]
+	if int(own[1])!=int(rival[1]):return "DECIDED BY SHRINE LIFE • %d vs %d"%[int(own[1]),int(rival[1])]
+	if int(result.get("winner",-2))==-1:return "DRAW • equal objectives and time"
+	return ""
 func refresh()->void:
 	if not is_instance_valid(arena):return
 	var f:=current_frame()
@@ -252,6 +264,8 @@ func refresh()->void:
 	stats.gold.label.text="GOLD %d"%int(f.gold);stats.ember.label.text="EMBER %d"%int(v.embers);stats.shrine.label.text="SHRINE %d/%d"%[int(f.lives),int(f.max_lives)];stats.wave.label.text="WAVE %d/6"%int(f.wave)
 	SiegeSoloHud.meters_values(stats,int(f.lives),int(f.max_lives),int(f.wave),6,str(f.board_phase))
 	score_label.text="YOU %d waves • %d shrine | RIVAL %d waves • %d shrine"%[int(f.own_score[0]),int(f.own_score[1]),int(f.rival_score[0]),int(f.rival_score[1])]
+	var explanation:=result_explanation(f)
+	if not explanation.is_empty():score_label.text+="\n"+explanation
 	threat_label.text=arena.threat_caption()
 	threat_label.add_theme_color_override("font_color",Color("#ff987e") if arena.shrine_threat_count>0 else (Color("#ffd186") if threat_label.text!="GATES CLEAR" else Color("#91e4b7")))
 	if diagnostic() and diagnostic_threat!=threat_label.text:

@@ -32,6 +32,7 @@ func play(l:SiegeVanguardLobby,n:int)->void:
 	assert(m.finished and sent and b.fighter_hits>0 and l.message_label.text.contains("combat") and l.stats.wave.meter.value==1.0)
 	assert(l.team_label.text.contains("rival AI") and m.result.team_size==n)
 	assert(l.practice.record_saved and not l.practice.records.record_vanguard(l.practice) and not l.practice.records.record_team(m))
+	assert(l.score_label.text.contains("TIME TIEBREAK • YOU %.1fs • RIVAL %.1fs"%[float(m.result.team_combat_ticks[0])/30.0,float(m.result.team_combat_ticks[1])/30.0]))
 	var rec:=l.practice.records.get_record("vanguard:%d"%n)
 	assert(rec.plays==1 and rec.best_waves==6 and rec.best_lives==n*10)
 	assert(l.practice.records.get_record("wars:economy:4").plays==0)

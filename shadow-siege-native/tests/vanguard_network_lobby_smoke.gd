@@ -66,6 +66,7 @@ func play(n:int)->void:
 		await pump(true)
 	assert(game.finished and sent and own.wave==6 and game.result.team_sent[0]>0)
 	assert(group.all(func(c):return c.vanguard_result==local.vanguard_result) and l.message_label.text.contains("Unranked") and int(local.vanguard_state.wave)==6)
+	assert(l.score_label.text.contains("TIME TIEBREAK • YOU %.1fs • RIVAL %.1fs"%[float(game.result.team_combat_ticks[0])/30.0,float(game.result.team_combat_ticks[1])/30.0]))
 	print("VANGUARD_NETWORK_UI_COMPLETE ",n," ",game.result)
 	l.ready_button.pressed.emit();await process_frame;assert(not l.active)
 func run()->void:
