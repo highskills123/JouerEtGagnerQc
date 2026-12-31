@@ -26,7 +26,7 @@ var rank_caption:Label
 var room_team_row:HBoxContainer
 var network_caption:Label
 var network_help:Label
-var rank_dialog:AcceptDialog
+var rank_dialog:SiegeVanguardInfoDialog
 var awaiting_ladder:bool=false
 func setup_network(data:Dictionary,size:int=1,local_port:int=9084,path:String="user://vanguard-local-identity-v1.json")->void:
 	setup(data);party_size=size;port=local_port;identity_path=path
@@ -119,7 +119,7 @@ func present_ladder()->void:
 	if not awaiting_ladder or active:return
 	awaiting_ladder=false
 	if not is_instance_valid(rank_dialog):
-		rank_dialog=AcceptDialog.new();rank_dialog.title="VANGUARD • SEASON 1";add_child(rank_dialog)
+		rank_dialog=SiegeVanguardInfoDialog.new();rank_dialog.evidence_tag="LADDER";rank_dialog.evidence_enabled=diagnostic();rank_dialog.title="VANGUARD • SEASON 1";add_child(rank_dialog)
 	var data:=client.standings
 	var profile:Dictionary=data.profile
 	var size:=int(data["size"])
@@ -142,7 +142,7 @@ func present_ladder()->void:
 		lines.append("");lines.append("YOUR RECENT MATCHES")
 		for row in played.slice(0,3):
 			lines.append("%s  %d–%d waves  %+d RP"%[str(row.outcome).to_upper(),int(row.own_score[0]),int(row.rival_score[0]),int(row.delta)])
-	rank_dialog.dialog_text="\n".join(lines);rank_dialog.popup_centered(Vector2i(560,300))
+	rank_dialog.dialog_text="\n".join(lines);rank_dialog.popup_centered(Vector2i(640,900))
 	report_json_payload("LADDER",data)
 static func ladder_diagnostic_parts(data:Dictionary,sequence:int)->PackedStringArray:
 	return SiegeVanguardLobby.diagnostic_json_parts("LADDER",data,sequence)
@@ -239,6 +239,7 @@ func advance(delta:float)->void:
 			attempts+=1;retry_timer=1.0;client.reconnect()
 func request_back()->void:
 	if debrief_back() or raid_guide_back():return
+	if is_instance_valid(rank_dialog) and rank_dialog.visible:rank_dialog.hide();return
 	if not active:
 		if is_instance_valid(profile_field) and profile_field.has_focus():finish_text_entry(profile_field);return
 		if is_instance_valid(room_field) and room_field.has_focus():finish_text_entry(room_field);return

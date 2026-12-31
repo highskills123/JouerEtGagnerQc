@@ -34,7 +34,7 @@ var message_label:Label
 var worker_button:Button
 var raids_button:Button
 var raid_guide_button:Button
-var raid_guide_dialog:AcceptDialog
+var raid_guide_dialog:SiegeVanguardInfoDialog
 var raid_row:HBoxContainer
 var gate_button:Button
 var send_buttons:Dictionary={}
@@ -50,7 +50,7 @@ var forge_button:Button
 var release_button:Button
 var ready_button:Button
 var debrief_button:Button
-var debrief_dialog:AcceptDialog
+var debrief_dialog:SiegeVanguardInfoDialog
 var debrief_copy_button:Button
 var pause_button:Button
 var speed_button:Button
@@ -290,8 +290,8 @@ func show_raid_guide()->void:
 	var summary:=raid_guide_text()
 	if summary.is_empty():return
 	if not is_instance_valid(raid_guide_dialog):
-		raid_guide_dialog=AcceptDialog.new();raid_guide_dialog.title="VANGUARD • RAID GUIDE";raid_guide_dialog.ok_button_text="CLOSE";add_child(raid_guide_dialog)
-	raid_guide_dialog.dialog_text=summary;raid_guide_dialog.popup_centered(Vector2i(660,700))
+		raid_guide_dialog=SiegeVanguardInfoDialog.new();raid_guide_dialog.evidence_tag="RAID_GUIDE";raid_guide_dialog.evidence_enabled=diagnostic();raid_guide_dialog.title="VANGUARD • RAID GUIDE";raid_guide_dialog.ok_button_text="CLOSE";add_child(raid_guide_dialog)
+	raid_guide_dialog.dialog_text=summary;raid_guide_dialog.popup_centered(Vector2i(660,1040))
 	if diagnostic():
 		print("SS_NATIVE_VANGUARD_RAID_GUIDE_OPEN ",raid_gate)
 		report_json_payload("RAID_GUIDE",{"text":summary})
@@ -345,7 +345,7 @@ func show_debrief()->void:
 	var summary:=debrief_text()
 	if summary.is_empty():return
 	if not is_instance_valid(debrief_dialog):
-		debrief_dialog=AcceptDialog.new();debrief_dialog.title="VANGUARD • MATCH SUMMARY";debrief_dialog.ok_button_text="CLOSE";add_child(debrief_dialog)
+		debrief_dialog=SiegeVanguardInfoDialog.new();debrief_dialog.evidence_tag="DEBRIEF";debrief_dialog.evidence_enabled=diagnostic();debrief_dialog.title="VANGUARD • MATCH SUMMARY";debrief_dialog.ok_button_text="CLOSE";add_child(debrief_dialog)
 		debrief_copy_button=debrief_dialog.add_button("COPY RESULT",true,"copy")
 		debrief_dialog.custom_action.connect(func(action_name):
 			if action_name!="copy" or not is_instance_valid(debrief_dialog):return
@@ -357,7 +357,7 @@ func show_debrief()->void:
 			if verified and diagnostic():print("SS_NATIVE_VANGUARD_DEBRIEF_COPIED"))
 	debrief_copy_button.text="COPY RESULT"
 	debrief_dialog.dialog_text=summary
-	debrief_dialog.popup_centered(Vector2i(640,420))
+	debrief_dialog.popup_centered(Vector2i(640,670))
 	if diagnostic():
 		report_json_payload("DEBRIEF",{"text":summary})
 		report_debrief_controls.call_deferred()

@@ -221,6 +221,14 @@ class Fixture:
         assert "ONI • 110E" in guide and "SHAMAN • 185E" in guide
         assert f"READY • {s['embers']-110} E left • 16G/clear after" in guide
         self.shot("03a-exact-raid-intel")
+        geometry=self.wait(r"SS_NATIVE_VANGUARD_MODAL_SCROLL_WINDOW RAID_GUIDE (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)",after=after)
+        x1,y1,x2,y2,extent,body_width,viewport_width=map(int,geometry.groups())
+        assert 0<body_width<=viewport_width and y1>y2
+        if extent>0:
+            start=len(self.logs());self.adb("shell","input","swipe",x1,y1,x2,y2,450)
+            value=int(self.wait(r"SS_NATIVE_VANGUARD_MODAL_SCROLL_VALUE RAID_GUIDE ([1-9]\d*)",after=start).group(1))
+            assert 0<value<=extent
+            self.shot("03b-native-guide-scrolled")
         self.control("VANGUARD_RAID_GUIDE_CLOSE",after)
         self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],available=True)
         (self.out/"raid-guide.txt").write_text(guide)
