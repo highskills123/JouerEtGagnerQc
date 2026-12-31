@@ -10,6 +10,11 @@ var practice:SiegeVanguardPractice
 var arena:SiegeVanguardArena
 var layout:VBoxContainer
 var party_size:int=1
+var arena_variant:String="classic"
+var variant_buttons:Dictionary={}
+var variant_row:HBoxContainer
+var map_preview:SiegeVanguardMapPreview
+var map_caption:Label
 var size_buttons:Dictionary={}
 var play_button:Button
 var private_button:Button
@@ -76,27 +81,42 @@ func header(caption:String)->void:
 	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 func show_selection()->void:
 	practice=null;clear_layout();header("VANGUARD CLASH")
-	var art:=TextureRect.new();art.texture=load(SiegeVanguardTerrain.VANGUARD_GRAND_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.custom_minimum_size.y=260;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	map_preview=SiegeVanguardMapPreview.new();map_preview.custom_minimum_size.y=245;map_preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(map_preview)
+	map_caption=label("",18);layout.add_child(map_caption)
 	layout.add_child(label("RECRUIT • FIGHT • SEND",31))
 	layout.add_child(label("Recruit moving warriors, earn Ember through workers, send rival hordes. Your fighters battle automatically. Gold buys fighters and workers; Ember buys enemies.",20))
 	var row:=HBoxContainer.new();layout.add_child(row);size_buttons.clear()
 	for n in [1,2,4]:
-		var b:=button(row,"%dv%d"%[n,n],func():party_size=n;refresh_selection(),23,true);b.custom_minimum_size.y=68;b.toggle_mode=true;size_buttons[n]=b
+		var b:=button(row,"%dv%d"%[n,n],func():choose_size(n),23,true);b.custom_minimum_size.y=68;b.toggle_mode=true;size_buttons[n]=b
+	variant_row=HBoxContainer.new();layout.add_child(variant_row);variant_buttons.clear()
+	for choice in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL]:
+		var b:=button(variant_row,"CLASSIC" if choice=="classic" else "EMERALD STAIR",func():arena_variant=choice;refresh_selection(),19,true)
+		b.toggle_mode=true;variant_buttons[choice]=b
 	layout.add_child(label("OFFLINE REHEARSAL • AI allies and rivals • No ranked points",19))
 	play_button=button(layout,"PLAY OFFLINE",start_match,24,true);play_button.custom_minimum_size.y=70
 	# Enabled when the actual independent local client lobby is integrated.
 	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():private_requested.emit(party_size),20)
 	refresh_selection()
+func choose_size(n:int)->void:
+	party_size=n
+	if n!=1:arena_variant="classic"
+	refresh_selection()
 func refresh_selection()->void:
 	for n in size_buttons:size_buttons[n].set_pressed_no_signal(int(n)==party_size)
+	variant_row.visible=party_size==1
+	for key in variant_buttons:variant_buttons[key].set_pressed_no_signal(key==arena_variant)
+	map_preview.set_map(party_size,arena_variant)
+	var portrait:=party_size==1 and arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL
+	map_caption.text=("%s • "%("EMERALD STAIR" if portrait else ("CLASSIC DUEL" if party_size==1 else "GRAND CONVERGENCE")))+("%d×%d • %d ROUTE CELLS"%[map_preview.extent.x,map_preview.extent.y,map_preview.route_cells()])
 	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]
+	private_button.disabled=portrait;private_button.text="PRIVATE LOCAL • CLASSIC ONLY" if portrait else "PRIVATE LOCAL • REAL PLAYERS"
 	if diagnostic():report_selection.call_deferred()
 func local_mode()->bool:return true
 func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
 func command_available()->bool:return practice!=null and not practice.paused and not practice.suspended
 func submit_command(op:String,args:Dictionary={})->bool:return practice.human(op,args) if practice!=null else false
 func start_match()->void:
-	practice=SiegeVanguardPractice.new(catalog,party_size)
+	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant)
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
 	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_generation+=1
@@ -231,6 +251,8 @@ func report_point(name:String,c:Control)->void:
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
+	for key in variant_buttons:report_point("VANGUARD_MAP_"+str(key).to_upper().replace("-","_"),variant_buttons[key])
+	if is_instance_valid(map_preview):print("SS_NATIVE_VANGUARD_PREVIEW ",party_size," ",arena_variant," ",map_preview.extent.x," ",map_preview.extent.y," ",map_preview.route_cells())
 	report_point("VANGUARD_PLAY",play_button);report_point("VANGUARD_PRIVATE",private_button)
 ## Actual native current ready action, never use a stale combat-row center.
 func ready_touch_target()->Dictionary:

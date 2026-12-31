@@ -3,9 +3,11 @@ extends SiegeSharedTerrain
 ## Distinct original emerald/bronze Vanguard fortress paintings.
 const VANGUARD_GRAND_ART="res://assets/vanguard-grand-painted.webp"
 const VANGUARD_DUEL_ART="res://assets/vanguard-duel-painted.webp"
+static func art_for(n:int,_variant:String="classic")->String:
+	return VANGUARD_GRAND_ART if n>1 else VANGUARD_DUEL_ART
 func setup_vanguard(g:Dictionary)->void:
 	super.setup(g)
-	var path:=VANGUARD_GRAND_ART if int(g.team_size)>1 else VANGUARD_DUEL_ART
+	var path:=art_for(int(g.team_size),str(g.get("arena_variant","classic")))
 	if art==null or art.resource_path!=path:art=load(path)
 	road_style_key="";landmark_style_key="";ensure_landmarks();queue_redraw()
 func road_style_for(art_path:String)->Dictionary:

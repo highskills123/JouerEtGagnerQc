@@ -3335,3 +3335,5 @@ V1540: four original Vanguard role identities, 36 distinct transparent idle/walk
 V1541: both actual V1530 private Android attempts navigated back out of the connected registration screen when the fixture sent Android Back. Focused text Back now closes the entry first; Enter preserves text, releases focus, and the fixture verifies the actual current full-name registration target before tapping. Native focused test and six Python evidence tests pass. V1530 withheld despite actual offline duel success; rebuilt V1540 identity requires Android validation.
 
 V1542: optional original Emerald Stair 13×17 portrait duel model, genuine 33-cell route and separate offline record; actual six waves and paid sends pass. Classic and team layouts retain original geometry. Five focused source tests pass; art and native selection next.
+
+V1543: genuine native map preview and selectable Emerald Stair portrait offline duel; actual 33-cell route, over 90% field height and complete paid-combat run. Classic and teams retained. Four focused source tests pass. Private portrait and dedicated artwork next.

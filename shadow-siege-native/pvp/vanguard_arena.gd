@@ -18,7 +18,7 @@ func setup_vanguard(g:Dictionary)->bool:
 		actors=SiegeVanguardActors.new();actors.show_behind_parent=true;add_child(actors)
 	actors.setup(geometry);update_camera();return true
 func apply_vanguard(frame:Dictionary)->bool:
-	if geometry.is_empty() or frame.get("protocol")!=SiegeVanguardProjection.PROTOCOL or int(frame.get("team_size",0))!=int(geometry.team_size) or int(frame.get("seat",-1)) not in range(int(geometry.team_size)):return false
+	if geometry.is_empty() or frame.get("protocol")!=SiegeVanguardProjection.PROTOCOL or frame.get("arena_variant","classic")!=geometry.get("arena_variant","classic") or int(frame.get("team_size",0))!=int(geometry.team_size) or int(frame.get("seat",-1)) not in range(int(geometry.team_size)):return false
 	if not state.is_empty() and (int(frame.tick)<int(state.tick) or int(frame.seat)!=int(state.seat) or int(frame.team)!=int(state.team)):return false
 	if not frame.get("fighters") is Array or frame.fighters.size()>int(geometry.team_size)*SiegeVanguardBoard.ROSTER_CAP:return false
 	var sounds:Array[String]=[]
