@@ -656,7 +656,10 @@ func report_battle(generation:int)->void:
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
 	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button);report_point("VANGUARD_FULL_MAP",full_map_button)
-	print("SS_NATIVE_VANGUARD_FULL_MAP ",str(full_map_open)," ",roundi(arena.size.x)," ",roundi(arena.size.y)," ",gold," ",owned)
+	print("SS_NATIVE_VANGUARD_FULL_MAP ",str(full_map_open)," ",roundi(arena.size.x)," ",roundi(arena.size.y)," ",gold," ",owned," ",selected_slot)
+	if full_map_open and arena.zoom_index==0 and not minimap.visible:
+		var center:=arena.board_rect.get_center();var from:=arena.get_screen_transform()*center;var to:=arena.get_screen_transform()*(center+Vector2(-60,32))
+		print("SS_NATIVE_VANGUARD_OVERVIEW_SWIPE ",roundi(from.x)," ",roundi(from.y)," ",roundi(to.x)," ",roundi(to.y))
 	report_point("VANGUARD_DEBRIEF",debrief_button);report_point("VANGUARD_RAID_GUIDE",raid_guide_button);report_point("VANGUARD_WARRIOR_STATS",warrior_info_button)
 	report_point("VANGUARD_TEAM_PING",team_ping_button)
 	report_point("VANGUARD_SQUAD",squad_button)

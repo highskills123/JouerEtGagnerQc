@@ -15,6 +15,7 @@ func run()->void:
 		for cell in b.blocked_cells:assert(not b.place(cell,"blade"))
 		assert(b.gold==gold)
 	scene.home_modes.pressed.emit();await process_frame
+	if not scene.mode_extras_open:scene.mode_extras_button.pressed.emit();await process_frame;await process_frame
 	scene.adventure_difficulty_buttons.siege.pressed.emit()
 	assert("all 25 realms" in scene.adventure_difficulty_detail.text)
 	print("NATIVE_ALL_SIEGE_REALMS PASS 25 distinct connected dual approaches, unchanged three legacy difficulties, blocked pads and native UI")

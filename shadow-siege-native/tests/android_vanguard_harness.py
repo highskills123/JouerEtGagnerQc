@@ -78,11 +78,11 @@ def verify_visuals(log,mode):
         assert re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ vanguard \d+",log) and re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ bulwark \d+",log)
 
 class Fixture:
-    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False,verify_warrior_stats=False):
+    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False,verify_warrior_stats=False,verify_full_map_builder=False):
         self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
         self.out.mkdir(exist_ok=True);self.verify_art=verify_art;self.variant=variant;self.new_layout=new_layout;self.verify_tactics=verify_tactics
         self.peer=None;self.video=None;self.signal_proof=None
-        self.verify_team_ping=verify_team_ping;self.verify_guide=verify_guide;self.verify_debrief=verify_debrief;self.difficulty=difficulty;self.verify_forecast=verify_forecast;self.verify_squad_cards=verify_squad_cards;self.verify_warrior_stats=verify_warrior_stats
+        self.verify_team_ping=verify_team_ping;self.verify_guide=verify_guide;self.verify_debrief=verify_debrief;self.difficulty=difficulty;self.verify_forecast=verify_forecast;self.verify_squad_cards=verify_squad_cards;self.verify_warrior_stats=verify_warrior_stats;self.verify_full_map_builder=verify_full_map_builder
         atexit.register(self.diag)
     @staticmethod
     def adb(*args):
@@ -127,7 +127,14 @@ class Fixture:
         subprocess.run(["adb","logcat","-G","16M"],check=False)
         a("logcat","-c")
         assert b"Status: ok" in a("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",self.package+"/com.godot.game.GodotAppLauncher")
-        for name in ["MODES","CUSTOM_GAMES","CUSTOM_VANGUARD"]:self.control(name)
+        self.control("MODES")
+        if self.variant=="obsidian-foundry":
+            self.wait(r"SS_NATIVE_MODE_EXTRAS false")
+            self.wait(r"SS_NATIVE_TOUCH VANGUARD_DIRECT (\d+) (\d+)")
+            self.shot("00-mode-hub-direct-legion")
+            self.control("VANGUARD_DIRECT")
+        else:
+            for name in ["CUSTOM_GAMES","CUSTOM_VANGUARD"]:self.control(name)
         if self.mode in ("private","ranked"):
             after=len(self.logs());self.control("VANGUARD_PRIVATE");self.control("VANGUARD_CONNECT",after)
             connected=self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true false false")
@@ -180,6 +187,7 @@ class Fixture:
         self.wait(fr"SS_NATIVE_VANGUARD_START {self.mode} {self.size} {extent}\b")
         self.wait(re.escape(self.expected_art));self.state(mode=self.mode,size=self.size,phase="build",wave=0,gold=600,owned=0,available=True)
         self.shot("00-original-arena")
+        if self.verify_full_map_builder:self.full_map_builder_proof()
         if self.variant=="obsidian-foundry":self.foundry_camera_proof()
         if self.verify_tactics:
             after=len(self.logs());self.control("VANGUARD_MINIMAP")
@@ -190,6 +198,25 @@ class Fixture:
             after=len(self.logs());a("shell","input","keyevent","KEYCODE_BACK")
             self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 false",after=after)
             self.state(wave=0,gold=600,owned=0,available=True)
+    def full_map_builder_proof(self):
+        s=self.state(wave=0,gold=600,owned=0,available=True)
+        self.wait(fr"SS_NATIVE_VANGUARD_BUILDER_DRAW 0 4 {s['seat']} res://assets/vanguard-builder-atlas.webp")
+        before=self.wait(r"SS_NATIVE_VANGUARD_FULL_MAP false (\d+) (\d+) 600 0 -1\b")
+        height=int(before.group(2))
+        after=len(self.logs());self.control("VANGUARD_FULL_MAP")
+        expanded=self.wait(r"SS_NATIVE_VANGUARD_FULL_MAP true (\d+) (\d+) 600 0 -1\b",after=after)
+        assert int(expanded.group(2))>height+160
+        target=self.wait(r"SS_NATIVE_VANGUARD_OVERVIEW_SWIPE (\d+) (\d+) (\d+) (\d+)\b",after=after)
+        swipe=len(self.logs());self.adb("shell","input","swipe",*target.groups(),450)
+        self.wait(r"SS_NATIVE_VANGUARD_CAMERA 1 false",after=swipe)
+        self.shot("00e-expanded-field-real-overview-swipe")
+        close=len(self.logs());self.control("VANGUARD_FULL_MAP",after)
+        returned=self.wait(r"SS_NATIVE_VANGUARD_FULL_MAP false (\d+) (\d+) 600 0 -1\b",after=close)
+        assert abs(int(returned.group(2))-height)<=2
+        back=len(self.logs());self.adb("shell","input","keyevent","KEYCODE_BACK")
+        self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 false",after=back)
+        self.state(wave=0,gold=600,owned=0,slot=-1,available=True)
+        (self.out/"expanded-field.txt").write_text(f"Real overview swipe auto-zoom. Normal {height}px; expanded {expanded.group(2)}px; controls restored; no selection or spend.\n")
     def foundry_camera_proof(self):
         self.wait(r"SS_NATIVE_VANGUARD_FOUNDRY_VENTS 6 130\b")
         s=self.state(wave=0,gold=600,owned=0,available=True)
@@ -221,7 +248,11 @@ class Fixture:
             self.wait(fr"SS_NATIVE_VANGUARD_FORMATION_PREVIEW {role} {slot} ")
             self.shot("00c-real-initial-formation-reach")
         self.keyed("RECRUIT_TARGET",w,g,n,role,slot,after=after)
-        return self.state(wave=w,gold=g-COSTS[role],owned=n+1,available=True)
+        result=self.state(wave=w,gold=g-COSTS[role],owned=n+1,available=True)
+        if self.verify_full_map_builder and w==0 and n==0:
+            self.wait(fr"SS_NATIVE_VANGUARD_BUILDER_DRAW 3 {slot} {s['seat']} res://assets/vanguard-builder-atlas.webp",after=after)
+            self.shot("01b-real-builder-accepted-recruit")
+        return result
     def toggle_raids(self,s):
         self.keyed("RAIDS_TARGET",s["wave"],s["gold"],s["owned"],s["embers"],s["raids"])
         return self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],raids=not s["raids"],available=True)
@@ -430,4 +461,4 @@ class Fixture:
         (self.out/"result.json").write_text(json.dumps(result,indent=2))
         (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode} {self.variant}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
 
-def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False,verify_warrior_stats=False):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics,verify_team_ping,verify_guide,verify_debrief,difficulty,verify_forecast,verify_squad_cards,verify_warrior_stats).run()
+def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False,verify_warrior_stats=False,verify_full_map_builder=False):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics,verify_team_ping,verify_guide,verify_debrief,difficulty,verify_forecast,verify_squad_cards,verify_warrior_stats,verify_full_map_builder).run()

@@ -1597,7 +1597,7 @@ func refresh_team_details(s:Dictionary)->void:
 		row.text="%s%s • W%d • %dHP • %dKO • %s"%[name_text," (YOU)" if seat==int(s.seat) else "",int(score[0]),int(score[1]),int(score[2]),phase_text]
 func show_match()->void:
 	online_watch_reported=-1;online_watch_projectile=false;online_watch_button_reported=false
-	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("%dv%d • %sAI • NO RP"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),"VETERAN " if practice_bot_level=="veteran" else ""]) if team_practice!=null else "%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")),int(battle_state().get("practice_variant",0)) if team_practice!=null else 0)
+	in_match=true;reported_aid_ready_wave=-1;reconnect_attempts=0;reconnect_after=0.0;reported_towers.clear();reported_projectile=false;reported_effect=false;reported_phase="";reported_priority.clear();reported_level.clear();reported_boss_hud.clear();reported_rival_rank=false;selected_cell=Vector2i(-1,-1);selected_kind="spirit";mode="build";new_layout();heading(("CLASSIC TD %dv%d • %sAI • NO RP"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),"VETERAN " if practice_bot_level=="veteran" else ""]) if team_practice!=null else "%dv%d • %s"%[int(battle_state().get("team_size",0)),int(battle_state().get("team_size",0)),arena_title(str(battle_state().get("ruleset",""))).to_upper()] if team_battle else (("LIVE DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • RANKED") if client.match_ranked else ("FRIEND DUEL" if battle_state().get("ruleset")==SiegeRankedDuel.RULESET else arena_title(str(battle_state().get("ruleset"))).to_upper()+" • DUEL")),int(battle_state().get("practice_variant",0)) if team_practice!=null else 0)
 	create_combat_resources()
 	var rival_row:=HBoxContainer.new();rival_row.add_theme_constant_override("separation",5);layout.add_child(rival_row)
 	opponent_summary=label("",20);opponent_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rival_row.add_child(opponent_summary)
@@ -1609,14 +1609,17 @@ func show_match()->void:
 	team_details_button=null
 	var team_bar:=HBoxContainer.new();team_bar.add_theme_constant_override("separation",5);layout.add_child(team_bar)
 	time_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL;team_bar.add_child(time_summary)
-	arena_zoom_button=button(team_bar,"ZOOM +",toggle_arena_zoom);arena_zoom_button.custom_minimum_size=Vector2(78,32);arena_zoom_button.size_flags_horizontal=Control.SIZE_SHRINK_END;arena_zoom_button.add_theme_font_size_override("font_size",15);style_ranked_action(arena_zoom_button)
+	arena_zoom_button=button(team_bar,"ZOOM +",toggle_arena_zoom);arena_zoom_button.custom_minimum_size=Vector2(112,48);arena_zoom_button.size_flags_horizontal=Control.SIZE_SHRINK_END;arena_zoom_button.add_theme_font_size_override("font_size",19);style_ranked_action(arena_zoom_button)
 	arena_zoom_button.tooltip_text="Zoom into the real arena. Drag to look around, tap and release to act."
 	if team_battle:
-		team_details_button=button(team_bar,"TEAMS",show_team_details);team_details_button.custom_minimum_size=Vector2(86,32);team_details_button.size_flags_horizontal=Control.SIZE_SHRINK_END;team_details_button.add_theme_font_size_override("font_size",15);style_ranked_action(team_details_button)
+		team_details_button=button(team_bar,"TEAMS",show_team_details);team_details_button.custom_minimum_size=Vector2(86,48);team_details_button.size_flags_horizontal=Control.SIZE_SHRINK_END;team_details_button.add_theme_font_size_override("font_size",15);style_ranked_action(team_details_button)
 	wave_forecast=label("",18);wave_forecast.custom_minimum_size.y=26;wave_forecast.add_theme_color_override("font_color",Color("#b5d9e0"));layout.add_child(wave_forecast)
 	arena=SiegeRankedArena.new();arena.visual_quality=visual_quality;arena.setup(catalog,str(battle_state().get("ruleset",SiegeRankedDuel.RULESET)))
 	arena_camera=ARENA_CAMERA.new();arena_camera.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	layout.add_child(arena_camera);arena_camera.setup(arena);arena.tile_pressed.connect(tile_pressed)
+	layout.add_child(arena_camera);arena_camera.setup(arena,team_practice!=null);arena.tile_pressed.connect(tile_pressed)
+	arena_camera.auto_zoomed.connect(func():
+		if is_instance_valid(arena_zoom_button):arena_zoom_button.text="ZOOM −"
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_PVP_CAMERA_ZOOM ",roundi(arena_camera.zoom*100)," ",roundi(arena.size.x)," ",roundi(arena.size.y)))
 	create_team_ping_banner();create_online_watch_badge()
 	arena_camera.map_navigated.connect(func():
 		if OS.is_debug_build() and OS.has_feature("android"):

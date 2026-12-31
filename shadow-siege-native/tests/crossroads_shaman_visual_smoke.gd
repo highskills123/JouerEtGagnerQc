@@ -3,6 +3,7 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame
 	scene.home_modes.pressed.emit();await process_frame
+	if not scene.mode_extras_open:scene.mode_extras_button.pressed.emit();await process_frame;await process_frame
 	scene.home_crossroads.pressed.emit();await process_frame
 	var b=scene.battle
 	assert(scene.crossroads_trial and b.place(Vector2i(6,0),"frost") and b.begin_wave())

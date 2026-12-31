@@ -38,7 +38,7 @@ func play(lobby:SiegeRankedLobby,size:int)->void:
 	for cell in [Vector2i(1,3),Vector2i(4,2),Vector2i(4,4),Vector2i(5,3),Vector2i(5,4)]:
 		lobby.roster.spirit.pressed.emit()
 		var touch:=InputEventScreenTouch.new();touch.pressed=true;touch.position=lobby.arena.point(Vector2(cell))
-		lobby.arena._gui_input(touch)
+		lobby.arena._gui_input(touch);touch.pressed=false;lobby.arena._gui_input(touch)
 		lobby.advance_team_practice(1.0/30.0)
 	assert(lobby.battle_state().towers.size()==5 and lobby.resource_values.GOLD.text=="95")
 	lobby.team_details_button.pressed.emit();await process_frame

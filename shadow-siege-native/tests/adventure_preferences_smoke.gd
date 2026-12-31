@@ -5,6 +5,7 @@ func run()->void:
 	assert(scene.chosen_difficulty=="normal" and scene.chosen_hero=="akira")
 	var campaign:String=scene.campaign.export_backup()
 	scene.home_modes.pressed.emit();await process_frame
+	if not scene.mode_extras_open:scene.mode_extras_button.pressed.emit();await process_frame;await process_frame
 	scene.adventure_difficulty_buttons.siege.pressed.emit()
 	scene.show_menu();scene.show_heroes();await process_frame
 	scene.hero_buttons.yuki.pressed.emit()

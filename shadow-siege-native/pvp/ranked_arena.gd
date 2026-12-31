@@ -1141,11 +1141,12 @@ func emit_grid_tap(pos:Vector2)->void:
 	if tile.x<=0 or tile.y<=0:return
 	var cell:=Vector2i(floori(pos.x/tile.x),floori(pos.y/tile.y))
 	if cell.x>=0 and cell.x<10 and cell.y>=0 and cell.y<8:tile_pressed.emit(cell)
-func camera_press(pointer:int)->void:
+var camera_press_point:Vector2=Vector2.ZERO
+func camera_press(pointer:int,at:Vector2=Vector2.ZERO)->void:
 	if camera_pointer!=-2:
 		if camera_pointer!=pointer:camera_dragged=true # multitouch never becomes a placement
 		return
-	camera_pointer=pointer;camera_dragged=false;camera_delta=Vector2.ZERO
+	camera_pointer=pointer;camera_dragged=false;camera_delta=Vector2.ZERO;camera_press_point=at
 func camera_drag(pointer:int,delta:Vector2)->void:
 	if camera_pointer!=pointer:return
 	if camera_dragged:pan_requested.emit(delta);return
@@ -1174,13 +1175,13 @@ func _gui_input(event:InputEvent)->void:
 		if event.canceled:
 			if camera_pointer==event.index:cancel_camera_gesture()
 			accept_event();return
-		if event.pressed:camera_press(event.index)
+		if event.pressed:camera_press(event.index,event.position)
 		else:camera_release(event.index,event.position)
 		accept_event()
 	elif event is InputEventScreenDrag:
 		camera_drag(event.index,event.relative);accept_event()
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed:camera_press(-1)
+		if event.pressed:camera_press(-1,event.position)
 		else:camera_release(-1,event.position)
 		accept_event()
 	elif event is InputEventMouseMotion and camera_pointer==-1:

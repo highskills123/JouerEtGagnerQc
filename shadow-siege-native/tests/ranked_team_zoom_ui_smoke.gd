@@ -14,6 +14,12 @@ func run()->void:
 	assert(board.size==camera.size and camera.zoom==1.0 and lobby.get_viewport_rect().encloses(camera.get_global_rect()))
 	var old_size:Vector2=board.size
 	assert(lobby.get_viewport_rect().encloses(lobby.arena_zoom_button.get_global_rect()) and lobby.get_viewport_rect().encloses(lobby.team_details_button.get_global_rect()))
+	var initial_gold:=int(lobby.battle_state().gold)
+	tap(board,Vector2i(4,4),true)
+	var overview_drag:=InputEventScreenDrag.new();overview_drag.index=0;overview_drag.relative=Vector2(-80,-40);board._gui_input(overview_drag)
+	assert(camera.zoom==1.35 and lobby.arena_zoom_button.text=="ZOOM −" and int(lobby.battle_state().gold)==initial_gold)
+	tap(board,Vector2i(4,4),false);assert(lobby.battle_state().towers.is_empty())
+	lobby.arena_zoom_button.pressed.emit();await process_frame;assert(camera.zoom==1.0)
 	lobby.arena_zoom_button.pressed.emit();await process_frame
 	assert(camera.zoom==1.35 and board.size.is_equal_approx(old_size*1.35) and board.camera_touch and camera.clip_contents)
 	assert(camera.minimap.visible and camera.get_global_rect().encloses(camera.minimap.get_global_rect()))

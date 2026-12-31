@@ -5,17 +5,20 @@ extends Control
 const CLOSE_ZOOM:float=1.35
 const MINIMAP=preload("res://pvp/ranked_minimap.gd")
 signal map_navigated
+signal auto_zoomed
+var overview_swipe_enabled:bool=false
 var minimap:Control
 var arena:SiegeRankedArena
 var zoom:float=1.0
 var last_view_size:=Vector2.ZERO
-func setup(board:SiegeRankedArena)->void:
-	arena=board
+func setup(board:SiegeRankedArena,allow_overview_swipe:bool=false)->void:
+	arena=board;overview_swipe_enabled=allow_overview_swipe
 	custom_minimum_size=Vector2(0,410)
 	clip_contents=true;mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(arena)
 	arena.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	arena.pan_requested.connect(pan_by)
+	if overview_swipe_enabled:arena.set_camera_touch(true)
 	minimap=MINIMAP.new();minimap.setup(arena);add_child(minimap);minimap.hide()
 	minimap.focus_requested.connect(focus_from_minimap)
 	resized.connect(resize_board)
@@ -38,10 +41,17 @@ func resize_board()->void:
 	apply_geometry(normalized_focus() if zoom>1.0 else Vector2(.5,.5))
 func set_zoom(value:bool,focus:Vector2=Vector2(.5,.5))->void:
 	zoom=CLOSE_ZOOM if value else 1.0
-	if is_instance_valid(arena):arena.set_camera_touch(value)
+	if is_instance_valid(arena):arena.set_camera_touch(value or overview_swipe_enabled)
 	apply_geometry(focus.clamp(Vector2.ZERO,Vector2.ONE) if value else Vector2(.5,.5))
 func pan_by(delta:Vector2)->void:
-	if zoom<=1.0 or not is_instance_valid(arena):return
+	if not is_instance_valid(arena):return
+	if zoom<=1.0:
+		if not overview_swipe_enabled or size.x<1 or size.y<1:return
+		# Deliberate drag starts zoom at the touched world point, with the
+		# same ongoing gesture. Do not reset the pointer mid-drag.
+		var at:=arena.camera_press_point
+		zoom=CLOSE_ZOOM;arena.size=size*zoom;arena.position=clamp_offset(at-at*zoom+delta)
+		update_minimap();arena.queue_redraw();auto_zoomed.emit();return
 	arena.position=clamp_offset(arena.position+delta)
 	update_minimap()
 func update_minimap()->void:

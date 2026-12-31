@@ -54,6 +54,7 @@ func run()->void:
 			if b.phase!="build":break
 		assert(b.phase=="won" and b.wave==10 and b.lives==(10 if realm==0 else 5))
 	scene.home_modes.pressed.emit();await process_frame
+	if not scene.mode_extras_open:scene.mode_extras_button.pressed.emit();await process_frame;await process_frame
 	scene.adventure_difficulty_buttons.siege.pressed.emit()
 	assert("Dual routes" in scene.adventure_difficulty_detail.text)
 	scene.show_menu();await process_frame;scene.home_play.pressed.emit();await process_frame

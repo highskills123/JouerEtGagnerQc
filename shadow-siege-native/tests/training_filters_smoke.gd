@@ -5,6 +5,7 @@ func run()->void:
 	scene.show_menu();await process_frame
 	scene.home_modes.pressed.emit();await process_frame
 	assert("EMBERGLASS COURT" in scene.home_training[0].text)
+	if not scene.mode_extras_open:scene.mode_extras_button.pressed.emit();await process_frame;await process_frame
 	scene.home_training[0].pressed.emit();await process_frame
 	assert(scene.emberglass_trial)
 	scene.show_menu()

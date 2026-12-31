@@ -4,7 +4,9 @@ func _initialize()->void:
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene)
 	await process_frame
-	scene.home_modes.pressed.emit();await process_frame;scene.home_training[1].pressed.emit();await process_frame
+	scene.home_modes.pressed.emit();await process_frame
+	if not scene.mode_extras_open:scene.mode_extras_button.pressed.emit();await process_frame;await process_frame
+	scene.home_training[1].pressed.emit();await process_frame
 	assert(scene.mirror_trial and scene.field.backdrop_path.ends_with("mirror-court-painted.webp"))
 	var image:Image=scene.field.backdrop.get_image()
 	if image.is_compressed():image.decompress()

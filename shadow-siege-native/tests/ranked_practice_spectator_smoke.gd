@@ -32,7 +32,7 @@ func play(lobby:SiegeRankedLobby,size:int,probe:SoundProbe)->void:
 	var own_seq:int=lobby.team_practice.game.next_sequence(0)
 	var other_seq:int=lobby.team_practice.game.next_sequence(seat)
 	var touch:=InputEventScreenTouch.new();touch.pressed=true;touch.position=lobby.arena.point(Vector2(1,3))
-	lobby.arena._gui_input(touch)
+	lobby.arena._gui_input(touch);touch.pressed=false;lobby.arena._gui_input(touch)
 	assert(not lobby.battle_action("place",{"x":1,"y":3,"kind":"spirit"}))
 	assert(lobby.team_practice.game.next_sequence(0)==own_seq and lobby.team_practice.game.next_sequence(seat)==other_seq)
 	assert(lobby.team_practice.game.board_for(0).gold==own_gold and lobby.team_practice.game.board_for(seat).gold==other_gold)

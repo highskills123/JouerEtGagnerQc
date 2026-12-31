@@ -312,6 +312,10 @@ var training_touch_candidate:Button
 var training_empty:Label
 var home_survival:Button
 var home_crossroads:Button
+var mode_extras_button:Button
+var mode_extras_open:bool=false
+var mode_extra_nodes:Array[Control]=[]
+var mode_primary_cards:Array[Button]=[]
 var survival_mode:bool=false
 var guided_opening:bool=false
 var opening_coach_report:String=""
@@ -691,7 +695,7 @@ func show_menu()->void:
 	var secondary:=HBoxContainer.new()
 	secondary.add_theme_constant_override("separation",12)
 	root_box.add_child(secondary)
-	home_modes=btn(secondary,"ADVENTURE",show_mode_menu)
+	home_modes=btn(secondary,"GAME MODES",show_mode_menu)
 	home_armory=btn(secondary,"ARMORY",show_armory_menu)
 	home_options=btn(secondary,"",show_options_menu)
 	home_options.tooltip_text="Options"
@@ -711,9 +715,27 @@ func show_menu()->void:
 	report_touch_target.call_deferred("ARMORY",home_armory)
 	report_touch_target.call_deferred("OPTIONS",home_options)
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_GUARDIAN_ACCESS ",campaign.available_guardians(catalog).size()," ",catalog.towers.size())
+func illustrate_mode_card(card:Button,art_path:String,caption:String)->void:
+	card.clip_contents=true
+	var art:=TextureRect.new();art.name="ModeCardArt";art.texture=load(art_path);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	card.add_child(art);art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);art.offset_left=3;art.offset_top=3;art.offset_right=-3;art.offset_bottom=-3
+	var shade:=ColorRect.new();shade.color=Color(.025,.025,.055,.82);shade.mouse_filter=Control.MOUSE_FILTER_IGNORE;art.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);shade.offset_top=-62
+	var title:=text_label(caption,20);title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;title.mouse_filter=Control.MOUSE_FILTER_IGNORE;shade.add_child(title);title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func toggle_mode_extras()->void:
+	mode_extras_open=not mode_extras_open
+	for node in mode_extra_nodes:node.visible=mode_extras_open
+	for i in range(mode_primary_cards.size()):
+		var card:=mode_primary_cards[i]
+		card.custom_minimum_size.y=(92.0 if i==0 else 106.0) if mode_extras_open else (180.0 if i==0 else 200.0)
+	mode_extras_button.text="−  CLOSE EXTRA CHALLENGES" if mode_extras_open else "+  CHALLENGES & DIFFICULTY"
+	if mode_extras_open:
+		for key in adventure_difficulty_buttons:report_touch_target.call_deferred("ADVENTURE_DIFFICULTY_"+str(key).to_upper(),adventure_difficulty_buttons[key])
+		report_touch_target.call_deferred("MIRROR_TRIAL",home_training[1]);report_touch_target.call_deferred("FEATURED_TRIAL",home_training[0]);report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_MODE_EXTRAS ",str(mode_extras_open))
 func show_mode_menu()->void:
-	clear_ui()
-	root_box.add_child(text_label("ADVENTURE",46))
+	clear_ui();mode_extras_open=false;mode_extra_nodes.clear();mode_primary_cards.clear()
+	root_box.add_child(text_label("GAME MODES",46))
 	var mode_home:=btn(root_box,"← Home",show_menu)
 	report_touch_target.call_deferred("MODES_HOME",mode_home)
 	home_browse=btn(root_box,"CAMPAIGN • %d/%d realms" % [campaign.unlocked,catalog.maps.size()],show_realms)
@@ -734,6 +756,7 @@ func show_mode_menu()->void:
 	adventure_difficulty_detail=text_label("",20)
 	root_box.add_child(adventure_difficulty_detail)
 	select_adventure_difficulty(chosen_difficulty)
+	mode_extra_nodes.append(difficulty_row);mode_extra_nodes.append(adventure_difficulty_detail)
 	home_survival=btn(root_box,"SURVIVAL • BEST %d/200" % survival_record.best,func():start(0,false,true))
 	home_survival.custom_minimum_size=Vector2(0,68)
 	home_survival.icon=load(realm_preview_path(0))
@@ -777,6 +800,7 @@ func show_mode_menu()->void:
 	home_crossroads.expand_icon=true
 	home_crossroads.add_theme_constant_override("icon_max_width",112)
 	report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
+	mode_extra_nodes.append(trials);mode_extra_nodes.append(home_crossroads)
 	var ranked_button:=btn(root_box,"RANKED PVP • 1v1 / 2v2 / 4v4\nCLASSIC TD • OFFLINE PRACTICE",show_ranked_lobby)
 	ranked_button.custom_minimum_size=Vector2(0,86)
 	ranked_button.add_theme_font_size_override("font_size",22)
@@ -803,6 +827,15 @@ func show_mode_menu()->void:
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",62)
 	custom.add_theme_stylebox_override("normal",make_style(Color("#283a48"),Color("#8bc4cf"),14))
 	report_touch_target.call_deferred("CUSTOM_GAMES",custom)
+	# Three big illustrated choices, with duplicate shortcuts and campaign
+	# difficulty folded away until needed; no gameplay or save removed.
+	illustrate_mode_card(home_browse,"res://assets/ss-dawnwatch-keyart.webp","CAMPAIGN  •  %d/%d REALMS"%[campaign.unlocked,catalog.maps.size()])
+	illustrate_mode_card(legion,"res://assets/ember-exchange-keyart.webp","VANGUARD CLASH\nLEGION • RECRUIT & SEND")
+	illustrate_mode_card(custom,"res://assets/grand-marathon-keyart.webp","CUSTOM GAMES\n10 MODES + VARIANTS")
+	mode_primary_cards.assign([home_browse,legion,custom])
+	mode_extras_button=btn(root_box,"+  CHALLENGES & DIFFICULTY",toggle_mode_extras);mode_extras_button.custom_minimum_size.y=58;mode_extras_button.add_theme_font_size_override("font_size",19)
+	report_touch_target.call_deferred("MODE_EXTRAS",mode_extras_button)
+	mode_extras_open=true;toggle_mode_extras()
 func custom_card(caption:String,art_path:String,tint:Color,edge:Color,action:Callable,target:String,groups:Array[String])->Button:
 	var card:=btn(root_box,caption,action)
 	card.custom_minimum_size=Vector2(0,73);card.add_theme_font_size_override("font_size",19)
