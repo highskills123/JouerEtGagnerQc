@@ -3,7 +3,7 @@ extends Control
 ## Dedicated native Legion 4v4 offline rehearsal. Two real camps,
 ## own square, distinct draft selection, actual legal pad construction.
 signal back_requested
-signal private_requested(policy:String,rounds:int)
+signal private_requested(policy:String,rounds:int,players:int)
 var catalog:Dictionary={}
 var practice:SiegeLegionPractice
 var arena:SiegeLegionArena
@@ -13,6 +13,11 @@ var cards:HBoxContainer
 var role_buttons:Dictionary={}
 var mode_buttons:Dictionary={}
 var length_buttons:Dictionary={}
+var size_buttons:Dictionary={}
+var players:int=4
+var selection_arts:Array[TextureRect]=[]
+var selection_title:Label
+var selection_participants:Label
 var role_page:=0
 var shown_choices:Array=[]
 var selected_role:String=""
@@ -84,11 +89,14 @@ func header(title:String)->void:
 	var row:=HBoxContainer.new();layout.add_child(row);button(row,"‹ BACK",request_back,17).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var t:=label(title,25);t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(t)
 func show_selection()->void:
-	practice=null;clear();header("LEGION CAMPS • 4v4")
-	var art_row:=HBoxContainer.new();art_row.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art_row)
+	practice=null;clear();header("LEGION • BATTLE MODES")
+	var sizes:=HBoxContainer.new();layout.add_child(sizes);size_buttons.clear()
+	for count in [1,4]:
+		var choice:=button(sizes,"1v1 • DUEL" if count==1 else "4v4 • CAMPS",func():players=count;refresh_selection(),19,true);choice.toggle_mode=true;size_buttons[count]=choice
+	var art_row:=HBoxContainer.new();art_row.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art_row);selection_arts.clear()
 	for side in range(2):
-		var t:=TextureRect.new();t.texture=load(SiegeLegionTerrain.CAMP_ART);t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;t.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;t.custom_minimum_size.y=245;t.modulate=Color(.88,1,1) if side==0 else Color(1,.82,.77);art_row.add_child(t)
-	layout.add_child(label("TWO CAMPS • EIGHT BUILDING SQUARES • TWO KINGS",25))
+		var t:=TextureRect.new();t.texture=load(SiegeLegionTerrain.CAMP_ART);t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;t.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;t.custom_minimum_size.y=245;t.modulate=Color(.88,1,1) if side==0 else Color(1,.82,.77);art_row.add_child(t);selection_arts.append(t)
+	selection_title=label("",25);layout.add_child(selection_title)
 	layout.add_child(label("Recruit towers in your square. They rally as warriors each round. Train workers, send rival monsters and protect your King.",20))
 	var row:=HBoxContainer.new();layout.add_child(row);mode_buttons.clear()
 	for key in ["random","free"]:
@@ -98,22 +106,27 @@ func show_selection()->void:
 		var b:=button(length,"FULL • 30 WAVES" if count==30 else "QUICK • 6 WAVES",func():rounds=count;refresh_selection(),18);b.toggle_mode=true;length_buttons[count]=b
 	caption=label("",17);layout.add_child(caption)
 	play_button=button(layout,"PLAY 4v4 • OFFLINE",start,23,true);play_button.custom_minimum_size.y=70
-	layout.add_child(label("You + 3 AI allies against 4 AI rivals • Unranked",18))
-	private_button=button(layout,"PRIVATE ROOM • LOCAL TEST",func():private_requested.emit(policy,rounds),17)
+	selection_participants=label("",18);layout.add_child(selection_participants)
+	private_button=button(layout,"PRIVATE ROOM • LOCAL TEST",func():private_requested.emit(policy,rounds,players),17)
 	refresh_selection()
 func refresh_selection()->void:
+	for k in size_buttons:size_buttons[k].set_pressed_no_signal(int(k)==players)
+	for art in selection_arts:art.texture=load(SiegeLegionTerrain.DUEL_ART if players==1 else SiegeLegionTerrain.CAMP_ART)
+	selection_title.text="TWO CAMPS • TWO BUILDING SQUARES • TWO KINGS" if players==1 else "TWO CAMPS • EIGHT BUILDING SQUARES • TWO KINGS"
+	selection_participants.text="You against 1 AI rival • Unranked" if players==1 else "You + 3 AI allies against 4 AI rivals • Unranked"
+	play_button.text="PLAY %dv%d • OFFLINE"%[players,players]
 	for k in mode_buttons:mode_buttons[k].set_pressed_no_signal(k==policy)
 	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds)
 	caption.text="Five legal picks change every round, free placement on your own squares." if policy=="random" else "Choose any original role every round, on your own square."
 	if diagnostic():report_selection.call_deferred()
 func start(seed_value:int=-1)->void:
-	practice=SiegeLegionPractice.new(catalog,policy,rounds,seed_value);start_field(SiegeLegionProjection.geometry(practice.game))
+	practice=SiegeLegionPractice.new(catalog,policy,rounds,seed_value,players);start_field(SiegeLegionProjection.geometry(practice.game))
 func local_mode()->bool:return true
 func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
 func command_available()->bool:return practice!=null and not practice.paused
 func record_saved()->bool:return practice!=null and practice.record_saved
 func start_field(geometry:Dictionary)->void:
-	frame=current_frame();clear();header("LEGION 4v4 • "+("RANDOM 5" if policy=="random" else "FREE PICK"))
+	players=int(geometry.team_size);frame=current_frame();clear();header("LEGION %dv%d • "%[players,players]+("RANDOM 5" if policy=="random" else "FREE PICK"))
 	hud=label("",19);layout.add_child(hud)
 	economy=label("",17);layout.add_child(economy)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -138,7 +151,7 @@ func start_field(geometry:Dictionary)->void:
 	send_button=button(economy_row,"SEND ENEMIES",func():picker="" if picker=="raid" else "raid";refresh(),16,true)
 	king_button=button(economy_row,"KING",func():picker="" if picker=="king" else "king";refresh(),16)
 	send_row=HBoxContainer.new();panel.add_child(send_row)
-	gate_button=button(send_row,"RIVAL 1",func():gate=(gate+1)%4;refresh(),14)
+	gate_button=button(send_row,"RIVAL 1",func():gate=(gate+1)%players;refresh(),14)
 	for kind in ["scout","armor","hound","shield","warden","healer","scarab"]:
 		send_cards[kind]=button(send_row,kind.to_upper(),func():act("send",{"kind":kind,"gate":gate}),14)
 	page_button=button(send_row,"MORE ›",func():send_page=1-send_page;refresh(),14)
@@ -215,7 +228,7 @@ func refresh()->void:
 	worker_button.disabled=not prep or int(frame.worker_cost)<0 or int(frame.gold)<int(frame.worker_cost);worker_button.text="WORKER %dG"%int(frame.worker_cost)
 	send_button.disabled=not prep;king_button.disabled=not prep
 	send_row.visible=prep and picker=="raid";king_row.visible=prep and picker=="king"
-	gate_button.text="RIVAL %d"%[gate+1];page_button.text="MORE ›" if send_page==0 else "‹ BACK"
+	gate_button.visible=players>1;gate_button.text="RIVAL %d"%[gate+1];page_button.text="MORE ›" if send_page==0 else "‹ BACK"
 	var affordable:=false
 	for kind in send_cards:
 		var c:Button=send_cards[kind];var price:=int(frame.raid.prices[kind]);var unlocked:=int(frame.raid.next_wave)>=int(frame.raid.unlocks[kind])
@@ -257,6 +270,7 @@ func report_point(tag:String,c:Control)->void:
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(play_button) or not play_button.is_visible_in_tree():return
+	for k in size_buttons:report_point("SIZE_"+str(k),size_buttons[k])
 	for k in mode_buttons:report_point("DRAFT_"+str(k).to_upper(),mode_buttons[k])
 	for k in length_buttons:report_point("LENGTH_"+str(k),length_buttons[k])
 	report_point("PLAY",play_button);report_point("PRIVATE",private_button)

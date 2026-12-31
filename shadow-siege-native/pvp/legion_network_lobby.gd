@@ -18,8 +18,8 @@ var leave_button:Button
 var retry_timer:float=0.0
 var retry_count:int=0
 var pending_action:Dictionary={}
-func setup_network(data:Dictionary,draft:String,count:int,local_port:int=9085,path:String="user://legion-local-identity-v1.json")->void:
-	setup(data);policy=draft;rounds=count;port=local_port;identity_path=path
+func setup_network(data:Dictionary,draft:String,count:int,local_port:int=9085,path:String="user://legion-local-identity-v1.json",size_value:int=4)->void:
+	setup(data);policy=draft;rounds=count;port=local_port;identity_path=path;players=size_value
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
 	client=SiegeLegionLabClient.new(identity_path);client.event_received.connect(receive);show_selection()
@@ -31,9 +31,9 @@ func current_frame()->Dictionary:return client.legion_state if client!=null else
 func command_available()->bool:return client!=null and client.connected and client.authenticated and client.enabled and not client.legion_pending and not client.legion_match_id.is_empty()
 func record_saved()->bool:return false
 func show_selection()->void:
-	active=false;clear();header("LEGION CAMPS • PRIVATE")
-	var art:=TextureRect.new();art.texture=load(SiegeLegionTerrain.CAMP_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;art.custom_minimum_size.y=145;layout.add_child(art)
-	layout.add_child(label("LOCAL TEST HOST • 8 REAL PLAYERS • NO RP",19))
+	active=false;clear();header("LEGION %dv%d • PRIVATE"%[players,players])
+	var art:=TextureRect.new();art.texture=load(SiegeLegionTerrain.DUEL_ART if players==1 else SiegeLegionTerrain.CAMP_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;art.custom_minimum_size.y=145;layout.add_child(art)
+	layout.add_child(label("LOCAL TEST HOST • %d REAL PLAYERS • NO RP"%(players*2),19))
 	var auth:=HBoxContainer.new();layout.add_child(auth)
 	login_button=button(auth,"CONNECT LOCAL",func():client.connect_local(port);refresh_selection(),18,true)
 	register_button=button(auth,"REGISTER",func():client.register_player(name_field.text.strip_edges());refresh_selection(),18)
@@ -52,12 +52,12 @@ func show_selection()->void:
 	for side in [0,1]:
 		var b:=button(row,"LEFT CAMP" if side==0 else "RIGHT CAMP",func():chosen_team=side;refresh_selection(),18,true);b.toggle_mode=true;team_buttons[side]=b
 	row=HBoxContainer.new();layout.add_child(row);join_button=button(row,"JOIN ROOM",join_room,20,true);leave_button=button(row,"LEAVE QUEUE",func():client.leave_legion(),16)
-	layout.add_child(label("All eight players need the same room code, draft and wave count. No public multiplayer service is hosted.",17))
+	layout.add_child(label("All %d players need the same room code, draft and wave count. No public multiplayer service is hosted."%(players*2),17))
 	refresh_selection()
 func join_room()->void:
 	var code:=code_field.text.strip_edges().to_upper()
 	if not SiegeLegionWire.room(code):status_label.text="Use 4–12 letters or numbers.";return
-	code_field.text=code;client.queue_legion(code,chosen_team,policy,rounds)
+	code_field.text=code;client.queue_legion(code,chosen_team,policy,rounds,players)
 func refresh_selection()->void:
 	if active or not is_instance_valid(join_button):return
 	var queued:=not client.queued.is_empty()
@@ -66,8 +66,8 @@ func refresh_selection()->void:
 	for k in team_buttons:team_buttons[k].set_pressed_no_signal(int(k)==chosen_team);team_buttons[k].disabled=queued
 	login_button.disabled=client.connected;register_button.disabled=not client.connected or client.authenticated
 	name_field.visible=not client.authenticated
-	join_button.disabled=not client.enabled or queued;leave_button.disabled=not queued;code_field.editable=not queued
-	status_label.text="Waiting for four players per camp • "+str(client.queued.room) if queued else ("Authenticated • "+str(client.profile.get("name","")) if client.enabled else client.status)
+	join_button.disabled=not client.enabled or (players==1 and not client.duel_enabled) or queued;leave_button.disabled=not queued;code_field.editable=not queued
+	status_label.text="Waiting for %d player(s) per camp • "%players+str(client.queued.room) if queued else ("Authenticated • "+str(client.profile.get("name","")) if client.enabled else client.status)
 	if diagnostic():
 		var key:=str([client.connected,client.authenticated,client.enabled,queued,policy,rounds,chosen_team])
 		if key!=diagnostic_key:diagnostic_key=key;report_selection.call_deferred()
@@ -80,7 +80,7 @@ func receive(event:Dictionary)->void:
 			if not client.opt_in:client.enable_legion()
 		"legion_start":
 			pending_action={};retry_count=0;retry_timer=0
-			policy=str(client.legion_state.policy);rounds=int(client.legion_state.rounds)
+			policy=str(client.legion_state.policy);rounds=int(client.legion_state.rounds);players=int(client.legion_geometry.team_size)
 			if not active:active=true;start_field(client.legion_geometry)
 			else:message="Reconnected to your actual seat.";refresh()
 		"legion_state","legion_end":

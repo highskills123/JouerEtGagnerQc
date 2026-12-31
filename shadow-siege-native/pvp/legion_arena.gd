@@ -20,7 +20,9 @@ var last_phase:String=""
 const KING_ART:String="res://assets/legion-king-atlas.webp"
 var king_art:Texture2D
 var king_diagnostic:Dictionary={}
-func zoom_scale(index:int)->float:return [1.0,2.7,5.0][clampi(index,0,2)]
+func zoom_scale(index:int)->float:
+	return ([1.0,1.45,2.55] if int(camp_geometry.get("team_size",4))==1 else [1.0,2.7,5.0])[clampi(index,0,2)]
+func overview_cell(side:int,cell:Vector2)->Vector2:return cell if side==0 else Vector2(float(extent.x-1)-cell.x,cell.y)
 func right_coord(raw:Array)->Array:return [float(camp_geometry.extent[0])-1.0-float(raw[0]),float(raw[1])]
 func setup_legion(g:Dictionary)->bool:
 	if not SiegeLegionWire.geometry(g):return false
@@ -31,7 +33,7 @@ func setup_legion(g:Dictionary)->bool:
 	camp_background=ColorRect.new();camp_background.color=Color("#111625");camp_background.mouse_filter=Control.MOUSE_FILTER_IGNORE;camp_background.show_behind_parent=true
 	add_child(camp_background);camp_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in range(2):
-		var raw:=g.duplicate(true);raw.name="Legion Camps";raw.team_size=4
+		var raw:=g.duplicate(true);raw.name="Legion Camps" if int(g.team_size)==4 else "Legion Duel";raw.team_size=int(g.team_size)
 		if side==1:
 			raw.shrine=right_coord(raw.shrine)
 			for i in range(raw.routes.size()):
@@ -75,12 +77,12 @@ func world_pad(slot:int)->Vector2:
 	if legion_frame.is_empty() or slot<0:return Vector2(-1,-1)
 	var own:Array=camp_geometry.pads[int(legion_frame.seat)]
 	if slot>=own.size():return Vector2(-1,-1)
-	return SiegeLegionGeometry.overview_cell(int(legion_frame.team),Vector2(float(own[slot][0]),float(own[slot][1])))
+	return overview_cell(int(legion_frame.team),Vector2(float(own[slot][0]),float(own[slot][1])))
 func owned_pad_at(cell:Vector2i)->int:
 	if legion_frame.is_empty():return -1
 	var local_cell:=cell
 	if int(legion_frame.team)==1:local_cell.x=extent.x-1-cell.x
-	if not Rect2i(Vector2i.ZERO,SiegeLegionGeometry.EXTENT).has_point(local_cell):return -1
+	if not Rect2i(Vector2i.ZERO,Vector2i(int(camp_geometry.extent[0]),int(camp_geometry.extent[1]))).has_point(local_cell):return -1
 	if SiegeLegionGeometry.owner_at(local_cell)!=int(legion_frame.seat):return -1
 	var own:Array=camp_geometry.pads[int(legion_frame.seat)]
 	for i in range(own.size()):
@@ -95,7 +97,7 @@ func set_pad(slot:int)->void:
 func focus_my_square()->void:
 	if legion_frame.is_empty():return
 	var seat:=int(legion_frame.seat);var center:=Vector2(SiegeLegionGeometry.sector(seat).get_center())
-	set_zoom(2,SiegeLegionGeometry.overview_cell(int(legion_frame.team),center))
+	set_zoom(2,overview_cell(int(legion_frame.team),center))
 func builder_visible()->bool:return not legion_frame.is_empty() and legion_frame.phase=="build" and not legion_frame.ready
 func _process(delta:float)->void:
 	if not builder_visible():return
@@ -111,7 +113,7 @@ func _draw()->void:
 	for side in range(2):
 		var camp:Dictionary=legion_frame.camps[side]
 		var ink:=Color("#78d9ff") if side==0 else Color("#ff9b82")
-		for lane in range(4):
+		for lane in range(int(camp_geometry.team_size)):
 			var square:=SiegeLegionGeometry.sector(lane);var p:=square.position
 			if side==1:p.x=extent.x-square.end.x
 			var rect:=Rect2(board_rect.position+Vector2(p)*tile,Vector2(square.size)*tile)
@@ -121,7 +123,7 @@ func _draw()->void:
 			var points:=maxi(12,roundi(tile*.42));var width:=font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
 			draw_rect(Rect2(rect.position+Vector2(3,3),Vector2(width+10,points+6)),Color(.035,.045,.08,.88))
 			draw_string(font,rect.position+Vector2(8,points+3),name,HORIZONTAL_ALIGNMENT_LEFT,-1,points,Color("#ffe4a3") if own else ink)
-		var king_cell:=SiegeLegionGeometry.overview_cell(side,Vector2(SiegeLegionGeometry.SHRINE));var pos:=point(king_cell)
+		var king_cell:=overview_cell(side,Vector2(float(camp_geometry.shrine[0]),float(camp_geometry.shrine[1])));var pos:=point(king_cell)
 		draw_circle(pos,tile*.85,Color(ink,.4))
 		if king_art!=null:
 			var pose:=clampi(int(camp.get("king_pose",0)),0,3)

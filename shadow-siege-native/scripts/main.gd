@@ -816,7 +816,7 @@ func show_mode_menu()->void:
 	# without adding anything to the intentionally uncluttered home.
 	var mode_choices:=HBoxContainer.new();mode_choices.add_theme_constant_override("separation",7);root_box.add_child(mode_choices)
 	root_box.move_child(mode_choices,ranked_button.get_index())
-	var legion:=btn(mode_choices,"LEGION CAMPS\n4v4 • RANDOM 5 / FREE PICK\nBUILD & SEND",show_legion)
+	var legion:=btn(mode_choices,"LEGION CAMPS\n1v1 / 4v4 • RANDOM 5 / FREE PICK\nBUILD & SEND",show_legion)
 	legion.custom_minimum_size=Vector2(0,106);legion.add_theme_font_size_override("font_size",17)
 	legion.icon=load(SiegeLegionTerrain.CAMP_ART);legion.expand_icon=true;legion.add_theme_constant_override("icon_max_width",62)
 	legion.add_theme_stylebox_override("normal",make_style(Color("#50382c"),Color("#ecc27d"),14))
@@ -831,7 +831,7 @@ func show_mode_menu()->void:
 	# Three big illustrated choices, with duplicate shortcuts and campaign
 	# difficulty folded away until needed; no gameplay or save removed.
 	illustrate_mode_card(home_browse,"res://assets/ss-dawnwatch-keyart.webp","CAMPAIGN  •  %d/%d REALMS"%[campaign.unlocked,catalog.maps.size()])
-	illustrate_mode_card(legion,"res://assets/ember-exchange-keyart.webp","LEGION CAMPS\n4v4 • RANDOM / FREE PICK")
+	illustrate_mode_card(legion,"res://assets/ember-exchange-keyart.webp","LEGION CAMPS\n1v1 / 4v4 • RANDOM / FREE PICK")
 	illustrate_mode_card(custom,"res://assets/grand-marathon-keyart.webp","CUSTOM GAMES\n11 MODES + VARIANTS")
 	mode_primary_cards.assign([home_browse,legion,custom])
 	mode_extras_button=btn(root_box,"+  CHALLENGES & DIFFICULTY",toggle_mode_extras);mode_extras_button.custom_minimum_size.y=58;mode_extras_button.add_theme_font_size_override("font_size",19)
@@ -898,7 +898,7 @@ func show_custom_games()->void:
 	for veteran_id in ["vanguard:1:veteran","vanguard:1:emerald-stair:veteran","vanguard:2:veteran","vanguard:4:veteran","vanguard:1:obsidian-foundry","vanguard:1:obsidian-foundry:veteran"]:vanguard_best=maxi(vanguard_best,int(journal.get_record(veteran_id).best_waves))
 	var legion_card:=custom_card("VANGUARD CLASH • LEGION STYLE\n1v1 / 2v2 / 4v4 • Recruit, workers, send • Best %d/6"%vanguard_best,SiegeVanguardTerrain.VANGUARD_GRAND_ART,Color("#50382c"),Color("#ecc27d"),show_vanguard,"CUSTOM_VANGUARD",["SOLO","TEAM","PRIVATE"])
 	root_box.move_child(legion_card,filters.get_index()+1)
-	var camps_card:=custom_card("LEGION CAMPS • 4v4 • TWO KINGDOMS\nRANDOM 5 / FREE PICK • EIGHT BUILD SQUARES",SiegeLegionTerrain.CAMP_ART,Color("#35415b"),Color("#e6c17d"),func():show_legion(true),"CUSTOM_LEGION",["TEAM"])
+	var camps_card:=custom_card("LEGION CAMPS • 1v1 / 4v4\nRANDOM 5 / FREE PICK • TWO KINGDOMS",SiegeLegionTerrain.CAMP_ART,Color("#35415b"),Color("#e6c17d"),func():show_legion(true),"CUSTOM_LEGION",["TEAM"])
 	root_box.move_child(camps_card,filters.get_index()+1)
 	custom_card("MAZE TD • BASTION / CATACOMBS\nSTORY %d/5 • HEROIC %d/8 • CATACOMBS %d/8"%[maze_best,maze_heroic_best,catacombs_best],SiegeMazeTerrain.CATACOMBS_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
 	var switchback_best:=maxi(int(journal.get_record("crossroads:story").best_waves),int(journal.get_record("crossroads:heroic").best_waves))
@@ -973,10 +973,10 @@ func show_elemental_covenant()->void:
 	elemental_lobby.back_requested.connect(show_custom_games);root_box.add_child(elemental_lobby)
 func show_legion(from_custom:bool=false)->void:
 	battle=null;clear_ui()
-	legion_lobby=SiegeLegionLobby.new();legion_lobby.setup(catalog);legion_lobby.back_requested.connect(show_custom_games if from_custom else show_mode_menu);legion_lobby.private_requested.connect(func(policy:String,rounds:int):show_legion_private(policy,rounds,from_custom));root_box.add_child(legion_lobby)
-func show_legion_private(policy:String,rounds:int,from_custom:bool=false)->void:
+	legion_lobby=SiegeLegionLobby.new();legion_lobby.setup(catalog);legion_lobby.back_requested.connect(show_custom_games if from_custom else show_mode_menu);legion_lobby.private_requested.connect(func(policy:String,rounds:int,players:int):show_legion_private(policy,rounds,from_custom,players));root_box.add_child(legion_lobby)
+func show_legion_private(policy:String,rounds:int,from_custom:bool=false,players:int=4)->void:
 	battle=null;clear_ui()
-	var local:=SiegeLegionNetworkLobby.new();local.setup_network(catalog,policy,rounds);legion_lobby=local
+	var local:=SiegeLegionNetworkLobby.new();local.setup_network(catalog,policy,rounds,9085,"user://legion-local-identity-v1.json",players);legion_lobby=local
 	local.back_requested.connect(func():show_legion(from_custom));root_box.add_child(local)
 func show_vanguard()->void:
 	battle=null;clear_ui()
