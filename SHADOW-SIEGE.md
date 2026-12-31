@@ -3127,3 +3127,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1514 — Vanguard workforce and separate earned Ember economy
 - Gold buys warriors/workers; earned Ember buys enemy reinforcements. One worker costs 60 gold, increasing cost up to six, each worker earns 40 extra Ember per cleared wave on top of 70, capped stored Ember at 480. Sends increase later gold income; no real money, no mid-wave worker purchase or double reward.
 - Source actual 1v1/2v2/4v4 six-wave matches complete, genuine worker debit, exact Ember dispatch spending and opponent gate, insufficient Ember rejected, earned income once; no classic tower or RPG progression change.
+
+### V1515 — Authoritative Vanguard fighter projection
+- Dedicated mode protocol view projects only the real own-team mobile fighters, actual position, HP, level, idle/walk/attack/fallen pose and facing, own gold/Ember/worker/income, relative opponent score. No fake shrine hero, rival formation or wallet, mutable model references or rank changes.
+- Source: both 1v1 and 4v4 actual move/attack/HP-drop projections, private own costs, detached geometry/role data, opposing player sees only own team.

@@ -95,7 +95,7 @@ func recruit(seat:int,slot:int,kind:String)->bool:
 	if seat_gold[seat]<cost:return false
 	seat_gold[seat]-=cost
 	var stats:=fighter_stats(kind,1)
-	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"spent":cost})
+	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"walk":false,"face":1,"spent":cost})
 	next_fighter_id+=1;return true
 func upgrade_price_fighter(seat:int,slot:int)->int:
 	var f:=fighter_in_slot(seat,slot)
@@ -116,7 +116,7 @@ func begin_wave()->bool:
 	# Warriors revive at their bought formation only on the next wave.
 	engaged.clear();enemy_attack_cd.clear()
 	for f in fighters:
-		f.progress=float(f.home);f.hp=float(f.max_hp);f.cd=0.0;f.attack_fx=0.0
+		f.progress=float(f.home);f.hp=float(f.max_hp);f.cd=0.0;f.attack_fx=0.0;f.walk=false;f.face=1
 	return super()
 func fighter_position(f:Dictionary)->Vector2:
 	var route:Array[Vector2]=routes[int(f.owner)];var progress:=float(f.progress);var index:=clampi(floori(progress),0,route.size()-2)
@@ -136,11 +136,11 @@ func advance_hero_combat(dt:float)->void:
 	# Replace the base fixed hero attack with the real moving roster.
 	engaged.clear();var block_counts:Dictionary={}
 	for f in fighters:
-		f.attack_fx=maxf(0.0,float(f.attack_fx)-dt)
+		f.attack_fx=maxf(0.0,float(f.attack_fx)-dt);f.walk=false
 		if f.hp<=0:continue
 		var stats:=fighter_stats(str(f.kind),int(f.level))
 		f.cd=maxf(0.0,float(f.cd)-dt)
-		var target:=closest_foe(f);var prior:=float(f.progress)
+		var target:=closest_foe(f);var prior:=float(f.progress);var prior_position:=fighter_position(f)
 		if target.is_empty():f.progress=move_toward(prior,float(f.home),float(stats.speed)*dt)
 		else:
 			var distance:=absf(float(target.progress)-prior)
@@ -151,8 +151,13 @@ func advance_hero_combat(dt:float)->void:
 			if distance<=float(stats.range)+.02 and f.cd<=0 and target.hp>0:
 				hit(target,float(stats.damage),0.0,false,float(stats.shield))
 				f.cd=float(stats.interval);f.attack_fx=.27;fighter_hits+=1
+				var horizontal:=point(target).x-fighter_position(f).x
+				if absf(horizontal)>.001:f.face=1 if horizontal>0 else -1
 				add_fx(fighter_position(f),point(target),Color("#ffe1b0"),"vanguard_strike",.25)
-		fighter_distance+=absf(float(f.progress)-prior)
+		var movement:=absf(float(f.progress)-prior);fighter_distance+=movement
+		f.walk=movement>.001
+		var horizontal:=fighter_position(f).x-prior_position.x
+		if f.walk and absf(horizontal)>.001:f.face=1 if horizontal>0 else -1
 	# Each living melee warrior can intercept a bounded number of actual
 	# enemies. Incoming enemies retaliate at contact, even against archers.
 	var living:Dictionary={}
