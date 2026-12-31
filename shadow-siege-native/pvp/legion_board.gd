@@ -9,6 +9,7 @@ var owned_pads:Array[Array]=[]
 var home_indices:Array[Array]=[]
 var choice_cache:Dictionary={}
 const KING_START_HP:int=800
+const SOLO_KING_START_HP:int=320
 const KING_ATTACK_BASE:float=72.0
 const KING_UPGRADE_CAP:int=5
 var king_upgrades:Dictionary={"attack":0,"health":0,"regen":0}
@@ -20,26 +21,28 @@ var king_damage_taken:int=0
 var king_attackers:Dictionary={}
 const CHAMPIONS:Array[String]=["sovereign","tempest","archivist","chronarch","rimedragon","prismoracle"]
 
-func _init(catalog:Dictionary,policy:String,seed_value:int,rounds:int=SiegeLegionDraft.FULL_WAVES)->void:
-	super(catalog,4,"classic",true)
-	assert(SiegeLegionDraft.valid_policy(policy) and rounds in [6,SiegeLegionDraft.FULL_WAVES])
+func _init(catalog:Dictionary,policy:String,seed_value:int,rounds:int=SiegeLegionDraft.FULL_WAVES,players:int=4)->void:
+	super(catalog,players,"classic",true)
+	assert(players in [1,4] and SiegeLegionDraft.valid_policy(policy) and rounds in [6,SiegeLegionDraft.FULL_WAVES])
 	draft_policy=policy;draft_seed=seed_value
-	extent=SiegeLegionGeometry.EXTENT;shrine=SiegeLegionGeometry.SHRINE
-	map.name="Legion Camps";map.waves=rounds
+	extent=SiegeLegionGeometry.EXTENT if players==4 else SiegeLegionGeometry.SOLO_EXTENT;shrine=SiegeLegionGeometry.SHRINE if players==4 else SiegeLegionGeometry.SOLO_SHRINE
+	map.name="Legion Camps" if players==4 else "Legion Duel";map.waves=rounds
 	map.waveQueues=[]
 	for n in range(1,rounds+1):
 		var per_lane:=base_wave(n);var queue_row:Array=[]
 		for kind in per_lane:
 			for lane in range(team_size):queue_row.append(kind)
 		map.waveQueues.append(queue_row)
-	max_lives=KING_START_HP;lives=max_lives;hero_cell=Vector2(shrine)
-	routes=SiegeLegionGeometry.routes();path.clear();path_cells.clear();path_speed_cells.clear()
+	max_lives=KING_START_HP if players==4 else SOLO_KING_START_HP;lives=max_lives;hero_cell=Vector2(shrine)
+	if players==4:routes=SiegeLegionGeometry.routes()
+	else:routes.assign([SiegeLegionGeometry.duel_route()])
+	path.clear();path_cells.clear();path_speed_cells.clear()
 	for road in routes:
 		for cell in road:path_cells[Vector2i(cell)]=true
 	path.assign(routes[0]);map.path=[]
 	for cell in path:map.path.append([int(cell.x),int(cell.y)])
-	for seat in range(4):
-		var pads:Array[Vector2i]=SiegeLegionGeometry.pads(seat)
+	for seat in range(players):
+		var pads:Array[Vector2i]=SiegeLegionGeometry.pads(seat) if players==4 else SiegeLegionGeometry.duel_pads()
 		var homes:Array[int]=[]
 		for cell in pads:
 			assert(SiegeLegionGeometry.owner_at(cell)==seat and not path_cells.has(cell))
@@ -93,7 +96,9 @@ func fighter_position(f:Dictionary)->Vector2:
 func upgrade_king(kind:String)->bool:
 	if phase!="build" or not king_upgrades.has(kind) or int(king_upgrades[kind])>=KING_UPGRADE_CAP:return false
 	king_upgrades[kind]=int(king_upgrades[kind])+1
-	if kind=="health":max_lives+=80;lives=mini(max_lives,lives+80)
+	if kind=="health":
+		var bonus:=80 if team_size==4 else 40
+		max_lives+=bonus;lives=mini(max_lives,lives+bonus)
 	return true
 func king_upgrade_price(kind:String)->int:
 	return 100+20*int(king_upgrades[kind]) if king_upgrades.has(kind) and int(king_upgrades[kind])<KING_UPGRADE_CAP else -1
@@ -104,7 +109,7 @@ func path_speed_multiplier(e:Dictionary)->float:
 	return 0.0 if at_king(e) else super(e)
 func closest_foe(f:Dictionary)->Dictionary:
 	var own:=super(f)
-	if not own.is_empty():return own
+	if not own.is_empty() or team_size==1:return own
 	var nearest:Dictionary={};var best:=INF
 	for e in enemies:
 		# Cleared sectors can rally through the actual common corridor to

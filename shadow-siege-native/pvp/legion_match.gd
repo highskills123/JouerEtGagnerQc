@@ -6,12 +6,12 @@ const LEGION_RULESET:String="legion-camps-v1"
 var draft_policy:String=SiegeLegionDraft.FREE
 var draft_seed:int=0
 var round_count:int=SiegeLegionDraft.FULL_WAVES
-func _init(data:Dictionary,policy:String,seed_value:int,rounds:int=SiegeLegionDraft.FULL_WAVES)->void:
-	super(data,4,"classic",true)
-	assert(SiegeLegionDraft.valid_policy(policy))
+func _init(data:Dictionary,policy:String,seed_value:int,rounds:int=SiegeLegionDraft.FULL_WAVES,players:int=4)->void:
+	super(data,players,"classic",true)
+	assert(players in [1,4] and SiegeLegionDraft.valid_policy(policy))
 	draft_policy=policy;draft_seed=seed_value;round_count=rounds
 	boards.clear()
-	for side in range(2):boards.append(SiegeLegionBoard.new(data,policy,seed_value,rounds))
+	for side in range(2):boards.append(SiegeLegionBoard.new(data,policy,seed_value,rounds,players))
 func tick_limit()->int:return 3600*TICK_RATE if round_count>6 else VANGUARD_TICKS
 func ember_rate(seat:int)->int:return 2+3*workers[seat] if valid_seat(seat) else 0
 func advance_tick()->void:
@@ -72,6 +72,6 @@ func wars_view(seat:int)->Dictionary:
 	return view
 func finish(reason:String,forced:int=-2)->void:
 	if finished:return
-	super(reason,forced);result.ruleset=LEGION_RULESET;result.arena="legion-camps";result["draft_policy"]=draft_policy;result["rounds"]=round_count
+	super(reason,forced);result.ruleset=LEGION_RULESET;result.arena="legion-camps" if team_size==4 else "legion-duel";result["draft_policy"]=draft_policy;result["rounds"]=round_count
 	result["king_attacks"]=[(boards[0] as SiegeLegionBoard).king_attacks,(boards[1] as SiegeLegionBoard).king_attacks]
 	result["king_damage_taken"]=[(boards[0] as SiegeLegionBoard).king_damage_taken,(boards[1] as SiegeLegionBoard).king_damage_taken]
