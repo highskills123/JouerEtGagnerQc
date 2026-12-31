@@ -15,6 +15,8 @@ var workers:Array[int]=[]
 var ember_earned:Array[int]=[]
 var last_ember_wave:int=0
 var arena_variant:String="classic"
+var round_start:Array[Dictionary]=[]
+var round_receipts:Array[Dictionary]=[]
 func _init(catalog:Dictionary,size:int,variant:String="classic")->void:
 	super(catalog,2 if size==1 else size)
 	assert(size in [1,2,4] and (variant=="classic" or (variant==SiegeVanguardBoard.PORTRAIT_DUEL and size==1)))
@@ -24,6 +26,7 @@ func _init(catalog:Dictionary,size:int,variant:String="classic")->void:
 	next_seq.resize(size*2);next_seq.fill(0);action_tick.resize(size*2);action_tick.fill(-1);action_count.resize(size*2);action_count.fill(0)
 	income_rates.resize(size*2);income_rates.fill(0);income_paid.resize(size*2);income_paid.fill(0)
 	embers.resize(size*2);embers.fill(0);workers.resize(size*2);workers.fill(0);ember_earned.resize(size*2);ember_earned.fill(0)
+	for seat in range(size*2):round_start.append({});round_receipts.append({})
 func tick_limit()->int:return VANGUARD_TICKS
 func worker_price(seat:int)->int:
 	return -1 if not valid_seat(seat) or workers[seat]>=WORKER_CAP else 60+workers[seat]*25
@@ -58,10 +61,28 @@ func spend_ember(seat:int,command:Dictionary)->Dictionary:
 	send_receipts.append(record)
 	income_rates[seat]=mini(INCOME_CAP,income_rates[seat]+int(INCOME_STEP[str(command.kind)]))
 	return {"ok":true,"seq":next_seq[seat],"reason":"","receipt":record.duplicate()}
+func start_round_receipts()->void:
+	for seat in range(team_size*2):
+		var b:=boards[team_of(seat)] as SiegeVanguardBoard
+		round_start[seat]={"wave":b.wave,"gold":b.seat_gold[seat%team_size],"embers":embers[seat],"income":income_paid[seat],"kills":b.kills,"lives":b.lives}
+func complete_round_receipts()->void:
+	for seat in range(team_size*2):
+		var b:=boards[team_of(seat)] as SiegeVanguardBoard;var before:=round_start[seat]
+		if before.is_empty() or b.wave!=int(before.wave):continue
+		# Do not fabricate a clear for a forfeited, timed-out, or lost board.
+		if b.phase not in ["build","won"] or forfeited.has(seat):continue
+		var alive:=0;var roster:=0
+		for f in b.fighters:
+			if int(f.owner)!=seat%team_size:continue
+			roster+=1
+			if float(f.hp)>0.0:alive+=1
+		round_receipts[seat]={"wave":b.wave,"gold_earned":maxi(0,b.seat_gold[seat%team_size]-int(before.gold)),"income_earned":maxi(0,income_paid[seat]-int(before.income)),"embers_earned":maxi(0,embers[seat]-int(before.embers)),"team_kills":maxi(0,b.kills-int(before.kills)),"shrine_lost":maxi(0,int(before.lives)-b.lives),"fighters_alive":alive,"fighters_total":roster}
+		round_start[seat]={}
 func advance_tick()->void:
 	if finished:return
 	var was_wave:=phase=="wave"
 	super()
+	if not was_wave and phase=="wave" and not finished:start_round_receipts()
 	if was_wave and phase=="build" and not finished:
 		var completed:=mini(boards[0].wave,boards[1].wave)
 		if completed<=last_ember_wave:return
@@ -70,6 +91,7 @@ func advance_tick()->void:
 			if forfeited.has(seat):continue
 			var amount:=mini(EMBER_CAP-embers[seat],ember_rate(seat))
 			embers[seat]+=amount;ember_earned[seat]+=amount
+	if was_wave and phase!="wave" and (not finished or result.get("reason") in ["battle_complete","combat_time"]):complete_round_receipts()
 func submit(seat:int,command:Variant)->Dictionary:
 	if not valid_seat(seat) or finished or forfeited.has(seat):return reject("closed")
 	if not command is Dictionary or not command.get("op") is String:return reject("bad_command")

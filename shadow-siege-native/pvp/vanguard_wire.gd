@@ -96,6 +96,11 @@ static func frame(f:Variant,g:Dictionary)->bool:
 	for key in ["prices","unlocks"]:
 		if not wars.get(key) is Dictionary or not wars[key].has_all(SiegeTowerWarsMatch.PRICES.keys()):return false
 	if not wars.get("last") is Dictionary:return false
+	if f.has("round_recap"):
+		var recap=f.round_recap
+		var fields:=["wave","gold_earned","income_earned","embers_earned","team_kills","shrine_lost","fighters_alive","fighters_total"]
+		if not recap is Dictionary or recap.size()!=fields.size() or not recap.has_all(fields):return false
+		if not integer(recap.wave,1,int(f.wave)) or not integer(recap.gold_earned,0,1000000) or not integer(recap.income_earned,0,SiegeWarEconomyMatch.INCOME_CAP) or float(recap.income_earned)>float(recap.gold_earned) or not integer(recap.embers_earned,0,SiegeVanguardMatch.EMBER_CAP) or not integer(recap.team_kills,0,1000000) or not integer(recap.shrine_lost,0,int(f.max_lives)) or not integer(recap.fighters_total,0,SiegeVanguardBoard.ROSTER_CAP) or not integer(recap.fighters_alive,0,int(recap.fighters_total)):return false
 	return true
 static func result(r:Variant,f:Dictionary)->bool:
 	return r is Dictionary and r.get("ruleset")==SiegeVanguardMatch.VANGUARD_RULESET and r.get("arena")=="vanguard" and r.get("arena_variant","classic")==f.get("arena_variant","classic") and integer(r.get("team_size"),int(f.team_size),int(f.team_size)) and integer(r.get("winner"),-1,1) and r.winner==f.winner and r.get("team_scores") is Array and r.team_scores.size()==2 and score(r.team_scores[0],int(f.team_size)) and score(r.team_scores[1],int(f.team_size)) and r.get("reason") is String and integer(r.get("ticks"),int(f.tick),int(f.tick)) and bool(f.finished)

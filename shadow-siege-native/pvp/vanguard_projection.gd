@@ -33,5 +33,6 @@ static func snapshot(m:SiegeVanguardMatch,seat:int)->Dictionary:
 			row["refund"]=floori(float(f.spent)*.60)
 		fighters.append(row)
 	frame["fighters"]=fighters
+	if not m.round_receipts[seat].is_empty():frame["round_recap"]=m.round_receipts[seat].duplicate(true)
 	frame["vanguard"]={"roles":SiegeVanguardBoard.ROLES.duplicate(true),"capacity":SiegeVanguardBoard.ROSTER_CAP,"owned":b.fighter_count(local),"worker_cost":m.worker_price(seat),"workers":m.workers[seat],"embers":m.embers[seat],"ember_rate":m.ember_rate(seat),"income":m.income_rates[seat],"income_paid":m.income_paid[seat]}
 	return frame
