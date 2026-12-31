@@ -3228,3 +3228,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1544 — Original painted Emerald Stair terrain
 - Original orthographic emerald stone and bronze-inlaid portrait fortress replaces the temporary art in both actual duel and route preview. Live game route/gate/shrine and formation positions stay independent of painting. Original 1086×1448, exact 1170×1530 runtime texture (862 KiB Godot), enlarged 3120×4080 master explicitly not native 4K.
 - Three focused source tests pass, including archive/source dimensions and hash, correct native portrait art and over 90% combat field height with a genuine full six-wave match, classic and grand art preserved. Installed Android proof remains separate.
+
+### V1545 — Exact private portrait duel room negotiation
+- Optional portrait capability explicitly advertised by local host; classic clients keep identical queue packet. New portrait selection valid only for 1v1, room code fixes exact size and arena, mismatched classic/portrait request rejected before match. Accepted actual geometry and state/result/reconnect must agree with selected variant. No ranked or public-host changes.
+- Four focused source tests pass: two independent authenticated clients finish genuine portrait six-wave duel, mismatch refused, same seat/variant reconnect, shared authoritative result; classic 1/2/4 and complete 4/8-client real team matches still green. User-facing private portrait selection follows.

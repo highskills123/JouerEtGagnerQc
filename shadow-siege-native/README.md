@@ -3339,3 +3339,5 @@ V1542: optional original Emerald Stair 13×17 portrait duel model, genuine 33-ce
 V1543: genuine native map preview and selectable Emerald Stair portrait offline duel; actual 33-cell route, over 90% field height and complete paid-combat run. Classic and teams retained. Four focused source tests pass. Private portrait and dedicated artwork next.
 
 V1544: original dedicated Emerald Stair painting, 1086×1448 source, exact 1170×1530 mobile texture, enlarged 3120×4080 master (not native 4K). Three focused source tests pass including actual painted portrait duel and preserved classic/grand art.
+
+V1545: optional portrait local-host capability and exact room arena negotiation, two independent authenticated clients completed six actual waves with same-map reconnect and same result. Classic queue packets unchanged; four focused native tests pass.
