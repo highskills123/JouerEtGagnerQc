@@ -4,7 +4,7 @@ func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"));var l:=SiegeVanguardLobby.new();l.setup(data);root.add_child(l);l.size=Vector2(720,1280);await process_frame;await process_frame
 	assert(l.party_size==1 and l.arena_variant=="classic" and l.map_preview.extent==Vector2i(21,13) and not l.private_button.disabled)
 	l.variant_buttons[SiegeVanguardBoard.PORTRAIT_DUEL].pressed.emit();await process_frame;await process_frame
-	assert(l.map_preview.extent==Vector2i(13,17) and l.map_preview.route_cells()==33 and l.private_button.disabled and l.map_caption.text.contains("33") and l.map_preview.art.resource_path==SiegeVanguardTerrain.PORTRAIT_DUEL_ART)
+	assert(l.map_preview.extent==Vector2i(13,17) and l.map_preview.route_cells()==33 and not l.private_button.disabled and l.map_caption.text.contains("33") and l.map_preview.art.resource_path==SiegeVanguardTerrain.PORTRAIT_DUEL_ART)
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
 	assert(view.encloses(l.map_preview.get_global_rect()) and view.encloses(l.play_button.get_global_rect()) and view.encloses(l.variant_row.get_global_rect()))
 	l.play_button.pressed.emit();l.set_process(false);await process_frame;await process_frame

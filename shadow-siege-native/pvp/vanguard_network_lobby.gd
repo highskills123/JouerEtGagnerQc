@@ -37,6 +37,8 @@ func report_selection()->void:
 	report_point("VANGUARD_CONNECT",connect_button);report_point("VANGUARD_REGISTER",register_button);report_point("VANGUARD_NAME",profile_field);report_point("VANGUARD_ROOM",room_field);report_point("VANGUARD_JOIN",queue_button);report_point("VANGUARD_CANCEL",cancel_button)
 	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
 	for side in team_buttons:report_point("VANGUARD_TEAM_%d"%side,team_buttons[side])
+	for key in variant_buttons:report_point("VANGUARD_MAP_"+str(key).to_upper().replace("-","_"),variant_buttons[key])
+	if is_instance_valid(map_preview):print("SS_NATIVE_VANGUARD_NETWORK_MAP ",party_size," ",arena_variant," ",map_preview.extent.x," ",map_preview.extent.y," ",map_preview.route_cells())
 	# The physical keyboard can be absent on an emulator; report only the
 	# settled real current registration control after finishing text entry.
 	if is_instance_valid(profile_field) and profile_field.visible and not register_button.disabled:
@@ -51,7 +53,7 @@ func command_available()->bool:return client!=null and client.connected and clie
 func submit_command(op:String,args:Dictionary={})->bool:return client.action_vanguard(op,args)
 func show_selection()->void:
 	active=false;practice=null;clear_layout();header("VANGUARD CLASH • PRIVATE")
-	var art:=TextureRect.new();art.texture=load(SiegeVanguardTerrain.VANGUARD_GRAND_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	map_preview=SiegeVanguardMapPreview.new();map_preview.custom_minimum_size.y=180;map_preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(map_preview)
 	layout.add_child(label("PRIVATE LOCAL TEST HOST • REAL PLAYERS • UNRANKED",19))
 	var auth:=HBoxContainer.new();layout.add_child(auth)
 	connect_button=button(auth,"CONNECT LOCAL",connect_local,18,true);register_button=button(auth,"REGISTER",register_local,18)
@@ -62,7 +64,11 @@ func show_selection()->void:
 	status_label=label("",18);layout.add_child(status_label)
 	var row:=HBoxContainer.new();layout.add_child(row);size_buttons.clear()
 	for n in [1,2,4]:
-		var choice:=button(row,"%dv%d"%[n,n],func():party_size=n;refresh_selection(),22,true);choice.toggle_mode=true;choice.custom_minimum_size.y=62;size_buttons[n]=choice
+		var choice:=button(row,"%dv%d"%[n,n],func():choose_size(n),22,true);choice.toggle_mode=true;choice.custom_minimum_size.y=62;size_buttons[n]=choice
+	variant_row=HBoxContainer.new();layout.add_child(variant_row);variant_buttons.clear()
+	for option in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL]:
+		var choose:=button(variant_row,"CLASSIC" if option=="classic" else "EMERALD STAIR",func():arena_variant=option;refresh_selection(),19,true)
+		choose.toggle_mode=true;variant_buttons[option]=choose
 	room_field=LineEdit.new();room_field.placeholder_text="Shared room code (4–12 letters/numbers)";room_field.max_length=12;room_field.custom_minimum_size.y=57;room_field.text="VANGUARD";layout.add_child(room_field)
 	room_field.text_submitted.connect(func(_code):finish_text_entry(room_field))
 	row=HBoxContainer.new();layout.add_child(row);team_buttons.clear()
@@ -71,7 +77,7 @@ func show_selection()->void:
 	row=HBoxContainer.new();layout.add_child(row)
 	queue_button=button(row,"JOIN ROOM",join_room,22,true);queue_button.custom_minimum_size.y=64
 	cancel_button=button(row,"LEAVE QUEUE",func():client.leave_vanguard();refresh_selection(),18);cancel_button.custom_minimum_size.y=64
-	layout.add_child(label("Both teams use the same room code and size. Each player needs a distinct local test account. No public service is deployed.",17))
+	layout.add_child(label("Both teams use the same room code, arena and size. Each player needs a distinct local test account. No public service is deployed.",17))
 	refresh_selection()
 func connect_local()->void:
 	if client.connected:return
@@ -82,16 +88,24 @@ func register_local()->void:
 func join_room()->void:
 	var code:=room_field.text.strip_edges().to_upper()
 	if not SiegeVanguardLabServer.room_valid(code):status_label.text="Use 4–12 letters or numbers.";return
-	room_field.text=code;client.queue_vanguard(party_size,chosen_team,code);refresh_selection()
+	room_field.text=code;client.queue_vanguard(party_size,chosen_team,code,arena_variant);refresh_selection()
 func refresh_selection()->void:
 	if active or client==null or not is_instance_valid(queue_button):return
 	for n in size_buttons:size_buttons[n].set_pressed_no_signal(int(n)==party_size)
 	for side in team_buttons:team_buttons[side].set_pressed_no_signal(int(side)==chosen_team)
 	connect_button.disabled=client.connected;register_button.disabled=not client.connected or client.authenticated;profile_field.visible=not client.authenticated
 	var queued:=client.queued_size>0
+	var unsupported:=arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL and client.authenticated and not client.vanguard_portrait_advertised
+	if unsupported:arena_variant="classic"
+	variant_row.visible=party_size==1
+	for key in variant_buttons:
+		variant_buttons[key].set_pressed_no_signal(key==arena_variant)
+		variant_buttons[key].disabled=queued or (key==SiegeVanguardBoard.PORTRAIT_DUEL and client.authenticated and not client.vanguard_portrait_advertised)
+	map_preview.set_map(party_size,arena_variant)
 	queue_button.disabled=not client.vanguard_enabled or queued;cancel_button.disabled=not queued
-	queue_button.text="WAITING FOR %d PLAYERS"%(party_size*2) if queued else "JOIN %dv%d"%[party_size,party_size]
-	status_label.text=("Room %s • Team %s"%[client.queued_room,"A" if client.queued_team==0 else "B"]) if queued else ("Ready • local account" if client.vanguard_enabled else str(client.status))
+	queue_button.text="WAITING FOR %d PLAYERS"%(party_size*2) if queued else ("JOIN EMERALD STAIR" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "JOIN %dv%d"%[party_size,party_size])
+	status_label.text=("Room %s • Team %s"%[client.queued_room,"A" if client.queued_team==0 else "B"]+(" • Emerald Stair" if client.queued_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "")) if queued else ("Ready • local account" if client.vanguard_enabled else str(client.status))
+	if unsupported:status_label.text="This local host supports classic only."
 	for b in size_buttons.values():b.disabled=queued
 	for b in team_buttons.values():b.disabled=queued
 	room_field.editable=not queued
@@ -105,11 +119,13 @@ func receive(event:Dictionary)->void:
 			if client.authenticated and client.vanguard_advertised and not client.vanguard_opt_in:client.enable_vanguard()
 			if not active:refresh_selection()
 		"vanguard_queued","vanguard_left","error":
-			if not active:refresh_selection()
+			if not active:
+				refresh_selection()
+				if event.get("reason")=="vanguard_room_variant":status_label.text="That room uses another arena. Select the same map."
 			elif event.get("event")=="error":message="Request rejected by local host.";refresh()
 		"vanguard_start":
-			active=true;party_size=int(client.vanguard_state.team_size);attempts=0;retry_timer=0
-			open_battle_ui(client.vanguard_geometry,"VANGUARD • %dv%d • PRIVATE"%[party_size,party_size])
+			active=true;party_size=int(client.vanguard_state.team_size);arena_variant=str(client.vanguard_geometry.get("arena_variant","classic"));attempts=0;retry_timer=0
+			open_battle_ui(client.vanguard_geometry,"EMERALD STAIR • 1v1 • PRIVATE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • PRIVATE"%[party_size,party_size])
 			message="Real local match. Recruit using your own gold and send rival enemies with earned Ember.";refresh()
 		"vanguard_state":
 			if active:refresh()

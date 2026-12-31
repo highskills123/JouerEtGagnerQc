@@ -3,7 +3,7 @@ extends Control
 ## Native local practice UI. The same authoritative match drives every
 ## affordable fighter, worker, enemy send, and result. AI are labeled.
 signal back_requested
-signal private_requested(size:int)
+signal private_requested(size:int,variant:String)
 var catalog:Dictionary={}
 var audio_bus:Node
 var practice:SiegeVanguardPractice
@@ -95,7 +95,7 @@ func show_selection()->void:
 	layout.add_child(label("OFFLINE REHEARSAL • AI allies and rivals • No ranked points",19))
 	play_button=button(layout,"PLAY OFFLINE",start_match,24,true);play_button.custom_minimum_size.y=70
 	# Enabled when the actual independent local client lobby is integrated.
-	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():private_requested.emit(party_size),20)
+	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():private_requested.emit(party_size,arena_variant),20)
 	refresh_selection()
 func choose_size(n:int)->void:
 	party_size=n
@@ -109,7 +109,7 @@ func refresh_selection()->void:
 	var portrait:=party_size==1 and arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL
 	map_caption.text=("%s • "%("EMERALD STAIR" if portrait else ("CLASSIC DUEL" if party_size==1 else "GRAND CONVERGENCE")))+("%d×%d • %d ROUTE CELLS"%[map_preview.extent.x,map_preview.extent.y,map_preview.route_cells()])
 	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]
-	private_button.disabled=portrait;private_button.text="PRIVATE LOCAL • CLASSIC ONLY" if portrait else "PRIVATE LOCAL • REAL PLAYERS"
+	private_button.disabled=false;private_button.text="PRIVATE LOCAL • EMERALD STAIR" if portrait else "PRIVATE LOCAL • REAL PLAYERS"
 	if diagnostic():report_selection.call_deferred()
 func local_mode()->bool:return true
 func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
@@ -117,7 +117,7 @@ func command_available()->bool:return practice!=null and not practice.paused and
 func submit_command(op:String,args:Dictionary={})->bool:return practice.human(op,args) if practice!=null else false
 func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant)
-	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
+	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
 	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."

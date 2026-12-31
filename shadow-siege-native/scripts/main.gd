@@ -929,9 +929,9 @@ func show_vanguard()->void:
 	battle=null;clear_ui()
 	vanguard_lobby=SiegeVanguardLobby.new();vanguard_lobby.setup(catalog);vanguard_lobby.audio_bus=combat_audio
 	vanguard_lobby.back_requested.connect(show_custom_games);vanguard_lobby.private_requested.connect(show_vanguard_private);root_box.add_child(vanguard_lobby)
-func show_vanguard_private(size:int)->void:
+func show_vanguard_private(size:int,variant:String="classic")->void:
 	battle=null;clear_ui()
-	var local:=SiegeVanguardNetworkLobby.new();local.setup_network(catalog,size);local.audio_bus=combat_audio
+	var local:=SiegeVanguardNetworkLobby.new();local.setup_network(catalog,size);local.arena_variant=variant;local.audio_bus=combat_audio
 	vanguard_lobby=local;local.back_requested.connect(show_vanguard);root_box.add_child(local)
 func show_crossroads()->void:
 	battle=null;clear_ui()

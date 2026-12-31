@@ -3341,3 +3341,5 @@ V1543: genuine native map preview and selectable Emerald Stair portrait offline 
 V1544: original dedicated Emerald Stair painting, 1086×1448 source, exact 1170×1530 mobile texture, enlarged 3120×4080 master (not native 4K). Three focused source tests pass including actual painted portrait duel and preserved classic/grand art.
 
 V1545: optional portrait local-host capability and exact room arena negotiation, two independent authenticated clients completed six actual waves with same-map reconnect and same result. Classic queue packets unchanged; four focused native tests pass.
+
+V1546: private native Emerald Stair room selector and actual matching arena/size, authentic six-wave 1v1 between two authenticated local clients, offline portrait and classic/grand modes retained. Five focused source tests pass; not a public service or installed APK claim.
