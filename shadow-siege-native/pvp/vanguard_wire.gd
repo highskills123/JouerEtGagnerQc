@@ -85,8 +85,11 @@ static func frame(f:Variant,g:Dictionary)->bool:
 		if not row is Dictionary or not row.get("kind") is String or not coord(row.get("at"),w,h) or not integer(row.get("lane"),0,n-1) or not number(row.get("time"),0,10):return false
 	for row in f.gate_pulses:
 		if not row is Array or row.size()!=2 or not integer(row[0],0,n-1) or not number(row[1],0,10):return false
+	if f.pings.size()>n:return false
+	var ping_seats:Dictionary={}
 	for row in f.pings:
-		if not row is Dictionary or not integer(row.get("seat"),0,n-1) or not integer(row.get("gate"),0,n-1) or row.get("kind") not in SiegeSharedMatch.PING_KINDS or not integer(row.get("left"),1,SiegeSharedMatch.PING_DURATION):return false
+		if not row is Dictionary or row.size()!=4 or not integer(row.get("seat"),0,n-1) or ping_seats.has(int(row.seat)) or not integer(row.get("gate"),0,n-1) or row.get("kind") not in SiegeSharedMatch.PING_KINDS or not integer(row.get("left"),1,SiegeSharedMatch.PING_DURATION):return false
+		ping_seats[int(row.seat)]=true
 	var v=f.get("vanguard")
 	if not v is Dictionary or not integer(v.get("workers"),0,SiegeVanguardMatch.WORKER_CAP) or not integer(v.get("embers"),0,SiegeVanguardMatch.EMBER_CAP) or not integer(v.get("capacity"),8,8) or not integer(v.get("owned"),0,8) or not integer(v.get("worker_cost"),-1,300) or not integer(v.get("ember_rate"),70,310) or not integer(v.get("income"),0,SiegeWarEconomyMatch.INCOME_CAP) or not integer(v.get("income_paid"),0,100000):return false
 	if not v.get("roles") is Dictionary or v.roles.size()!=roles.size():return false

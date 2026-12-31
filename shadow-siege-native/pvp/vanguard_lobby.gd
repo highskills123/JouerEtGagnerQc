@@ -48,6 +48,12 @@ var speed_button:Button
 var zoom_button:Button
 var map_button:Button
 var minimap:SiegeVanguardMinimap
+var team_ping_button:Button
+var team_ping_panel:HBoxContainer
+var team_ping_gate_button:Button
+var team_ping_buttons:Dictionary={}
+var team_ping_open:bool=false
+var team_ping_gate:int=0
 var selected_role:String="vanguard"
 var selected_slot:int=-1
 var raid_gate:int=0
@@ -130,7 +136,7 @@ func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant)
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
-	speed=1;roster_page=0;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
+	team_ping_open=false;team_ping_gate=int(current_frame().get("seat",0));speed=1;roster_page=0;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
@@ -143,6 +149,15 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
 	pause_button=button(nav,"PAUSE",func():if practice!=null:practice.set_paused(not practice.paused);refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	speed_button.visible=local_mode();pause_button.visible=local_mode()
+	team_ping_button=button(nav,"TEAM PING",func():team_ping_open=not team_ping_open;refresh(),16,true)
+	team_ping_button.visible=not local_mode() and party_size>1
+	team_ping_panel=HBoxContainer.new();layout.add_child(team_ping_panel);team_ping_panel.hide()
+	team_ping_gate_button=button(team_ping_panel,"GATE 1 ›",func():team_ping_gate=(team_ping_gate+1)%party_size;refresh(),15)
+	team_ping_buttons.clear()
+	for kind in SiegeSharedMatch.PING_KINDS:
+		var signal_button:=button(team_ping_panel,str(kind).to_upper(),func():send_team_ping(kind),15,true)
+		signal_button.tooltip_text="Team-only tactical marker; no damage, gold, or RP bonus."
+		team_ping_buttons[kind]=signal_button
 	arena=SiegeVanguardArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
 	arena.setup_vanguard(g);arena.cell_pressed.connect(select_slot)
 	if is_instance_valid(audio_bus):arena.combat_sound_requested.connect(audio_bus.play_event)
@@ -187,6 +202,20 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	if diagnostic():
 		print("SS_NATIVE_VANGUARD_START ",mode_name()," ",party_size," ",arena.extent.x," ",arena.extent.y)
 		print("SS_NATIVE_VANGUARD_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height())
+func own_ping_cooldown(f:Dictionary)->int:
+	for row in f.get("pings",[]):
+		if int(row.seat)==int(f.get("seat",-1)):
+			return maxi(0,int(row.left)-(SiegeSharedMatch.PING_DURATION-SiegeSharedMatch.PING_COOLDOWN))
+	return 0
+func send_team_ping(kind:String)->void:
+	if local_mode() or party_size<=1 or not team_ping_open or kind not in SiegeSharedMatch.PING_KINDS:return
+	var f:=current_frame()
+	if f.is_empty() or f.get("finished",true) or not command_available() or own_ping_cooldown(f)>0:return
+	if submit_command("ping",{"kind":kind,"gate":team_ping_gate}):
+		team_ping_open=false;message="Team signal requested.";refresh()
+func ping_back()->bool:
+	if not team_ping_open:return false
+	team_ping_open=false;refresh();return true
 func toggle_minimap()->void:
 	if not is_instance_valid(minimap):return
 	minimap.visible=not minimap.visible;map_button.text="HIDE MAP" if minimap.visible else "MAP"
@@ -284,6 +313,22 @@ func refresh()->void:
 	var team:Array[String]=[]
 	for member in f.members:team.append(("YOU" if int(member.seat)==int(f.seat) else (("AI %d" if local_mode() else "P%d")%(int(member.seat)+1)))+(" ✓" if member.ready else ""))
 	team_label.text=" • ".join(team)+(" | %d rival AI"%party_size if local_mode() else " | "+network_match_caption())
+	# Accepted snapshot only. No rival signals, no transmitted damage
+	# buffs, and no invented success before a server acknowledgment.
+	var visible_signals:Array=f.get("pings",[])
+	var newest:Dictionary={}
+	for row in visible_signals:
+		if newest.is_empty() or int(row.left)>int(newest.left):newest=row
+	if not newest.is_empty() and not local_mode() and party_size>1:
+		team_label.text+=" | P%d %s G%d"%[int(newest.seat)+1,str(newest.kind).to_upper(),int(newest.gate)+1]
+	var can_ping:bool=not local_mode() and party_size>1 and not f.get("finished",false) and command_available()
+	var ping_wait:=own_ping_cooldown(f)
+	team_ping_button.disabled=not can_ping
+	team_ping_button.text="HIDE PINGS" if team_ping_open else ("PING • %ds"%ceili(float(ping_wait)/30.0) if ping_wait>0 else "TEAM PING")
+	team_ping_panel.visible=team_ping_button.visible and team_ping_open and not f.get("finished",false)
+	team_ping_gate_button.text="GATE %d ›"%(team_ping_gate+1)
+	for key in team_ping_buttons:team_ping_buttons[key].disabled=not can_ping or ping_wait>0
+
 	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[int(f.seat)].ready and command_available();var done:=bool(f.finished)
 	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
 	role_detail_label.text=role_detail(row);arena.set_formation_preview(selected_role,selected_slot)
@@ -315,7 +360,7 @@ func refresh()->void:
 	pause_button.disabled=done;pause_button.text="RESUME" if practice!=null and practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);message_label.text=message
 	if diagnostic():
 		var key:="%s %d %d %d %s %s %d %d %d %d %d %s %d %s %d %s"%[mode_name(),party_size,int(f.team),int(f.seat),str(f.phase),str(f.board_phase),int(f.wave),int(f.gold),int(v.embers),int(v.workers),int(v.owned),str(f.members[int(f.seat)].ready),selected_slot,selected_role,raid_gate,str(raids_open)]+":"+str(command_available())
-		var internal_key:=key+":"+str(raid_page)
+		var internal_key:=key+":"+str(raid_page)+":"+str(team_ping_open)+":"+str(team_ping_gate)+":"+str(ping_wait>0)
 		if diagnostic_key!=internal_key:diagnostic_key=internal_key;print("SS_NATIVE_VANGUARD_STATE ",key);diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation)
 		var meters:="%s %d %d %d %s"%[f.board_phase,int(f.wave),int(f.lives),int(f.max_lives),SiegeSoloHud.evidence(stats)]
 		if diagnostic_meter!=meters:diagnostic_meter=meters;print("SS_NATIVE_VANGUARD_HUD_VALUES ",meters)
@@ -347,6 +392,13 @@ func report_battle(generation:int)->void:
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
 	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
+	report_point("VANGUARD_TEAM_PING",team_ping_button)
+	if team_ping_panel.visible:
+		report_point("VANGUARD_PING_GATE",team_ping_gate_button)
+		for kind in team_ping_buttons:
+			if not team_ping_buttons[kind].disabled:report_point("VANGUARD_PING_"+str(kind).to_upper(),team_ping_buttons[kind])
+		print("SS_NATIVE_VANGUARD_TEAM_SIGNAL_PICKER ",team_ping_gate)
+
 	print("SS_NATIVE_VANGUARD_CAMERA ",arena.zoom_index," ",str(is_instance_valid(minimap) and minimap.visible))
 	if is_instance_valid(minimap) and minimap.visible:
 		for lane in range(arena.geometry.routes.size()):
