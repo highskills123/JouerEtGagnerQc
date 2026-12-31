@@ -130,9 +130,9 @@ class Fixture:
         self.control("MODES")
         if self.variant=="obsidian-foundry":
             self.wait(r"SS_NATIVE_MODE_EXTRAS false")
-            self.wait(r"SS_NATIVE_TOUCH VANGUARD_DIRECT (\d+) (\d+)")
+            self.wait(r"SS_NATIVE_TOUCH LEGION_DIRECT (\d+) (\d+)")
             self.shot("00-mode-hub-direct-legion")
-            self.control("VANGUARD_DIRECT")
+            self.control("CUSTOM_GAMES");self.control("CUSTOM_VANGUARD")
         else:
             for name in ["CUSTOM_GAMES","CUSTOM_VANGUARD"]:self.control(name)
         if self.mode in ("private","ranked"):

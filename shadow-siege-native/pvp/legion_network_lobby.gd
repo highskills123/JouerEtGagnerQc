@@ -1,0 +1,134 @@
+class_name SiegeLegionNetworkLobby
+extends SiegeLegionLobby
+## Same real arena and controls, with host-issued snapshots and ACKs only.
+## This private local test requires eight genuine accounts, not bots.
+var client:SiegeLegionLabClient
+var port:int=9085
+var identity_path:String="user://legion-local-identity-v1.json"
+var active:bool=false
+var chosen_team:int=0
+var team_buttons:Dictionary={}
+var login_button:Button
+var register_button:Button
+var name_field:LineEdit
+var code_field:LineEdit
+var status_label:Label
+var join_button:Button
+var leave_button:Button
+var retry_timer:float=0.0
+var retry_count:int=0
+var pending_action:Dictionary={}
+func setup_network(data:Dictionary,draft:String,count:int,local_port:int=9085,path:String="user://legion-local-identity-v1.json")->void:
+	setup(data);policy=draft;rounds=count;port=local_port;identity_path=path
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	client=SiegeLegionLabClient.new(identity_path);client.event_received.connect(receive);show_selection()
+func _exit_tree()->void:
+	if client!=null:client.close()
+	super()
+func local_mode()->bool:return false
+func current_frame()->Dictionary:return client.legion_state if client!=null else {}
+func command_available()->bool:return client!=null and client.connected and client.authenticated and client.enabled and not client.legion_pending and not client.legion_match_id.is_empty()
+func record_saved()->bool:return false
+func show_selection()->void:
+	active=false;clear();header("LEGION CAMPS • PRIVATE")
+	var art:=TextureRect.new();art.texture=load(SiegeLegionTerrain.CAMP_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;art.custom_minimum_size.y=145;layout.add_child(art)
+	layout.add_child(label("LOCAL TEST HOST • 8 REAL PLAYERS • NO RP",19))
+	var auth:=HBoxContainer.new();layout.add_child(auth)
+	login_button=button(auth,"CONNECT LOCAL",func():client.connect_local(port);refresh_selection(),18,true)
+	register_button=button(auth,"REGISTER",func():client.register_player(name_field.text.strip_edges());refresh_selection(),18)
+	name_field=LineEdit.new();name_field.placeholder_text="Local test player name";name_field.max_length=20;name_field.custom_minimum_size.y=52;layout.add_child(name_field)
+	name_field.text_submitted.connect(func(_t):name_field.release_focus();DisplayServer.virtual_keyboard_hide())
+	status_label=label("",18);layout.add_child(status_label)
+	var row:=HBoxContainer.new();layout.add_child(row);mode_buttons.clear()
+	for key in ["random","free"]:
+		var b:=button(row,"RANDOM 5" if key=="random" else "FREE PICK",func():policy=key;refresh_selection(),18,true);b.toggle_mode=true;mode_buttons[key]=b
+	row=HBoxContainer.new();layout.add_child(row);length_buttons.clear()
+	for count in [30,6]:
+		var b:=button(row,"%d WAVES"%count,func():rounds=count;refresh_selection(),18);b.toggle_mode=true;length_buttons[count]=b
+	code_field=LineEdit.new();code_field.placeholder_text="Room code (4–12 letters/numbers)";code_field.max_length=12;code_field.custom_minimum_size.y=52;layout.add_child(code_field)
+	code_field.text_submitted.connect(func(_t):code_field.release_focus();DisplayServer.virtual_keyboard_hide())
+	row=HBoxContainer.new();layout.add_child(row);team_buttons.clear()
+	for side in [0,1]:
+		var b:=button(row,"LEFT CAMP" if side==0 else "RIGHT CAMP",func():chosen_team=side;refresh_selection(),18,true);b.toggle_mode=true;team_buttons[side]=b
+	row=HBoxContainer.new();layout.add_child(row);join_button=button(row,"JOIN ROOM",join_room,20,true);leave_button=button(row,"LEAVE QUEUE",func():client.leave_legion(),16)
+	layout.add_child(label("All eight players need the same room code, draft and wave count. No public multiplayer service is hosted.",17))
+	refresh_selection()
+func join_room()->void:
+	var code:=code_field.text.strip_edges().to_upper()
+	if not SiegeLegionWire.room(code):status_label.text="Use 4–12 letters or numbers.";return
+	code_field.text=code;client.queue_legion(code,chosen_team,policy,rounds)
+func refresh_selection()->void:
+	if active or not is_instance_valid(join_button):return
+	var queued:=not client.queued.is_empty()
+	for k in mode_buttons:mode_buttons[k].set_pressed_no_signal(k==policy);mode_buttons[k].disabled=queued
+	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds);length_buttons[k].disabled=queued
+	for k in team_buttons:team_buttons[k].set_pressed_no_signal(int(k)==chosen_team);team_buttons[k].disabled=queued
+	login_button.disabled=client.connected;register_button.disabled=not client.connected or client.authenticated
+	name_field.visible=not client.authenticated
+	join_button.disabled=not client.enabled or queued;leave_button.disabled=not queued;code_field.editable=not queued
+	status_label.text="Waiting for four players per camp • "+str(client.queued.room) if queued else ("Authenticated • "+str(client.profile.get("name","")) if client.enabled else client.status)
+	if diagnostic():
+		var key:=str([client.connected,client.authenticated,client.enabled,queued,policy,rounds,chosen_team])
+		if key!=diagnostic_key:diagnostic_key=key;report_selection.call_deferred()
+func act(op:String,args:Dictionary={})->void:
+	if not command_available() or not client.action_legion(op,args):message="Waiting for the local host.";refresh();return
+	pending_action={"op":op,"args":args.duplicate()};message="Waiting for host confirmation…";refresh()
+func receive(event:Dictionary)->void:
+	match event.get("event"):
+		"registered","authenticated":
+			if not client.opt_in:client.enable_legion()
+		"legion_start":
+			pending_action={};retry_count=0;retry_timer=0
+			policy=str(client.legion_state.policy);rounds=int(client.legion_state.rounds)
+			if not active:active=true;start_field(client.legion_geometry)
+			else:message="Reconnected to your actual seat.";refresh()
+		"legion_state","legion_end":
+			if active:refresh()
+		"legion_ack":
+			if active:
+				if event.response.ok:
+					match pending_action.get("op",""):
+						"recruit":message="Host accepted your tower purchase."
+						"send":message="Host accepted raid for rival %d. Arrives next wave."%(int(pending_action.args.gate)+1)
+						"worker":message="Host confirmed worker. Lumber production increased."
+						"king_upgrade":message="Host accepted shared King upgrade."
+						_:message="Host accepted your action."
+				else:message="Host rejected action: "+str(event.response.get("reason","unavailable"))
+				pending_action={};refresh()
+		"disconnected":
+			if active and not client.legion_match_id.is_empty():message="Connection lost. Reconnecting to your seat…";retry_timer=.5;retry_count=0;refresh()
+		"legion_support":
+			if active and not event.resumable and client.legion_match_id.is_empty():message="The match is no longer resumable.";show_selection()
+		"error":
+			if active:message="Host: "+str(event.get("reason","unavailable"));refresh()
+			elif is_instance_valid(status_label):status_label.text="Host: "+str(event.get("reason","unavailable"));return
+	if not active:refresh_selection()
+func _process(delta:float)->void:
+	if client==null:return
+	client.poll()
+	if active and not client.connected and not client.legion_match_id.is_empty() and retry_count<5:
+		retry_timer-=delta
+		if retry_timer<=0:
+			retry_timer=1.0;retry_count+=1;client.reconnect()
+	if not active:refresh_selection()
+func request_back()->void:
+	if full_open and active:toggle_full();return
+	if not active:back_requested.emit();return
+	if arena.zoom_index>0:arena.set_zoom(0);return
+	if picker!="":picker="";refresh();return
+	if frame.finished:show_selection();return
+	if is_instance_valid(leave_dialog):return
+	leave_dialog=ConfirmationDialog.new();leave_dialog.dialog_text="Leave this private match? The host continues without you.";add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func():leave_dialog.queue_free();leave_dialog=null;client.close();client.clear_legion();show_selection())
+	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null)
+	leave_dialog.popup_centered()
+
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if active or not is_instance_valid(login_button):return
+	for k in mode_buttons:report_point("DRAFT_"+str(k).to_upper(),mode_buttons[k])
+	for k in length_buttons:report_point("LENGTH_"+str(k),length_buttons[k])
+	for k in team_buttons:report_point("TEAM_"+str(k),team_buttons[k])
+	for pair in [["CONNECT",login_button],["REGISTER",register_button],["NAME",name_field],["ROOM",code_field],["JOIN",join_button],["LEAVE",leave_button]]:report_point(pair[0],pair[1])
+	print("SS_NATIVE_LEGION_NETWORK_STATUS ",str(client.connected)," ",str(client.authenticated)," ",str(client.enabled)," ",str(not client.queued.is_empty()))

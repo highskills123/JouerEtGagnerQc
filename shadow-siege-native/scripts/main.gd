@@ -973,7 +973,11 @@ func show_elemental_covenant()->void:
 	elemental_lobby.back_requested.connect(show_custom_games);root_box.add_child(elemental_lobby)
 func show_legion(from_custom:bool=false)->void:
 	battle=null;clear_ui()
-	legion_lobby=SiegeLegionLobby.new();legion_lobby.setup(catalog);legion_lobby.back_requested.connect(show_custom_games if from_custom else show_mode_menu);root_box.add_child(legion_lobby)
+	legion_lobby=SiegeLegionLobby.new();legion_lobby.setup(catalog);legion_lobby.back_requested.connect(show_custom_games if from_custom else show_mode_menu);legion_lobby.private_requested.connect(func(policy:String,rounds:int):show_legion_private(policy,rounds,from_custom));root_box.add_child(legion_lobby)
+func show_legion_private(policy:String,rounds:int,from_custom:bool=false)->void:
+	battle=null;clear_ui()
+	var local:=SiegeLegionNetworkLobby.new();local.setup_network(catalog,policy,rounds);legion_lobby=local
+	local.back_requested.connect(func():show_legion(from_custom));root_box.add_child(local)
 func show_vanguard()->void:
 	battle=null;clear_ui()
 	vanguard_lobby=SiegeVanguardLobby.new();vanguard_lobby.setup(catalog);vanguard_lobby.audio_bus=combat_audio
@@ -3058,6 +3062,9 @@ func handle_native_back()->void:
 		else:hero_defense_lobby.request_back()
 		return
 	if is_instance_valid(legion_lobby):
+		var legion_focus:=get_viewport().gui_get_focus_owner()
+		if legion_focus is LineEdit or legion_focus is TextEdit:
+			legion_focus.release_focus();DisplayServer.virtual_keyboard_hide();return
 		if is_instance_valid(legion_lobby.leave_dialog):
 			legion_lobby.leave_dialog.hide();legion_lobby.leave_dialog.canceled.emit()
 		else:legion_lobby.request_back()

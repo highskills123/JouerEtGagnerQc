@@ -20,7 +20,7 @@ var king_art:Texture2D
 func zoom_scale(index:int)->float:return [1.0,2.7,5.0][clampi(index,0,2)]
 func right_coord(raw:Array)->Array:return [float(camp_geometry.extent[0])-1.0-float(raw[0]),float(raw[1])]
 func setup_legion(g:Dictionary)->bool:
-	if g.get("protocol")!=SiegeLegionProjection.PROTOCOL or g.get("combined")!=[57,36] or g.get("extent")!=[27,36] or g.squares.size()!=4 or g.routes.size()!=4:return false
+	if not SiegeLegionWire.geometry(g):return false
 	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true
 	extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
 	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load("res://assets/akira-solar.webp")
@@ -76,7 +76,10 @@ func owned_pad_at(cell:Vector2i)->int:
 	if int(legion_frame.team)==1:local_cell.x=extent.x-1-cell.x
 	if not Rect2i(Vector2i.ZERO,SiegeLegionGeometry.EXTENT).has_point(local_cell):return -1
 	if SiegeLegionGeometry.owner_at(local_cell)!=int(legion_frame.seat):return -1
-	return camp_geometry.pads[int(legion_frame.seat)].find([local_cell.x,local_cell.y])
+	var own:Array=camp_geometry.pads[int(legion_frame.seat)]
+	for i in range(own.size()):
+		if SiegeVanguardWire.exact_cell(own[i],local_cell):return i
+	return -1
 func set_pad(slot:int)->void:
 	chosen_pad=slot
 	if slot>=0 and legion_frame.get("phase")=="build":

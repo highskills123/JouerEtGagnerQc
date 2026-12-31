@@ -3,6 +3,7 @@ extends Control
 ## Dedicated native Legion 4v4 offline rehearsal. Two real camps,
 ## own square, distinct draft selection, actual legal pad construction.
 signal back_requested
+signal private_requested(policy:String,rounds:int)
 var catalog:Dictionary={}
 var practice:SiegeLegionPractice
 var arena:SiegeLegionArena
@@ -19,6 +20,8 @@ var selected_pad:=-1
 var policy:String=SiegeLegionDraft.RANDOM
 var rounds:int=30
 var play_button:Button
+var private_button:Button
+var diagnostic_key:String=""
 var caption:Label
 var hud:Label
 var economy:Label
@@ -96,13 +99,21 @@ func show_selection()->void:
 	caption=label("",17);layout.add_child(caption)
 	play_button=button(layout,"PLAY 4v4 • OFFLINE",start,23,true);play_button.custom_minimum_size.y=70
 	layout.add_child(label("You + 3 AI allies against 4 AI rivals • Unranked",18))
+	private_button=button(layout,"PRIVATE ROOM • LOCAL TEST",func():private_requested.emit(policy,rounds),17)
 	refresh_selection()
 func refresh_selection()->void:
 	for k in mode_buttons:mode_buttons[k].set_pressed_no_signal(k==policy)
 	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds)
 	caption.text="Five legal picks change every round, free placement on your own squares." if policy=="random" else "Choose any original role every round, on your own square."
+	if diagnostic():report_selection.call_deferred()
 func start(seed_value:int=-1)->void:
-	practice=SiegeLegionPractice.new(catalog,policy,rounds,seed_value);frame=practice.frame();clear();header("LEGION 4v4 • "+("RANDOM 5" if policy=="random" else "FREE PICK"))
+	practice=SiegeLegionPractice.new(catalog,policy,rounds,seed_value);start_field(SiegeLegionProjection.geometry(practice.game))
+func local_mode()->bool:return true
+func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
+func command_available()->bool:return practice!=null and not practice.paused
+func record_saved()->bool:return practice!=null and practice.record_saved
+func start_field(geometry:Dictionary)->void:
+	frame=current_frame();clear();header("LEGION 4v4 • "+("RANDOM 5" if policy=="random" else "FREE PICK"))
 	hud=label("",19);layout.add_child(hud)
 	economy=label("",17);layout.add_child(economy)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -111,9 +122,11 @@ func start(seed_value:int=-1)->void:
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),15)
 	full_button=button(nav,"FULL MAP",toggle_full,15)
 	arena=SiegeLegionArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
-	arena.setup_legion(SiegeLegionProjection.geometry(practice.game));arena.apply_legion(frame)
+	arena.setup_legion(geometry);arena.apply_legion(frame)
 	arena.cell_pressed.connect(select_pad)
-	arena.camera_changed.connect(func():if is_instance_valid(zoom_button):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
+	arena.camera_changed.connect(func():
+		if is_instance_valid(zoom_button):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
+		if diagnostic():report_field.call_deferred())
 	panel=VBoxContainer.new();panel.add_theme_constant_override("separation",6);layout.add_child(panel)
 	var roles:=HBoxContainer.new();panel.add_child(roles)
 	prev_role=button(roles,"‹",func():role_page=maxi(0,role_page-1);refresh_roles(),22);prev_role.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
@@ -140,6 +153,7 @@ func start(seed_value:int=-1)->void:
 	var speeds:=HBoxContainer.new();panel.add_child(speeds)
 	pause_button=button(speeds,"PAUSE",func():practice.paused=not practice.paused;refresh(),15)
 	speed_button=button(speeds,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),15)
+	speeds.visible=local_mode()
 	info=label(message,16);panel.add_child(info)
 	shown_choices.clear();role_buttons.clear();selected_pad=-1;selected_role="";role_page=0;picker="";full_open=false;gate=0;send_page=0;speed=1;refresh()
 	arena.focus_my_square.call_deferred()
@@ -165,6 +179,7 @@ func select_pad(cell:Vector2i)->void:
 	refresh()
 func toggle_full()->void:
 	full_open=not full_open;panel.visible=not full_open;full_button.text="CONTROLS" if full_open else "FULL MAP"
+	if diagnostic():report_field.call_deferred()
 func ready_or_restart()->void:
 	if frame.finished:show_selection()
 	else:act("ready")
@@ -180,13 +195,16 @@ func act(op:String,args:Dictionary={})->void:
 	else:message="Action unavailable. Check the current wave, draft and resources."
 	refresh()
 func refresh()->void:
-	if practice==null or not is_instance_valid(arena):return
-	frame=practice.frame();arena.apply_legion(frame)
+	if not is_instance_valid(arena):return
+	frame=current_frame()
+	if frame.is_empty():return
+	arena.apply_legion(frame)
 	if shown_choices!=frame.choices:shown_choices=frame.choices.duplicate();role_page=0;refresh_roles()
 	for kind in role_buttons:role_buttons[kind].set_pressed_no_signal(kind==selected_role)
 	hud.text="WAVE %d/%d   •   GOLD %d   •   LUMBER %d"%[int(frame.wave),int(frame.rounds),int(frame.gold),int(frame.lumber)]
-	economy.text="YOUR KING %d/%d  |  RIVAL KING %d/%d\nWorkers %d • +%d lumber/s • +%d gold/clear"%[int(frame.camps[0].lives),int(frame.camps[0].max_lives),int(frame.camps[1].lives),int(frame.camps[1].max_lives),int(frame.workers),int(frame.lumber_rate),int(frame.income)]
-	var prep:bool=frame.phase=="build" and not frame.ready and not practice.paused and not frame.finished
+	var own:Dictionary=frame.camps[int(frame.team)];var rival:Dictionary=frame.camps[1-int(frame.team)]
+	economy.text="YOUR KING %d/%d  |  RIVAL KING %d/%d\nWorkers %d • +%d lumber/s • +%d gold/clear"%[int(own.lives),int(own.max_lives),int(rival.lives),int(rival.max_lives),int(frame.workers),int(frame.lumber_rate),int(frame.income)]
+	var prep:bool=frame.phase=="build" and not frame.ready and command_available() and not frame.finished
 	var unit:=own_selected();var has:=not unit.is_empty();var spec:=SiegeVanguardBoard.role_spec(selected_role)
 	selection.text=("%s • Tier %d • %d HP"%[str(unit.kind).capitalize(),int(unit.level),int(unit.max_hp)]) if has else (("Select: %s • %d HP • %d ATK"%[selected_role.capitalize(),int(spec.get("hp",0)),int(spec.get("damage",0))]) if selected_pad>=0 else "Tap a pad in YOUR construction square.")
 	build_button.visible=not has and not frame.finished;build_button.disabled=not prep or selected_pad<0 or selected_role not in frame.choices or int(frame.gold)<int(spec.get("cost",9999)) or frame.own_fighters.size()>=8;build_button.text="BUILD %dG"%int(spec.get("cost",0))
@@ -206,9 +224,13 @@ func refresh()->void:
 	for kind in king_cards:
 		var c:Button=king_cards[kind];var price:=int(frame.king_upgrade_prices[kind]);c.text="%s %s"%[kind.capitalize(),("%d L"%price) if price>=0 else "MAX"];c.disabled=not prep or price<0 or int(frame.lumber)<price
 	ready_button.disabled=not prep and not frame.finished;ready_button.text="NEW GAME" if frame.finished else ("READY %ds"%ceili(float(frame.build_ticks)/30.0) if prep else ("WAITING" if frame.phase=="build" else "FIGHTING"))
-	pause_button.disabled=frame.finished;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed)
-	if frame.finished:message=("VICTORY" if int(frame.winner)==0 else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if practice.record_saved else "")
+	if local_mode():
+		pause_button.disabled=frame.finished;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed)
+	if frame.finished:message=("VICTORY" if int(frame.winner)==int(frame.team) else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if record_saved() else "")
 	info.text=message
+	if diagnostic():
+		var key:=str([frame.phase,frame.wave,frame.gold,frame.lumber,frame.workers,frame.ready,frame.choices,frame.own_fighters.size(),selected_pad,selected_role,role_page,gate,send_page,picker,full_open,arena.zoom_index])
+		if key!=diagnostic_key:diagnostic_key=key;report_field.call_deferred()
 func _process(delta:float)->void:
 	if practice==null:return
 	practice.advance(delta*speed);refresh_clock+=delta
@@ -224,3 +246,30 @@ func request_back()->void:
 	leave_dialog.confirmed.connect(func():leave_dialog.queue_free();leave_dialog=null;show_selection())
 	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null;practice.paused=false;refresh())
 	leave_dialog.popup_centered()
+
+func diagnostic()->bool:return OS.is_debug_build() and OS.has_feature("android")
+func report_point(tag:String,c:Control)->void:
+	if not is_instance_valid(c) or not c.is_visible_in_tree() or not get_viewport_rect().grow(.1).encloses(c.get_global_rect()):return
+	var point:=c.get_screen_transform()*(c.size*.5)
+	print("SS_NATIVE_TOUCH LEGION_",tag," ",roundi(point.x)," ",roundi(point.y))
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(play_button) or not play_button.is_visible_in_tree():return
+	for k in mode_buttons:report_point("DRAFT_"+str(k).to_upper(),mode_buttons[k])
+	for k in length_buttons:report_point("LENGTH_"+str(k),length_buttons[k])
+	report_point("PLAY",play_button);report_point("PRIVATE",private_button)
+func report_field()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(arena) or not arena.is_visible_in_tree() or frame.is_empty():return
+	for pair in [["MY_SQUARE",my_square],["BOTH_CAMPS",camps_view],["ZOOM",zoom_button],["FULL_MAP",full_button],["BUILD",build_button],["FORGE",forge_button],["SELL",sell_button],["WORKER",worker_button],["RAID",send_button],["KING",king_button],["READY",ready_button],["PREV",prev_role],["NEXT",next_role],["GATE",gate_button],["MORE_RAIDS",page_button],["SPEED",speed_button]]:report_point(pair[0],pair[1])
+	for k in role_buttons:report_point("ROLE_"+str(k).to_upper(),role_buttons[k])
+	for k in send_cards:report_point("SEND_"+str(k).to_upper(),send_cards[k])
+	for k in king_cards:report_point("KING_"+str(k).to_upper(),king_cards[k])
+	var pos:=arena.get_screen_transform()*(arena.size*.5)
+	print("SS_NATIVE_LEGION_CAMERA ",arena.zoom_index," ",snappedf(arena.focus.x,.01)," ",snappedf(arena.focus.y,.01)," ",roundi(pos.x)," ",roundi(pos.y)," ",roundi(arena.size.x)," ",roundi(arena.size.y)," ",str(full_open))
+	print("SS_NATIVE_LEGION_STATE ",("offline" if local_mode() else "private")," ",frame.policy," ",int(frame.team)," ",int(frame.seat)," ",int(frame.rounds)," ",int(frame.wave)," ",frame.phase," ",int(frame.gold)," ",int(frame.lumber)," ",int(frame.workers)," ",frame.own_fighters.size()," ",str(frame.ready)," ",selected_pad," ",str(frame.raid.available)," ",",".join(frame.choices))
+	print("SS_NATIVE_LEGION_CAMPS ",arena.extent.x," ",arena.extent.y," ",frame.camps[0].fighters.size()," ",frame.camps[1].fighters.size()," ",int(frame.camps[0].lives)," ",int(frame.camps[1].lives)," ",frame.camps[0].enemies.size()," ",frame.camps[1].enemies.size())
+	for slot in [10,20,30,40,45,55,60,65]:
+		var p:=arena.point(arena.world_pad(slot))
+		if Rect2(Vector2.ZERO,arena.size).has_point(p):
+			var screen:=arena.get_screen_transform()*p;print("SS_NATIVE_LEGION_PAD ",slot," ",roundi(screen.x)," ",roundi(screen.y))
