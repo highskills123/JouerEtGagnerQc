@@ -1,0 +1,22 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func run()->void:
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	for size in [1,2,4]:
+		var l:=SiegeVanguardLobby.new();l.setup(data);root.add_child(l);l.size=Vector2(720,1280);await process_frame
+		l.size_buttons[size].pressed.emit();l.play_button.pressed.emit();l.set_process(false)
+		await process_frame;await process_frame
+		assert(l.squad_button.visible==(size>1))
+		if size==1:assert(l.squad_text().is_empty());l.queue_free();await process_frame;continue
+		var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
+		assert(view.encloses(l.squad_button.get_global_rect()) and view.encloses(l.ready_button.get_global_rect()) and view.encloses(l.arena.get_global_rect()))
+		var f:=l.current_frame()
+		var before:=SiegeVanguardSquadGuide.rows(f)
+		assert(before.size()==size and before.all(func(r):return r.total==0))
+		l.squad_button.pressed.emit();await process_frame;await process_frame
+		assert(l.squad_dialog.visible and view.encloses(l.squad_dialog.get_ok_button().get_global_rect()) and l.squad_dialog.dialog_text.contains("GATE %d"%size))
+		assert(l.squad_dialog.dialog_text.contains("YOU • PREPARING") and l.squad_dialog.dialog_text.contains("Only your team's accepted formation"))
+		l.request_back();assert(not l.squad_dialog.visible and l.current_frame().gold==600 and l.current_frame().vanguard.embers==0)
+		l.queue_free();await process_frame
+	print("VANGUARD_SQUAD PASS true native 2v2 and 4v4 overview, no solo clutter, accepted own-side gate rows, map and controls fit, Back and resource neutrality")
+	quit()

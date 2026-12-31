@@ -30,6 +30,8 @@ var role_detail_label:Label
 var round_recap_label:Label
 var diagnostic_recap_wave:int=-1
 var team_label:Label
+var squad_button:Button
+var squad_dialog:SiegeVanguardInfoDialog
 var message_label:Label
 var worker_button:Button
 var raids_button:Button
@@ -97,6 +99,7 @@ func button(parent:Control,caption:String,callback:Callable,points:int=18,primar
 	b.add_theme_stylebox_override("pressed",style(Color("#684837"),Color("#ffe0a0")));b.add_theme_stylebox_override("hover",style(Color("#443844"),Color("#c0a48d")))
 	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
+	if is_instance_valid(squad_dialog):squad_dialog.queue_free();squad_dialog=null
 	if is_instance_valid(debrief_dialog):debrief_dialog.queue_free();debrief_dialog=null;debrief_copy_button=null
 	if is_instance_valid(raid_guide_dialog):raid_guide_dialog.queue_free();raid_guide_dialog=null
 	if is_instance_valid(audio_bus):audio_bus.stop_all()
@@ -171,6 +174,7 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	speed_button.visible=local_mode();pause_button.visible=local_mode()
 	team_ping_button=button(nav,"TEAM PING",func():team_ping_open=not team_ping_open;refresh(),16,true)
 	team_ping_button.visible=not local_mode() and party_size>1
+	squad_button=button(nav,"SQUAD",show_squad,16);squad_button.visible=party_size>1
 	team_ping_panel=HBoxContainer.new();layout.add_child(team_ping_panel);team_ping_panel.hide()
 	team_ping_gate_button=button(team_ping_panel,"GATE 1 ›",func():team_ping_gate=(team_ping_gate+1)%party_size;refresh(),15)
 	team_ping_buttons.clear()
@@ -238,6 +242,23 @@ func send_team_ping(kind:String)->void:
 func ping_back()->bool:
 	if not team_ping_open:return false
 	team_ping_open=false;refresh();return true
+func squad_text()->String:return SiegeVanguardSquadGuide.text(current_frame(),local_mode())
+func show_squad()->void:
+	if party_size<=1:return
+	var summary:=squad_text()
+	if summary.is_empty():return
+	if not is_instance_valid(squad_dialog):
+		squad_dialog=SiegeVanguardInfoDialog.new();squad_dialog.title="VANGUARD • SQUAD";squad_dialog.evidence_tag="SQUAD";squad_dialog.evidence_enabled=diagnostic();add_child(squad_dialog)
+	squad_dialog.dialog_text=summary;squad_dialog.popup_centered(Vector2i(640,870))
+	if diagnostic():
+		report_json_payload("SQUAD",{"text":summary})
+		report_squad_controls.call_deferred()
+func report_squad_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if is_instance_valid(squad_dialog) and squad_dialog.visible:report_point("VANGUARD_SQUAD_CLOSE",squad_dialog.get_ok_button())
+func squad_back()->bool:
+	if not is_instance_valid(squad_dialog) or not squad_dialog.visible:return false
+	squad_dialog.hide();return true
 func toggle_minimap()->void:
 	if not is_instance_valid(minimap):return
 	minimap.visible=not minimap.visible;map_button.text="HIDE MAP" if minimap.visible else "MAP"
@@ -273,7 +294,7 @@ func buy_worker()->void:
 ## Bounded log transport for exact rendered text/data, including Unicode.
 ## This is diagnostic only, never the gameplay/network protocol.
 static func diagnostic_json_parts(tag:String,data:Dictionary,sequence:int)->PackedStringArray:
-	if tag not in ["LADDER","RAID_GUIDE","DEBRIEF"]:return PackedStringArray()
+	if tag not in ["LADDER","RAID_GUIDE","DEBRIEF","SQUAD"]:return PackedStringArray()
 	var encoded:=Marshalls.raw_to_base64(JSON.stringify(data).to_utf8_buffer())
 	var total:=ceili(float(encoded.length())/420.0)
 	var parts:=PackedStringArray()
@@ -434,6 +455,7 @@ func refresh()->void:
 	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
 	raid_guide_button.disabled=done
 	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:raid_guide_dialog.dialog_text=raid_guide_text()
+	if is_instance_valid(squad_dialog) and squad_dialog.visible:squad_dialog.dialog_text=squad_text()
 	raid_row.visible=raids_open and preparing;gate_button.text="GATE %d"%(raid_gate+1);gate_button.disabled=party_size==1
 	raid_page_button.text="MORE ›" if raid_page==0 else "‹ 1/2"
 	for kind in send_buttons:
@@ -490,6 +512,7 @@ func report_battle(generation:int)->void:
 	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
 	report_point("VANGUARD_DEBRIEF",debrief_button);report_point("VANGUARD_RAID_GUIDE",raid_guide_button)
 	report_point("VANGUARD_TEAM_PING",team_ping_button)
+	report_point("VANGUARD_SQUAD",squad_button)
 	if team_ping_panel.visible:
 		report_point("VANGUARD_PING_GATE",team_ping_gate_button)
 		for kind in team_ping_buttons:
@@ -536,7 +559,7 @@ func report_battle(generation:int)->void:
 			if not c.disabled and c.is_visible_in_tree():
 				var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_SEND_TARGET ",w," ",embers," ",raid_gate," ",kind," ",roundi(p.x)," ",roundi(p.y))
 func request_back()->void:
-	if debrief_back() or raid_guide_back():return
+	if debrief_back() or raid_guide_back() or squad_back():return
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return
 	if camera_back():return

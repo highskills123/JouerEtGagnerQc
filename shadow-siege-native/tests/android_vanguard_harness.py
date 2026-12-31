@@ -29,7 +29,7 @@ def login_form_pattern(length,focused=None):
 
 def parse_json_diagnostic(log,tag):
     """Reassemble the newest complete accepted modal payload without truncation."""
-    assert tag in ("LADDER","RAID_GUIDE","DEBRIEF")
+    assert tag in ("LADDER","RAID_GUIDE","DEBRIEF","SQUAD")
     ends=list(re.finditer(rf"SS_NATIVE_VANGUARD_{tag}_END (\d+) (\d+)\b",log))
     if not ends:return None
     end=ends[-1]
@@ -202,6 +202,16 @@ class Fixture:
     def toggle_raids(self,s):
         self.keyed("RAIDS_TARGET",s["wave"],s["gold"],s["owned"],s["embers"],s["raids"])
         return self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],raids=not s["raids"],available=True)
+    def squad_proof(self,s):
+        after=len(self.logs());self.control("VANGUARD_SQUAD")
+        self.wait(r"SS_NATIVE_VANGUARD_SQUAD_END \d+ \d+",after=after)
+        summary=parse_json_diagnostic(self.logs()[after:],"SQUAD")["text"]
+        assert f"GATE {self.size}" in summary and "YOUR SHARED SHRINE" in summary and "4/4 warriors alive" in summary
+        assert "Only your team's accepted formation" in summary and "base queued" in summary
+        self.shot("01b-native-squad-overview")
+        self.control("VANGUARD_SQUAD_CLOSE",after)
+        self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],available=True)
+        (self.out/"squad-overview.txt").write_text(summary)
     def team_ping_proof(self):
         state=self.state(available=True)
         side,seat=int(state["team"]),int(state["seat"])
@@ -254,6 +264,7 @@ class Fixture:
         assert s["gold"]==75
         self.keyed("WORKER_TARGET",0,75,0,s["embers"]);s=self.state(wave=0,gold=15,workers=1,owned=4,available=True)
         self.shot("01-paid-mobile-warriors-and-worker")
+        if self.verify_team_ping:self.squad_proof(s)
         path="/sdcard/vanguard-combat.mp4"
         self.video=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         self.ready(s)

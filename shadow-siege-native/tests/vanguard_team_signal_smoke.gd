@@ -38,6 +38,22 @@ func run()->void:
 	var local:=l.client;var row:Dictionary=server.vanguard_matches[local.vanguard_match_id];var game:SiegeVanguardMatch=row.game
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
 	assert(l.team_ping_button.visible and view.encloses(l.team_ping_button.get_global_rect()) and not l.team_ping_panel.visible)
+	assert(l.squad_button.visible and view.encloses(l.squad_button.get_global_rect()))
+	l.squad_button.pressed.emit();await process_frame;await process_frame
+	assert(l.squad_dialog.visible and view.encloses(l.squad_dialog.get_ok_button().get_global_rect()) and l.squad_dialog.dialog_text.contains("GATE 4"))
+	var initial:=SiegeVanguardSquadGuide.rows(local.vanguard_state)
+	assert(initial.size()==4 and initial.all(func(r):return r.total==0))
+	# A real teammate and a separate rival buy warriors. Only the teammate
+	# appears in the accepted own-side squad overview.
+	assert(peers[0].action_vanguard("recruit",{"kind":"bulwark","slot":6}))
+	assert(peers[3].action_vanguard("recruit",{"kind":"ranger","slot":8}))
+	await until(func():return not peers[0].vanguard_pending and not peers[3].vanguard_pending,true)
+	await until(func():return SiegeVanguardSquadGuide.rows(local.vanguard_state)[int(peers[0].vanguard_state.seat)].total==1,true)
+	var visible:=SiegeVanguardSquadGuide.rows(local.vanguard_state)
+	assert(visible.reduce(func(sum,r):return sum+int(r.total),0)==1)
+	assert(SiegeVanguardSquadGuide.rows(peers[3].vanguard_state).reduce(func(sum,r):return sum+int(r.total),0)==1)
+	assert(l.squad_dialog.dialog_text.contains("1/1 warriors alive") and local.vanguard_state.gold==600 and local.vanguard_state.vanguard.embers==0)
+	l.request_back();assert(not l.squad_dialog.visible and l.active and l.client.authenticated)
 	var gold_before:int=local.vanguard_state.gold;var ember_before:int=local.vanguard_state.vanguard.embers
 	var raid_before:=l.raid_gate
 	var seat:=int(local.vanguard_state.seat)
@@ -63,7 +79,9 @@ func run()->void:
 	# Prepare true live auto-combat, then use a distinct signal during wave.
 	var everyone:Array[SiegeVanguardLabClient]=[local];everyone.append_array(peers)
 	for c in everyone:
-		assert(c.action_vanguard("recruit",{"kind":"bulwark","slot":6}));await until(func():return not c.vanguard_pending)
+		if int(c.vanguard_state.vanguard.owned)==0:
+			assert(c.action_vanguard("recruit",{"kind":"bulwark","slot":6}));await until(func():return not c.vanguard_pending)
+		await until(func():return int(c.vanguard_state.vanguard.owned)==1,true)
 		assert(c.action_vanguard("ready"));await until(func():return not c.vanguard_pending)
 	await until(func():return game.phase=="wave",true)
 	await until(func():return local.vanguard_state.phase=="wave",true)
