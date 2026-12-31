@@ -23,7 +23,7 @@ func run()->void:
 	l.difficulty_button.pressed.emit();assert(l.battle.heroic and l.battle.lives==12);l.difficulty_button.pressed.emit();b=l.battle;await process_frame;await process_frame
 	touch(l,Vector2i(3,10));assert(l.build_button.disabled and b.gold==900)
 	l.switch_button.pressed.emit();assert(b.selected_route==1 and b.switch_charges==0 and l.switch_button.disabled and l.route_label.text.contains("SOUTH ACTIVE"))
-	var test_cell:=best(b);touch(l,test_cell);var before:=b.gold;l.build_button.pressed.emit()
+	var test_cell:=best(b);touch(l,test_cell);assert(l.message_label.text.contains("NORTH") and l.message_label.text.contains("SOUTH"));var before:=b.gold;l.build_button.pressed.emit()
 	assert(b.gold==before-125 and b.tower_at(test_cell).level==1)
 	var upgrade_price:=b.upgrade_price(test_cell);before=b.gold;l.upgrade_button.pressed.emit()
 	assert(b.gold==before-upgrade_price and b.tower_at(test_cell).level==2)

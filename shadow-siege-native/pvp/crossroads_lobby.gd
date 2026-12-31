@@ -85,7 +85,7 @@ func start()->void:
 	roster=ScrollContainer.new();roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=76;row.add_child(roster)
 	var cards:=HBoxContainer.new();roster.add_child(cards);roster_buttons.clear()
 	for kind in SiegeRankedDuel.KIT:
-		var card:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():selected_kind=kind;refresh(),17)
+		var card:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():choose_guardian(kind),17)
 		card.toggle_mode=true;card.custom_minimum_size=Vector2(170,70);card.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});card.expand_icon=true;card.add_theme_constant_override("icon_max_width",52);roster_buttons[kind]=card
 	button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var actions:=HBoxContainer.new();layout.add_child(actions)
@@ -107,6 +107,11 @@ func switch()->void:
 	else:message="Switch available only once per preparation with a charge."
 	refresh()
 static func side_name(side:int)->String:return "NORTH" if side==0 else "SOUTH"
+func choose_guardian(kind:String)->void:
+	if not battle.guardian_available(kind):return
+	selected_kind=kind
+	if cell.x>=0 and battle.phase=="build" and arena.build_hint(cell):tap_cell(cell)
+	else:refresh()
 func tap_cell(at:Vector2i)->void:
 	if paused or suspended:return
 	cell=at
@@ -116,7 +121,10 @@ func tap_cell(at:Vector2i)->void:
 	elif battle.path_cells.has(at):message="Both switchback corridors are permanently reserved."
 	elif not battle.tower_at(at).is_empty():message="Selected guardian. Upgrade or sell during preparation."
 	elif battle.blocked_cells.has(at):message="Fixed obstacle."
-	else:message="Free tile. Confirm BUILD to spend earned gold."
+	else:
+		var preview:=arena.coverage_preview(at,selected_kind)
+		message="Free tile. Confirm BUILD to spend earned gold."
+		if not preview.is_empty():message="Nominal range: NORTH %d • SOUTH %d road cells."%[int(preview.north),int(preview.south)]
 	refresh()
 func buy()->void:
 	if battle.place(cell,selected_kind):

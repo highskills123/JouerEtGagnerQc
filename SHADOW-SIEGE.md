@@ -3099,3 +3099,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1507 — Switchback Heroic tactical pressure
 - Heroic routes have distinct authentic threats: four northern rush stones accelerate foes 22%, southern spawns gain actual 15%-max-HP shield. Scarce reroute charges cap one and recharge every three clears (three total), ensuring both routes matter. Visible branch forecast, real rune chevrons, bounded records; Story unchanged.
 - Source: genuine northern enemy reaches active rush stones, southern spawn shield exactly matches model, real eight-wave Heroic victory 12/12 with three switches and both routes; Story native and core full wins unchanged.
+
+### V1508 — Tactical coverage and actual animated reroute
+- Tap a legal build tile to compare actual nominal guardian range over north and south corridor cells; update when the roster selection changes. Paid charge switch and default road change trigger a real junction pulse and colored route sweep (different diagnostic flags), rendered then aged; no fake purchase or model mutation.
+- Source: exact route comparison, reserved-cell rejection, real paid guardian/zoom preserved, visible-effect lifecycle and three real Story/Heroic wins.
