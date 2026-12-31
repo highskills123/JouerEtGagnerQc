@@ -100,7 +100,8 @@ def verify(root=ROOT):
             if ("SS_NATIVE_VANGUARD_ART res://assets/"+art) not in (root/"tests"/f"android_v{version}_{mode}.py").read_text():
                 raise ValueError("Original Vanguard art evidence changed")
     expected=49 if version>=1530 else (46 if version>=1510 else 45)
-    if len(refs) != expected or len(wrappers) != 20:
+    expected_wrappers=22 if version>=1530 else 20
+    if len(refs) != expected or len(wrappers) != expected_wrappers:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")
 
