@@ -9,12 +9,15 @@ static func geometry(b:SiegeVanguardBoard)->Dictionary:
 	var slots:Array=[]
 	for local in range(b.team_size):slots.append(b.formation_slots(local))
 	g["formation_slots"]=slots
+	if b.arena_variant!="classic":g["arena_variant"]=b.arena_variant
 	return g
 static func snapshot(m:SiegeVanguardMatch,seat:int)->Dictionary:
 	if m==null or not m.valid_seat(seat):return {}
 	var b:=m.boards[m.team_of(seat)] as SiegeVanguardBoard;var local:=seat%m.team_size
 	var frame:=SiegeSharedProjection.snapshot(m,seat)
-	frame.protocol=PROTOCOL;frame.erase("shrine_guardian");frame["heroes"]=[]
+	frame.protocol=PROTOCOL
+	if b.arena_variant!="classic":frame["arena_variant"]=b.arena_variant
+	frame.erase("shrine_guardian");frame["heroes"]=[]
 	var fighters:Array=[]
 	for f in b.fighters:
 		var pose:=-1;var mode:="idle"

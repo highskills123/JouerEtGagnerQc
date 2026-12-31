@@ -14,12 +14,14 @@ static func geometry(g:Variant)->bool:
 	if not g is Dictionary or g.get("protocol")!=SiegeVanguardProjection.PROTOCOL or g.get("name")!=SiegeVanguardBoard.BOARD_NAME or not integer(g.get("team_size"),1,4):return false
 	var n:=int(g.team_size)
 	if n not in [1,2,4] or not integer(g.get("waves"),6,6) or not integer(g.get("max_lives"),10*n,10*n):return false
-	var extent:=Vector2i(21,13) if n==1 else Vector2i(27,27)
-	var shrine:=Vector2i(20,6) if n==1 else Vector2i(13,13)
+	var variant:Variant=g.get("arena_variant","classic")
+	if variant not in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL] or (variant!= "classic" and n!=1):return false
+	var extent:=Vector2i(27,27) if n>1 else (Vector2i(13,17) if variant==SiegeVanguardBoard.PORTRAIT_DUEL else Vector2i(21,13))
+	var shrine:=Vector2i(13,13) if n>1 else (Vector2i(6,16) if variant==SiegeVanguardBoard.PORTRAIT_DUEL else Vector2i(20,6))
 	if not exact_cell(g.get("extent"),extent) or not exact_cell(g.get("shrine"),shrine):return false
 	if not g.get("routes") is Array or g.routes.size()!=n or not g.get("formation_slots") is Array or g.formation_slots.size()!=n:return false
 	var routes:Array=[]
-	if n==1:routes.append(SiegeVanguardBoard.duel_route())
+	if n==1:routes.append(SiegeVanguardBoard.portrait_route() if variant==SiegeVanguardBoard.PORTRAIT_DUEL else SiegeVanguardBoard.duel_route())
 	else:
 		var full:=SiegeGrandEconomyBoard.grand_routes()
 		for i in ([0,2] if n==2 else [0,1,2,3]):routes.append(full[i])
@@ -35,7 +37,7 @@ static func geometry(g:Variant)->bool:
 static func score(row:Variant,n:int)->bool:
 	return row is Array and row.size()==3 and integer(row[0],0,6) and integer(row[1],0,10*n) and integer(row[2],0,1000000)
 static func frame(f:Variant,g:Dictionary)->bool:
-	if not geometry(g) or not f is Dictionary or f.get("protocol")!=SiegeVanguardProjection.PROTOCOL:return false
+	if not geometry(g) or not f is Dictionary or f.get("protocol")!=SiegeVanguardProjection.PROTOCOL or f.get("arena_variant","classic")!=g.get("arena_variant","classic"):return false
 	var n:=int(g.team_size);var w:=int(g.extent[0]);var h:=int(g.extent[1])
 	if not integer(f.get("team_size"),n,n) or not integer(f.get("team"),0,1) or not integer(f.get("seat"),0,n-1) or not integer(f.get("tick"),0,SiegeVanguardMatch.VANGUARD_TICKS) or not integer(f.get("next_seq"),0,SiegeVanguardMatch.VANGUARD_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
 	if f.get("phase") not in ["build","wave","finished"] or f.get("board_phase") not in ["build","wave","won","lost"] or not integer(f.get("wave"),0,6):return false
@@ -96,4 +98,4 @@ static func frame(f:Variant,g:Dictionary)->bool:
 	if not wars.get("last") is Dictionary:return false
 	return true
 static func result(r:Variant,f:Dictionary)->bool:
-	return r is Dictionary and r.get("ruleset")==SiegeVanguardMatch.VANGUARD_RULESET and r.get("arena")=="vanguard" and integer(r.get("team_size"),int(f.team_size),int(f.team_size)) and integer(r.get("winner"),-1,1) and r.winner==f.winner and r.get("team_scores") is Array and r.team_scores.size()==2 and score(r.team_scores[0],int(f.team_size)) and score(r.team_scores[1],int(f.team_size)) and r.get("reason") is String and integer(r.get("ticks"),int(f.tick),int(f.tick)) and bool(f.finished)
+	return r is Dictionary and r.get("ruleset")==SiegeVanguardMatch.VANGUARD_RULESET and r.get("arena")=="vanguard" and r.get("arena_variant","classic")==f.get("arena_variant","classic") and integer(r.get("team_size"),int(f.team_size),int(f.team_size)) and integer(r.get("winner"),-1,1) and r.winner==f.winner and r.get("team_scores") is Array and r.team_scores.size()==2 and score(r.team_scores[0],int(f.team_size)) and score(r.team_scores[1],int(f.team_size)) and r.get("reason") is String and integer(r.get("ticks"),int(f.tick),int(f.tick)) and bool(f.finished)

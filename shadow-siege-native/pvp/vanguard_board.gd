@@ -4,6 +4,8 @@ extends SiegeTowerWarsBoard
 ## of stationary towers, each player's own formation on a genuine route.
 ## One shared sanctuary, one enemy simulation, earned gold only.
 const BOARD_NAME:String="Vanguard Clash"
+const PORTRAIT_DUEL:String="emerald-stair"
+var arena_variant:String="classic"
 const WAVES:=6
 const START_GOLD:=600
 const ROSTER_CAP:=8
@@ -31,11 +33,11 @@ var fighter_deaths:int=0
 var fighter_distance:float=0
 var ranged_launches:int=0
 var ranged_impacts:int=0
-func _init(catalog:Dictionary,size:int)->void:
+func _init(catalog:Dictionary,size:int,variant:String="classic")->void:
 	super(catalog,2 if size==1 else size)
-	assert(size in [1,2,4])
-	team_size=size;extent=Vector2i(27,27) if size>1 else Vector2i(21,13)
-	shrine=Vector2i(13,13) if size>1 else Vector2i(20,6)
+	assert(size in [1,2,4] and (variant=="classic" or (variant==PORTRAIT_DUEL and size==1)))
+	arena_variant=variant;team_size=size;extent=Vector2i(27,27) if size>1 else (Vector2i(13,17) if variant==PORTRAIT_DUEL else Vector2i(21,13))
+	shrine=Vector2i(13,13) if size>1 else (Vector2i(6,16) if variant==PORTRAIT_DUEL else Vector2i(20,6))
 	map=map.duplicate(true);map.name=BOARD_NAME;map.waves=WAVES;map.scale=1.10
 	map.waveQueues=[]
 	for i in range(WAVES):
@@ -46,7 +48,7 @@ func _init(catalog:Dictionary,size:int)->void:
 			for lane in range(size):row.append("sovereign")
 		map.waveQueues.append(row)
 	path.clear();path_cells.clear();alternate_path.clear();blocked_cells.clear();routes.clear()
-	if size==1:routes.append(duel_route())
+	if size==1:routes.append(portrait_route() if variant==PORTRAIT_DUEL else duel_route())
 	else:
 		var full:=SiegeGrandEconomyBoard.grand_routes()
 		for index in ([0,2] if size==2 else [0,1,2,3]):routes.append(full[index])
@@ -64,6 +66,16 @@ static func duel_route()->Array[Vector2]:
 	for x in range(5,13):result.append(Vector2(x,2))
 	for y in range(3,7):result.append(Vector2(12,y))
 	for x in range(13,21):result.append(Vector2(x,6))
+	return result
+static func portrait_route()->Array[Vector2]:
+	var result:Array[Vector2]=[]
+	for y in range(4):result.append(Vector2(6,y))
+	for x in range(5,1,-1):result.append(Vector2(x,3))
+	for y in range(4,8):result.append(Vector2(2,y))
+	for x in range(3,11):result.append(Vector2(x,7))
+	for y in range(8,12):result.append(Vector2(10,y))
+	for x in range(9,5,-1):result.append(Vector2(x,11))
+	for y in range(12,17):result.append(Vector2(6,y))
 	return result
 # This is explicitly not a tower mode.
 func place(_cell:Vector2i,_kind:String)->bool:return false

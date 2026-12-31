@@ -14,12 +14,13 @@ var embers:Array[int]=[]
 var workers:Array[int]=[]
 var ember_earned:Array[int]=[]
 var last_ember_wave:int=0
-func _init(catalog:Dictionary,size:int)->void:
+var arena_variant:String="classic"
+func _init(catalog:Dictionary,size:int,variant:String="classic")->void:
 	super(catalog,2 if size==1 else size)
-	assert(size in [1,2,4])
-	team_size=size;grand_shared=size==4;grand_marathon=false
+	assert(size in [1,2,4] and (variant=="classic" or (variant==SiegeVanguardBoard.PORTRAIT_DUEL and size==1)))
+	arena_variant=variant;team_size=size;grand_shared=size==4;grand_marathon=false
 	boards.clear()
-	for side in range(2):boards.append(SiegeVanguardBoard.new(catalog,size))
+	for side in range(2):boards.append(SiegeVanguardBoard.new(catalog,size,variant))
 	next_seq.resize(size*2);next_seq.fill(0);action_tick.resize(size*2);action_tick.fill(-1);action_count.resize(size*2);action_count.fill(0)
 	income_rates.resize(size*2);income_rates.fill(0);income_paid.resize(size*2);income_paid.fill(0)
 	embers.resize(size*2);embers.fill(0);workers.resize(size*2);workers.fill(0);ember_earned.resize(size*2);ember_earned.fill(0)
@@ -101,5 +102,6 @@ func wars_view(seat:int)->Dictionary:
 func finish(reason:String,forced:int=-2)->void:
 	if finished:return
 	super(reason,forced);result.ruleset=VANGUARD_RULESET;result["arena"]="vanguard"
+	if arena_variant!= "classic":result["arena_variant"]=arena_variant
 	result["fighter_hits"]=[(boards[0] as SiegeVanguardBoard).fighter_hits,(boards[1] as SiegeVanguardBoard).fighter_hits]
 	result["fighter_deaths"]=[(boards[0] as SiegeVanguardBoard).fighter_deaths,(boards[1] as SiegeVanguardBoard).fighter_deaths]
