@@ -3155,3 +3155,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1521 — Authenticated private Vanguard WebSocket test service
 - Loopback-only private room codes and explicit teams, real 1v1/2v2/4v4 admission, separate unranked service and client, bounded snapshot protocol, sequence/identity controls and reconnect grace. Actual JSON-roundtrip correction for numeric face values; tests reject invalid live frames.
 - Source eight independent authenticated clients: complete actual six-wave 1v1 with five paid opponent sends, genuine reconnect same seat; real 4v4 and 2v2 private room starts/recruits and result closure, no ranked match records. Full 2v2/4v4 connected combat next; no public host.
+
+### V1522 — Complete real 2v2 and 4v4 Vanguard client matches
+- Four and eight separately authenticated independent WebSocket test clients in private selected-team local rooms, genuine paid warriors/workers/Ember sends and actual 6/6 shared combat. All clients received the same authoritative result; no ranked updates.
+- Source: 2v2 team 20/20, 4v4 team 40/40, actual five directed sends into rivals, combat-time result excludes artificial KO count advantage. Loopback only, not public.
