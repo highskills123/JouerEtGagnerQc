@@ -95,9 +95,9 @@ func button(parent:Control,text_value:String,action:Callable,px:int=17,primary:b
 func clear()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
-func header(title:String)->void:
+func header(title:String)->Label:
 	var row:=HBoxContainer.new();layout.add_child(row);button(row,"‹ BACK",request_back,17).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	var t:=label(title,25);t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(t)
+	var t:=label(title,25);t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(t);return t
 func show_selection()->void:
 	practice=null;clear();header("LEGION • BATTLE MODES")
 	var sizes:=HBoxContainer.new();layout.add_child(sizes);size_buttons.clear()

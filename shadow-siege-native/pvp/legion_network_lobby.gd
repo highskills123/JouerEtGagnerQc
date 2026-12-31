@@ -25,6 +25,11 @@ var ranked_button:Button
 var ladder_button:Button
 var ranking_dialog:SiegeVanguardInfoDialog
 var ranking_pending:bool=false
+var network_heading:Label
+var network_hint:Label
+var auth_row:HBoxContainer
+var round_row:HBoxContainer
+var ranked_rounds_label:Label
 func setup_network(data:Dictionary,draft:String,count:int,local_port:int=9085,path:String="user://legion-local-identity-v1.json",size_value:int=4)->void:
 	setup(data);policy=draft;rounds=count;port=local_port;identity_path=path;players=size_value
 func _ready()->void:
@@ -75,12 +80,12 @@ func present_ladder()->void:
 		print("SS_NATIVE_LEGION_LADDER ",int(data.size)," ",str(data.policy)," ",int(p.rating)," ",int(p.wins)," ",int(p.losses)," ",int(p.streak))
 
 func show_selection()->void:
-	active=false;clear();header("LEGION %dv%d • PRIVATE"%[players,players])
+	active=false;clear();network_heading=header("LEGION %dv%d • PRIVATE"%[players,players])
 	var art:=TextureRect.new();art.texture=load(SiegeLegionTerrain.DUEL_ART if players==1 else SiegeLegionTerrain.CAMP_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;art.custom_minimum_size.y=145;layout.add_child(art)
 	layout.add_child(label("LOCAL TEST HOST • %d REAL PLAYERS • NO PUBLIC SERVICE"%(players*2),19))
-	var auth:=HBoxContainer.new();layout.add_child(auth)
-	login_button=button(auth,"CONNECT LOCAL",func():client.connect_local(port);refresh_selection(),18,true)
-	register_button=button(auth,"REGISTER",func():client.register_player(name_field.text.strip_edges());refresh_selection(),18)
+	auth_row=HBoxContainer.new();layout.add_child(auth_row)
+	login_button=button(auth_row,"CONNECT LOCAL",func():client.connect_local(port);refresh_selection(),18,true)
+	register_button=button(auth_row,"REGISTER",func():client.register_player(name_field.text.strip_edges());refresh_selection(),18)
 	name_field=LineEdit.new();name_field.placeholder_text="Local test player name";name_field.max_length=20;name_field.custom_minimum_size.y=52;layout.add_child(name_field)
 	name_field.text_submitted.connect(func(_t):name_field.release_focus();DisplayServer.virtual_keyboard_hide())
 	status_label=label("",18);layout.add_child(status_label)
@@ -90,16 +95,17 @@ func show_selection()->void:
 	var row:=HBoxContainer.new();layout.add_child(row);mode_buttons.clear()
 	for key in ["random","free"]:
 		var b:=button(row,"RANDOM 5" if key=="random" else "FREE PICK",func():policy=key;refresh_selection(),18,true);b.toggle_mode=true;mode_buttons[key]=b
-	row=HBoxContainer.new();layout.add_child(row);length_buttons.clear()
+	round_row=HBoxContainer.new();layout.add_child(round_row);row=round_row;length_buttons.clear()
 	for count in [30,6]:
 		var b:=button(row,"%d WAVES"%count,func():rounds=count;refresh_selection(),18);b.toggle_mode=true;length_buttons[count]=b
+	ranked_rounds_label=label("FULL • 30 WAVES  |  FAIR MATCHMAKING",18);layout.add_child(ranked_rounds_label)
 	code_field=LineEdit.new();code_field.placeholder_text="Room code (4–12 letters/numbers)";code_field.max_length=12;code_field.custom_minimum_size.y=52;layout.add_child(code_field)
 	code_field.text_submitted.connect(func(_t):code_field.release_focus();DisplayServer.virtual_keyboard_hide())
 	team_row=HBoxContainer.new();layout.add_child(team_row);row=team_row;team_buttons.clear()
 	for side in [0,1]:
 		var b:=button(row,"LEFT CAMP" if side==0 else "RIGHT CAMP",func():chosen_team=side;refresh_selection(),18,true);b.toggle_mode=true;team_buttons[side]=b
 	row=HBoxContainer.new();layout.add_child(row);join_button=button(row,"JOIN ROOM",join_room,20,true);leave_button=button(row,"LEAVE QUEUE",func():client.leave_legion(),16)
-	layout.add_child(label("All %d players need the same room code, draft and wave count. No public multiplayer service is hosted."%(players*2),17))
+	network_hint=label("",17);layout.add_child(network_hint)
 	refresh_selection()
 func join_room()->void:
 	if ranked_choice:
@@ -112,7 +118,10 @@ func refresh_selection()->void:
 	var queued:=not client.queued.is_empty()
 	if not client.ranked_enabled:ranked_choice=false
 	ranking_row.visible=client.ranked_enabled;ranked_button.disabled=queued;ranked_button.set_pressed_no_signal(ranked_choice);ladder_button.disabled=queued
-	code_field.visible=not ranked_choice;team_row.visible=not ranked_choice
+	network_heading.text="LEGION %dv%d • %s"%[players,players,"RANKED LOCAL" if ranked_choice else "PRIVATE"]
+	network_hint.text=("Ranked uses the selected draft and automatically balances teams. Winning or losing affects local RP. No public service." if ranked_choice else "All %d players need the same room code, draft and wave count. Private matches never affect RP. No public service."%(players*2))
+	code_field.visible=not ranked_choice;team_row.visible=not ranked_choice;round_row.visible=not ranked_choice;ranked_rounds_label.visible=ranked_choice
+	auth_row.visible=not client.authenticated
 	join_button.text="FIND RANKED MATCH" if ranked_choice else "JOIN ROOM"
 	for k in mode_buttons:mode_buttons[k].set_pressed_no_signal(k==policy);mode_buttons[k].disabled=queued
 	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds);length_buttons[k].disabled=queued or ranked_choice
