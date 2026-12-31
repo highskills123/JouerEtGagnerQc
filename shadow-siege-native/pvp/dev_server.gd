@@ -3,6 +3,10 @@ extends SceneTree
 var server:SiegeRankedServer
 var last_ms:int=0
 var accumulator:float=0.0
+# Dedicated loopback observer CI may pace the fixed ticks more slowly
+# in wall clock, so loaded Android rendering cannot miss the live field.
+# Ordinary local server/default simulation is unchanged.
+var wall_rate:float=1.0
 func _initialize()->void:
 	call_deferred("start")
 func start()->void:
@@ -10,6 +14,9 @@ func start()->void:
 	var args:=OS.get_cmdline_user_args()
 	var chosen:=9080
 	if args.size()==1 and args[0].is_valid_int():chosen=int(args[0])
+	elif args.size()==2 and args[0].is_valid_int() and args[1]=="watch-ci-slow":
+		chosen=int(args[0]);wall_rate=.5
+		print("WATCH_CI_WALL_RATE ",wall_rate)
 	if chosen<1024 or chosen>65535:push_error("Invalid local PvP port");quit(1);return
 	var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	server=SiegeRankedServer.new(catalog,SiegeRankedLadder.new())
@@ -21,7 +28,7 @@ func _process(_delta:float)->bool:
 	if server==null:return false
 	server.poll_network()
 	var now:=Time.get_ticks_msec()
-	accumulator+=minf(float(now-last_ms)/1000.0,.25);last_ms=now
+	accumulator+=minf(float(now-last_ms)/1000.0,.25)*wall_rate;last_ms=now
 	while accumulator>=1.0/SiegeRankedDuel.TICK_RATE:
 		server.advance_tick()
 		accumulator-=1.0/SiegeRankedDuel.TICK_RATE

@@ -94,7 +94,7 @@ func play_board(c:SiegeRankedClient)->void:
 			# Keep the genuine live field available on slower Android runners.
 			if allied and c.team_state.get("phase")=="build" and int(c.team_state.wave)==wave:
 				print("WATCH_CI_OBSERVE_WINDOW ",team_size," ",int(c.team_state.seat)," ",wave," ",int(c.team_state.build_ticks))
-				while not failed and not c.team_match_id.is_empty() and c.team_state.get("phase")=="build" and int(c.team_state.wave)==wave and int(c.team_state.build_ticks)>4*SiegeRankedDuel.TICK_RATE:
+				while not failed and not c.team_match_id.is_empty() and c.team_state.get("phase")=="build" and int(c.team_state.wave)==wave and int(c.team_state.build_ticks)>SiegeRankedDuel.TICK_RATE:
 					await process_frame
 			if failed or c.team_match_id.is_empty():return
 			if c.team_state.get("phase")!="build" or int(c.team_state.wave)!=wave or c.team_pending:continue

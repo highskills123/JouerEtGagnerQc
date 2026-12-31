@@ -7,12 +7,42 @@ from pathlib import Path
 from android_legion_harness import Legion,COST,FRONT,RANGED
 from android_legion_pixels import assert_both_camps,assert_own_zoom
 
+DUEL_FRONT=("vanguard","spearwarden","bulwark","ironclad","windrunner")
+DUEL_RANGED=("ranger","stormshot","arcanist","runelord","frostbow","emberseer")
+DUEL_PADS=(10,20,30,40,45,55,60,65)
+DUEL_SEED=1
+
 def setup_duel(f,private):
     f.launch()
     f.control("SIZE_1")
     f.control("DRAFT_FREE" if private else "DRAFT_RANDOM")
     f.control("LENGTH_6")
+    if not private:
+        cmd=f"run-as {f.package} sh -c 'mkdir -p files && cat > files/legion-ci-duel-seed.txt'"
+        subprocess.run(["adb","shell",cmd],input=str(DUEL_SEED).encode(),check=True)
     f.control("PRIVATE" if private else "PLAY")
+    if not private:f.wait(rf"SS_NATIVE_LEGION_CI_DUEL_SEED {DUEL_SEED}\b")
+
+def strengthen_random(f,s,army,initial=False):
+    # The actual draft, earned gold and legal owned slots drive every action.
+    # Prefer durable melee/ranged pairs and invest before each new wave.
+    for pad in DUEL_PADS:
+        if s["owned"]>=8:break
+        if pad in army:continue
+        front=sum(kind in DUEL_FRONT for kind,_ in army.values())
+        ranged=sum(kind in DUEL_RANGED for kind,_ in army.values())
+        preferred=DUEL_FRONT+DUEL_RANGED if front<=ranged else DUEL_RANGED+DUEL_FRONT
+        budget=s["gold"]-(60 if initial else 0)
+        kind=next((k for k in preferred if k in s["choices"] and COST[k]<=budget),None)
+        if kind is None:break
+        s=f.build(pad,kind,COST[kind]);army[pad]=(kind,1)
+    if not initial:
+        for pad,(kind,level) in tuple(army.items()):
+            price=(COST[kind]*(12+5*(level-1))+5)//10
+            if level>=4 or s["gold"]<price:continue
+            f.pad(pad);f.control("FORGE")
+            s=f.state(gold=s["gold"]-price,owned=s["owned"]);army[pad]=(kind,level+1)
+    return s
 
 def prove_duel(f,private):
     s=f.state(mode="private" if private else "offline",policy="free" if private else "random",team=1 if private else 0,seat=0,rounds=6,phase="build",wave=0,gold=600)
@@ -25,13 +55,17 @@ def prove_duel(f,private):
     (f.out/"duel-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both}))
     at=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,at)
     choices=s["choices"]
-    picks=[min(set(choices)&FRONT,key=COST.get),min(set(choices)&RANGED,key=COST.get)]
-    cheap=min(choices,key=COST.get)
-    while len(picks)<4 and sum(COST[k] for k in picks)+COST[cheap]<=540:picks.append(cheap)
-    assert len(picks)>=3
-    built=[]
-    for pad,kind in zip([10,20,30,40],picks):
-        f.build(pad,kind,COST[kind]);built.append(pad)
+    built=[];army={}
+    if private:
+        picks=[min(set(choices)&FRONT,key=COST.get),min(set(choices)&RANGED,key=COST.get)]
+        cheap=min(choices,key=COST.get)
+        while len(picks)<4 and sum(COST[k] for k in picks)+COST[cheap]<=540:picks.append(cheap)
+        assert len(picks)>=3
+        for pad,kind in zip([10,20,30,40],picks):
+            f.build(pad,kind,COST[kind]);built.append(pad)
+    else:
+        s=strengthen_random(f,s,army,initial=True)
+        assert s["owned"]>=3
     before=f.state(workers=0);f.control("WORKER");f.state(workers=1,gold=before["gold"]-60)
     f.shot("04-real-paid-duel-fighters")
     f.control("READY");f.state(wave=1,phase="wave")
@@ -40,17 +74,21 @@ def prove_duel(f,private):
     next_round=f.state(wave=1,phase="build",lumber=lambda v:v>=110)
     if not private:assert len(next_round["choices"])==5 and set(next_round["choices"])!=set(choices)
     f.control("RAID");mark=len(f.logs());f.control("SEND_ARMOR");f.paid_raid("private" if private else "offline",mark,0)
-    f.shot("06-real-opposing-lane-raid");f.control("READY")
+    f.shot("06-real-opposing-lane-raid")
+    if not private:strengthen_random(f,f.state(phase="build",wave=1),army)
+    f.control("READY")
     for wave in range(2,6):
         s=f.state(wave=wave,phase="build",timeout=360)
-        cheap=min(s["choices"],key=COST.get)
-        for pad in [10,20,30,40,45,55,60,65]:
-            if pad in built or s["owned"]>=8 or s["gold"]<COST[cheap]:continue
-            s=f.build(pad,cheap,COST[cheap]);built.append(pad)
+        if private:
+            cheap=min(s["choices"],key=COST.get)
+            for pad in DUEL_PADS:
+                if pad in built or s["owned"]>=8 or s["gold"]<COST[cheap]:continue
+                s=f.build(pad,cheap,COST[cheap]);built.append(pad)
+        else:strengthen_random(f,s,army)
         f.control("READY")
     done=f.result();assert done["wave"]==6
     f.shot("07-six-wave-duel-result")
-    (f.out/"verification.txt").write_text("PASS installed real Android 14 Legion Duel 1v1; two visible original camps, 320 HP Kings, paid construction, worker, actual exact paid rival raid, six waves. Emulator only.\n")
+    (f.out/"verification.txt").write_text("PASS installed real Android 14 Legion Duel 1v1; two visible original camps, 320 HP Kings, paid construction, worker, actual exact paid rival raid, six waves. Random5 scenario uses a reproducible one-shot debug emulator seed; ordinary gameplay remains random. Emulator only.\n")
 
 def run_offline(package,out):
     f=Legion(package,out);setup_duel(f,False);prove_duel(f,False)

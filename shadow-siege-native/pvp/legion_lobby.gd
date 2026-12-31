@@ -143,7 +143,20 @@ func refresh_selection()->void:
 	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds)
 	caption.text="Five legal picks change every round, free placement on your own squares." if policy=="random" else "Choose any original role every round, on your own square."
 	if diagnostic():report_selection.call_deferred()
+# The installed emulator can select a reproducible offline RNG input
+# before tapping Play. Nothing changes in combat, gold, draft selection,
+# the public queue, or ordinary unseeded play. One shot, debug only.
+const CI_DUEL_SEED_PATH:String="user://legion-ci-duel-seed.txt"
+static func parse_ci_duel_seed(value:String)->int:
+	var raw:=value.strip_edges()
+	if raw.length()>10 or not raw.is_valid_int():return -1
+	var seed_value:=int(raw)
+	return seed_value if seed_value>=0 and seed_value<=2147483647 else -1
 func start(seed_value:int=-1)->void:
+	if seed_value<0 and OS.is_debug_build() and OS.has_feature("android") and players==1 and policy=="random" and rounds==6 and FileAccess.file_exists(CI_DUEL_SEED_PATH):
+		seed_value=parse_ci_duel_seed(FileAccess.get_file_as_string(CI_DUEL_SEED_PATH))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(CI_DUEL_SEED_PATH))
+		if seed_value>=0:print("SS_NATIVE_LEGION_CI_DUEL_SEED ",seed_value)
 	practice=SiegeLegionPractice.new(catalog,policy,rounds,seed_value,players);start_field(SiegeLegionProjection.geometry(practice.game))
 func local_mode()->bool:return true
 func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
