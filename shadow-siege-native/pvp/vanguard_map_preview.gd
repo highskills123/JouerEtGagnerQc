@@ -37,6 +37,8 @@ func _draw()->void:
 		var halfway:=pts.size()/2
 		var dir:=pts[halfway-1].direction_to(pts[halfway]);var tip:=pts[halfway]
 		draw_colored_polygon(PackedVector2Array([tip+dir*unit*.32,tip-dir*unit*.18+dir.orthogonal()*unit*.15,tip-dir*unit*.18-dir.orthogonal()*unit*.15]),Color("#fff2cd"))
+	if variant==SiegeVanguardBoard.FOUNDRY_DUEL:
+		for cell in SiegeVanguardBoard.FOUNDRY_RUSH_CELLS:draw_circle(preview_cell(Vector2(cell)),maxf(2,unit*.28),Color("#ff9c48"),true,-1,true)
 	var shrine:=preview_cell(Vector2(routes[0][-1]));draw_circle(shrine,maxf(5,unit*.36),Color("#ffdc8b"),true,-1,true)
 	draw_arc(shrine,maxf(7,unit*.53),0,TAU,30,Color("#fff3b8"),2,true)
 func route_cells()->int:

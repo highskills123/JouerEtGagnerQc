@@ -11,7 +11,9 @@ static func art_for(n:int,variant:String="classic")->String:
 		SiegeVanguardBoard.PORTRAIT_DUEL:return PORTRAIT_DUEL_ART
 		SiegeVanguardBoard.FOUNDRY_DUEL:return FOUNDRY_DUEL_ART
 	return VANGUARD_DUEL_ART
+var foundry_vent_reported:bool=false
 func setup_vanguard(g:Dictionary)->void:
+	foundry_vent_reported=false
 	super.setup(g)
 	var path:=art_for(int(g.team_size),str(g.get("arena_variant","classic")))
 	if art==null or art.resource_path!=path:art=load(path)
@@ -29,3 +31,20 @@ func draw_sector_lines()->void:
 	for y in range(1,extent.y):
 		var at:=board_rect.position.y+y*tile
 		draw_line(Vector2(board_rect.position.x,at),Vector2(board_rect.end.x,at),Color(.86,.73,.57,.10),1.0)
+
+## Static gold-orange heat chevrons come from the same exact authoritative
+## map cell list, never a painted approximation of the hazard.
+func _draw()->void:
+	super()
+	if tile<=0 or art==null or art.resource_path!=FOUNDRY_DUEL_ART:return
+	for cell in SiegeVanguardBoard.FOUNDRY_RUSH_CELLS:
+		var center:=point(Vector2(cell));var size:=Vector2.ONE*tile*.69
+		var box:=Rect2(center-size*.5,size)
+		draw_rect(box,Color(.43,.14,.025,.56));draw_rect(box,Color("#ffbe67"),false,maxf(1.3,tile*.037))
+		var direction:=Vector2.LEFT if cell.y==7 else Vector2.RIGHT
+		var normal:=direction.orthogonal()
+		for offset in [-.15,.13]:
+			var tip:=center+direction*tile*float(offset)
+			draw_polyline(PackedVector2Array([tip-direction*tile*.16+normal*tile*.16,tip,tip-direction*tile*.16-normal*tile*.16]),Color("#ffe0a0"),maxf(1.8,tile*.052),true)
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and not foundry_vent_reported:
+		foundry_vent_reported=true;print("SS_NATIVE_VANGUARD_FOUNDRY_VENTS ",SiegeVanguardBoard.FOUNDRY_RUSH_CELLS.size()," ",roundi(SiegeVanguardBoard.FOUNDRY_RUSH_FACTOR*100.0))

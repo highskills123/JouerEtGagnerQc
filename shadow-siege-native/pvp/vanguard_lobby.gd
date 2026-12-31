@@ -157,6 +157,7 @@ func refresh_selection()->void:
 	var portrait:=party_size==1 and arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL
 	var foundry:=party_size==1 and arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL
 	map_caption.text=("%s • "%SiegeVanguardBoard.map_name(party_size,arena_variant))+("%d×%d • %d ROUTE CELLS"%[map_preview.extent.x,map_preview.extent.y,map_preview.route_cells()])
+	if foundry:map_caption.text+="  •  6 HEAT VENTS: FOES +30% SPEED"
 	for level in difficulty_buttons:difficulty_buttons[level].set_pressed_no_signal(level==difficulty)
 	difficulty_caption.text="Veteran AI: denser firing lines, early Ember investment and sustained raiding." if difficulty=="veteran" else "Standard AI: learn formations, workers and raids."
 	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]+(" • VETERAN" if difficulty=="veteran" else "")
@@ -319,6 +320,7 @@ func select_slot(cell:Vector2i)->void:
 	selected_slot=arena.own_slot(cell)
 	if selected_slot<0:message="Recruit only on your own highlighted formation road."
 	elif not arena.fighter_at_slot(selected_slot).is_empty():message="Selected your warrior: forge or release in preparation."
+	elif arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL and cell in SiegeVanguardBoard.FOUNDRY_RUSH_CELLS:message="HEAT VENT • Foes +30% speed here. Melee warriors can still block."
 	else:message="Free formation slot. Recruit with earned gold."
 	refresh()
 func recruit()->void:
@@ -531,6 +533,7 @@ func refresh()->void:
 	var explanation:=result_explanation(f)
 	if not explanation.is_empty():score_label.text+="\n"+explanation
 	threat_label.text=arena.threat_caption()
+	if arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL and threat_label.text=="GATES CLEAR":threat_label.text="HEAT VENTS • FOES +30% SPEED"
 	threat_label.add_theme_color_override("font_color",Color("#ff987e") if arena.shrine_threat_count>0 else (Color("#ffd186") if threat_label.text!="GATES CLEAR" else Color("#91e4b7")))
 	if diagnostic() and diagnostic_threat!=threat_label.text:
 		diagnostic_threat=threat_label.text;print("SS_NATIVE_VANGUARD_THREAT ",diagnostic_threat)

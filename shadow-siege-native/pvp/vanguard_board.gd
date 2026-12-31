@@ -6,6 +6,9 @@ extends SiegeTowerWarsBoard
 const BOARD_NAME:String="Vanguard Clash"
 const PORTRAIT_DUEL:String="emerald-stair"
 const FOUNDRY_DUEL:String="obsidian-foundry"
+## Two visible sections of the foundry road accelerate unblocked foes.
+const FOUNDRY_RUSH_FACTOR:float=1.30
+const FOUNDRY_RUSH_CELLS:Array[Vector2i]=[Vector2i(8,7),Vector2i(7,7),Vector2i(6,7),Vector2i(7,12),Vector2i(8,12),Vector2i(9,12)]
 var arena_variant:String="classic"
 const WAVES:=6
 const START_GOLD:=600
@@ -94,6 +97,10 @@ func _init(catalog:Dictionary,size:int,variant:String="classic",support:bool=fal
 		for index in ([0,2] if size==2 else [0,1,2,3]):routes.append(full[index])
 	for route in routes:
 		for p in route:path_cells[Vector2i(p)]=true
+	if variant==FOUNDRY_DUEL:
+		path_speed_cells.clear()
+		for hot in FOUNDRY_RUSH_CELLS:
+			assert(path_cells.has(hot));path_speed_cells[hot]=FOUNDRY_RUSH_FACTOR
 	path.assign(routes[0]);map.path=[]
 	for p in path:map.path.append([int(p.x),int(p.y)])
 	hero_cell=Vector2(shrine);guardian_capacity=0;guardian_access.clear()
