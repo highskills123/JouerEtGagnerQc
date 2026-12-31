@@ -1,6 +1,8 @@
 import re
+import base64
+import json
 import unittest
-from android_vanguard_harness import parse_state,target_pattern,verify_meters,verify_visuals,login_form_pattern
+from android_vanguard_harness import parse_state,target_pattern,verify_meters,verify_visuals,login_form_pattern,parse_ladder_diagnostic
 
 class VanguardEvidenceTests(unittest.TestCase):
     def test_latest_state_and_command_availability(self):
@@ -13,6 +15,22 @@ class VanguardEvidenceTests(unittest.TestCase):
         self.assertIsNone(re.search(p,"SS_NATIVE_VANGUARD_READY_TARGET 4 200 110 8 1 40 80"))
         self.assertIsNone(re.search(p,"SS_NATIVE_VANGUARD_READY_TARGET 5 300 110 8 1 40 80"))
         self.assertEqual(re.search(p,"SS_NATIVE_VANGUARD_READY_TARGET 5 200 110 8 1 42 87").groups(),("42","87"))
+    def test_roster_reflow_target(self):
+        p=target_pattern("ROSTER_TARGET",1,88,4,1)
+        self.assertIsNone(re.search(p,"SS_NATIVE_VANGUARD_ROSTER_TARGET 0 0 4 1 651 1050"))
+        self.assertIsNone(re.search(p,"SS_NATIVE_VANGUARD_ROSTER_TARGET 1 88 4 0 651 1016"))
+        self.assertEqual(re.search(p,"SS_NATIVE_VANGUARD_ROSTER_TARGET 1 88 4 1 651 1016").groups(),("651","1016"))
+    def test_long_ladder_lossless_and_reject_incomplete(self):
+        payload={"size":4,"rows":[{"name":"Éclaireur 影 "+str(i),"rating":1000+i} for i in range(30)],"standing":{"position":1}}
+        raw=base64.b64encode(json.dumps(payload,ensure_ascii=False).encode()).decode()
+        chunks=[raw[i:i+420] for i in range(0,len(raw),420)]
+        lines=[f"I/godot : SS_NATIVE_VANGUARD_LADDER_PART 9 {i} {len(chunks)} {part}" for i,part in enumerate(chunks)]
+        ending=f"I/godot : SS_NATIVE_VANGUARD_LADDER_END 9 {len(chunks)}"
+        log="\n".join(lines+[ending])
+        self.assertEqual(parse_ladder_diagnostic(log),payload)
+        self.assertIsNone(parse_ladder_diagnostic("\n".join(lines)))
+        for invalid in (lines[1:],lines+[lines[0]],lines[:-1]+[lines[-1].replace(chunks[-1],"?")]):
+            with self.assertRaises(AssertionError):parse_ladder_diagnostic("\n".join(invalid+[ending]))
     def test_meters(self):
         log="SS_NATIVE_VANGUARD_HUD_VALUES wave 2 39 40 975 167\nSS_NATIVE_VANGUARD_HUD_VALUES won 6 40 40 1000 1000"
         verify_meters(log,4)

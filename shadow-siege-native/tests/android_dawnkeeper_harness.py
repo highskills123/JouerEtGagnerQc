@@ -11,7 +11,7 @@ def run(package, out, expected_art):
         s = fixture.recruit(s,slot,role)
     assert s["gold"] == 220
     after = len(fixture.logs())
-    fixture.control("VANGUARD_ROSTER_PAGE")
+    fixture.keyed("ROSTER_TARGET",s["wave"],s["gold"],s["owned"],0)
     fixture.wait(r"SS_NATIVE_VANGUARD_ROSTER_PAGE 1",after=after)
     s = fixture.state(wave=0,gold=220,owned=3,role="dawnkeeper",available=True)
     fixture.shot("01-real-support-tray")
@@ -35,9 +35,9 @@ def run(package, out, expected_art):
     fixture.shot("03-actual-healing-combat")
     s = fixture.state(wave=1,phase="build",board_phase="build",owned=4,workers=1,embers=110,available=True)
     after = len(fixture.logs())
-    fixture.control("VANGUARD_ROSTER_PAGE")
+    fixture.keyed("ROSTER_TARGET",s["wave"],s["gold"],s["owned"],1)
     fixture.wait(r"SS_NATIVE_VANGUARD_ROSTER_PAGE 0",after=after)
-    fixture.state(wave=1,role="vanguard",owned=4,available=True)
+    fixture.state(wave=1,phase="build",board_phase="build",role="vanguard",owned=4,workers=1,embers=110,available=True)
     fixture.shot("04-real-first-clear-and-frontline")
     (fixture.out/"heal-proof.json").write_text(json.dumps({"actual_actor":int(actor),"actual_target":int(target),
         "actual_heal":float(amount),"cleared_wave":1,"earned_ember":s["embers"],"warriors":s["owned"],"worker":s["workers"]},indent=2))

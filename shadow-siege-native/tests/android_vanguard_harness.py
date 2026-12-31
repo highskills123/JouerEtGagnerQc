@@ -1,5 +1,6 @@
 """Real installed touch fixture; the local server and peers are independent processes."""
 import atexit
+import base64
 import json
 import os
 import re
@@ -25,6 +26,22 @@ def target_pattern(kind,*fields):
 def login_form_pattern(length,focused=None):
     focus="true|false" if focused is None else ("true" if focused else "false")
     return rf"SS_NATIVE_VANGUARD_LOGIN_FORM true {int(length)} ({focus}) (\d+) (\d+)\b"
+
+def parse_ladder_diagnostic(log):
+    """Reassemble the newest completed, fully contiguous accepted ladder dump."""
+    ends=list(re.finditer(r"SS_NATIVE_VANGUARD_LADDER_END (\d+) (\d+)\b",log))
+    if not ends:return None
+    end=ends[-1]
+    sequence,total=map(int,end.groups())
+    assert 0<total<=256
+    parts={}
+    for row in re.finditer(r"SS_NATIVE_VANGUARD_LADDER_PART (\d+) (\d+) (\d+) ([A-Za-z0-9+/=]+)[ \t]*$",log[:end.start()],re.MULTILINE):
+        seq,index,count=map(int,row.groups()[:3])
+        if seq!=sequence:continue
+        assert count==total and 0<=index<total and index not in parts
+        parts[index]=row.group(4)
+    assert set(parts)==set(range(total))
+    return json.loads(base64.b64decode("".join(parts[i] for i in range(total)),validate=True).decode("utf-8"))
 
 def verify_meters(log,size):
     rows=re.findall(r"SS_NATIVE_VANGUARD_HUD_VALUES (\w+) (\d+) (\d+) (\d+) (\d+) (\d+)\b",log)
@@ -306,7 +323,8 @@ class Fixture:
             self.adb("shell","input","keyevent","KEYCODE_BACK")
             self.wait(fr"SS_NATIVE_VANGUARD_RANKED_SELECTION true {self.size} false",after=after)
             self.control("VANGUARD_LADDER",after)
-            ladder=json.loads(self.wait(r"SS_NATIVE_VANGUARD_LADDER (\{[^\n]+\})",after=after).group(1))
+            self.wait(r"SS_NATIVE_VANGUARD_LADDER_END \d+ \d+",after=after)
+            ladder=parse_ladder_diagnostic(self.logs()[after:]);assert ladder is not None
             assert ladder["size"]==self.size and ladder["profile"]["rating"]==receipt["profile"]["rating"] and len(ladder["rows"])==2*self.size
             assert sum(row["rating"] for row in ladder["rows"])==1000*2*self.size
             standing=ladder["standing"]

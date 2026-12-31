@@ -460,6 +460,11 @@ func ready_touch_target()->Dictionary:
 	var f:=current_frame()
 	if f.is_empty() or f.phase!="build" or not is_instance_valid(ready_button) or ready_button.disabled or not ready_button.is_visible_in_tree() or not get_viewport_rect().grow(.1).encloses(ready_button.get_global_rect()):return {}
 	return {"wave":int(f.wave),"gold":int(f.gold),"embers":int(f.vanguard.embers),"owned":int(f.vanguard.owned),"workers":int(f.vanguard.workers),"center":ready_button.get_global_rect().get_center()}
+## Exact build state and settled page coordinates: the recap reflows the row.
+func roster_touch_target()->Dictionary:
+	var f:=current_frame()
+	if f.is_empty() or f.phase!="build" or bool(f.members[int(f.seat)].ready) or not command_available() or not is_instance_valid(roster_page_button) or roster_page_button.disabled or not roster_page_button.is_visible_in_tree() or not get_viewport_rect().grow(.1).encloses(roster_page_button.get_global_rect()):return {}
+	return {"wave":int(f.wave),"gold":int(f.gold),"owned":int(f.vanguard.owned),"page":roster_page,"center":roster_page_button.get_global_rect().get_center()}
 func report_battle(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if generation!=diagnostic_generation or not is_instance_valid(arena):return
@@ -483,6 +488,10 @@ func report_battle(generation:int)->void:
 	if f.phase!="build" or bool(f.members[int(f.seat)].ready):return
 	report_point("VANGUARD_ROSTER_PAGE",roster_page_button)
 	if is_instance_valid(roster_page_button) and roster_page_button.visible:print("SS_NATIVE_VANGUARD_ROSTER_PAGE ",roster_page)
+	var page_target:=roster_touch_target()
+	if not page_target.is_empty():
+		var page_center:=roster_page_button.get_screen_transform()*(roster_page_button.size*.5)
+		print("SS_NATIVE_VANGUARD_ROSTER_TARGET ",w," ",gold," ",owned," ",roster_page," ",roundi(page_center.x)," ",roundi(page_center.y))
 	var target:=ready_touch_target()
 	if not target.is_empty():
 		var p:=ready_button.get_screen_transform()*(ready_button.size*.5)
