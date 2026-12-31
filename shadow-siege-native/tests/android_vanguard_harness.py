@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
-STATE = re.compile(r"SS_NATIVE_VANGUARD_STATE (offline|private) (\d+) (\d+) (\d+) (\w+) (\w+) (\d+) (\d+) (\d+) (\d+) (\d+) (true|false) (-?\d+) (\w+) (\d+) (true|false):(true|false)\b")
+STATE = re.compile(r"SS_NATIVE_VANGUARD_STATE (offline|private|ranked) (\d+) (\d+) (\d+) (\w+) (\w+) (\d+) (\d+) (\d+) (\d+) (\d+) (true|false) (-?\d+) (\w+) (\d+) (true|false):(true|false)\b")
 FIELDS = "mode size team seat phase board_phase wave gold embers workers owned ready slot role gate raids available".split()
 COSTS = {"bulwark":155,"ranger":125,"arcanist":145,"vanguard":100}
 
@@ -106,7 +106,7 @@ class Fixture:
         a("logcat","-c")
         assert b"Status: ok" in a("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",self.package+"/com.godot.game.GodotAppLauncher")
         for name in ["MODES","CUSTOM_GAMES","CUSTOM_VANGUARD"]:self.control(name)
-        if self.mode=="private":
+        if self.mode in ("private","ranked"):
             after=len(self.logs());self.control("VANGUARD_PRIVATE");self.control("VANGUARD_CONNECT",after)
             connected=self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true false false")
             self.control("VANGUARD_NAME",connected.end());a("shell","input","text","AndroidVanguard")
@@ -125,12 +125,20 @@ class Fixture:
                     after=len(self.logs());self.control("VANGUARD_MAP_EMERALD_STAIR")
                     self.wait(r"SS_NATIVE_VANGUARD_NETWORK_MAP 1 emerald-stair 13 17 33",after=after)
             else:self.control("VANGUARD_SIZE_"+str(self.size),after)
-            self.control("VANGUARD_TEAM_0",after);self.control("VANGUARD_JOIN",after)
-            self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_STATUS true true true {self.size} 0 VANGUARD")
+            if self.mode=="ranked":
+                after=len(self.logs())
+                self.control("VANGUARD_RANKED")
+                self.wait(fr"SS_NATIVE_VANGUARD_RANKED_SELECTION true {self.size} false",after=after)
+                self.shot("00a-genuine-ranked-selection")
+                self.control("VANGUARD_JOIN",after)
+                self.wait(fr"SS_NATIVE_VANGUARD_RANKED_SELECTION true {self.size} true")
+            else:
+                self.control("VANGUARD_TEAM_0",after);self.control("VANGUARD_JOIN",after)
+                self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_STATUS true true true {self.size} 0 VANGUARD")
             self.peer_data=tempfile.TemporaryDirectory()
             env=dict(os.environ,**{k:self.peer_data.name for k in ("XDG_DATA_HOME","XDG_CACHE_HOME","XDG_CONFIG_HOME")})
             with (self.out/"independent-peers.log").open("w") as f:
-                self.peer=subprocess.Popen(["godot","--headless","--path","shadow-siege-native","--script","res://pvp/vanguard_dev_peers.gd","--",str(self.size),"VANGUARD","9084"]+([self.variant] if self.variant!="classic" else []),stdout=f,stderr=subprocess.STDOUT,env=env)
+                self.peer=subprocess.Popen(["godot","--headless","--path","shadow-siege-native","--script","res://pvp/vanguard_dev_peers.gd","--",str(self.size),"VANGUARD","9084"]+([self.variant] if self.variant!="classic" else [])+(["--ranked-lab"] if self.mode=="ranked" else []),stdout=f,stderr=subprocess.STDOUT,env=env)
         else:
             after=0
             if self.new_layout:
@@ -211,6 +219,12 @@ class Fixture:
         result=json.loads(m.group(1));assert result["team_size"]==self.size and result["winner"] in (-1,0,1)
         assert result["arena"]=="vanguard" and result.get("arena_variant","classic")==self.variant and result["team_sent"][0]>=sent>0 and all(score[0]==6 for score in result["team_scores"]),result
         verify_meters(self.logs(),self.size)
+        if self.mode=="ranked":
+            side=self.state(phase="finished")["team"]
+            receipt=json.loads(self.wait(r"SS_NATIVE_VANGUARD_RANK_RECEIPT (\{[^\n]+\})").group(1))
+            rate=0 if result["winner"]==-1 else (16 if result["winner"]==side else -16)
+            assert receipt["recorded"] and receipt["delta"]==rate and receipt["profile"]["rating"]==1000+rate
+            (self.out/"rating-receipt.json").write_text(json.dumps(receipt,indent=2))
         if self.verify_art:verify_visuals(self.logs(),self.mode)
         assert all(hits>0 for hits in result["fighter_hits"])
         self.shot("04-real-six-wave-result")
@@ -225,6 +239,22 @@ class Fixture:
             record=json.loads(self.adb("shell","run-as",self.package,"cat","files/custom-games-records-v1.json"))
             key="vanguard:"+str(self.size)+(":"+self.variant if self.variant!="classic" else "")
             assert record["records"][key]["plays"]==1
+        if self.mode=="ranked":
+            peers=re.findall(r"VANGUARD_CI_RANK_RECEIPT (\d+) (\d+) (\{[^\n]+\})",(self.out/"independent-peers.log").read_text())
+            assert len(peers)==2*self.size-1
+            for peer_side,seat,raw in peers:
+                peer_receipt=json.loads(raw)
+                delta=0 if result["winner"]==-1 else (16 if int(peer_side)==result["winner"] else -16)
+                assert peer_receipt["recorded"] and peer_receipt["delta"]==delta and peer_receipt["profile"]["rating"]==1000+delta
+            after=len(self.logs())
+            self.adb("shell","input","keyevent","KEYCODE_BACK")
+            self.wait(fr"SS_NATIVE_VANGUARD_RANKED_SELECTION true {self.size} false",after=after)
+            self.control("VANGUARD_LADDER",after)
+            ladder=json.loads(self.wait(r"SS_NATIVE_VANGUARD_LADDER (\{[^\n]+\})",after=after).group(1))
+            assert ladder["size"]==self.size and ladder["profile"]["rating"]==receipt["profile"]["rating"] and len(ladder["rows"])==2*self.size
+            assert sum(row["rating"] for row in ladder["rows"])==1000*2*self.size
+            self.shot("06-real-ranked-ladder")
+            (self.out/"ladder.json").write_text(json.dumps(ladder,indent=2))
         self.video.wait(timeout=80);self.adb("pull",path,str(self.out/"05-real-combat.mp4"))
         assert (self.out/"05-real-combat.mp4").stat().st_size>10000
         (self.out/"result.json").write_text(json.dumps(result,indent=2))

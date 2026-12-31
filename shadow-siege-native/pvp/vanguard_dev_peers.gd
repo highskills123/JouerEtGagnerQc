@@ -10,12 +10,14 @@ var code:String="VANGUARD"
 var port:int=9084
 var variant:String="classic"
 var failed:bool=false
+var ranked:bool=false
 func _initialize()->void:call_deferred("start")
 func fail(reason:String)->void:
 	if failed:return
 	failed=true;push_error(reason);quit(1)
 func start()->void:
 	Engine.max_fps=60;deadline=Time.get_ticks_msec()+900000;var args:=OS.get_cmdline_user_args()
+	if args.has("--ranked-lab"):ranked=true;args.remove_at(args.find("--ranked-lab"))
 	if args.size() not in [3,4] or not args[0].is_valid_int() or not args[2].is_valid_int():fail("Arguments size code port [arena] required");return
 	size=int(args[0]);code=args[1];port=int(args[2]);variant=args[3] if args.size()==4 else "classic"
 	if size not in [1,2,4] or not SiegeVanguardLabServer.room_valid(code) or port<1024 or port>65535 or not SiegeVanguardLabServer.variant_valid(variant,size):fail("Invalid args");return
@@ -31,9 +33,12 @@ func receive(e:Dictionary,c:SiegeVanguardLabClient,i:int)->void:
 		"registered":enable.call_deferred(c)
 		"vanguard_support":
 			var side:=0 if i<size-1 else 1
-			if not c.queue_vanguard(size,side,code,variant):fail("Vanguard room queue failed")
+			if not (c.queue_ranked_vanguard(size,variant) if ranked else c.queue_vanguard(size,side,code,variant)):fail("Vanguard room queue failed")
 		"vanguard_end":
 			if int(c.vanguard_result.get("team_size",-1))!=size or c.vanguard_result.get("arena_variant","classic")!=variant:fail("Invalid Vanguard result");return
+			if ranked:
+				if not c.vanguard_match_ranked or not c.ranking.get("recorded",false):fail("Missing durable ranked result");return
+				print("VANGUARD_CI_RANK_RECEIPT ",int(c.vanguard_state.team)," ",int(c.vanguard_state.seat)," ",JSON.stringify(c.ranking))
 			ended[i]=true;print("VANGUARD_CI_REAL_RESULT ",size," ",int(c.vanguard_state.team)," ",int(c.vanguard_state.seat)," ",int(c.vanguard_result.winner)," ",JSON.stringify(c.vanguard_result.team_scores))
 			if ended.size()==clients.size():quit()
 		"error":fail("Vanguard CI peer error "+str(e.get("reason","")))

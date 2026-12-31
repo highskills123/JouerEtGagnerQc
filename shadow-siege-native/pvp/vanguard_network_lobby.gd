@@ -40,15 +40,17 @@ func _notification(what:int)->void:
 		if is_instance_valid(arena):arena.cancel_gesture()
 		if is_instance_valid(audio_bus):audio_bus.stop_all()
 func local_mode()->bool:return false
+func mode_name()->String:return "ranked" if client!=null and client.vanguard_match_ranked else "private"
 func network_match_caption()->String:return "RANKED LOCAL • NO PUBLIC HOST" if client!=null and client.vanguard_match_ranked else "PRIVATE LOCAL • UNRANKED"
 func result_view()->Dictionary:return client.vanguard_result.duplicate(true) if client!=null else {}
 func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if active:return
-	report_point("VANGUARD_CONNECT",connect_button);report_point("VANGUARD_REGISTER",register_button);report_point("VANGUARD_NAME",profile_field);report_point("VANGUARD_ROOM",room_field);report_point("VANGUARD_JOIN",queue_button);report_point("VANGUARD_CANCEL",cancel_button)
+	report_point("VANGUARD_RANKED",ranked_toggle);report_point("VANGUARD_LADDER",ladder_button);report_point("VANGUARD_CONNECT",connect_button);report_point("VANGUARD_REGISTER",register_button);report_point("VANGUARD_NAME",profile_field);report_point("VANGUARD_ROOM",room_field);report_point("VANGUARD_JOIN",queue_button);report_point("VANGUARD_CANCEL",cancel_button)
 	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
 	for side in team_buttons:report_point("VANGUARD_TEAM_%d"%side,team_buttons[side])
 	for key in variant_buttons:report_point("VANGUARD_MAP_"+str(key).to_upper().replace("-","_"),variant_buttons[key])
+	if client.ranked_lab_enabled:print("SS_NATIVE_VANGUARD_RANKED_SELECTION ",str(ranked_choice)," ",party_size," ",str(client.queued_ranked))
 	if is_instance_valid(map_preview):print("SS_NATIVE_VANGUARD_NETWORK_MAP ",party_size," ",arena_variant," ",map_preview.extent.x," ",map_preview.extent.y," ",map_preview.route_cells())
 	# The physical keyboard can be absent on an emulator; report only the
 	# settled real current registration control after finishing text entry.
@@ -124,6 +126,7 @@ func present_ladder()->void:
 	for row in data.rows.slice(0,10):lines.append("%02d   %s   %d RP"%[int(row.position),row.name,int(row.rating)])
 	if data.rows.is_empty():lines.append("No completed ranked matches yet.")
 	rank_dialog.dialog_text="\n".join(lines);rank_dialog.popup_centered(Vector2i(560,300))
+	if diagnostic():print("SS_NATIVE_VANGUARD_LADDER ",JSON.stringify(data))
 func join_room()->void:
 	if ranked_choice and client.ranked_lab_enabled:
 		client.queue_ranked_vanguard(party_size,arena_variant);refresh_selection();return
@@ -198,6 +201,7 @@ func receive(event:Dictionary)->void:
 				var result:=client.vanguard_result;var side:=int(client.vanguard_state.team)
 				message=("VICTORY" if int(result.winner)==side else ("DRAW" if int(result.winner)==-1 else "DEFEAT"))+" • "+str(result.reason).replace("_"," ")
 				if client.vanguard_match_ranked:
+					if diagnostic():print("SS_NATIVE_VANGUARD_RANK_RECEIPT ",JSON.stringify(client.ranking))
 					message+=" • %+d RP → %d RP"%[int(client.ranking.delta),int(client.ranking.profile.rating)] if client.ranking.get("recorded",false) else " • Ranking not recorded"
 				else:message+=" • Unranked"
 				refresh()
