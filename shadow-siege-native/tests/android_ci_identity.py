@@ -128,8 +128,15 @@ def verify(root=ROOT):
         jade=(root/"tests"/f"android_v{version}_jade_throne.py").read_text()
         if 'tap_then_native_marker(tap,wait,"MODES"' not in jade or 'tap_then_native_marker(tap,wait,"ARMORY"' not in jade:
             raise ValueError("Missing verified emulator-only launcher guard")
-    expected=56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45)))))
-    expected_wrappers=26 if version>=1560 else (24 if version>=1550 else (22 if version>=1530 else 20))
+    if version>=1620:
+        for mode in ("offline","lab"):
+            foundry=(root/"tests"/f"android_v{version}_vanguard_foundry_{mode}.py").read_text()
+            if 'variant="obsidian-foundry"' not in foundry or "vanguard-obsidian-foundry-painted.webp 1215 1539" not in foundry or "verify_full_map_builder=True" not in foundry:
+                raise ValueError("Missing exact Foundry art, camera or Builder evidence")
+        if "verify_full_map_builder=True" not in (root/"tests"/f"android_v{version}_vanguard_grand_lab.py").read_text():
+            raise ValueError("Missing actual 4v4 full-map and Builder proof")
+    expected=58 if version>=1620 else (56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45))))))
+    expected_wrappers=27 if version>=1620 else (26 if version>=1560 else (24 if version>=1550 else (22 if version>=1530 else 20)))
     if len(refs) != expected or len(wrappers) != expected_wrappers:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")
