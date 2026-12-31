@@ -853,7 +853,7 @@ func show_custom_games()->void:
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • Grand/Marathon • AI%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE",["TEAM"])
 	custom_card("TOWER WARS • CLASSIC / EMBER EXCHANGE\n2v2 / 4v4 / Grand • Earned gold sends%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
 	var vanguard_best:=maxi(int(journal.get_record("vanguard:1").best_waves),maxi(int(journal.get_record("vanguard:2").best_waves),int(journal.get_record("vanguard:4").best_waves)))
-	custom_card("VANGUARD CLASH • LEGION STYLE\n1v1 / 2v2 / 4v4 • Workers, fighters, sends • Best %d/6"%vanguard_best,SiegeSharedTerrain.GRAND_ECONOMY_ART,Color("#50382c"),Color("#ecc27d"),show_vanguard,"CUSTOM_VANGUARD",["SOLO","TEAM"])
+	custom_card("VANGUARD CLASH • LEGION STYLE\n1v1 / 2v2 / 4v4 • Workers, fighters, sends • Best %d/6"%vanguard_best,SiegeSharedTerrain.GRAND_ECONOMY_ART,Color("#50382c"),Color("#ecc27d"),show_vanguard,"CUSTOM_VANGUARD",["SOLO","TEAM","PRIVATE"])
 	custom_card("MAZE TD • BASTION / CATACOMBS\nSTORY %d/5 • HEROIC %d/8 • CATACOMBS %d/8"%[maze_best,maze_heroic_best,catacombs_best],SiegeMazeTerrain.CATACOMBS_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
 	var switchback_best:=maxi(int(journal.get_record("crossroads:story").best_waves),int(journal.get_record("crossroads:heroic").best_waves))
 	custom_card("SWITCHBACK SIEGE • TWO ROADS\nSTORY / HEROIC • Best %d/8 • Route switches"%switchback_best,SiegeCrossroadsTerrain.CROSSROADS_ART,Color("#46352d"),Color("#e0ae81"),show_crossroads,"CUSTOM_CROSSROADS",["SOLO"])
@@ -928,7 +928,11 @@ func show_elemental_covenant()->void:
 func show_vanguard()->void:
 	battle=null;clear_ui()
 	vanguard_lobby=SiegeVanguardLobby.new();vanguard_lobby.setup(catalog);vanguard_lobby.audio_bus=combat_audio
-	vanguard_lobby.back_requested.connect(show_custom_games);root_box.add_child(vanguard_lobby)
+	vanguard_lobby.back_requested.connect(show_custom_games);vanguard_lobby.private_requested.connect(show_vanguard_private);root_box.add_child(vanguard_lobby)
+func show_vanguard_private(size:int)->void:
+	battle=null;clear_ui()
+	var local:=SiegeVanguardNetworkLobby.new();local.setup_network(catalog,size)
+	vanguard_lobby=local;local.back_requested.connect(show_vanguard);root_box.add_child(local)
 func show_crossroads()->void:
 	battle=null;clear_ui()
 	crossroads_lobby=SiegeCrossroadsLobby.new();crossroads_lobby.setup(catalog);crossroads_lobby.audio_bus=combat_audio

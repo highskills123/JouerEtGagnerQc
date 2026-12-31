@@ -3159,3 +3159,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1522 — Complete real 2v2 and 4v4 Vanguard client matches
 - Four and eight separately authenticated independent WebSocket test clients in private selected-team local rooms, genuine paid warriors/workers/Ember sends and actual 6/6 shared combat. All clients received the same authoritative result; no ranked updates.
 - Source: 2v2 team 20/20, 4v4 team 40/40, actual five directed sends into rivals, combat-time result excludes artificial KO count advantage. Loopback only, not public.
+
+### V1523 — Real native private Vanguard room UI
+- Native connect/register, private room code, exact 1v1/2v2/4v4 selected teams, real authoritative recruit/worker/send/ready and identical combat presentation. No pause or speed advantage in real matches; local test host clearly labeled, reconnect and leave grace. Offline AI remains independent, private category enabled.
+- Source actual complete 1v1 and 4v4 native UI matches with independent authenticated peers, real human touch buys, five opponent sends, genuine common six-wave results, no ranked records. Arcade filters and offline lobby unchanged. Dedicated source network timeouts bounded.

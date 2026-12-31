@@ -33,8 +33,9 @@ func action_vanguard(op:String,fields:Dictionary={})->bool:
 func receive(value:Dictionary)->void:
 	var kind=value.get("event")
 	if kind in ["registered","authenticated"]:
-		super(value);vanguard_advertised=value.get("vanguard_protocol")==SiegeVanguardProjection.PROTOCOL
-		if vanguard_opt_in and vanguard_advertised:enable_vanguard()
+		var prior_opt:=vanguard_opt_in;vanguard_advertised=value.get("vanguard_protocol")==SiegeVanguardProjection.PROTOCOL
+		super(value)
+		if prior_opt and vanguard_advertised:enable_vanguard()
 		return
 	if kind not in ["vanguard_support","vanguard_queued","vanguard_left","vanguard_start","vanguard_state","vanguard_end","vanguard_ack"]:super(value);return
 	if not authenticated:return

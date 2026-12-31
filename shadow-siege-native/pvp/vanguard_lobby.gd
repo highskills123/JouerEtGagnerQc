@@ -78,24 +78,32 @@ func show_selection()->void:
 	layout.add_child(label("OFFLINE REHEARSAL • AI allies and rivals • No ranked points",19))
 	play_button=button(layout,"PLAY OFFLINE",start_match,24,true);play_button.custom_minimum_size.y=70
 	# Enabled when the actual independent local client lobby is integrated.
-	private_button=button(layout,"PRIVATE LOCAL • COMING NEXT",func():private_requested.emit(party_size),20);private_button.disabled=true
+	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():private_requested.emit(party_size),20)
 	refresh_selection()
 func refresh_selection()->void:
 	for n in size_buttons:size_buttons[n].set_pressed_no_signal(int(n)==party_size)
 	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]
+func local_mode()->bool:return true
+func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
+func command_available()->bool:return practice!=null and not practice.paused and not practice.suspended
+func submit_command(op:String,args:Dictionary={})->bool:return practice.human(op,args) if practice!=null else false
 func start_match()->void:
-	practice=SiegeVanguardPractice.new(catalog,party_size);speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false
+	practice=SiegeVanguardPractice.new(catalog,party_size)
+	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
+func open_battle_ui(g:Dictionary,caption:String)->void:
+	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false
 	message="Tap a formation slot on your road, then recruit a warrior."
-	clear_layout();header("VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
+	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
 	for key in ["gold","ember","shrine","wave"]:stats[key]=SiegeSoloHud.card(hud,key,key.to_upper(),true)
 	score_label=label("",18);layout.add_child(score_label);team_label=label("",17);layout.add_child(team_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),17)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
-	pause_button=button(nav,"PAUSE",func():practice.set_paused(not practice.paused);refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
+	pause_button=button(nav,"PAUSE",func():if practice!=null:practice.set_paused(not practice.paused);refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
+	speed_button.visible=local_mode();pause_button.visible=local_mode()
 	arena=SiegeVanguardArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
-	arena.setup_vanguard(SiegeVanguardProjection.geometry(practice.game.boards[0]));arena.cell_pressed.connect(select_slot);arena.camera_changed.connect(func():
+	arena.setup_vanguard(g);arena.cell_pressed.connect(select_slot);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	var roster:=HBoxContainer.new();layout.add_child(roster);roster_buttons.clear()
 	for role in SiegeVanguardBoard.ROLES:
@@ -126,28 +134,28 @@ func select_slot(cell:Vector2i)->void:
 	else:message="Free formation slot. Recruit with earned gold."
 	refresh()
 func recruit()->void:
-	if practice.human("recruit",{"slot":selected_slot,"kind":selected_role}):message="Warrior recruited. It will move and fight automatically."
+	if submit_command("recruit",{"slot":selected_slot,"kind":selected_role}):message="Warrior recruited. It will move and fight automatically." if local_mode() else "Recruitment requested."
 	else:message="Recruit unavailable: check slot, gold, capacity and preparation."
 	refresh()
 func forge()->void:
-	if practice.human("forge",{"slot":selected_slot}):message="Your warrior forged to the next tier."
+	if submit_command("forge",{"slot":selected_slot}):message="Your warrior forged to the next tier." if local_mode() else "Forge requested."
 	else:message="Forge unavailable."
 	refresh()
 func release()->void:
-	if practice.human("release",{"slot":selected_slot}):message="Warrior released; actual partial refund."
+	if submit_command("release",{"slot":selected_slot}):message="Warrior released; actual partial refund." if local_mode() else "Release requested."
 	else:message="Release unavailable."
 	refresh()
 func buy_worker()->void:
-	if practice.human("worker"):message="Worker recruited. More Ember after every cleared wave."
+	if submit_command("worker"):message="Worker recruited. More Ember after every cleared wave." if local_mode() else "Worker requested."
 	else:message="Worker unavailable."
 	refresh()
 func send(kind:String)->void:
-	if practice.human("send",{"kind":kind,"gate":raid_gate}):message="Enemy sent to rival gate %d. Earn later gold income."%(raid_gate+1)
+	if submit_command("send",{"kind":kind,"gate":raid_gate}):message="Enemy sent to rival gate %d. Earn later gold income."%(raid_gate+1) if local_mode() else "Send requested."
 	else:message="Send unavailable: check Ember, wave and send limit."
 	refresh()
 func ready()->void:
-	if practice.game.finished:show_selection();return
-	if practice.human("ready"):message="Ready. Warriors auto-fight when all seats are ready."
+	if current_frame().get("finished",false):show_selection();return
+	if submit_command("ready"):message="Ready. Warriors auto-fight when all seats are ready." if local_mode() else "Ready requested."
 	refresh()
 func advance(delta:float)->void:
 	if practice==null or practice.game.finished or practice.paused or practice.suspended:return
@@ -160,15 +168,17 @@ func advance(delta:float)->void:
 		message="Wave cleared. Spend earned gold and Ember before READY." if practice.game.phase=="build" else "Warriors fight automatically. Protect your team sanctuary."
 	refresh()
 func refresh()->void:
-	if practice==null or not is_instance_valid(arena):return
-	var f:=practice.frame();arena.apply_vanguard(f);var v:Dictionary=f.vanguard;var wars:Dictionary=f.tower_wars
+	if not is_instance_valid(arena):return
+	var f:=current_frame()
+	if f.is_empty():return
+	arena.apply_vanguard(f);var v:Dictionary=f.vanguard;var wars:Dictionary=f.tower_wars
 	stats.gold.label.text="GOLD %d"%int(f.gold);stats.ember.label.text="EMBER %d"%int(v.embers);stats.shrine.label.text="SHRINE %d/%d"%[int(f.lives),int(f.max_lives)];stats.wave.label.text="WAVE %d/6"%int(f.wave)
 	SiegeSoloHud.meters_values(stats,int(f.lives),int(f.max_lives),int(f.wave),6,str(f.board_phase))
 	score_label.text="YOU %d waves • %d shrine | RIVAL %d waves • %d shrine"%[int(f.own_score[0]),int(f.own_score[1]),int(f.rival_score[0]),int(f.rival_score[1])]
 	var team:Array[String]=[]
-	for member in f.members:team.append(("YOU" if int(member.seat)==0 else "AI %d"%int(member.seat))+(" ✓" if member.ready else ""))
-	team_label.text=" • ".join(team)+" | %d rival AI"%party_size
-	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[0].ready;var done:=bool(f.finished)
+	for member in f.members:team.append(("YOU" if int(member.seat)==int(f.seat) else (("AI %d" if local_mode() else "P%d")%(int(member.seat)+1)))+(" ✓" if member.ready else ""))
+	team_label.text=" • ".join(team)+(" | %d rival AI"%party_size if local_mode() else " | PRIVATE LOCAL • UNRANKED")
+	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[int(f.seat)].ready and command_available();var done:=bool(f.finished)
 	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
 	for role in roster_buttons:roster_buttons[role].set_pressed_no_signal(role==selected_role)
 	recruit_button.visible=not has;recruit_button.disabled=not preparing or selected_slot<0 or int(v.owned)>=int(v.capacity) or int(f.gold)<int(SiegeVanguardBoard.ROLES[selected_role].cost)
@@ -184,7 +194,7 @@ func refresh()->void:
 		var price:int=int(wars.prices[kind]);send_buttons[kind].text="%s\n%d E"%[kind.to_upper(),price]
 		send_buttons[kind].disabled=not preparing or not bool(wars.available) or int(wars.next_wave)<int(wars.unlocks[kind]) or int(v.embers)<price
 	ready_button.disabled=not preparing and not done;ready_button.text="NEW MATCH" if done else ("READY • %ds"%ceili(float(f.build_ticks)/30.0) if preparing else ("WAITING" if f.phase=="build" else "AUTO FIGHT"))
-	pause_button.disabled=done;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);message_label.text=message
+	pause_button.disabled=done;pause_button.text="RESUME" if practice!=null and practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);message_label.text=message
 func request_back()->void:
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return

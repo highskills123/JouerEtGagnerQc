@@ -1,0 +1,115 @@
+class_name SiegeVanguardNetworkLobby
+extends SiegeVanguardLobby
+## Explicit private loopback test UI for real authenticated 1/2/4 teams.
+## Same battle presentation and actions as offline; no speed/pause cheats.
+var client:SiegeVanguardLabClient
+var port:int=9084
+var identity_path:String="user://vanguard-local-identity-v1.json"
+var connect_button:Button
+var register_button:Button
+var profile_field:LineEdit
+var room_field:LineEdit
+var team_buttons:Dictionary={}
+var chosen_team:int=0
+var queue_button:Button
+var cancel_button:Button
+var status_label:Label
+var active:bool=false
+var retry_timer:float=0
+var attempts:int=0
+func setup_network(data:Dictionary,size:int=1,local_port:int=9084,path:String="user://vanguard-local-identity-v1.json")->void:
+	setup(data);party_size=size;port=local_port;identity_path=path
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	client=SiegeVanguardLabClient.new(identity_path);client.event_received.connect(receive);show_selection()
+func _exit_tree()->void:
+	if client!=null:client.close()
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(arena):arena.cancel_gesture()
+		if is_instance_valid(audio_bus):audio_bus.stop_all()
+func local_mode()->bool:return false
+func current_frame()->Dictionary:return client.vanguard_state if client!=null else {}
+func command_available()->bool:return client!=null and client.connected and client.authenticated and client.vanguard_enabled and not client.vanguard_pending
+func submit_command(op:String,args:Dictionary={})->bool:return client.action_vanguard(op,args)
+func show_selection()->void:
+	active=false;practice=null;clear_layout();header("VANGUARD CLASH • PRIVATE")
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.GRAND_ECONOMY_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	layout.add_child(label("PRIVATE LOCAL TEST HOST • REAL PLAYERS • UNRANKED",19))
+	var auth:=HBoxContainer.new();layout.add_child(auth)
+	connect_button=button(auth,"CONNECT LOCAL",connect_local,18,true);register_button=button(auth,"REGISTER",register_local,18)
+	profile_field=LineEdit.new();profile_field.placeholder_text="Local test player name";profile_field.max_length=24;profile_field.custom_minimum_size.y=52;layout.add_child(profile_field)
+	status_label=label("",18);layout.add_child(status_label)
+	var row:=HBoxContainer.new();layout.add_child(row);size_buttons.clear()
+	for n in [1,2,4]:
+		var choice:=button(row,"%dv%d"%[n,n],func():party_size=n;refresh_selection(),22,true);choice.toggle_mode=true;choice.custom_minimum_size.y=62;size_buttons[n]=choice
+	room_field=LineEdit.new();room_field.placeholder_text="Shared room code (4–12 letters/numbers)";room_field.max_length=12;room_field.custom_minimum_size.y=57;room_field.text="VANGUARD";layout.add_child(room_field)
+	row=HBoxContainer.new();layout.add_child(row);team_buttons.clear()
+	for side in [0,1]:
+		var team:=button(row,"TEAM "+("A" if side==0 else "B"),func():chosen_team=side;refresh_selection(),20,true);team.toggle_mode=true;team_buttons[side]=team
+	row=HBoxContainer.new();layout.add_child(row)
+	queue_button=button(row,"JOIN ROOM",join_room,22,true);queue_button.custom_minimum_size.y=64
+	cancel_button=button(row,"LEAVE QUEUE",func():client.leave_vanguard();refresh_selection(),18);cancel_button.custom_minimum_size.y=64
+	layout.add_child(label("Both teams use the same room code and size. Each player needs a distinct local test account. No public service is deployed.",17))
+	refresh_selection()
+func connect_local()->void:
+	if client.connected:return
+	client.connect_local(port);refresh_selection()
+func register_local()->void:
+	if client.connected and not client.authenticated:client.register_player(profile_field.text)
+	refresh_selection()
+func join_room()->void:
+	var code:=room_field.text.strip_edges().to_upper()
+	if not SiegeVanguardLabServer.room_valid(code):status_label.text="Use 4–12 letters or numbers.";return
+	room_field.text=code;client.queue_vanguard(party_size,chosen_team,code);refresh_selection()
+func refresh_selection()->void:
+	if active or client==null or not is_instance_valid(queue_button):return
+	for n in size_buttons:size_buttons[n].set_pressed_no_signal(int(n)==party_size)
+	for side in team_buttons:team_buttons[side].set_pressed_no_signal(int(side)==chosen_team)
+	connect_button.disabled=client.connected;register_button.disabled=not client.connected or client.authenticated;profile_field.visible=not client.authenticated
+	var queued:=client.queued_size>0
+	queue_button.disabled=not client.vanguard_enabled or queued;cancel_button.disabled=not queued
+	queue_button.text="WAITING FOR %d PLAYERS"%(party_size*2) if queued else "JOIN %dv%d"%[party_size,party_size]
+	status_label.text=("Room %s • Team %s"%[client.queued_room,"A" if client.queued_team==0 else "B"]) if queued else ("Ready • local account" if client.vanguard_enabled else str(client.status))
+	for b in size_buttons.values():b.disabled=queued
+	for b in team_buttons.values():b.disabled=queued
+	room_field.editable=not queued
+func receive(event:Dictionary)->void:
+	match str(event.get("event","")):
+		"connected","registered","authenticated","vanguard_support":
+			if client.authenticated and client.vanguard_advertised and not client.vanguard_opt_in:client.enable_vanguard()
+			if not active:refresh_selection()
+		"vanguard_queued","vanguard_left","error":
+			if not active:refresh_selection()
+			elif event.get("event")=="error":message="Request rejected by local host.";refresh()
+		"vanguard_start":
+			active=true;party_size=int(client.vanguard_state.team_size);attempts=0;retry_timer=0
+			open_battle_ui(client.vanguard_geometry,"VANGUARD • %dv%d • PRIVATE"%[party_size,party_size])
+			message="Real local match. Recruit using your own gold and send rival enemies with earned Ember.";refresh()
+		"vanguard_state":
+			if active:refresh()
+		"vanguard_ack":
+			if active:
+				message="Action confirmed by the host." if event.response.get("ok",false) else "Action rejected: "+str(event.response.get("reason","Unavailable"));refresh()
+		"vanguard_end":
+			if active:
+				var result:=client.vanguard_result;var side:=int(client.vanguard_state.team)
+				message=("VICTORY" if int(result.winner)==side else ("DRAW" if int(result.winner)==-1 else "DEFEAT"))+" • "+str(result.reason).replace("_"," ")+" • Unranked"
+				refresh()
+		"disconnected":
+			if active and not client.vanguard_state.get("finished",false):retry_timer=.8;attempts=0;message="Disconnected. Attempting local reconnection.";refresh()
+			else:refresh_selection()
+func advance(delta:float)->void:
+	if client==null:return
+	client.poll()
+	if active and not client.connected and not client.vanguard_state.get("finished",false):
+		retry_timer-=clampf(delta,0.0,.25)
+		if retry_timer<=0 and attempts<8:
+			attempts+=1;retry_timer=1.0;client.reconnect()
+func request_back()->void:
+	if not active:client.close();back_requested.emit();return
+	if client.vanguard_state.get("finished",false):show_selection();return
+	if is_instance_valid(leave_dialog):return
+	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave private match?";leave_dialog.dialog_text="The local connection closes. Your team loses your seat after the reconnect grace.";add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func():client.close();back_requested.emit())
+	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null);leave_dialog.popup_centered()

@@ -15,7 +15,7 @@ tests = sorted((project / "tests").glob("*smoke.gd"))
 # Eight full waves with eight independent WebSocket clients and an actual
 # reconnect is materially heavier than the ordinary models. Preserve every
 # assertion and bound that specific proof on contended headless runners.
-NETWORK_TIMEOUTS = {"grand_economy_room_network_smoke.gd": 180}
+NETWORK_TIMEOUTS = {"grand_economy_room_network_smoke.gd": 180, "vanguard_network_teams_smoke.gd": 240, "vanguard_network_lobby_smoke.gd": 240}
 
 log_root = Path(tempfile.mkdtemp(prefix="native-source-tests-", dir=os.environ.get("RUNNER_TEMP")))
 def run(test):
