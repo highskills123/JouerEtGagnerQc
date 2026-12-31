@@ -58,6 +58,15 @@ func _init(catalog:Dictionary,hard:bool=false,catacombs:bool=false)->void:
 	hero_cell=Vector2(maze_shrine);longest_route=path.size()
 func board_extent()->Vector2i:return maze_extent
 func record_key()->String:return ("maze:catacombs:heroic" if maze_heroic else "maze:catacombs:story") if maze_catacombs else ("maze:heroic" if maze_heroic else "maze")
+## Actual authored queue for the next build phase, not a simulated score
+## or a promise of a particular route outcome.
+func next_wave_forecast()->Dictionary:
+	if phase!="build" or wave<0 or wave>=int(map.waves):return {}
+	var upcoming:Array=map.waveQueues[wave]
+	var bosses:Array[String]=[]
+	for kind in upcoming:
+		if kind in SiegeBattle.BOSS_TYPES:bosses.append(str(data.enemies[kind].name))
+	return {"wave":wave+1,"total":upcoming.size(),"bosses":bosses}
 func move_hero(_cell:Vector2i)->bool:return false # shrine defender is fixed in Maze TD
 func blocked_with(extra:Vector2i=Vector2i(-1,-1),omit:Vector2i=Vector2i(-1,-1))->Dictionary:
 	var blocked:=maze_blocks.duplicate()

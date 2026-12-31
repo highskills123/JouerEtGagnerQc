@@ -16,6 +16,7 @@ var lives_label:Label
 var wave_label:Label
 var solo_stats:Dictionary={}
 var reported_solo_meters:String=""
+var reported_forecast:String=""
 var route_label:Label
 var message_label:Label
 var roster:ScrollContainer
@@ -84,7 +85,7 @@ func start()->void:
 	var title:=HBoxContainer.new();layout.add_child(title)
 	button(title,"‹ BACK",request_back,18).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	arena_title=label(("MAZE TD • HEROIC CATACOMBS" if heroic_mode else "MAZE TD • VERDANT CATACOMBS") if catacombs_mode else ("MAZE TD • HEROIC LABYRINTH" if heroic_mode else "MAZE TD • LABYRINTH BASTION"),24);arena_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(arena_title)
-	solo_stats.clear();reported_solo_meters=""
+	solo_stats.clear();reported_solo_meters="";reported_forecast=""
 	var top:=HBoxContainer.new();layout.add_child(top);gold_label=hud(top,"GOLD");lives_label=hud(top,"SHRINE");wave_label=hud(top,"WAVE")
 	route_label=label("",20);route_label.custom_minimum_size.y=48;layout.add_child(route_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -187,6 +188,17 @@ func refresh()->void:
 	if not delta.is_empty():
 		var change:=("+" if int(delta.delta)>=0 else "")+str(int(delta.delta))
 		route_label.text+=" • PREVIEW %d (%s)"%[int(delta.new_cells),change]
+	var forecast:=battle.next_wave_forecast()
+	if not forecast.is_empty() and delta.is_empty():
+		var boss_text:="" if forecast.bosses.is_empty() else (" • "+str(forecast.bosses[0]).to_upper() if forecast.bosses.size()==1 else " • %d BOSSES"%forecast.bosses.size())
+		route_label.text+="\nNEXT %d • %d FOES%s"%[forecast.wave,forecast.total,boss_text]
+		route_label.tooltip_text="Actual next wave: %d enemies%s"%[forecast.total,(" • "+", ".join(forecast.bosses)) if not forecast.bosses.is_empty() else ""]
+		if OS.is_debug_build() and OS.has_feature("android") and route_label.is_visible_in_tree():
+			var forecast_key:="%d %d %d"%[forecast.wave,forecast.total,forecast.bosses.size()]
+			if reported_forecast!=forecast_key:reported_forecast=forecast_key;print("SS_NATIVE_MAZE_FORECAST ",forecast_key)
+	else:route_label.tooltip_text=""
+	var forecast_color:=Color("#ffd18a") if not forecast.is_empty() and delta.is_empty() and not forecast.bosses.is_empty() else Color("#f7e5c7")
+	if route_label.get_theme_color("font_color")!=forecast_color:route_label.add_theme_color_override("font_color",forecast_color)
 	var t:=battle.tower_at(cell);var owned:=not t.is_empty();var build_phase:=battle.phase=="build"
 	var purchase:=arena.purchase_state(selected_kind)
 	build_button.visible=not owned and build_phase;build_button.disabled=purchase!="ready"

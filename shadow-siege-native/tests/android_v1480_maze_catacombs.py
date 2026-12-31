@@ -34,6 +34,7 @@ wait("SS_NATIVE_MAZE_CATACOMBS 1 0 8 17 31")
 wait("SS_NATIVE_MAZE_CATACOMBS_PILLARS_DRAW res://assets/catacombs-barricade-painted.webp 512 512 21")
 wait("SS_NATIVE_SHARED_LANDMARKS_DRAW verdant-catacombs-painted.webp jade-shrine-landmark-hd.webp 1 jade-portal-landmark-hd.webp")
 wait("SS_NATIVE_MAZE_HUD_METERS 12 12 0 8")
+wait("SS_NATIVE_MAZE_FORECAST 1 6 0")
 wait(re.escape("SS_NATIVE_MAZE_HUD_ART res://assets/hud-gold.svg res://assets/hud-shrine.svg res://assets/hud-wave.svg"))
 wait(re.escape("SS_NATIVE_MAZE_ACTION_ART res://assets/actions/build-guardian.svg res://assets/actions/march.svg"))
 shot("00-original-heroic-catacombs-portrait")
@@ -75,6 +76,7 @@ path="/sdcard/v1480-maze-catacombs-combat.mp4"
 video=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
     for wave in range(1,9):
+        if wave==8:wait("SS_NATIVE_MAZE_FORECAST 8 12 2")
         tap("MAZE_WAVE");wait(fr"SS_NATIVE_MAZE_PHASE wave {wave} ")
         if wave==1:
             wait("SS_NATIVE_SHARED_DRAW_ARROW ",timeout=180)
@@ -93,4 +95,4 @@ try:
 finally:
     video.wait(timeout=80);adb("pull",path,str(OUT/"06-real-maze-combat.mp4"))
     assert (OUT/"06-real-maze-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: installed native Maze TD, actual colored removed/added/retained route geometry and nominal selected guardian range before explicit paid legal construction, real eight-wave Heroic Catacombs victory, original portrait jade artwork and 21 actual alpha barricades, 90%+ native camera height, actual paid route animation, exact shrine/wave HUD and action art, real paid 32-guardian build and no-spell earned-gold result, separate offline personal record, genuine arrow/boss animation. Android 14 emulator only.\n")
+(OUT/"verification.txt").write_text("PASS: installed native Maze TD, actual colored removed/added/retained route geometry and nominal selected guardian range before explicit paid legal construction, real eight-wave Heroic Catacombs victory, original portrait jade artwork and 21 actual alpha barricades, 90%+ native camera height, actual paid route animation, true queued wave and final double-boss forecast, exact shrine/wave HUD and action art, real paid 32-guardian build and no-spell earned-gold result, separate offline personal record, genuine arrow/boss animation. Android 14 emulator only.\n")

@@ -57,7 +57,11 @@ func run()->void:
 	var current:=l.battle;l.toggle_arena();l.toggle_difficulty();assert(l.battle==current and l.battle.maze_catacombs and l.battle.maze_heroic)
 	while l.battle.gold>=int(l.catalog.towers.spirit.cost) and l.battle.towers.size()<l.battle.guardian_capacity:buy(l,"spirit")
 	for wave in range(1,9):
+		var forecast:=l.battle.next_wave_forecast()
+		assert(l.route_label.text.contains("NEXT %d • %d FOES"%[wave,forecast.total]))
+		if forecast.bosses.size()==2:assert(l.route_label.text.contains("2 BOSSES"))
 		l.wave_button.pressed.emit();assert(l.battle.phase=="wave" and l.spell_button.visible and l.spell_button.icon==SiegeSoloHud.ACTIONS.spell)
+		assert(not l.route_label.text.contains("NEXT ") and l.battle.next_wave_forecast().is_empty())
 		for i in range(20000):
 			if l.battle.skill_cd<=0 and not l.battle.enemies.is_empty():
 				l.spell_button.pressed.emit();tap_cell(l,Vector2i(l.battle.point(l.battle.enemies[0]).round()))

@@ -27,7 +27,12 @@ func run()->void:
 	for i in range(6):assert(buy(b,"blade"))
 	while buy(b,"spirit"):pass
 	for wave in range(1,9):
-		assert(b.begin_wave())
+		var forecast:=b.next_wave_forecast();var queue:Array=b.map.waveQueues[wave-1]
+		var expected_names:Array[String]=[]
+		for kind in queue:
+			if kind in SiegeBattle.BOSS_TYPES:expected_names.append(str(b.data.enemies[kind].name))
+		assert(forecast.wave==wave and forecast.total==queue.size() and forecast.bosses==expected_names)
+		assert(b.begin_wave() and b.next_wave_forecast().is_empty())
 		for i in range(20000):
 			b.step(1.0/30.0)
 			if b.phase!="wave":break
