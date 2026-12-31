@@ -238,10 +238,11 @@ func fighter_by_id(id:int)->Dictionary:
 	return {}
 # Be exact about range, faction and recovery. A Dawnkeeper cannot heal
 # itself, another support, a fallen ally, or an ally on a different road.
+func fighter_deploying(_f:Dictionary)->bool:return false
 func wounded_ally(f:Dictionary)->Dictionary:
 	var target:Dictionary={};var best:=1.0
 	for ally in fighters:
-		if ally.id==f.id or ally.kind==SUPPORT_ROLE or ally.owner!=f.owner or float(ally.hp)<=0.0 or heal_recovery.has(int(ally.id)):continue
+		if ally.id==f.id or ally.kind==SUPPORT_ROLE or ally.owner!=f.owner or float(ally.hp)<=0.0 or fighter_deploying(ally) or heal_recovery.has(int(ally.id)):continue
 		if absf(float(ally.progress)-float(f.progress))>float(SUPPORT_SPEC.range):continue
 		var ratio:=float(ally.hp)/float(ally.max_hp)
 		if ratio>=.95:continue
@@ -266,6 +267,7 @@ func advance_hero_combat(dt:float)->void:
 		heal_recovery[id]=float(heal_recovery[id])-dt
 		if float(heal_recovery[id])<=0.0:heal_recovery.erase(id)
 	for f in fighters:
+		if fighter_deploying(f):f.walk=true;continue
 		f.attack_fx=maxf(0.0,float(f.attack_fx)-dt);f.walk=false
 		if f.hp<=0:f.shot_target=-1;f.heal_target=-1;continue
 		var stats:=fighter_stats(str(f.kind),int(f.level))
@@ -320,7 +322,7 @@ func advance_hero_combat(dt:float)->void:
 		if e.hp<=0:continue
 		var id:=int(e.id);living[id]=true;var nearest:Dictionary={};var nearest_distance:=INF
 		for f in fighters:
-			if f.hp<=0 or int(f.owner)!=int(e.lane):continue
+			if f.hp<=0 or int(f.owner)!=int(e.lane) or fighter_deploying(f):continue
 			var d:=absf(float(e.progress)-float(f.progress))
 			if d<=.77 and d<nearest_distance:nearest=f;nearest_distance=d
 			var role:Dictionary=role_spec(f.kind);var used:=int(block_counts.get(int(f.id),0))

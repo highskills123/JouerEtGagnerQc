@@ -87,6 +87,7 @@ func recruit(seat:int,slot:int,kind:String)->bool:
 	return true
 func fighter_position(f:Dictionary)->Vector2:
 	if phase=="build":return Vector2(cell_for_slot(int(f.owner),int(f.pad)))
+	if fighter_deploying(f):return Vector2(f.deploy_at)
 	return super(f)
 
 func upgrade_king(kind:String)->bool:
@@ -112,10 +113,26 @@ func closest_foe(f:Dictionary)->Dictionary:
 		var distance:=absf(float(e.progress)-float(f.progress))
 		if distance<best:best=distance;nearest=e
 	return nearest
+func fighter_deploying(f:Dictionary)->bool:return phase=="wave" and not bool(f.get("deployed",true))
 func begin_wave()->bool:
 	king_cd=0;king_enemy_cd.clear();king_regen_clock=0
-	return super()
+	if not super():return false
+	# Towers become walking fighters on the owned pad. Movement actually
+	# traverses the field to the assigned lane before any combat can occur.
+	for f in fighters:
+		f["deploy_at"]=Vector2(cell_for_slot(int(f.owner),int(f.pad)));f["deployed"]=false
+	return true
+func advance_deployment(dt:float)->void:
+	for f in fighters:
+		if not fighter_deploying(f):continue
+		var start:=Vector2(f.deploy_at);var target:=Vector2(routes[int(f.owner)][int(f.home)])
+		var next:=start.move_toward(target,float(fighter_stats(str(f.kind),int(f.level)).speed)*2.15*dt)
+		if absf(next.x-start.x)>.001:f.face=1 if next.x>start.x else -1
+		f.deploy_at=next
+		if next.distance_to(target)<.001:f.deployed=true;f.progress=float(f.home)
+
 func advance_hero_combat(dt:float)->void:
+	advance_deployment(dt)
 	super(dt)
 	king_cd=maxf(0.0,king_cd-dt)
 	var near:Dictionary={};var active:Array[Dictionary]=[]
