@@ -5,14 +5,25 @@ extends SiegeRankedServer
 const VANGUARD_PROTOCOL:String=SiegeVanguardProjection.PROTOCOL
 var vanguard_queue:Dictionary={}
 var vanguard_matches:Dictionary={}
+var competitive_queue:Dictionary={}
+var competitive_ladder:SiegeVanguardLadder
+# Explicit host-side capability before bind. Existing private labs remain
+# exactly unranked; clients cannot toggle the capability.
+func enable_competitive_lab()->bool:
+	if tcp.is_listening() or not peers.is_empty():return false
+	var candidate:=SiegeVanguardLadder.new(ladder,ladder.path+".vanguard-elo")
+	if not candidate.healthy:return false
+	competitive_ladder=candidate;return true
+func competitive_enabled()->bool:return competitive_ladder!=null and competitive_ladder.healthy
 func send_to(id:int,payload:Dictionary)->void:
 	if payload.get("event") in ["registered","authenticated"]:
 		payload=payload.duplicate()
 		for key in ["arena_rulesets","ranked_mixed","ranked_forge","ranked_clockwork","queue_status","team_modes","team_mixed","team_party"]:payload.erase(key)
 		payload["vanguard_protocol"]=VANGUARD_PROTOCOL;payload["vanguard_portrait"]=true
+		if competitive_enabled():payload["vanguard_ranked_lab"]=true
 	super(id,payload)
 func stop()->void:
-	vanguard_queue.clear();vanguard_matches.clear();super()
+	vanguard_queue.clear();competitive_queue.clear();vanguard_matches.clear();super()
 static func room_valid(v:Variant)->bool:
 	if not v is String or v.length()<4 or v.length()>12:return false
 	for c in v:
@@ -29,17 +40,26 @@ func room_active(code:String)->bool:
 func vanguard_peer(row:Dictionary,seat:int)->int:
 	if row.offline.has(seat) or row.game.forfeited.has(seat):return -1
 	var peer:=peer_for(row.accounts[seat])
-	return peer if peer>=0 and peers[peer].get("vanguard_enabled",false) else -1
+	return peer if peer>=0 and peers[peer].get("vanguard_enabled",false) and (not row.get("ranked",false) or peers[peer].get("vanguard_ranked_enabled",false)) else -1
 func send_frame(mid:String,row:Dictionary,seat:int,event:String,resumed:bool=false)->void:
 	var peer:=vanguard_peer(row,seat)
 	if peer<0:return
 	var game:SiegeVanguardMatch=row.game
 	var frame:=SiegeVanguardProjection.snapshot(game,seat)
-	var payload:Dictionary={"event":event,"match_id":mid,"state":frame,"ranked":false}
+	var ranked:=bool(row.get("ranked",false))
+	var payload:Dictionary={"event":event,"match_id":mid,"state":frame,"ranked":ranked}
 	if event=="vanguard_start":
 		payload["geometry"]=SiegeVanguardProjection.geometry(game.boards[game.team_of(seat)])
-		payload["room"]=row.code;payload["resumed"]=resumed
-	if event=="vanguard_end":payload["result"]=game.result
+		if not ranked:payload["room"]=row.code
+		payload["resumed"]=resumed
+	if event=="vanguard_end":
+		payload["result"]=game.result
+		if ranked:
+			var changes:Array=row.get("changes",[])
+			payload["ranking"]={"recorded":changes.size()==game.team_size*2}
+			if changes.size()==game.team_size*2:
+				payload.ranking["delta"]=changes[seat]
+				payload.ranking["profile"]=competitive_ladder.profile(game.team_size,row.accounts[seat])
 	if JSON.stringify(payload).to_utf8_buffer().size()>SiegeVanguardWire.MAX_BYTES:
 		peers[peer].ws.close(1008,"vanguard frame limit");return
 	send_to(peer,payload)
@@ -55,13 +75,16 @@ func handle(id:int,raw:Dictionary)->void:
 	var mid:=vanguard_match_for(account)
 	match op:
 		"vanguard_support":
-			if raw.size()!=2 or raw.get("protocol")!=VANGUARD_PROTOCOL:send_error(id,"vanguard_update_required");return
+			if raw.size() not in [2,3] or raw.get("protocol")!=VANGUARD_PROTOCOL or (raw.size()==3 and (raw.get("ranked_lab")!=true or not competitive_enabled())):send_error(id,"vanguard_update_required");return
+			p["vanguard_ranked_enabled"]=raw.get("ranked_lab",false)==true
 			var prior:=bool(p.get("vanguard_enabled",false));p["vanguard_enabled"]=true
 			var resume:=false;var seat:=-1
 			if not mid.is_empty():
 				var row:Dictionary=vanguard_matches[mid];seat=row.accounts.find(account)
-				resume=not row.game.forfeited.has(seat) and ((row.offline.has(seat) and int(row.offline[seat])>server_tick) or (prior and vanguard_peer(row,seat)==id))
-			send_to(id,{"event":"vanguard_support","protocol":VANGUARD_PROTOCOL,"ranked":false,"resumable":resume})
+				resume=(not row.get("ranked",false) or p.vanguard_ranked_enabled) and not row.game.forfeited.has(seat) and ((row.offline.has(seat) and int(row.offline[seat])>server_tick) or (prior and vanguard_peer(row,seat)==id))
+			var ack:Dictionary={"event":"vanguard_support","protocol":VANGUARD_PROTOCOL,"ranked":false,"resumable":resume}
+			if p.vanguard_ranked_enabled:ack["ranked_lab"]=true
+			send_to(id,ack)
 			if resume:vanguard_matches[mid].offline.erase(seat);send_frame(mid,vanguard_matches[mid],seat,"vanguard_start",true)
 		"vanguard_queue":
 			if not p.get("vanguard_enabled",false) or raw.size() not in [4,5] or not mid.is_empty() or not room_valid(raw.get("room")) or not SiegeVanguardWire.integer(raw.get("size"),1,4) or int(raw["size"]) not in [1,2,4] or not SiegeVanguardWire.integer(raw.get("team"),0,1) or room_active(str(raw.room)):send_error(id,"vanguard_unavailable");return
@@ -72,13 +95,27 @@ func handle(id:int,raw:Dictionary)->void:
 				if existing==id or vanguard_queue[existing].code!=raw.room:continue
 				if int(vanguard_queue[existing].size)!=size:send_error(id,"vanguard_room_size");return
 				if str(vanguard_queue[existing].variant)!=variant:send_error(id,"vanguard_room_variant");return
+			competitive_queue.erase(id)
 			vanguard_queue[id]={"size":size,"team":int(raw.team),"code":str(raw.room),"variant":variant}
 			var ack:Dictionary={"event":"vanguard_queued","size":size,"team":int(raw.team),"room":str(raw.room),"ranked":false}
 			if variant!="classic":ack["arena_variant"]=variant
 			send_to(id,ack)
 		"vanguard_leave":
 			if raw.size()!=1 or not p.get("vanguard_enabled",false):send_error(id,"vanguard_unavailable");return
-			vanguard_queue.erase(id);send_to(id,{"event":"vanguard_left"})
+			vanguard_queue.erase(id);competitive_queue.erase(id);send_to(id,{"event":"vanguard_left"})
+		"vanguard_ranked_queue":
+			if not competitive_enabled() or not p.get("vanguard_ranked_enabled",false) or raw.size()!=3 or not mid.is_empty() or not SiegeVanguardWire.integer(raw.get("size"),1,4) or int(raw["size"]) not in [1,2,4] or not variant_valid(raw.get("arena_variant"),int(raw["size"])):send_error(id,"vanguard_ranked_unavailable");return
+			var size:=int(raw["size"]);var variant:=str(raw.arena_variant)
+			vanguard_queue.erase(id)
+			# Retries cannot refresh or move the position of an identical pick.
+			var current:Dictionary=competitive_queue.get(id,{})
+			if current.get("size")!=size or current.get("variant")!=variant:
+				competitive_queue[id]={"size":size,"variant":variant,"joined":server_tick}
+			send_to(id,{"event":"vanguard_ranked_queued","size":size,"arena_variant":variant,"ranked":true})
+		"vanguard_ranked_standings":
+			if not competitive_enabled() or not p.get("vanguard_ranked_enabled",false) or raw.size()!=2 or not SiegeVanguardWire.integer(raw.get("size"),1,4) or int(raw["size"]) not in [1,2,4]:send_error(id,"vanguard_ranked_unavailable");return
+			var size:=int(raw["size"])
+			send_to(id,{"event":"vanguard_ranked_standings","size":size,"season":SiegeVanguardLadder.SEASON,"profile":competitive_ladder.profile(size,account),"rows":competitive_ladder.leaderboard(size,30)})
 		"vanguard_action":
 			if not p.get("vanguard_enabled",false) or raw.size()!=3 or not raw.has("command") or mid.is_empty() or raw.get("match_id")!=mid:send_error(id,"vanguard_unavailable");return
 			var row:Dictionary=vanguard_matches[mid];var seat:int=row.accounts.find(account)
@@ -111,21 +148,65 @@ func start_vanguard_matches()->void:
 func disconnect_peer(id:int)->void:
 	if not peers.has(id):return
 	var account:=str(peers[id].account);var owns_connection:=not account.is_empty() and int(account_peer_index.get(account,-1))==id
-	vanguard_queue.erase(id)
+	vanguard_queue.erase(id);competitive_queue.erase(id)
 	if owns_connection:
 		var mid:=vanguard_match_for(account)
 		if not mid.is_empty():
 			var row:Dictionary=vanguard_matches[mid];var seat:int=row.accounts.find(account)
 			if not row.offline.has(seat) and not row.game.forfeited.has(seat):row.offline[seat]=server_tick+RECONNECT_TICKS
 	super(id)
+# Oldest eligible cohort per arena/mode. Choose the minimum exact
+# total rating difference across equal-size partitions; deterministic tie.
+func balanced_group(group:Array,size:int)->Array:
+	var ratings:Array[int]=[]
+	for peer in group:ratings.append(int(competitive_ladder.profile(size,str(peers[peer].account)).rating))
+	var total:int=0
+	for rating in ratings:total+=rating
+	var best_mask:=0;var best_gap:=10000000
+	for mask in range(1,1<<(size*2),2):
+		var count:=0;var score:=0
+		for i in range(size*2):
+			if mask&(1<<i):count+=1;score+=ratings[i]
+		if count!=size:continue
+		var gap:=absi(total-2*score)
+		if gap<best_gap:best_gap=gap;best_mask=mask
+	var a:Array=[];var b:Array=[]
+	for i in range(group.size()):
+		if best_mask&(1<<i):a.append(group[i])
+		else:b.append(group[i])
+	return a+b
+func start_competitive_matches()->void:
+	if not competitive_enabled():return
+	for size in [1,2,4]:
+		for variant in (["classic",SiegeVanguardBoard.PORTRAIT_DUEL] if size==1 else ["classic"]):
+			var waiting:Array=[]
+			for peer in competitive_queue:
+				var pick:Dictionary=competitive_queue[peer]
+				if int(pick.size)!=size or pick.variant!=variant or not peers.has(peer):continue
+				var account:=str(peers[peer].account)
+				if account.is_empty() or peer_for(account)!=peer or not peers[peer].get("vanguard_ranked_enabled",false) or not vanguard_match_for(account).is_empty():continue
+				waiting.append(peer)
+			waiting.sort_custom(func(a,b):return int(competitive_queue[a].joined)<int(competitive_queue[b].joined) if competitive_queue[a].joined!=competitive_queue[b].joined else int(a)<int(b))
+			while waiting.size()>=size*2:
+				var group:=balanced_group(waiting.slice(0,size*2),size)
+				waiting=waiting.slice(size*2)
+				var accounts:Array[String]=[]
+				for peer in group:accounts.append(str(peers[peer].account))
+				var mid:=crypto.generate_random_bytes(16).hex_encode()
+				if vanguard_matches.has(mid) or competitive_ladder.match_ids.has(mid):continue
+				var row:Dictionary={"accounts":accounts,"game":SiegeVanguardMatch.new(catalog,size,variant),"offline":{},"code":"","ranked":true}
+				vanguard_matches[mid]=row
+				for peer in group:competitive_queue.erase(peer)
+				for seat in range(size*2):send_frame(mid,row,seat,"vanguard_start")
 func advance_tick()->void:
-	super();start_vanguard_matches()
+	super();start_vanguard_matches();start_competitive_matches()
 	for mid in vanguard_matches.keys():
 		var row:Dictionary=vanguard_matches[mid];var game:SiegeVanguardMatch=row.game
 		for seat in row.offline.keys():
 			if int(row.offline[seat])<=server_tick:game.forfeit(int(seat));row.offline.erase(seat)
 		game.advance_tick()
 		if game.finished:
+			if row.get("ranked",false) and competitive_enabled():row["changes"]=competitive_ladder.record_match(mid,row.accounts,game)
 			for seat in range(game.team_size*2):send_frame(mid,row,seat,"vanguard_end")
 			vanguard_matches.erase(mid)
 		elif server_tick%3==0:
