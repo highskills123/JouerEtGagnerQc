@@ -80,12 +80,16 @@ func valid_entry(row: Variant) -> bool:
 	if remaining[0] == 0 or remaining[1] == 0: return false
 	if reason not in ["battle_complete", "combat_time", "timeout"]: return false
 	if reason == "timeout" and int(row.ticks) != SiegeVanguardMatch.VANGUARD_TICKS: return false
-	for index in range(3):
+	# Match the actual Tower Wars/Vanguard authority: raw KOs are
+	# informational only; a rival who was sent extra enemies must NOT
+	# gain rank because that adds targets. The real result compares only
+	# cleared waves, shrine life, then combat time if both finish.
+	for index in range(2):
 		if int(row.scores[0][index]) != int(row.scores[1][index]):
 			return reason != "combat_time" and int(row.winner) == (0 if int(row.scores[0][index]) > int(row.scores[1][index]) else 1)
-	if reason == "combat_time":
-		return int(row.scores[0][0]) == SiegeVanguardBoard.WAVES and int(row.times[0]) != int(row.times[1]) and int(row.winner) == (0 if int(row.times[0]) < int(row.times[1]) else 1)
-	return int(row.winner) == -1
+	if int(row.scores[0][0]) == SiegeVanguardBoard.WAVES and int(row.times[0]) != int(row.times[1]):
+		return reason == "combat_time" and int(row.winner) == (0 if int(row.times[0]) < int(row.times[1]) else 1)
+	return reason != "combat_time" and int(row.winner) == -1
 
 func defaults() -> Dictionary:
 	return {"rating": 1000, "wins": 0, "losses": 0, "draws": 0}
@@ -128,7 +132,7 @@ func append_history(row: Dictionary, changes: Array[int]) -> void:
 		var side := 0 if seat < size else 1
 		if not group.has(account): group[account] = []
 		var rows: Array = group[account]
-		rows.push_front({"outcome": "draw" if int(row.winner) == -1 else ("win" if int(row.winner) == side else "loss"), "variant": row.variant, "own_score": row.scores[side].duplicate(), "rival_score": row.scores[1-side].duplicate(), "reason": row.reason, "delta": changes[seat], "rating_after": int(modes[str(size)][account].rating)})
+		rows.push_front({"outcome": "draw" if int(row.winner) == -1 else ("win" if int(row.winner) == side else "loss"), "variant": row.variant, "own_score": row.scores[side].map(func(value):return int(value)), "rival_score": row.scores[1-side].map(func(value):return int(value)), "reason": row.reason, "delta": changes[seat], "rating_after": int(modes[str(size)][account].rating)})
 		if rows.size() > 6: rows.resize(6)
 func personal_history(size: int, id: String) -> Array:
 	if not healthy or not identity.healthy or size not in MODES or not identity.players.has(id): return []

@@ -255,7 +255,7 @@ func result_explanation(f:Dictionary)->String:
 	if result.get("reason")=="team_forfeit":return "TEAM FORFEIT • match ended by disconnection"
 	if int(own[0])!=int(rival[0]):return "DECIDED BY CLEARED WAVES • %d vs %d"%[int(own[0]),int(rival[0])]
 	if int(own[1])!=int(rival[1]):return "DECIDED BY SHRINE LIFE • %d vs %d"%[int(own[1]),int(rival[1])]
-	if int(result.get("winner",-2))==-1:return "DRAW • equal objectives and time"
+	if int(result.get("winner",-2))==-1:return "DRAW • tied waves and shrine"
 	return ""
 func refresh()->void:
 	if not is_instance_valid(arena):return

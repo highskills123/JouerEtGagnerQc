@@ -63,6 +63,26 @@ func play(data:Dictionary,n:int)->void:
 		print("VANGUARD_MATCH_REAL ",n," wave ",a.wave," / ",b.wave," shrine ",a.lives," / ",b.lives," phase ",m.phase)
 	assert(m.finished and m.result.ruleset==m.VANGUARD_RULESET and m.result.team_size==n and m.result.winner in [-1,0,1] and sent_seen and income_after_two==16)
 	assert(m.result.fighter_hits[0]>0 and m.result.fighter_hits[1]>0)
+	# The exact genuine paid raid changes the rival KO count. Prestige
+	# must follow the authoritative combat-time decision, not raw kills.
+	assert(m.result.reason=="combat_time" and m.result.team_scores[0][0]==6 and m.result.team_scores[1][0]==6)
+	assert(m.result.team_scores[0][1]==m.result.team_scores[1][1] and m.result.team_scores[0][2]!=m.result.team_scores[1][2])
+	assert(m.result.winner==(0 if m.result.team_combat_ticks[0]<m.result.team_combat_ticks[1] else 1))
+	var identity:=SiegeRankedLadder.new("user://real-tiebreak-identities-%d.json"%n)
+	var accounts:Array=[]
+	for i in range(n*2):accounts.append(identity.register("Real Tiebreak %d"%i).id)
+	var ranking:=SiegeVanguardLadder.new(identity,"user://real-tiebreak-ranking-%d.json"%n)
+	var key:="%032x"%n
+	var changes:=ranking.record_match(key,accounts,m)
+	assert(changes.size()==n*2 and ranking.ledger.size()==1)
+	for i in range(n*2):
+		var own_side:=0 if i<n else 1
+		assert(changes[i]==(16 if m.winner==own_side else -16))
+	var saved:=SiegeVanguardLadder.new(identity,ranking.path)
+	assert(saved.healthy and saved.modes==ranking.modes and saved.personal_history(n,accounts[0])[0].own_score==m.result.team_scores[0].map(func(value):return int(value)))
+	var altered:Dictionary=ranking.ledger[0].duplicate(true);altered.winner=1-m.winner
+	assert(not ranking.valid_entry(altered))
+	print("VANGUARD_REAL_RANKED_TIEBREAK ",n," unequal KOs, actual time, durable RP ",changes)
 	print("VANGUARD_COMPLETED ",n," ",m.result)
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"));var prior:=JSON.stringify(data)
