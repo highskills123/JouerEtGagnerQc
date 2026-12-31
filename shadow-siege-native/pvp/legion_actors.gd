@@ -4,7 +4,8 @@ extends SiegeVanguardActors
 ## campaign guardian illustrations and attack poses for new role bodies.
 const RUNELORD_ATLAS=preload("res://assets/legion-runelord-atlas.webp")
 const STORMSHOT_ATLAS=preload("res://assets/legion-stormshot-atlas.webp")
-const LEGION_ATLASES={"runelord":RUNELORD_ATLAS,"stormshot":STORMSHOT_ATLAS}
+const IRONCLAD_ATLAS=preload("res://assets/legion-ironclad-atlas.webp")
+const LEGION_ATLASES={"runelord":RUNELORD_ATLAS,"stormshot":STORMSHOT_ATLAS,"ironclad":IRONCLAD_ATLAS}
 func legion_role_frame(role:String,mode:String,pose:int)->Texture2D:
 	var index:=0
 	if pose in range(4):
@@ -24,6 +25,10 @@ func fighter_texture(f:Dictionary)->Texture2D:
 	return super(f)
 func fighter_metrics(f:Dictionary)->Dictionary:
 	var result:=super(f)
+	if f.kind=="ironclad":
+		var body:=float(result.body)*1.12;result.body=body
+		result.center=Vector2(result.ground)-Vector2(0,body*(450.0/512.0-.5))
+		var width:=tile*.85;result.bar=Rect2(Vector2(result.center)+Vector2(-width*.5,-body*.46-tile*.035),Vector2(width,maxf(3.0,tile*.08)))
 	if SiegeVanguardBoard.LEGION_SPECS.has(str(f.kind)) and not LEGION_ATLASES.has(str(f.kind)) and f.mode=="walk":
 		var bob:=sin(float(f.progress)*TAU*1.7)*tile*.045
 		result.center+=Vector2(0,bob)

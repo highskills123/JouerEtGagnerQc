@@ -1,0 +1,31 @@
+{
+  "original_dimensions": [
+    1312,
+    1199
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "source_sha256": "d7f1a81ce34961e8d9a5bd24fb24c2d53c99bfc7e198515ab58fed39fb969c85",
+  "runtime_sha256": "4ac149955ef37ff17187edb55ff3fec3b3dbc58a9d6184d8100e0c989d09a848",
+  "master_sha256": "730b9c392091d1092e7291da886f2bdd14ac0c6dae78e0cce9d1ddee5d96f229",
+  "master_is_upscaled": true,
+  "poses": [
+    "idle",
+    "walk1",
+    "walk2",
+    "walk3",
+    "walk4",
+    "hammer_windup",
+    "hammer_raise",
+    "hammer_impact",
+    "recover"
+  ],
+  "baseline": 450,
+  "master_note": "Original nine-pose armored tank. Runtime 512px aligned foot cells; archival enlarged from original, not native 4K."
+}
