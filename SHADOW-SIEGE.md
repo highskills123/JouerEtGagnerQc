@@ -3143,3 +3143,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1518 — Playable native Vanguard offline lobby
 - Native 1v1/2v2/4v4 selection and real combat display. Four actual fighter roles, visible gold/Ember/shrine/wave, worker/income, collapsible enemy-send with target gate, recruit/forge/release and ready, true rival scores and honest AI labels. Private button intentionally disabled until real client integration.
 - Source actual native touch 1v1 and 4v4 six-wave games, real paid fighters/workers/sends, true loss/win by combat time, native layout and actual authoritative result. No installed APK yet.
+
+### V1519 — Vanguard joins the real arcade and separate offline records
+- Tenth original custom-game mode, 11 cards including private shared siege; all four filters and cards fit. Native launch/Back, authentic offline 1v1/2v2/4v4, no false online promise. Separate vanguard:1/2/4 personal records only for actual offline outcomes; classic Tower Wars record rejects this mode, no campaign/ranked mutation.
+- Source: actual native 1v1 loss / 4v4 win, real records once, all arcade card/journal/filter tests pass.

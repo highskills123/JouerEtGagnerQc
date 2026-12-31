@@ -44,6 +44,7 @@ var ranked_lobby:SiegeRankedLobby
 var shared_lobby:SiegeSharedLobby
 var maze_lobby:SiegeMazeLobby
 var crossroads_lobby:SiegeCrossroadsLobby
+var vanguard_lobby:SiegeVanguardLobby
 var hero_defense_lobby:SiegeHeroDefenseLobby
 var coop_hero_lobby:SiegeCoopHeroLobby
 var rune_draft_lobby:SiegeRuneDraftLobby
@@ -564,7 +565,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;maze_lobby=null;crossroads_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;crossroads_lobby=null;vanguard_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
 	custom_mode_cards.clear();custom_filter_buttons.clear();custom_filter="ALL";custom_feature=null;custom_feature_art=null;custom_feature_title=null;custom_feature_detail=null
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
@@ -788,7 +789,7 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	# The former decorative preview becomes a real game-mode entry,
 	# without adding anything to the intentionally uncluttered home.
-	var custom:=btn(root_box,"CUSTOM GAMES • 9 MODES + VARIANTS\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
+	var custom:=btn(root_box,"CUSTOM GAMES • 10 MODES + VARIANTS\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
 	custom.custom_minimum_size=Vector2(0,106)
 	custom.add_theme_font_size_override("font_size",22)
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
@@ -796,7 +797,7 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("CUSTOM_GAMES",custom)
 func custom_card(caption:String,art_path:String,tint:Color,edge:Color,action:Callable,target:String,groups:Array[String])->Button:
 	var card:=btn(root_box,caption,action)
-	card.custom_minimum_size=Vector2(0,80);card.add_theme_font_size_override("font_size",19)
+	card.custom_minimum_size=Vector2(0,73);card.add_theme_font_size_override("font_size",19)
 	card.icon=load(art_path);card.expand_icon=true;card.add_theme_constant_override("icon_max_width",100)
 	card.add_theme_stylebox_override("normal",make_style(tint,edge,14))
 	card.add_theme_stylebox_override("hover",make_style(tint.lightened(.10),edge.lightened(.15),14))
@@ -851,6 +852,8 @@ func show_custom_games()->void:
 		report_touch_target.call_deferred("CUSTOM_FILTER_"+group,choice)
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • Grand/Marathon • AI%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE",["TEAM"])
 	custom_card("TOWER WARS • CLASSIC / EMBER EXCHANGE\n2v2 / 4v4 / Grand • Earned gold sends%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
+	var vanguard_best:=maxi(int(journal.get_record("vanguard:1").best_waves),maxi(int(journal.get_record("vanguard:2").best_waves),int(journal.get_record("vanguard:4").best_waves)))
+	custom_card("VANGUARD CLASH • LEGION STYLE\n1v1 / 2v2 / 4v4 • Workers, fighters, sends • Best %d/6"%vanguard_best,SiegeSharedTerrain.GRAND_ECONOMY_ART,Color("#50382c"),Color("#ecc27d"),show_vanguard,"CUSTOM_VANGUARD",["SOLO","TEAM"])
 	custom_card("MAZE TD • BASTION / CATACOMBS\nSTORY %d/5 • HEROIC %d/8 • CATACOMBS %d/8"%[maze_best,maze_heroic_best,catacombs_best],SiegeMazeTerrain.CATACOMBS_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
 	var switchback_best:=maxi(int(journal.get_record("crossroads:story").best_waves),int(journal.get_record("crossroads:heroic").best_waves))
 	custom_card("SWITCHBACK SIEGE • TWO ROADS\nSTORY / HEROIC • Best %d/8 • Route switches"%switchback_best,SiegeCrossroadsTerrain.CROSSROADS_ART,Color("#46352d"),Color("#e0ae81"),show_crossroads,"CUSTOM_CROSSROADS",["SOLO"])
@@ -866,7 +869,7 @@ func show_custom_games()->void:
 	var covenant_best:=maxi(int(journal.get_record("covenant:story").best_waves),int(journal.get_record("covenant:heroic").best_waves))
 	custom_card("ELEMENTAL COVENANT • TWO SCHOOLS\nSIX HYBRIDS • Best %d/10"%covenant_best,SiegeElementalCovenantTerrain.COVENANT_ART,Color("#304740"),Color("#b8dfba"),show_elemental_covenant,"CUSTOM_COVENANT",["SOLO"])
 	var lab:=btn(root_box,"SHARED SIEGE • PRIVATE LOCAL TEST\n2v2 / 4v4 • Grand/Marathon • UNRANKED",show_shared_lobby)
-	lab.custom_minimum_size=Vector2(0,92);lab.add_theme_font_size_override("font_size",21)
+	lab.custom_minimum_size=Vector2(0,82);lab.add_theme_font_size_override("font_size",21)
 	lab.icon=load("res://assets/pvp-team-banner.webp");lab.expand_icon=true;lab.add_theme_constant_override("icon_max_width",102)
 	lab.set_meta("custom_groups",["PRIVATE"]);lab.set_meta("custom_target","CUSTOM_SHARED_LAB");custom_mode_cards.append(lab)
 	# Use filtered spare space for genuine original mode art and guidance,
@@ -922,6 +925,10 @@ func show_elemental_covenant()->void:
 	battle=null;clear_ui()
 	elemental_lobby=SiegeElementalCovenantLobby.new();elemental_lobby.setup(catalog);elemental_lobby.audio_bus=combat_audio
 	elemental_lobby.back_requested.connect(show_custom_games);root_box.add_child(elemental_lobby)
+func show_vanguard()->void:
+	battle=null;clear_ui()
+	vanguard_lobby=SiegeVanguardLobby.new();vanguard_lobby.setup(catalog);vanguard_lobby.audio_bus=combat_audio
+	vanguard_lobby.back_requested.connect(show_custom_games);root_box.add_child(vanguard_lobby)
 func show_crossroads()->void:
 	battle=null;clear_ui()
 	crossroads_lobby=SiegeCrossroadsLobby.new();crossroads_lobby.setup(catalog);crossroads_lobby.audio_bus=combat_audio
@@ -2996,6 +3003,11 @@ func handle_native_back()->void:
 		if is_instance_valid(hero_defense_lobby.leave_dialog):
 			hero_defense_lobby.leave_dialog.hide();hero_defense_lobby.leave_dialog.canceled.emit()
 		else:hero_defense_lobby.request_back()
+		return
+	if is_instance_valid(vanguard_lobby):
+		if is_instance_valid(vanguard_lobby.leave_dialog):
+			vanguard_lobby.leave_dialog.hide();vanguard_lobby.leave_dialog.canceled.emit()
+		else:vanguard_lobby.request_back()
 		return
 	if is_instance_valid(crossroads_lobby):
 		if is_instance_valid(crossroads_lobby.leave_dialog):

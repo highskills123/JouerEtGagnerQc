@@ -10,9 +10,9 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
 	var campaign:String=scene.campaign.export_backup()
 	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
-	assert(scene.custom_mode_cards.size()==10 and scene.custom_filter_buttons.size()==4)
+	assert(scene.custom_mode_cards.size()==11 and scene.custom_filter_buttons.size()==4)
 	assert(scene.custom_filter=="ALL" and scene.custom_filter_buttons.ALL.button_pressed and not scene.custom_feature.visible)
-	var expected={"ALL":10,"SOLO":7,"TEAM":3,"PRIVATE":4}
+	var expected={"ALL":11,"SOLO":8,"TEAM":4,"PRIVATE":4}
 	for group in ["SOLO","TEAM","PRIVATE","ALL"]:
 		var b:Button=scene.custom_filter_buttons[group]
 		assert(scene.get_viewport_rect().encloses(b.get_global_rect()))
@@ -38,6 +38,10 @@ func run()->void:
 	switchback.pressed.emit();await process_frame;await process_frame
 	assert(is_instance_valid(scene.crossroads_lobby) and not scene.custom_games_open and scene.crossroads_lobby.battle.wave==0)
 	scene.handle_native_back();await process_frame;assert(scene.custom_games_open and scene.custom_filter=="ALL")
+	scene.custom_filter_buttons.TEAM.pressed.emit();await process_frame
+	find_button(scene,"VANGUARD CLASH").pressed.emit();await process_frame;await process_frame
+	assert(scene.vanguard_lobby!=null and scene.vanguard_lobby.party_size==1 and not scene.custom_games_open)
+	scene.handle_native_back();await process_frame;assert(scene.custom_games_open)
 	assert(scene.campaign.export_backup()==campaign)
 	scene.combat_audio.stop_all();scene.queue_free();await process_frame
 	print("NATIVE_CUSTOM_FILTERS PASS four actual categories, all controls fit, real filtered Maze entry, back and unchanged campaign")

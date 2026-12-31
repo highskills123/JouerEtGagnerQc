@@ -155,7 +155,7 @@ func advance(delta:float)->void:
 	practice.advance(delta*speed)
 	if practice.game.finished:
 		var result:=practice.game.result
-		message=("VICTORY" if result.winner==0 else ("DRAW" if result.winner==-1 else "DEFEAT"))+" • "+str(result.reason).replace("_"," ")
+		message=("VICTORY" if result.winner==0 else ("DRAW" if result.winner==-1 else "DEFEAT"))+" • "+str(result.reason).replace("_"," ")+(" • Personal record saved." if practice.record_saved else "")
 	elif phase!=practice.game.phase or wave!=practice.game.boards[0].wave:
 		message="Wave cleared. Spend earned gold and Ember before READY." if practice.game.phase=="build" else "Warriors fight automatically. Protect your team sanctuary."
 	refresh()

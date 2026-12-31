@@ -26,6 +26,10 @@ func play(l:SiegeVanguardLobby,n:int)->void:
 		l.advance(1.0/30.0)
 	assert(m.finished and sent and b.fighter_hits>0 and l.message_label.text.contains("combat") and l.stats.wave.meter.value==1.0)
 	assert(l.team_label.text.contains("rival AI") and m.result.team_size==n)
+	assert(l.practice.record_saved and not l.practice.records.record_vanguard(l.practice) and not l.practice.records.record_team(m))
+	var rec:=l.practice.records.get_record("vanguard:%d"%n)
+	assert(rec.plays==1 and rec.best_waves==6 and rec.best_lives==n*10)
+	assert(l.practice.records.get_record("wars:economy:4").plays==0)
 	print("VANGUARD_UI_REAL ",n," ",m.result)
 	l.ready_button.pressed.emit();await process_frame;assert(l.practice==null)
 func run()->void:

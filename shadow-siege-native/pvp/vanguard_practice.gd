@@ -4,12 +4,14 @@ extends RefCounted
 ## match commands, currency, capacity and send limits. Never network/RP.
 const AI_INTERVAL:=6
 var game:SiegeVanguardMatch
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var paused:bool=false
 var suspended:bool=false
 var accumulator:float=0
 var planned_wave:int=-1
 var ai_actions:Dictionary={}
-func _init(data:Dictionary,size:int)->void:game=SiegeVanguardMatch.new(data,size)
+func _init(data:Dictionary,size:int)->void:game=SiegeVanguardMatch.new(data,size);records=SiegeCustomRecords.new()
 func frame()->Dictionary:return SiegeVanguardProjection.snapshot(game,0)
 func human(op:String,extra:Dictionary={})->bool:
 	if game.finished or paused or suspended:return false
@@ -57,5 +59,6 @@ func advance(delta:float)->void:
 			for seat in range(1,game.team_size*2):
 				if not game.ready.has(seat) and (game.tick+seat)%AI_INTERVAL==0:ai_act(seat)
 		game.advance_tick()
+		if game.finished:record_saved=records.record_vanguard(self)
 func set_paused(value:bool)->void:paused=value;accumulator=0
 func set_suspended(value:bool)->void:suspended=value;accumulator=0
