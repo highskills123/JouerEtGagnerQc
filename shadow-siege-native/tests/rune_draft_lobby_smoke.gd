@@ -40,12 +40,21 @@ func play(scene:Node,hard:bool,seed_id:int)->void:
 	var actual_casts:=0;var saw_art:=false
 	for w in range(8):
 		assert(b.phase=="build" and l.draft_buttons.size()==3 and l.wave_button.disabled)
+		await process_frame;await process_frame
 		var pick:=b.offers[0]
 		for kind in b.offers:
 			if kind in ["prism","thunder","flame","frost","glacier","nova"]:pick=kind;break
+		for id in b.offers:
+			var card:Button=l.draft_buttons[id];var spec:Dictionary=b.data.towers[id]
+			assert(card.icon!=null and SiegeRuneDraftLobby.DRAFT_ROLES.has(id) and card.text.contains(SiegeRuneDraftLobby.DRAFT_ROLES[id]) and card.text.contains("%d G"%spec.cost))
+			assert(card.tooltip_text.contains("Base damage %.1f"%float(spec.damage)) and card.tooltip_text.contains(str(spec.desc)) and view.encloses(card.get_global_rect()))
+			var font:=card.get_theme_font("font");var font_size:=card.get_theme_font_size("font_size")
+			var inner_width:=card.size.x-card.get_theme_stylebox("normal").get_minimum_size().x-card.get_theme_constant("icon_max_width")-card.get_theme_constant("h_separation")
+			for line in card.text.split("\n"):assert(font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x<=inner_width,"%s width %.0f > %.0f"%[line,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x,inner_width])
+		var gold_before:=b.gold
 		assert(l.draft_buttons[pick].icon!=null)
 		l.draft_buttons[pick].pressed.emit();await process_frame
-		assert(not l.wave_button.disabled and not l.draft_row.visible and l.roster_buttons.has(pick))
+		assert(not l.wave_button.disabled and not l.draft_row.visible and l.roster_buttons.has(pick) and b.gold==gold_before and l.roster_buttons[pick].tooltip_text==l.guardian_detail(pick))
 		for id in [pick,"spirit","blade"]:build(l,id)
 		if b.towers.size()<5:
 			while b.gold>=125 and b.towers.size()<5:build(l,"spirit")

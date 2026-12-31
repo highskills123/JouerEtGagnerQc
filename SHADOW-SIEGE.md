@@ -3047,3 +3047,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1494 — True Rune wave briefing
 - Classic Draft, Fusion and Astral Spire display real upcoming enemy count and boss count before choosing a guardian and after the choice; special Starbound Sentinel forecast includes its one-time shield restoration. No model state mutation, no forecast in combat.
 - Source: true eight-wave Fusion and Astral victories, exact queue assertions and ordinary Draft clear; phase and portrait reflow verified. Android trace prepared.
+
+### V1495 — Readable tactical draft cards
+- Every real offered guardian shows its tactical role and build gold, separately from the free draft choice; detailed base damage/range/interval and catalogue mechanics in offer and roster tooltips. Three-line mobile layout checked against live text widths without clipping across actual Story, Heroic and daily runs.
+- Source: classic Draft full real wins and no gold debit on choosing, and preceding three-mode victory checks; no Android claim yet.

@@ -44,6 +44,8 @@ var cell:=Vector2i(-1,-1)
 var draft_row:HBoxContainer
 var draft_label:Label
 var draft_buttons:Dictionary={}
+# Concise roles describe actual base guardian mechanics, not a ranking.
+const DRAFT_ROLES={"frost":"SLOW","flame":"BURN","thunder":"CHAIN","nova":"AREA","bell":"DELAYED AREA","prism":"SHIELD BREAK","glacier":"SLOW COMBO","tide":"SLOW AREA","quill":"HERO MARK","exorcist":"SILENCE","etcher":"SKILL MARK","gale":"KNOCKBACK","sun":"ATTACK AURA","moon":"THIRD HIT","warder":"PROTECTION","weaver":"SKILL AURA","dial":"PUSH COMBO"}
 var roster:ScrollContainer
 var roster_row:HBoxContainer
 var roster_buttons:Dictionary={}
@@ -240,15 +242,21 @@ func rebuild_draft()->void:
 	draft_buttons.clear()
 	for id in battle.offers:
 		var spec:Dictionary=catalog.towers[id]
-		var c:=button(draft_row,"%s\n%d G"%[spec.name,int(spec.cost)],func():choose(id),19,true)
-		c.custom_minimum_size.y=114;c.icon=arena.actors.guardian_texture({"kind":id,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",76)
+		var role:=str(DRAFT_ROLES.get(id,"GUARDIAN"))
+		var c:=button(draft_row,"%s\n%s\n%d G"%[spec.name,role,int(spec.cost)],func():choose(id),17,true)
+		c.custom_minimum_size.y=114;c.icon=arena.actors.guardian_texture({"kind":id,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",56)
+		c.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		c.tooltip_text=guardian_detail(id)
 		draft_buttons[id]=c
+func guardian_detail(id:String)->String:
+	var spec:Dictionary=catalog.towers[id]
+	return "%s • %d gold to build\nBase damage %.1f • Range %.2f tiles • Interval %.2fs\n%s"%[spec.name,int(spec.cost),float(spec.damage),float(spec.range),float(spec.interval),str(spec.desc)]
 func rebuild_roster()->void:
 	for n in roster_row.get_children():roster_row.remove_child(n);n.queue_free()
 	roster_buttons.clear()
 	for id in battle.guardian_access:
 		var c:=button(roster_row,"%s\n%d G"%[catalog.towers[id].name,int(catalog.towers[id].cost)],func():selected_kind=id;refresh(),17)
-		c.toggle_mode=true;c.custom_minimum_size=Vector2(170,72);c.icon=arena.actors.guardian_texture({"kind":id,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",52);roster_buttons[id]=c
+		c.tooltip_text=guardian_detail(id);c.toggle_mode=true;c.custom_minimum_size=Vector2(170,72);c.icon=arena.actors.guardian_texture({"kind":id,"pose":-1});c.expand_icon=true;c.add_theme_constant_override("icon_max_width",52);roster_buttons[id]=c
 func choose(id:String)->void:
 	if battle.choose_guardian(id):
 		selected_kind=id;message="Drafted "+str(catalog.towers[id].name)+". Now build it with earned gold."
