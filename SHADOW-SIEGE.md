@@ -3183,3 +3183,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1533 — Actual Vanguard ranged arrows and arcane bolts
 - Ranger and arcanist now release genuine moving projectiles from their real mobile position, follow the original living target and apply the authoritative damage only once on impact, including the arcanist shield multiplier. No hit after a foe dies or escapes; melee still uses real contact. Existing original arrow/bolt artwork and the shared native projection render the actual moving projectile.
 - Source seven focused tests passed, including single delayed shield/health damage, actual projected flight, no dead-target impact, full 1v1/2v2/4v4 matches and offline native UI. No Android claim yet; V1530 remains the milestone under installed validation.
+
+### V1534 — Vanguard real gate raid/boss/shrine warning
+- Actual per-gate incoming paid raids appear as gold count markers on the correct route before combat, then the fixed-height HUD alert follows live raiders, actual Sovereigns and foes near the sanctuary. Clears when the threat is gone. Uses only the accepted own-team projection, never a rival wallet or future private command; no combat actions or economy changes.
+- Source 1v1 and 4v4 actual paid raid from the rival through the chosen gate, genuine active Sovereign, cleared alerts, actual shrine approach in a no-defense wave, unchanged gold and full native offline/private 1v1/4v4 six-wave results. Four focused tests pass; installed Android still separate.

@@ -15,6 +15,8 @@ var play_button:Button
 var private_button:Button
 var stats:Dictionary={}
 var score_label:Label
+var threat_label:Label
+var diagnostic_threat:String=""
 var economy_label:Label
 var team_label:Label
 var message_label:Label
@@ -96,12 +98,13 @@ func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size)
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
-	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_generation+=1
+	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
 	for key in ["gold","ember","shrine","wave"]:stats[key]=SiegeSoloHud.card(hud,key,key.to_upper(),true)
 	score_label=label("",18);layout.add_child(score_label);team_label=label("",17);layout.add_child(team_label)
+	threat_label=label("GATES CLEAR",15);threat_label.custom_minimum_size.y=29;layout.add_child(threat_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),17)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
@@ -183,6 +186,10 @@ func refresh()->void:
 	stats.gold.label.text="GOLD %d"%int(f.gold);stats.ember.label.text="EMBER %d"%int(v.embers);stats.shrine.label.text="SHRINE %d/%d"%[int(f.lives),int(f.max_lives)];stats.wave.label.text="WAVE %d/6"%int(f.wave)
 	SiegeSoloHud.meters_values(stats,int(f.lives),int(f.max_lives),int(f.wave),6,str(f.board_phase))
 	score_label.text="YOU %d waves • %d shrine | RIVAL %d waves • %d shrine"%[int(f.own_score[0]),int(f.own_score[1]),int(f.rival_score[0]),int(f.rival_score[1])]
+	threat_label.text=arena.threat_caption()
+	threat_label.add_theme_color_override("font_color",Color("#ff987e") if arena.shrine_threat_count>0 else (Color("#ffd186") if threat_label.text!="GATES CLEAR" else Color("#91e4b7")))
+	if diagnostic() and diagnostic_threat!=threat_label.text:
+		diagnostic_threat=threat_label.text;print("SS_NATIVE_VANGUARD_THREAT ",diagnostic_threat)
 	var team:Array[String]=[]
 	for member in f.members:team.append(("YOU" if int(member.seat)==int(f.seat) else (("AI %d" if local_mode() else "P%d")%(int(member.seat)+1)))+(" ✓" if member.ready else ""))
 	team_label.text=" • ".join(team)+(" | %d rival AI"%party_size if local_mode() else " | PRIVATE LOCAL • UNRANKED")
