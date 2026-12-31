@@ -18,17 +18,17 @@ static func ornate(tint:Color=Color.WHITE)->StyleBoxTexture:
 	art.content_margin_left=9;art.content_margin_right=9;art.content_margin_top=3;art.content_margin_bottom=3
 	art.modulate_color=tint
 	return art
-static func card(parent:Control,key:String,title:String)->Dictionary:
-	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.custom_minimum_size.y=68
+static func card(parent:Control,key:String,title:String,compact:bool=false)->Dictionary:
+	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.custom_minimum_size.y=46 if compact else 68
 	panel.add_theme_stylebox_override("panel",ornate(Color.WHITE.lerp(COLORS[key],.17)));parent.add_child(panel)
 	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",1);panel.add_child(box)
 	var row:=HBoxContainer.new();row.size_flags_vertical=Control.SIZE_EXPAND_FILL;row.add_theme_constant_override("separation",4);box.add_child(row)
 	var icon:=TextureRect.new();icon.texture=ICONS[key];icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size=Vector2(28,28);icon.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(icon)
+	icon.custom_minimum_size=Vector2(24,24) if compact else Vector2(28,28);icon.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(icon)
 	var label:=Label.new();label.text=title;label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size",19);label.add_theme_color_override("font_color",COLORS[key]);row.add_child(label)
+	label.add_theme_font_size_override("font_size",18 if compact else 19);label.add_theme_color_override("font_color",COLORS[key]);row.add_child(label)
 	var result:Dictionary={"panel":panel,"icon":icon,"label":label}
 	if key!="gold":
 		var meter:=ProgressBar.new();meter.show_percentage=false;meter.custom_minimum_size.y=5;meter.max_value=1.0;meter.step=.001

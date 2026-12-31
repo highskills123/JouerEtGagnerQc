@@ -96,6 +96,10 @@ func run()->void:
 	l.seed_entry.text="738";l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	var b:=l.battle as SiegeRuneFusionBattle
 	assert(b!=null and l.hud.text.contains("FORGED 0") and b.guardian_capacity==16)
+	assert(l.solo_stats.size()==3 and l.solo_stats.shrine.meter.value==1.0 and l.solo_stats.wave.meter.value==0.0)
+	for key in l.solo_stats:
+		var stat:Dictionary=l.solo_stats[key]
+		assert(stat.icon.texture==SiegeSoloHud.ICONS[key] and stat.icon.is_visible_in_tree() and view.encloses(stat.icon.get_global_rect()) and stat.panel.get_theme_stylebox("panel").texture==SiegeSoloHud.FRAME)
 	assert(b.astral_spire and l.arena.terrain.art.resource_path==SiegeRuneDraftTerrain.SPIRE_ART and l.arena.terrain.art.get_size()==Vector2(961,1536) and b.path.size()==41 and b.path.size()>SiegeRuneFusionBattle.fusion_route().size())
 	assert(l.arena.extent==Vector2i(10,16) and l.arena.board_rect.size.y>l.arena.board_rect.size.x)
 	assert(l.arena.board_rect.size.y>=l.arena.size.y*.90,"portrait battlefield must occupy available height")
@@ -176,6 +180,7 @@ func run()->void:
 			if l.arena.state.effects.any(func(f):return f.kind=="spire_guard_recharge"):actual_recharge_fx=true
 			if b.phase!="wave":break
 		if b.phase=="lost":break
+	assert(l.solo_stats.wave.meter.value==1.0 and absf(l.solo_stats.shrine.meter.value-float(b.lives)/b.max_lives)<=.001)
 	assert(b.phase=="won" and b.wave==8 and b.fused_count>0 and checked_cancel and checked_reflow and l.record_saved and not l.daily_saved)
 	assert(real_rune_builds=={"range":2,"swift":2})
 	var hashes:Dictionary={}

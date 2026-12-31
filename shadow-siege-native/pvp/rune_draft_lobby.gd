@@ -48,6 +48,8 @@ var roster:ScrollContainer
 var roster_row:HBoxContainer
 var roster_buttons:Dictionary={}
 var hud:Label
+var solo_stats:Dictionary={}
+var reported_solo_meters:String=""
 var message_label:Label
 var build_button:Button
 var upgrade_button:Button
@@ -201,7 +203,10 @@ func start()->void:
 	record_saved=false;debug_phase="";debug_state="";debug_fusion_generation+=1;debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
 	clear_layout();header((("ASTRAL SPIRE" if spire_selected else "RUNE FUSION") if fusion_selected else "RUNEFORGE")+" • SEED %d"%seed_value)
-	hud=label("",22);layout.add_child(hud)
+	solo_stats.clear();reported_solo_meters=""
+	var resources:=HBoxContainer.new();layout.add_child(resources)
+	for key in ["gold","shrine","wave"]:solo_stats[key]=SiegeSoloHud.card(resources,key,key.to_upper(),true)
+	hud=label("",20);layout.add_child(hud);hud.visible=battle is SiegeRuneFusionBattle
 	draft_label=label("Choose one guardian",20);layout.add_child(draft_label)
 	draft_row=HBoxContainer.new();layout.add_child(draft_row)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -380,8 +385,16 @@ func refresh()->void:
 	if battle==null or not is_instance_valid(arena):return
 	arena.fusion_anchor=fusion_anchor if fusion_aiming else Vector2i(-1,-1)
 	arena.refresh_battle()
-	hud.text="GOLD %d • SHRINE %d/%d • WAVE %d/8"%[battle.gold,battle.lives,battle.max_lives,battle.wave]
-	if battle is SiegeRuneFusionBattle:hud.text+="\nFORGED %d • SLOTS %d/%d"%[int((battle as SiegeRuneFusionBattle).fused_count),battle.towers.size(),battle.guardian_capacity]
+	solo_stats.gold.label.text="GOLD %d"%battle.gold
+	solo_stats.shrine.label.text="SHRINE %d/%d"%[battle.lives,battle.max_lives]
+	solo_stats.wave.label.text="WAVE %d/8"%battle.wave
+	SiegeSoloHud.meters(solo_stats,battle)
+	hud.visible=battle is SiegeRuneFusionBattle
+	if battle is SiegeRuneFusionBattle:hud.text="FORGED %d • SLOTS %d/%d"%[int((battle as SiegeRuneFusionBattle).fused_count),battle.towers.size(),battle.guardian_capacity]
+	if debug_android() and solo_stats.gold.label.is_visible_in_tree():
+		var cleared:=clampi(battle.wave-(1 if battle.phase in ["wave","lost"] else 0),0,8)
+		var stats_key:="%d %d %d 8"%[battle.lives,battle.max_lives,cleared]
+		if stats_key!=reported_solo_meters:reported_solo_meters=stats_key;print("SS_NATIVE_DRAFT_HUD_METERS ",stats_key)
 	var preparing:=battle.phase=="build";var selecting:=preparing and battle.chosen_this_wave.is_empty()
 	draft_row.visible=selecting
 	draft_label.text="DRAFT %d/8 • CHOOSE ONE"%[battle.wave+1] if selecting else ("DRAFTED • "+str(catalog.towers[battle.chosen_this_wave].name) if not battle.chosen_this_wave.is_empty() else "DRAFT COMPLETE")
@@ -446,6 +459,8 @@ func selection_play_target()->Dictionary:
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if battle==null or not is_instance_valid(arena):return
+	if solo_stats.size()==3 and solo_stats.values().all(func(card):return card.icon.is_visible_in_tree() and card.icon.size.x>=22):
+		print("SS_NATIVE_DRAFT_HUD_ART ",solo_stats.gold.icon.texture.resource_path," ",solo_stats.shrine.icon.texture.resource_path," ",solo_stats.wave.icon.texture.resource_path)
 	for id in draft_buttons:report_point("DRAFT_OFFER_"+str(id).to_upper(),draft_buttons[id])
 	for id in roster_buttons:
 		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("DRAFT_ROSTER_"+str(id).to_upper(),roster_buttons[id])
