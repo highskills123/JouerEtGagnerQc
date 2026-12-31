@@ -111,7 +111,8 @@ func refresh_battle_hud(f:Dictionary)->void:
 		solo_stats.level.label.tooltip_text="Team level. XP progress requires the current local server."
 	if debug_android() and has_team_xp:
 		var key:="%d %d %d %d %d"%[int(f.lives),int(f.max_lives),int(f.wave),int(own.level),int(f.team_xp)]
-		if key!=reported_meters:reported_meters=key;print("SS_NATIVE_COOP_HUD_METERS ",key)
+		var phase_key:=str(f.phase)+":"+key
+		if phase_key!=reported_meters:reported_meters=phase_key;print("SS_NATIVE_COOP_HUD_METERS ",key);print("SS_NATIVE_COOP_HUD_VALUES ",f.phase," ",key," ",SiegeSoloHud.evidence(solo_stats))
 func start_battle()->void:
 	practice=SiegeCoopHeroPractice.new(catalog,chosen,party_size,heroic);record_saved=false;last_debug_tick=-99;last_debug_phase="";last_debug_own="";paused=false;suspended=false;aiming=false;speed=1.0;accumulator=0.0
 	message="Equip your hero. AI allies buy their own gear when you start the wave."

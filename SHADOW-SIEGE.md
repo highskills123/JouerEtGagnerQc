@@ -3063,3 +3063,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1498 — Exact Hero Defense gear previews
 - Each equipment action shows real next-tier stat gain; attack, spell, cooldown, range and attack interval details derive from the same pure stats formula used on successful paid purchases. Preview calculations cached until actual tier/level change; no gold/equipment/XP mutations.
 - Source: preview equals actual paid Edge/Focus stats, insufficient-gold Stride retains state; full solo Story/Heroic victories and real co-op core still pass.
+
+### V1499 — Verify actual displayed combat HUD values
+- Debug instrumentation reads visible native ProgressBar values (permille) and real phase in Rune, Hero and co-op; tests reject mismatched ratios, missing true authored forecasts, wrong-cell/refund vs paid summon evidence. Source model and widget proofs remain separate from installed Android.
+- Python evidence checks: 39 passed, including stale and inconsistent logs; targeted full Rune Fusion, Hero Defense and co-op actual source victories passed.

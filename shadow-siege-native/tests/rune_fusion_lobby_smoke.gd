@@ -79,7 +79,7 @@ func run()->void:
 	l.seed_entry.text="738";l.story_button.pressed.emit();l.play_button.pressed.emit();await process_frame;await process_frame
 	var b:=l.battle as SiegeRuneFusionBattle
 	assert(b!=null and l.hud.text.contains("FORGED 0") and b.guardian_capacity==16)
-	assert(l.solo_stats.gold.label.text.contains(str(b.gold)) and l.solo_stats.shrine.meter.value==1.0 and l.solo_stats.wave.meter.value==0.0)
+	assert(l.solo_stats.gold.label.text.contains(str(b.gold)) and l.solo_stats.shrine.meter.value==1.0 and l.solo_stats.wave.meter.value==0.0 and SiegeSoloHud.evidence(l.solo_stats)=="1000 0")
 	for entry in [[l.build_button,"build"],[l.wave_button,"wave"],[l.spell_button,"spell"],[l.sell_button,"sell"],[l.speed_button,"speed"],[l.pause_button,"pause"]]:
 		assert(entry[0].icon==SiegeSoloHud.ACTIONS[entry[1]] and view.encloses(entry[0].get_global_rect()))
 	assert(l.arena.terrain.art.resource_path==SiegeRuneDraftTerrain.FUSION_ART and l.arena.terrain.art.get_width()==1536 and b.path.size()==33 and b.path.size()>SiegeRuneDraftBattle.draft_route().size())

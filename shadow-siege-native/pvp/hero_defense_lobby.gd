@@ -207,7 +207,8 @@ func refresh()->void:
 	message_label.text=message
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var meter_key:="%d %d %d %d %d"%[battle.lives,battle.max_lives,battle.wave,battle.hero_level,battle.earned_xp]
-		if meter_key!=reported_meters:reported_meters=meter_key;print("SS_NATIVE_HERO_HUD_METERS ",meter_key)
+		var meter_phase_key:=battle.phase+":"+meter_key
+		if meter_phase_key!=reported_meters:reported_meters=meter_phase_key;print("SS_NATIVE_HERO_HUD_METERS ",meter_key);print("SS_NATIVE_HERO_HUD_VALUES ",battle.phase," ",meter_key," ",SiegeSoloHud.evidence(solo_stats))
 		var phase_key:="%s %d"%[battle.phase,battle.wave]
 		if phase_key!=reported_phase:
 			reported_phase=phase_key;print("SS_NATIVE_HERO_DEFENSE_PHASE ",phase_key," ",battle.gold)

@@ -19,7 +19,7 @@ func play(lobby:SiegeHeroDefenseLobby,id:String,hard:bool)->void:
 	assert(b.hero_id==id and b.heroic==hard and lobby.arena.extent==Vector2i(14,9))
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
 	assert(view.encloses(lobby.arena.get_global_rect()) and view.encloses(lobby.gear_buttons.edge.get_global_rect()) and view.encloses(lobby.start_button.get_global_rect()))
-	assert(lobby.solo_stats.shrine.meter.value==1.0 and lobby.solo_stats.wave.meter.value==0.0 and lobby.solo_stats.level.meter.value==0.0)
+	assert(lobby.solo_stats.shrine.meter.value==1.0 and lobby.solo_stats.wave.meter.value==0.0 and lobby.solo_stats.level.meter.value==0.0 and SiegeSoloHud.evidence(lobby.solo_stats)=="1000 0 0")
 	for card in lobby.solo_stats.values():assert(view.encloses(card.panel.get_global_rect()) and card.icon.texture!=null)
 	assert(lobby.start_button.icon==SiegeSoloHud.ACTIONS.wave and lobby.spell_button.icon==SiegeSoloHud.ACTIONS.spell)
 	var before:=float(b.hero.damage)

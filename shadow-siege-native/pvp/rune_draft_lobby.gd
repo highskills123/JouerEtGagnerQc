@@ -404,7 +404,7 @@ func refresh()->void:
 	if debug_android() and solo_stats.gold.label.is_visible_in_tree():
 		var cleared:=clampi(battle.wave-(1 if battle.phase in ["wave","lost"] else 0),0,8)
 		var stats_key:="%d %d %d 8"%[battle.lives,battle.max_lives,cleared]
-		if stats_key!=reported_solo_meters:reported_solo_meters=stats_key;print("SS_NATIVE_DRAFT_HUD_METERS ",stats_key)
+		if stats_key!=reported_solo_meters:reported_solo_meters=stats_key;print("SS_NATIVE_DRAFT_HUD_METERS ",stats_key);print("SS_NATIVE_DRAFT_HUD_VALUES ",stats_key," ",SiegeSoloHud.evidence(solo_stats))
 	var preparing:=battle.phase=="build";var selecting:=preparing and battle.chosen_this_wave.is_empty()
 	draft_row.visible=selecting
 	draft_label.text="DRAFT %d/8 • CHOOSE ONE"%[battle.wave+1] if selecting else ("DRAFTED • "+str(catalog.towers[battle.chosen_this_wave].name) if not battle.chosen_this_wave.is_empty() else "DRAFT COMPLETE")

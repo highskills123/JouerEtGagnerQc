@@ -58,3 +58,10 @@ static func experience(card:Dictionary,xp:int,xp_per_level:int,level:int)->void:
 	card.meter.value=float(earned)/threshold
 	card.label.text="LV %d • XP %d"%[level,xp]
 	card.label.tooltip_text="%d/%d XP toward level %d • %d total earned XP"%[earned,threshold,level+1,xp]
+## On-device evidence reads actual visible widget values, not a duplicate
+## percentage calculation. A test can compare these values to battle state.
+static func evidence(cards:Dictionary)->String:
+	if not cards.has_all(["shrine","wave"]) or not cards.shrine.panel.is_visible_in_tree() or not cards.wave.panel.is_visible_in_tree():return ""
+	var result:="%d %d"%[roundi(cards.shrine.meter.value*1000),roundi(cards.wave.meter.value*1000)]
+	if cards.has("level") and cards.level.meter.is_visible_in_tree():result+=" %d"%roundi(cards.level.meter.value*1000)
+	return result
