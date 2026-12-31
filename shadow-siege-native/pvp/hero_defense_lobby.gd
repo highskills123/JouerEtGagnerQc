@@ -25,6 +25,8 @@ var gold_label:Label
 var shrine_label:Label
 var wave_label:Label
 var level_label:Label
+var solo_stats:Dictionary={}
+var reported_meters:String=""
 var stats_label:Label
 var message_label:Label
 var start_button:Button
@@ -102,9 +104,6 @@ func refresh_selection()->void:
 	if OS.is_debug_build() and OS.has_feature("android"):
 		print("SS_NATIVE_HERO_DEFENSE_SELECT ",selected_hero," ",heroic)
 		report_selection.call_deferred()
-func stat(row:Control,caption:String)->Label:
-	var c:=PanelContainer.new();c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.add_theme_stylebox_override("panel",box(Color("#263548"),Color("#998761")));row.add_child(c)
-	var l:=label(caption,20);c.add_child(l);return l
 func start_battle()->void:
 	battle=SiegeHeroDefenseBattle.new(catalog,selected_hero,heroic)
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
@@ -114,13 +113,15 @@ func start_battle()->void:
 	reported_phase="";reported_gear="";last_target_report=-999.0
 	clear_layout();header(str(battle.hero.name).to_upper()+" • ECHO GATE")
 	var hud:=HBoxContainer.new();layout.add_child(hud)
-	gold_label=stat(hud,"GOLD");shrine_label=stat(hud,"SHRINE");wave_label=stat(hud,"WAVE");level_label=stat(hud,"LEVEL")
+	solo_stats.clear();reported_meters=""
+	for key in ["gold","shrine","wave","level"]:solo_stats[key]=SiegeSoloHud.card(hud,key,key.to_upper(),true)
+	gold_label=solo_stats.gold.label;shrine_label=solo_stats.shrine.label;wave_label=solo_stats.wave.label;level_label=solo_stats.level.label
 	stats_label=label("",18);layout.add_child(stats_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
 	focus_button=button(nav,"FOCUS HERO",func():arena.set_zoom(maxi(1,arena.zoom_index),battle.hero_cell);refresh(),17)
-	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
-	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
+	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
+	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	arena=SiegeHeroDefenseArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	layout.add_child(label("RUN EQUIPMENT • PREPARATION ONLY",18))
@@ -129,8 +130,8 @@ func start_battle()->void:
 		var b:=button(gear,kind.to_upper(),func():purchase(kind),18);b.custom_minimum_size.y=75
 		gear_buttons[kind]=b
 	var actions:=HBoxContainer.new();layout.add_child(actions)
-	start_button=button(actions,"START WAVE",next_wave,23,true)
-	spell_button=button(actions,str(battle.hero.skill).to_upper(),func():aim_spell=not aim_spell;message="Tap a real enemy group to cast." if aim_spell else "Spell aim cancelled.";refresh(),20,true)
+	start_button=button(actions,"START WAVE",next_wave,23,true);SiegeSoloHud.action(start_button,"wave",22,true)
+	spell_button=button(actions,str(battle.hero.skill).to_upper(),func():aim_spell=not aim_spell;message="Tap a real enemy group to cast." if aim_spell else "Spell aim cancelled.";refresh(),20,true);SiegeSoloHud.action(spell_button,"spell",22,true)
 	message_label=label(message,19);layout.add_child(message_label)
 	refresh()
 	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_HERO_DEFENSE_START ",battle.hero_id," ",heroic," ",arena.extent.x," ",arena.extent.y)
@@ -174,7 +175,8 @@ func advance_simulation(delta:float)->void:
 	refresh()
 func refresh()->void:
 	if not in_battle or battle==null or not is_instance_valid(gold_label):return
-	gold_label.text="GOLD\n%d"%battle.gold;shrine_label.text="SHRINE\n%d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE\n%d/5"%battle.wave;level_label.text="LV %d\nXP %d"%[battle.hero_level,battle.earned_xp]
+	gold_label.text="GOLD %d"%battle.gold;shrine_label.text="SHRINE %d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE %d/5"%battle.wave
+	SiegeSoloHud.meters(solo_stats,battle);SiegeSoloHud.experience(solo_stats.level,battle.earned_xp,SiegeHeroDefenseBattle.XP_PER_LEVEL,battle.hero_level)
 	stats_label.text="Attack %.1f • Range %.1f • Skill %.1f • %.1fs cooldown"%[float(battle.hero.damage),float(battle.hero.range),float(battle.hero.skillDamage),float(battle.hero.cooldown)]
 	for kind in gear_buttons:
 		var price:=battle.equipment_price(kind)
@@ -189,6 +191,8 @@ func refresh()->void:
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	message_label.text=message
 	if OS.is_debug_build() and OS.has_feature("android"):
+		var meter_key:="%d %d %d %d %d"%[battle.lives,battle.max_lives,battle.wave,battle.hero_level,battle.earned_xp]
+		if meter_key!=reported_meters:reported_meters=meter_key;print("SS_NATIVE_HERO_HUD_METERS ",meter_key)
 		var phase_key:="%s %d"%[battle.phase,battle.wave]
 		if phase_key!=reported_phase:
 			reported_phase=phase_key;print("SS_NATIVE_HERO_DEFENSE_PHASE ",phase_key," ",battle.gold)
@@ -210,6 +214,8 @@ func report_selection()->void:
 func report_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not in_battle or not is_instance_valid(arena):return
+	if solo_stats.size()==4 and solo_stats.values().all(func(card):return card.icon.is_visible_in_tree() and card.icon.size.x>=22):
+		print("SS_NATIVE_HERO_HUD_ART ",solo_stats.gold.icon.texture.resource_path," ",solo_stats.shrine.icon.texture.resource_path," ",solo_stats.wave.icon.texture.resource_path," ",solo_stats.level.icon.texture.resource_path)
 	report_point("HERO_WAVE",start_button);report_point("HERO_SPELL",spell_button);report_point("HERO_PAUSE",pause_button)
 	for kind in gear_buttons:
 		if not gear_buttons[kind].disabled:

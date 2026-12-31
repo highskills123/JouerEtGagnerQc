@@ -3051,3 +3051,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1495 — Readable tactical draft cards
 - Every real offered guardian shows its tactical role and build gold, separately from the free draft choice; detailed base damage/range/interval and catalogue mechanics in offer and roster tooltips. Three-line mobile layout checked against live text widths without clipping across actual Story, Heroic and daily runs.
 - Source: classic Draft full real wins and no gold debit on choosing, and preceding three-mode victory checks; no Android claim yet.
+
+### V1496 — Hero Defense native experience HUD
+- Four compact ornate real resource cards: earned gold, actual sanctuary life, cleared waves and XP progress toward the actual 50 XP level threshold. Original march/spell/pause/speed art on controls. Model threshold centralized without changing progression.
+- Source: genuine Yuki Story/Akira Heroic five-wave victories, real gear/spells, exact XP/meter ratios, all seven base heroes and old Maze critical meter unchanged. Installed evidence pending.

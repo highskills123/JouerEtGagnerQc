@@ -19,6 +19,9 @@ func play(lobby:SiegeHeroDefenseLobby,id:String,hard:bool)->void:
 	assert(b.hero_id==id and b.heroic==hard and lobby.arena.extent==Vector2i(14,9))
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
 	assert(view.encloses(lobby.arena.get_global_rect()) and view.encloses(lobby.gear_buttons.edge.get_global_rect()) and view.encloses(lobby.start_button.get_global_rect()))
+	assert(lobby.solo_stats.shrine.meter.value==1.0 and lobby.solo_stats.wave.meter.value==0.0 and lobby.solo_stats.level.meter.value==0.0)
+	for card in lobby.solo_stats.values():assert(view.encloses(card.panel.get_global_rect()) and card.icon.texture!=null)
+	assert(lobby.start_button.icon==SiegeSoloHud.ACTIONS.wave and lobby.spell_button.icon==SiegeSoloHud.ACTIONS.spell)
 	var before:=float(b.hero.damage);lobby.gear_buttons.edge.pressed.emit();lobby.gear_buttons.focus.pressed.emit()
 	assert(b.gold==40 and b.equipment.edge==1 and b.equipment.focus==1 and float(b.hero.damage)>before)
 	var cell:=Vector2i(b.path[4]);touch(lobby,cell);assert(Vector2i(b.hero_cell)==cell)
@@ -42,6 +45,8 @@ func play(lobby:SiegeHeroDefenseLobby,id:String,hard:bool)->void:
 			for kind in ["edge","focus","stride"]:
 				if not lobby.gear_buttons[kind].disabled:lobby.gear_buttons[kind].pressed.emit()
 		assert(b.phase in ["build","won"])
+		assert(is_equal_approx(lobby.solo_stats.wave.meter.value,float(wave)/5.0) and is_equal_approx(lobby.solo_stats.shrine.meter.value,float(b.lives)/b.max_lives))
+		assert(is_equal_approx(lobby.solo_stats.level.meter.value,float(b.earned_xp%SiegeHeroDefenseBattle.XP_PER_LEVEL)/SiegeHeroDefenseBattle.XP_PER_LEVEL) and lobby.level_label.text.contains(str(b.earned_xp)))
 	assert(b.phase=="won" and b.hero_level>1 and b.spell_casts>0 and b.towers.is_empty())
 	assert(lobby.message_label.text.contains("VICTORY"))
 	print("HERO_UI_REAL ",id," heroic ",hard," ",b.lives,"/",b.max_lives,", level ",b.hero_level)

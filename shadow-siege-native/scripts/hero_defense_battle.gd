@@ -5,6 +5,7 @@ extends SiegeBattle
 const ARENA_EXTENT:=Vector2i(14,9)
 const EQUIPMENT:Array[String]=["edge","focus","stride"]
 const MAX_TIER:int=3
+const XP_PER_LEVEL:int=50
 const BASE_COSTS:Dictionary={"edge":85,"focus":95,"stride":75}
 var base_hero:Dictionary={}
 var equipment:Dictionary={"edge":0,"focus":0,"stride":0}
@@ -70,5 +71,5 @@ func step(dt:float)->void:
 	var gained:=maxi(0,kills-prior)
 	if gained<=0:return
 	earned_xp+=gained*10
-	var level:=1+floori(float(earned_xp)/50.0)
+	var level:=1+floori(float(earned_xp)/float(XP_PER_LEVEL))
 	if level!=hero_level:hero_level=level;rebuild_hero();changed.emit()

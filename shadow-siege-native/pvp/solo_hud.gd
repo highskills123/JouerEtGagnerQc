@@ -3,8 +3,8 @@ extends RefCounted
 ## Compact native solo mode resource card. Original shared campaign art,
 ## accessible numeric labels, and presentation of actual model values only.
 const FRAME=preload("res://assets/battle-frame-ornate.webp")
-const ICONS={"gold":preload("res://assets/hud-gold.svg"),"shrine":preload("res://assets/hud-shrine.svg"),"wave":preload("res://assets/hud-wave.svg")}
-const COLORS={"gold":Color("#ffda88"),"shrine":Color("#8ee5c4"),"wave":Color("#c8b5ff")}
+const ICONS={"gold":preload("res://assets/hud-gold.svg"),"shrine":preload("res://assets/hud-shrine.svg"),"wave":preload("res://assets/hud-wave.svg"),"level":preload("res://assets/actions/upgrade.svg")}
+const COLORS={"gold":Color("#ffda88"),"shrine":Color("#8ee5c4"),"wave":Color("#c8b5ff"),"level":Color("#b5dcff")}
 const ACTIONS={"build":preload("res://assets/actions/build-guardian.svg"),"spell":preload("res://assets/actions/spell-rune.svg"),"sell":preload("res://assets/actions/sell.svg"),"wave":preload("res://assets/actions/march.svg"),"pause":preload("res://assets/actions/pause.svg"),"speed":preload("res://assets/actions/speed.svg")}
 static func action(control:Button,key:String,width:int=22,primary:bool=false)->void:
 	control.icon=ACTIONS[key];control.expand_icon=true;control.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -40,13 +40,21 @@ static func card(parent:Control,key:String,title:String,compact:bool=false)->Dic
 		var spacer:=Control.new();spacer.custom_minimum_size.y=5;spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(spacer)
 	return result
 static func meters(cards:Dictionary,battle:SiegeBattle)->void:
-	if not cards.has_all(["shrine","wave"]) or battle==null:return
-	var maximum:=maxi(1,battle.max_lives);var waves:=maxi(1,int(battle.map.waves))
-	var cleared:=clampi(battle.wave-(1 if battle.phase in ["wave","lost"] else 0),0,waves)
-	cards.shrine.meter.value=clampf(float(battle.lives)/maximum,0,1)
+	if battle==null:return
+	meters_values(cards,battle.lives,battle.max_lives,battle.wave,int(battle.map.waves),battle.phase)
+static func meters_values(cards:Dictionary,lives:int,max_lives:int,wave:int,total_waves:int,phase:String)->void:
+	if not cards.has_all(["shrine","wave"]):return
+	var maximum:=maxi(1,max_lives);var waves:=maxi(1,total_waves)
+	var cleared:=clampi(wave-(1 if phase in ["wave","lost"] else 0),0,waves)
+	cards.shrine.meter.value=clampf(float(lives)/maximum,0,1)
 	cards.wave.meter.value=float(cleared)/waves
-	var tint:=Color("#ff777f") if battle.lives*4<=maximum else COLORS.shrine
+	var tint:=Color("#ff777f") if lives*4<=maximum else COLORS.shrine
 	var fill:StyleBoxFlat=cards.shrine.meter.get_theme_stylebox("fill");fill.bg_color=tint
 	cards.shrine.label.add_theme_color_override("font_color",tint)
-	cards.shrine.label.tooltip_text="%d/%d actual sanctuary life"%[battle.lives,maximum]
+	cards.shrine.label.tooltip_text="%d/%d actual sanctuary life"%[lives,maximum]
 	cards.wave.label.tooltip_text="%d/%d waves cleared"%[cleared,waves]
+static func experience(card:Dictionary,xp:int,xp_per_level:int,level:int)->void:
+	var threshold:=maxi(1,xp_per_level);var earned:=posmod(xp,threshold)
+	card.meter.value=float(earned)/threshold
+	card.label.text="LV %d • XP %d"%[level,xp]
+	card.label.tooltip_text="%d/%d XP toward level %d • %d total earned XP"%[earned,threshold,level+1,xp]
