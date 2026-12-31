@@ -3079,3 +3079,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1502 — Original Switchback Siege terrain
 - New orthographic charcoal-slate and amber-brass fortress with crimson/turquoise perimeter identity, original 1433×1098 generated painting. Separate 4096×3132 Lanczos enlarged archival master (not native 4K), exact 1360×1040 17:13 mobile terrain and lossily optimized Godot import. No baked roads or UI; actual routes remain the genuine model geometry.
 - Source validates imported pixel dimensions, ratio, exact source hash and separate master. Ready to integrate into actual arena, not yet a playable menu entry.
+
+### V1503 — Real native Switchback arena
+- Original painted floor, active actual road with branch-colored stone material, distinct dashed reserved alternate corridor (17 exclusive edges), real fixed obstacles and gate/shrine. Native camera and real paid guardian animation pipeline preserved. Actual route refit keeps zoom, selection, paid guardians and gold; enemies project from the active model path.
+- Source: native arena touch selection, actual geometry/mesh after switch, both roads reserved, paid tower and zoom unchanged, real spawned foes and no combat reroute. No menu or installed claim yet.
