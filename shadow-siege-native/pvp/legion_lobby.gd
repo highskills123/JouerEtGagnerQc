@@ -31,6 +31,8 @@ var caption:Label
 var hud:Label
 var intel_button:Button
 var intel_dialog:SiegeVanguardInfoDialog
+var intel_raid:bool=false
+var intel_toggle:Button
 var economy:Label
 var selection:Label
 var info:Label
@@ -224,9 +226,17 @@ func show_intel()->void:
 	if frame.is_empty():return
 	if not is_instance_valid(intel_dialog):
 		intel_dialog=SiegeVanguardInfoDialog.new();intel_dialog.title="LEGION • WAVE INTEL";intel_dialog.evidence_tag="LEGION_INTEL";intel_dialog.evidence_enabled=diagnostic();add_child(intel_dialog)
-	var unit:=own_selected()
-	intel_dialog.dialog_text=SiegeLegionIntel.text(catalog,frame,str(unit.get("kind",selected_role)),int(unit.get("level",1)))
+		intel_toggle=intel_dialog.add_button("RAID GUIDE",true,"raid")
+		intel_dialog.custom_action.connect(func(_action):intel_raid=not intel_raid;refresh_intel())
+	intel_raid=false;refresh_intel()
 	intel_dialog.popup_centered(Vector2i(640,850))
+func refresh_intel()->void:
+	if not is_instance_valid(intel_dialog) or frame.is_empty():return
+	var unit:=own_selected()
+	intel_dialog.title="LEGION • RAID GUIDE" if intel_raid else "LEGION • WAVE INTEL"
+	if is_instance_valid(intel_dialog.heading):intel_dialog.heading.text=intel_dialog.title
+	intel_toggle.text="WAVE INTEL" if intel_raid else "RAID GUIDE"
+	intel_dialog.dialog_text=SiegeLegionIntel.raid_text(catalog,frame,gate) if intel_raid else SiegeLegionIntel.text(catalog,frame,str(unit.get("kind",selected_role)),int(unit.get("level",1)))
 func close_intel()->bool:
 	if is_instance_valid(intel_dialog) and intel_dialog.visible:intel_dialog.close();return true
 	return false
@@ -282,7 +292,7 @@ func refresh()->void:
 	var affordable:=false
 	for kind in send_cards:
 		var c:Button=send_cards[kind];var price:=int(frame.raid.prices[kind]);var unlocked:=int(frame.raid.next_wave)>=int(frame.raid.unlocks[kind])
-		c.visible=(kind in ["scout","armor","hound","shield"])==(send_page==0);c.text="%s\n%d L"%[kind.capitalize(),price]
+		c.visible=(kind in ["scout","armor","hound","shield"])==(send_page==0);var gain:=mini(SiegeWarEconomyMatch.INCOME_CAP,int(frame.income)+int(SiegeWarEconomyMatch.INCOME_STEP[kind]))-int(frame.income);c.text="%s\n%dL · +%dG"%[kind.capitalize(),price,gain]
 		c.disabled=not prep or not bool(frame.raid.available) or not unlocked or int(frame.lumber)<price
 		if not c.disabled:affordable=true
 	send_button.text="SEND ENEMIES" + (" ✓" if affordable else "")
@@ -294,7 +304,7 @@ func refresh()->void:
 	if frame.finished:message=("VICTORY" if int(frame.winner)==int(frame.team) else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if record_saved() else "")
 	info.text=message
 	if is_instance_valid(intel_dialog) and intel_dialog.visible:
-		intel_dialog.dialog_text=SiegeLegionIntel.text(catalog,frame,str(unit.get("kind",selected_role)),int(unit.get("level",1)))
+		refresh_intel()
 	if diagnostic():
 		var key:=str([frame.phase,frame.wave,frame.gold,frame.lumber,frame.workers,frame.ready,frame.choices,frame.own_fighters.size(),selected_pad,selected_role,role_page,gate,send_page,picker,full_open,arena.zoom_index])
 		if key!=diagnostic_key:diagnostic_key=key;report_field.call_deferred()

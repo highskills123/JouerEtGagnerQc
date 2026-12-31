@@ -47,3 +47,30 @@ static func text(catalog:Dictionary,frame:Dictionary,selected:String,level:int)-
 		if r.has("heal"):lines.append("Heals eligible allies up to %d HP per %.2fs"%[roundi(r.heal),r.heal_interval])
 		lines.append("Base recruitment: %d gold"%r.cost)
 	return "\n".join(lines)
+
+## Each option mirrors the public host prices and the *local* wallet.
+## Income is capped in the match model, so the displayed gain is capped too.
+static func raid_rows(catalog:Dictionary,frame:Dictionary)->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	if frame.is_empty():return rows
+	var raid:Dictionary=frame.raid
+	for kind in ["scout","armor","hound","shield","warden","healer","scarab"]:
+		var spec:Dictionary=catalog.enemies[kind];var cost:=int(raid.prices[kind]);var unlock:=int(raid.unlocks[kind])
+		var gain:=mini(SiegeWarEconomyMatch.INCOME_CAP,int(frame.income)+int(SiegeWarEconomyMatch.INCOME_STEP[kind]))-int(frame.income)
+		var unlocked:=int(raid.next_wave)>=unlock
+		var state:="AVAILABLE" if raid.available and unlocked and int(frame.lumber)>=cost else ("WAVE %d"%unlock if not unlocked else ("WAIT FOR PREP" if not raid.available else "%d L SHORT"%maxi(0,cost-int(frame.lumber))))
+		rows.append({"kind":kind,"name":str(spec.name),"cost":cost,"unlock":unlock,"income_gain":gain,"state":state,"base_hp":int(spec.hp),"available":raid.available and unlocked and int(frame.lumber)>=cost})
+	return rows
+static func raid_text(catalog:Dictionary,frame:Dictionary,target:int)->String:
+	if frame.is_empty():return ""
+	var n:=int(frame.camps[0].team_size)
+	target=clampi(target,0,n-1)
+	var lines:Array[String]=["TARGET: RIVAL %d • NEXT WAVE %d"%[target+1,int(frame.raid.next_wave)],"%d lumber • +%d/s • +%d gold per clear"%[int(frame.lumber),int(frame.lumber_rate),int(frame.income)],"%d sends remaining this round"%maxi(0,SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT-int(frame.raid.used)),""]
+	for row in raid_rows(catalog,frame):
+		lines.append("%s • %d L • +%d G / clear"%[row.name,row.cost,row.income_gain])
+		lines.append("%s • Base HP %d"%[row.state,row.base_hp])
+	lines.append("")
+	lines.append("Paid enemies arrive at the selected rival gate on the next wave. Your gold income caps at %d per clear."%SiegeWarEconomyMatch.INCOME_CAP)
+	var last:Dictionary=frame.raid.last
+	if not last.is_empty():lines.append("YOUR LAST SEND: %s • rival %d • wave %d • %d L"%[str(last.kind).capitalize(),int(last.gate)+1,int(last.wave),int(last.cost)])
+	return "\n".join(lines)
