@@ -25,6 +25,20 @@ static func warrior(kind:String,level:int)->Dictionary:
 	if kind==SiegeVanguardBoard.SUPPORT_ROLE:
 		result["heal"]=SiegeVanguardBoard.heal_ceiling(level);result["heal_interval"]=float(spec.heal_interval)
 	return result
+## Exact gold invested in these fighters, not an invented strength
+## score, derived from public role cost and the authoritative forge cost.
+static func army(frame:Dictionary)->Dictionary:
+	var result:Dictionary={"value":0,"count":0,"front":0,"ranged":0,"support":0,"refund":0}
+	for unit in frame.get("own_fighters",[]):
+		var kind:=str(unit.kind);var level:=int(unit.level)
+		if kind not in SiegeLegionDraft.POOL or level not in range(1,SiegeVanguardBoard.MAX_LEVEL+1):continue
+		var investment:=int(SiegeVanguardBoard.role_spec(kind).cost)
+		for tier in range(1,level):investment+=SiegeVanguardBoard.role_upgrade_cost(kind,tier)
+		result.value+=investment;result.count+=1;result.refund+=int(unit.get("refund",0))
+		if kind in SiegeLegionDraft.FRONTLINE:result.front+=1
+		elif kind in SiegeLegionDraft.RANGED:result.ranged+=1
+		else:result.support+=1
+	return result
 static func text(catalog:Dictionary,frame:Dictionary,selected:String,level:int)->String:
 	if frame.is_empty():return ""
 	var players:=int(frame.camps[0].team_size)
@@ -36,6 +50,13 @@ static func text(catalog:Dictionary,frame:Dictionary,selected:String,level:int)-
 		lines.append("%dx / %dx  %s • %s"%[row.per_lane,row.per_camp,row.name,", ".join(row.traits)])
 	lines.append("%d regular enemies per lane • %d per camp"%[count,count*players])
 	lines.append("Rival-purchased enemies are hidden until they arrive.")
+	lines.append("")
+	var summary:=army(frame)
+	lines.append("YOUR ARMY • %d G INVESTED • %d/%d FIGHTERS"%[summary.value,summary.count,SiegeVanguardBoard.ROSTER_CAP])
+	lines.append("%d frontline • %d ranged • %d support"%[summary.front,summary.ranged,summary.support])
+	lines.append("Current total sell return: %d G (not the full investment)"%summary.refund)
+	if int(frame.worker_cost)>=0:lines.append("Next worker: %d G • +3 lumber/s"%int(frame.worker_cost))
+	else:lines.append("All workers hired")
 	lines.append("")
 	var r:=warrior(selected,level)
 	if not r.is_empty():

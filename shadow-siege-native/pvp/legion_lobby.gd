@@ -305,7 +305,8 @@ func refresh()->void:
 	if shown_choices!=frame.choices:shown_choices=frame.choices.duplicate();role_page=0;refresh_roles()
 	for kind in role_buttons:role_buttons[kind].set_pressed_no_signal(kind==selected_role)
 	hud.text="WAVE %d/%d   •   GOLD %d   •   LUMBER %d"%[int(frame.wave),int(frame.rounds),int(frame.gold),int(frame.lumber)]
-	economy.text="Workers %d • +%d lumber/s • +%d gold/clear"%[int(frame.workers),int(frame.lumber_rate),int(frame.income)]
+	var army:=SiegeLegionIntel.army(frame)
+	economy.text="Army %dG · %d/%d  •  Workers %d · +%dL/s  •  +%dG/clear"%[army.value,army.count,SiegeVanguardBoard.ROSTER_CAP,int(frame.workers),int(frame.lumber_rate),int(frame.income)]
 	var prep:bool=frame.phase=="build" and not frame.ready and command_available() and not frame.finished
 	var unit:=own_selected();var has:=not unit.is_empty();var spec:=SiegeVanguardBoard.role_spec(selected_role)
 	selection.text=("%s • Tier %d • %d HP"%[str(unit.kind).capitalize(),int(unit.level),int(unit.max_hp)]) if has else (("Select: %s • %d HP • %d ATK"%[selected_role.capitalize(),int(spec.get("hp",0)),int(spec.get("damage",0))]) if selected_pad>=0 else "Tap a pad in YOUR construction square.")
@@ -377,6 +378,8 @@ func report_field()->void:
 	if not arena.formation_preview.is_empty():
 		var f:=arena.formation_preview
 		print("SS_NATIVE_LEGION_FORMATION_PREVIEW ",int(f.pad)," ",str(f.kind)," ",int(f.home)," ",float(f.reach))
+	var army:=SiegeLegionIntel.army(frame)
+	print("SS_NATIVE_LEGION_ARMY ",int(army.value)," ",int(army.count)," ",int(army.front)," ",int(army.ranged)," ",int(army.support))
 	print("SS_NATIVE_LEGION_ROLE_PAGE ",role_page," ",ceili(float(frame.choices.size())/5)," ",selected_role)
 	for k in role_buttons:report_point("ROLE_"+str(k).to_upper(),role_buttons[k])
 	for k in send_cards:report_point("SEND_"+str(k).to_upper(),send_cards[k])

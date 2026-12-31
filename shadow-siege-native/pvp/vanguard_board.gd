@@ -201,9 +201,12 @@ func recruit(seat:int,slot:int,kind:String)->bool:
 	var stats:=fighter_stats(kind,1)
 	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"walk":false,"face":1,"spent":cost,"shot_target":-1,"heal_target":-1})
 	next_fighter_id+=1;return true
+static func role_upgrade_cost(kind:String,level:int)->int:
+	var spec:=role_spec(kind)
+	return -1 if spec.is_empty() or level<1 or level>=MAX_LEVEL else roundi(float(spec.cost)*(1.20+.50*(level-1)))
 func upgrade_price_fighter(seat:int,slot:int)->int:
 	var f:=fighter_in_slot(seat,slot)
-	return -1 if f.is_empty() or int(f.level)>=MAX_LEVEL else roundi(float(role_spec(f.kind).cost)*(1.20+.50*(int(f.level)-1)))
+	return -1 if f.is_empty() else role_upgrade_cost(str(f.kind),int(f.level))
 func upgrade_fighter(seat:int,slot:int)->bool:
 	if phase!="build" or not valid_seat(seat):return false
 	var f:=fighter_in_slot(seat,slot);var cost:=upgrade_price_fighter(seat,slot)
