@@ -3,13 +3,13 @@ extends RefCounted
 ## Share text is a read-only rendering of the accepted terminal simulation
 ## and optional recorded ranked receipt. No account IDs, tokens, wallets,
 ## unrecorded RP or external posting.
-static func text(result:Dictionary,frame:Dictionary,mode:String,receipt:Dictionary={}) -> String:
+static func text(result:Dictionary,frame:Dictionary,mode:String,receipt:Dictionary={},difficulty:String="standard") -> String:
 	if mode not in ["offline","private","ranked"] or not SiegeVanguardWire.result(result,frame):return ""
 	var side:=int(frame.team);var other:=1-side;var size:=int(result.team_size)
 	var outcome:="DRAW" if int(result.winner)==-1 else ("VICTORY" if int(result.winner)==side else "DEFEAT")
 	if result.reason=="invalid_state":outcome="INTERRUPTED"
 	var arena:="EMERALD STAIR" if result.get("arena_variant","classic")==SiegeVanguardBoard.PORTRAIT_DUEL else ("GRAND VANGUARD" if size==4 else "VANGUARD CLASH")
-	var scope:="OFFLINE AI" if mode=="offline" else ("RANKED LOCAL" if mode=="ranked" else "PRIVATE LOCAL")
+	var scope:=("OFFLINE VETERAN" if difficulty=="veteran" else "OFFLINE AI") if mode=="offline" else ("RANKED LOCAL" if mode=="ranked" else "PRIVATE LOCAL")
 	var own:Array=result.team_scores[side];var rival:Array=result.team_scores[other]
 	var reason:="FINAL OBJECTIVES"
 	match str(result.reason):

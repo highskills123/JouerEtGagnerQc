@@ -12,6 +12,9 @@ var layout:VBoxContainer
 var party_size:int=1
 var arena_variant:String="classic"
 var variant_buttons:Dictionary={}
+var difficulty_buttons:Dictionary={}
+var difficulty:String="standard"
+var difficulty_caption:Label
 var variant_row:HBoxContainer
 var map_preview:SiegeVanguardMapPreview
 var map_caption:Label
@@ -112,6 +115,11 @@ func show_selection()->void:
 	for choice in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL]:
 		var b:=button(variant_row,"CLASSIC" if choice=="classic" else "EMERALD STAIR",func():arena_variant=choice;refresh_selection(),19,true)
 		b.toggle_mode=true;variant_buttons[choice]=b
+	var levels:=HBoxContainer.new();layout.add_child(levels);difficulty_buttons.clear()
+	for level in ["standard","veteran"]:
+		var choice:=button(levels,str(level).to_upper(),func():difficulty=level;refresh_selection(),19,true)
+		choice.toggle_mode=true;difficulty_buttons[level]=choice
+	difficulty_caption=label("",17);layout.add_child(difficulty_caption)
 	layout.add_child(label("OFFLINE REHEARSAL • AI allies and rivals • No ranked points",19))
 	play_button=button(layout,"PLAY OFFLINE",start_match,24,true);play_button.custom_minimum_size.y=70
 	# Enabled when the actual independent local client lobby is integrated.
@@ -128,7 +136,9 @@ func refresh_selection()->void:
 	map_preview.set_map(party_size,arena_variant)
 	var portrait:=party_size==1 and arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL
 	map_caption.text=("%s • "%("EMERALD STAIR" if portrait else ("CLASSIC DUEL" if party_size==1 else "GRAND CONVERGENCE")))+("%d×%d • %d ROUTE CELLS"%[map_preview.extent.x,map_preview.extent.y,map_preview.route_cells()])
-	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]
+	for level in difficulty_buttons:difficulty_buttons[level].set_pressed_no_signal(level==difficulty)
+	difficulty_caption.text="Veteran AI: denser firing lines, early Ember investment and sustained raiding." if difficulty=="veteran" else "Standard AI: learn formations, workers and raids."
+	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]+(" • VETERAN" if difficulty=="veteran" else "")
 	private_button.disabled=false;private_button.text="PRIVATE LOCAL • EMERALD STAIR" if portrait else "PRIVATE LOCAL • REAL PLAYERS"
 	if diagnostic():report_selection.call_deferred()
 func local_mode()->bool:return true
@@ -137,8 +147,10 @@ func current_frame()->Dictionary:return practice.frame() if practice!=null else 
 func command_available()->bool:return practice!=null and not practice.paused and not practice.suspended
 func submit_command(op:String,args:Dictionary={})->bool:return practice.human(op,args) if practice!=null else false
 func start_match()->void:
-	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant)
-	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
+	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant,difficulty)
+	var title:="EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size]
+	if difficulty=="veteran":title+=" • VETERAN"
+	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),title)
 func open_battle_ui(g:Dictionary,caption:String)->void:
 	team_ping_open=false;team_ping_gate=int(current_frame().get("seat",0));speed=1;roster_page=0;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."
@@ -291,7 +303,7 @@ func refresh_round_recap(f:Dictionary)->void:
 		diagnostic_recap_wave=int(recap.wave);print("SS_NATIVE_VANGUARD_ROUND_RECAP ",recap.wave," ",recap.gold_earned," ",recap.income_earned," ",recap.embers_earned," ",recap.team_kills," ",recap.fighters_alive," ",recap.fighters_total," ",recap.shrine_lost)
 func debrief_rank_receipt()->Dictionary:return {}
 func debrief_text()->String:
-	return SiegeVanguardDebrief.text(result_view(),current_frame(),mode_name(),debrief_rank_receipt())
+	return SiegeVanguardDebrief.text(result_view(),current_frame(),mode_name(),debrief_rank_receipt(),practice.difficulty if practice!=null else "standard")
 func show_debrief()->void:
 	var summary:=debrief_text()
 	if summary.is_empty():return
@@ -409,6 +421,7 @@ func report_selection()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
 	for key in variant_buttons:report_point("VANGUARD_MAP_"+str(key).to_upper().replace("-","_"),variant_buttons[key])
+	for level in difficulty_buttons:report_point("VANGUARD_AI_"+str(level).to_upper(),difficulty_buttons[level])
 	if is_instance_valid(map_preview):print("SS_NATIVE_VANGUARD_PREVIEW ",party_size," ",arena_variant," ",map_preview.extent.x," ",map_preview.extent.y," ",map_preview.route_cells())
 	report_point("VANGUARD_PLAY",play_button);report_point("VANGUARD_PRIVATE",private_button)
 ## Actual native current ready action, never use a stale combat-row center.
