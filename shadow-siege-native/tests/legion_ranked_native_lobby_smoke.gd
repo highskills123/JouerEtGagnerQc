@@ -1,4 +1,6 @@
 extends SceneTree
+class DiagnosticLobby extends SiegeLegionNetworkLobby:
+	func diagnostic()->bool:return true
 var server:SiegeLegionLabServer
 var lobby:SiegeLegionNetworkLobby
 var rival:SiegeLegionLabClient
@@ -16,14 +18,14 @@ func until(check:Callable,ticks:int=0,limit:int=1500)->void:
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	server=SiegeLegionLabServer.new(data,SiegeRankedLadder.new("user://legion-rank-ui-host.json"));assert(server.enable_local_ranked() and server.start(0)==OK)
-	lobby=SiegeLegionNetworkLobby.new();lobby.setup_network(data,"free",6,server.port(),"user://legion-rank-ui-local.json",1);root.add_child(lobby);lobby.size=Vector2(720,1280)
+	lobby=DiagnosticLobby.new();lobby.setup_network(data,"free",6,server.port(),"user://legion-rank-ui-local.json",1);root.add_child(lobby);lobby.size=Vector2(720,1280)
 	for i in range(5):await pump()
 	assert(not lobby.ranking_row.visible)
 	lobby.login_button.pressed.emit();await until(func():return lobby.client.connected)
 	lobby.name_field.text="Rank UI Player";lobby.register_button.pressed.emit();await until(func():return lobby.client.ranked_enabled)
 	assert(lobby.ranking_row.visible and Rect2(Vector2.ZERO,lobby.size).encloses(lobby.ranked_button.get_global_rect()))
 	lobby.ladder_button.pressed.emit();await until(func():return is_instance_valid(lobby.ranking_dialog) and lobby.ranking_dialog.visible)
-	assert(lobby.ranking_dialog.dialog_text.contains("1000 RP"))
+	assert(lobby.ranking_dialog.dialog_text.contains("1000 RP") and lobby.ranking_dialog.dialog_text.contains("0 W / 0 L / 0 D • Streak 0"))
 	lobby.request_back();assert(not lobby.ranking_dialog.visible)
 	lobby.ranked_button.pressed.emit()
 	assert(lobby.ranked_choice and lobby.rounds==30 and not lobby.code_field.visible and not lobby.team_row.visible)
@@ -43,7 +45,14 @@ func run()->void:
 	lobby.ready_button.pressed.emit();await process_frame
 	assert(not lobby.active)
 	lobby.ladder_button.pressed.emit();await until(func():return is_instance_valid(lobby.ranking_dialog) and lobby.ranking_dialog.visible)
-	assert(lobby.ranking_dialog.dialog_text.contains("1016 RP"))
+	assert(lobby.ranking_dialog.dialog_text.contains("1016 RP") and lobby.ranking_dialog.dialog_text.contains("1 W / 0 L / 0 D • Streak 1"))
+	lobby.queue_free();await process_frame
+	lobby=DiagnosticLobby.new();lobby.setup_network(data,"random",30,server.port(),"user://legion-rank-ui-camps.json",4);root.add_child(lobby);lobby.size=Vector2(720,1280)
+	await pump()
+	lobby.login_button.pressed.emit();await until(func():return lobby.client.connected)
+	lobby.name_field.text="Rank UI Camps";lobby.register_button.pressed.emit();await until(func():return lobby.client.ranked_enabled)
+	lobby.ladder_button.pressed.emit();await until(func():return is_instance_valid(lobby.ranking_dialog) and lobby.ranking_dialog.visible)
+	assert(lobby.ranking_dialog.dialog_text.contains("4v4 • RANDOM • FULL 30 WAVES") and lobby.ranking_dialog.dialog_text.contains("1000 RP") and lobby.ranking_dialog.dialog_text.contains("0 W / 0 L / 0 D • Streak 0"))
 	lobby.queue_free();server.stop()
 	print("LEGION_RANKED_NATIVE_UI PASS real local-ranked capability, Full30 matchmaking, two-account paid battle and genuine RP receipt/ladder")
 	quit()

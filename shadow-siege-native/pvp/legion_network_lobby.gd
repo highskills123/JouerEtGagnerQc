@@ -69,6 +69,10 @@ func present_ladder()->void:
 	for row in data.history:lines.append("%s • %s%d RP • %d–%d waves"%[str(row.outcome).to_upper(),"+" if int(row.delta)>=0 else "",int(row.delta),int(row.own_score[0]),int(row.rival_score[0])])
 	ranking_dialog.dialog_text="
 ".join(lines);ranking_dialog.popup_centered(Vector2i(640,900))
+	# Record the exact authenticated profile actually presented by the native dialog.
+	# Android's installed test waits for this only after the real host response.
+	if diagnostic():
+		print("SS_NATIVE_LEGION_LADDER ",int(data.size)," ",str(data.policy)," ",int(p.rating)," ",int(p.wins)," ",int(p.losses)," ",int(p.streak))
 
 func show_selection()->void:
 	active=false;clear();header("LEGION %dv%d • PRIVATE"%[players,players])
