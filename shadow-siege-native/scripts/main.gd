@@ -43,6 +43,7 @@ const PAINTED_HANA=preload("res://assets/hana-hd-0.webp")
 var ranked_lobby:SiegeRankedLobby
 var shared_lobby:SiegeSharedLobby
 var maze_lobby:SiegeMazeLobby
+var crossroads_lobby:SiegeCrossroadsLobby
 var hero_defense_lobby:SiegeHeroDefenseLobby
 var coop_hero_lobby:SiegeCoopHeroLobby
 var rune_draft_lobby:SiegeRuneDraftLobby
@@ -563,7 +564,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;maze_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;crossroads_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
 	custom_mode_cards.clear();custom_filter_buttons.clear();custom_filter="ALL";custom_feature=null;custom_feature_art=null;custom_feature_title=null;custom_feature_detail=null
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
@@ -787,7 +788,7 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	# The former decorative preview becomes a real game-mode entry,
 	# without adding anything to the intentionally uncluttered home.
-	var custom:=btn(root_box,"CUSTOM GAMES • 8 MODES + VARIANTS\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
+	var custom:=btn(root_box,"CUSTOM GAMES • 9 MODES + VARIANTS\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
 	custom.custom_minimum_size=Vector2(0,106)
 	custom.add_theme_font_size_override("font_size",22)
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
@@ -814,7 +815,7 @@ func filter_custom_games(group:String)->void:
 	if is_instance_valid(custom_feature):
 		custom_feature.visible=group!="ALL"
 		var feature:Dictionary={
-			"SOLO":["MASTER YOUR DEFENSE","Build a maze, draft or fuse guardians, or face a boss gauntlet. Your personal bests are saved offline.",SiegeCrownbreakerTerrain.CROWN_ART],
+			"SOLO":["MASTER YOUR DEFENSE","Build a maze, switch incoming roads, draft guardians or face a boss gauntlet. Your personal bests are saved offline.",SiegeCrownbreakerTerrain.CROWN_ART],
 			"TEAM":["DEFEND TOGETHER","Choose 2v2 or 4v4. Try Grand Marathon or send rival waves in Ember Exchange. Coordinate with AI allies.",SiegeSharedLobby.MARATHON_KEYART],
 			"PRIVATE":["PLAY WITH FRIENDS","Create an invite-only room with a local test host, pick your teams and play without ranked points.",SiegeSharedLobby.MARATHON_KEYART]}
 		if feature.has(group):
@@ -851,6 +852,7 @@ func show_custom_games()->void:
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • Grand/Marathon • AI%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE",["TEAM"])
 	custom_card("TOWER WARS • CLASSIC / EMBER EXCHANGE\n2v2 / 4v4 / Grand • Earned gold sends%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
 	custom_card("MAZE TD • BASTION / CATACOMBS\nSTORY %d/5 • HEROIC %d/8 • CATACOMBS %d/8"%[maze_best,maze_heroic_best,catacombs_best],SiegeMazeTerrain.CATACOMBS_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
+	custom_card("SWITCHBACK SIEGE • TWO ROADS\nSTORY / HEROIC • Earn and spend route switches",SiegeCrossroadsTerrain.CROSSROADS_ART,Color("#46352d"),Color("#e0ae81"),show_crossroads,"CUSTOM_CROSSROADS",["SOLO"])
 	custom_card("HERO DEFENSE • 7 HEROES\nSOLO / CO-OP • Gear and spells%s"%(" • %d played"%hero_count if hero_count>0 else ""),SiegeHeroDefenseTerrain.ECHO_ART,Color("#2f3e55"),Color("#a1c1d4"),show_hero_defense,"CUSTOM_HERO_DEFENSE",["SOLO","TEAM","PRIVATE"])
 	var draft_best:=maxi(int(journal.get_record("draft:story").best_waves),int(journal.get_record("draft:heroic").best_waves))
 	var fusion_best:=maxi(int(journal.get_record("fusion:story").best_waves),int(journal.get_record("fusion:heroic").best_waves))
@@ -919,6 +921,10 @@ func show_elemental_covenant()->void:
 	battle=null;clear_ui()
 	elemental_lobby=SiegeElementalCovenantLobby.new();elemental_lobby.setup(catalog);elemental_lobby.audio_bus=combat_audio
 	elemental_lobby.back_requested.connect(show_custom_games);root_box.add_child(elemental_lobby)
+func show_crossroads()->void:
+	battle=null;clear_ui()
+	crossroads_lobby=SiegeCrossroadsLobby.new();crossroads_lobby.setup(catalog);crossroads_lobby.audio_bus=combat_audio
+	crossroads_lobby.back_requested.connect(show_custom_games);root_box.add_child(crossroads_lobby)
 func show_maze_lobby()->void:
 	battle=null;clear_ui()
 	maze_lobby=SiegeMazeLobby.new();maze_lobby.setup(catalog);maze_lobby.audio_bus=combat_audio
@@ -2989,6 +2995,11 @@ func handle_native_back()->void:
 		if is_instance_valid(hero_defense_lobby.leave_dialog):
 			hero_defense_lobby.leave_dialog.hide();hero_defense_lobby.leave_dialog.canceled.emit()
 		else:hero_defense_lobby.request_back()
+		return
+	if is_instance_valid(crossroads_lobby):
+		if is_instance_valid(crossroads_lobby.leave_dialog):
+			crossroads_lobby.leave_dialog.hide();crossroads_lobby.leave_dialog.canceled.emit()
+		else:crossroads_lobby.request_back()
 		return
 	if is_instance_valid(maze_lobby):
 		if is_instance_valid(maze_lobby.leave_dialog):

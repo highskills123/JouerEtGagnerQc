@@ -3087,3 +3087,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1504 — Playable native Switchback Siege lobby
 - Standalone actual eight-wave screen with ornate real HUD, next-wave north/south briefing, a large earned-charge switch control, branch-colored forecast, visible disabled combat lock, mobile roster paging, genuine paid build/upgrade/refund and spell, zoom/pause/speed, Story/Heroic and safe restart/leave.
 - Source full native touch victory 16/16, three charge switches, real paid upgrade and refund, actual spell, reserved road rejection and true progress. Isolated native screen not yet wired into the main arcade menu or records.
+
+### V1505 — Switchback Siege joins Custom Games
+- Ninth distinct genuine custom mode and tenth arcade card including private entry. Original mode artwork, SOLO filter, actual native launch/back, leave confirmation and offline play. Existing 2v2/4v4 and private filters unchanged, no overflow in all ten cards.
+- Source: all four filters, all cards fit actual mobile viewport, real Switchback and Maze entries, native Back, exact campaign backup; existing journal test remains green.
