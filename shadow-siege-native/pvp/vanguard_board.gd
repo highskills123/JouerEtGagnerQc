@@ -125,6 +125,8 @@ func fighter_in_slot(seat:int,slot:int)->Dictionary:
 ## of allocating and exponentiating once for every living fighter.
 static var fighter_stat_cache:Dictionary={}
 func fighter_stats(kind:String,level:int)->Dictionary:
+	return role_tier_stats(kind,level)
+static func role_tier_stats(kind:String,level:int)->Dictionary:
 	if not fighter_stat_cache.has(kind):fighter_stat_cache[kind]={}
 	var tiers:Dictionary=fighter_stat_cache[kind]
 	if not tiers.has(level):
@@ -186,11 +188,13 @@ func wounded_ally(f:Dictionary)->Dictionary:
 		if ratio>=.95:continue
 		if ratio<best or (is_equal_approx(ratio,best) and not target.is_empty() and int(ally.id)<int(target.id)):target=ally;best=ratio
 	return target
+static func heal_ceiling(level:int)->float:
+	return float(SUPPORT_SPEC.heal)+16.0*(level-1)
 func release_heal(f:Dictionary)->void:
 	if not support_roster or f.kind!=SUPPORT_ROLE or float(f.hp)<=0.0:return
 	var target:=fighter_by_id(int(f.heal_target));f.heal_target=-1
 	if target.is_empty() or target.id==f.id or target.kind==SUPPORT_ROLE or target.owner!=f.owner or float(target.hp)<=0.0 or heal_recovery.has(int(target.id)) or absf(float(target.progress)-float(f.progress))>float(SUPPORT_SPEC.range)+.08:return
-	var amount:=minf(float(SUPPORT_SPEC.heal)+16.0*(int(f.level)-1),float(target.max_hp)*.12)
+	var amount:=minf(heal_ceiling(int(f.level)),float(target.max_hp)*.12)
 	var actual:=minf(amount,float(target.max_hp)-float(target.hp))
 	if actual<=0:return
 	target.hp+=actual;heal_recovery[int(target.id)]=1.4;healing_casts+=1;healing_done+=actual

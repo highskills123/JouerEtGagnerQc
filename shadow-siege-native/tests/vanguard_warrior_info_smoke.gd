@@ -1,0 +1,53 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func settle()->void:
+	for i in range(5):await process_frame
+func run()->void:
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	var l:=SiegeVanguardLobby.new();l.setup(data);root.add_child(l);l.size=Vector2(720,1280);await settle()
+	l.variant_buttons[SiegeVanguardBoard.PORTRAIT_DUEL].pressed.emit();l.play_button.pressed.emit();l.set_process(false);await settle()
+	l.roster_buttons.ranger.pressed.emit()
+	var cell:Array=l.arena.geometry.routes[0][8];l.arena.cell_pressed.emit(Vector2i(int(cell[0]),int(cell[1])))
+	var before:=l.current_frame().duplicate(true)
+	l.warrior_info_button.pressed.emit();await settle()
+	var dialog:=l.warrior_info_dialog
+	assert(dialog.visible and dialog.body.text.contains("RECRUIT PREVIEW  •  125 GOLD") and dialog.body.text.contains("MAX HP   165") and dialog.body.text.contains("ATTACK   32"))
+	var view:=Rect2(Vector2.ZERO,l.size)
+	assert(view.encloses(dialog.card.get_global_rect()) and view.encloses(dialog.get_ok_button().get_global_rect()))
+	assert(l.current_frame()==before)
+	l.request_back();assert(not dialog.visible and l.current_frame()==before)
+	l.recruit_button.pressed.emit();assert(l.current_frame().gold==475)
+	l.warrior_info_button.pressed.emit();await settle()
+	var row:=l.arena.fighter_at_slot(8)
+	assert(row.forge_cost==150 and dialog.body.text.contains("NEXT FORGE   150 GOLD") and dialog.body.text.contains("MAX HP   165  →  264") and dialog.body.text.contains("ATTACK   32  →  49.28"))
+	assert(dialog.body.text.contains("ATTACK EVERY   0.80s  →  0.75s"))
+	assert(SiegeVanguardLobby.diagnostic_json_parts("WARRIOR_STATS",{"text":dialog.body.text},1)[-1].begins_with("SS_NATIVE_VANGUARD_WARRIOR_STATS_END 1 "))
+	before=l.current_frame().duplicate(true)
+	l.size=Vector2(480,800);await settle()
+	var narrow:=Rect2(Vector2.ZERO,l.size)
+	assert(narrow.encloses(dialog.card.get_global_rect()) and narrow.encloses(dialog.get_ok_button().get_global_rect()) and dialog.body.size.x<=dialog.scroll.size.x)
+	assert(l.current_frame()==before)
+	dialog.get_ok_button().pressed.emit();assert(not dialog.visible and l.current_frame()==before)
+	l.size=Vector2(720,1280);await settle()
+	l.forge_button.pressed.emit();assert(l.current_frame().gold==325 and l.arena.fighter_at_slot(8).level==2)
+	l.warrior_info_button.pressed.emit();await settle()
+	assert(dialog.body.text.contains("TIER 2 → 3") and dialog.body.text.contains("MAX HP   264  →  363") and dialog.body.text.contains("NEXT FORGE   213 GOLD"))
+	dialog.get_ok_button().pressed.emit()
+	l.forge_button.pressed.emit();assert(l.current_frame().gold==112 and l.arena.fighter_at_slot(8).level==3)
+	l.warrior_info_button.pressed.emit();await settle()
+	assert(dialog.body.text.contains("NEXT FORGE   275 GOLD") and dialog.body.text.contains("163 MORE NEEDED"))
+	dialog.get_ok_button().pressed.emit()
+	assert(l.forge_button.disabled)
+	# Every actual tier and role shares the combat formula, including support.
+	var b:=SiegeVanguardBoard.new(data,1,"classic",true)
+	for role in SiegeVanguardBoard.roster(true):
+		for tier in range(1,5):
+			var stat:=b.fighter_stats(role,tier)
+			assert(stat==SiegeVanguardBoard.role_tier_stats(role,tier))
+			var own:Dictionary={"kind":role,"level":tier,"hp":stat.hp,"max_hp":stat.hp,"forge_cost":-1 if tier==4 else 1}
+			var caption:=SiegeVanguardWarriorInfo.text(role,own,0)
+			assert(caption.contains("MAX TIER REACHED")== (tier==4))
+			if role==SiegeVanguardBoard.SUPPORT_ROLE:assert(caption.contains("HEAL UP TO   %d"%int(SiegeVanguardBoard.heal_ceiling(tier))) and caption.contains("max 12% ally HP"))
+	l.queue_free();await settle()
+	print("VANGUARD_WARRIOR_INFO PASS actual selected roster and own accepted price, real 2 forges, shortage/max tier and heal, no spend on inspection, portrait and compact Back")
+	quit()

@@ -29,7 +29,7 @@ def login_form_pattern(length,focused=None):
 
 def parse_json_diagnostic(log,tag):
     """Reassemble the newest complete accepted modal payload without truncation."""
-    assert tag in ("LADDER","RAID_GUIDE","DEBRIEF","SQUAD","DEFENSE")
+    assert tag in ("LADDER","RAID_GUIDE","DEBRIEF","SQUAD","DEFENSE","WARRIOR_STATS")
     ends=list(re.finditer(rf"SS_NATIVE_VANGUARD_{tag}_END (\d+) (\d+)\b",log))
     if not ends:return None
     end=ends[-1]
@@ -77,11 +77,11 @@ def verify_visuals(log,mode):
         assert re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ vanguard \d+",log) and re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ bulwark \d+",log)
 
 class Fixture:
-    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False):
+    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False,verify_warrior_stats=False):
         self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
         self.out.mkdir(exist_ok=True);self.verify_art=verify_art;self.variant=variant;self.new_layout=new_layout;self.verify_tactics=verify_tactics
         self.peer=None;self.video=None;self.signal_proof=None
-        self.verify_team_ping=verify_team_ping;self.verify_guide=verify_guide;self.verify_debrief=verify_debrief;self.difficulty=difficulty;self.verify_forecast=verify_forecast;self.verify_squad_cards=verify_squad_cards
+        self.verify_team_ping=verify_team_ping;self.verify_guide=verify_guide;self.verify_debrief=verify_debrief;self.difficulty=difficulty;self.verify_forecast=verify_forecast;self.verify_squad_cards=verify_squad_cards;self.verify_warrior_stats=verify_warrior_stats
         atexit.register(self.diag)
     @staticmethod
     def adb(*args):
@@ -232,6 +232,22 @@ class Fixture:
         self.wait(fr"SS_NATIVE_SHARED_SIGNAL_DRAW {seat} help {self.size-1}")
         self.signal_proof=(side,seat,self.size-1)
         self.shot("02b-real-team-signal")
+    def warrior_stats_proof(self,s):
+        assert s["wave"]==0 and s["slot"]==12 and s["role"]=="vanguard" and s["gold"]==15
+        after=len(self.logs())
+        self.keyed("WARRIOR_STATS_TARGET",s["wave"],s["gold"],s["owned"],s["slot"],s["role"])
+        self.wait(r"SS_NATIVE_VANGUARD_WARRIOR_STATS_END \d+ \d+",after=after)
+        summary=parse_json_diagnostic(self.logs()[after:],"WARRIOR_STATS")["text"]
+        assert "VANGUARD  •  TIER 1 → 2" in summary
+        assert "MAX HP   280  →  448" in summary and "ATTACK   29  →  44.66" in summary
+        assert "NEXT FORGE   120 GOLD" in summary and "105 MORE NEEDED" in summary
+        assert "Preview only. No gold spent" in summary
+        geometry=self.wait(r"SS_NATIVE_VANGUARD_MODAL_SCROLL_WINDOW WARRIOR_STATS (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)",after=after)
+        assert 0<int(geometry.group(6))<=int(geometry.group(7))
+        self.shot("01a-real-warrior-forge-comparison")
+        self.control("VANGUARD_WARRIOR_STATS_CLOSE",after)
+        self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],slot=s["slot"],available=True)
+        (self.out/"warrior-stats.txt").write_text(summary)
     def raid_guide_proof(self,s):
         after=len(self.logs());self.control("VANGUARD_RAID_GUIDE")
         self.wait(r"SS_NATIVE_VANGUARD_RAID_GUIDE_END \d+ \d+",after=after)
@@ -285,6 +301,7 @@ class Fixture:
         assert s["gold"]==75
         self.keyed("WORKER_TARGET",0,75,0,s["embers"]);s=self.state(wave=0,gold=15,workers=1,owned=4,available=True)
         self.shot("01-paid-mobile-warriors-and-worker")
+        if self.verify_warrior_stats:self.warrior_stats_proof(s)
         if self.verify_team_ping:self.squad_proof(s)
         path="/sdcard/vanguard-combat.mp4"
         self.video=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -384,4 +401,4 @@ class Fixture:
         (self.out/"result.json").write_text(json.dumps(result,indent=2))
         (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode} {self.variant}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
 
-def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics,verify_team_ping,verify_guide,verify_debrief,difficulty,verify_forecast,verify_squad_cards).run()
+def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False,verify_warrior_stats=False):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics,verify_team_ping,verify_guide,verify_debrief,difficulty,verify_forecast,verify_squad_cards,verify_warrior_stats).run()

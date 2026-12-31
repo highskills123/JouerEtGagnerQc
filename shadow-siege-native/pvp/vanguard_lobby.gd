@@ -27,6 +27,10 @@ var threat_label:Label
 var diagnostic_threat:String=""
 var economy_label:Label
 var role_detail_label:Label
+var warrior_info_button:Button
+var warrior_info_dialog:SiegeVanguardInfoDialog
+var warrior_info_slot:int=-1
+var warrior_info_role:String=""
 var round_recap_label:Label
 var diagnostic_recap_wave:int=-1
 var team_label:Label
@@ -103,6 +107,7 @@ func button(parent:Control,caption:String,callback:Callable,points:int=18,primar
 	b.add_theme_stylebox_override("pressed",style(Color("#684837"),Color("#ffe0a0")));b.add_theme_stylebox_override("hover",style(Color("#443844"),Color("#c0a48d")))
 	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
+	if is_instance_valid(warrior_info_dialog):warrior_info_dialog.queue_free();warrior_info_dialog=null
 	if is_instance_valid(squad_dialog):squad_dialog.queue_free();squad_dialog=null;squad_gate_buttons.clear()
 	debrief_copy_epoch+=1
 	if is_instance_valid(debrief_dialog):debrief_dialog.queue_free();debrief_dialog=null;debrief_copy_button=null
@@ -206,6 +211,9 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 		if role==SiegeVanguardBoard.SUPPORT_ROLE:card.tooltip_text="HP %d • Heal up to %d / %.1fs, max 12%% ally HP • Own lane, no revive"%[int(spec.hp),int(spec.heal),float(spec.heal_interval)]
 	var role_info:=HBoxContainer.new();layout.add_child(role_info)
 	role_detail_label=label("",15);role_detail_label.custom_minimum_size.y=24;role_detail_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;role_info.add_child(role_detail_label)
+	warrior_info_button=button(role_info,"STATS",show_warrior_info,14)
+	warrior_info_button.size_flags_horizontal=Control.SIZE_SHRINK_END;warrior_info_button.custom_minimum_size=Vector2(74,32)
+	warrior_info_button.tooltip_text="Inspect actual warrior stats and compare the next forge tier without spending gold."
 	roster_page_button=button(role_info,"SUPPORT ›",func():roster_page=1-roster_page;selected_role=SiegeVanguardBoard.SUPPORT_ROLE if roster_page==1 else "vanguard";refresh(),14)
 	roster_page_button.size_flags_horizontal=Control.SIZE_SHRINK_END;roster_page_button.custom_minimum_size=Vector2(110,32)
 	roster_page_button.visible=bool(g.get("support_roster",false))
@@ -328,7 +336,7 @@ func buy_worker()->void:
 ## Bounded log transport for exact rendered text/data, including Unicode.
 ## This is diagnostic only, never the gameplay/network protocol.
 static func diagnostic_json_parts(tag:String,data:Dictionary,sequence:int)->PackedStringArray:
-	if tag not in ["LADDER","RAID_GUIDE","DEBRIEF","SQUAD","DEFENSE"]:return PackedStringArray()
+	if tag not in ["LADDER","RAID_GUIDE","DEBRIEF","SQUAD","DEFENSE","WARRIOR_STATS"]:return PackedStringArray()
 	var encoded:=Marshalls.raw_to_base64(JSON.stringify(data).to_utf8_buffer())
 	var total:=ceili(float(encoded.length())/420.0)
 	var parts:=PackedStringArray()
@@ -395,12 +403,41 @@ func advance(delta:float)->void:
 func role_detail(row:Dictionary)->String:
 	if not row.is_empty():
 		if row.kind==SiegeVanguardBoard.SUPPORT_ROLE:
-			return "DAWNKEEPER • T%d • %d/%d HP • HEAL ≤%d"%[int(row.level),ceili(float(row.hp)),int(row.max_hp),int(SiegeVanguardBoard.SUPPORT_SPEC.heal)+16*(int(row.level)-1)]
+			return "DAWNKEEPER • T%d • %d/%d HP • HEAL ≤%d"%[int(row.level),ceili(float(row.hp)),int(row.max_hp),int(SiegeVanguardBoard.heal_ceiling(int(row.level)))]
 		return "%s • TIER %d • %d/%d HP"%[str(row.kind).to_upper(),int(row.level),ceili(float(row.hp)),int(row.max_hp)]
 	var spec:Dictionary=SiegeVanguardBoard.role_spec(selected_role)
 	if selected_role==SiegeVanguardBoard.SUPPORT_ROLE:return "DAWNKEEPER • %d HP • HEAL %d / %.1fs"%[int(spec.hp),int(spec.heal),float(spec.heal_interval)]
 	var role_trait:String="BLOCKS %d"%int(spec.block) if int(spec.block)>0 else ("SHIELD DMG ×%.1f"%float(spec.shield) if float(spec.shield)>1.0 else "RANGE %.2f"%float(spec.range))
 	return "%s • %d HP • %d DMG • %s"%[selected_role.to_upper(),int(spec.hp),int(spec.damage),role_trait]
+## Own accepted projection only; opening this never submits a command.
+func show_warrior_info()->void:
+	var f:=current_frame()
+	if f.is_empty() or bool(f.get("finished",false)) or not is_instance_valid(arena):return
+	warrior_info_slot=selected_slot;warrior_info_role=selected_role
+	var row:=arena.fighter_at_slot(warrior_info_slot)
+	if not row.is_empty():warrior_info_role=str(row.kind)
+	if not is_instance_valid(warrior_info_dialog):
+		warrior_info_dialog=SiegeVanguardInfoDialog.new();warrior_info_dialog.title="VANGUARD • WARRIOR STATS";warrior_info_dialog.ok_button_text="CLOSE";warrior_info_dialog.evidence_enabled=diagnostic();warrior_info_dialog.evidence_tag="WARRIOR_STATS";add_child(warrior_info_dialog)
+	warrior_info_dialog.dialog_text=warrior_info_text(f)
+	warrior_info_dialog.popup_centered(Vector2i(640,820))
+	if diagnostic():
+		report_json_payload("WARRIOR_STATS",{"text":warrior_info_dialog.dialog_text})
+		report_warrior_info_controls.call_deferred()
+func warrior_info_text(f:Dictionary)->String:
+	var row:=arena.fighter_at_slot(warrior_info_slot)
+	var kind:=str(row.get("kind",warrior_info_role))
+	return SiegeVanguardWarriorInfo.text(kind,row,int(f.get("gold",0)))
+func refresh_warrior_info(f:Dictionary)->void:
+	if not is_instance_valid(warrior_info_dialog) or not warrior_info_dialog.visible:return
+	# Recompute from accepted local projection, not speculative recruit/forge state.
+	var summary:=warrior_info_text(f)
+	if warrior_info_dialog.dialog_text!=summary:warrior_info_dialog.dialog_text=summary
+func report_warrior_info_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if is_instance_valid(warrior_info_dialog) and warrior_info_dialog.visible:report_point("VANGUARD_WARRIOR_STATS_CLOSE",warrior_info_dialog.get_ok_button())
+func warrior_info_back()->bool:
+	if not is_instance_valid(warrior_info_dialog) or not warrior_info_dialog.visible:return false
+	warrior_info_dialog.hide();return true
 func refresh_round_recap(f:Dictionary)->void:
 	var recap:Dictionary=f.get("round_recap",{})
 	var show:bool=not recap.is_empty() and f.get("phase") in ["build","finished"] and int(recap.wave)==int(f.wave)
@@ -507,6 +544,7 @@ func refresh()->void:
 	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[int(f.seat)].ready and command_available();var done:=bool(f.finished)
 	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
 	role_detail_label.text=role_detail(row);arena.set_formation_preview(selected_role,selected_slot)
+	warrior_info_button.disabled=done;refresh_warrior_info(f)
 	for role in roster_buttons:
 		var card:Button=roster_buttons[role]
 		card.set_pressed_no_signal(role==selected_role)
@@ -579,7 +617,7 @@ func report_battle(generation:int)->void:
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
 	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
-	report_point("VANGUARD_DEBRIEF",debrief_button);report_point("VANGUARD_RAID_GUIDE",raid_guide_button)
+	report_point("VANGUARD_DEBRIEF",debrief_button);report_point("VANGUARD_RAID_GUIDE",raid_guide_button);report_point("VANGUARD_WARRIOR_STATS",warrior_info_button)
 	report_point("VANGUARD_TEAM_PING",team_ping_button)
 	report_point("VANGUARD_SQUAD",squad_button)
 	if team_ping_panel.visible:
@@ -600,6 +638,9 @@ func report_battle(generation:int)->void:
 	if not page_target.is_empty():
 		var page_center:=roster_page_button.get_screen_transform()*(roster_page_button.size*.5)
 		print("SS_NATIVE_VANGUARD_ROSTER_TARGET ",w," ",gold," ",owned," ",roster_page," ",roundi(page_center.x)," ",roundi(page_center.y))
+	if not warrior_info_button.disabled and warrior_info_button.is_visible_in_tree() and get_viewport_rect().grow(.1).encloses(warrior_info_button.get_global_rect()):
+		var p:=warrior_info_button.get_screen_transform()*(warrior_info_button.size*.5)
+		print("SS_NATIVE_VANGUARD_WARRIOR_STATS_TARGET ",w," ",gold," ",owned," ",selected_slot," ",selected_role," ",roundi(p.x)," ",roundi(p.y))
 	var target:=ready_touch_target()
 	if not target.is_empty():
 		var p:=ready_button.get_screen_transform()*(ready_button.size*.5)
@@ -628,7 +669,7 @@ func report_battle(generation:int)->void:
 			if not c.disabled and c.is_visible_in_tree():
 				var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_SEND_TARGET ",w," ",embers," ",raid_gate," ",kind," ",roundi(p.x)," ",roundi(p.y))
 func request_back()->void:
-	if debrief_back() or raid_guide_back() or squad_back():return
+	if warrior_info_back() or debrief_back() or raid_guide_back() or squad_back():return
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return
 	if camera_back():return

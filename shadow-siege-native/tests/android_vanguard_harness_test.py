@@ -37,10 +37,11 @@ class VanguardEvidenceTests(unittest.TestCase):
         chunks=[raw[i:i+420] for i in range(0,len(raw),420)]
         def frame(tag):
             return "\n".join([f"SS_NATIVE_VANGUARD_{tag}_PART 2 {i} {len(chunks)} {part}" for i,part in enumerate(chunks)]+[f"SS_NATIVE_VANGUARD_{tag}_END 2 {len(chunks)}"])
-        log=frame("RAID_GUIDE")+"\n"+frame("DEBRIEF")+"\n"+frame("DEFENSE")
+        log=frame("RAID_GUIDE")+"\n"+frame("DEBRIEF")+"\n"+frame("DEFENSE")+"\n"+frame("WARRIOR_STATS")
         self.assertEqual(parse_json_diagnostic(log,"RAID_GUIDE"),payload)
         self.assertEqual(parse_json_diagnostic(log,"DEBRIEF"),payload)
         self.assertEqual(parse_json_diagnostic(log,"DEFENSE"),payload)
+        self.assertEqual(parse_json_diagnostic(log,"WARRIOR_STATS"),payload)
         self.assertIsNone(parse_ladder_diagnostic(log))
     def test_meters(self):
         log="SS_NATIVE_VANGUARD_HUD_VALUES wave 2 39 40 975 167\nSS_NATIVE_VANGUARD_HUD_VALUES won 6 40 40 1000 1000"
