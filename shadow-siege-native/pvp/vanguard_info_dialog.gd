@@ -18,9 +18,60 @@ var body:Label
 var actions:HBoxContainer
 var okay:Button
 var extra_buttons:Array[Button]=[]
+var squad_body:VBoxContainer
+var squad_cards:Array[PanelContainer]=[]
+var squad_summary:Label
+var squad_card_texts:Array[Label]=[]
+var squad_state_texts:Array[Label]=[]
+var squad_key:String=""
 var preferred:=Vector2(650,780)
 var evidence_tag:String=""
 var evidence_enabled:bool=false
+func squad_label(value:String,font_size:int,color:Color)->Label:
+	var node:=Label.new();node.text=value;node.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	node.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	node.add_theme_font_size_override("font_size",font_size);node.add_theme_color_override("font_color",color)
+	node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return node
+## Render all allied gates in compact native game cards rather than a long
+## text list. The accepted textual summary is retained for exact verification.
+func set_squad_view(frame:Dictionary,offline:bool)->void:
+	var rows:=SiegeVanguardSquadGuide.rows(frame)
+	if rows.is_empty():return
+	if not is_instance_valid(card):build()
+	var key:=SiegeVanguardSquadGuide.text(frame,offline)
+	if key==squad_key:return
+	squad_key=key;dialog_text=key;body.hide()
+	if not is_instance_valid(squad_body):
+		squad_body=VBoxContainer.new();squad_body.add_theme_constant_override("separation",10)
+		squad_body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(squad_body)
+		squad_summary=squad_label("",20,Color("#e9d9b8"));squad_body.add_child(squad_summary)
+	squad_summary.text="SHARED SHRINE  %d/%d   •   WAVE %d/6   •   %s"%[int(frame.lives),int(frame.max_lives),int(frame.wave),str(frame.phase).to_upper()]
+	for node in squad_cards:squad_body.remove_child(node);node.queue_free()
+	squad_cards.clear();squad_card_texts.clear();squad_state_texts.clear()
+	for row in rows:
+		var gate:=int(row.seat)+1
+		var identity:="YOU" if row.own else (("AI %d" if offline else "PLAYER %d")%gate)
+		var state:="FORFEITED" if row.forfeited else ("FINISHED" if frame.finished else ("FIGHTING" if frame.phase=="wave" else ("READY" if row.ready else "PREPARING")))
+		var accent:=Color("#d8b878") if row.own else Color("#75c7bf")
+		if row.forfeited:accent=Color("#d98888")
+		var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var style:=StyleBoxFlat.new();style.bg_color=Color("#231e2d");style.border_color=accent.darkened(.12)
+		style.set_corner_radius_all(10);style.set_border_width_all(1);style.border_width_left=5
+		style.content_margin_left=12;style.content_margin_right=12;style.content_margin_top=8;style.content_margin_bottom=8
+		panel.add_theme_stylebox_override("panel",style);squad_body.add_child(panel);squad_cards.append(panel)
+		var card_rows:=VBoxContainer.new();card_rows.add_theme_constant_override("separation",3);panel.add_child(card_rows)
+		var top:=HBoxContainer.new();card_rows.add_child(top)
+		var gate_label:=squad_label("GATE %d  •  %s"%[gate,identity],19,accent);top.add_child(gate_label)
+		var status_color:=Color("#e9c780") if state=="PREPARING" else (Color("#f0a4a4") if state=="FORFEITED" else Color("#9be0cc"))
+		var state_label:=squad_label(state,17,status_color);state_label.custom_minimum_size.x=112;state_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;state_label.size_flags_horizontal=Control.SIZE_SHRINK_END;top.add_child(state_label);squad_state_texts.append(state_label)
+		var stats_label:=squad_label("WARRIORS %d/%d   •   FOES %d   •   RAIDS %d"%[int(row.alive),int(row.total),int(row.active),int(row.raiders)],18,Color("#e4e0e9"));card_rows.add_child(stats_label);squad_card_texts.append(stats_label)
+		var queued:=squad_label("BASE QUEUED %d"%int(row.queued),16,Color("#ae9dbf"));card_rows.add_child(queued)
+	var footer:=squad_label("Base queued excludes hidden rival purchases. Focus a gate below.",15,Color("#b9a9bf"))
+	# Reuse a single explanatory footer across updates.
+	for node in squad_body.get_children():
+		if node.name=="SquadExplanation":squad_body.remove_child(node);node.queue_free()
+	footer.name="SquadExplanation";squad_body.add_child(footer)
 func get_ok_button()->Button:return okay
 func button_skin(primary:bool)->Button:
 	var b:=Button.new()
@@ -66,7 +117,7 @@ func report_scroll()->void:
 	var bar:=scroll.get_v_scroll_bar()
 	var from:=scroll.get_screen_transform()*(scroll.size*Vector2(.5,.80))
 	var to:=scroll.get_screen_transform()*(scroll.size*Vector2(.5,.20))
-	print("SS_NATIVE_VANGUARD_MODAL_SCROLL_WINDOW ",evidence_tag," ",roundi(from.x)," ",roundi(from.y)," ",roundi(to.x)," ",roundi(to.y)," ",maxi(0,roundi(bar.max_value-bar.page))," ",roundi(body.size.x)," ",roundi(scroll.size.x))
+	print("SS_NATIVE_VANGUARD_MODAL_SCROLL_WINDOW ",evidence_tag," ",roundi(from.x)," ",roundi(from.y)," ",roundi(to.x)," ",roundi(to.y)," ",maxi(0,roundi(bar.max_value-bar.page))," ",roundi(squad_body.size.x if is_instance_valid(squad_body) else body.size.x)," ",roundi(scroll.size.x))
 func build()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP;z_index=100

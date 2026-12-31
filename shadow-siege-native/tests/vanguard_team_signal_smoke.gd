@@ -53,6 +53,11 @@ func run()->void:
 	assert(visible.reduce(func(sum,r):return sum+int(r.total),0)==1)
 	assert(SiegeVanguardSquadGuide.rows(peers[3].vanguard_state).reduce(func(sum,r):return sum+int(r.total),0)==1)
 	assert(l.squad_dialog.dialog_text.contains("1/1 warriors alive") and local.vanguard_state.gold==600 and local.vanguard_state.vanguard.embers==0)
+	var ally_seat:=int(peers[0].vanguard_state.seat)
+	assert(l.squad_dialog.squad_card_texts.size()==4 and l.squad_dialog.squad_card_texts[ally_seat].text.contains("WARRIORS 1/1"))
+	for i in range(4):
+		if i!=ally_seat:assert(l.squad_dialog.squad_card_texts[i].text.contains("WARRIORS 0/0"))
+
 	l.squad_gate_buttons[3].pressed.emit();await process_frame
 	assert(not l.squad_dialog.visible and l.active and l.client.authenticated and l.arena.zoom_index==1)
 	var gate:Array=l.arena.geometry.routes[3][0]

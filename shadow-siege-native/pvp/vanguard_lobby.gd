@@ -258,7 +258,7 @@ func show_squad()->void:
 			gate.tooltip_text="Focus the actual allied gate %d without changing formation."%(lane+1);squad_gate_buttons.append(gate)
 		squad_dialog.custom_action.connect(func(action_name):
 			if action_name.is_valid_int():focus_squad_gate(int(action_name)))
-	squad_dialog.dialog_text=summary;squad_dialog.popup_centered(Vector2i(640,870))
+	squad_dialog.set_squad_view(current_frame(),local_mode());squad_dialog.popup_centered(Vector2i(640,870))
 	if diagnostic():
 		report_json_payload("SQUAD",{"text":summary})
 		report_squad_controls.call_deferred()
@@ -272,6 +272,10 @@ func report_squad_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if is_instance_valid(squad_dialog) and squad_dialog.visible:
 		report_point("VANGUARD_SQUAD_CLOSE",squad_dialog.get_ok_button())
+		var fitting:=0
+		for panel in squad_dialog.squad_cards:
+			if squad_dialog.scroll.get_global_rect().encloses(panel.get_global_rect()):fitting+=1
+		print("SS_NATIVE_VANGUARD_SQUAD_CARDS ",squad_dialog.squad_cards.size()," ",fitting)
 		for lane in range(squad_gate_buttons.size()):report_point("VANGUARD_SQUAD_GATE_%d"%lane,squad_gate_buttons[lane])
 func squad_back()->bool:
 	if not is_instance_valid(squad_dialog) or not squad_dialog.visible:return false
@@ -484,7 +488,7 @@ func refresh()->void:
 	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
 	raid_guide_button.disabled=done
 	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:raid_guide_dialog.dialog_text=SiegeVanguardRaidGuide.defense_text(f,catalog) if defense_guide_open else raid_guide_text()
-	if is_instance_valid(squad_dialog) and squad_dialog.visible:squad_dialog.dialog_text=squad_text()
+	if is_instance_valid(squad_dialog) and squad_dialog.visible:squad_dialog.set_squad_view(f,local_mode())
 	raid_row.visible=raids_open and preparing;gate_button.text="GATE %d"%(raid_gate+1);gate_button.disabled=party_size==1
 	raid_page_button.text="MORE ›" if raid_page==0 else "‹ 1/2"
 	for kind in send_buttons:

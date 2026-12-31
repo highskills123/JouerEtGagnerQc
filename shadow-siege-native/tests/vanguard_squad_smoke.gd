@@ -17,6 +17,19 @@ func run()->void:
 		assert(l.squad_dialog.visible and view.encloses(l.squad_dialog.get_ok_button().get_global_rect()) and l.squad_dialog.dialog_text.contains("GATE %d"%size))
 		assert(l.squad_dialog.dialog_text.contains("YOU • PREPARING") and l.squad_dialog.dialog_text.contains("Only your team's accepted formation"))
 		assert(l.squad_gate_buttons.size()==size and l.squad_gate_buttons.all(func(b):return view.encloses(b.get_global_rect())))
+		assert(l.squad_dialog.squad_cards.size()==size and not l.squad_dialog.body.visible)
+		assert(l.squad_dialog.squad_summary.text.contains("SHARED SHRINE  %d/%d"%[10*size,10*size]))
+		for i in range(size):
+			assert(l.squad_dialog.scroll.get_global_rect().encloses(l.squad_dialog.squad_cards[i].get_global_rect()))
+			assert(l.squad_dialog.squad_card_texts[i].text.contains("WARRIORS 0/0") and l.squad_dialog.squad_card_texts[i].text.contains("FOES 0"))
+		assert(l.squad_dialog.squad_state_texts[0].text=="PREPARING")
+		# At smaller phone viewport the scrolling container keeps buttons usable.
+		l.size=Vector2(480,800);await process_frame;await process_frame
+		var narrow:=Rect2(Vector2.ZERO,Vector2(480,800))
+		assert(narrow.encloses(l.squad_dialog.card.get_global_rect()) and l.squad_gate_buttons.all(func(b):return narrow.encloses(b.get_global_rect())))
+		assert(l.squad_dialog.squad_body.size.x<=l.squad_dialog.scroll.size.x)
+		l.size=Vector2(720,1280);await process_frame;await process_frame
+
 		var selected_before:=l.selected_slot
 		l.squad_gate_buttons[size-1].pressed.emit();await process_frame
 		assert(not l.squad_dialog.visible and l.arena.zoom_index==1 and l.selected_slot==selected_before)
