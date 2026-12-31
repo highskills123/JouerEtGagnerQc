@@ -3359,3 +3359,5 @@ V1552: genuine compact cleared-wave reward recap on the native HUD, actual own e
 V1553: all seven real legal Vanguard rival monster sends now reachable in two native pages with current wave unlock/Ember/target and accurate stat/income hints. Actual paid shield, warden and scarab spawns on opponent board proven. Four focused source tests pass.
 
 V1554: actual cause of result shown in native HUD, including exact authoritative active combat seconds for tied objectives. Both full offline and real private native 1v1/4v4 source tests pass.
+
+V1560: Vanguard ranked-capable **loopback-only** local test server can be launched with `godot --headless --path shadow-siege-native --script res://pvp/vanguard_dev_server.gd -- 9084 --ranked-lab`. Without that host option all existing private matches stay unranked. Separate 1v1/2v2/4v4 seasons, durable real results and private personal recent records; no public production endpoint. Exact Android milestone adds ranked portrait duel and ranked grand 4v4 while preserving previous installed scenarios (57 jobs total). Native and installed validation pending.
