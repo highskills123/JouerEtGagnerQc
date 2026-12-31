@@ -29,7 +29,7 @@ def login_form_pattern(length,focused=None):
 
 def parse_json_diagnostic(log,tag):
     """Reassemble the newest complete accepted modal payload without truncation."""
-    assert tag in ("LADDER","RAID_GUIDE","DEBRIEF","SQUAD")
+    assert tag in ("LADDER","RAID_GUIDE","DEBRIEF","SQUAD","DEFENSE")
     ends=list(re.finditer(rf"SS_NATIVE_VANGUARD_{tag}_END (\d+) (\d+)\b",log))
     if not ends:return None
     end=ends[-1]
@@ -77,11 +77,11 @@ def verify_visuals(log,mode):
         assert re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ vanguard \d+",log) and re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ bulwark \d+",log)
 
 class Fixture:
-    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard"):
+    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False):
         self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
         self.out.mkdir(exist_ok=True);self.verify_art=verify_art;self.variant=variant;self.new_layout=new_layout;self.verify_tactics=verify_tactics
         self.peer=None;self.video=None;self.signal_proof=None
-        self.verify_team_ping=verify_team_ping;self.verify_guide=verify_guide;self.verify_debrief=verify_debrief;self.difficulty=difficulty
+        self.verify_team_ping=verify_team_ping;self.verify_guide=verify_guide;self.verify_debrief=verify_debrief;self.difficulty=difficulty;self.verify_forecast=verify_forecast;self.verify_squad_cards=verify_squad_cards
         atexit.register(self.diag)
     @staticmethod
     def adb(*args):
@@ -208,6 +208,8 @@ class Fixture:
         summary=parse_json_diagnostic(self.logs()[after:],"SQUAD")["text"]
         assert f"GATE {self.size}" in summary and "YOUR SHARED SHRINE" in summary and "4/4 warriors alive" in summary
         assert "Only your team's accepted formation" in summary and "base queued" in summary
+        if self.verify_squad_cards:
+            self.wait(fr"SS_NATIVE_VANGUARD_SQUAD_CARDS {self.size} {self.size}\b",after=after)
         self.shot("01b-native-squad-overview")
         self.control("VANGUARD_SQUAD_GATE_"+str(self.size-1),after)
         self.wait(fr"SS_NATIVE_VANGUARD_SQUAD_FOCUS {self.size-1} 1",after=after)
@@ -243,6 +245,19 @@ class Fixture:
             value=int(self.wait(r"SS_NATIVE_VANGUARD_MODAL_SCROLL_VALUE RAID_GUIDE ([1-9]\d*)",after=start).group(1))
             assert 0<value<=extent
             self.shot("03b-native-guide-scrolled")
+        if self.verify_forecast:
+            tab_start=len(self.logs());self.control("VANGUARD_DEFENSE_TAB",after)
+            self.wait(r"SS_NATIVE_VANGUARD_DEFENSE_END \d+ \d+",after=tab_start)
+            forecast=parse_json_diagnostic(self.logs()[tab_start:],"DEFENSE")["text"]
+            assert "BASE WAVE 2/6" in forecast and "5 enemies per gate" in forecast
+            assert f"{self.size*5} across your team" in forecast and "1 × ONI" in forecast and "1 × SHAMAN" in forecast
+            assert "Rival raids are extra" in forecast and "BOSS WAVE" not in forecast
+            self.shot("03c-real-defense-forecast")
+            restore_start=len(self.logs());self.control("VANGUARD_DEFENSE_TAB",tab_start)
+            self.wait(r"SS_NATIVE_VANGUARD_RAID_GUIDE_END \d+ \d+",after=restore_start)
+            assert parse_json_diagnostic(self.logs()[restore_start:],"RAID_GUIDE")["text"]==guide
+            after=restore_start
+            (self.out/"defense-forecast.txt").write_text(forecast)
         self.control("VANGUARD_RAID_GUIDE_CLOSE",after)
         self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],available=True)
         (self.out/"raid-guide.txt").write_text(guide)
@@ -367,4 +382,4 @@ class Fixture:
         (self.out/"result.json").write_text(json.dumps(result,indent=2))
         (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode} {self.variant}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
 
-def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard"):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics,verify_team_ping,verify_guide,verify_debrief,difficulty).run()
+def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard",verify_forecast=False,verify_squad_cards=False):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics,verify_team_ping,verify_guide,verify_debrief,difficulty,verify_forecast,verify_squad_cards).run()

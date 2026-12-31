@@ -34,6 +34,14 @@ func run()->void:
 	var guide:=l.raid_guide_dialog.dialog_text
 	assert(guide.to_utf8_buffer().size()>925 and guide.contains("ONI • 110E") and guide.contains("SHAMAN • 185E") and guide.contains("READY • 0 E left • 16G/clear after"))
 	for line in SiegeVanguardLobby.diagnostic_json_parts("RAID_GUIDE",{"text":guide},8):print(line)
+	l.raid_guide_tab.pressed.emit();await process_frame
+	var defense:=l.raid_guide_dialog.dialog_text
+	assert(defense.contains("BASE WAVE 2/6") and defense.contains("5 enemies per gate") and defense.contains("1 × ONI") and defense.contains("1 × SHAMAN"))
+	var defense_parts:=SiegeVanguardLobby.diagnostic_json_parts("DEFENSE",{"text":defense},10)
+	assert(defense_parts.size()>1)
+	for line in defense_parts:print(line)
+	l.raid_guide_tab.pressed.emit();await process_frame
+	assert(l.raid_guide_dialog.dialog_text==guide and not l.defense_guide_open)
 	l.request_back()
 	assert(l.current_frame().vanguard.embers==110 and l.practice.game.send_receipts.is_empty())
 	for i in range(30000):

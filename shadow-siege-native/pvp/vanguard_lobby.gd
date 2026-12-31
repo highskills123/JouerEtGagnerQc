@@ -315,7 +315,7 @@ func buy_worker()->void:
 ## Bounded log transport for exact rendered text/data, including Unicode.
 ## This is diagnostic only, never the gameplay/network protocol.
 static func diagnostic_json_parts(tag:String,data:Dictionary,sequence:int)->PackedStringArray:
-	if tag not in ["LADDER","RAID_GUIDE","DEBRIEF","SQUAD"]:return PackedStringArray()
+	if tag not in ["LADDER","RAID_GUIDE","DEBRIEF","SQUAD","DEFENSE"]:return PackedStringArray()
 	var encoded:=Marshalls.raw_to_base64(JSON.stringify(data).to_utf8_buffer())
 	var total:=ceili(float(encoded.length())/420.0)
 	var parts:=PackedStringArray()
@@ -350,9 +350,14 @@ func switch_defense_guide()->void:
 	raid_guide_dialog.heading.text=raid_guide_dialog.title
 	raid_guide_dialog.dialog_text=SiegeVanguardRaidGuide.defense_text(current_frame(),catalog) if defense_guide_open else raid_guide_text()
 	raid_guide_dialog.scroll.set_deferred("scroll_vertical",0)
+	if diagnostic():
+		report_json_payload("DEFENSE" if defense_guide_open else "RAID_GUIDE",{"text":raid_guide_dialog.dialog_text})
+		report_raid_guide_controls.call_deferred()
 func report_raid_guide_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
-	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:report_point("VANGUARD_RAID_GUIDE_CLOSE",raid_guide_dialog.get_ok_button())
+	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:
+		report_point("VANGUARD_RAID_GUIDE_CLOSE",raid_guide_dialog.get_ok_button())
+		report_point("VANGUARD_DEFENSE_TAB",raid_guide_tab)
 func raid_guide_back()->bool:
 	if not is_instance_valid(raid_guide_dialog) or not raid_guide_dialog.visible:return false
 	raid_guide_dialog.hide();return true
