@@ -1,0 +1,51 @@
+"""Real installed Legion mobile guide, tactical preview and original combat art."""
+from android_legion_harness import Legion,COST
+from android_legion_pixels import assert_both_camps,assert_own_zoom
+
+def run_showcase(package,out):
+    f=Legion(package,out);f.launch()
+    f.control("GUIDE")
+    f.wait(r"SS_NATIVE_VANGUARD_MODAL_SCROLL_WINDOW LEGION_GUIDE ")
+    f.shot("02-real-4v4-guide");f.adb("shell","input","keyevent","KEYCODE_BACK")
+    f.control("SIZE_1");f.control("DRAFT_FREE")
+    mark=len(f.logs());f.control("GUIDE")
+    f.wait(r"SS_NATIVE_VANGUARD_MODAL_SCROLL_WINDOW LEGION_GUIDE ",after=mark)
+    f.shot("03-real-1v1-guide");f.adb("shell","input","keyevent","KEYCODE_BACK")
+    f.control("LENGTH_6");f.control("PLAY")
+    f.state(mode="offline",policy="free",rounds=6,wave=0,phase="build",gold=600)
+    own=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("04-own-build-area"),own)
+    mark=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,mark)
+    both=assert_both_camps(f.shot("05-both-real-camps"),overview,(29,23),13)
+    (f.out/"pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both}))
+    mark=len(f.logs());f.control("SEAT_1_0");rival=f.camera(2,False,mark)
+    assert rival[0]>own[0]+5
+    f.state(pad=-1,gold=600,owned=0);f.shot("06-real-rival-scout")
+    mark=len(f.logs());f.control("KING_VIEW_1");king=f.camera(2,False,mark)
+    assert king[1]>rival[1]+3
+    f.state(pad=-1,gold=600,owned=0);f.shot("07-actual-rival-king")
+    mark=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,mark)
+    f.control("INTEL");f.wait(r"SS_NATIVE_LEGION_INTEL_TAB wave 0 600")
+    f.shot("08-real-wave-intel")
+    f.control("INTEL_TOGGLE");f.wait(r"SS_NATIVE_LEGION_INTEL_TAB raid 0 600")
+    f.shot("09-real-raid-guide");f.adb("shell","input","keyevent","KEYCODE_BACK")
+    f.state(gold=600,owned=0)
+    for pad,kind,home in [(10,"ironclad",10),(20,"frostbow",9),(30,"stormshot",12)]:
+        f.select_role(kind);before=f.pad(pad)
+        f.wait(rf"SS_NATIVE_LEGION_FORMATION_PREVIEW {pad} {kind} {home} [\d.]+")
+        f.shot("10-real-preview-"+kind)
+        f.control("BUILD");f.state(owned=before["owned"]+1,gold=before["gold"]-COST[kind])
+    f.wait(r"SS_NATIVE_LEGION_ARMY 480 3 1 2 0")
+    f.control("WORKER");f.state(gold=60,workers=1,owned=3)
+    f.shot("11-paid-army-value-and-worker")
+    mark=len(f.logs());f.control("READY");f.state(wave=1,phase="wave")
+    for kind in ("frostbow","stormshot","ironclad"):
+        f.wait(rf"SS_NATIVE_VANGUARD_ATLAS_DRAW {kind} walk [0-3] res://assets/legion-{kind}-atlas.webp \d+ \d+ 512 512",after=mark)
+        f.wait(rf"SS_NATIVE_VANGUARD_ATLAS_DRAW {kind} attack [0-3] res://assets/legion-{kind}-atlas.webp \d+ \d+ 512 512",after=mark)
+    for kind in ("frostbow","stormshot"):
+        f.wait(rf"SS_NATIVE_VANGUARD_RELEASE \d+ {kind} 2 \d+",after=mark)
+        f.wait(rf"SS_NATIVE_VANGUARD_IMPACT \d+ {kind} \d+",after=mark)
+    f.wait(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ ironclad \d+",after=mark)
+    f.wait(r"SS_NATIVE_SHARED_DRAW_ARROW spirit",after=mark)
+    f.shot("12-real-original-combat")
+    f.state(wave=1,phase="build")
+    (f.out/"verification.txt").write_text("PASS real installed Android 14 optional Legion guide, genuine own/rival/King camera, read-only exact intel/raid and actual legal paid army, mapped pads/rally, original Frostbow/Stormshot/Ironclad moving/attacking atlas, pose-2 arrows and true impacts. Emulator only.\n")

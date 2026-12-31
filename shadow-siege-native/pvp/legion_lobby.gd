@@ -253,9 +253,18 @@ func show_intel()->void:
 	if not is_instance_valid(intel_dialog):
 		intel_dialog=SiegeVanguardInfoDialog.new();intel_dialog.title="LEGION • WAVE INTEL";intel_dialog.evidence_tag="LEGION_INTEL";intel_dialog.evidence_enabled=diagnostic();add_child(intel_dialog)
 		intel_toggle=intel_dialog.add_button("RAID GUIDE",true,"raid")
-		intel_dialog.custom_action.connect(func(_action):intel_raid=not intel_raid;refresh_intel())
+		intel_dialog.custom_action.connect(toggle_intel_tab)
 	intel_raid=false;refresh_intel()
 	intel_dialog.popup_centered(Vector2i(640,850))
+	if diagnostic():report_intel_controls.call_deferred()
+func toggle_intel_tab(_action:String)->void:
+	intel_raid=not intel_raid;refresh_intel()
+	if diagnostic():report_intel_controls.call_deferred()
+func report_intel_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(intel_dialog) or not intel_dialog.visible:return
+	report_point("INTEL_TOGGLE",intel_toggle)
+	print("SS_NATIVE_LEGION_INTEL_TAB ",("raid" if intel_raid else "wave")," ",int(frame.wave)," ",int(frame.gold))
 func refresh_intel()->void:
 	if not is_instance_valid(intel_dialog) or frame.is_empty():return
 	var unit:=own_selected()
