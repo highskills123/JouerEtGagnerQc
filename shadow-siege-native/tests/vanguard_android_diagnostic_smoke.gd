@@ -53,6 +53,31 @@ func run()->void:
 	var debrief:=l.debrief_dialog.dialog_text
 	assert(debrief.contains("SHADOW SIEGE") and debrief.contains("Active battle") and debrief.contains("UNRANKED • NO RP"))
 	for line in SiegeVanguardLobby.diagnostic_json_parts("DEBRIEF",{"text":debrief},9):print(line)
+	# Model Android's delayed clipboard readback with the real terminal
+	# summary. No second write, no confirmation of stale text.
+	var writes:Array[String]=[]
+	var reads:Array[int]=[0]
+	var write:=func(value:String):writes.append(value)
+	var delayed:=func():
+		reads[0]+=1
+		return writes[0] if reads[0]>=4 else "previous clipboard"
+	l.copy_debrief_result(write,delayed,.02,6)
+	assert(l.debrief_copy_button.disabled and l.debrief_copy_button.text=="COPYING..." and writes==[debrief])
+	for i in range(30):
+		if not l.debrief_copy_button.disabled:break
+		await create_timer(.02).timeout
+	assert(l.debrief_copy_button.text=="COPIED" and reads[0]==4 and writes==[debrief])
+	l.copy_debrief_result(write,func():return "different text",.02,3)
+	for i in range(30):
+		if not l.debrief_copy_button.disabled:break
+		await create_timer(.02).timeout
+	assert(l.debrief_copy_button.text=="RETRY COPY" and writes==[debrief,debrief])
+	l.copy_debrief_result(write,func():return "not ready",.02,6)
+	l.request_back();assert(not l.debrief_dialog.visible)
+	l.show_debrief();await process_frame
+	await create_timer(.15).timeout
+	assert(l.debrief_copy_button.text=="COPY RESULT" and not l.debrief_copy_button.disabled and writes==[debrief,debrief,debrief])
+
 	# Exact bounded payload encoding with the full 30-row display and Unicode.
 	var rows:Array=[]
 	for i in range(30):rows.append({"name":"Éclaireur 影 %d"%i,"position":i+1,"rating":1400-i,"tier":"SILVER","wins":25,"losses":5,"draws":1,"size":4})

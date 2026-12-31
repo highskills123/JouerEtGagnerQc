@@ -57,6 +57,7 @@ var ready_button:Button
 var debrief_button:Button
 var debrief_dialog:SiegeVanguardInfoDialog
 var debrief_copy_button:Button
+var debrief_copy_epoch:int=0
 var pause_button:Button
 var speed_button:Button
 var zoom_button:Button
@@ -103,6 +104,7 @@ func button(parent:Control,caption:String,callback:Callable,points:int=18,primar
 	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
 	if is_instance_valid(squad_dialog):squad_dialog.queue_free();squad_dialog=null;squad_gate_buttons.clear()
+	debrief_copy_epoch+=1
 	if is_instance_valid(debrief_dialog):debrief_dialog.queue_free();debrief_dialog=null;debrief_copy_button=null
 	if is_instance_valid(raid_guide_dialog):raid_guide_dialog.queue_free();raid_guide_dialog=null
 	if is_instance_valid(audio_bus):audio_bus.stop_all()
@@ -407,19 +409,37 @@ func show_debrief()->void:
 		debrief_dialog=SiegeVanguardInfoDialog.new();debrief_dialog.evidence_tag="DEBRIEF";debrief_dialog.evidence_enabled=diagnostic();debrief_dialog.title="VANGUARD • MATCH SUMMARY";debrief_dialog.ok_button_text="CLOSE";add_child(debrief_dialog)
 		debrief_copy_button=debrief_dialog.add_button("COPY RESULT",true,"copy")
 		debrief_dialog.custom_action.connect(func(action_name):
-			if action_name!="copy" or not is_instance_valid(debrief_dialog):return
-			var accepted:=debrief_text()
-			if accepted.is_empty():return
-			DisplayServer.clipboard_set(accepted)
-			var verified:=DisplayServer.clipboard_get()==accepted
-			debrief_copy_button.text="COPIED" if verified else "COPY RESULT"
-			if verified and diagnostic():print("SS_NATIVE_VANGUARD_DEBRIEF_COPIED"))
-	debrief_copy_button.text="COPY RESULT"
+			if action_name=="copy":copy_debrief_result())
+	debrief_copy_epoch+=1
+	debrief_copy_button.disabled=false;debrief_copy_button.text="COPY RESULT"
 	debrief_dialog.dialog_text=summary
 	debrief_dialog.popup_centered(Vector2i(640,670))
 	if diagnostic():
 		report_json_payload("DEBRIEF",{"text":summary})
 		report_debrief_controls.call_deferred()
+## Android's system clipboard overlay may temporarily own focus after the
+## explicit user tap. Write exactly once; verify the same text with bounded
+## asynchronous readback instead of incorrectly claiming an immediate copy.
+## Callables allow source tests to model delayed and mismatching OS returns.
+func copy_debrief_result(writeback:Callable=Callable(),readback:Callable=Callable(),retry_delay:float=.25,max_reads:int=28)->void:
+	if not is_instance_valid(debrief_dialog) or not debrief_dialog.visible or not is_instance_valid(debrief_copy_button) or debrief_copy_button.disabled:return
+	var accepted:=debrief_text()
+	if accepted.is_empty():return
+	if not writeback.is_valid():writeback=DisplayServer.clipboard_set
+	if not readback.is_valid():readback=DisplayServer.clipboard_get
+	debrief_copy_epoch+=1
+	var epoch:=debrief_copy_epoch
+	debrief_copy_button.disabled=true;debrief_copy_button.text="COPYING..."
+	writeback.call(accepted)
+	var verified:=false
+	for attempt in range(clampi(max_reads,1,32)):
+		if epoch!=debrief_copy_epoch or not is_instance_valid(debrief_dialog) or not debrief_dialog.visible:return
+		if str(readback.call())==accepted:
+			verified=true;break
+		if attempt+1<max_reads:await get_tree().create_timer(maxf(.01,retry_delay)).timeout
+	if epoch!=debrief_copy_epoch or not is_instance_valid(debrief_dialog) or not debrief_dialog.visible:return
+	debrief_copy_button.disabled=false;debrief_copy_button.text="COPIED" if verified else "RETRY COPY"
+	if verified and diagnostic():print("SS_NATIVE_VANGUARD_DEBRIEF_COPIED")
 func report_debrief_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(debrief_dialog) or not debrief_dialog.visible:return
