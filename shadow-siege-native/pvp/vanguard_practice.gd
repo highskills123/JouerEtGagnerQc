@@ -1,0 +1,61 @@
+class_name SiegeVanguardPractice
+extends RefCounted
+## Genuine offline AI rehearsal. All seats use the same authoritative
+## match commands, currency, capacity and send limits. Never network/RP.
+const AI_INTERVAL:=6
+var game:SiegeVanguardMatch
+var paused:bool=false
+var suspended:bool=false
+var accumulator:float=0
+var planned_wave:int=-1
+var ai_actions:Dictionary={}
+func _init(data:Dictionary,size:int)->void:game=SiegeVanguardMatch.new(data,size)
+func frame()->Dictionary:return SiegeVanguardProjection.snapshot(game,0)
+func human(op:String,extra:Dictionary={})->bool:
+	if game.finished or paused or suspended:return false
+	return action(0,op,extra)
+func action(seat:int,op:String,extra:Dictionary={})->bool:
+	var packet:=extra.duplicate();packet["op"]=op;packet["seq"]=game.next_seq[seat]
+	return bool(game.submit(seat,packet).ok)
+func ai_act(seat:int)->void:
+	var local:=seat%game.team_size;var b:=game.boards[game.team_of(seat)] as SiegeVanguardBoard
+	var attempts:=int(ai_actions.get(seat,0));var wave:=b.wave+1
+	if attempts>=6:action(seat,"ready");return
+	ai_actions[seat]=attempts+1
+	# Spend only one's own earned Ember, which also improves later gold
+	# income. No read of hidden opposing fighter formations/resources.
+	if wave>=2 and game.sends_for(seat,wave)==0:
+		var send_kind:="armor" if local%2==0 else "scout"
+		if wave>=3 and game.embers[seat]>=185:send_kind="healer"
+		elif game.embers[seat]<int(SiegeTowerWarsMatch.PRICES[send_kind]):send_kind="scout"
+		if game.embers[seat]>=int(SiegeTowerWarsMatch.PRICES[send_kind]) and action(seat,"send",{"kind":send_kind,"gate":(local+wave)%game.team_size}):return
+	var count:=b.fighter_count(local)
+	if count>=4 and game.workers[seat]<(1 if wave<3 else 2):
+		var cost:=game.worker_price(seat)
+		if cost>=0 and b.seat_gold[local]>=cost and action(seat,"worker"):return
+	var roles:=["bulwark","ranger","arcanist","vanguard","ranger","vanguard","arcanist","bulwark"]
+	if count<b.ROSTER_CAP:
+		var kind:String=roles[count]
+		if b.seat_gold[local]<int(b.ROLES[kind].cost):kind="vanguard"
+		if b.seat_gold[local]>=int(b.ROLES[kind].cost):
+			for slot in range(6,b.routes[local].size()-2,2):
+				if not b.fighter_in_slot(local,slot).is_empty():continue
+				if action(seat,"recruit",{"kind":kind,"slot":slot}):return
+	if wave>1:
+		for f in b.fighters:
+			if int(f.owner)!=local:continue
+			var cost:=b.upgrade_price_fighter(local,int(f.home))
+			if cost>=0 and b.seat_gold[local]>=cost and action(seat,"forge",{"slot":int(f.home)}):return
+	action(seat,"ready")
+func advance(delta:float)->void:
+	if game.finished or paused or suspended:return
+	accumulator+=clampf(delta,0.0,.25);var steps:=0
+	while accumulator>=1.0/SiegeSharedMatch.TICK_RATE and steps<12 and not game.finished:
+		accumulator-=1.0/SiegeSharedMatch.TICK_RATE;steps+=1
+		if game.phase=="build":
+			if planned_wave!=game.boards[0].wave:planned_wave=game.boards[0].wave;ai_actions.clear()
+			for seat in range(1,game.team_size*2):
+				if not game.ready.has(seat) and (game.tick+seat)%AI_INTERVAL==0:ai_act(seat)
+		game.advance_tick()
+func set_paused(value:bool)->void:paused=value;accumulator=0
+func set_suspended(value:bool)->void:suspended=value;accumulator=0

@@ -3135,3 +3135,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1516 — Native Vanguard fighter board and animated actual projection
 - Native 1v1 and 27×27 grand 4v4 arena, actual own route recruitment slots, touch selection/zoom, moving and striking fighter sprites with real HP bars, owner/tier indicators, no ghost hero and no opposing frame injection. Uses existing original project art provisionally; dedicated Legion-style art will replace it.
 - Source exact native actual 1/4 animations, own-slot legality, real mobile movement and damage, camera and local view guard.
+
+### V1517 — Authentic offline Vanguard AI rehearsal
+- Real AI allies and rivals use the identical authority commands and limited gold/Ember/worker budget, recruit formations, forge, send enemies and ready. No hidden opponent formation reads, no fake network or RP; actual pause/suspend.
+- Source complete 1v1 and 2v2 victories and genuine 4v4 loss by combat time with identical shrine/waves (all 6/6), actual human/rival sends and worker/economy, no scripted winner.
