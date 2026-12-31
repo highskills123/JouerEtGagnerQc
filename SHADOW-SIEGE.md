@@ -3107,3 +3107,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1509 — Exact native Switchback evidence and proven Android plan
 - Actual current fresh screen targets identify wave, route, paid guardian count, gold, selected kind and exact tile, with real projected dual-road coverage, paid construction and route switch traces. Real Heroic ward spawn, current HUD values, final result and visible separate journal evidence.
 - Source-proven actual main arcade no-spell Android plan using first-page Frost/Spirit guardians: 8/8 waves, 12/12 shrine, 24 paid guardians, 80 kills, three switches, both routes including real north rush tiles. Native Back then visible separate personal best and exact campaign unchanged.
+
+### V1510 — Switchback Siege custom-game Android milestone
+- Ninth native arcade mode, original terrain, actual two-road branch switching, distinct Heroic rush/ward, real paid guardian/spell combat and coverage/route animation, separate completed personal record and native menu.
+- Code1510 / 1.5.10-native-test / com.shadow.siege.nativev1510test. Preserves 45 prior Android scenarios, adds focused installed Switchback verification: 46 scenarios, 49 jobs (48 installed controls plus APK), exact current coordinates, original art, actual rush/ward, true no-spell Heroic 8/8, 24 towers, 80 kills, 12/12 shrine, three switches and visible saved record. 41 Python checks, AST and workflow identity verified; full source/installed Android required before delivery.

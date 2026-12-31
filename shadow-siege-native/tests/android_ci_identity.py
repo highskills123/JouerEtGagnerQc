@@ -91,7 +91,12 @@ def verify(root=ROOT):
     main = (root / "tests/android_smoke.py").read_text()
     if "current_identity().package" not in main or re.search(r"com\.shadow\.siege\.nativev\d+test", main):
         raise ValueError("Main installed smoke must resolve test identity from preset")
-    if len(refs) != 45 or len(wrappers) != 20:
+    if version>=1510:
+        switchback=root/"tests"/f"android_v{version}_crossroads_custom.py"
+        if "SS_NATIVE_CROSSROADS_ART res://assets/switchback-siege-painted.webp 1360 1040" not in switchback.read_text():
+            raise ValueError("Original Switchback art evidence changed")
+    expected=46 if version>=1510 else 45
+    if len(refs) != expected or len(wrappers) != 20:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")
 

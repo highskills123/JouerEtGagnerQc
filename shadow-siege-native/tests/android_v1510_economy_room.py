@@ -1,0 +1,90 @@
+"""Installed Android plus seven actual independent local WebSocket clients."""
+from pathlib import Path
+import atexit,json,os,re,subprocess,tempfile,time
+PACKAGE="com.shadow.siege.nativev1510test"
+OUT=Path("android-v1510-economy-room-evidence");OUT.mkdir(exist_ok=True)
+def adb(*args):return subprocess.check_output(["adb",*args])
+def logs():return adb("logcat","-d","-v","brief").decode(errors="replace")
+assert adb("shell","getprop","ro.kernel.qemu").strip()==b"1" or adb("shell","getprop","ro.boot.qemu").strip()==b"1"
+def wait(pattern,timeout=180):
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        matches=list(re.finditer(pattern,logs()))
+        if matches:return matches[-1]
+        time.sleep(.25)
+    raise AssertionError("Missing real shared network device evidence "+pattern)
+def tap(name):
+    m=wait(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)")
+    adb("shell","input","tap",*m.groups());time.sleep(.35)
+def shot(name):(OUT/(name+".png")).write_bytes(adb("exec-out","screencap","-p"))
+@atexit.register
+def diagnostic():
+    try:(OUT/"final-logcat.txt").write_text(logs());shot("99-final-screen")
+    except Exception as e:print("Diagnostic",repr(e))
+adb("shell","am","force-stop",PACKAGE);assert b"Success" in adb("shell","pm","clear",PACKAGE);adb("logcat","-c")
+assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PACKAGE+"/com.godot.game.GodotAppLauncher")
+tap("MODES");tap("CUSTOM_GAMES");tap("CUSTOM_TOWER_WARS");tap("WARS_PRIVATE");tap("SHARED_CONNECT");tap("SHARED_NAME")
+adb("shell","input","text","Android%sWars");adb("shell","input","keyevent","KEYCODE_BACK");tap("SHARED_REGISTER")
+wait("SS_NATIVE_SHARED_ENABLED");tap("SHARED_ROOMS");tap("SHARED_ROOM_CREATE_ECONOMY_4");code=wait(r"SS_NATIVE_SHARED_ROOM ([A-F0-9]{8}) 4 false false false").group(1)
+with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("w") as f:
+    env=dict(os.environ,XDG_DATA_HOME=home,XDG_CACHE_HOME=home,XDG_CONFIG_HOME=home)
+    peers=subprocess.Popen(["godot","--headless","--path","shadow-siege-native","--script","res://pvp/tower_wars_dev_opponents.gd","--","4","economy",code],stdout=f,stderr=subprocess.STDOUT,env=env)
+    video=None
+    try:
+        wait(fr"SS_NATIVE_SHARED_ROOM {code} 4 false true true");shot("00-real-economy-room");tap("SHARED_ROOM_START")
+        wait("SS_NATIVE_SHARED_MATCH 4 0 21 21 0");wait("SS_NATIVE_ECONOMY_ART res://assets/ember-exchange-painted.webp 1536 1536 6")
+        for i in range(4):
+            tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
+        # Only the Android account's legal purchases and actual independent
+        # allied owners can cause this visible network board.
+        wait("SS_NATIVE_SHARED_DRAW_OWNERS 4")
+        shot("01-real-eight-client-shared-board")
+        tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 1 ")
+        tap("SHARED_GATE_3");wait("SS_NATIVE_SHARED_FOCUS 3");shot("02-real-network-gate-camera")
+        tap("SHARED_ZOOM");tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 0 ")
+        path="/sdcard/v1510-wars-network.mp4"
+        video=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        tap("SHARED_READY");wait("SS_NATIVE_SHARED_DRAW_ARROW ",timeout=180)
+        wait("SS_NATIVE_SHARED_PHASE build 1")
+        wait(re.escape("SS_NATIVE_SHARED_RAID_WARNING RAID W2 • G1+1"))
+        wait("SS_NATIVE_SHARED_RAID_GATE_DRAW 0 1")
+        shot("02b-real-incoming-gate-badge")
+        tap("SHARED_SEND")
+        wait(r"SS_NATIVE_ECONOMY_OFFER Ash Hound 145 G • \+20/W .*4 payouts left")
+        tap("SHARED_SEND_GATE_3");tap("SHARED_SEND_HOUND")
+        wait(r"SS_NATIVE_TOWER_WARS_SEND hound 3 145 [0-9]+")
+        tap("SHARED_SEND_GATE_0");tap("SHARED_SEND_SCOUT")
+        wait(r"SS_NATIVE_TOWER_WARS_SEND scout 0 65 [0-9]+")
+        wait("SS_NATIVE_ECONOMY_INCOME 32 0");shot("03-actual-paid-eco-receipts")
+        tap("SHARED_READY");wait("SS_NATIVE_SHARED_DRAW_SENT ",timeout=180)
+        wait(re.escape("SS_NATIVE_SHARED_RAID_WARNING RAID LIVE • G1×1"))
+        wait("SS_NATIVE_SHARED_PHASE build 2");wait("SS_NATIVE_ECONOMY_INCOME 32 32");shot("03b-real-earned-income");tap("SHARED_READY")
+        ready_rounds={0,1,2};deadline=time.monotonic()+420;r=None
+        while time.monotonic()<deadline:
+            log=logs()
+            result=list(re.finditer(r"SS_NATIVE_SHARED_RESULT wars_lab (\{[^\n]+\})",log))
+            if result:r=json.loads(result[-1].group(1));break
+            phases=list(re.finditer(r"SS_NATIVE_SHARED_PHASE (build|wave) (\d+)",log))
+            if phases and phases[-1].group(1)=="build":
+                n=int(phases[-1].group(2))
+                if n not in ready_rounds:tap("SHARED_READY");ready_rounds.add(n)
+            time.sleep(.25)
+        assert r is not None
+        assert int(r["team_size"])==4 and r["ruleset"]=="ember-exchange-economy-v1" and r["team_sent"]==[2,1] and int(r["winner"]) in [-1,0,1]
+        outcome="DRAW" if r["winner"]<0 else ("VICTORY" if r["winner"]==0 else "DEFEAT")
+        own="{}W  •  {}HP  •  {}KO".format(*map(int,r["team_scores"][0]))
+        rival="{}W  •  {}HP  •  {}KO".format(*map(int,r["team_scores"][1]))
+        wait(re.escape("SS_NATIVE_TEAM_DEBRIEF EMBER EXCHANGE "+outcome+" "+own+" / "+rival))
+        wait("SS_NATIVE_ECONOMY_KEYART_RESULT 1536 1024")
+        wait(r"SS_NATIVE_TOUCH SHARED_COPY_RESULT (\d+) (\d+)")
+        shot("04-real-network-wars-result")
+        tap("SHARED_COPY_RESULT");wait("SS_NATIVE_SHARED_RESULT_COPIED EMBER EXCHANGE")
+        shot("04b-real-copied-team-recap")
+        assert peers.wait(timeout=45)==0
+        f.flush();assert (OUT/"independent-peers.log").read_text().count("WARS_CI_REAL_RESULT 4")==7 and "WARS_CI_RIVAL_SEND scout 0 65" in (OUT/"independent-peers.log").read_text()
+    finally:
+        if peers.poll() is None:peers.terminate();peers.wait(timeout=15)
+        if video is not None:
+            video.wait(timeout=80);adb("pull",path,str(OUT/"05-real-network-wars-combat.mp4"))
+            assert (OUT/"05-real-network-wars-combat.mp4").stat().st_size>10000
+(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Ember Exchange six-wave economy variant with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible four-payout marginal offer and live raid warning. No public service.\n")
