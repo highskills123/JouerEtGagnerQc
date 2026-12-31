@@ -57,6 +57,7 @@ func caption(id:String)->String:
 	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="fusion":return "RUNE FUSION • "+str(parts[1]).to_upper()
 	if parts.size()==3 and parts[0]=="fusion" and parts[1]=="spire":return "ASTRAL SPIRE • "+str(parts[2]).to_upper()
+	if parts.size()==2 and parts[0]=="crossroads":return "SWITCHBACK SIEGE • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="covenant":return "ELEMENTAL COVENANT • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="crown":return "CROWNBREAKER • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="abyss":return "ABYSSAL ENDLESS • "+str(parts[1]).to_upper()
@@ -79,6 +80,7 @@ func show_records()->void:
 		var desc:="%d played • %d wins • %d draws\nBest: %d/%d waves • %d shrine • %d KOs"%[int(record.plays),int(record.wins),int(record.draws),int(record.best_waves),SiegeCustomRecords.max_waves(id),int(record.best_lives),int(record.best_kills)]
 		if id.begins_with("covenant:"):desc+="\nMost links: %d"%int(record.best_links)
 		if id.begins_with("fusion:"):desc+="\nMost fusions: %d"%int(record.best_fusions)
+		if id.begins_with("crossroads:"):desc+="\nMost route switches: %d"%int(record.best_switches)
 		if id.begins_with("draft:daily:"):desc+="\nUTC seed %d"%int(record.daily_seed)
 		if id.begins_with("abyss:"):
 			desc="%d runs • Endless personal best\n%d cleared waves • %d shrine • %d KOs"%[int(record.plays),int(record.best_waves),int(record.best_lives),int(record.best_kills)]

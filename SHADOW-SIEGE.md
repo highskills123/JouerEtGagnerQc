@@ -3091,3 +3091,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1505 — Switchback Siege joins Custom Games
 - Ninth distinct genuine custom mode and tenth arcade card including private entry. Original mode artwork, SOLO filter, actual native launch/back, leave confirmation and offline play. Existing 2v2/4v4 and private filters unchanged, no overflow in all ten cards.
 - Source: all four filters, all cards fit actual mobile viewport, real Switchback and Maze entries, native Back, exact campaign backup; existing journal test remains green.
+
+### V1506 — Separate earned Switchback personal records
+- Story/Heroic keys, actual completed waves/shrine/KOs, earned route switches (bounded 0–4), fastest completed win and native journal/arcade best. Separate validated backup/restore; no duplicate or mid-run record, no ranked or campaign rewards.
+- Source: actual native perfect eight-wave win recorded exactly once with three switches; exported/imported exact result, invalid excess switches rejected, existing journal/filter tests pass.

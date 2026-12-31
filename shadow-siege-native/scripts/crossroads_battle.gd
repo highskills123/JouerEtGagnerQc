@@ -13,6 +13,7 @@ var switch_charges:int=1
 var switches_used:int=0
 var switched_this_wave:bool=false
 var heroic:bool=false
+var custom_recorded:bool=false
 var launched_routes:Array[int]=[]
 func _init(catalog:Dictionary,hard:bool=false)->void:
 	super(catalog.duplicate(true),0,"normal","akira")
@@ -49,6 +50,7 @@ static func route_for(side:int)->Array[Vector2i]:
 	for x in range(13,17):result.append(Vector2i(x,6))
 	return result
 func board_extent()->Vector2i:return EXTENT
+func record_key()->String:return "crossroads:heroic" if heroic else "crossroads:story"
 func move_hero(_cell:Vector2i)->bool:return false
 func place(cell:Vector2i,kind:String)->bool:return phase=="build" and super(cell,kind)
 func install_route(side:int)->void:

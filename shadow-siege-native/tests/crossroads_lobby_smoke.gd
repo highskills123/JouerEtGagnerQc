@@ -46,7 +46,15 @@ func run()->void:
 		assert(b.phase in ["build","won"])
 		assert(is_equal_approx(l.solo_stats.wave.meter.value,float(w)/8.0))
 	assert(b.phase=="won" and b.switches_used==3 and l.message_label.text.contains("VICTORY") and b.lives==16 and spells>0)
-	l.play_button.pressed.emit();assert(l.battle.wave==0 and l.battle.switch_charges==1)
+	assert(l.record_saved and b.custom_recorded and not l.records.record_crossroads(b) and l.message_label.text.contains("Personal record saved"))
+	var record:=l.records.get_record("crossroads:story")
+	assert(record.wins==1 and record.best_waves==8 and record.best_lives==16 and record.best_switches==3 and l.records.get_record("crossroads:heroic").plays==0)
+	assert(l.records.get_record("maze").plays==0 and l.records.get_record("draft:story").plays==0)
+	var restored:=SiegeCustomRecords.new("user://crossroads-records-proof-restore.json")
+	assert(restored.import_backup(l.records.export_backup()).ok and restored.records==l.records.records)
+	var invalid:=restored.records.duplicate(true);invalid["crossroads:story"].best_switches=5
+	assert(not SiegeCustomRecords.valid({"schema":1,"records":invalid}))
+	l.play_button.pressed.emit();assert(l.battle.wave==0 and l.battle.switch_charges==1 and not l.record_saved)
 	l.queue_free();await process_frame
 	print("NATIVE_CROSSROADS_LOBBY PASS native full eight-wave victory, actual route switches and paid tower taps, pause and real spell, no blocked route edits")
 	quit()

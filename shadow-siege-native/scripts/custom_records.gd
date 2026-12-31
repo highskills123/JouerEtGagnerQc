@@ -4,7 +4,7 @@ extends RefCounted
 ## campaign, old training/Survival records, ranked accounts and payments.
 const BACKUP_KIND:String="shadow-siege-custom-practice-v1"
 const MAX_BYTES:int=65536
-const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4","wars:economy:grand:4","fusion:story","fusion:heroic","fusion:spire:story","fusion:spire:heroic","maze:catacombs:story","maze:catacombs:heroic"]
+const KEYS:Array[String]=["shared:2","shared:4","wars:2","wars:4","maze","hero:story:akira","hero:story:yuki","hero:story:ren","hero:story:sora","hero:story:aiko","hero:story:mira","hero:story:hana","hero:heroic:akira","hero:heroic:yuki","hero:heroic:ren","hero:heroic:sora","hero:heroic:aiko","hero:heroic:mira","hero:heroic:hana","coop:2:story","coop:2:heroic","coop:4:story","coop:4:heroic","draft:story","draft:heroic","abyss:story","abyss:heroic","crown:story","crown:heroic","covenant:story","covenant:heroic","draft:daily:story","draft:daily:heroic","shared:grand:4","maze:heroic","shared:marathon:4","wars:economy:2","wars:economy:4","wars:economy:grand:4","fusion:story","fusion:heroic","fusion:spire:story","fusion:spire:heroic","maze:catacombs:story","maze:catacombs:heroic","crossroads:story","crossroads:heroic"]
 const FIELDS:Array[String]=["plays","wins","draws","best_waves","best_lives","best_kills","best_route","best_level","fastest_full_win_ticks","last"]
 var file_path:String
 var records:Dictionary={}
@@ -24,12 +24,14 @@ static func fields_for(id:String)->Array[String]:
 	if id.begins_with("covenant:"):fields.append("best_links")
 	if id.begins_with("draft:daily:"):fields.append("daily_seed")
 	if id.begins_with("fusion:"):fields.append("best_fusions")
+	if id.begins_with("crossroads:"):fields.append("best_switches")
 	return fields
 static func empty_row(id:String="")->Dictionary:
 	var row:Dictionary={"plays":0,"wins":0,"draws":0,"best_waves":0,"best_lives":0,"best_kills":0,"best_route":0,"best_level":0,"fastest_full_win_ticks":0,"last":""}
 	if id.begins_with("covenant:"):row["best_links"]=0
 	if id.begins_with("draft:daily:"):row["daily_seed"]=0
 	if id.begins_with("fusion:"):row["best_fusions"]=0
+	if id.begins_with("crossroads:"):row["best_switches"]=0
 	return row
 static func exact(v:Variant,lo:int,hi:int)->bool:return (v is int or v is float) and is_finite(float(v)) and float(v)==floorf(float(v)) and v>=lo and v<=hi
 static func valid_daily_seed(seed:Variant)->bool:
@@ -48,6 +50,7 @@ static func utc_daily_seed()->int:
 	return int(date.year)*10000+int(date.month)*100+int(date.day)
 static func max_waves(id:String)->int:
 	if id.begins_with("covenant:"):return 10
+	if id.begins_with("crossroads:"):return 8
 	if id=="wars:economy:grand:4":return SiegeGrandEconomyBoard.GRAND_ECONOMY_WAVES
 	if id.begins_with("wars:economy:"):return SiegeWarEconomyBoard.ECONOMY_WAVES
 	if id in ["maze:heroic","maze:catacombs:story","maze:catacombs:heroic","shared:marathon:4"]:return 8
@@ -60,6 +63,7 @@ static func max_lives(id:String)->int:
 	if id in ["maze","maze:catacombs:story"]:return 15
 	if id in ["maze:heroic","maze:catacombs:heroic"]:return 12
 	if id.begins_with("covenant:"):return 8 if id.ends_with(":heroic") else 12
+	if id.begins_with("crossroads:"):return 12 if id.ends_with(":heroic") else 16
 	if id.begins_with("crown:"):return 5 if id.ends_with(":heroic") else 8
 	if id.begins_with("abyss:"):return 12 if id.ends_with(":heroic") else 18
 	if id.begins_with("draft:") or id.begins_with("fusion:"):return 10 if id.ends_with(":heroic") else 15
@@ -76,10 +80,14 @@ static func valid(data:Variant)->bool:
 		if not row is Dictionary or row.size()!=fields.size() or not fields.all(func(k):return row.has(k)):return false
 		if str(id).begins_with("covenant:") and not exact(row.best_links,0,1000000):return false
 		if str(id).begins_with("fusion:") and not exact(row.best_fusions,0,1000000):return false
+		if str(id).begins_with("crossroads:") and not exact(row.best_switches,0,4):return false
 		for k in ["plays","wins","draws","best_kills","fastest_full_win_ticks"]:
 			if not exact(row[k],0,1000000):return false
 		if str(id).begins_with("draft:daily:") and ((int(row.plays)>0 and not valid_daily_seed(row.daily_seed)) or (int(row.plays)==0 and row.daily_seed!=0)):return false
 		if int(row.wins)+int(row.draws)>int(row.plays) or not exact(row.best_waves,0,max_waves(id)) or not exact(row.best_lives,0,max_lives(id)) or not exact(row.best_route,0,1024) or not exact(row.best_level,0,1000):return false
+		if str(id).begins_with("crossroads:"):
+			if int(row.draws)!=0 or (int(row.wins)>0 and (int(row.best_waves)!=8 or int(row.best_lives)<=0)):return false
+			if int(row.best_switches)>mini(4,1+floori(float(row.best_waves)/2.0)):return false
 		var endless:=str(id).begins_with("abyss:")
 		var states:Array=["","active","retired","loss"] if endless else ["","win","draw","loss"]
 		if row.last not in states or (int(row.plays)==0)!=(row.last==""):return false
@@ -104,8 +112,9 @@ func write_records(next:Dictionary)->bool:
 	f.store_string(JSON.stringify(payload));f.close()
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(file_path+".tmp"),ProjectSettings.globalize_path(file_path))!=OK:return false
 	records=normalize(next);return true
-func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,level:int,active_ticks:int,links:int=0,daily_seed:int=0,fusions:int=0)->bool:
+func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,level:int,active_ticks:int,links:int=0,daily_seed:int=0,fusions:int=0,switches:int=0)->bool:
 	if id not in KEYS or id.begins_with("abyss:") or outcome not in ["win","draw","loss"] or not warning.is_empty():return false
+	if id.begins_with("crossroads:") and (outcome=="draw" or switches<0 or switches>4 or (outcome=="win" and (waves!=8 or lives<=0))):return false
 	var row:=get_record(id)
 	if id.begins_with("draft:daily:"):
 		if not valid_daily_seed(daily_seed) or int(row.daily_seed)>daily_seed:return false
@@ -121,6 +130,7 @@ func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,lev
 	row.best_route=maxi(int(row.best_route),route);row.best_level=maxi(int(row.best_level),level)
 	if id.begins_with("covenant:"):row.best_links=maxi(int(row.best_links),links)
 	if id.begins_with("fusion:"):row.best_fusions=maxi(int(row.best_fusions),fusions)
+	if id.begins_with("crossroads:"):row.best_switches=maxi(int(row.best_switches),switches)
 	if outcome=="win" and waves==max_waves(id) and active_ticks>0:
 		var fastest:=int(row.fastest_full_win_ticks);row.fastest_full_win_ticks=active_ticks if fastest==0 else mini(fastest,active_ticks)
 	var next:=records.duplicate(true);next[id]=row
@@ -171,6 +181,12 @@ func record_draft_daily(b:SiegeRuneDraftBattle,day:int)->bool:
 	var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
 	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0),0,day):return false
 	b.daily_recorded=true;return true
+func record_crossroads(b:SiegeCrossroadsBattle)->bool:
+	if b==null or b.custom_recorded or b.phase not in ["won","lost"] or b.launched_routes.size()!=b.wave:return false
+	if b.phase=="won" and (b.wave!=8 or b.lives<=0):return false
+	var key:=b.record_key();var cleared:=b.wave if b.phase=="won" else maxi(0,b.wave-1)
+	if not update(key,"win" if b.phase=="won" else "loss",cleared,b.lives,b.kills,0,0,roundi(b.elapsed*30.0),0,0,0,b.switches_used):return false
+	b.custom_recorded=true;return true
 func record_crown(b:SiegeCrownbreakerBattle)->bool:
 	if b==null or b.custom_recorded or b.phase not in ["won","lost"]:return false
 	if b.phase=="won" and (b.cleared!=6 or b.defeated_bosses.size()!=6):return false

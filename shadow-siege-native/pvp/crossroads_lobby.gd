@@ -6,6 +6,8 @@ signal back_requested
 var catalog:Dictionary={}
 var audio_bus:Node
 var battle:SiegeCrossroadsBattle
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var arena:SiegeCrossroadsArena
 var layout:VBoxContainer
 var solo_stats:Dictionary={}
@@ -36,7 +38,7 @@ var leave_dialog:ConfirmationDialog
 var debug_key:String=""
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
-	size_flags_vertical=Control.SIZE_EXPAND_FILL;start()
+	size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();start()
 func _process(delta:float)->void:advance(delta)
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
@@ -60,7 +62,7 @@ func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	battle=SiegeCrossroadsBattle.new(catalog,heroic)
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
-	paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1);debug_key=""
+	record_saved=false;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1);debug_key=""
 	message="The solid road is active. The dashed road stays reserved. Switch only in preparation."
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
 	var head:=HBoxContainer.new();layout.add_child(head)
@@ -143,6 +145,10 @@ func advance(delta:float)->void:
 	if battle.phase=="build":message="Wave cleared. The default road changed; plan before launching."
 	elif battle.phase=="won":message="VICTORY • %d/%d shrine • %d route switches."%[battle.lives,battle.max_lives,battle.switches_used]
 	elif battle.phase=="lost":message="DEFEAT • %d waves cleared. Cover both branches."%maxi(0,battle.wave-1)
+	if battle.phase in ["won","lost"] and not battle.custom_recorded:
+		record_saved=records.record_crossroads(battle)
+		message+=" • Personal record saved." if record_saved else " • Record unavailable."
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_CROSSROADS_RESULT ",JSON.stringify({"phase":battle.phase,"heroic":heroic,"waves":battle.wave if battle.phase=="won" else maxi(0,battle.wave-1),"lives":battle.lives,"kills":battle.kills,"switches":battle.switches_used,"recorded":record_saved}))
 	refresh()
 func refresh()->void:
 	if battle==null or not is_instance_valid(switch_button):return
