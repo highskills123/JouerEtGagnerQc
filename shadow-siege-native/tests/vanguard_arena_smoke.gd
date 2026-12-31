@@ -10,6 +10,8 @@ func run()->void:
 		assert(a.setup_vanguard(SiegeVanguardProjection.geometry(board)) and a.apply_vanguard(SiegeVanguardProjection.snapshot(m,0)))
 		await process_frame;await process_frame
 		assert(a.tile>0 and a.extent==board.extent and (n==1 or a.extent==Vector2i(27,27)))
+		assert(a.terrain.art.resource_path==(SiegeVanguardTerrain.VANGUARD_DUEL_ART if n==1 else SiegeVanguardTerrain.VANGUARD_GRAND_ART))
+		assert(Vector2i(a.terrain.art.get_size())==(Vector2i(1512,936) if n==1 else Vector2i(1536,1536)))
 		var cell:=Vector2i(board.routes[0][6]);assert(a.own_slot(cell)==6 and a.build_hint(cell))
 		if n>1:assert(a.own_slot(Vector2i(board.routes[1][6]))==-1)
 		var e:=InputEventScreenTouch.new();e.index=0;e.position=a.point(Vector2(cell));e.pressed=true;a._gui_input(e);e.pressed=false;a._gui_input(e)

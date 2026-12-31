@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "source_sha256": "48cfbb4af6577de27f5e17cb620961073c00ff1dd2ab4b5abf706b866705ca0b",
+  "master_is_upscaled": true,
+  "master_note": "Original built-in generated orthographic Vanguard Clash floor, separate Lanczos enlarged archival derivative near 4096px long edge, not native 4K. Runtime resized to exact real board aspect, no baked gameplay routes or characters."
+}

@@ -69,7 +69,7 @@ func header(caption:String)->void:
 	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 func show_selection()->void:
 	practice=null;clear_layout();header("VANGUARD CLASH")
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.GRAND_ECONOMY_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.custom_minimum_size.y=260;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	var art:=TextureRect.new();art.texture=load(SiegeVanguardTerrain.VANGUARD_GRAND_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.custom_minimum_size.y=260;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
 	layout.add_child(label("RECRUIT • FIGHT • SEND",31))
 	layout.add_child(label("Recruit moving warriors, earn Ember through workers, send rival hordes. Your fighters battle automatically. Gold buys fighters and workers; Ember buys enemies.",20))
 	var row:=HBoxContainer.new();layout.add_child(row);size_buttons.clear()

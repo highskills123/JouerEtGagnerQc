@@ -1,12 +1,16 @@
 class_name SiegeVanguardTerrain
 extends SiegeSharedTerrain
-## Use existing original project fortress art provisionally. Geometry is
-## the actual Vanguard map; dedicated artwork can replace it separately.
+## Distinct original emerald/bronze Vanguard fortress paintings.
+const VANGUARD_GRAND_ART="res://assets/vanguard-grand-painted.webp"
+const VANGUARD_DUEL_ART="res://assets/vanguard-duel-painted.webp"
 func setup_vanguard(g:Dictionary)->void:
 	super.setup(g)
-	var path:=GRAND_ECONOMY_ART if int(g.team_size)>1 else ECONOMY_ART
+	var path:=VANGUARD_GRAND_ART if int(g.team_size)>1 else VANGUARD_DUEL_ART
 	if art==null or art.resource_path!=path:art=load(path)
 	road_style_key="";landmark_style_key="";ensure_landmarks();queue_redraw()
+func road_style_for(art_path:String)->Dictionary:
+	if art_path in [VANGUARD_GRAND_ART,VANGUARD_DUEL_ART]:return {"material":ROAD_JADE,"tint":Color(1.33,1.28,1.04),"rim":Color("#d9ba83")}
+	return super(art_path)
 func draw_sector_lines()->void:
 	for x in range(1,extent.x):
 		var at:=board_rect.position.x+x*tile

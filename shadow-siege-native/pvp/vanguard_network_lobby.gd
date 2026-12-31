@@ -34,7 +34,7 @@ func command_available()->bool:return client!=null and client.connected and clie
 func submit_command(op:String,args:Dictionary={})->bool:return client.action_vanguard(op,args)
 func show_selection()->void:
 	active=false;practice=null;clear_layout();header("VANGUARD CLASH • PRIVATE")
-	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.GRAND_ECONOMY_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	var art:=TextureRect.new();art.texture=load(SiegeVanguardTerrain.VANGUARD_GRAND_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;art.custom_minimum_size.y=180;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
 	layout.add_child(label("PRIVATE LOCAL TEST HOST • REAL PLAYERS • UNRANKED",19))
 	var auth:=HBoxContainer.new();layout.add_child(auth)
 	connect_button=button(auth,"CONNECT LOCAL",connect_local,18,true);register_button=button(auth,"REGISTER",register_local,18)
