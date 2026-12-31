@@ -11,8 +11,12 @@ var last_delta_draw:String=""
 var last_coverage_draw:String=""
 var coverage_key:String=""
 var projected_coverage:Dictionary={}
+const ROUTE_FX_SECONDS:float=.90
+var paid_route_fx:Dictionary={}
+var paid_route_fx_left:float=0.0
+var paid_route_fx_reported:int=-1
 func setup_battle(b:SiegeMazeBattle)->void:
-	battle=b;revision=-1;extent=b.board_extent();shrine=b.maze_shrine;focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1);proposed.clear();projected_delta.clear();delta_revision=-1;last_delta_draw="";last_coverage_draw="";coverage_key="";projected_coverage.clear()
+	clear_paid_route_fx();battle=b;revision=-1;extent=b.board_extent();shrine=b.maze_shrine;focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1);proposed.clear();projected_delta.clear();delta_revision=-1;last_delta_draw="";last_coverage_draw="";coverage_key="";projected_coverage.clear()
 	if terrain==null:
 		terrain=SiegeMazeTerrain.new();terrain.show_behind_parent=true;add_child(terrain)
 	if actors==null:
@@ -27,9 +31,45 @@ func refit_route()->void:
 	revision=battle.route_revision
 func refresh_battle()->void:
 	if battle==null:return
-	if revision!=battle.route_revision:refit_route()
+	if revision!=battle.route_revision:
+		# Compare the prior actual committed geometry against the new
+		# actual model route. A preview or rejected purchase never gets here.
+		if revision>=0 and geometry.get("routes",[]).size()==1:
+			var prior:Array[Vector2]=[]
+			for cell in geometry.routes[0]:prior.append(Vector2(cell[0],cell[1]))
+			var change:=SiegeMazeRouteDelta.compare(prior,battle.path)
+			clear_paid_route_fx()
+			if not change.is_empty() and (not change.added.is_empty() or not change.removed.is_empty()):
+				paid_route_fx=change;paid_route_fx["revision"]=battle.route_revision
+				paid_route_fx_left=ROUTE_FX_SECONDS;set_process(true)
+		refit_route()
 	state=project()
 	actors.set_frame(state);queue_redraw();snapshot_changed.emit()
+func clear_paid_route_fx()->void:
+	paid_route_fx.clear();paid_route_fx_left=0;paid_route_fx_reported=-1;set_process(false)
+func advance_paid_route_fx(delta:float)->void:
+	if paid_route_fx.is_empty():return
+	paid_route_fx_left=maxf(0,paid_route_fx_left-maxf(0,delta))
+	if paid_route_fx_left<=0:clear_paid_route_fx()
+	queue_redraw()
+func _process(delta:float)->void:advance_paid_route_fx(delta)
+func paid_route_fx_view()->Dictionary:
+	if paid_route_fx.is_empty() or paid_route_fx_left<=0:return {}
+	var view:=paid_route_fx.duplicate()
+	var alpha:=clampf(paid_route_fx_left/ROUTE_FX_SECONDS,0,1)
+	view.merge({"alpha":alpha,"phase":clampi(floori((1.0-alpha)*3.0),0,2)})
+	return view
+func draw_paid_route_fx()->void:
+	var event:=paid_route_fx_view()
+	if tile<=0 or event.is_empty() or not route_delta().is_empty():return
+	var alpha:float=event.alpha
+	for e in event.removed:draw_edge(e,Color(.95,.35,.44,alpha*.48),maxf(1.5,tile*.07),true)
+	for e in event.added:
+		draw_edge(e,Color(.27,.97,.85,alpha*.28),maxf(3.0,tile*.32))
+		draw_edge(e,Color(.71,1.0,.92,alpha*.92),maxf(1.8,tile*.08),false,true)
+	if OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree() and paid_route_fx_reported!=int(event.phase):
+		paid_route_fx_reported=int(event.phase)
+		print("SS_NATIVE_MAZE_PAID_REROUTE_FX ",int(event.revision)," ",event.added.size()," ",event.removed.size()," ",event.phase," ",event.old_cells," ",event.new_cells)
 func preview(cell:Vector2i)->Array[Vector2]:
 	selected=cell;proposed=battle.candidate_route(cell)
 	projected_delta=SiegeMazeRouteDelta.compare(battle.path,proposed);delta_revision=battle.route_revision;coverage_key="";projected_coverage.clear()
@@ -77,6 +117,7 @@ func draw_edge(e:Vector4i,tint:Color,width:float,dash:bool=false,arrow:bool=fals
 		var u:=(z-a).normalized();var n:=u.orthogonal();var tip:=a.lerp(z,.75);var base:=tip-u*tile*.23
 		draw_colored_polygon(PackedVector2Array([tip,base+n*tile*.12,base-n*tile*.12]),tint)
 func _draw()->void:
+	draw_paid_route_fx()
 	var delta:=route_delta()
 	if not delta.is_empty() and tile>0:
 		# The existing road stays in place under this preview. Red crossbars
