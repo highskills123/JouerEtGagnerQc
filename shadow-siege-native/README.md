@@ -3349,3 +3349,5 @@ V1547: larger foot-aligned original warriors, visible accurate roster traits and
 V1548: Vanguard real interactive minimap, own-team living moving fighters and actual gate/raid/boss/shrine data, camera-only gestures and overview Back. Four focused source tests pass; no gameplay/economy changes.
 
 V1549: actual initial path-distance reach highlight on selected formation slot using role or occupied fighter range, not a fixed circle or invented prediction. No spend until recruit, disappears in combat. Four focused source tests pass.
+
+V1550: signed test milestone for original Emerald Stair portrait offline and private 1v1, existing classic/2v2/4v4 preserved, actual minimap, initial reach and paid fighter cues. Three new installed Android scenarios retained alongside 49 prior scripts (55 jobs total). Source and installed validation pending.

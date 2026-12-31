@@ -1,0 +1,3 @@
+from android_vanguard_harness import run
+PACKAGE="com.shadow.siege.nativev1550test"
+run(PACKAGE,"android-v1550-vanguard-grand-lab-evidence","private",4,"SS_NATIVE_VANGUARD_ART res://assets/vanguard-grand-painted.webp 1536 1536",verify_art=True,new_layout=True)

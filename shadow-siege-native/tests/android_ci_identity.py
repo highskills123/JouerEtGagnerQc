@@ -102,8 +102,11 @@ def verify(root=ROOT):
     if version>=1540:
         for mode in ("vanguard_offline","vanguard_duel_lab","vanguard_grand_lab"):
             if "verify_art=True" not in (root/"tests"/f"android_v{version}_{mode}.py").read_text():raise ValueError("Missing original Vanguard atlas gate")
-    expected=49 if version>=1530 else (46 if version>=1510 else 45)
-    expected_wrappers=22 if version>=1530 else 20
+    if version>=1550:
+        for mode in ("vanguard_portrait_offline","vanguard_portrait_lab"):
+            if "SS_NATIVE_VANGUARD_ART res://assets/vanguard-emerald-stair-painted.webp 1170 1530" not in (root/"tests"/f"android_v{version}_{mode}.py").read_text():raise ValueError("Missing exact portrait artwork")
+    expected=52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45))
+    expected_wrappers=24 if version>=1550 else (22 if version>=1530 else 20)
     if len(refs) != expected or len(wrappers) != expected_wrappers:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")

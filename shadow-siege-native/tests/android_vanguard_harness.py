@@ -57,9 +57,9 @@ def verify_visuals(log,mode):
         assert re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ vanguard \d+",log) and re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ bulwark \d+",log)
 
 class Fixture:
-    def __init__(self,package,out,mode,size,expected_art,verify_art=False):
+    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False):
         self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
-        self.out.mkdir(exist_ok=True);self.verify_art=verify_art
+        self.out.mkdir(exist_ok=True);self.verify_art=verify_art;self.variant=variant;self.new_layout=new_layout;self.verify_tactics=verify_tactics
         self.peer=None;self.video=None
         atexit.register(self.diag)
     @staticmethod
@@ -90,7 +90,8 @@ class Fixture:
         current=list(STATE.finditer(self.logs()))
         if current:after=max(after,current[-1].start())
         self.press(target_pattern(kind,*fields),after)
-    def shot(self,name):(self.out/(name+".png")).write_bytes(self.adb("exec-out","screencap","-p"))
+    def shot(self,name):
+        time.sleep(.35);(self.out/(name+".png")).write_bytes(self.adb("exec-out","screencap","-p"))
     def diag(self):
         try:
             (self.out/"final-logcat.txt").write_text(self.logs());self.shot("99-final-screen")
@@ -116,17 +117,42 @@ class Fixture:
             a("shell","input","tap",target.group(2),target.group(3))
             authenticated=self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true true true")
             after=authenticated.end()
-            self.control("VANGUARD_SIZE_"+str(self.size),after);self.control("VANGUARD_TEAM_0",after);self.control("VANGUARD_JOIN",after)
+            if self.new_layout:
+                after_size=len(self.logs());self.control("VANGUARD_SIZE_"+str(self.size),after)
+                self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_MAP {self.size} classic ",after=after_size)
+                after=after_size
+                if self.variant!="classic":
+                    after=len(self.logs());self.control("VANGUARD_MAP_EMERALD_STAIR")
+                    self.wait(r"SS_NATIVE_VANGUARD_NETWORK_MAP 1 emerald-stair 13 17 33",after=after)
+            else:self.control("VANGUARD_SIZE_"+str(self.size),after)
+            self.control("VANGUARD_TEAM_0",after);self.control("VANGUARD_JOIN",after)
             self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_STATUS true true true {self.size} 0 VANGUARD")
             self.peer_data=tempfile.TemporaryDirectory()
             env=dict(os.environ,**{k:self.peer_data.name for k in ("XDG_DATA_HOME","XDG_CACHE_HOME","XDG_CONFIG_HOME")})
             with (self.out/"independent-peers.log").open("w") as f:
-                self.peer=subprocess.Popen(["godot","--headless","--path","shadow-siege-native","--script","res://pvp/vanguard_dev_peers.gd","--",str(self.size),"VANGUARD","9084"],stdout=f,stderr=subprocess.STDOUT,env=env)
+                self.peer=subprocess.Popen(["godot","--headless","--path","shadow-siege-native","--script","res://pvp/vanguard_dev_peers.gd","--",str(self.size),"VANGUARD","9084"]+([self.variant] if self.variant!="classic" else []),stdout=f,stderr=subprocess.STDOUT,env=env)
         else:
-            self.control("VANGUARD_SIZE_"+str(self.size));self.control("VANGUARD_PLAY")
-        self.wait(fr"SS_NATIVE_VANGUARD_START {self.mode} {self.size} "+("21 13" if self.size==1 else "27 27"))
+            after=0
+            if self.new_layout:
+                after=len(self.logs());self.control("VANGUARD_SIZE_"+str(self.size))
+                self.wait(fr"SS_NATIVE_VANGUARD_PREVIEW {self.size} classic ",after=after)
+                if self.variant!="classic":
+                    after=len(self.logs());self.control("VANGUARD_MAP_EMERALD_STAIR")
+                    self.wait(r"SS_NATIVE_VANGUARD_PREVIEW 1 emerald-stair 13 17 33",after=after)
+            else:self.control("VANGUARD_SIZE_"+str(self.size))
+            self.control("VANGUARD_PLAY",after)
+        self.wait(fr"SS_NATIVE_VANGUARD_START {self.mode} {self.size} "+("13 17" if self.variant!="classic" else ("21 13" if self.size==1 else "27 27")))
         self.wait(re.escape(self.expected_art));self.state(mode=self.mode,size=self.size,phase="build",wave=0,gold=600,owned=0,available=True)
         self.shot("00-original-arena")
+        if self.verify_tactics:
+            after=len(self.logs());self.control("VANGUARD_MINIMAP")
+            self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 true",after=after)
+            self.press(fr"SS_NATIVE_VANGUARD_MAP_GATE {self.size-1} (\d+) (\d+)\b",after=after)
+            self.wait(r"SS_NATIVE_VANGUARD_CAMERA 1 true",after=after)
+            self.shot("00b-real-camera-minimap")
+            after=len(self.logs());a("shell","input","keyevent","KEYCODE_BACK")
+            self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 false",after=after)
+            self.state(wave=0,gold=600,owned=0,available=True)
     def recruit(self,s,slot,role):
         w,g,n=s["wave"],s["gold"],s["owned"]
         if s["role"]!=role:
@@ -136,6 +162,9 @@ class Fixture:
             after=len(self.logs());self.keyed("SLOT",w,g,n,slot)
             s=self.state(wave=w,gold=g,owned=n,slot=slot,role=role,available=True)
         else:after=0
+        if self.verify_tactics and w==0 and n==0:
+            self.wait(fr"SS_NATIVE_VANGUARD_FORMATION_PREVIEW {role} {slot} ")
+            self.shot("00c-real-initial-formation-reach")
         self.keyed("RECRUIT_TARGET",w,g,n,role,slot,after=after)
         return self.state(wave=w,gold=g-COSTS[role],owned=n+1,available=True)
     def toggle_raids(self,s):
@@ -180,7 +209,7 @@ class Fixture:
             self.state(wave=w+1,phase="wave")
         m=self.wait(r"SS_NATIVE_VANGUARD_RESULT (\{[^\n]+\})",timeout=300)
         result=json.loads(m.group(1));assert result["team_size"]==self.size and result["winner"] in (-1,0,1)
-        assert result["arena"]=="vanguard" and result["team_sent"][0]>=sent>0 and all(score[0]==6 for score in result["team_scores"]),result
+        assert result["arena"]=="vanguard" and result.get("arena_variant","classic")==self.variant and result["team_sent"][0]>=sent>0 and all(score[0]==6 for score in result["team_scores"]),result
         verify_meters(self.logs(),self.size)
         if self.verify_art:verify_visuals(self.logs(),self.mode)
         assert all(hits>0 for hits in result["fighter_hits"])
@@ -194,10 +223,11 @@ class Fixture:
                 assert int(n)==self.size and int(winner)==result["winner"] and json.loads(scores)==result["team_scores"]
         else:
             record=json.loads(self.adb("shell","run-as",self.package,"cat","files/custom-games-records-v1.json"))
-            assert record["records"]["vanguard:"+str(self.size)]["plays"]==1
+            key="vanguard:"+str(self.size)+(":"+self.variant if self.variant!="classic" else "")
+            assert record["records"][key]["plays"]==1
         self.video.wait(timeout=80);self.adb("pull",path,str(self.out/"05-real-combat.mp4"))
         assert (self.out/"05-real-combat.mp4").stat().st_size>10000
         (self.out/"result.json").write_text(json.dumps(result,indent=2))
-        (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
+        (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode} {self.variant}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
 
-def run(package,out,mode,size,expected_art,verify_art=False):Fixture(package,out,mode,size,expected_art,verify_art).run()
+def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics).run()
