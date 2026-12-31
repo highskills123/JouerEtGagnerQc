@@ -213,6 +213,8 @@ class Fixture:
         self.shot("01b-native-squad-overview")
         self.control("VANGUARD_SQUAD_GATE_"+str(self.size-1),after)
         self.wait(fr"SS_NATIVE_VANGUARD_SQUAD_FOCUS {self.size-1} 1",after=after)
+        if self.verify_squad_cards:
+            self.wait(fr"SS_NATIVE_VANGUARD_SQUAD_FOCUS_SETTLED {self.size-1} 1",after=after)
         self.shot("01c-native-squad-gate-focus")
         back=len(self.logs());self.adb("shell","input","keyevent","KEYCODE_BACK")
         self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 false",after=back)

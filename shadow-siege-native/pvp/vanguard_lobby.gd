@@ -268,8 +268,19 @@ func focus_squad_gate(lane:int)->bool:
 	if not is_instance_valid(squad_dialog) or not squad_dialog.visible or not is_instance_valid(arena) or lane not in range(party_size):return false
 	if not arena.focus_gate(lane):return false
 	squad_dialog.hide()
-	if diagnostic():print("SS_NATIVE_VANGUARD_SQUAD_FOCUS ",lane," ",arena.zoom_index)
+	if diagnostic():
+		print("SS_NATIVE_VANGUARD_SQUAD_FOCUS ",lane," ",arena.zoom_index)
+		report_squad_focus_settled.call_deferred(lane)
 	return true
+func report_squad_focus_settled(lane:int)->void:
+	# A slow Android emulator may have processed the camera command before
+	# its display has rendered the hidden modal. Wait for actual frames.
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(squad_dialog) or squad_dialog.visible or not is_instance_valid(arena) or arena.zoom_index!=1 or lane not in range(arena.geometry.routes.size()):return
+	var gate:Array=arena.geometry.routes[lane][0]
+	if arena.visible_cell(Vector2i(int(gate[0]),int(gate[1]))):
+		print("SS_NATIVE_VANGUARD_SQUAD_FOCUS_SETTLED ",lane," ",arena.zoom_index)
 func report_squad_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if is_instance_valid(squad_dialog) and squad_dialog.visible:
