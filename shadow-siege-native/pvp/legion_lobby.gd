@@ -1,0 +1,226 @@
+class_name SiegeLegionLobby
+extends Control
+## Dedicated native Legion 4v4 offline rehearsal. Two real camps,
+## own square, distinct draft selection, actual legal pad construction.
+signal back_requested
+var catalog:Dictionary={}
+var practice:SiegeLegionPractice
+var arena:SiegeLegionArena
+var layout:VBoxContainer
+var panel:VBoxContainer
+var cards:HBoxContainer
+var role_buttons:Dictionary={}
+var mode_buttons:Dictionary={}
+var length_buttons:Dictionary={}
+var role_page:=0
+var shown_choices:Array=[]
+var selected_role:String=""
+var selected_pad:=-1
+var policy:String=SiegeLegionDraft.RANDOM
+var rounds:int=30
+var play_button:Button
+var caption:Label
+var hud:Label
+var economy:Label
+var selection:Label
+var info:Label
+var gold_label:Label
+var my_square:Button
+var camps_view:Button
+var zoom_button:Button
+var full_button:Button
+var build_button:Button
+var forge_button:Button
+var sell_button:Button
+var worker_button:Button
+var send_button:Button
+var king_button:Button
+var ready_button:Button
+var pause_button:Button
+var speed_button:Button
+var prev_role:Button
+var next_role:Button
+var gate_button:Button
+var page_button:Button
+var send_row:HBoxContainer
+var king_row:HBoxContainer
+var send_cards:Dictionary={}
+var king_cards:Dictionary={}
+var gate:=0
+var send_page:=0
+var picker:String=""
+var full_open:=false
+var speed:=1.0
+var refresh_clock:=0.0
+var message:="Tap a gold pad in YOUR square, choose a tower, then BUILD."
+var leave_dialog:ConfirmationDialog
+var frame:Dictionary={}
+var actors_art:=SiegeLegionActors.new()
+func setup(data:Dictionary)->void:catalog=data
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	show_selection()
+func _exit_tree()->void:
+	if is_instance_valid(actors_art):actors_art.free()
+func label(text_value:String,px:int=18)->Label:
+	var l:=Label.new();l.text=text_value;l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size",px);l.add_theme_color_override("font_color",Color("#f2e6cb"));return l
+func style(bg:Color,ink:Color)->StyleBoxFlat:
+	var s:=StyleBoxFlat.new();s.bg_color=bg;s.border_color=ink;s.set_border_width_all(1);s.set_corner_radius_all(10);s.content_margin_left=6;s.content_margin_right=6;s.content_margin_top=5;s.content_margin_bottom=5;return s
+func button(parent:Control,text_value:String,action:Callable,px:int=17,primary:bool=false)->Button:
+	var b:=Button.new();b.text=text_value;b.custom_minimum_size.y=50;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",px)
+	b.add_theme_stylebox_override("normal",style(Color("#563a2a") if primary else Color("#242838"),Color("#dfba78") if primary else Color("#75819b")))
+	b.add_theme_stylebox_override("hover",style(Color("#514458"),Color("#f5ce8f")))
+	b.add_theme_stylebox_override("pressed",style(Color("#69513d"),Color("#f6d798")))
+	b.add_theme_stylebox_override("disabled",style(Color("#20212b"),Color("#514b5d")))
+	b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(action);parent.add_child(b);return b
+func clear()->void:
+	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
+	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
+func header(title:String)->void:
+	var row:=HBoxContainer.new();layout.add_child(row);button(row,"‹ BACK",request_back,17).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var t:=label(title,25);t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(t)
+func show_selection()->void:
+	practice=null;clear();header("LEGION CAMPS • 4v4")
+	var art_row:=HBoxContainer.new();art_row.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art_row)
+	for side in range(2):
+		var t:=TextureRect.new();t.texture=load(SiegeLegionTerrain.CAMP_ART);t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;t.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;t.custom_minimum_size.y=245;t.modulate=Color(.88,1,1) if side==0 else Color(1,.82,.77);art_row.add_child(t)
+	layout.add_child(label("TWO CAMPS • EIGHT BUILDING SQUARES • TWO KINGS",25))
+	layout.add_child(label("Recruit towers in your square. They rally as warriors each round. Train workers, send rival monsters and protect your King.",20))
+	var row:=HBoxContainer.new();layout.add_child(row);mode_buttons.clear()
+	for key in ["random","free"]:
+		var b:=button(row,"RANDOM 5\nNew choices each wave" if key=="random" else "FREE PICK\nAll 12 choices",func():policy=key;refresh_selection(),19,true);b.custom_minimum_size.y=84;b.toggle_mode=true;mode_buttons[key]=b
+	var length:=HBoxContainer.new();layout.add_child(length);length_buttons.clear()
+	for count in [30,6]:
+		var b:=button(length,"FULL • 30 WAVES" if count==30 else "QUICK • 6 WAVES",func():rounds=count;refresh_selection(),18);b.toggle_mode=true;length_buttons[count]=b
+	caption=label("",17);layout.add_child(caption)
+	play_button=button(layout,"PLAY 4v4 • OFFLINE",start,23,true);play_button.custom_minimum_size.y=70
+	layout.add_child(label("You + 3 AI allies against 4 AI rivals • Unranked",18))
+	refresh_selection()
+func refresh_selection()->void:
+	for k in mode_buttons:mode_buttons[k].set_pressed_no_signal(k==policy)
+	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds)
+	caption.text="Five legal picks change every round, free placement on your own squares." if policy=="random" else "Choose any original role every round, on your own square."
+func start(seed_value:int=-1)->void:
+	practice=SiegeLegionPractice.new(catalog,policy,rounds,seed_value);frame=practice.frame();clear();header("LEGION 4v4 • "+("RANDOM 5" if policy=="random" else "FREE PICK"))
+	hud=label("",19);layout.add_child(hud)
+	economy=label("",17);layout.add_child(economy)
+	var nav:=HBoxContainer.new();layout.add_child(nav)
+	my_square=button(nav,"MY SQUARE",func():arena.focus_my_square(),15,true)
+	camps_view=button(nav,"BOTH CAMPS",func():arena.set_zoom(0),15)
+	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),15)
+	full_button=button(nav,"FULL MAP",toggle_full,15)
+	arena=SiegeLegionArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
+	arena.setup_legion(SiegeLegionProjection.geometry(practice.game));arena.apply_legion(frame)
+	arena.cell_pressed.connect(select_pad)
+	arena.camera_changed.connect(func():if is_instance_valid(zoom_button):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
+	panel=VBoxContainer.new();panel.add_theme_constant_override("separation",6);layout.add_child(panel)
+	var roles:=HBoxContainer.new();panel.add_child(roles)
+	prev_role=button(roles,"‹",func():role_page=maxi(0,role_page-1);refresh_roles(),22);prev_role.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	cards=HBoxContainer.new();cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roles.add_child(cards)
+	next_role=button(roles,"›",func():role_page=mini(maxi(0,ceili(float(frame.choices.size())/5)-1),role_page+1);refresh_roles(),22);next_role.size_flags_horizontal=Control.SIZE_SHRINK_END
+	selection=label("",16);panel.add_child(selection)
+	var economy_row:=HBoxContainer.new();panel.add_child(economy_row)
+	worker_button=button(economy_row,"WORKER",func():act("worker"),16)
+	send_button=button(economy_row,"SEND ENEMIES",func():picker="" if picker=="raid" else "raid";refresh(),16,true)
+	king_button=button(economy_row,"KING",func():picker="" if picker=="king" else "king";refresh(),16)
+	send_row=HBoxContainer.new();panel.add_child(send_row)
+	gate_button=button(send_row,"RIVAL 1",func():gate=(gate+1)%4;refresh(),14)
+	for kind in ["scout","armor","hound","shield","warden","healer","scarab"]:
+		send_cards[kind]=button(send_row,kind.to_upper(),func():act("send",{"kind":kind,"gate":gate}),14)
+	page_button=button(send_row,"MORE ›",func():send_page=1-send_page;refresh(),14)
+	king_row=HBoxContainer.new();panel.add_child(king_row)
+	for kind in ["attack","health","regen"]:
+		king_cards[kind]=button(king_row,kind.to_upper(),func():act("king_upgrade",{"kind":kind}),14)
+	var actions:=HBoxContainer.new();panel.add_child(actions)
+	build_button=button(actions,"BUILD",func():act("recruit",{"slot":selected_pad,"kind":selected_role}),18,true)
+	forge_button=button(actions,"FORGE",func():act("forge",{"slot":selected_pad}),18)
+	sell_button=button(actions,"SELL",func():act("release",{"slot":selected_pad}),18)
+	ready_button=button(actions,"READY",ready_or_restart,19,true)
+	var speeds:=HBoxContainer.new();panel.add_child(speeds)
+	pause_button=button(speeds,"PAUSE",func():practice.paused=not practice.paused;refresh(),15)
+	speed_button=button(speeds,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),15)
+	info=label(message,16);panel.add_child(info)
+	shown_choices.clear();role_buttons.clear();selected_pad=-1;selected_role="";role_page=0;picker="";full_open=false;gate=0;send_page=0;speed=1;refresh()
+	arena.focus_my_square.call_deferred()
+func refresh_roles()->void:
+	for b in role_buttons.values():cards.remove_child(b);b.queue_free()
+	role_buttons.clear()
+	var choices:Array=frame.choices
+	if selected_role not in choices:selected_role=str(choices[0]) if not choices.is_empty() else ""
+	for i in range(role_page*5,mini(choices.size(),role_page*5+5)):
+		var kind:String=choices[i];var spec:=SiegeVanguardBoard.role_spec(kind)
+		var b:=button(cards,"%s\n%d G"%[kind.capitalize(),int(spec.cost)],func():selected_role=kind;refresh(),13)
+		b.toggle_mode=true;b.expand_icon=true;b.icon=actors_art.fighter_texture({"kind":kind,"pose":-1,"mode":"idle"});b.add_theme_constant_override("icon_max_width",55);b.custom_minimum_size.y=82
+		role_buttons[kind]=b
+	prev_role.visible=choices.size()>5;next_role.visible=choices.size()>5;prev_role.disabled=role_page==0;next_role.disabled=(role_page+1)*5>=choices.size()
+func own_selected()->Dictionary:
+	for row in frame.get("own_fighters",[]):
+		if int(row.pad)==selected_pad:return row
+	return {}
+func select_pad(cell:Vector2i)->void:
+	if frame.is_empty():return
+	selected_pad=arena.owned_pad_at(cell);arena.set_pad(selected_pad)
+	message="Choose a tower and BUILD on this owned pad." if selected_pad>=0 else "Only your marked construction square has build pads."
+	refresh()
+func toggle_full()->void:
+	full_open=not full_open;panel.visible=not full_open;full_button.text="CONTROLS" if full_open else "FULL MAP"
+func ready_or_restart()->void:
+	if frame.finished:show_selection()
+	else:act("ready")
+func act(op:String,args:Dictionary={})->void:
+	var accepted:=practice.human(op,args)
+	if accepted:
+		match op:
+			"recruit":message="Tower purchased; it will become a fighter at wave start."
+			"send":message="Raid purchased for rival %d, arrives next wave."%(int(args.gate)+1)
+			"worker":message="Worker trained; more lumber each second."
+			"king_upgrade":message="Shared King upgrade accepted."
+			_:message="Action accepted."
+	else:message="Action unavailable. Check the current wave, draft and resources."
+	refresh()
+func refresh()->void:
+	if practice==null or not is_instance_valid(arena):return
+	frame=practice.frame();arena.apply_legion(frame)
+	if shown_choices!=frame.choices:shown_choices=frame.choices.duplicate();role_page=0;refresh_roles()
+	for kind in role_buttons:role_buttons[kind].set_pressed_no_signal(kind==selected_role)
+	hud.text="WAVE %d/%d   •   GOLD %d   •   LUMBER %d"%[int(frame.wave),int(frame.rounds),int(frame.gold),int(frame.lumber)]
+	economy.text="YOUR KING %d/%d  |  RIVAL KING %d/%d\nWorkers %d • +%d lumber/s • +%d gold/clear"%[int(frame.camps[0].lives),int(frame.camps[0].max_lives),int(frame.camps[1].lives),int(frame.camps[1].max_lives),int(frame.workers),int(frame.lumber_rate),int(frame.income)]
+	var prep:bool=frame.phase=="build" and not frame.ready and not practice.paused and not frame.finished
+	var unit:=own_selected();var has:=not unit.is_empty();var spec:=SiegeVanguardBoard.role_spec(selected_role)
+	selection.text=("%s • Tier %d • %d HP"%[str(unit.kind).capitalize(),int(unit.level),int(unit.max_hp)]) if has else (("Select: %s • %d HP • %d ATK"%[selected_role.capitalize(),int(spec.get("hp",0)),int(spec.get("damage",0))]) if selected_pad>=0 else "Tap a pad in YOUR construction square.")
+	build_button.visible=not has and not frame.finished;build_button.disabled=not prep or selected_pad<0 or selected_role not in frame.choices or int(frame.gold)<int(spec.get("cost",9999)) or frame.own_fighters.size()>=8;build_button.text="BUILD %dG"%int(spec.get("cost",0))
+	forge_button.visible=has and not frame.finished;forge_button.disabled=not prep or int(unit.get("forge_cost",-1))<0 or int(frame.gold)<int(unit.get("forge_cost",-1));forge_button.text="FORGE %dG"%int(unit.get("forge_cost",0))
+	sell_button.visible=has and not frame.finished;sell_button.disabled=not prep;sell_button.text="SELL +%dG"%int(unit.get("refund",0))
+	worker_button.disabled=not prep or int(frame.worker_cost)<0 or int(frame.gold)<int(frame.worker_cost);worker_button.text="WORKER %dG"%int(frame.worker_cost)
+	send_button.disabled=not prep;king_button.disabled=not prep
+	send_row.visible=prep and picker=="raid";king_row.visible=prep and picker=="king"
+	gate_button.text="RIVAL %d"%[gate+1];page_button.text="MORE ›" if send_page==0 else "‹ BACK"
+	var affordable:=false
+	for kind in send_cards:
+		var c:Button=send_cards[kind];var price:=int(frame.raid.prices[kind]);var unlocked:=int(frame.raid.next_wave)>=int(frame.raid.unlocks[kind])
+		c.visible=(kind in ["scout","armor","hound","shield"])==(send_page==0);c.text="%s\n%d L"%[kind.capitalize(),price]
+		c.disabled=not prep or not bool(frame.raid.available) or not unlocked or int(frame.lumber)<price
+		if not c.disabled:affordable=true
+	send_button.text="SEND ENEMIES" + (" ✓" if affordable else "")
+	for kind in king_cards:
+		var c:Button=king_cards[kind];var price:=int(frame.king_upgrade_prices[kind]);c.text="%s %s"%[kind.capitalize(),("%d L"%price) if price>=0 else "MAX"];c.disabled=not prep or price<0 or int(frame.lumber)<price
+	ready_button.disabled=not prep and not frame.finished;ready_button.text="NEW GAME" if frame.finished else ("READY %ds"%ceili(float(frame.build_ticks)/30.0) if prep else ("WAITING" if frame.phase=="build" else "FIGHTING"))
+	pause_button.disabled=frame.finished;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed)
+	if frame.finished:message=("VICTORY" if int(frame.winner)==0 else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"
+	info.text=message
+func _process(delta:float)->void:
+	if practice==null:return
+	practice.advance(delta*speed);refresh_clock+=delta
+	if refresh_clock>=.05:refresh_clock=0;refresh()
+func request_back()->void:
+	if full_open:toggle_full();return
+	if practice==null:back_requested.emit();return
+	if arena.zoom_index>0:arena.set_zoom(0);return
+	if picker!="":picker="";refresh();return
+	if practice.game.finished:show_selection();return
+	if is_instance_valid(leave_dialog):return
+	practice.paused=true;leave_dialog=ConfirmationDialog.new();leave_dialog.dialog_text="Leave this offline Legion match?";add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func():leave_dialog.queue_free();leave_dialog=null;show_selection())
+	leave_dialog.canceled.connect(func():leave_dialog.queue_free();leave_dialog=null;practice.paused=false;refresh())
+	leave_dialog.popup_centered()

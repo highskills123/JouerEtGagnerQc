@@ -1,0 +1,19 @@
+{
+  "original_dimensions": [
+    1086,
+    1448
+  ],
+  "runtime_dimensions": [
+    1152,
+    1536
+  ],
+  "master_dimensions": [
+    3072,
+    4096
+  ],
+  "source_sha256": "57b5bee196feba542ef36fb7483beb4fac2225cdef9b957932743fe79fa95f61",
+  "runtime_sha256": "410db6babdfff5e6f6c67d03cd54c3debb7fa1024f673cf8fd00d8e9427dbc4b",
+  "master_sha256": "ecafc2866da7caf13de68973d673a86821f628feb88f5ea7611ce3ea662ad18b",
+  "master_is_upscaled": true,
+  "master_note": "Original generated floor aligned to four actual construction squares and southern king court. Enlarged 4K master, not native 4K; actual roads and zone ownership drawn by engine."
+}
