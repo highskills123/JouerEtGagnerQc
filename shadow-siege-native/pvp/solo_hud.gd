@@ -5,6 +5,13 @@ extends RefCounted
 const FRAME=preload("res://assets/battle-frame-ornate.webp")
 const ICONS={"gold":preload("res://assets/hud-gold.svg"),"shrine":preload("res://assets/hud-shrine.svg"),"wave":preload("res://assets/hud-wave.svg")}
 const COLORS={"gold":Color("#ffda88"),"shrine":Color("#8ee5c4"),"wave":Color("#c8b5ff")}
+const ACTIONS={"build":preload("res://assets/actions/build-guardian.svg"),"spell":preload("res://assets/actions/spell-rune.svg"),"sell":preload("res://assets/actions/sell.svg"),"wave":preload("res://assets/actions/march.svg"),"pause":preload("res://assets/actions/pause.svg"),"speed":preload("res://assets/actions/speed.svg")}
+static func action(control:Button,key:String,width:int=22,primary:bool=false)->void:
+	control.icon=ACTIONS[key];control.expand_icon=true;control.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
+	control.add_theme_constant_override("icon_max_width",width);control.add_theme_constant_override("h_separation",4)
+	if primary:
+		for mode in ["normal","hover","pressed"]:
+			control.add_theme_stylebox_override(mode,ornate(Color("#fff1ce") if mode=="normal" else (Color.WHITE if mode=="hover" else Color("#ffda9f"))))
 static func ornate(tint:Color=Color.WHITE)->StyleBoxTexture:
 	var art:=StyleBoxTexture.new();art.texture=FRAME
 	art.texture_margin_left=28;art.texture_margin_right=28;art.texture_margin_top=18;art.texture_margin_bottom=18

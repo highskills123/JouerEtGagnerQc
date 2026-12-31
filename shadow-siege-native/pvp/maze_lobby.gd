@@ -89,8 +89,8 @@ func start()->void:
 	route_label=label("",20);route_label.custom_minimum_size.y=48;layout.add_child(route_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
-	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
-	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0.0;refresh(),17)
+	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
+	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0.0;refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	difficulty_button=button(nav,"STORY" if heroic_mode else "HEROIC",toggle_difficulty,17,true)
 	arena_button=button(nav,"BASTION" if catacombs_mode else "CATACOMBS",toggle_arena,16,true)
 	arena=SiegeMazeArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
@@ -105,10 +105,11 @@ func start()->void:
 		roster_buttons[kind]=card
 	button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var action:=HBoxContainer.new();layout.add_child(action)
-	build_button=button(action,"BUILD",buy,21,true);upgrade_button=button(action,"UPGRADE",upgrade,18);sell_button=button(action,"SELL",sell,18)
+	build_button=button(action,"BUILD",buy,20,true);SiegeSoloHud.action(build_button,"build",22,true)
+	upgrade_button=button(action,"UPGRADE",upgrade,18);sell_button=button(action,"SELL",sell,18);SiegeSoloHud.action(sell_button,"sell")
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
-	wave_button=button(action,"START WAVE",next_wave,21,true)
-	spell_button=button(action,"SPELL",func():aim_spell=not aim_spell;message="Tap enemies to cast the shrine defender's real spell." if aim_spell else "Spell cancelled.";refresh(),17)
+	wave_button=button(action,"START WAVE",next_wave,20,true);SiegeSoloHud.action(wave_button,"wave",22,true)
+	spell_button=button(action,"SPELL",func():aim_spell=not aim_spell;message="Tap enemies to cast the shrine defender's real spell." if aim_spell else "Spell cancelled.";refresh(),17);SiegeSoloHud.action(spell_button,"spell")
 	message_label=label(message,18);message_label.custom_minimum_size.y=55;layout.add_child(message_label)
 	refresh()
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -197,6 +198,8 @@ func refresh()->void:
 	wave_button.disabled=battle.phase=="wave";wave_button.text="FIGHTING" if battle.phase=="wave" else ("PLAY AGAIN" if battle.phase in ["won","lost"] else "START WAVE")
 	spell_button.visible=battle.phase=="wave";spell_button.disabled=battle.skill_cd>0;spell_button.text="CANCEL SPELL" if aim_spell else ("SPELL %ds"%ceili(battle.skill_cd) if battle.skill_cd>0 else "SPELL")
 	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
+	var pause_icon:Texture2D=SiegeSoloHud.ACTIONS.wave if paused else SiegeSoloHud.ACTIONS.pause
+	if pause_button.icon!=pause_icon:pause_button.icon=pause_icon
 	difficulty_button.visible=can_change_difficulty();difficulty_button.disabled=not can_change_difficulty()
 	arena_button.visible=can_change_difficulty();arena_button.disabled=not can_change_difficulty()
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
@@ -227,6 +230,10 @@ func build_touch_target()->Dictionary:
 func report_controls(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if generation!=report_generation or not is_instance_valid(arena):return
+	if build_button.is_visible_in_tree() and wave_button.is_visible_in_tree() and build_button.icon==SiegeSoloHud.ACTIONS.build and wave_button.icon==SiegeSoloHud.ACTIONS.wave:
+		print("SS_NATIVE_MAZE_ACTION_ART ",build_button.icon.resource_path," ",wave_button.icon.resource_path)
+	if spell_button.is_visible_in_tree() and spell_button.icon==SiegeSoloHud.ACTIONS.spell:
+		print("SS_NATIVE_MAZE_SPELL_ART ",spell_button.icon.resource_path)
 	if solo_stats.size()==3 and solo_stats.values().all(func(card):return card.icon.is_visible_in_tree() and card.icon.size.x>=24):
 		print("SS_NATIVE_MAZE_HUD_ART ",solo_stats.gold.icon.texture.resource_path," ",solo_stats.shrine.icon.texture.resource_path," ",solo_stats.wave.icon.texture.resource_path)
 	report_point("MAZE_WAVE",wave_button);report_point("MAZE_BUILD",build_button);report_point("MAZE_SPEED",speed_button);report_point("MAZE_PAUSE",pause_button);report_point("MAZE_DIFFICULTY",difficulty_button);report_point("MAZE_ARENA",arena_button)

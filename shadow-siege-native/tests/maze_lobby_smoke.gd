@@ -38,7 +38,7 @@ func run()->void:
 	for wave in range(1,6):
 		lobby.wave_button.pressed.emit();assert(lobby.battle.phase=="wave")
 		if wave==1:
-			lobby.pause_button.pressed.emit();var elapsed:=lobby.battle.elapsed;lobby.advance_simulation(.25);assert(lobby.battle.elapsed==elapsed);lobby.pause_button.pressed.emit()
+			lobby.pause_button.pressed.emit();assert(lobby.pause_button.icon==SiegeSoloHud.ACTIONS.wave);var elapsed:=lobby.battle.elapsed;lobby.advance_simulation(.25);assert(lobby.battle.elapsed==elapsed);lobby.pause_button.pressed.emit();assert(lobby.pause_button.icon==SiegeSoloHud.ACTIONS.pause)
 		for i in range(8000):
 			lobby.advance_simulation(1.0/30.0)
 			if lobby.battle.phase!="wave":break

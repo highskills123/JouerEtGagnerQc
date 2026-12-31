@@ -48,14 +48,16 @@ func run()->void:
 		var stat:Dictionary=l.solo_stats[key]
 		assert(stat.icon.texture==SiegeSoloHud.ICONS[key] and stat.icon.is_visible_in_tree() and scene.get_viewport_rect().encloses(stat.icon.get_global_rect()))
 		assert(stat.panel.get_theme_stylebox("panel").texture==SiegeSoloHud.FRAME)
-	for control in [l.arena,l.arena_button,l.difficulty_button,l.wave_button,l.roster]:
+	assert(l.build_button.icon==SiegeSoloHud.ACTIONS.build and l.wave_button.icon==SiegeSoloHud.ACTIONS.wave and l.spell_button.icon==SiegeSoloHud.ACTIONS.spell)
+	assert(l.build_button.get_theme_stylebox("normal").texture==SiegeSoloHud.FRAME and l.wave_button.get_theme_stylebox("normal").texture==SiegeSoloHud.FRAME)
+	for control in [l.arena,l.arena_button,l.difficulty_button,l.wave_button,l.roster,l.speed_button,l.pause_button,l.build_button]:
 		assert(scene.get_viewport_rect().encloses(control.get_global_rect()))
 	for i in range(6):buy(l,"blade")
 	assert(not l.arena_button.visible and not l.difficulty_button.visible and not l.can_change_difficulty())
 	var current:=l.battle;l.toggle_arena();l.toggle_difficulty();assert(l.battle==current and l.battle.maze_catacombs and l.battle.maze_heroic)
 	while l.battle.gold>=int(l.catalog.towers.spirit.cost) and l.battle.towers.size()<l.battle.guardian_capacity:buy(l,"spirit")
 	for wave in range(1,9):
-		l.wave_button.pressed.emit();assert(l.battle.phase=="wave")
+		l.wave_button.pressed.emit();assert(l.battle.phase=="wave" and l.spell_button.visible and l.spell_button.icon==SiegeSoloHud.ACTIONS.spell)
 		for i in range(20000):
 			if l.battle.skill_cd<=0 and not l.battle.enemies.is_empty():
 				l.spell_button.pressed.emit();tap_cell(l,Vector2i(l.battle.point(l.battle.enemies[0]).round()))
