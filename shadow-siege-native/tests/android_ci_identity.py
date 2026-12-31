@@ -113,7 +113,16 @@ def verify(root=ROOT):
         support=(root/"tests"/f"android_v{version}_vanguard_dawnkeeper.py").read_text()
         if "android_dawnkeeper_harness" not in support or "SS_NATIVE_VANGUARD_ART res://assets/vanguard-emerald-stair-painted.webp 1170 1530" not in support:
             raise ValueError("Missing installed genuine Dawnkeeper scenario")
-    expected=55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45))))
+    if version>=1580:
+        vet=(root/"tests"/f"android_v{version}_vanguard_veteran.py").read_text()
+        if 'difficulty="veteran"' not in vet or "SS_NATIVE_VANGUARD_ART res://assets/vanguard-emerald-stair-painted.webp 1170 1530" not in vet:
+            raise ValueError("Missing installed Veteran proof")
+        grand=(root/"tests"/f"android_v{version}_vanguard_ranked_grand.py").read_text()
+        duel=(root/"tests"/f"android_v{version}_vanguard_ranked_duel.py").read_text()
+        guide=(root/"tests"/f"android_v{version}_vanguard_portrait_offline.py").read_text()
+        if "verify_team_ping=True" not in grand or "verify_debrief=True" not in grand or "verify_debrief=True" not in duel or "verify_guide=True" not in guide:
+            raise ValueError("Missing native tactics and actual share proof")
+    expected=56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45)))))
     expected_wrappers=26 if version>=1560 else (24 if version>=1550 else (22 if version>=1530 else 20))
     if len(refs) != expected or len(wrappers) != expected_wrappers:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")

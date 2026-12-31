@@ -3342,3 +3342,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 
 ### V1577 — Installed real Veteran pressure and record proof
 - Diagnostic-only evidence for actual accepted Veteran AI recruits, workers, raids and forges (never fabricated action labels). Upcoming installed Veteran portrait test selects the real policy, completes actual waves, requires rival paid enemies and genuine separate saved Veteran record with Standard untouched, and copies the actual Veteran summary when prompted. Exact Python compilation and pinned Godot parse passed.
+
+### V1580 — Competitive UX and genuinely stronger Veteran Android candidate
+- Exact new Android test identity V1580, preserves all 55 prior scenarios and adds real Veteran portrait offline six-wave test and separate personal record (56 exact scenarios/26 wrappers, 59 total jobs APK +58 Android). Ranked 1v1/4v4 fixtures now verify exact personal place, population and promotion progress, result text copied only from actual accepted outcome/receipt, and real team-only gate signals in 4v4. Existing portrait fixture checks read-only raid forecast before real paid attack. All new evidence requires actual native touch and accepted game data; no public hosting or physical-device claim.
+- V1571–V1577 substantive changes and focused tests are recorded above; complete exact source and installed verification of this candidate are still required, after V1570 validation. Do not release solely for version number.
