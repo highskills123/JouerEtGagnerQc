@@ -29,6 +29,8 @@ var enemy_attack_cd:Dictionary={}
 var fighter_hits:int=0
 var fighter_deaths:int=0
 var fighter_distance:float=0
+var ranged_launches:int=0
+var ranged_impacts:int=0
 func _init(catalog:Dictionary,size:int)->void:
 	super(catalog,2 if size==1 else size)
 	assert(size in [1,2,4])
@@ -149,11 +151,13 @@ func advance_hero_combat(dt:float)->void:
 				f.progress=move_toward(prior,stop,float(stats.speed)*dt)
 			distance=absf(float(target.progress)-float(f.progress))
 			if distance<=float(stats.range)+.02 and f.cd<=0 and target.hp>0:
-				hit(target,float(stats.damage),0.0,false,float(stats.shield))
-				f.cd=float(stats.interval);f.attack_fx=.27;fighter_hits+=1
+				f.cd=float(stats.interval);f.attack_fx=.27
 				var horizontal:=point(target).x-fighter_position(f).x
 				if absf(horizontal)>.001:f.face=1 if horizontal>0 else -1
-				add_fx(fighter_position(f),point(target),Color("#ffe1b0"),"vanguard_strike",.25)
+				if f.kind in ["ranger","arcanist"]:launch_warrior_projectile(f,target,stats)
+				else:
+					hit(target,float(stats.damage),0.0,false,float(stats.shield));fighter_hits+=1
+					add_fx(fighter_position(f),point(target),Color("#ffe1b0"),"vanguard_strike",.25)
 		var movement:=absf(float(f.progress)-prior);fighter_distance+=movement
 		f.walk=movement>.001
 		var horizontal:=fighter_position(f).x-prior_position.x
@@ -186,3 +190,27 @@ func path_speed_multiplier(e:Dictionary)->float:
 		var blocker:=fighter_by_id(int(engaged[int(e.id)]))
 		if not blocker.is_empty() and blocker.hp>0:return 0.0
 	return super(e)
+
+## Actual ranged damage is deferred until the authoritative moving projectile
+## reaches its original living target. A fallen or escaped foe cannot be hit.
+func launch_warrior_projectile(f:Dictionary,e:Dictionary,stats:Dictionary)->void:
+	var origin:=fighter_position(f);var target:=point(e)
+	var duration:=clampf(origin.distance_to(target)/11.0,.12,.22)
+	var source:Dictionary={"type":"spirit" if f.kind=="ranger" else "frost","role":f.kind,"id":int(f.id)}
+	arrows.append({"origin":origin,"target":target,"position":origin,"previous":origin,"trace":PackedVector2Array([origin]),"enemy_id":int(e.id),"source":source,"damage":float(stats.damage),"shield_multiplier":float(stats.shield),"duration":duration,"time":duration})
+	ranged_launches+=1
+func update_arrows(dt:float)->void:
+	for i in range(arrows.size()-1,-1,-1):
+		var arrow:=arrows[i];var target:Dictionary={}
+		for e in enemies:
+			if int(e.id)==int(arrow.enemy_id) and e.hp>0:
+				target=e;break
+		if not target.is_empty():arrow.target=point(target)
+		arrow.time=maxf(0.0,float(arrow.time)-dt);arrow.previous=arrow.position
+		arrow.position=Vector2(arrow.origin).lerp(Vector2(arrow.target),1.0-float(arrow.time)/float(arrow.duration))
+		record_projectile_trace(arrow)
+		if arrow.time<=.000001:
+			if not target.is_empty():
+				hit(target,float(arrow.damage),0.0,false,float(arrow.shield_multiplier));fighter_hits+=1;ranged_impacts+=1
+				add_fx(arrow.target,arrow.target,Color("#a1edff") if arrow.source.role=="arcanist" else Color("#ffe1b0"),"vanguard_arcane_impact" if arrow.source.role=="arcanist" else "vanguard_arrow_impact",.24,.32)
+			arrows.remove_at(i)

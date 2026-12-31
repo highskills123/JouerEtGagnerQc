@@ -3179,3 +3179,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1527 — Fresh native Vanguard interaction and actual Android evidence
 - Exact current wave, wallet, selected role/slot and raid gate keyed touch targets; wait for current visible layout before recruit, worker, send or ready. Real native start artwork, own-team state, HUD values, connection/room status and final match result markers.
 - Source reproduces genuine current READY touch after raid panel reflow in full offline 1v1/4v4; actual paid economy/combat outcome and no site/public claims. Network lobby parses and earlier real client proof retained.
+
+### V1533 — Actual Vanguard ranged arrows and arcane bolts
+- Ranger and arcanist now release genuine moving projectiles from their real mobile position, follow the original living target and apply the authoritative damage only once on impact, including the arcanist shield multiplier. No hit after a foe dies or escapes; melee still uses real contact. Existing original arrow/bolt artwork and the shared native projection render the actual moving projectile.
+- Source seven focused tests passed, including single delayed shield/health damage, actual projected flight, no dead-target impact, full 1v1/2v2/4v4 matches and offline native UI. No Android claim yet; V1530 remains the milestone under installed validation.
