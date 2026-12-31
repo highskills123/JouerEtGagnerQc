@@ -66,6 +66,8 @@ func spawn(kind:String,lane:int=-1)->void:
 	if heroic and selected_route==1 and not enemies.is_empty():
 		var e:Dictionary=enemies[-1];var bonus:=float(e.max_hp)*HEROIC_WARD_FRACTION
 		e.shield=float(e.shield)+bonus;e.max_shield=float(e.max_shield)+bonus
+		if OS.is_debug_build() and OS.has_feature("android"):
+			print("SS_NATIVE_CROSSROADS_WARD_SPAWN ",wave," ",kind," ",int(e.id)," ",roundi(bonus/float(e.max_hp)*1000))
 func move_hero(_cell:Vector2i)->bool:return false
 func place(cell:Vector2i,kind:String)->bool:return phase=="build" and super(cell,kind)
 func install_route(side:int)->void:
@@ -74,6 +76,21 @@ func install_route(side:int)->void:
 func switch_route()->bool:
 	if phase!="build" or wave>=int(map.waves) or switched_this_wave or switch_charges<=0 or not enemies.is_empty():return false
 	switch_charges-=1;switches_used+=1;switched_this_wave=true;install_route(1-selected_route);changed.emit();return true
+## Shared deterministic recommendation uses both real route corridors and
+## the selected guardian's true base range. It never purchases anything.
+func recommended_cell(kind:String)->Vector2i:
+	if phase!="build" or not guardian_available(kind) or gold<int(data.towers[kind].cost) or towers.size()>=guardian_capacity:return Vector2i(-1,-1)
+	var at:=Vector2i(-1,-1);var high:float=-1;var reach:=float(data.towers[kind].range)
+	for y in range(EXTENT.y):
+		for x in range(EXTENT.x):
+			var p:=Vector2i(x,y)
+			if path_cells.has(p) or blocked_cells.has(p) or not tower_at(p).is_empty():continue
+			var score:float=0
+			for route in corridors:
+				for v in route:
+					if Vector2(p).distance_to(Vector2(v))<=reach:score+=1
+			if score>high:at=p;high=score
+	return at
 func route_forecast()->Dictionary:
 	if phase!="build" or wave>=int(map.waves):return {}
 	var q:Array=map.waveQueues[wave];var bosses:Array[String]=[]

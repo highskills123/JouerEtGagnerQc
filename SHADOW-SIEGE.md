@@ -3103,3 +3103,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1508 — Tactical coverage and actual animated reroute
 - Tap a legal build tile to compare actual nominal guardian range over north and south corridor cells; update when the roster selection changes. Paid charge switch and default road change trigger a real junction pulse and colored route sweep (different diagnostic flags), rendered then aged; no fake purchase or model mutation.
 - Source: exact route comparison, reserved-cell rejection, real paid guardian/zoom preserved, visible-effect lifecycle and three real Story/Heroic wins.
+
+### V1509 — Exact native Switchback evidence and proven Android plan
+- Actual current fresh screen targets identify wave, route, paid guardian count, gold, selected kind and exact tile, with real projected dual-road coverage, paid construction and route switch traces. Real Heroic ward spawn, current HUD values, final result and visible separate journal evidence.
+- Source-proven actual main arcade no-spell Android plan using first-page Frost/Spirit guardians: 8/8 waves, 12/12 shrine, 24 paid guardians, 80 kills, three switches, both routes including real north rush tiles. Native Back then visible separate personal best and exact campaign unchanged.

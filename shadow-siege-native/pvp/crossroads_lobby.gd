@@ -36,6 +36,8 @@ var accumulator:float=0
 var message:String=""
 var leave_dialog:ConfirmationDialog
 var debug_key:String=""
+var report_generation:int=0
+var meter_key:String=""
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL;records=SiegeCustomRecords.new();start()
@@ -62,7 +64,7 @@ func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	battle=SiegeCrossroadsBattle.new(catalog,heroic)
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
-	record_saved=false;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1);debug_key=""
+	record_saved=false;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1);debug_key="";meter_key="";report_generation+=1
 	message="Heroic: North rush stones; South warded enemies. One charge every 3 clears." if heroic else "The solid road is active. The dashed road stays reserved. Switch only in preparation."
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
 	var head:=HBoxContainer.new();layout.add_child(head)
@@ -81,13 +83,16 @@ func start()->void:
 	arena=SiegeCrossroadsArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(tap_cell);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	var row:=HBoxContainer.new();layout.add_child(row)
-	button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var left:=button(row,"‹",func():SiegeGuardianRosterPaging.page(roster,-1);request_report(),23);left.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	roster=ScrollContainer.new();roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roster.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;roster.custom_minimum_size.y=76;row.add_child(roster)
 	var cards:=HBoxContainer.new();roster.add_child(cards);roster_buttons.clear()
 	for kind in SiegeRankedDuel.KIT:
 		var card:=button(cards,"%s\n%d G"%[catalog.towers[kind].name,int(catalog.towers[kind].cost)],func():choose_guardian(kind),17)
 		card.toggle_mode=true;card.custom_minimum_size=Vector2(170,70);card.icon=arena.actors.guardian_texture({"kind":kind,"pose":-1});card.expand_icon=true;card.add_theme_constant_override("icon_max_width",52);roster_buttons[kind]=card
-	button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),23).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var right:=button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1);request_report(),23);right.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	if OS.is_debug_build() and OS.has_feature("android"):
+		roster.get_h_scroll_bar().value_changed.connect(func(_value):request_report())
+		report_point.call_deferred("CROSSROADS_ROSTER_LEFT",left);report_point.call_deferred("CROSSROADS_ROSTER_RIGHT",right)
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	build_button=button(actions,"BUILD",buy,19,true);SiegeSoloHud.action(build_button,"build",20,true)
 	upgrade_button=button(actions,"UPGRADE",upgrade,17);SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
@@ -95,6 +100,9 @@ func start()->void:
 	play_button=button(actions,"START WAVE",next_wave,20,true);SiegeSoloHud.action(play_button,"wave",20,true)
 	spell_button=button(actions,"SPELL",func():aiming=not aiming;message="Tap real enemies to cast." if aiming else "Spell aim cancelled.";refresh(),17);SiegeSoloHud.action(spell_button,"spell",18)
 	message_label=label(message,18);message_label.custom_minimum_size.y=52;layout.add_child(message_label);refresh()
+	if OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_CROSSROADS_START ",str(heroic)," ",arena.extent.x," ",arena.extent.y," ",battle.max_lives)
+		print("SS_NATIVE_CROSSROADS_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height())
 func can_change_difficulty()->bool:
 	return battle!=null and (battle.phase in ["won","lost"] or (battle.phase=="build" and battle.wave==0 and battle.towers.is_empty() and battle.switches_used==0))
 func toggle_difficulty()->void:
@@ -104,6 +112,7 @@ func switch()->void:
 	if battle.switch_route():
 		message="%s road selected. One switch charge spent; gold and guardians unchanged."%side_name(battle.selected_route)
 		arena.refresh_battle()
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_CROSSROADS_SWITCH ",battle.wave," ",battle.selected_route," ",battle.switch_charges," ",battle.switches_used," ",battle.gold," ",battle.towers.size())
 	else:message="Switch available only once per preparation with a charge."
 	refresh()
 static func side_name(side:int)->String:return "NORTH" if side==0 else "SOUTH"
@@ -124,11 +133,14 @@ func tap_cell(at:Vector2i)->void:
 	else:
 		var preview:=arena.coverage_preview(at,selected_kind)
 		message="Free tile. Confirm BUILD to spend earned gold."
-		if not preview.is_empty():message="Nominal range: NORTH %d • SOUTH %d road cells."%[int(preview.north),int(preview.south)]
+		if not preview.is_empty():
+			message="Nominal range: NORTH %d • SOUTH %d road cells."%[int(preview.north),int(preview.south)]
+			if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_CROSSROADS_COVERAGE ",battle.wave," ",battle.selected_route," ",battle.towers.size()," ",battle.gold," ",selected_kind," ",at.x," ",at.y," ",preview.north," ",preview.south)
 	refresh()
 func buy()->void:
 	if battle.place(cell,selected_kind):
 		(arena.actors as SiegeRuneDraftActors).prewarm_cast_family(selected_kind);message="Guardian placed with earned gold.";arena.refresh_battle()
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_CROSSROADS_BUILT ",battle.wave," ",battle.selected_route," ",selected_kind," ",cell.x," ",cell.y," ",battle.towers.size()," ",battle.gold)
 	else:message="Build rejected: reserved tile, capacity, gold or phase."
 	refresh()
 func upgrade()->void:
@@ -184,16 +196,34 @@ func refresh()->void:
 	difficulty_button.visible=can_change_difficulty();difficulty_button.disabled=not can_change_difficulty()
 	message_label.text=message
 	if OS.is_debug_build() and OS.has_feature("android"):
-		var key:="%s %d %d %d %d %d"%[battle.phase,battle.wave,battle.selected_route,battle.switch_charges,battle.gold,battle.towers.size()]
-		if debug_key!=key:debug_key=key;print("SS_NATIVE_CROSSROADS_STATE ",key);report_controls.call_deferred()
+		var key:="%s %d %d %d %d %d %s %d %d %d"%[battle.phase,battle.wave,battle.selected_route,battle.switch_charges,battle.gold,battle.towers.size(),selected_kind,cell.x,cell.y,arena.zoom_index]
+		if debug_key!=key:debug_key=key;print("SS_NATIVE_CROSSROADS_STATE ",key);request_report()
+		var current_meter:="%s %d %d %d %s"%[battle.phase,battle.wave,battle.lives,battle.max_lives,SiegeSoloHud.evidence(solo_stats)]
+		if current_meter!=meter_key:meter_key=current_meter;print("SS_NATIVE_CROSSROADS_HUD_VALUES ",meter_key)
+		if not forecast.is_empty() and route_label.is_visible_in_tree():
+			var text:="%d %d %d %d"%[forecast.wave,forecast.side,forecast.foes,forecast.bosses.size()]
+			if route_label.get_meta("last_forecast","")!=text:route_label.set_meta("last_forecast",text);print("SS_NATIVE_CROSSROADS_FORECAST ",text)
 func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
 	if not is_instance_valid(c) or not c.is_visible_in_tree():return
 	var p:=c.get_screen_transform()*(c.size*.5 if local.x<0 else local)
 	print("SS_NATIVE_TOUCH ",name," ",roundi(p.x)," ",roundi(p.y))
-func report_controls()->void:
+func request_report()->void:
+	if not (OS.is_debug_build() and OS.has_feature("android")):return
+	report_generation+=1;report_controls.call_deferred(report_generation)
+func report_controls(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
-	if battle==null or not is_instance_valid(arena):return
-	report_point("CROSSROADS_SWITCH",switch_button);report_point("CROSSROADS_WAVE",play_button);report_point("CROSSROADS_BUILD",build_button);report_point("CROSSROADS_SPELL",spell_button)
+	if generation!=report_generation or battle==null or not is_instance_valid(arena):return
+	report_point("CROSSROADS_SWITCH",switch_button);report_point("CROSSROADS_WAVE",play_button);report_point("CROSSROADS_BUILD",build_button);report_point("CROSSROADS_SPELL",spell_button);report_point("CROSSROADS_DIFFICULTY",difficulty_button);report_point("CROSSROADS_SPEED",speed_button)
+	for kind in roster_buttons:
+		if roster.get_global_rect().encloses(roster_buttons[kind].get_global_rect()):report_point("CROSSROADS_ROSTER_"+str(kind).to_upper(),roster_buttons[kind])
+	var at:=battle.recommended_cell(selected_kind)
+	var key:="%d %d %d %d %s"%[battle.wave,battle.selected_route,battle.towers.size(),battle.gold,selected_kind]
+	if at.x>=0 and arena.visible_cell(at):
+		var p:=arena.get_screen_transform()*arena.point(Vector2(at))
+		print("SS_NATIVE_CROSSROADS_SUGGEST ",key," ",at.x," ",at.y," ",roundi(p.x)," ",roundi(p.y))
+	if not build_button.disabled and build_button.is_visible_in_tree() and get_viewport_rect().grow(.1).encloses(build_button.get_global_rect()):
+		var p:=build_button.get_screen_transform()*(build_button.size*.5)
+		print("SS_NATIVE_CROSSROADS_BUILD_TARGET ",key," ",cell.x," ",cell.y," ",roundi(p.x)," ",roundi(p.y))
 func request_back()->void:
 	if battle==null or battle.phase in ["won","lost"] or can_change_difficulty():back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
