@@ -3267,3 +3267,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 
 ### V1554 — Transparent authoritative duel/team outcome explanation
 - Actual result HUD explains the winning criterion: cleared waves, shrine life, team forfeit, or genuine own/rival combat time in seconds when tied. No fabricated winner, score, rank or time; private remains unranked. Two focused source tests pass with real offline and authenticated native 1v1/4v4 six-wave combat and exact time labels.
+
+### V1555 — Independent Vanguard seasonal Elo ledger (server foundation)
+- Isolated 1v1, 2v2 and 4v4 standings use authenticated identities but never ordinary TD rating. Atomic append/replay of authoritative completed Vanguard outcomes with distinct match IDs, strict seat identities, actual board scores and combat time, bounded zero-sum Elo and fresh 1000 RP per mode. Corrupt/duplicate/invalid-state outcomes fail closed; only a future trusted ranked admission path may call it, never existing unranked rooms/offline practice.
+- Focused test passes with actual 1v1 portrait combat victory, real team-forfeit simulations in each size, 1000→1016→1031 duel progression, intact separate team ratings and identity store, duplicate/forged/corrupt ledger rejection and failed-write rollback. No client-facing ranked queue or public service yet.
