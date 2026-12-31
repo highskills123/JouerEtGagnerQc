@@ -140,8 +140,12 @@ def verify(root=ROOT):
             actual=(root/"tests"/f"android_v{version}_legion_{mode}.py").read_text()
             if "android_legion_harness" not in actual or f"run_{mode}(" not in actual:raise ValueError("Missing exact new Legion installed proof")
     if version>=1634 and "android_legion_pixels_test.py" not in workflow:raise ValueError("Missing installed Legion visual preflight")
-    expected=60 if version>=1630 else 58 if version>=1620 else (56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45))))))
-    expected_wrappers=28 if version>=1630 else 27 if version>=1620 else (26 if version>=1560 else (24 if version>=1550 else (22 if version>=1530 else 20)))
+    if version>=1640:
+        for mode in ("offline","private"):
+            actual=(root/"tests"/f"android_v{version}_legion_duel_{mode}.py").read_text()
+            if "android_legion_duel_harness" not in actual or f"run_{mode}(" not in actual:raise ValueError("Missing actual Legion Duel installed proof")
+    expected=62 if version>=1640 else 60 if version>=1630 else 58 if version>=1620 else (56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45))))))
+    expected_wrappers=29 if version>=1640 else 28 if version>=1630 else 27 if version>=1620 else (26 if version>=1560 else (24 if version>=1550 else (22 if version>=1530 else 20)))
     if len(refs) != expected or len(wrappers) != expected_wrappers:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")

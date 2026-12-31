@@ -32,7 +32,7 @@ def roll(root, new):
     workflow = root.parent / ".github/workflows/shadow-siege-native-android.yml"
     preset = root / "export_presets.cfg"
     scenarios = sorted((root / "tests").glob(f"android_v{old}_*.py"))
-    expected=60 if old>=1630 else 58 if old>=1620 else (56 if old>=1580 else (55 if old>=1570 else (54 if old>=1560 else (52 if old>=1550 else (49 if old>=1530 else (46 if old>=1510 else 45))))))
+    expected=62 if old>=1640 else 60 if old>=1630 else 58 if old>=1620 else (56 if old>=1580 else (55 if old>=1570 else (54 if old>=1560 else (52 if old>=1550 else (49 if old>=1530 else (46 if old>=1510 else 45))))))
     if len(scenarios) != expected:
         raise ValueError(f"Expected {expected} prior scenarios")
     planned = {workflow:roll_text(workflow.read_text(),old,new),preset:roll_text(preset.read_text(),old,new)}
