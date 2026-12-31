@@ -41,4 +41,4 @@ def verify_hero(log,coop=False):
 def paid_summon(x,y,cost):
     # Draw callback emits true model id, exact cell, tier and debit, not
     # merely a tap. Only first phase is required on slower emulators.
-    return rf"SS_NATIVE_MAZE_GUARDIAN_FX summon (\d+) {int(x)} {int(y)} 1 -{int(cost)} [0-2]\b"
+    return rf"SS_NATIVE_MAZE_GUARDIAN_FX summon (\d+) {int(x)} {int(y)} 1 {int(cost)} [0-2]\b"

@@ -3067,3 +3067,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1499 — Verify actual displayed combat HUD values
 - Debug instrumentation reads visible native ProgressBar values (permille) and real phase in Rune, Hero and co-op; tests reject mismatched ratios, missing true authored forecasts, wrong-cell/refund vs paid summon evidence. Source model and widget proofs remain separate from installed Android.
 - Python evidence checks: 39 passed, including stale and inconsistent logs; targeted full Rune Fusion, Hero Defense and co-op actual source victories passed.
+
+### V1500 — Unified custom-game battle presentation milestone
+- Native Maze paid action animations and Rune Draft/Fusion/Astral original action art, true forecasts, readable roles and actual HUD values. Hero Defense solo and shared 2/4-player private/local both show real shrine, wave and run-earned XP, with exact next-tier gear previews for solo.
+- Android identity 1.5.00-native-test / code 1500 / com.shadow.siege.nativev1500test, 45 exact scenarios / 48 jobs (47 installed validations plus package); nine existing scenarios extended to require actual visible meter/forecast/paid draw evidence. 39 Python evidence tests and scenario AST/CI identity verified. Full source and installed proofs required before delivery.

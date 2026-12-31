@@ -25,8 +25,8 @@ class SoloHudEvidenceTest(unittest.TestCase):
         with self.assertRaises(AssertionError):verify_draft(log.replace("8 9 2 0","8 9 1 0"),queues,True)
     def test_exact_paid_draw(self):
         pattern=paid_summon(3,9,70)
-        self.assertRegex("SS_NATIVE_MAZE_GUARDIAN_FX summon 1 3 9 1 -70 0",pattern)
-        self.assertIsNone(re.search(pattern,"SS_NATIVE_MAZE_GUARDIAN_FX summon 1 3 8 1 -70 0"))
+        self.assertRegex("SS_NATIVE_MAZE_GUARDIAN_FX summon 1 3 9 1 70 0",pattern)
+        self.assertIsNone(re.search(pattern,"SS_NATIVE_MAZE_GUARDIAN_FX summon 1 3 8 1 70 0"))
         self.assertIsNone(re.search(pattern,"SS_NATIVE_MAZE_GUARDIAN_FX sell 1 3 9 1 70 0"))
 
 if __name__=="__main__":unittest.main()
