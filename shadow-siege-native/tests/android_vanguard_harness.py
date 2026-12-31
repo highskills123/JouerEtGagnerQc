@@ -22,6 +22,10 @@ def target_pattern(kind,*fields):
     def token(v):return str(v).lower() if isinstance(v,bool) else re.escape(str(v))
     return r"SS_NATIVE_VANGUARD_"+kind+" "+" ".join(map(token,fields))+r" (\d+) (\d+)\b"
 
+def login_form_pattern(length,focused=None):
+    focus="true|false" if focused is None else ("true" if focused else "false")
+    return rf"SS_NATIVE_VANGUARD_LOGIN_FORM true {int(length)} ({focus}) (\d+) (\d+)\b"
+
 def verify_meters(log,size):
     rows=re.findall(r"SS_NATIVE_VANGUARD_HUD_VALUES (\w+) (\d+) (\d+) (\d+) (\d+) (\d+)\b",log)
     assert rows
@@ -104,8 +108,12 @@ class Fixture:
         if self.mode=="private":
             after=len(self.logs());self.control("VANGUARD_PRIVATE");self.control("VANGUARD_CONNECT",after)
             connected=self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true false false")
-            self.control("VANGUARD_NAME",connected.end());a("shell","input","text","AndroidVanguard");a("shell","input","keyevent","KEYCODE_BACK")
-            self.control("VANGUARD_REGISTER",connected.end())
+            self.control("VANGUARD_NAME",connected.end());a("shell","input","text","AndroidVanguard")
+            target=self.wait(login_form_pattern(15),after=connected.end())
+            if target.group(1)=="true":
+                after_enter=len(self.logs());a("shell","input","keyevent","KEYCODE_ENTER")
+                target=self.wait(login_form_pattern(15,False),after=after_enter)
+            a("shell","input","tap",target.group(2),target.group(3))
             authenticated=self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true true true")
             after=authenticated.end()
             self.control("VANGUARD_SIZE_"+str(self.size),after);self.control("VANGUARD_TEAM_0",after);self.control("VANGUARD_JOIN",after)

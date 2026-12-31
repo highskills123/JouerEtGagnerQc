@@ -37,6 +37,15 @@ func report_selection()->void:
 	report_point("VANGUARD_CONNECT",connect_button);report_point("VANGUARD_REGISTER",register_button);report_point("VANGUARD_NAME",profile_field);report_point("VANGUARD_ROOM",room_field);report_point("VANGUARD_JOIN",queue_button);report_point("VANGUARD_CANCEL",cancel_button)
 	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
 	for side in team_buttons:report_point("VANGUARD_TEAM_%d"%side,team_buttons[side])
+	# The physical keyboard can be absent on an emulator; report only the
+	# settled real current registration control after finishing text entry.
+	if is_instance_valid(profile_field) and profile_field.visible and not register_button.disabled:
+		var p:=register_button.get_screen_transform()*(register_button.size*.5)
+		print("SS_NATIVE_VANGUARD_LOGIN_FORM ",str(client.connected)," ",profile_field.text.length()," ",str(profile_field.has_focus())," ",roundi(p.x)," ",roundi(p.y))
+func finish_text_entry(field:LineEdit)->void:
+	if is_instance_valid(field):field.release_focus()
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):DisplayServer.virtual_keyboard_hide()
+	if diagnostic():report_selection.call_deferred()
 func current_frame()->Dictionary:return client.vanguard_state if client!=null else {}
 func command_available()->bool:return client!=null and client.connected and client.authenticated and client.vanguard_enabled and not client.vanguard_pending
 func submit_command(op:String,args:Dictionary={})->bool:return client.action_vanguard(op,args)
@@ -47,11 +56,15 @@ func show_selection()->void:
 	var auth:=HBoxContainer.new();layout.add_child(auth)
 	connect_button=button(auth,"CONNECT LOCAL",connect_local,18,true);register_button=button(auth,"REGISTER",register_local,18)
 	profile_field=LineEdit.new();profile_field.placeholder_text="Local test player name";profile_field.max_length=24;profile_field.custom_minimum_size.y=52;layout.add_child(profile_field)
+	profile_field.text_changed.connect(func(_name):if diagnostic():report_selection.call_deferred())
+	profile_field.text_submitted.connect(func(_name):finish_text_entry(profile_field))
+	profile_field.focus_exited.connect(func():if diagnostic():report_selection.call_deferred())
 	status_label=label("",18);layout.add_child(status_label)
 	var row:=HBoxContainer.new();layout.add_child(row);size_buttons.clear()
 	for n in [1,2,4]:
 		var choice:=button(row,"%dv%d"%[n,n],func():party_size=n;refresh_selection(),22,true);choice.toggle_mode=true;choice.custom_minimum_size.y=62;size_buttons[n]=choice
 	room_field=LineEdit.new();room_field.placeholder_text="Shared room code (4–12 letters/numbers)";room_field.max_length=12;room_field.custom_minimum_size.y=57;room_field.text="VANGUARD";layout.add_child(room_field)
+	room_field.text_submitted.connect(func(_code):finish_text_entry(room_field))
 	row=HBoxContainer.new();layout.add_child(row);team_buttons.clear()
 	for side in [0,1]:
 		var team:=button(row,"TEAM "+("A" if side==0 else "B"),func():chosen_team=side;refresh_selection(),20,true);team.toggle_mode=true;team_buttons[side]=team
@@ -120,7 +133,10 @@ func advance(delta:float)->void:
 		if retry_timer<=0 and attempts<8:
 			attempts+=1;retry_timer=1.0;client.reconnect()
 func request_back()->void:
-	if not active:client.close();back_requested.emit();return
+	if not active:
+		if is_instance_valid(profile_field) and profile_field.has_focus():finish_text_entry(profile_field);return
+		if is_instance_valid(room_field) and room_field.has_focus():finish_text_entry(room_field);return
+		client.close();back_requested.emit();return
 	if client.vanguard_state.get("finished",false):show_selection();return
 	if is_instance_valid(leave_dialog):return
 	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave private match?";leave_dialog.dialog_text="The local connection closes. Your team loses your seat after the reconnect grace.";add_child(leave_dialog)
