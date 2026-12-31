@@ -57,10 +57,11 @@ def verify_visuals(log,mode):
         assert re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ vanguard \d+",log) and re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ bulwark \d+",log)
 
 class Fixture:
-    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False):
+    def __init__(self,package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard"):
         self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
         self.out.mkdir(exist_ok=True);self.verify_art=verify_art;self.variant=variant;self.new_layout=new_layout;self.verify_tactics=verify_tactics
-        self.peer=None;self.video=None
+        self.peer=None;self.video=None;self.signal_proof=None
+        self.verify_team_ping=verify_team_ping;self.verify_guide=verify_guide;self.verify_debrief=verify_debrief;self.difficulty=difficulty
         atexit.register(self.diag)
     @staticmethod
     def adb(*args):
@@ -148,6 +149,9 @@ class Fixture:
                     after=len(self.logs());self.control("VANGUARD_MAP_EMERALD_STAIR")
                     self.wait(r"SS_NATIVE_VANGUARD_PREVIEW 1 emerald-stair 13 17 33",after=after)
             else:self.control("VANGUARD_SIZE_"+str(self.size))
+            if self.difficulty=="veteran":
+                after=len(self.logs());self.control("VANGUARD_AI_VETERAN")
+                self.wait("SS_NATIVE_VANGUARD_AI_POLICY veteran",after=after)
             self.control("VANGUARD_PLAY",after)
         self.wait(fr"SS_NATIVE_VANGUARD_START {self.mode} {self.size} "+("13 17" if self.variant!="classic" else ("21 13" if self.size==1 else "27 27")))
         self.wait(re.escape(self.expected_art));self.state(mode=self.mode,size=self.size,phase="build",wave=0,gold=600,owned=0,available=True)
@@ -178,6 +182,39 @@ class Fixture:
     def toggle_raids(self,s):
         self.keyed("RAIDS_TARGET",s["wave"],s["gold"],s["owned"],s["embers"],s["raids"])
         return self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],raids=not s["raids"],available=True)
+    def team_ping_proof(self):
+        state=self.state(available=True)
+        side,seat=int(state["team"]),int(state["seat"])
+        after=len(self.logs());self.control("VANGUARD_TEAM_PING")
+        selected=int(self.wait(r"SS_NATIVE_VANGUARD_TEAM_SIGNAL_PICKER (\d+)",after=after).group(1))
+        while selected!=self.size-1:
+            after=len(self.logs());self.control("VANGUARD_PING_GATE")
+            selected=int(self.wait(r"SS_NATIVE_VANGUARD_TEAM_SIGNAL_PICKER (\d+)",after=after).group(1))
+        self.control("VANGUARD_PING_HELP")
+        self.wait(fr"SS_NATIVE_SHARED_SIGNAL_DRAW {seat} help {self.size-1}")
+        self.signal_proof=(side,seat,self.size-1)
+        self.shot("02b-real-team-signal")
+    def raid_guide_proof(self,s):
+        after=len(self.logs());self.control("VANGUARD_RAID_GUIDE")
+        guide=json.loads(self.wait(r"SS_NATIVE_VANGUARD_RAID_GUIDE (\{[^\n]+\})",after=after).group(1))["text"]
+        assert "ONI • 110E" in guide and "SHAMAN • 185E" in guide
+        assert f"READY • {s['embers']-110} E left • 16G/clear after" in guide
+        self.shot("03a-exact-raid-intel")
+        self.control("VANGUARD_RAID_GUIDE_CLOSE",after)
+        self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],available=True)
+        (self.out/"raid-guide.txt").write_text(guide)
+    def match_debrief_proof(self,result,receipt=None):
+        after=len(self.logs());self.control("VANGUARD_DEBRIEF")
+        data=json.loads(self.wait(r"SS_NATIVE_VANGUARD_DEBRIEF (\{[^\n]+\})",after=after).group(1))
+        summary=data["text"]
+        assert "SHADOW SIEGE" in summary and "Active battle" in summary and "Raids" in summary
+        if receipt is not None:assert f"{int(receipt['delta']):+d} RP → {int(receipt['profile']['rating'])} RP" in summary
+        if self.mode=="offline" and self.difficulty=="veteran":assert "OFFLINE VETERAN" in summary
+        self.shot("04b-native-shareable-result")
+        self.control("VANGUARD_DEBRIEF_COPY",after)
+        self.wait(r"SS_NATIVE_VANGUARD_DEBRIEF_COPIED",after=after)
+        self.control("VANGUARD_DEBRIEF_CLOSE",after)
+        (self.out/"shareable-result.txt").write_text(summary)
     def ready(self,s):
         self.keyed("READY_TARGET",s["wave"],s["gold"],s["embers"],s["owned"],s["workers"])
     def run(self):
@@ -194,9 +231,11 @@ class Fixture:
         self.wait(r"SS_NATIVE_VANGUARD_FIGHTER_DRAW \d+ \d+ \w+ (walk|move|march) \d+") # actual walking
         self.wait(r"SS_NATIVE_VANGUARD_FIGHTER_DRAW \d+ \d+ \w+ attack \d+")
         self.shot("02-real-automatic-combat")
+        if self.verify_team_ping:self.team_ping_proof()
         sent=0
         for w in range(1,6):
             s=self.state(wave=w,phase="build",board_phase="build",ready=False,available=True)
+            if self.verify_guide and w==1:self.raid_guide_proof(s)
             if s["embers"]>=110:
                 s=self.toggle_raids(s)
                 while s["gate"]!=self.size-1:
@@ -226,6 +265,7 @@ class Fixture:
             rate=0 if result["winner"]==-1 else (16 if result["winner"]==side else -16)
             assert receipt["recorded"] and receipt["delta"]==rate and receipt["profile"]["rating"]==1000+rate
             (self.out/"rating-receipt.json").write_text(json.dumps(receipt,indent=2))
+        if self.verify_debrief:self.match_debrief_proof(result,receipt if self.mode=="ranked" else None)
         if self.verify_art:verify_visuals(self.logs(),self.mode)
         assert all(hits>0 for hits in result["fighter_hits"])
         self.shot("04-real-six-wave-result")
@@ -236,9 +276,16 @@ class Fixture:
             assert len({(side,seat) for _,side,seat,_,_ in rows})==len(rows)
             for n,side,seat,winner,scores in rows:
                 assert int(n)==self.size and int(winner)==result["winner"] and json.loads(scores)==result["team_scores"]
+            if self.signal_proof:
+                own,issuer,gate=self.signal_proof
+                observed=re.findall(r"VANGUARD_CI_PEER_SIGNAL (\d+) (\d+) (\d+) help (\d+)",(self.out/"independent-peers.log").read_text())
+                assert len(observed)==self.size-1
+                assert all(int(side)==own and int(source)==issuer and int(target)==gate for side,seat,source,target in observed)
+                assert len({seat for _,seat,_,_ in observed})==self.size-1
+                (self.out/"team-signal-proof.json").write_text(json.dumps({"team":own,"issuer":issuer,"gate":gate,"receiving_teammates":len(observed),"receiving_rivals":0},indent=2))
         else:
             record=json.loads(self.adb("shell","run-as",self.package,"cat","files/custom-games-records-v1.json"))
-            key="vanguard:"+str(self.size)+(":"+self.variant if self.variant!="classic" else "")
+            key="vanguard:"+str(self.size)+(":"+self.variant if self.variant!="classic" else "")+(":veteran" if self.difficulty=="veteran" else "")
             assert record["records"][key]["plays"]==1
         if self.mode=="ranked":
             peers=re.findall(r"VANGUARD_CI_RANK_RECEIPT (\d+) (\d+) (\{[^\n]+\})",(self.out/"independent-peers.log").read_text())
@@ -254,6 +301,11 @@ class Fixture:
             ladder=json.loads(self.wait(r"SS_NATIVE_VANGUARD_LADDER (\{[^\n]+\})",after=after).group(1))
             assert ladder["size"]==self.size and ladder["profile"]["rating"]==receipt["profile"]["rating"] and len(ladder["rows"])==2*self.size
             assert sum(row["rating"] for row in ladder["rows"])==1000*2*self.size
+            standing=ladder["standing"]
+            own=next(row for row in ladder["rows"] if row["name"]==ladder["profile"]["name"])
+            assert standing["position"]==own["position"] and standing["population"]==2*self.size and standing["played"]==1
+            assert standing["remaining"]==1150-receipt["profile"]["rating"]
+            assert standing["streak"]==(1 if receipt["delta"]>0 else (-1 if receipt["delta"]<0 else 0))
             self.shot("06-real-ranked-ladder")
             (self.out/"ladder.json").write_text(json.dumps(ladder,indent=2))
         self.video.wait(timeout=80);self.adb("pull",path,str(self.out/"05-real-combat.mp4"))
@@ -261,4 +313,4 @@ class Fixture:
         (self.out/"result.json").write_text(json.dumps(result,indent=2))
         (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode} {self.variant}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
 
-def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics).run()
+def run(package,out,mode,size,expected_art,verify_art=False,variant="classic",new_layout=False,verify_tactics=False,verify_team_ping=False,verify_guide=False,verify_debrief=False,difficulty="standard"):Fixture(package,out,mode,size,expected_art,verify_art,variant,new_layout,verify_tactics,verify_team_ping,verify_guide,verify_debrief,difficulty).run()

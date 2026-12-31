@@ -274,9 +274,15 @@ func show_raid_guide()->void:
 	var summary:=raid_guide_text()
 	if summary.is_empty():return
 	if not is_instance_valid(raid_guide_dialog):
-		raid_guide_dialog=AcceptDialog.new();raid_guide_dialog.title="VANGUARD • RAID GUIDE";add_child(raid_guide_dialog)
+		raid_guide_dialog=AcceptDialog.new();raid_guide_dialog.title="VANGUARD • RAID GUIDE";raid_guide_dialog.ok_button_text="CLOSE";add_child(raid_guide_dialog)
 	raid_guide_dialog.dialog_text=summary;raid_guide_dialog.popup_centered(Vector2i(660,700))
-	if diagnostic():print("SS_NATIVE_VANGUARD_RAID_GUIDE_OPEN ",raid_gate)
+	if diagnostic():
+		print("SS_NATIVE_VANGUARD_RAID_GUIDE_OPEN ",raid_gate)
+		print("SS_NATIVE_VANGUARD_RAID_GUIDE ",JSON.stringify({"text":summary}))
+		report_raid_guide_controls.call_deferred()
+func report_raid_guide_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:report_point("VANGUARD_RAID_GUIDE_CLOSE",raid_guide_dialog.get_ok_button())
 func raid_guide_back()->bool:
 	if not is_instance_valid(raid_guide_dialog) or not raid_guide_dialog.visible:return false
 	raid_guide_dialog.hide();return true
@@ -323,7 +329,7 @@ func show_debrief()->void:
 	var summary:=debrief_text()
 	if summary.is_empty():return
 	if not is_instance_valid(debrief_dialog):
-		debrief_dialog=AcceptDialog.new();debrief_dialog.title="VANGUARD • MATCH SUMMARY";add_child(debrief_dialog)
+		debrief_dialog=AcceptDialog.new();debrief_dialog.title="VANGUARD • MATCH SUMMARY";debrief_dialog.ok_button_text="CLOSE";add_child(debrief_dialog)
 		debrief_copy_button=debrief_dialog.add_button("COPY RESULT",true,"copy")
 		debrief_dialog.custom_action.connect(func(action_name):
 			if action_name!="copy" or not is_instance_valid(debrief_dialog):return
@@ -336,7 +342,14 @@ func show_debrief()->void:
 	debrief_copy_button.text="COPY RESULT"
 	debrief_dialog.dialog_text=summary
 	debrief_dialog.popup_centered(Vector2i(640,420))
-	if diagnostic():print("SS_NATIVE_VANGUARD_DEBRIEF ",JSON.stringify({"text":summary}))
+	if diagnostic():
+		print("SS_NATIVE_VANGUARD_DEBRIEF ",JSON.stringify({"text":summary}))
+		report_debrief_controls.call_deferred()
+func report_debrief_controls()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if not is_instance_valid(debrief_dialog) or not debrief_dialog.visible:return
+	report_point("VANGUARD_DEBRIEF_COPY",debrief_copy_button)
+	report_point("VANGUARD_DEBRIEF_CLOSE",debrief_dialog.get_ok_button())
 func debrief_back()->bool:
 	if not is_instance_valid(debrief_dialog) or not debrief_dialog.visible:return false
 	debrief_dialog.hide();return true
@@ -439,6 +452,7 @@ func report_selection()->void:
 	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
 	for key in variant_buttons:report_point("VANGUARD_MAP_"+str(key).to_upper().replace("-","_"),variant_buttons[key])
 	for level in difficulty_buttons:report_point("VANGUARD_AI_"+str(level).to_upper(),difficulty_buttons[level])
+	print("SS_NATIVE_VANGUARD_AI_POLICY ",difficulty)
 	if is_instance_valid(map_preview):print("SS_NATIVE_VANGUARD_PREVIEW ",party_size," ",arena_variant," ",map_preview.extent.x," ",map_preview.extent.y," ",map_preview.route_cells())
 	report_point("VANGUARD_PLAY",play_button);report_point("VANGUARD_PRIVATE",private_button)
 ## Actual native current ready action, never use a stale combat-row center.

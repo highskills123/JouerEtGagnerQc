@@ -4,6 +4,7 @@ extends SceneTree
 var clients:Array[SiegeVanguardLabClient]=[]
 var ended:Dictionary={}
 var last_tick:Dictionary={}
+var observed_signals:Dictionary={}
 var deadline:int=0
 var size:int=1
 var code:String="VANGUARD"
@@ -34,6 +35,12 @@ func receive(e:Dictionary,c:SiegeVanguardLabClient,i:int)->void:
 		"vanguard_support":
 			var side:=0 if i<size-1 else 1
 			if not (c.queue_ranked_vanguard(size,variant) if ranked else c.queue_vanguard(size,side,code,variant)):fail("Vanguard room queue failed")
+		"vanguard_state","vanguard_start":
+			for signal_row in c.vanguard_state.get("pings",[]):
+				var key:="%d:%d:%d:%s:%d"%[int(c.vanguard_state.team),int(c.vanguard_state.seat),int(signal_row.seat),str(signal_row.kind),int(signal_row.gate)]
+				if not observed_signals.has(key):
+					observed_signals[key]=true
+					print("VANGUARD_CI_PEER_SIGNAL ",int(c.vanguard_state.team)," ",int(c.vanguard_state.seat)," ",int(signal_row.seat)," ",str(signal_row.kind)," ",int(signal_row.gate))
 		"vanguard_end":
 			if int(c.vanguard_result.get("team_size",-1))!=size or c.vanguard_result.get("arena_variant","classic")!=variant:fail("Invalid Vanguard result");return
 			if ranked:
