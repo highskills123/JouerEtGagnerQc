@@ -10,9 +10,9 @@ func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await process_frame;await process_frame
 	var campaign:String=scene.campaign.export_backup()
 	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
-	assert(scene.custom_mode_cards.size()==11 and scene.custom_filter_buttons.size()==4)
+	assert(scene.custom_mode_cards.size()==12 and scene.custom_filter_buttons.size()==4)
 	assert(scene.custom_filter=="ALL" and scene.custom_filter_buttons.ALL.button_pressed and not scene.custom_feature.visible)
-	var expected={"ALL":11,"SOLO":8,"TEAM":4,"PRIVATE":5}
+	var expected={"ALL":12,"SOLO":8,"TEAM":5,"PRIVATE":5}
 	for group in ["SOLO","TEAM","PRIVATE","ALL"]:
 		var b:Button=scene.custom_filter_buttons[group]
 		assert(scene.get_viewport_rect().encloses(b.get_global_rect()))

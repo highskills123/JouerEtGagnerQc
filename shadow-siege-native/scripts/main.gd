@@ -45,6 +45,7 @@ var shared_lobby:SiegeSharedLobby
 var maze_lobby:SiegeMazeLobby
 var crossroads_lobby:SiegeCrossroadsLobby
 var vanguard_lobby:SiegeVanguardLobby
+var legion_lobby:SiegeLegionLobby
 var hero_defense_lobby:SiegeHeroDefenseLobby
 var coop_hero_lobby:SiegeCoopHeroLobby
 var rune_draft_lobby:SiegeRuneDraftLobby
@@ -569,7 +570,7 @@ func make_game_theme()->Theme:
 	return t
 
 func clear_ui()->void:
-	ranked_lobby=null;shared_lobby=null;maze_lobby=null;crossroads_lobby=null;vanguard_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
+	ranked_lobby=null;shared_lobby=null;maze_lobby=null;crossroads_lobby=null;vanguard_lobby=null;legion_lobby=null;hero_defense_lobby=null;coop_hero_lobby=null;rune_draft_lobby=null;abyssal_lobby=null;crownbreaker_lobby=null;elemental_lobby=null;custom_journal=null;custom_games_open=false
 	custom_mode_cards.clear();custom_filter_buttons.clear();custom_filter="ALL";custom_feature=null;custom_feature_art=null;custom_feature_title=null;custom_feature_detail=null
 	training_touch_index=-1;training_touch_candidate=null
 	result_overlay=null
@@ -815,13 +816,13 @@ func show_mode_menu()->void:
 	# without adding anything to the intentionally uncluttered home.
 	var mode_choices:=HBoxContainer.new();mode_choices.add_theme_constant_override("separation",7);root_box.add_child(mode_choices)
 	root_box.move_child(mode_choices,ranked_button.get_index())
-	var legion:=btn(mode_choices,"VANGUARD CLASH\nLEGION STYLE • 1v1/2v2/4v4\nRECRUIT & SEND",show_vanguard)
+	var legion:=btn(mode_choices,"LEGION CAMPS\n4v4 • RANDOM 5 / FREE PICK\nBUILD & SEND",show_legion)
 	legion.custom_minimum_size=Vector2(0,106);legion.add_theme_font_size_override("font_size",17)
-	legion.icon=load(SiegeVanguardTerrain.VANGUARD_GRAND_ART);legion.expand_icon=true;legion.add_theme_constant_override("icon_max_width",62)
+	legion.icon=load(SiegeLegionTerrain.CAMP_ART);legion.expand_icon=true;legion.add_theme_constant_override("icon_max_width",62)
 	legion.add_theme_stylebox_override("normal",make_style(Color("#50382c"),Color("#ecc27d"),14))
-	legion.tooltip_text="Legion-inspired moving fighters, workers and enemy sends. Not the classic ranked tower mode."
-	report_touch_target.call_deferred("VANGUARD_DIRECT",legion)
-	var custom:=btn(mode_choices,"CUSTOM GAMES\n10 MODES + VARIANTS\nSOLO • TEAM • PRIVATE",show_custom_games)
+	legion.tooltip_text="Two opposing camps, eight private construction squares, Random 5 or Free Pick, workers, summons and King."
+	report_touch_target.call_deferred("LEGION_DIRECT",legion)
+	var custom:=btn(mode_choices,"CUSTOM GAMES\n11 MODES + VARIANTS\nSOLO • TEAM • PRIVATE",show_custom_games)
 	custom.custom_minimum_size=Vector2(0,106)
 	custom.add_theme_font_size_override("font_size",17)
 	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",62)
@@ -830,8 +831,8 @@ func show_mode_menu()->void:
 	# Three big illustrated choices, with duplicate shortcuts and campaign
 	# difficulty folded away until needed; no gameplay or save removed.
 	illustrate_mode_card(home_browse,"res://assets/ss-dawnwatch-keyart.webp","CAMPAIGN  •  %d/%d REALMS"%[campaign.unlocked,catalog.maps.size()])
-	illustrate_mode_card(legion,"res://assets/ember-exchange-keyart.webp","VANGUARD CLASH\nLEGION • RECRUIT & SEND")
-	illustrate_mode_card(custom,"res://assets/grand-marathon-keyart.webp","CUSTOM GAMES\n10 MODES + VARIANTS")
+	illustrate_mode_card(legion,"res://assets/ember-exchange-keyart.webp","LEGION CAMPS\n4v4 • RANDOM / FREE PICK")
+	illustrate_mode_card(custom,"res://assets/grand-marathon-keyart.webp","CUSTOM GAMES\n11 MODES + VARIANTS")
 	mode_primary_cards.assign([home_browse,legion,custom])
 	mode_extras_button=btn(root_box,"+  CHALLENGES & DIFFICULTY",toggle_mode_extras);mode_extras_button.custom_minimum_size.y=58;mode_extras_button.add_theme_font_size_override("font_size",19)
 	report_touch_target.call_deferred("MODE_EXTRAS",mode_extras_button)
@@ -897,6 +898,8 @@ func show_custom_games()->void:
 	for veteran_id in ["vanguard:1:veteran","vanguard:1:emerald-stair:veteran","vanguard:2:veteran","vanguard:4:veteran","vanguard:1:obsidian-foundry","vanguard:1:obsidian-foundry:veteran"]:vanguard_best=maxi(vanguard_best,int(journal.get_record(veteran_id).best_waves))
 	var legion_card:=custom_card("VANGUARD CLASH • LEGION STYLE\n1v1 / 2v2 / 4v4 • Recruit, workers, send • Best %d/6"%vanguard_best,SiegeVanguardTerrain.VANGUARD_GRAND_ART,Color("#50382c"),Color("#ecc27d"),show_vanguard,"CUSTOM_VANGUARD",["SOLO","TEAM","PRIVATE"])
 	root_box.move_child(legion_card,filters.get_index()+1)
+	var camps_card:=custom_card("LEGION CAMPS • 4v4 • TWO KINGDOMS\nRANDOM 5 / FREE PICK • EIGHT BUILD SQUARES",SiegeLegionTerrain.CAMP_ART,Color("#35415b"),Color("#e6c17d"),func():show_legion(true),"CUSTOM_LEGION",["TEAM"])
+	root_box.move_child(camps_card,filters.get_index()+1)
 	custom_card("MAZE TD • BASTION / CATACOMBS\nSTORY %d/5 • HEROIC %d/8 • CATACOMBS %d/8"%[maze_best,maze_heroic_best,catacombs_best],SiegeMazeTerrain.CATACOMBS_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
 	var switchback_best:=maxi(int(journal.get_record("crossroads:story").best_waves),int(journal.get_record("crossroads:heroic").best_waves))
 	custom_card("SWITCHBACK SIEGE • TWO ROADS\nSTORY / HEROIC • Best %d/8 • Route switches"%switchback_best,SiegeCrossroadsTerrain.CROSSROADS_ART,Color("#46352d"),Color("#e0ae81"),show_crossroads,"CUSTOM_CROSSROADS",["SOLO"])
@@ -968,6 +971,9 @@ func show_elemental_covenant()->void:
 	battle=null;clear_ui()
 	elemental_lobby=SiegeElementalCovenantLobby.new();elemental_lobby.setup(catalog);elemental_lobby.audio_bus=combat_audio
 	elemental_lobby.back_requested.connect(show_custom_games);root_box.add_child(elemental_lobby)
+func show_legion(from_custom:bool=false)->void:
+	battle=null;clear_ui()
+	legion_lobby=SiegeLegionLobby.new();legion_lobby.setup(catalog);legion_lobby.back_requested.connect(show_custom_games if from_custom else show_mode_menu);root_box.add_child(legion_lobby)
 func show_vanguard()->void:
 	battle=null;clear_ui()
 	vanguard_lobby=SiegeVanguardLobby.new();vanguard_lobby.setup(catalog);vanguard_lobby.audio_bus=combat_audio
@@ -3050,6 +3056,11 @@ func handle_native_back()->void:
 		if is_instance_valid(hero_defense_lobby.leave_dialog):
 			hero_defense_lobby.leave_dialog.hide();hero_defense_lobby.leave_dialog.canceled.emit()
 		else:hero_defense_lobby.request_back()
+		return
+	if is_instance_valid(legion_lobby):
+		if is_instance_valid(legion_lobby.leave_dialog):
+			legion_lobby.leave_dialog.hide();legion_lobby.leave_dialog.canceled.emit()
+		else:legion_lobby.request_back()
 		return
 	if is_instance_valid(vanguard_lobby):
 		if is_instance_valid(vanguard_lobby.leave_dialog):

@@ -15,11 +15,11 @@ func drag(a:SiegeSharedArena,index:int,p:Vector2,delta:Vector2)->void:
 func run()->void:
 	var scene=load("res://main.tscn").instantiate();root.add_child(scene);await settle()
 	scene.home_modes.pressed.emit();await settle()
-	var direct:=find_button(scene,"VANGUARD CLASH");var ranked:=find_button(scene,"RANKED PVP");var custom:=find_button(scene,"CUSTOM GAMES")
+	var direct:=find_button(scene,"LEGION CAMPS");var ranked:=find_button(scene,"RANKED PVP");var custom:=find_button(scene,"CUSTOM GAMES")
 	var view:Rect2=scene.get_viewport_rect()
 	assert(direct!=null and ranked!=null and custom!=null and view.encloses(direct.get_global_rect()) and view.encloses(ranked.get_global_rect()) and view.encloses(custom.get_global_rect()))
-	assert(direct.text.contains("LEGION STYLE") and ranked.text.contains("CLASSIC TD"))
-	direct.pressed.emit();await settle()
+	assert(direct.text.contains("RANDOM 5 / FREE PICK") and ranked.text.contains("CLASSIC TD"))
+	custom.pressed.emit();await settle();find_button(scene,"VANGUARD CLASH").pressed.emit();await settle()
 	var l:SiegeVanguardLobby=scene.vanguard_lobby
 	assert(is_instance_valid(l))
 	l.size_buttons[4].pressed.emit();l.play_button.pressed.emit();l.set_process(false);await settle()

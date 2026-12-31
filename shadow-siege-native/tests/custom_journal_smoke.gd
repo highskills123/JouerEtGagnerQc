@@ -30,7 +30,7 @@ func run()->void:
 	var stable:String=scene.campaign.export_backup()
 	assert(find_button(scene,"PERSONAL BESTS")==null)
 	scene.home_modes.pressed.emit();await process_frame
-	assert(find_button(scene,"CUSTOM GAMES").text.contains("10 MODES"))
+	assert(find_button(scene,"CUSTOM GAMES").text.contains("11 MODES"))
 	find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;await process_frame
 	for caption in ["SHARED SIEGE • OFFLINE","TOWER WARS","VANGUARD CLASH","MAZE TD","SWITCHBACK SIEGE","HERO DEFENSE","RUNE DRAFT","ABYSSAL CONVERGENCE","CROWNBREAKER SANCTUM","ELEMENTAL COVENANT","SHARED SIEGE • PRIVATE","PERSONAL BESTS"]:
 		var card:=find_button(scene,caption);assert(card!=null and scene.get_viewport_rect().encloses(card.get_global_rect()),caption)

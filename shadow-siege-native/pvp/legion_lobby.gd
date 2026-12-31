@@ -207,7 +207,7 @@ func refresh()->void:
 		var c:Button=king_cards[kind];var price:=int(frame.king_upgrade_prices[kind]);c.text="%s %s"%[kind.capitalize(),("%d L"%price) if price>=0 else "MAX"];c.disabled=not prep or price<0 or int(frame.lumber)<price
 	ready_button.disabled=not prep and not frame.finished;ready_button.text="NEW GAME" if frame.finished else ("READY %ds"%ceili(float(frame.build_ticks)/30.0) if prep else ("WAITING" if frame.phase=="build" else "FIGHTING"))
 	pause_button.disabled=frame.finished;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed)
-	if frame.finished:message=("VICTORY" if int(frame.winner)==0 else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"
+	if frame.finished:message=("VICTORY" if int(frame.winner)==0 else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if practice.record_saved else "")
 	info.text=message
 func _process(delta:float)->void:
 	if practice==null:return

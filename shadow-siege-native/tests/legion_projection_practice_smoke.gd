@@ -54,5 +54,6 @@ func run()->void:
 		p.advance(1.0/30.0)
 	assert(m.finished and sent and b.wave==6 and mirror.wave==6 and m.result.draft_policy=="random")
 	assert(m.result.fighter_hits[0]>0 and m.result.fighter_hits[1]>0)
+	assert(p.record_saved and p.records.get_record("legion:random:6").plays==1 and p.records.get_record("legion:random:30").plays==0 and p.records.get_record("legion:free:6").plays==0)
 	print("LEGION_DEPLOYMENT_PROJECTION PASS genuine 8-seat human vs AI, visible two camps with all actual pad builds, hidden private resources, real walking deployment before combat, earned target send and actual terminal six-round match ",m.result)
 	quit()

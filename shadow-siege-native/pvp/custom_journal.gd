@@ -53,6 +53,7 @@ func caption(id:String)->String:
 		"maze:catacombs:story":return "VERDANT CATACOMBS • STORY"
 		"maze:catacombs:heroic":return "VERDANT CATACOMBS • HEROIC"
 	var parts:=id.split(":")
+	if parts.size()==3 and parts[0]=="legion":return "LEGION CAMPS • %s • %s WAVES"%[str(parts[1]).to_upper(),parts[2]]
 	if parts.size()==3 and parts[0]=="draft" and parts[1]=="daily":return "RUNE DRAFT DAILY • "+str(parts[2]).to_upper()
 	if parts.size()==2 and parts[0]=="draft":return "RUNE DRAFT • "+str(parts[1]).to_upper()
 	if parts.size()==2 and parts[0]=="fusion":return "RUNE FUSION • "+str(parts[1]).to_upper()

@@ -2,12 +2,14 @@ class_name SiegeLegionPractice
 extends RefCounted
 var game:SiegeLegionMatch
 var paused:bool=false
+var records:SiegeCustomRecords
+var record_saved:bool=false
 var accumulator:float=0.0
 var planned_wave:int=-1
 var ai_actions:Dictionary={}
 func _init(data:Dictionary,policy:String,rounds:int=30,seed_value:int=-1)->void:
 	var chosen_seed:=int(Crypto.new().generate_random_bytes(4).hex_encode().hex_to_int()) if seed_value<0 else seed_value
-	game=SiegeLegionMatch.new(data,policy,chosen_seed,rounds)
+	game=SiegeLegionMatch.new(data,policy,chosen_seed,rounds);records=SiegeCustomRecords.new()
 func frame()->Dictionary:return SiegeLegionProjection.snapshot(game,0)
 func human(op:String,fields:Dictionary={})->bool:
 	if paused or game.finished:return false
@@ -56,3 +58,4 @@ func advance(delta:float)->void:
 			for seat in range(1,8):
 				if not game.ready.has(seat) and (game.tick+seat)%6==0:ai_act(seat)
 		game.advance_tick()
+		if game.finished:record_saved=records.record_legion(game)
