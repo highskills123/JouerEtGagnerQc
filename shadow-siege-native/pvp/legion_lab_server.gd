@@ -8,7 +8,7 @@ func send_to(id:int,payload:Dictionary)->void:
 	if payload.get("event") in ["registered","authenticated"]:
 		payload=payload.duplicate()
 		for k in ["arena_rulesets","ranked_mixed","ranked_forge","ranked_clockwork","queue_status","team_modes","team_mixed","team_party"]:payload.erase(k)
-		payload["legion_protocol"]=SiegeLegionProjection.PROTOCOL
+		payload["legion_protocol"]=SiegeLegionProjection.PROTOCOL;payload["legion_duel"]=true
 	super(id,payload)
 func stop()->void:
 	legion_queue.clear();legion_matches.clear();super()
@@ -21,7 +21,7 @@ func room_active(code:String)->bool:
 func legion_peer(row:Dictionary,seat:int)->int:
 	if row.offline.has(seat) or row.game.forfeited.has(seat):return -1
 	var peer:=peer_for(row.accounts[seat])
-	return peer if peer>=0 and peers[peer].get("legion_enabled",false) else -1
+	return peer if peer>=0 and peers[peer].get("legion_enabled",false) and (row.game.team_size!=1 or peers[peer].get("legion_duel",false)) else -1
 func send_frame(mid:String,row:Dictionary,seat:int,event:String,resumed:bool=false,public_frames:Array=[])->void:
 	var peer:=legion_peer(row,seat)
 	if peer<0:return
@@ -45,24 +45,31 @@ func handle(id:int,raw:Dictionary)->void:
 	var mid:=legion_match_for(account)
 	match op:
 		"legion_support":
-			if not SiegeLegionWire.fields(raw,["op","protocol"]) or raw.protocol!=SiegeLegionProjection.PROTOCOL:send_error(id,"legion_update_required");return
-			var prior:=bool(p.get("legion_enabled",false));p["legion_enabled"]=true
+			if not SiegeLegionWire.fields(raw,["op","protocol"],["duel"]) or raw.protocol!=SiegeLegionProjection.PROTOCOL or (raw.has("duel") and raw.duel!=true):send_error(id,"legion_update_required");return
+			var prior:=bool(p.get("legion_enabled",false));p["legion_enabled"]=true;p["legion_duel"]=raw.get("duel",false)
 			var resume:=false;var seat:=-1
 			if not mid.is_empty():
 				var row:Dictionary=legion_matches[mid];seat=row.accounts.find(account)
-				resume=not row.game.forfeited.has(seat) and ((row.offline.has(seat) and int(row.offline[seat])>server_tick) or (prior and legion_peer(row,seat)==id))
-			send_to(id,{"event":"legion_support","protocol":SiegeLegionProjection.PROTOCOL,"ranked":false,"resumable":resume})
+				resume=(row.game.team_size!=1 or p.legion_duel) and not row.game.forfeited.has(seat) and ((row.offline.has(seat) and int(row.offline[seat])>server_tick) or (prior and legion_peer(row,seat)==id))
+			var support:Dictionary={"event":"legion_support","protocol":SiegeLegionProjection.PROTOCOL,"ranked":false,"resumable":resume}
+			if p.legion_duel:support["duel"]=true
+			send_to(id,support)
 			if resume:
 				legion_matches[mid].offline.erase(seat);send_frame(mid,legion_matches[mid],seat,"legion_start",true)
 		"legion_queue":
-			if not p.get("legion_enabled",false) or not mid.is_empty() or not SiegeLegionWire.fields(raw,["op","room","team","policy","rounds"]) or not SiegeLegionWire.room(raw.room) or not SiegeLegionWire.integer(raw.team,0,1) or not raw.policy is String or not SiegeLegionDraft.valid_policy(raw.policy) or not SiegeLegionWire.integer(raw.rounds,6,30) or int(raw.rounds) not in [6,30] or room_active(str(raw.room)):
+			if not p.get("legion_enabled",false) or not mid.is_empty() or not SiegeLegionWire.fields(raw,["op","room","team","policy","rounds"],["size"]) or not SiegeLegionWire.room(raw.room) or not SiegeLegionWire.integer(raw.team,0,1) or not raw.policy is String or not SiegeLegionDraft.valid_policy(raw.policy) or not SiegeLegionWire.integer(raw.rounds,6,30) or int(raw.rounds) not in [6,30] or room_active(str(raw.room)):
 				send_error(id,"legion_unavailable");return
+			var requested_size:Variant=raw.get("size",4)
+			if not SiegeLegionWire.integer(requested_size,1,4) or int(requested_size) not in [1,4] or (int(requested_size)==1 and not p.get("legion_duel",false)):
+				send_error(id,"legion_duel_unavailable");return
 			for other in legion_queue:
 				if other==id or legion_queue[other].code!=raw.room:continue
 				var q:Dictionary=legion_queue[other]
-				if q.policy!=raw.policy or int(q.rounds)!=int(raw.rounds):send_error(id,"legion_room_rules");return
-			legion_queue[id]={"code":str(raw.room),"team":int(raw.team),"policy":str(raw.policy),"rounds":int(raw.rounds)}
-			send_to(id,{"event":"legion_queued","room":raw.room,"team":int(raw.team),"policy":raw.policy,"rounds":int(raw.rounds),"ranked":false})
+				if q.policy!=raw.policy or int(q.rounds)!=int(raw.rounds) or int(q.size)!=int(requested_size):send_error(id,"legion_room_rules");return
+			legion_queue[id]={"code":str(raw.room),"team":int(raw.team),"policy":str(raw.policy),"rounds":int(raw.rounds),"size":int(requested_size)}
+			var ack:Dictionary={"event":"legion_queued","room":raw.room,"team":int(raw.team),"policy":raw.policy,"rounds":int(raw.rounds),"ranked":false}
+			if raw.has("size"):ack["size"]=int(requested_size)
+			send_to(id,ack)
 		"legion_leave":
 			if raw.size()!=1 or not p.get("legion_enabled",false):send_error(id,"legion_unavailable");return
 			legion_queue.erase(id);send_to(id,{"event":"legion_left"})
@@ -81,25 +88,25 @@ func start_legion_matches()->void:
 	for peer in legion_queue:codes[legion_queue[peer].code]=legion_queue[peer]
 	for code in codes:
 		if room_active(code):continue
-		var choice:Dictionary=codes[code];var sides:Array=[[],[]]
+		var choice:Dictionary=codes[code];var n:=int(choice.size);var sides:Array=[[],[]]
 		for peer in legion_queue:
 			var q:Dictionary=legion_queue[peer]
-			if q.code!=code or q.policy!=choice.policy or q.rounds!=choice.rounds or not peers.has(peer):continue
+			if q.code!=code or q.policy!=choice.policy or q.rounds!=choice.rounds or q.size!=n or not peers.has(peer):continue
 			var account:=str(peers[peer].account);var side:=int(q.team)
-			if sides[side].size()>=4 or account.is_empty() or peer_for(account)!=peer or not peers[peer].get("legion_enabled",false) or not legion_match_for(account).is_empty():continue
+			if sides[side].size()>=n or account.is_empty() or peer_for(account)!=peer or not peers[peer].get("legion_enabled",false) or (n==1 and not peers[peer].get("legion_duel",false)) or not legion_match_for(account).is_empty():continue
 			sides[side].append(peer)
-		if sides[0].size()!=4 or sides[1].size()!=4:continue
+		if sides[0].size()!=n or sides[1].size()!=n:continue
 		var group:Array=sides[0]+sides[1];var accounts:Array[String]=[]
 		for peer in group:accounts.append(str(peers[peer].account))
 		var mid:=crypto.generate_random_bytes(16).hex_encode()
 		if legion_matches.has(mid):continue
 		var seed_value:=int(crypto.generate_random_bytes(4).hex_encode().hex_to_int())
-		var game:=SiegeLegionMatch.new(catalog,choice.policy,seed_value,choice.rounds)
+		var game:=SiegeLegionMatch.new(catalog,choice.policy,seed_value,choice.rounds,n)
 		var row:Dictionary={"accounts":accounts,"game":game,"code":code,"offline":{},"geometry":SiegeLegionProjection.geometry(game)}
 		legion_matches[mid]=row
 		for peer in group:legion_queue.erase(peer)
 		var public_frames:=[SiegeLegionProjection.public_camp(game,0),SiegeLegionProjection.public_camp(game,1)]
-		for seat in range(8):send_frame(mid,row,seat,"legion_start",false,public_frames)
+		for seat in range(game.team_size*2):send_frame(mid,row,seat,"legion_start",false,public_frames)
 func disconnect_peer(id:int)->void:
 	if not peers.has(id):return
 	var account:=str(peers[id].account);var owns_connection:=not account.is_empty() and int(account_peer_index.get(account,-1))==id
@@ -119,8 +126,8 @@ func advance_tick()->void:
 		game.advance_tick()
 		if game.finished:
 			var public_frames:=[SiegeLegionProjection.public_camp(game,0),SiegeLegionProjection.public_camp(game,1)]
-			for seat in range(8):send_frame(mid,row,seat,"legion_end",false,public_frames)
+			for seat in range(game.team_size*2):send_frame(mid,row,seat,"legion_end",false,public_frames)
 			legion_matches.erase(mid)
 		elif server_tick%6==0:
 			var public_frames:=[SiegeLegionProjection.public_camp(game,0),SiegeLegionProjection.public_camp(game,1)]
-			for seat in range(8):send_frame(mid,row,seat,"legion_state",false,public_frames)
+			for seat in range(game.team_size*2):send_frame(mid,row,seat,"legion_state",false,public_frames)
