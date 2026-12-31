@@ -24,6 +24,8 @@ var threat_label:Label
 var diagnostic_threat:String=""
 var economy_label:Label
 var role_detail_label:Label
+var round_recap_label:Label
+var diagnostic_recap_wave:int=-1
 var team_label:Label
 var message_label:Label
 var worker_button:Button
@@ -122,7 +124,7 @@ func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant)
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
-	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_generation+=1
+	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
@@ -153,6 +155,7 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 		card.add_theme_constant_override("icon_max_width",58);card.tooltip_text="HP %d • Attack %d • Range %.2f • Blocks %d"%[int(spec.hp),int(spec.damage),float(spec.range),int(spec.block)];roster_buttons[role]=card
 	role_detail_label=label("",15);role_detail_label.custom_minimum_size.y=24;layout.add_child(role_detail_label)
 	economy_label=label("",17);layout.add_child(economy_label)
+	round_recap_label=label("",15);round_recap_label.autowrap_mode=TextServer.AUTOWRAP_OFF;round_recap_label.clip_text=true;round_recap_label.custom_minimum_size.y=27;round_recap_label.add_theme_color_override("font_color",Color("#a4ead1"));round_recap_label.hide();layout.add_child(round_recap_label)
 	var economy:=HBoxContainer.new();layout.add_child(economy)
 	worker_button=button(economy,"WORKER",buy_worker,18,true)
 	raids_button=button(economy,"SEND ENEMIES",func():raids_open=not raids_open;refresh(),18,true);SiegeSoloHud.action(raids_button,"wave",18)
@@ -227,6 +230,15 @@ func role_detail(row:Dictionary)->String:
 	var spec:Dictionary=SiegeVanguardBoard.ROLES[selected_role]
 	var role_trait:String="BLOCKS %d"%int(spec.block) if int(spec.block)>0 else ("SHIELD DMG ×%.1f"%float(spec.shield) if float(spec.shield)>1.0 else "RANGE %.2f"%float(spec.range))
 	return "%s • %d HP • %d DMG • %s"%[selected_role.to_upper(),int(spec.hp),int(spec.damage),role_trait]
+func refresh_round_recap(f:Dictionary)->void:
+	var recap:Dictionary=f.get("round_recap",{})
+	var show:bool=not recap.is_empty() and f.get("phase") in ["build","finished"] and int(recap.wave)==int(f.wave)
+	round_recap_label.visible=show
+	if not show:round_recap_label.text="";return
+	round_recap_label.text="W%d  +%d G (%d income)  +%d E  •  %d KOs  •  %d/%d alive"%[int(recap.wave),int(recap.gold_earned),int(recap.income_earned),int(recap.embers_earned),int(recap.team_kills),int(recap.fighters_alive),int(recap.fighters_total)]
+	round_recap_label.tooltip_text="Actual cleared wave. Gold includes investment income. Team shrine lost %d life."%int(recap.shrine_lost)
+	if diagnostic() and diagnostic_recap_wave!=int(recap.wave):
+		diagnostic_recap_wave=int(recap.wave);print("SS_NATIVE_VANGUARD_ROUND_RECAP ",recap.wave," ",recap.gold_earned," ",recap.income_earned," ",recap.embers_earned," ",recap.team_kills," ",recap.fighters_alive," ",recap.fighters_total," ",recap.shrine_lost)
 func refresh()->void:
 	if not is_instance_valid(arena):return
 	var f:=current_frame()
@@ -253,6 +265,7 @@ func refresh()->void:
 	release_button.visible=has;release_button.disabled=not preparing;release_button.text="SELL +%d G"%int(row.get("refund",0))
 	worker_button.disabled=not preparing or int(v.worker_cost)<0 or int(f.gold)<int(v.worker_cost);worker_button.text="WORKER MAX" if int(v.worker_cost)<0 else "WORKER %d G"%int(v.worker_cost)
 	economy_label.text="Workers %d • +%d Ember / clear • +%d gold income"%[int(v.workers),int(v.ember_rate),int(v.income)]
+	refresh_round_recap(f)
 	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
 	raid_row.visible=raids_open and preparing;gate_button.text="GATE %d"%(raid_gate+1);gate_button.disabled=party_size==1
 	for kind in send_buttons:

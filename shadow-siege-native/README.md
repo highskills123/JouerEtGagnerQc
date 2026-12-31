@@ -3353,3 +3353,5 @@ V1549: actual initial path-distance reach highlight on selected formation slot u
 V1550: signed test milestone for original Emerald Stair portrait offline and private 1v1, existing classic/2v2/4v4 preserved, actual minimap, initial reach and paid fighter cues. Three new installed Android scenarios retained alongside 49 prior scripts (55 jobs total). Source and installed validation pending.
 
 V1551: actual per-seat cleared-wave receipt for earned gold, investment subset, Ember and real own-team/living formation outcome; no new credit, no rival wallet. Four focused native tests pass.
+
+V1552: genuine compact cleared-wave reward recap on the native HUD, actual own earned gold/Ember/income, shared KOs and living fighters. Hides during combat to retain field space. Four focused tests pass.

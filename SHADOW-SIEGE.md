@@ -3256,3 +3256,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1551 — Authoritative cleared-wave economy and formation receipt
 - Each seat's true cleared-wave receipt measures earned gold, investment-income subset, earned Ember, shared own-team KOs/shrine losses and surviving own formation from start to actual clear. Terminal forfeit/timeout/loss does not invent a clear or credit; original economy untouched. Projection exposes only that seat's receipt, validates optional bounded fields, and cannot be mutated to affect the game.
 - Four focused source tests pass, including exact first-wave 110 Ember and second-wave +16 income with actual paid raid, no duplicate waiting credit, private rival-income isolation, full 1/2/4 matches and wire. Native receipt presentation next.
+
+### V1552 — Actual cleared-wave economy receipt on mobile HUD
+- After the real wave clears, a compact native reward line shows that seat's earned gold and investment-income subset, Ember, actual team KOs and own surviving formation. The receipt is hidden throughout combat to preserve the battlefield, returns only on the next actual clear, and never invents or pays rewards.
+- Four focused source tests pass: actual 110 Ember first clear and +16 gold income after a paid raid, true portrait field fit and real 1v1/4v4 offline/private full matches. Private old snapshots without receipt remain compatible.
