@@ -28,6 +28,12 @@ func play(size:int,hard:bool)->void:
 	var local:=lobby.client;var row:Dictionary=server.coop_matches[local.coop_match_id];var match_game:SiegeCoopHeroMatch=row.game
 	var g:=match_game.game;var own_seat:int=local.coop_state.seat
 	assert(local.coop_state.own.id=="yuki" and lobby.arena.state.heroes.size()==size)
+	assert(int(local.coop_state.team_xp)==g.earned_xp and int(local.coop_state.xp_per_level)==SiegeHeroDefenseBattle.XP_PER_LEVEL)
+	assert(lobby.solo_stats.level.meter.visible and lobby.solo_stats.level.label.text=="TEAM LV %d"%g.hero_level and lobby.solo_stats.shrine.meter.value==1.0)
+	for card in lobby.solo_stats.values():assert(view.encloses(card.panel.get_global_rect()))
+	var old_frame:=local.coop_state.duplicate(true);old_frame.erase("team_xp")
+	lobby.refresh_battle_hud(old_frame);assert(not lobby.solo_stats.level.meter.visible)
+	lobby.refresh_battle_hud(local.coop_state);assert(lobby.solo_stats.level.meter.visible)
 	for kind in ["edge","focus"]:
 		lobby.gear_buttons[kind].pressed.emit();await until(func():return not local.coop_pending)
 	assert(g.seat_state(own_seat).gold==40)

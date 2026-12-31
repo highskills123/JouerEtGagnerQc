@@ -89,7 +89,7 @@ func show_match()->void:
 	in_match=true;attempts=0;retry_left=0.0;aiming=false;last_debug_tick=-99;last_debug_phase="";last_debug_own="";message="Move your hero and buy temporary gear. All heroes defend the same shrine."
 	var f:=client.coop_state;chosen=str(f.own.id);party_size=f.heroes.size()
 	clear_layout();header("ECHO GATE • %d REAL PLAYERS"%party_size)
-	hud=label("",22);layout.add_child(hud);teammates=HBoxContainer.new();layout.add_child(teammates)
+	create_battle_hud();teammates=HBoxContainer.new();layout.add_child(teammates)
 	for i in range(party_size):
 		var h:Dictionary=f.heroes[i];var c:=PanelContainer.new();c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.add_theme_stylebox_override("panel",box(Color("#202c41"),SiegeSharedTerrain.COLORS[i]));teammates.add_child(c)
 		var row:=VBoxContainer.new();c.add_child(row);var art:=TextureRect.new()
@@ -105,8 +105,8 @@ func show_match()->void:
 	for kind in ["edge","focus","stride"]:
 		var c:=button(gear,kind.to_upper(),func():purchase(kind),19);c.custom_minimum_size.y=70;gear_buttons[kind]=c
 	var actions:=HBoxContainer.new();layout.add_child(actions)
-	start_button=button(actions,"READY",next_wave,22,true)
-	spell_button=button(actions,str(catalog.heroes[chosen].skill).to_upper(),func():aiming=not aiming;message="Tap an actual enemy group." if aiming else "Aim cancelled.";refresh(),18,true)
+	start_button=button(actions,"READY",next_wave,22,true);SiegeSoloHud.action(start_button,"wave",22,true)
+	spell_button=button(actions,str(catalog.heroes[chosen].skill).to_upper(),func():aiming=not aiming;message="Tap an actual enemy group." if aiming else "Aim cancelled.";refresh(),18,true);SiegeSoloHud.action(spell_button,"spell",22,true)
 	message_label=label(message,19);layout.add_child(message_label);refresh()
 func purchase(kind:String)->void:
 	if client.action_coop("equip",{"kind":kind}):message="Purchase requested."
@@ -123,7 +123,7 @@ func next_wave()->void:
 func refresh()->void:
 	if not in_match or not is_instance_valid(arena) or client.coop_state.is_empty():return
 	var f:=client.coop_state;var own:Dictionary=f.own;arena.apply_coop(f)
-	hud.text="GOLD %d • SHRINE %d/%d • WAVE %d/5 • LEVEL %d"%[int(own.gold),int(f.lives),int(f.max_lives),int(f.wave),int(own.level)]
+	refresh_battle_hud(f)
 	var active:=client.connected and client.authenticated and client.coop_enabled and not client.coop_pending
 	var ready:bool=f.ready[int(f.seat)]
 	for kind in gear_buttons:

@@ -27,7 +27,8 @@ var spell_button:Button
 var pause_button:Button
 var speed_button:Button
 var zoom_button:Button
-var hud:Label
+var solo_stats:Dictionary={}
+var reported_meters:String=""
 var teammates:HBoxContainer
 var message_label:Label
 var leave_dialog:ConfirmationDialog
@@ -89,11 +90,33 @@ func refresh_selection()->void:
 	for n in size_buttons:size_buttons[n].set_pressed_no_signal(n==party_size)
 	for hard in hard_buttons:hard_buttons[hard].set_pressed_no_signal(hard==heroic)
 	if debug_android():report_selection.call_deferred()
+func create_battle_hud()->void:
+	solo_stats.clear();reported_meters=""
+	var resources:=HBoxContainer.new();layout.add_child(resources)
+	for key in ["gold","shrine","wave","level"]:solo_stats[key]=SiegeSoloHud.card(resources,key,key.to_upper(),true)
+func refresh_battle_hud(f:Dictionary)->void:
+	var own:Dictionary=f.own
+	solo_stats.gold.label.text="GOLD %d"%int(own.gold)
+	solo_stats.shrine.label.text="SHRINE %d/%d"%[int(f.lives),int(f.max_lives)]
+	solo_stats.wave.label.text="WAVE %d/5"%int(f.wave)
+	SiegeSoloHud.meters_values(solo_stats,int(f.lives),int(f.max_lives),int(f.wave),5,str(f.phase))
+	var has_team_xp:bool=f.has_all(["team_xp","xp_per_level"]) and int(f.xp_per_level)>0
+	solo_stats.level.meter.visible=has_team_xp
+	if has_team_xp:
+		SiegeSoloHud.experience(solo_stats.level,int(f.team_xp),int(f.xp_per_level),int(own.level))
+		solo_stats.level.label.text="TEAM LV %d"%int(own.level)
+		solo_stats.level.label.tooltip_text="Shared team experience • "+solo_stats.level.label.tooltip_text
+	else:
+		solo_stats.level.label.text="TEAM LV %d"%int(own.level)
+		solo_stats.level.label.tooltip_text="Team level. XP progress requires the current local server."
+	if debug_android() and has_team_xp:
+		var key:="%d %d %d %d %d"%[int(f.lives),int(f.max_lives),int(f.wave),int(own.level),int(f.team_xp)]
+		if key!=reported_meters:reported_meters=key;print("SS_NATIVE_COOP_HUD_METERS ",key)
 func start_battle()->void:
 	practice=SiegeCoopHeroPractice.new(catalog,chosen,party_size,heroic);record_saved=false;last_debug_tick=-99;last_debug_phase="";last_debug_own="";paused=false;suspended=false;aiming=false;speed=1.0;accumulator=0.0
 	message="Equip your hero. AI allies buy their own gear when you start the wave."
 	clear_layout();header("ECHO GATE • %d HEROES"%party_size)
-	hud=label("",22);layout.add_child(hud)
+	create_battle_hud()
 	teammates=HBoxContainer.new();layout.add_child(teammates)
 	for i in range(party_size):
 		var c:=PanelContainer.new();c.size_flags_horizontal=Control.SIZE_EXPAND_FILL;c.add_theme_stylebox_override("panel",box(Color("#202c41"),SiegeSharedTerrain.COLORS[i]));teammates.add_child(c)
@@ -103,8 +126,8 @@ func start_battle()->void:
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
 	button(nav,"FOCUS",func():var p:Vector2=practice.match_game.game.hero_cell;arena.set_zoom(maxi(1,arena.zoom_index),p),17)
-	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
-	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
+	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
+	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	arena=SiegeCoopHeroArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_echo();arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	layout.add_child(label("YOUR RUN EQUIPMENT • PREPARATION ONLY",17))
@@ -112,8 +135,8 @@ func start_battle()->void:
 	for kind in ["edge","focus","stride"]:
 		var c:=button(gear,kind.to_upper(),func():purchase(kind),19);c.custom_minimum_size.y=70;gear_buttons[kind]=c
 	var actions:=HBoxContainer.new();layout.add_child(actions)
-	start_button=button(actions,"START WAVE",next_wave,22,true)
-	spell_button=button(actions,str(catalog.heroes[chosen].skill).to_upper(),func():aiming=not aiming;message="Tap the real enemy group." if aiming else "Aim cancelled.";refresh(),18,true)
+	start_button=button(actions,"START WAVE",next_wave,22,true);SiegeSoloHud.action(start_button,"wave",22,true)
+	spell_button=button(actions,str(catalog.heroes[chosen].skill).to_upper(),func():aiming=not aiming;message="Tap the real enemy group." if aiming else "Aim cancelled.";refresh(),18,true);SiegeSoloHud.action(spell_button,"spell",22,true)
 	message_label=label(message,18);layout.add_child(message_label);refresh()
 func purchase(kind:String)->void:
 	if practice.human("equip",{"kind":kind}):message=kind.capitalize()+" upgraded."
@@ -149,7 +172,7 @@ func refresh()->void:
 	if practice==null or not is_instance_valid(arena):return
 	var f:=practice.frame();var own:Dictionary=f.own
 	arena.apply_coop(f)
-	hud.text="GOLD %d • SHRINE %d/%d • WAVE %d/5 • LEVEL %d"%[own.gold,f.lives,f.max_lives,f.wave,own.level]
+	refresh_battle_hud(f)
 	for kind in gear_buttons:
 		var tier:int=own.gear[kind];var price:int=int(SiegeHeroDefenseBattle.BASE_COSTS[kind])*(tier+1)
 		gear_buttons[kind].text="%s %d\n%s"%[kind.to_upper(),tier,"MAX" if tier>=3 else "%d G"%price]

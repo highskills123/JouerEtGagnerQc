@@ -3055,3 +3055,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1496 — Hero Defense native experience HUD
 - Four compact ornate real resource cards: earned gold, actual sanctuary life, cleared waves and XP progress toward the actual 50 XP level threshold. Original march/spell/pause/speed art on controls. Model threshold centralized without changing progression.
 - Source: genuine Yuki Story/Akira Heroic five-wave victories, real gear/spells, exact XP/meter ratios, all seven base heroes and old Maze critical meter unchanged. Installed evidence pending.
+
+### V1497 — Shared co-op Hero Defense resource HUD
+- Offline and independent local real-player 2/4 hero battle screens now show the same ornate own-gold/shared shrine/wave/team level cards. Authoritative shared experience is projected explicitly, never inferred from an account; an older frame without XP hides its progress bar. Actual action icons shared with solo play.
+- Source: four- and two-player real loopback native lobby wins, offline Story/Heroic co-op victories, actual paid gear/movement/spells, team XP and exact no-RP/campaign isolation.

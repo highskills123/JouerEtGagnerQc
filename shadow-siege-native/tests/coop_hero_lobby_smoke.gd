@@ -17,6 +17,9 @@ func play(scene:Node,n:int,hard:bool)->void:
 	assert(b.team_size==n and b.heroic==hard and b.hero_id=="yuki")
 	var view:Rect2=scene.get_viewport_rect()
 	assert(view.encloses(lobby.arena.get_global_rect()) and view.encloses(lobby.start_button.get_global_rect()) and view.encloses(lobby.spell_button.get_global_rect()))
+	assert(lobby.solo_stats.shrine.meter.value==1.0 and lobby.solo_stats.wave.meter.value==0.0 and lobby.solo_stats.level.meter.visible)
+	for card in lobby.solo_stats.values():assert(view.encloses(card.panel.get_global_rect()))
+	assert(lobby.start_button.icon==SiegeSoloHud.ACTIONS.wave and lobby.spell_button.icon==SiegeSoloHud.ACTIONS.spell)
 	lobby.gear_buttons.edge.pressed.emit();lobby.gear_buttons.focus.pressed.emit()
 	assert(b.gold==40 and b.equipment.edge==1 and b.equipment.focus==1)
 	lobby.start_button.pressed.emit();assert(b.phase=="wave")
@@ -46,6 +49,8 @@ func play(scene:Node,n:int,hard:bool)->void:
 			if s.gear.edge>0:ai_gear=true
 	assert(p.match_game.finished and p.match_game.result.won and b.lives>0 and moves>0 and spells>0 and b.spell_casts>0 and ai_spells and ai_gear)
 	assert(lobby.message_label.text.contains("VICTORY") and lobby.arena.state.heroes.size()==n)
+	assert(lobby.solo_stats.wave.meter.value==1.0 and is_equal_approx(lobby.solo_stats.shrine.meter.value,float(b.lives)/b.max_lives))
+	assert(lobby.solo_stats.level.label.text=="TEAM LV %d"%b.hero_level and is_equal_approx(lobby.solo_stats.level.meter.value,float(b.earned_xp%SiegeHeroDefenseBattle.XP_PER_LEVEL)/SiegeHeroDefenseBattle.XP_PER_LEVEL))
 	var key:="coop:%d:%s"%[n,"heroic" if hard else "story"]
 	var row:=lobby.records.get_record(key)
 	assert(lobby.record_saved and row.plays==1 and row.wins==1 and row.best_waves==5 and row.best_lives==b.lives and row.best_level==b.hero_level)

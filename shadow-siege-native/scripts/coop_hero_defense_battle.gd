@@ -109,5 +109,6 @@ func projection(seat:int)->Dictionary:
 		if i==seat:frame.shrine_guardian=row
 	restore(primary)
 	frame["heroes"]=heroes;frame["seat"]=seat;frame["own"]=seat_state(seat)
+	frame["team_xp"]=earned_xp;frame["xp_per_level"]=XP_PER_LEVEL
 	frame["wave"]=wave;frame["phase"]=phase;frame["lives"]=lives;frame["max_lives"]=max_lives;frame["kills"]=kills
 	return frame
