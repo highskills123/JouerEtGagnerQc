@@ -57,7 +57,7 @@ static func frame(f:Variant,g:Dictionary)->bool:
 		var owner:=int(row.owner);var route:Array=g.routes[owner]
 		if not integer(row.get("home"),4,route.size()-3) or slots.has(Vector2i(owner,int(row.home))) or not integer(row.get("level"),1,SiegeVanguardBoard.MAX_LEVEL):return false
 		if not number(row.get("hp"),0,100000) or not number(row.get("max_hp"),1,100000) or float(row.hp)>float(row.max_hp)+.02 or not number(row.get("range"),0,4):return false
-		if not number(row.get("progress"),0,route.size()-1) or not coord(row.get("at"),w,h) or row.get("mode") not in ["idle","walk","attack","fallen"] or not integer(row.get("pose"),-1,3) or row.get("face") not in [-1,1]:return false
+		if not number(row.get("progress"),0,route.size()-1) or not coord(row.get("at"),w,h) or row.get("mode") not in ["idle","walk","attack","fallen"] or not integer(row.get("pose"),-1,3) or not integer(row.get("face"),-1,1) or int(row.face)==0:return false
 		var progress:=float(row.progress);var j:=clampi(floori(progress),0,route.size()-2)
 		var p0:=Vector2(float(route[j][0]),float(route[j][1]));var p1:=Vector2(float(route[j+1][0]),float(route[j+1][1]))
 		if p0.lerp(p1,clampf(progress-j,0,1)).distance_to(Vector2(float(row.at[0]),float(row.at[1])))>.004:return false

@@ -3151,3 +3151,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1520 — Dedicated bounded Vanguard wire contract
 - Exact 1v1/2v2/4v4 geometry and real formation slots verified before native setup; authenticated local clients will accept only bounded finite frames, own-team fighter positions/roles/HP/poses, relative scores and private wallet/economy. Invalid geometry, role, position, rival data and overbound Ember rejected, no ghost hero or arbitrary tower payload.
 - Source live projected frames and invalid mutations checked across all sizes, native 1/4 arena remains green. This is an internal transport contract, not a published Android milestone or service.
+
+### V1521 — Authenticated private Vanguard WebSocket test service
+- Loopback-only private room codes and explicit teams, real 1v1/2v2/4v4 admission, separate unranked service and client, bounded snapshot protocol, sequence/identity controls and reconnect grace. Actual JSON-roundtrip correction for numeric face values; tests reject invalid live frames.
+- Source eight independent authenticated clients: complete actual six-wave 1v1 with five paid opponent sends, genuine reconnect same seat; real 4v4 and 2v2 private room starts/recruits and result closure, no ranked match records. Full 2v2/4v4 connected combat next; no public host.

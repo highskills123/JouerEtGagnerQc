@@ -22,6 +22,7 @@ func run()->void:
 			if i%3==0:
 				var frame:=SiegeVanguardProjection.snapshot(m,0)
 				assert(SiegeVanguardWire.frame(frame,g),"invalid live frame "+str(i))
+				assert(SiegeVanguardWire.frame(JSON.parse_string(JSON.stringify(frame)),JSON.parse_string(JSON.stringify(g))),"invalid JSON live frame "+str(i))
 			if m.phase!="wave" and i>0:break
 	print("NATIVE_VANGUARD_WIRE PASS exact 1/2/4 geometry, real live frames, rejects bad role position wallet and rival data")
 	quit()
