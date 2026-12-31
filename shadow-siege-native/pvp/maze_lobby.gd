@@ -10,6 +10,7 @@ var record_saved:bool=false
 var battle:SiegeMazeBattle
 var arena:SiegeMazeArena
 var layout:VBoxContainer
+var arena_title:Label
 var gold_label:Label
 var lives_label:Label
 var wave_label:Label
@@ -26,7 +27,9 @@ var speed_button:Button
 var zoom_button:Button
 var spell_button:Button
 var difficulty_button:Button
+var arena_button:Button
 var heroic_mode:bool=false
+var catacombs_mode:bool=false
 var selected_kind:String="blade"
 var cell:=Vector2i(-1,-1)
 var paused:bool=false
@@ -69,7 +72,7 @@ func hud(parent:Control,title:String)->Label:
 	var l:=label(title,20);panel.add_child(l);return l
 func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
-	battle=SiegeMazeBattle.new(catalog,heroic_mode)
+	battle=SiegeMazeBattle.new(catalog,heroic_mode,catacombs_mode)
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	record_saved=false;paused=false;suspended=false;speed=1.0;accumulator=0.0;aim_spell=false;cell=Vector2i(-1,-1);selected_kind="blade"
 	message="Tap a free tile to preview the real path. Confirm BUILD to spend gold."
@@ -77,7 +80,7 @@ func start()->void:
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",8);add_child(layout)
 	var title:=HBoxContainer.new();layout.add_child(title)
 	button(title,"‹ BACK",request_back,18).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	var name:=label("MAZE TD • HEROIC LABYRINTH" if heroic_mode else "MAZE TD • LABYRINTH BASTION",24);name.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(name)
+	arena_title=label(("MAZE TD • HEROIC CATACOMBS" if heroic_mode else "MAZE TD • VERDANT CATACOMBS") if catacombs_mode else ("MAZE TD • HEROIC LABYRINTH" if heroic_mode else "MAZE TD • LABYRINTH BASTION"),24);arena_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(arena_title)
 	var top:=HBoxContainer.new();layout.add_child(top);gold_label=hud(top,"GOLD");lives_label=hud(top,"SHRINE");wave_label=hud(top,"WAVE")
 	route_label=label("",20);route_label.custom_minimum_size.y=48;layout.add_child(route_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -85,6 +88,7 @@ func start()->void:
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
 	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0.0;refresh(),17)
 	difficulty_button=button(nav,"STORY" if heroic_mode else "HEROIC",toggle_difficulty,17,true)
+	arena_button=button(nav,"BASTION" if catacombs_mode else "CATACOMBS",toggle_arena,16,true)
 	arena=SiegeMazeArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle);arena.cell_pressed.connect(select_cell);arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	var row:=HBoxContainer.new();layout.add_child(row)
@@ -107,11 +111,15 @@ func start()->void:
 		print("SS_NATIVE_MAZE_START ",arena.extent.x," ",arena.extent.y)
 		print("SS_NATIVE_MAZE_DIFFICULTY ","heroic" if heroic_mode else "story"," ",int(battle.map.waves)," ",battle.maze_blocks.size()," ",battle.lives)
 		if arena.terrain.art:print("SS_NATIVE_MAZE_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height())
+		if catacombs_mode:print("SS_NATIVE_MAZE_CATACOMBS ",battle.maze_gate.x," ",battle.maze_gate.y," ",battle.maze_shrine.x," ",battle.maze_shrine.y," ",battle.path.size())
 func can_change_difficulty()->bool:
 	return battle!=null and (battle.phase in ["won","lost"] or (battle.phase=="build" and battle.wave==0 and battle.route_revision==0 and battle.towers.is_empty()))
 func toggle_difficulty()->void:
 	if not can_change_difficulty():return
 	heroic_mode=not heroic_mode;start()
+func toggle_arena()->void:
+	if not can_change_difficulty():return
+	catacombs_mode=not catacombs_mode;start()
 func select_cell(at:Vector2i)->void:
 	cell=at
 	if aim_spell:
@@ -181,6 +189,7 @@ func refresh()->void:
 	spell_button.visible=battle.phase=="wave";spell_button.disabled=battle.skill_cd>0;spell_button.text="CANCEL SPELL" if aim_spell else ("SPELL %ds"%ceili(battle.skill_cd) if battle.skill_cd>0 else "SPELL")
 	pause_button.disabled=battle.phase!="wave";pause_button.text="RESUME" if paused else "PAUSE"
 	difficulty_button.visible=can_change_difficulty();difficulty_button.disabled=not can_change_difficulty()
+	arena_button.visible=can_change_difficulty();arena_button.disabled=not can_change_difficulty()
 	speed_button.text="%d× SPEED"%int(speed);zoom_button.text="OVERVIEW" if arena.zoom_index==2 else "ZOOM +"
 	for kind in roster_buttons:roster_buttons[kind].set_pressed_no_signal(kind==selected_kind)
 	message_label.text=message
@@ -209,7 +218,9 @@ func build_touch_target()->Dictionary:
 func report_controls(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if generation!=report_generation or not is_instance_valid(arena):return
-	report_point("MAZE_WAVE",wave_button);report_point("MAZE_BUILD",build_button);report_point("MAZE_SPEED",speed_button);report_point("MAZE_PAUSE",pause_button);report_point("MAZE_DIFFICULTY",difficulty_button)
+	report_point("MAZE_WAVE",wave_button);report_point("MAZE_BUILD",build_button);report_point("MAZE_SPEED",speed_button);report_point("MAZE_PAUSE",pause_button);report_point("MAZE_DIFFICULTY",difficulty_button);report_point("MAZE_ARENA",arena_button)
+	if catacombs_mode and arena.size.y>0 and arena.board_rect.size.y>0:
+		print("SS_NATIVE_MAZE_CATACOMBS_VIEW ",arena.extent.x," ",arena.extent.y," ",roundi(arena.board_rect.size.y/arena.size.y*100)," ",battle.path.size()," ",battle.maze_blocks.size())
 	for kind in ["blade","spirit"]:
 		if roster_buttons.has(kind) and roster.get_global_rect().has_point(roster_buttons[kind].get_global_rect().get_center()):report_point("MAZE_ROSTER_"+kind.to_upper(),roster_buttons[kind])
 	if battle.phase!="build":return
@@ -235,7 +246,7 @@ func request_back()->void:
 	if battle.phase in ["won","lost"] or battle.wave==0:back_requested.emit();return
 	if is_instance_valid(leave_dialog):return
 	var previous:=paused;paused=true;accumulator=0.0
-	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave Labyrinth Bastion?";leave_dialog.dialog_text="This standalone maze run will end. Your campaign is unaffected.";add_child(leave_dialog)
+	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave Verdant Catacombs?" if catacombs_mode else "Leave Labyrinth Bastion?";leave_dialog.dialog_text="This standalone maze run will end. Your campaign is unaffected.";add_child(leave_dialog)
 	leave_dialog.confirmed.connect(func():back_requested.emit())
 	leave_dialog.canceled.connect(func():paused=previous;leave_dialog.queue_free();leave_dialog=null;refresh())
 	leave_dialog.popup_centered()
