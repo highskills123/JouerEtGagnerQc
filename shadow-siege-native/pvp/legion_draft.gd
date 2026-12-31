@@ -4,6 +4,7 @@ extends RefCounted
 ## eligible choices EACH wave, never a pay-to-reroll or persistent advantage.
 const RANDOM:String="random"
 const FREE:String="free"
+const FULL_WAVES:int=30
 const POOL:Array[String]=["vanguard","ranger","bulwark","arcanist","dawnkeeper","ironclad","windrunner","stormshot","frostbow","emberseer","spearwarden","runelord"]
 const FRONTLINE:Array[String]=["vanguard","bulwark","ironclad","windrunner","spearwarden"]
 const RANGED:Array[String]=["ranger","arcanist","stormshot","frostbow","emberseer","runelord"]
@@ -28,7 +29,7 @@ static func roll(seed_value:int,wave:int,lane:int,salt:int=0)->Array[String]:
 	for i in range(3):result.append(others[i])
 	shuffle(result,rng);return result
 static func choices(policy:String,seed_value:int,wave:int,lane:int)->Array[String]:
-	if not valid_policy(policy) or wave not in range(1,SiegeVanguardBoard.WAVES+1) or lane not in range(4):return []
+	if not valid_policy(policy) or wave not in range(1,FULL_WAVES+1) or lane not in range(4):return []
 	if policy==FREE:return role_names()
 	# Guarantee a meaningfully different set each subsequent round.
 	var chosen:=roll(seed_value,1,lane)

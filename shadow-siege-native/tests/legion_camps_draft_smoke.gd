@@ -5,13 +5,13 @@ func action(m:SiegeLegionMatch,seat:int,op:String,extra:Dictionary={})->bool:
 	return bool(m.submit(seat,row).ok)
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
-	assert(SiegeLegionGeometry.EXTENT==Vector2i(27,27) and SiegeLegionGeometry.COMBINED_EXTENT==Vector2i(57,27))
+	assert(SiegeLegionGeometry.EXTENT==Vector2i(27,36) and SiegeLegionGeometry.COMBINED_EXTENT==Vector2i(57,36))
 	var routes:=SiegeLegionGeometry.routes();var all_pads:Dictionary={}
 	for seat in range(4):
 		var square:=SiegeLegionGeometry.sector(seat)
 		assert(square.size==Vector2i(13,13))
 		var road:Array=routes[seat]
-		assert(road.size()==39 and road[-1]==Vector2(13,13))
+		assert(road.size()==60 and road[38]==Vector2(13,13) and road[-1]==Vector2(13,34))
 		for i in range(1,road.size()):assert(road[i].distance_to(road[i-1])==1.0)
 		for p in SiegeLegionGeometry.pads(seat):
 			assert(square.has_point(p) and not all_pads.has(p) and Vector2(p) not in road)
@@ -30,7 +30,7 @@ func run()->void:
 				assert(previous.is_empty() or not choices.all(func(k):return k in previous))
 				previous=choices
 	assert(SiegeLegionDraft.choices("free",32,1,0).size()==12 and SiegeLegionDraft.choices("free",32,6,3)==SiegeLegionDraft.POOL)
-	var m:=SiegeLegionMatch.new(data,"random",812)
+	var m:=SiegeLegionMatch.new(data,"random",812,6)
 	var b:=m.boards[0] as SiegeLegionBoard;var mirror:=m.boards[1] as SiegeLegionBoard
 	assert(b.choices_for(0)==mirror.choices_for(0) and b.owned_pads==mirror.owned_pads and b.extent==mirror.extent)
 	assert(b.slot_at(0,b.owned_pads[1][0])==-1)
@@ -77,8 +77,8 @@ func run()->void:
 		m.advance_tick()
 	assert(m.finished and refreshed and sent and b.fighter_hits>0 and mirror.fighter_hits>0 and m.result.arena=="legion-camps" and m.result.ruleset==SiegeLegionMatch.LEGION_RULESET and m.result.draft_policy=="random")
 	assert(m.send_receipts[0].gate==3 and m.score(b)[0]==6 and m.score(mirror)[0]==6)
-	var free:=SiegeLegionMatch.new(data,"free",812);var f:=free.boards[0] as SiegeLegionBoard
+	var free:=SiegeLegionMatch.new(data,"free",812,6);var f:=free.boards[0] as SiegeLegionBoard
 	assert(action(free,0,"recruit",{"slot":0,"kind":"runelord"}) and f.seat_gold[0]==400)
 	assert(SiegeVanguardBoard.new(data,4).role_allowed("runelord")==false)
-	print("LEGION_CAMPS PASS two 27x27 camps, four disjoint 13x13 squares each, 12 actual roles, paired seeded five choices every wave, free choice, paid pad builds, true eight-seat six-wave fight and target gate raid ",m.result)
+	print("LEGION_CAMPS PASS two 27x36 camps, four disjoint 13x13 squares each, 12 actual roles, paired seeded five choices every wave, free choice, paid pad builds, true eight-seat six-wave fight and target gate raid ",m.result)
 	quit()
