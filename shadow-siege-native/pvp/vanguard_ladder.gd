@@ -92,7 +92,7 @@ func valid_entry(row: Variant) -> bool:
 	return reason != "combat_time" and int(row.winner) == -1
 
 func defaults() -> Dictionary:
-	return {"rating": 1000, "wins": 0, "losses": 0, "draws": 0}
+	return {"rating": 1000, "wins": 0, "losses": 0, "draws": 0, "streak": 0, "best_streak": 0}
 
 func apply_entry(groups: Dictionary, row: Dictionary) -> Array[int]:
 	var size := int(row.size)
@@ -120,6 +120,13 @@ func apply_entry(groups: Dictionary, row: Dictionary) -> Array[int]:
 		changes.append(change)
 		var key := "draws" if int(row.winner) == -1 else ("wins" if int(row.winner) == side else "losses")
 		stats[key] += 1
+		# Streaks are reconstructed in chronological ledger order, not
+		# guessed from the separate six-row display window.
+		if key=="wins":
+			stats.streak=maxi(0,int(stats.streak))+1
+			stats.best_streak=maxi(int(stats.best_streak),int(stats.streak))
+		elif key=="losses":stats.streak=mini(0,int(stats.streak))-1
+		else:stats.streak=0
 	return changes
 
 # Short derived per-account history reconstructed only from committed
@@ -141,6 +148,7 @@ func personal_history(size: int, id: String) -> Array:
 func profile(size: int, id: String) -> Dictionary:
 	if not healthy or not identity.healthy or size not in MODES or not identity.players.has(id): return {}
 	var stats: Dictionary = modes[str(size)].get(id, defaults()).duplicate()
+	stats.erase("streak");stats.erase("best_streak")
 	stats["name"] = identity.public_profile(id).name
 	stats["tier"] = identity.tier(int(stats.rating))
 	stats["size"] = size
@@ -156,6 +164,27 @@ func leaderboard(size: int, limit: int = 100) -> Array[Dictionary]:
 	rows.resize(mini(rows.size(), clampi(limit, 0, 100)))
 	for index in range(rows.size()): rows[index]["position"] = index + 1
 	return rows
+
+static func promotion_target(rating:int)->Dictionary:
+	for threshold in [[1150,"SILVER"],[1300,"GOLD"],[1500,"PLATINUM"],[1700,"DIAMOND"],[1900,"MASTER"]]:
+		if rating<int(threshold[0]):return {"threshold":int(threshold[0]),"next_tier":str(threshold[1]),"remaining":int(threshold[0])-rating}
+	return {"threshold":1900,"next_tier":"MASTER","remaining":0}
+
+# Exactly the same ordering as the public table, including players outside
+# the returned 30 rows. Unplayed accounts do not occupy a ranked place.
+func personal_standing(size:int,id:String)->Dictionary:
+	if not healthy or not identity.healthy or size not in MODES or not identity.players.has(id):return {}
+	var group:Dictionary=modes[str(size)]
+	var stats:Dictionary=group.get(id,defaults())
+	var position:=0
+	if group.has(id):
+		position=1
+		var my_name:=str(identity.public_profile(id).name).to_lower()
+		for other in group:
+			var rating:=int(group[other].rating)
+			if rating>int(stats.rating) or (rating==int(stats.rating) and str(identity.public_profile(other).name).to_lower()<my_name):position+=1
+	var target:=promotion_target(int(stats.rating))
+	return {"position":position,"population":group.size(),"played":int(stats.wins)+int(stats.losses)+int(stats.draws),"streak":int(stats.streak),"best_streak":int(stats.best_streak),"threshold":target.threshold,"next_tier":target.next_tier,"remaining":target.remaining}
 
 func record_match(match_id: String, accounts: Array, game: SiegeVanguardMatch) -> Array[int]:
 	# Trusted ranked host only. A private room or offline practice must never

@@ -57,6 +57,19 @@ static func valid_rank_profile(p:Variant,size:int)->bool:
 	for key in ["rating","wins","losses","draws"]:
 		if not SiegeVanguardWire.integer(p.get(key),0,1000000):return false
 	return p.get("tier") in ["BRONZE","SILVER","GOLD","PLATINUM","DIAMOND","MASTER"]
+static func valid_personal_standing(s:Variant,p:Dictionary,rows:Array)->bool:
+	if not s is Dictionary or not s.has_all(["position","population","played","streak","best_streak","threshold","next_tier","remaining"]):return false
+	var played:=int(p.wins)+int(p.losses)+int(p.draws)
+	if not SiegeVanguardWire.integer(s.played,played,played) or not SiegeVanguardWire.integer(s.population,rows.size(),SiegeRankedLadder.MAX_PLAYERS):return false
+	if not SiegeVanguardWire.integer(s.position,0,int(s.population)) or (int(s.position)==0)!=(played==0):return false
+	if not SiegeVanguardWire.integer(s.streak,-int(p.losses),int(p.wins)) or not SiegeVanguardWire.integer(s.best_streak,maxi(0,int(s.streak)),int(p.wins)):return false
+	var target:=SiegeVanguardLadder.promotion_target(int(p.rating))
+	if not SiegeVanguardWire.integer(s.threshold,int(target.threshold),int(target.threshold)) or s.next_tier!=target.next_tier or not SiegeVanguardWire.integer(s.remaining,int(target.remaining),int(target.remaining)):return false
+	# Whenever the player is in the returned table, the row must agree.
+	for row in rows:
+		if str(row.name).to_lower()==str(p.name).to_lower():
+			return int(row.position)==int(s.position) and int(row.rating)==int(p.rating)
+	return int(s.position)==0 or int(s.position)>rows.size()
 func leave_vanguard()->bool:return vanguard_enabled and queued_size>0 and send({"op":"vanguard_leave"})
 func action_vanguard(op:String,fields:Dictionary={})->bool:
 	if not authenticated or not vanguard_enabled or vanguard_match_id.is_empty() or vanguard_pending or op not in ["recruit","forge","release","worker","send","ready","ping"]:return false
@@ -91,6 +104,7 @@ func receive(value:Dictionary)->void:
 			if not ranked_lab_enabled or value.get("season")!=SiegeVanguardLadder.SEASON or not SiegeVanguardWire.integer(value.get("size"),requested_standings,requested_standings) or requested_standings not in [1,2,4] or not valid_rank_profile(value.get("profile"),requested_standings) or not value.get("rows") is Array or value.rows.size()>30:return
 			for i in range(value.rows.size()):
 				if not valid_rank_profile(value.rows[i],requested_standings) or not SiegeVanguardWire.integer(value.rows[i].get("position"),i+1,i+1):return
+			if value.has("standing") and not valid_personal_standing(value.standing,value.profile,value.rows):return
 			var history=value.get("history",[])
 			if not history is Array or history.size()>6:return
 			for row in history:

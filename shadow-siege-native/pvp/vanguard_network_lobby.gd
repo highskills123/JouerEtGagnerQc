@@ -122,7 +122,18 @@ func present_ladder()->void:
 	var data:=client.standings
 	var profile:Dictionary=data.profile
 	var size:=int(data["size"])
-	var lines:Array[String]=["%dv%d • LOCAL TEST LADDER"%[size,size],"%s • %d RP • %s"%[profile.name,int(profile.rating),profile.tier],"%d W / %d L / %d D"%[int(profile.wins),int(profile.losses),int(profile.draws)],"", "TOP 10"]
+	var lines:Array[String]=["%dv%d • LOCAL TEST LADDER"%[size,size],"%s • %d RP • %s"%[profile.name,int(profile.rating),profile.tier],"%d W / %d L / %d D"%[int(profile.wins),int(profile.losses),int(profile.draws)]]
+	var standing:Dictionary=data.get("standing",{})
+	if not standing.is_empty():
+		if int(standing.position)==0:lines.append("UNRANKED • play your first ranked match")
+		else:
+			lines.append("POSITION #%d / %d • %d played"%[int(standing.position),int(standing.population),int(standing.played)])
+			var streak:=int(standing.streak)
+			var run_text:="WIN STREAK %d"%streak if streak>0 else ("LOSS STREAK %d"%-streak if streak<0 else "NO ACTIVE STREAK")
+			lines.append("%s • BEST %d"%[run_text,int(standing.best_streak)])
+		if int(standing.remaining)>0:lines.append("%d RP TO %s"%[int(standing.remaining),str(standing.next_tier)])
+		else:lines.append("MASTER • HIGHEST TIER")
+	lines.append("");lines.append("TOP 10")
 	for row in data.rows.slice(0,10):lines.append("%02d   %s   %d RP"%[int(row.position),row.name,int(row.rating)])
 	if data.rows.is_empty():lines.append("No completed ranked matches yet.")
 	var played:Array=data.get("history",[])
@@ -156,7 +167,9 @@ func refresh_selection()->void:
 	var rank_data:=client.standings
 	if int(rank_data.get("size",0))==party_size:
 		var rank_profile:Dictionary=rank_data.profile
-		rank_caption.text="%s • %d RP • %d W / %d L / %d D"%[rank_profile.tier,int(rank_profile.rating),int(rank_profile.wins),int(rank_profile.losses),int(rank_profile.draws)]
+		var standing:Dictionary=rank_data.get("standing",{})
+		if not standing.is_empty() and int(standing.position)>0:rank_caption.text="#%d / %d • %s • %d RP"%[int(standing.position),int(standing.population),rank_profile.tier,int(rank_profile.rating)]
+		else:rank_caption.text="%s • %d RP • %d W / %d L / %d D"%[rank_profile.tier,int(rank_profile.rating),int(rank_profile.wins),int(rank_profile.losses),int(rank_profile.draws)]
 	else:rank_caption.text="Loading mode standings…"
 	var unsupported:=arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL and client.authenticated and not client.vanguard_portrait_advertised
 	if unsupported:arena_variant="classic"

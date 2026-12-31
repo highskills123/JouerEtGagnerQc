@@ -38,7 +38,7 @@ func run()->void:
 		assert(l.rank_caption.text.contains("1000 RP") and l.queue_button.text=="FIND RANKED %dv%d"%[size,size])
 	l.variant_buttons[SiegeVanguardBoard.PORTRAIT_DUEL].pressed.emit()
 	l.ladder_button.pressed.emit();await until(func():return is_instance_valid(l.rank_dialog) and l.rank_dialog.visible)
-	assert(l.rank_dialog.dialog_text.contains("No completed ranked matches yet."))
+	assert(l.rank_dialog.dialog_text.contains("No completed ranked matches yet.") and l.rank_dialog.dialog_text.contains("UNRANKED • play your first ranked match") and l.rank_dialog.dialog_text.contains("150 RP TO SILVER"))
 	l.rank_dialog.hide()
 	await process_frame
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280))
@@ -81,6 +81,7 @@ func run()->void:
 	assert(server.competitive_ladder.ledger.size()==1 and l.client.ranking.recorded and rival.ranking.delta==-16)
 	l.ready_button.pressed.emit();await until(func():return not l.active and l.rank_caption.text.contains("1016 RP"))
 	l.ladder_button.pressed.emit();await until(func():return l.rank_dialog.visible)
+	assert(l.rank_dialog.dialog_text.contains("POSITION #1 / 2") and l.rank_dialog.dialog_text.contains("WIN STREAK 1") and l.rank_dialog.dialog_text.contains("134 RP TO SILVER"))
 	assert(l.rank_dialog.dialog_text.contains("Vanguard Ladder") and l.rank_dialog.dialog_text.contains("1016 RP") and l.rank_dialog.dialog_text.contains("984 RP") and l.rank_dialog.dialog_text.contains("YOUR RECENT MATCHES") and l.rank_dialog.dialog_text.contains("WIN  2–1 waves  +16 RP"))
 	l.rank_dialog.hide();l.ranked_toggle.pressed.emit()
 	assert(not l.ranked_choice and l.room_field.visible and l.network_caption.text.contains("UNRANKED"))
