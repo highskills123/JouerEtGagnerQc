@@ -30,7 +30,7 @@ func run()->void:
 			for f in frame.fighters:
 				if f.mode=="walk":saw_walk=true
 				if f.mode=="attack":saw_attack=true
-			if saw_walk and saw_attack:break
+			if saw_walk and saw_attack and board.fighter_hits>0:break
 		assert(saw_walk and saw_attack and board.fighter_distance>0 and board.fighter_hits>0)
 		a.set_zoom(1,Vector2(cell));assert(a.zoom_index==1 and a.cell_at(a.point(Vector2(cell)))==cell)
 		assert(not a.apply_vanguard(SiegeVanguardProjection.snapshot(m,n)))

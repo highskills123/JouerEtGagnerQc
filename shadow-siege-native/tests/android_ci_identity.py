@@ -99,6 +99,9 @@ def verify(root=ROOT):
         for mode,art in (("vanguard_offline","vanguard-duel-painted.webp 1512 936"),("vanguard_duel_lab","vanguard-duel-painted.webp 1512 936"),("vanguard_grand_lab","vanguard-grand-painted.webp 1536 1536")):
             if ("SS_NATIVE_VANGUARD_ART res://assets/"+art) not in (root/"tests"/f"android_v{version}_{mode}.py").read_text():
                 raise ValueError("Original Vanguard art evidence changed")
+    if version>=1540:
+        for mode in ("vanguard_offline","vanguard_duel_lab","vanguard_grand_lab"):
+            if "verify_art=True" not in (root/"tests"/f"android_v{version}_{mode}.py").read_text():raise ValueError("Missing original Vanguard atlas gate")
     expected=49 if version>=1530 else (46 if version>=1510 else 45)
     expected_wrappers=22 if version>=1530 else 20
     if len(refs) != expected or len(wrappers) != expected_wrappers:

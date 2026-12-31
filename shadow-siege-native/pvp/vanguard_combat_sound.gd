@@ -2,7 +2,7 @@ class_name SiegeVanguardCombatSound
 extends RefCounted
 ## Adapt only actual same-board Vanguard updates to the existing original
 ## local SFX bus; no fake combat, network or stale reconnect replay.
-const KINDS:Dictionary={"vanguard_strike":"sword_impact","vanguard_retaliation":"ren_impact","vanguard_arrow_impact":"arrow_impact","vanguard_arcane_impact":"ice_impact"}
+const KINDS:Dictionary={"vanguard_strike":"sword_impact","vanguard_bash":"ren_impact","vanguard_retaliation":"ren_impact","vanguard_arrow_impact":"arrow_impact","vanguard_arcane_impact":"ice_impact"}
 static func view(frame:Dictionary)->Dictionary:
 	var effects:Array=[]
 	for fx in frame.get("effects",[]):

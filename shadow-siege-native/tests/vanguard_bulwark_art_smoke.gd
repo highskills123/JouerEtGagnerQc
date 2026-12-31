@@ -25,7 +25,7 @@ func run()->void:
 		var frame:Dictionary=SiegeVanguardProjection.snapshot(m,0).fighters[0]
 		if frame.mode=="walk":walk=true;assert(a.fighter_texture(frame)==slots[1+int(frame.pose)])
 		if frame.mode=="attack":attack=true;assert(a.fighter_texture(frame)==slots[5+int(frame.pose)])
-		if walk and attack:break
+		if walk and attack and b.fighter_hits>0:break
 	assert(walk and attack and b.fighter_hits>0)
 	a.queue_free();await process_frame
 	print("NATIVE_VANGUARD_BULWARK_ART PASS nine original transparent atlas frames, actual walking and shield bash poses selected from real fighter state")

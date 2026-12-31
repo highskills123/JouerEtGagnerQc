@@ -32,10 +32,30 @@ def verify_meters(log,size):
         assert abs(wm-round(1000*max(0,w-int(phase in ("wave","lost")))/6))<=1
     assert any(phase=="won" and int(wave)==6 and int(wm)==1000 for phase,wave,lives,maximum,lm,wm in rows)
 
+def verify_visuals(log,mode):
+    rows=re.findall(r"SS_NATIVE_VANGUARD_ATLAS_DRAW (vanguard|bulwark|ranger|arcanist) (idle|walk|attack|fallen) (-?\d+) (res://assets/vanguard-\w+-atlas.webp) (\d+) (\d+) 512 512\b",log)
+    seen={}
+    for role,pose_mode,pose,path,x,y in rows:
+        assert path==f"res://assets/vanguard-{role}-atlas.webp"
+        pose=int(pose);index=1+pose if pose_mode=="walk" else (5+pose if pose_mode=="attack" else 0)
+        assert (int(x),int(y))==(index%3*512,index//3*512)
+        seen.setdefault(role,set()).add(pose_mode)
+    assert all({"idle","walk","attack"}<=seen.get(role,set()) for role in COSTS),seen
+    assert re.search(r"SS_NATIVE_SHARED_DRAW_ARROW spirit\b",log) and re.search(r"SS_NATIVE_SHARED_DRAW_ARROW frost\b",log)
+    assert re.search(r"SS_NATIVE_VANGUARD_THREAT .*RAID",log) and re.search(r"SS_NATIVE_VANGUARD_THREAT .*BOSS",log)
+    for family in ("blade","arrow","spell","place"):
+        assert re.search(r"SS_NATIVE_SFX_PLAY "+family+r" ",log),family
+    if mode=="offline":
+        release=re.findall(r"SS_NATIVE_VANGUARD_RELEASE (\d+) (ranger|arcanist) (\d+) (\d+)",log)
+        impacts=set(re.findall(r"SS_NATIVE_VANGUARD_IMPACT (\d+) (ranger|arcanist) (\d+)",log))
+        assert release and all(pose=="2" for _,_,pose,_ in release)
+        assert {role for unit,role,pose,target in release if (unit,role,target) in impacts}=={"ranger","arcanist"}
+        assert re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ vanguard \d+",log) and re.search(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ bulwark \d+",log)
+
 class Fixture:
-    def __init__(self,package,out,mode,size,expected_art):
+    def __init__(self,package,out,mode,size,expected_art,verify_art=False):
         self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
-        self.out.mkdir(exist_ok=True)
+        self.out.mkdir(exist_ok=True);self.verify_art=verify_art
         self.peer=None;self.video=None
         atexit.register(self.diag)
     @staticmethod
@@ -154,6 +174,7 @@ class Fixture:
         result=json.loads(m.group(1));assert result["team_size"]==self.size and result["winner"] in (-1,0,1)
         assert result["arena"]=="vanguard" and result["team_sent"][0]>=sent>0 and all(score[0]==6 for score in result["team_scores"]),result
         verify_meters(self.logs(),self.size)
+        if self.verify_art:verify_visuals(self.logs(),self.mode)
         assert all(hits>0 for hits in result["fighter_hits"])
         self.shot("04-real-six-wave-result")
         if self.peer:
@@ -171,4 +192,4 @@ class Fixture:
         (self.out/"result.json").write_text(json.dumps(result,indent=2))
         (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
 
-def run(package,out,mode,size,expected_art):Fixture(package,out,mode,size,expected_art).run()
+def run(package,out,mode,size,expected_art,verify_art=False):Fixture(package,out,mode,size,expected_art,verify_art).run()

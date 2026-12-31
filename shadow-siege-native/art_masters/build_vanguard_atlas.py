@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 import argparse, hashlib, json, shutil
 
-def build(source,role,y_cuts=None,scale=1.1):
+def build(source,role,y_cuts=None,scale=1.1,last_row_x_cuts=None):
     root=Path(__file__).resolve().parents[1]
     master_dir=root/"art_masters"
     name=f"vanguard-{role}-atlas"
@@ -13,9 +13,12 @@ def build(source,role,y_cuts=None,scale=1.1):
     cuts=y_cuts or [round(i*im.height/3) for i in range(4)]
     assert cuts[0]==0 and cuts[-1]==im.height and all(a<b for a,b in zip(cuts,cuts[1:]))
     result=Image.new("RGBA",(1536,1536))
+    default_x=[round(i*im.width/3) for i in range(4)]
+    row_x=[default_x,default_x,last_row_x_cuts or default_x]
+    assert all(x[0]==0 and x[-1]==im.width and all(a<b for a,b in zip(x,x[1:])) for x in row_x)
     for row in range(3):
         for col in range(3):
-            cell=im.crop((round(col*im.width/3),cuts[row],round((col+1)*im.width/3),cuts[row+1]))
+            cell=im.crop((row_x[row][col],cuts[row],row_x[row][col+1],cuts[row+1]))
             box=cell.getchannel("A").point(lambda a:255 if a>64 else 0).getbbox()
             assert box
             pix=cell.resize((round(cell.width*scale),round(cell.height*scale)),Image.Resampling.LANCZOS)
@@ -29,7 +32,7 @@ def build(source,role,y_cuts=None,scale=1.1):
     master=master_dir/(name+"-master-4k.webp")
     result.resize((4096,4096),Image.Resampling.LANCZOS).save(master,"WEBP",quality=90,method=4,exact=True)
     metadata={"original_size":list(im.size),"runtime_atlas_size":[1536,1536],"runtime_frame_size":[512,512],
-              "enlarged_master_size":[4096,4096],"native_4k":False,"row_cuts":cuts,"common_scale":scale,
+              "enlarged_master_size":[4096,4096],"native_4k":False,"row_cuts":cuts,"column_cuts":row_x,"common_scale":scale,
               "frames":["idle","walk0","walk1","walk2","walk3","attack0","attack1","attack2","attack3"],
               "source_sha256":hashlib.sha256(original.read_bytes()).hexdigest(),
               "runtime_sha256":hashlib.sha256(runtime.read_bytes()).hexdigest(),
@@ -39,5 +42,5 @@ def build(source,role,y_cuts=None,scale=1.1):
     print(metadata)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("source",type=Path);p.add_argument("role",choices=("ranger","arcanist","vanguard","bulwark"))
-    p.add_argument("--row-cuts",nargs=4,type=int);p.add_argument("--scale",type=float,default=1.1)
-    args=p.parse_args();build(args.source,args.role,args.row_cuts,args.scale)
+    p.add_argument("--row-cuts",nargs=4,type=int);p.add_argument("--last-row-x-cuts",nargs=4,type=int);p.add_argument("--scale",type=float,default=1.1)
+    args=p.parse_args();build(args.source,args.role,args.row_cuts,args.scale,args.last_row_x_cuts)

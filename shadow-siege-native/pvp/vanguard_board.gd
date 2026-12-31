@@ -142,16 +142,22 @@ func advance_hero_combat(dt:float)->void:
 		if f.hp<=0:f.shot_target=-1;continue
 		var stats:=fighter_stats(str(f.kind),int(f.level))
 		f.cd=maxf(0.0,float(f.cd)-dt)
-		# A real bow/cast wind-up holds the fighter in place. The third
+		# A real sword/bow/cast wind-up holds the fighter in place. The third
 		# animation pose is the actual release, not just a visual flash.
 		if int(f.shot_target)>=0:
 			if float(f.attack_fx)>.135:continue
 			var shot_id:=int(f.shot_target);f.shot_target=-1
 			for foe in enemies:
 				if int(foe.id)==shot_id and foe.hp>0:
-					launch_warrior_projectile(f,foe,stats);break
+					if f.kind in ["ranger","arcanist"]:launch_warrior_projectile(f,foe,stats)
+					elif absf(float(foe.progress)-float(f.progress))<=float(stats.range)+.08:
+						hit(foe,float(stats.damage),0.0,false,float(stats.shield));fighter_hits+=1
+						var bash:bool=f.kind=="bulwark"
+						add_fx(fighter_position(f),point(foe),Color("#a3e9de") if bash else Color("#ffe1b0"),"vanguard_bash" if bash else "vanguard_strike",.25)
+						if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_VANGUARD_MELEE_IMPACT ",f.id," ",f.kind," ",foe.id)
+					break
 			continue
-		if f.kind in ["ranger","arcanist"] and float(f.attack_fx)>0.0:continue
+		if float(f.attack_fx)>0.0:continue
 		var target:=closest_foe(f);var prior:=float(f.progress);var prior_position:=fighter_position(f)
 		if target.is_empty():f.progress=move_toward(prior,float(f.home),float(stats.speed)*dt)
 		else:
@@ -164,10 +170,7 @@ func advance_hero_combat(dt:float)->void:
 				f.cd=float(stats.interval);f.attack_fx=.27
 				var horizontal:=point(target).x-fighter_position(f).x
 				if absf(horizontal)>.001:f.face=1 if horizontal>0 else -1
-				if f.kind in ["ranger","arcanist"]:f.shot_target=int(target.id)
-				else:
-					hit(target,float(stats.damage),0.0,false,float(stats.shield));fighter_hits+=1
-					add_fx(fighter_position(f),point(target),Color("#ffe1b0"),"vanguard_strike",.25)
+				f.shot_target=int(target.id)
 		var movement:=absf(float(f.progress)-prior);fighter_distance+=movement
 		f.walk=movement>.001
 		var horizontal:=fighter_position(f).x-prior_position.x
