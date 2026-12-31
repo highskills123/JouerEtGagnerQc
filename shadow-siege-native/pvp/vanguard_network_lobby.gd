@@ -236,7 +236,7 @@ func advance(delta:float)->void:
 		if retry_timer<=0 and attempts<8:
 			attempts+=1;retry_timer=1.0;client.reconnect()
 func request_back()->void:
-	if debrief_back():return
+	if debrief_back() or raid_guide_back():return
 	if not active:
 		if is_instance_valid(profile_field) and profile_field.has_focus():finish_text_entry(profile_field);return
 		if is_instance_valid(room_field) and room_field.has_focus():finish_text_entry(room_field);return

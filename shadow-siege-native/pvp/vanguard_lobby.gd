@@ -33,6 +33,8 @@ var team_label:Label
 var message_label:Label
 var worker_button:Button
 var raids_button:Button
+var raid_guide_button:Button
+var raid_guide_dialog:AcceptDialog
 var raid_row:HBoxContainer
 var gate_button:Button
 var send_buttons:Dictionary={}
@@ -95,6 +97,7 @@ func button(parent:Control,caption:String,callback:Callable,points:int=18,primar
 	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
 	if is_instance_valid(debrief_dialog):debrief_dialog.queue_free();debrief_dialog=null;debrief_copy_button=null
+	if is_instance_valid(raid_guide_dialog):raid_guide_dialog.queue_free();raid_guide_dialog=null
 	if is_instance_valid(audio_bus):audio_bus.stop_all()
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
@@ -201,6 +204,7 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	var economy:=HBoxContainer.new();layout.add_child(economy)
 	worker_button=button(economy,"WORKER",buy_worker,18,true)
 	raids_button=button(economy,"SEND ENEMIES",func():raids_open=not raids_open;refresh(),18,true);SiegeSoloHud.action(raids_button,"wave",18)
+	raid_guide_button=button(economy,"RAID GUIDE",show_raid_guide,15)
 	raid_row=HBoxContainer.new();layout.add_child(raid_row)
 	gate_button=button(raid_row,"GATE 1",func():raid_gate=(raid_gate+1)%party_size;refresh(),15)
 	send_buttons.clear()
@@ -265,6 +269,17 @@ func buy_worker()->void:
 	if submit_command("worker"):message="Worker recruited. More Ember after every cleared wave." if local_mode() else "Worker requested."
 	else:message="Worker unavailable."
 	refresh()
+func raid_guide_text()->String:return SiegeVanguardRaidGuide.text(current_frame(),catalog,raid_gate)
+func show_raid_guide()->void:
+	var summary:=raid_guide_text()
+	if summary.is_empty():return
+	if not is_instance_valid(raid_guide_dialog):
+		raid_guide_dialog=AcceptDialog.new();raid_guide_dialog.title="VANGUARD • RAID GUIDE";add_child(raid_guide_dialog)
+	raid_guide_dialog.dialog_text=summary;raid_guide_dialog.popup_centered(Vector2i(660,700))
+	if diagnostic():print("SS_NATIVE_VANGUARD_RAID_GUIDE_OPEN ",raid_gate)
+func raid_guide_back()->bool:
+	if not is_instance_valid(raid_guide_dialog) or not raid_guide_dialog.visible:return false
+	raid_guide_dialog.hide();return true
 func send(kind:String)->void:
 	if submit_command("send",{"kind":kind,"gate":raid_gate}):message="Enemy sent to rival gate %d. Earn later gold income."%(raid_gate+1) if local_mode() else "Send requested."
 	else:message="Send unavailable: check Ember, wave and send limit."
@@ -388,6 +403,8 @@ func refresh()->void:
 	economy_label.text="Workers %d • +%d Ember / clear • +%d gold income"%[int(v.workers),int(v.ember_rate),int(v.income)]
 	refresh_round_recap(f)
 	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
+	raid_guide_button.disabled=done
+	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:raid_guide_dialog.dialog_text=raid_guide_text()
 	raid_row.visible=raids_open and preparing;gate_button.text="GATE %d"%(raid_gate+1);gate_button.disabled=party_size==1
 	raid_page_button.text="MORE ›" if raid_page==0 else "‹ 1/2"
 	for kind in send_buttons:
@@ -436,7 +453,7 @@ func report_battle(generation:int)->void:
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
 	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
-	report_point("VANGUARD_DEBRIEF",debrief_button)
+	report_point("VANGUARD_DEBRIEF",debrief_button);report_point("VANGUARD_RAID_GUIDE",raid_guide_button)
 	report_point("VANGUARD_TEAM_PING",team_ping_button)
 	if team_ping_panel.visible:
 		report_point("VANGUARD_PING_GATE",team_ping_gate_button)
@@ -480,7 +497,7 @@ func report_battle(generation:int)->void:
 			if not c.disabled and c.is_visible_in_tree():
 				var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_SEND_TARGET ",w," ",embers," ",raid_gate," ",kind," ",roundi(p.x)," ",roundi(p.y))
 func request_back()->void:
-	if debrief_back():return
+	if debrief_back() or raid_guide_back():return
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return
 	if camera_back():return

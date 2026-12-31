@@ -19,7 +19,16 @@ func run()->void:
 	f.round_recap.embers_earned=9999;assert(not SiegeVanguardWire.frame(f,SiegeVanguardProjection.geometry(b)) and m.round_receipts[0].embers_earned==110)
 	for i in range(20):m.advance_tick()
 	assert(m.round_receipts[0]==r or m.round_receipts[0].embers_earned==110)
+	var guide:=SiegeVanguardRaidGuide.rows(SiegeVanguardProjection.snapshot(m,0),data)
+	assert(guide.size()==7)
+	var armor:Dictionary=guide.filter(func(row):return row.kind=="armor")[0]
+	var healer:Dictionary=guide.filter(func(row):return row.kind=="healer")[0]
+	assert(armor.status=="READY" and armor.ember_after==0 and armor.income_gain==16 and armor.income_after==16 and healer.status=="UNLOCK W3")
+	assert(m.embers[0]==110 and m.income_rates[0]==0 and m.send_receipts.is_empty())
 	assert(action(m,0,"send",{"kind":"armor","gate":0}).ok)
+	assert(m.embers[0]==armor.ember_after and m.income_rates[0]==armor.income_after)
+	var next_guide:=SiegeVanguardRaidGuide.rows(SiegeVanguardProjection.snapshot(m,0),data)
+	assert(next_guide.filter(func(row):return row.kind=="armor")[0].status=="NEED 110 E")
 	for seat in range(2):assert(action(m,seat,"ready").ok)
 	m.advance_tick();start=b.seat_gold[0]
 	for i in range(10000):
