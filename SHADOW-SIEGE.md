@@ -3139,3 +3139,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1517 — Authentic offline Vanguard AI rehearsal
 - Real AI allies and rivals use the identical authority commands and limited gold/Ember/worker budget, recruit formations, forge, send enemies and ready. No hidden opponent formation reads, no fake network or RP; actual pause/suspend.
 - Source complete 1v1 and 2v2 victories and genuine 4v4 loss by combat time with identical shrine/waves (all 6/6), actual human/rival sends and worker/economy, no scripted winner.
+
+### V1518 — Playable native Vanguard offline lobby
+- Native 1v1/2v2/4v4 selection and real combat display. Four actual fighter roles, visible gold/Ember/shrine/wave, worker/income, collapsible enemy-send with target gate, recruit/forge/release and ready, true rival scores and honest AI labels. Private button intentionally disabled until real client integration.
+- Source actual native touch 1v1 and 4v4 six-wave games, real paid fighters/workers/sends, true loss/win by combat time, native layout and actual authoritative result. No installed APK yet.

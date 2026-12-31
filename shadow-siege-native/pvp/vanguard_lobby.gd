@@ -1,0 +1,194 @@
+class_name SiegeVanguardLobby
+extends Control
+## Native local practice UI. The same authoritative match drives every
+## affordable fighter, worker, enemy send, and result. AI are labeled.
+signal back_requested
+signal private_requested(size:int)
+var catalog:Dictionary={}
+var audio_bus:Node
+var practice:SiegeVanguardPractice
+var arena:SiegeVanguardArena
+var layout:VBoxContainer
+var party_size:int=1
+var size_buttons:Dictionary={}
+var play_button:Button
+var private_button:Button
+var stats:Dictionary={}
+var score_label:Label
+var economy_label:Label
+var team_label:Label
+var message_label:Label
+var worker_button:Button
+var raids_button:Button
+var raid_row:HBoxContainer
+var gate_button:Button
+var send_buttons:Dictionary={}
+var roster_buttons:Dictionary={}
+var recruit_button:Button
+var forge_button:Button
+var release_button:Button
+var ready_button:Button
+var pause_button:Button
+var speed_button:Button
+var zoom_button:Button
+var selected_role:String="vanguard"
+var selected_slot:int=-1
+var raid_gate:int=0
+var raids_open:bool=false
+var speed:float=1.0
+var message:String=""
+var leave_dialog:ConfirmationDialog
+func setup(data:Dictionary)->void:catalog=data
+func _ready()->void:
+	size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
+func _process(delta:float)->void:advance(delta)
+func _notification(what:int)->void:
+	if practice==null:return
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		practice.set_suspended(true)
+		if is_instance_valid(arena):arena.cancel_gesture()
+		if is_instance_valid(audio_bus):audio_bus.stop_all()
+	elif what==NOTIFICATION_APPLICATION_RESUMED:practice.set_suspended(false)
+func style(bg:Color,edge:Color)->StyleBoxFlat:
+	var s:=StyleBoxFlat.new();s.bg_color=bg;s.border_color=edge;s.set_border_width_all(1);s.set_corner_radius_all(9)
+	s.content_margin_left=7;s.content_margin_right=7;s.content_margin_top=4;s.content_margin_bottom=4;return s
+func label(caption:String,points:int=20)->Label:
+	var l:=Label.new();l.text=caption;l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size",points);l.add_theme_color_override("font_color",Color("#f7e8cf"));return l
+func button(parent:Control,caption:String,callback:Callable,points:int=18,primary:bool=false)->Button:
+	var b:=Button.new();b.text=caption;b.custom_minimum_size.y=48;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.add_theme_font_size_override("font_size",points)
+	b.add_theme_stylebox_override("normal",style(Color("#49342a") if primary else Color("#282837"),Color("#d8b67e") if primary else Color("#846d68")))
+	b.add_theme_stylebox_override("pressed",style(Color("#684837"),Color("#ffe0a0")));b.add_theme_stylebox_override("hover",style(Color("#443844"),Color("#c0a48d")))
+	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
+func clear_layout()->void:
+	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
+	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
+func header(caption:String)->void:
+	var row:=HBoxContainer.new();layout.add_child(row)
+	button(row,"‹ BACK",request_back,17).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	var title:=label(caption,24);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
+func show_selection()->void:
+	practice=null;clear_layout();header("VANGUARD CLASH")
+	var art:=TextureRect.new();art.texture=load(SiegeSharedTerrain.GRAND_ECONOMY_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.custom_minimum_size.y=260;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(art)
+	layout.add_child(label("RECRUIT • FIGHT • SEND",31))
+	layout.add_child(label("Recruit moving warriors, earn Ember through workers, send rival hordes. Your fighters battle automatically. Gold buys fighters and workers; Ember buys enemies.",20))
+	var row:=HBoxContainer.new();layout.add_child(row);size_buttons.clear()
+	for n in [1,2,4]:
+		var b:=button(row,"%dv%d"%[n,n],func():party_size=n;refresh_selection(),23,true);b.custom_minimum_size.y=68;b.toggle_mode=true;size_buttons[n]=b
+	layout.add_child(label("OFFLINE REHEARSAL • AI allies and rivals • No ranked points",19))
+	play_button=button(layout,"PLAY OFFLINE",start_match,24,true);play_button.custom_minimum_size.y=70
+	# Enabled when the actual independent local client lobby is integrated.
+	private_button=button(layout,"PRIVATE LOCAL • COMING NEXT",func():private_requested.emit(party_size),20);private_button.disabled=true
+	refresh_selection()
+func refresh_selection()->void:
+	for n in size_buttons:size_buttons[n].set_pressed_no_signal(int(n)==party_size)
+	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]
+func start_match()->void:
+	practice=SiegeVanguardPractice.new(catalog,party_size);speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false
+	message="Tap a formation slot on your road, then recruit a warrior."
+	clear_layout();header("VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
+	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
+	for key in ["gold","ember","shrine","wave"]:stats[key]=SiegeSoloHud.card(hud,key,key.to_upper(),true)
+	score_label=label("",18);layout.add_child(score_label);team_label=label("",17);layout.add_child(team_label)
+	var nav:=HBoxContainer.new();layout.add_child(nav)
+	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),17)
+	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
+	pause_button=button(nav,"PAUSE",func():practice.set_paused(not practice.paused);refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
+	arena=SiegeVanguardArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
+	arena.setup_vanguard(SiegeVanguardProjection.geometry(practice.game.boards[0]));arena.cell_pressed.connect(select_slot);arena.camera_changed.connect(func():
+		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
+	var roster:=HBoxContainer.new();layout.add_child(roster);roster_buttons.clear()
+	for role in SiegeVanguardBoard.ROLES:
+		var spec:Dictionary=SiegeVanguardBoard.ROLES[role]
+		var card:=button(roster,"%s\n%d G"%[role.to_upper(),int(spec.cost)],func():selected_role=role;refresh(),16)
+		card.toggle_mode=true;card.custom_minimum_size.y=78;card.expand_icon=true;card.icon=(arena.actors as SiegeVanguardActors).fighter_texture({"kind":role,"mode":"idle","pose":-1})
+		card.add_theme_constant_override("icon_max_width",42);card.tooltip_text="HP %d • Attack %d • Range %.2f • Blocks %d"%[int(spec.hp),int(spec.damage),float(spec.range),int(spec.block)];roster_buttons[role]=card
+	economy_label=label("",17);layout.add_child(economy_label)
+	var economy:=HBoxContainer.new();layout.add_child(economy)
+	worker_button=button(economy,"WORKER",buy_worker,18,true)
+	raids_button=button(economy,"SEND ENEMIES",func():raids_open=not raids_open;refresh(),18,true);SiegeSoloHud.action(raids_button,"wave",18)
+	raid_row=HBoxContainer.new();layout.add_child(raid_row)
+	gate_button=button(raid_row,"GATE 1",func():raid_gate=(raid_gate+1)%party_size;refresh(),17)
+	send_buttons.clear()
+	for kind in ["scout","armor","hound","healer"]:
+		var c:=button(raid_row,kind.to_upper(),func():send(kind),16);c.custom_minimum_size.y=66;send_buttons[kind]=c
+	var actions:=HBoxContainer.new();layout.add_child(actions)
+	recruit_button=button(actions,"RECRUIT",recruit,19,true);SiegeSoloHud.action(recruit_button,"build",20,true)
+	forge_button=button(actions,"FORGE",forge,18);SiegeGuardianTierFX.configure_upgrade_button(forge_button)
+	release_button=button(actions,"SELL",release,18);SiegeSoloHud.action(release_button,"sell",18)
+	ready_button=button(actions,"READY",ready,20,true);SiegeSoloHud.action(ready_button,"wave",20,true)
+	message_label=label(message,18);message_label.custom_minimum_size.y=52;layout.add_child(message_label)
+	refresh()
+func select_slot(cell:Vector2i)->void:
+	selected_slot=arena.own_slot(cell)
+	if selected_slot<0:message="Recruit only on your own highlighted formation road."
+	elif not arena.fighter_at_slot(selected_slot).is_empty():message="Selected your warrior: forge or release in preparation."
+	else:message="Free formation slot. Recruit with earned gold."
+	refresh()
+func recruit()->void:
+	if practice.human("recruit",{"slot":selected_slot,"kind":selected_role}):message="Warrior recruited. It will move and fight automatically."
+	else:message="Recruit unavailable: check slot, gold, capacity and preparation."
+	refresh()
+func forge()->void:
+	if practice.human("forge",{"slot":selected_slot}):message="Your warrior forged to the next tier."
+	else:message="Forge unavailable."
+	refresh()
+func release()->void:
+	if practice.human("release",{"slot":selected_slot}):message="Warrior released; actual partial refund."
+	else:message="Release unavailable."
+	refresh()
+func buy_worker()->void:
+	if practice.human("worker"):message="Worker recruited. More Ember after every cleared wave."
+	else:message="Worker unavailable."
+	refresh()
+func send(kind:String)->void:
+	if practice.human("send",{"kind":kind,"gate":raid_gate}):message="Enemy sent to rival gate %d. Earn later gold income."%(raid_gate+1)
+	else:message="Send unavailable: check Ember, wave and send limit."
+	refresh()
+func ready()->void:
+	if practice.game.finished:show_selection();return
+	if practice.human("ready"):message="Ready. Warriors auto-fight when all seats are ready."
+	refresh()
+func advance(delta:float)->void:
+	if practice==null or practice.game.finished or practice.paused or practice.suspended:return
+	var phase:=practice.game.phase;var wave:int=practice.game.boards[0].wave
+	practice.advance(delta*speed)
+	if practice.game.finished:
+		var result:=practice.game.result
+		message=("VICTORY" if result.winner==0 else ("DRAW" if result.winner==-1 else "DEFEAT"))+" • "+str(result.reason).replace("_"," ")
+	elif phase!=practice.game.phase or wave!=practice.game.boards[0].wave:
+		message="Wave cleared. Spend earned gold and Ember before READY." if practice.game.phase=="build" else "Warriors fight automatically. Protect your team sanctuary."
+	refresh()
+func refresh()->void:
+	if practice==null or not is_instance_valid(arena):return
+	var f:=practice.frame();arena.apply_vanguard(f);var v:Dictionary=f.vanguard;var wars:Dictionary=f.tower_wars
+	stats.gold.label.text="GOLD %d"%int(f.gold);stats.ember.label.text="EMBER %d"%int(v.embers);stats.shrine.label.text="SHRINE %d/%d"%[int(f.lives),int(f.max_lives)];stats.wave.label.text="WAVE %d/6"%int(f.wave)
+	SiegeSoloHud.meters_values(stats,int(f.lives),int(f.max_lives),int(f.wave),6,str(f.board_phase))
+	score_label.text="YOU %d waves • %d shrine | RIVAL %d waves • %d shrine"%[int(f.own_score[0]),int(f.own_score[1]),int(f.rival_score[0]),int(f.rival_score[1])]
+	var team:Array[String]=[]
+	for member in f.members:team.append(("YOU" if int(member.seat)==0 else "AI %d"%int(member.seat))+(" ✓" if member.ready else ""))
+	team_label.text=" • ".join(team)+" | %d rival AI"%party_size
+	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[0].ready;var done:=bool(f.finished)
+	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
+	for role in roster_buttons:roster_buttons[role].set_pressed_no_signal(role==selected_role)
+	recruit_button.visible=not has;recruit_button.disabled=not preparing or selected_slot<0 or int(v.owned)>=int(v.capacity) or int(f.gold)<int(SiegeVanguardBoard.ROLES[selected_role].cost)
+	recruit_button.text="RECRUIT %d G"%int(SiegeVanguardBoard.ROLES[selected_role].cost)
+	forge_button.visible=has;forge_button.disabled=not preparing or not has or int(row.get("forge_cost",-1))<0 or int(f.gold)<int(row.get("forge_cost",-1));forge_button.text="MAX" if int(row.get("forge_cost",-1))<0 else "FORGE %d G"%int(row.forge_cost)
+	SiegeGuardianTierFX.update_upgrade_icon(forge_button,row.get("level"),int(row.get("forge_cost",-1)),has and preparing)
+	release_button.visible=has;release_button.disabled=not preparing;release_button.text="SELL +%d G"%int(row.get("refund",0))
+	worker_button.disabled=not preparing or int(v.worker_cost)<0 or int(f.gold)<int(v.worker_cost);worker_button.text="WORKER MAX" if int(v.worker_cost)<0 else "WORKER %d G"%int(v.worker_cost)
+	economy_label.text="Workers %d • +%d Ember / clear • +%d gold income"%[int(v.workers),int(v.ember_rate),int(v.income)]
+	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
+	raid_row.visible=raids_open and preparing;gate_button.text="GATE %d"%(raid_gate+1);gate_button.disabled=party_size==1
+	for kind in send_buttons:
+		var price:int=int(wars.prices[kind]);send_buttons[kind].text="%s\n%d E"%[kind.to_upper(),price]
+		send_buttons[kind].disabled=not preparing or not bool(wars.available) or int(wars.next_wave)<int(wars.unlocks[kind]) or int(v.embers)<price
+	ready_button.disabled=not preparing and not done;ready_button.text="NEW MATCH" if done else ("READY • %ds"%ceili(float(f.build_ticks)/30.0) if preparing else ("WAITING" if f.phase=="build" else "AUTO FIGHT"))
+	pause_button.disabled=done;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);message_label.text=message
+func request_back()->void:
+	if practice==null:back_requested.emit();return
+	if practice.game.finished:show_selection();return
+	if is_instance_valid(leave_dialog):return
+	var prior:=practice.paused;practice.set_paused(true);leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave Vanguard Clash?";leave_dialog.dialog_text="The current offline match will be discarded.";add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func():leave_dialog.queue_free();leave_dialog=null;show_selection())
+	leave_dialog.canceled.connect(func():practice.set_paused(prior);leave_dialog.queue_free();leave_dialog=null);leave_dialog.popup_centered()

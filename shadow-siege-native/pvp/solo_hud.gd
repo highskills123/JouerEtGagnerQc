@@ -3,8 +3,8 @@ extends RefCounted
 ## Compact native solo mode resource card. Original shared campaign art,
 ## accessible numeric labels, and presentation of actual model values only.
 const FRAME=preload("res://assets/battle-frame-ornate.webp")
-const ICONS={"gold":preload("res://assets/hud-gold.svg"),"shrine":preload("res://assets/hud-shrine.svg"),"wave":preload("res://assets/hud-wave.svg"),"level":preload("res://assets/actions/upgrade.svg")}
-const COLORS={"gold":Color("#ffda88"),"shrine":Color("#8ee5c4"),"wave":Color("#c8b5ff"),"level":Color("#b5dcff")}
+const ICONS={"gold":preload("res://assets/hud-gold.svg"),"shrine":preload("res://assets/hud-shrine.svg"),"wave":preload("res://assets/hud-wave.svg"),"level":preload("res://assets/actions/upgrade.svg"),"ember":preload("res://assets/actions/send-raid.svg")}
+const COLORS={"gold":Color("#ffda88"),"shrine":Color("#8ee5c4"),"wave":Color("#c8b5ff"),"level":Color("#b5dcff"),"ember":Color("#ffb286")}
 const ACTIONS={"build":preload("res://assets/actions/build-guardian.svg"),"spell":preload("res://assets/actions/spell-rune.svg"),"sell":preload("res://assets/actions/sell.svg"),"wave":preload("res://assets/actions/march.svg"),"pause":preload("res://assets/actions/pause.svg"),"speed":preload("res://assets/actions/speed.svg")}
 static func action(control:Button,key:String,width:int=22,primary:bool=false)->void:
 	control.icon=ACTIONS[key];control.expand_icon=true;control.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -30,7 +30,7 @@ static func card(parent:Control,key:String,title:String,compact:bool=false)->Dic
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	label.add_theme_font_size_override("font_size",18 if compact else 19);label.add_theme_color_override("font_color",COLORS[key]);row.add_child(label)
 	var result:Dictionary={"panel":panel,"icon":icon,"label":label}
-	if key!="gold":
+	if key not in ["gold","ember"]:
 		var meter:=ProgressBar.new();meter.show_percentage=false;meter.custom_minimum_size.y=5;meter.max_value=1.0;meter.step=.001
 		meter.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		for part in ["background","fill"]:
