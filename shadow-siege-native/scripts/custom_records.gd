@@ -80,14 +80,14 @@ static func valid(data:Variant)->bool:
 		if not row is Dictionary or row.size()!=fields.size() or not fields.all(func(k):return row.has(k)):return false
 		if str(id).begins_with("covenant:") and not exact(row.best_links,0,1000000):return false
 		if str(id).begins_with("fusion:") and not exact(row.best_fusions,0,1000000):return false
-		if str(id).begins_with("crossroads:") and not exact(row.best_switches,0,4):return false
+		if str(id).begins_with("crossroads:") and not exact(row.best_switches,0,3 if str(id).ends_with(":heroic") else 4):return false
 		for k in ["plays","wins","draws","best_kills","fastest_full_win_ticks"]:
 			if not exact(row[k],0,1000000):return false
 		if str(id).begins_with("draft:daily:") and ((int(row.plays)>0 and not valid_daily_seed(row.daily_seed)) or (int(row.plays)==0 and row.daily_seed!=0)):return false
 		if int(row.wins)+int(row.draws)>int(row.plays) or not exact(row.best_waves,0,max_waves(id)) or not exact(row.best_lives,0,max_lives(id)) or not exact(row.best_route,0,1024) or not exact(row.best_level,0,1000):return false
 		if str(id).begins_with("crossroads:"):
 			if int(row.draws)!=0 or (int(row.wins)>0 and (int(row.best_waves)!=8 or int(row.best_lives)<=0)):return false
-			if int(row.best_switches)>mini(4,1+floori(float(row.best_waves)/2.0)):return false
+			if int(row.best_switches)>mini(3 if str(id).ends_with(":heroic") else 4,1+floori(float(row.best_waves)/(3.0 if str(id).ends_with(":heroic") else 2.0))):return false
 		var endless:=str(id).begins_with("abyss:")
 		var states:Array=["","active","retired","loss"] if endless else ["","win","draw","loss"]
 		if row.last not in states or (int(row.plays)==0)!=(row.last==""):return false
@@ -114,7 +114,7 @@ func write_records(next:Dictionary)->bool:
 	records=normalize(next);return true
 func update(id:String,outcome:String,waves:int,lives:int,kills:int,route:int,level:int,active_ticks:int,links:int=0,daily_seed:int=0,fusions:int=0,switches:int=0)->bool:
 	if id not in KEYS or id.begins_with("abyss:") or outcome not in ["win","draw","loss"] or not warning.is_empty():return false
-	if id.begins_with("crossroads:") and (outcome=="draw" or switches<0 or switches>4 or (outcome=="win" and (waves!=8 or lives<=0))):return false
+	if id.begins_with("crossroads:") and (outcome=="draw" or switches<0 or switches>(3 if id.ends_with(":heroic") else 4) or (outcome=="win" and (waves!=8 or lives<=0))):return false
 	var row:=get_record(id)
 	if id.begins_with("draft:daily:"):
 		if not valid_daily_seed(daily_seed) or int(row.daily_seed)>daily_seed:return false

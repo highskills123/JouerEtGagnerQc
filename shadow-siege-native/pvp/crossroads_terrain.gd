@@ -7,11 +7,13 @@ const BRANCH_TINTS=[Color("#ff9d78"),Color("#91eced")]
 var active_side:int=-1
 var inactive_edges:Array[Vector4i]=[]
 var obstacles:Array[Vector2i]=[]
+var rush_cells:Array[Vector2i]=[]
+var heroic:bool=false
 var obstacle_art:Texture2D
 var reported_route:String=""
 func setup_crossroads(b:SiegeCrossroadsBattle)->void:
 	extent=b.board_extent();shrine=Vector2(b.SHRINE)
-	active_side=b.selected_route;routes.assign([PackedVector2Array(b.path)])
+	active_side=b.selected_route;heroic=b.heroic;routes.assign([PackedVector2Array(b.path)])
 	inactive_edges.clear()
 	var active:Dictionary={}
 	for i in range(1,b.path.size()):
@@ -21,7 +23,8 @@ func setup_crossroads(b:SiegeCrossroadsBattle)->void:
 		var a:Vector2i=inactive[i-1];var z:Vector2i=inactive[i]
 		var key:=Vector4i(a.x,a.y,z.x,z.y)
 		if not active.has(key):inactive_edges.append(key)
-	obstacles.clear()
+	obstacles.clear();rush_cells.clear()
+	if heroic:rush_cells.assign(SiegeCrossroadsBattle.HEROIC_NORTH_RUSH)
 	for p in b.blocked_cells:obstacles.append(p)
 	if art==null:art=load(CROSSROADS_ART)
 	if obstacle_art==null:obstacle_art=load("res://assets/obstacle-rock.webp")
@@ -49,6 +52,10 @@ func _draw()->void:
 		draw_line(a.lerp(z,.12),a.lerp(z,.39),Color(ink,.66),maxf(1.6,tile*.067),true)
 		draw_line(a.lerp(z,.60),a.lerp(z,.87),Color(ink,.66),maxf(1.6,tile*.067),true)
 	for cell in obstacles:draw_centered(obstacle_art,point(Vector2(cell)),tile*1.14)
+	if heroic:
+		for cell in rush_cells:
+			var at:=point(Vector2(cell));var tint:=Color("#ffb471")
+			draw_polyline(PackedVector2Array([at+Vector2(-.20,-.14)*tile,at+Vector2(.15,0)*tile,at+Vector2(-.20,.14)*tile]),Color(tint,.89 if active_side==0 else .32),maxf(1.4,tile*.06),true)
 	var ink_active:Color=BRANCH_TINTS[active_side]
 	var switch_point:=point(Vector2(3,6))
 	draw_arc(switch_point,tile*.43,0,TAU,36,ink_active,maxf(1.5,tile*.07),true)

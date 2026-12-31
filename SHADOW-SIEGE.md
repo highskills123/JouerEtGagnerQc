@@ -3095,3 +3095,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1506 — Separate earned Switchback personal records
 - Story/Heroic keys, actual completed waves/shrine/KOs, earned route switches (bounded 0–4), fastest completed win and native journal/arcade best. Separate validated backup/restore; no duplicate or mid-run record, no ranked or campaign rewards.
 - Source: actual native perfect eight-wave win recorded exactly once with three switches; exported/imported exact result, invalid excess switches rejected, existing journal/filter tests pass.
+
+### V1507 — Switchback Heroic tactical pressure
+- Heroic routes have distinct authentic threats: four northern rush stones accelerate foes 22%, southern spawns gain actual 15%-max-HP shield. Scarce reroute charges cap one and recharge every three clears (three total), ensuring both routes matter. Visible branch forecast, real rune chevrons, bounded records; Story unchanged.
+- Source: genuine northern enemy reaches active rush stones, southern spawn shield exactly matches model, real eight-wave Heroic victory 12/12 with three switches and both routes; Story native and core full wins unchanged.

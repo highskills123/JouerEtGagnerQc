@@ -7,6 +7,9 @@ const EXTENT:=Vector2i(17,13)
 const GATE:=Vector2i(0,6)
 const SHRINE:=Vector2i(16,6)
 const MAX_CHARGES:=2
+const HEROIC_NORTH_RUSH:Array[Vector2i]=[Vector2i(5,2),Vector2i(6,2),Vector2i(7,2),Vector2i(8,2)]
+const HEROIC_RUSH_FACTOR:float=1.22
+const HEROIC_WARD_FRACTION:float=.15
 var corridors:Array=[]
 var selected_route:int=0
 var switch_charges:int=1
@@ -32,7 +35,9 @@ func _init(catalog:Dictionary,hard:bool=false)->void:
 		for q in map.waveQueues:q.append_array(["armor","hound"])
 	difficulty=difficulty.duplicate(true);difficulty.speed=1.18 if hard else 1.0
 	corridors=[route_for(0),route_for(1)]
-	path_cells.clear();alternate_path.clear();blocked_cells.clear()
+	path_cells.clear();alternate_path.clear();blocked_cells.clear();path_speed_cells.clear()
+	if heroic:
+		for tile in HEROIC_NORTH_RUSH:path_speed_cells[tile]=HEROIC_RUSH_FACTOR
 	for route in corridors:
 		for p in route:path_cells[p]=true
 	for cell in [Vector2i(1,2),Vector2i(1,10),Vector2i(15,2),Vector2i(15,10)]:blocked_cells[cell]=true
@@ -51,6 +56,16 @@ static func route_for(side:int)->Array[Vector2i]:
 	return result
 func board_extent()->Vector2i:return EXTENT
 func record_key()->String:return "crossroads:heroic" if heroic else "crossroads:story"
+func charge_cap()->int:return 1 if heroic else MAX_CHARGES
+func recharge_interval()->int:return 3 if heroic else 2
+func branch_rule(side:int)->String:
+	if not heroic:return "Standard road"
+	return "Rush stones +22% movement" if side==0 else "Enemies gain a ward equal to 15% max HP"
+func spawn(kind:String,lane:int=-1)->void:
+	super(kind,lane)
+	if heroic and selected_route==1 and not enemies.is_empty():
+		var e:Dictionary=enemies[-1];var bonus:=float(e.max_hp)*HEROIC_WARD_FRACTION
+		e.shield=float(e.shield)+bonus;e.max_shield=float(e.max_shield)+bonus
 func move_hero(_cell:Vector2i)->bool:return false
 func place(cell:Vector2i,kind:String)->bool:return phase=="build" and super(cell,kind)
 func install_route(side:int)->void:
@@ -64,7 +79,7 @@ func route_forecast()->Dictionary:
 	var q:Array=map.waveQueues[wave];var bosses:Array[String]=[]
 	for kind in q:
 		if kind in BOSS_TYPES:bosses.append(str(data.enemies[kind].name))
-	return {"wave":wave+1,"side":selected_route,"charges":switch_charges,"switch_available":switch_charges>0 and not switched_this_wave,"foes":q.size(),"bosses":bosses}
+	return {"wave":wave+1,"side":selected_route,"charges":switch_charges,"switch_available":switch_charges>0 and not switched_this_wave,"foes":q.size(),"bosses":bosses,"rule":branch_rule(selected_route)}
 func begin_wave()->bool:
 	if not super():return false
 	launched_routes.append(selected_route)
@@ -76,5 +91,5 @@ func step(dt:float)->void:
 		# Default gate switches every preparation. Earn one scarce reroute
 		# charge per two cleared waves; never grant one for a lost match.
 		switched_this_wave=false
-		if wave%2==0:switch_charges=mini(MAX_CHARGES,switch_charges+1)
+		if wave%recharge_interval()==0:switch_charges=mini(charge_cap(),switch_charges+1)
 		install_route(wave%2);changed.emit()

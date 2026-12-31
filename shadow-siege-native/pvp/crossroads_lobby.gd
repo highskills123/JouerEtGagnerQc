@@ -63,7 +63,7 @@ func start()->void:
 	battle=SiegeCrossroadsBattle.new(catalog,heroic)
 	if is_instance_valid(audio_bus):battle.combat_sound.connect(audio_bus.play_event)
 	record_saved=false;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1);debug_key=""
-	message="The solid road is active. The dashed road stays reserved. Switch only in preparation."
+	message="Heroic: North rush stones; South warded enemies. One charge every 3 clears." if heroic else "The solid road is active. The dashed road stays reserved. Switch only in preparation."
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
 	var head:=HBoxContainer.new();layout.add_child(head)
 	button(head,"‹ BACK",request_back,17).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
@@ -156,6 +156,10 @@ func refresh()->void:
 	SiegeSoloHud.meters(solo_stats,battle)
 	var build:=battle.phase=="build";var done:=battle.phase in ["won","lost"];var forecast:=battle.route_forecast()
 	route_label.text="%s ACTIVE • %s RESERVED"%[side_name(battle.selected_route),side_name(1-battle.selected_route)]
+	if heroic:
+		route_label.text="%s • %s"%[side_name(battle.selected_route),"RUSH +22%" if battle.selected_route==0 else "WARD +15% HP"]
+		route_label.tooltip_text=battle.branch_rule(battle.selected_route)+" • "+battle.branch_rule(1-battle.selected_route)+" on the reserved road."
+	else:route_label.tooltip_text=""
 	if not forecast.is_empty():route_label.text+="\nNEXT %d • %d FOES%s"%[forecast.wave,forecast.foes," • %d BOSS%s"%[forecast.bosses.size(),"ES" if forecast.bosses.size()!=1 else ""] if not forecast.bosses.is_empty() else ""]
 	route_label.add_theme_color_override("font_color",SiegeCrossroadsTerrain.BRANCH_TINTS[battle.selected_route])
 	switch_button.text=("SWITCH → "+side_name(1-battle.selected_route)+" • %d CHARGE%s"%[battle.switch_charges,"S" if battle.switch_charges!=1 else ""]) if not battle.switched_this_wave else "ROUTE LOCKED • %d CHARGES LEFT"%battle.switch_charges
