@@ -237,15 +237,19 @@ class Fixture:
         after=len(self.logs())
         self.keyed("WARRIOR_STATS_TARGET",s["wave"],s["gold"],s["owned"],s["slot"],s["role"])
         self.wait(r"SS_NATIVE_VANGUARD_WARRIOR_STATS_END \d+ \d+",after=after)
-        summary=parse_json_diagnostic(self.logs()[after:],"WARRIOR_STATS")["text"]
+        data=parse_json_diagnostic(self.logs()[after:],"WARRIOR_STATS")
+        summary=data["text"]
+        assert data["role"]=="vanguard" and data["portrait"]=="res://assets/vanguard-vanguard-atlas.webp"
         assert "VANGUARD  •  TIER 1 → 2" in summary
         assert "MAX HP   280  →  448" in summary and "ATTACK   29  →  44.66" in summary
         assert "NEXT FORGE   120 GOLD" in summary and "105 MORE NEEDED" in summary
         assert "Preview only. No gold spent" in summary
         geometry=self.wait(r"SS_NATIVE_VANGUARD_MODAL_SCROLL_WINDOW WARRIOR_STATS (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)",after=after)
         assert 0<int(geometry.group(6))<=int(geometry.group(7))
+        self.wait(r"SS_NATIVE_TOUCH VANGUARD_WARRIOR_STATS_CLOSE (\d+) (\d+)\b",after=after)
         self.shot("01a-real-warrior-forge-comparison")
-        self.control("VANGUARD_WARRIOR_STATS_CLOSE",after)
+        close_start=len(self.logs());self.control("VANGUARD_WARRIOR_STATS_CLOSE",after)
+        self.wait(rf"SS_NATIVE_VANGUARD_WARRIOR_STATS_CLOSED {s['wave']} {s['gold']} {s['embers']} {s['owned']} {s['slot']}\b",after=close_start)
         self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],owned=s["owned"],slot=s["slot"],available=True)
         (self.out/"warrior-stats.txt").write_text(summary)
     def raid_guide_proof(self,s):

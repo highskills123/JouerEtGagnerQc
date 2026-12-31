@@ -14,6 +14,8 @@ func run()->void:
 	assert(dialog.visible and dialog.body.text.contains("RECRUIT PREVIEW  •  125 GOLD") and dialog.body.text.contains("MAX HP   165") and dialog.body.text.contains("ATTACK   32"))
 	var view:=Rect2(Vector2.ZERO,l.size)
 	assert(view.encloses(dialog.card.get_global_rect()) and view.encloses(dialog.get_ok_button().get_global_rect()))
+	assert(dialog.warrior_portrait_view.texture==dialog.warrior_portrait and (dialog.warrior_portrait as AtlasTexture).atlas.resource_path=="res://assets/vanguard-ranger-atlas.webp")
+	assert(view.encloses(dialog.warrior_portrait_border.get_global_rect()))
 	assert(l.current_frame()==before)
 	l.request_back();assert(not dialog.visible and l.current_frame()==before)
 	l.recruit_button.pressed.emit();assert(l.current_frame().gold==475)
@@ -25,7 +27,7 @@ func run()->void:
 	before=l.current_frame().duplicate(true)
 	l.size=Vector2(480,800);await settle()
 	var narrow:=Rect2(Vector2.ZERO,l.size)
-	assert(narrow.encloses(dialog.card.get_global_rect()) and narrow.encloses(dialog.get_ok_button().get_global_rect()) and dialog.body.size.x<=dialog.scroll.size.x)
+	assert(narrow.encloses(dialog.card.get_global_rect()) and narrow.encloses(dialog.get_ok_button().get_global_rect()) and dialog.body.size.x<=dialog.scroll.size.x and narrow.encloses(dialog.warrior_portrait_border.get_global_rect()))
 	assert(l.current_frame()==before)
 	dialog.get_ok_button().pressed.emit();assert(not dialog.visible and l.current_frame()==before)
 	l.size=Vector2(720,1280);await settle()
@@ -38,6 +40,14 @@ func run()->void:
 	assert(dialog.body.text.contains("NEXT FORGE   275 GOLD") and dialog.body.text.contains("163 MORE NEEDED"))
 	dialog.get_ok_button().pressed.emit()
 	assert(l.forge_button.disabled)
+	# Same inspector reopened for the actual support roster, not stale Ranger art.
+	l.roster_page_button.pressed.emit()
+	var free_cell:Array=l.arena.geometry.routes[0][10];l.arena.cell_pressed.emit(Vector2i(int(free_cell[0]),int(free_cell[1])))
+	l.warrior_info_button.pressed.emit();await settle()
+	assert(dialog.body.text.contains("DAWNKEEPER") and dialog.body.text.contains("HEAL UP TO   45 HP") and dialog.body.text.contains("48 MORE NEEDED"))
+	assert((dialog.warrior_portrait_view.texture as AtlasTexture).atlas.resource_path=="res://assets/vanguard-dawnkeeper-atlas.webp")
+	assert(l.current_frame().gold==112 and l.current_frame().vanguard.owned==1)
+	l.request_back()
 	# Every actual tier and role shares the combat formula, including support.
 	var b:=SiegeVanguardBoard.new(data,1,"classic",true)
 	for role in SiegeVanguardBoard.roster(true):

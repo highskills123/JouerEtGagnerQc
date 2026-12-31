@@ -418,10 +418,13 @@ func show_warrior_info()->void:
 	if not row.is_empty():warrior_info_role=str(row.kind)
 	if not is_instance_valid(warrior_info_dialog):
 		warrior_info_dialog=SiegeVanguardInfoDialog.new();warrior_info_dialog.title="VANGUARD • WARRIOR STATS";warrior_info_dialog.ok_button_text="CLOSE";warrior_info_dialog.evidence_enabled=diagnostic();warrior_info_dialog.evidence_tag="WARRIOR_STATS";add_child(warrior_info_dialog)
+		if diagnostic():warrior_info_dialog.closed.connect(report_warrior_info_closed)
+	warrior_info_dialog.set_warrior_portrait((arena.actors as SiegeVanguardActors).fighter_texture({"kind":warrior_info_role,"mode":"idle","pose":-1}))
 	warrior_info_dialog.dialog_text=warrior_info_text(f)
 	warrior_info_dialog.popup_centered(Vector2i(640,820))
 	if diagnostic():
-		report_json_payload("WARRIOR_STATS",{"text":warrior_info_dialog.dialog_text})
+		var portrait:=warrior_info_dialog.warrior_portrait as AtlasTexture
+		report_json_payload("WARRIOR_STATS",{"text":warrior_info_dialog.dialog_text,"role":warrior_info_role,"portrait":portrait.atlas.resource_path if portrait!=null else ""})
 		report_warrior_info_controls.call_deferred()
 func warrior_info_text(f:Dictionary)->String:
 	var row:=arena.fighter_at_slot(warrior_info_slot)
@@ -433,11 +436,16 @@ func refresh_warrior_info(f:Dictionary)->void:
 	var summary:=warrior_info_text(f)
 	if warrior_info_dialog.dialog_text!=summary:warrior_info_dialog.dialog_text=summary
 func report_warrior_info_controls()->void:
-	await get_tree().process_frame;await get_tree().process_frame
+	await RenderingServer.frame_post_draw;await RenderingServer.frame_post_draw
 	if is_instance_valid(warrior_info_dialog) and warrior_info_dialog.visible:report_point("VANGUARD_WARRIOR_STATS_CLOSE",warrior_info_dialog.get_ok_button())
+func report_warrior_info_closed()->void:
+	await RenderingServer.frame_post_draw;await RenderingServer.frame_post_draw
+	if not is_instance_valid(warrior_info_dialog) or warrior_info_dialog.visible:return
+	var f:=current_frame()
+	if not f.is_empty():print("SS_NATIVE_VANGUARD_WARRIOR_STATS_CLOSED ",f.wave," ",f.gold," ",int(f.vanguard.embers)," ",int(f.vanguard.owned)," ",selected_slot)
 func warrior_info_back()->bool:
 	if not is_instance_valid(warrior_info_dialog) or not warrior_info_dialog.visible:return false
-	warrior_info_dialog.hide();return true
+	warrior_info_dialog.close();return true
 func refresh_round_recap(f:Dictionary)->void:
 	var recap:Dictionary=f.get("round_recap",{})
 	var show:bool=not recap.is_empty() and f.get("phase") in ["build","finished"] and int(recap.wave)==int(f.wave)

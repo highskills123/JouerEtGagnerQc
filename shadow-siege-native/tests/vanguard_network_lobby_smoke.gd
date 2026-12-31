@@ -36,6 +36,17 @@ func play(n:int)->void:
 		l.roster_buttons[pair[1]].pressed.emit();tap_slot(pair[0]);assert(not l.recruit_button.disabled);l.recruit_button.pressed.emit();await sync_ui()
 	assert(own.fighter_count(seat)==4 and own.seat_gold[seat]==75)
 	l.worker_button.pressed.emit();await sync_ui();assert(game.workers[seat]==1)
+	# Inspect the accepted local warrior without sending an action or exposing
+	# a teammate's private forge price, and dismiss with native Back.
+	var gold_before:int=own.seat_gold[seat]
+	var own_count:=own.fighter_count(seat)
+	l.warrior_info_button.pressed.emit();await process_frame;await process_frame
+	assert(l.warrior_info_dialog.visible and l.warrior_info_dialog.dialog_text.contains("NEXT FORGE   120 GOLD") and l.warrior_info_dialog.dialog_text.contains("105 MORE NEEDED"))
+	assert((l.warrior_info_dialog.warrior_portrait_view.texture as AtlasTexture).atlas.resource_path=="res://assets/vanguard-vanguard-atlas.webp")
+	for i in range(5):await pump()
+	assert(not local.vanguard_pending and own.seat_gold[seat]==gold_before and own.fighter_count(seat)==own_count)
+	l.request_back();assert(not l.warrior_info_dialog.visible and l.active)
+
 	for c in group.slice(1):
 		for pair in [[6,"bulwark"],[8,"ranger"],[10,"arcanist"],[12,"vanguard"]]:await peer_action(c,"recruit",{"slot":pair[0],"kind":pair[1]})
 		await peer_action(c,"worker");await peer_action(c,"ready")

@@ -13,6 +13,9 @@ var dialog_text:String="":
 		if is_instance_valid(body):body.text=value
 var card:PanelContainer
 var heading:Label
+var warrior_portrait:Texture2D
+var warrior_portrait_view:TextureRect
+var warrior_portrait_border:PanelContainer
 var scroll:ScrollContainer
 var body:Label
 var actions:HBoxContainer
@@ -72,6 +75,11 @@ func set_squad_view(frame:Dictionary,offline:bool)->void:
 	for node in squad_body.get_children():
 		if node.name=="SquadExplanation":squad_body.remove_child(node);node.queue_free()
 	footer.name="SquadExplanation";squad_body.add_child(footer)
+## Optional portrait header for the dedicated warrior inspector. Other
+## dialogs retain their existing exact layout.
+func set_warrior_portrait(texture:Texture2D)->void:
+	warrior_portrait=texture
+	if is_instance_valid(warrior_portrait_view):warrior_portrait_view.texture=texture
 func get_ok_button()->Button:return okay
 func button_skin(primary:bool)->Button:
 	var b:=Button.new()
@@ -104,7 +112,7 @@ func fit()->void:
 	var height:=maxf(220.0,minf(preferred.y,available.y-52.0))
 	card.custom_minimum_size=Vector2(width,height)
 	# Width/height are constrained by the viewport, not by the body string.
-	scroll.custom_minimum_size=Vector2(0,maxf(100.0,height-192.0))
+	scroll.custom_minimum_size=Vector2(0,maxf(100.0,height-192.0-(54.0 if is_instance_valid(warrior_portrait_view) else 0.0)))
 func popup_centered(requested:Vector2i=Vector2i(650,780))->void:
 	preferred=Vector2(requested)
 	if not is_instance_valid(card):build()
@@ -131,8 +139,17 @@ func build()->void:
 	frame.shadow_color=Color(0,0,0,.65);frame.shadow_size=12
 	card.add_theme_stylebox_override("panel",frame)
 	var box:=VBoxContainer.new();box.add_theme_constant_override("separation",12);card.add_child(box)
-	heading=Label.new();heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	heading.add_theme_font_size_override("font_size",27);heading.add_theme_color_override("font_color",Color("#f8dfaa"));box.add_child(heading)
+	var heading_parent:Control=box
+	if warrior_portrait!=null:
+		var heading_row:=HBoxContainer.new();heading_row.add_theme_constant_override("separation",14);box.add_child(heading_row);heading_parent=heading_row
+		warrior_portrait_border=PanelContainer.new();warrior_portrait_border.custom_minimum_size=Vector2(84,84);heading_row.add_child(warrior_portrait_border)
+		var portrait_style:=StyleBoxFlat.new();portrait_style.bg_color=Color("#342b40");portrait_style.border_color=Color("#e4bd81");portrait_style.set_border_width_all(2);portrait_style.set_corner_radius_all(10)
+		portrait_style.content_margin_left=3;portrait_style.content_margin_right=3;portrait_style.content_margin_top=3;portrait_style.content_margin_bottom=3
+		warrior_portrait_border.add_theme_stylebox_override("panel",portrait_style)
+		warrior_portrait_view=TextureRect.new();warrior_portrait_view.custom_minimum_size=Vector2(76,76);warrior_portrait_view.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;warrior_portrait_view.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;warrior_portrait_view.texture=warrior_portrait;warrior_portrait_view.mouse_filter=Control.MOUSE_FILTER_IGNORE;warrior_portrait_border.add_child(warrior_portrait_view)
+	heading=Label.new();heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.add_theme_font_size_override("font_size",27);heading.add_theme_color_override("font_color",Color("#f8dfaa"));heading_parent.add_child(heading)
 	var line:=ColorRect.new();line.color=Color("#8d704a");line.custom_minimum_size.y=2;box.add_child(line)
 	scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.follow_focus=false;box.add_child(scroll)
