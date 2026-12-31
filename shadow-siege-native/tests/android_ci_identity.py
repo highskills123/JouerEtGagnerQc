@@ -95,7 +95,11 @@ def verify(root=ROOT):
         switchback=root/"tests"/f"android_v{version}_crossroads_custom.py"
         if "SS_NATIVE_CROSSROADS_ART res://assets/switchback-siege-painted.webp 1360 1040" not in switchback.read_text():
             raise ValueError("Original Switchback art evidence changed")
-    expected=46 if version>=1510 else 45
+    if version>=1530:
+        for mode,art in (("vanguard_offline","vanguard-duel-painted.webp 1512 936"),("vanguard_duel_lab","vanguard-duel-painted.webp 1512 936"),("vanguard_grand_lab","vanguard-grand-painted.webp 1536 1536")):
+            if ("SS_NATIVE_VANGUARD_ART res://assets/"+art) not in (root/"tests"/f"android_v{version}_{mode}.py").read_text():
+                raise ValueError("Original Vanguard art evidence changed")
+    expected=49 if version>=1530 else (46 if version>=1510 else 45)
     if len(refs) != expected or len(wrappers) != 20:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")
