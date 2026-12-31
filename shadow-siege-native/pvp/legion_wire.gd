@@ -40,10 +40,10 @@ static func fighter(r:Variant,g:Dictionary,private:bool)->bool:
 	if r.mode not in ["idle","walk","attack","fallen"] or not integer(r.pose,-1,3) or not integer(r.face,-1,1) or int(r.face)==0:return false
 	return integer(r.forge_cost,-1,100000) and integer(r.refund,0,100000) if private else r.deploying is bool
 static func camp(c:Variant,g:Dictionary,side:int,f:Dictionary)->bool:
-	if not fields(c,["tick","team","team_size","seat","wave","phase","board_phase","lives","max_lives","score","members","fighters","enemies","projectiles","effects","defeats","arrivals","gate_pulses","towers","heroes","pings","king_upgrades","king_attacks","king_damage_taken","finished"]):return false
+	if not fields(c,["tick","team","team_size","seat","wave","phase","board_phase","lives","max_lives","score","members","fighters","enemies","projectiles","effects","defeats","arrivals","gate_pulses","towers","heroes","pings","king_upgrades","king_pose","king_attacks","king_damage_taken","finished"]):return false
 	if not integer(c.tick,int(f.tick),int(f.tick)) or not integer(c.team,side,side) or not integer(c.team_size,4,4) or not integer(c.seat,0,0) or c.phase!=f.phase or c.finished!=f.finished or c.board_phase not in ["build","wave","won","lost"]:return false
 	if not integer(c.wave,0,int(g.rounds)) or not score(c.score,int(g.rounds)) or not fields(c.king_upgrades,["attack","health","regen"]) or not c.king_upgrades.values().all(func(k):return integer(k,0,5)):return false
-	if not integer(c.max_lives,800+80*int(c.king_upgrades.health),800+80*int(c.king_upgrades.health)) or not integer(c.lives,0,int(c.max_lives)) or int(c.score[1])!=int(c.lives) or not integer(c.king_attacks,0,1000000) or not integer(c.king_damage_taken,0,1000000):return false
+	if not integer(c.max_lives,800+80*int(c.king_upgrades.health),800+80*int(c.king_upgrades.health)) or not integer(c.lives,0,int(c.max_lives)) or int(c.score[1])!=int(c.lives) or not integer(c.king_pose,0,3) or not integer(c.king_attacks,0,1000000) or not integer(c.king_damage_taken,0,1000000):return false
 	for k in ["towers","heroes","pings"]:
 		if not c[k] is Array or not c[k].is_empty():return false
 	if not c.members is Array or c.members.size()!=4:return false

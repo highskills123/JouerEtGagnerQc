@@ -131,6 +131,13 @@ func advance_deployment(dt:float)->void:
 		f.deploy_at=next
 		if next.distance_to(target)<.001:f.deployed=true;f.progress=float(f.home)
 
+func king_pose()->int:
+	if lives<=0 or phase!="wave":return 0
+	if king_cd>.49:return 2 # actual strike already dealt by server
+	if king_cd>.29:return 3
+	if king_cd<=.15 and enemies.any(func(e):return float(e.hp)>0 and at_king(e)):return 1
+	return 0
+
 func advance_hero_combat(dt:float)->void:
 	advance_deployment(dt)
 	super(dt)

@@ -1,0 +1,25 @@
+{
+  "original_dimensions": [
+    1312,
+    1199
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "source_sha256": "f97799f8939ef382ad8b90e277a3b9c323d93274c39a15a1510edf762d58432b",
+  "runtime_sha256": "6611b0e3aa022f7ad484e80930a0164e11a95318203f955b1750ddb70cbb9a74",
+  "master_sha256": "c0c32bec4675931658b1afe02f4a3cc44aa7bebec50a335fd8d6f9ffda9106bf",
+  "master_is_upscaled": true,
+  "poses": [
+    "idle",
+    "windup",
+    "strike",
+    "recover"
+  ],
+  "master_note": "Original generated four-pose transparent king. 768px cells on 1536px runtime atlas. The archival 4096 derivative is enlarged, not native 4K."
+}

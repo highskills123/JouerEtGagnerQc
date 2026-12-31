@@ -24,7 +24,7 @@ static func public_camp(m:SiegeLegionMatch,side:int)->Dictionary:
 	for row in f.fighters:
 		var copy:Dictionary=row.duplicate(true);copy.erase("forge_cost");copy.erase("refund")
 		var actual:=b.fighter_by_id(int(copy.id));copy["pad"]=int(actual.pad);copy["deploying"]=b.fighter_deploying(actual);fighters.append(copy)
-	return {"tick":m.tick,"team":side,"team_size":4,"seat":0,"wave":b.wave,"phase":m.phase,"board_phase":b.phase,"lives":b.lives,"max_lives":b.max_lives,"score":m.score(b),"members":f.members,"fighters":fighters,"enemies":f.enemies,"projectiles":f.projectiles,"effects":f.effects,"defeats":f.defeats,"arrivals":f.arrivals,"gate_pulses":f.gate_pulses,"towers":[],"heroes":[],"pings":[],"king_upgrades":b.king_upgrades.duplicate(),"king_attacks":b.king_attacks,"king_damage_taken":b.king_damage_taken,"finished":m.finished}
+	return {"tick":m.tick,"team":side,"team_size":4,"seat":0,"wave":b.wave,"phase":m.phase,"board_phase":b.phase,"lives":b.lives,"max_lives":b.max_lives,"score":m.score(b),"members":f.members,"fighters":fighters,"enemies":f.enemies,"projectiles":f.projectiles,"effects":f.effects,"defeats":f.defeats,"arrivals":f.arrivals,"gate_pulses":f.gate_pulses,"towers":[],"heroes":[],"pings":[],"king_upgrades":b.king_upgrades.duplicate(),"king_pose":b.king_pose(),"king_attacks":b.king_attacks,"king_damage_taken":b.king_damage_taken,"finished":m.finished}
 static func snapshot(m:SiegeLegionMatch,seat:int,public_frames:Array=[])->Dictionary:
 	if not m.valid_seat(seat):return {}
 	var side:=m.team_of(seat);var local:=seat%4;var b:=m.boards[side] as SiegeLegionBoard

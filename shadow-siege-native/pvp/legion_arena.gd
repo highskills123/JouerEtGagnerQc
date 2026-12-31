@@ -16,14 +16,16 @@ var builder_hammer:float=0.0
 var builder_pending:int=-1
 var known:Dictionary={}
 var last_phase:String=""
+const KING_ART:String="res://assets/legion-king-atlas.webp"
 var king_art:Texture2D
+var king_diagnostic:Dictionary={}
 func zoom_scale(index:int)->float:return [1.0,2.7,5.0][clampi(index,0,2)]
 func right_coord(raw:Array)->Array:return [float(camp_geometry.extent[0])-1.0-float(raw[0]),float(raw[1])]
 func setup_legion(g:Dictionary)->bool:
 	if not SiegeLegionWire.geometry(g):return false
 	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true
 	extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
-	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load("res://assets/akira-solar.webp")
+	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART)
 	for side in range(2):
 		var raw:=g.duplicate(true);raw.name="Legion Camps";raw.team_size=4
 		if side==1:
@@ -117,7 +119,16 @@ func _draw()->void:
 			draw_string(font,rect.position+Vector2(8,points+3),name,HORIZONTAL_ALIGNMENT_LEFT,-1,points,Color("#ffe4a3") if own else ink)
 		var king_cell:=SiegeLegionGeometry.overview_cell(side,Vector2(SiegeLegionGeometry.SHRINE));var pos:=point(king_cell)
 		draw_circle(pos,tile*.85,Color(ink,.4))
-		if king_art!=null:draw_texture_rect(king_art,Rect2(pos-Vector2(tile,tile*1.65),Vector2(tile*2,tile*2)),false)
+		if king_art!=null:
+			var pose:=clampi(int(camp.get("king_pose",0)),0,3)
+			var source:=Rect2(Vector2(pose%2,pose/2)*768,Vector2.ONE*768)
+			var rect:=Rect2(pos-Vector2(tile*1.25,tile*2.0),Vector2.ONE*tile*2.5)
+			# Mirrored right camp. The King faces the corridor on both sides.
+			if side==1:rect.position.x+=rect.size.x;rect.size.x=-rect.size.x
+			draw_texture_rect_region(king_art,rect,source,Color.WHITE if camp.lives>0 else Color(.45,.45,.52,.75))
+			if OS.is_debug_build() and OS.has_feature("android"):
+				var key:=Vector2i(side,pose)
+				if not king_diagnostic.has(key):king_diagnostic[key]=true;print("SS_NATIVE_LEGION_KING_DRAW ",side," ",pose," ",KING_ART," ",int(camp.king_attacks))
 		var hpbar:=Rect2(pos-Vector2(tile*1.8,tile*1.95),Vector2(tile*3.6,maxf(4,tile*.17)))
 		draw_rect(hpbar,Color("#1b1522"));draw_rect(Rect2(hpbar.position,Vector2(hpbar.size.x*float(camp.lives)/maxi(1,int(camp.max_lives)),hpbar.size.y)),ink)
 	if builder_visible():
