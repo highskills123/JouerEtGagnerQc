@@ -115,6 +115,7 @@ func _process(delta:float)->void:
 			retry_timer=1.0;retry_count+=1;client.reconnect()
 	if not active:refresh_selection()
 func request_back()->void:
+	if close_intel():return
 	if full_open and active:toggle_full();return
 	if not active:back_requested.emit();return
 	if arena.zoom_index>0:arena.set_zoom(0);return

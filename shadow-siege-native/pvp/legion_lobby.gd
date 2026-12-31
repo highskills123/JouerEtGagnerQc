@@ -29,6 +29,8 @@ var private_button:Button
 var diagnostic_key:String=""
 var caption:Label
 var hud:Label
+var intel_button:Button
+var intel_dialog:SiegeVanguardInfoDialog
 var economy:Label
 var selection:Label
 var info:Label
@@ -130,7 +132,9 @@ func command_available()->bool:return practice!=null and not practice.paused
 func record_saved()->bool:return practice!=null and practice.record_saved
 func start_field(geometry:Dictionary)->void:
 	players=int(geometry.team_size);frame=current_frame();clear();header("LEGION %dv%d • "%[players,players]+("RANDOM 5" if policy=="random" else "FREE PICK"))
-	hud=label("",19);layout.add_child(hud)
+	var hud_row:=HBoxContainer.new();layout.add_child(hud_row)
+	hud=label("",19);hud.size_flags_horizontal=Control.SIZE_EXPAND_FILL;hud_row.add_child(hud)
+	intel_button=button(hud_row,"INTEL",show_intel,15);intel_button.size_flags_horizontal=Control.SIZE_SHRINK_END;intel_button.custom_minimum_size=Vector2(90,35)
 	economy=label("",17);layout.add_child(economy)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	my_square=button(nav,"MY SQUARE",func():focus_camp_card(int(frame.team),int(frame.seat)),15,true)
@@ -216,6 +220,16 @@ func refresh_seat_strip()->void:
 		if c.text!=tag+suffix:c.text=tag+suffix
 		if c.button_pressed!=(seat_focus==key):c.set_pressed_no_signal(seat_focus==key)
 		c.tooltip_text="%s %d • %s • %d visible enemies"%["Own" if own else ("Ally" if ally else "Rival"),lane+1,"forfeited" if member.forfeited else ("ready" if member.ready else "preparing") if frame.phase=="build" else "combat",foes]
+func show_intel()->void:
+	if frame.is_empty():return
+	if not is_instance_valid(intel_dialog):
+		intel_dialog=SiegeVanguardInfoDialog.new();intel_dialog.title="LEGION • WAVE INTEL";intel_dialog.evidence_tag="LEGION_INTEL";intel_dialog.evidence_enabled=diagnostic();add_child(intel_dialog)
+	var unit:=own_selected()
+	intel_dialog.dialog_text=SiegeLegionIntel.text(catalog,frame,str(unit.get("kind",selected_role)),int(unit.get("level",1)))
+	intel_dialog.popup_centered(Vector2i(640,850))
+func close_intel()->bool:
+	if is_instance_valid(intel_dialog) and intel_dialog.visible:intel_dialog.close();return true
+	return false
 func own_selected()->Dictionary:
 	for row in frame.get("own_fighters",[]):
 		if int(row.pad)==selected_pad:return row
@@ -279,6 +293,8 @@ func refresh()->void:
 		pause_button.disabled=frame.finished;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed)
 	if frame.finished:message=("VICTORY" if int(frame.winner)==int(frame.team) else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if record_saved() else "")
 	info.text=message
+	if is_instance_valid(intel_dialog) and intel_dialog.visible:
+		intel_dialog.dialog_text=SiegeLegionIntel.text(catalog,frame,str(unit.get("kind",selected_role)),int(unit.get("level",1)))
 	if diagnostic():
 		var key:=str([frame.phase,frame.wave,frame.gold,frame.lumber,frame.workers,frame.ready,frame.choices,frame.own_fighters.size(),selected_pad,selected_role,role_page,gate,send_page,picker,full_open,arena.zoom_index])
 		if key!=diagnostic_key:diagnostic_key=key;report_field.call_deferred()
@@ -287,6 +303,7 @@ func _process(delta:float)->void:
 	practice.advance(delta*speed);refresh_clock+=delta
 	if refresh_clock>=.05:refresh_clock=0;refresh()
 func request_back()->void:
+	if close_intel():return
 	if full_open:toggle_full();return
 	if practice==null:back_requested.emit();return
 	if arena.zoom_index>0:arena.set_zoom(0);return
@@ -314,6 +331,7 @@ func report_field()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree() or frame.is_empty():return
 	for pair in [["MY_SQUARE",my_square],["BOTH_CAMPS",camps_view],["ZOOM",zoom_button],["FULL_MAP",full_button],["BUILD",build_button],["FORGE",forge_button],["SELL",sell_button],["WORKER",worker_button],["RAID",send_button],["KING",king_button],["READY",ready_button],["PREV",prev_role],["NEXT",next_role],["GATE",gate_button],["MORE_RAIDS",page_button],["SPEED",speed_button]]:report_point(pair[0],pair[1])
+	report_point("INTEL",intel_button)
 	for key in seat_buttons:report_point("SEAT_%d_%d"%[key.x,key.y],seat_buttons[key])
 	for k in role_buttons:report_point("ROLE_"+str(k).to_upper(),role_buttons[k])
 	for k in send_cards:report_point("SEND_"+str(k).to_upper(),send_cards[k])
