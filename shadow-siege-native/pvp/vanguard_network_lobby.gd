@@ -125,6 +125,11 @@ func present_ladder()->void:
 	var lines:Array[String]=["%dv%d • LOCAL TEST LADDER"%[size,size],"%s • %d RP • %s"%[profile.name,int(profile.rating),profile.tier],"%d W / %d L / %d D"%[int(profile.wins),int(profile.losses),int(profile.draws)],"", "TOP 10"]
 	for row in data.rows.slice(0,10):lines.append("%02d   %s   %d RP"%[int(row.position),row.name,int(row.rating)])
 	if data.rows.is_empty():lines.append("No completed ranked matches yet.")
+	var played:Array=data.get("history",[])
+	if not played.is_empty():
+		lines.append("");lines.append("YOUR RECENT MATCHES")
+		for row in played.slice(0,3):
+			lines.append("%s  %d–%d waves  %+d RP"%[str(row.outcome).to_upper(),int(row.own_score[0]),int(row.rival_score[0]),int(row.delta)])
 	rank_dialog.dialog_text="\n".join(lines);rank_dialog.popup_centered(Vector2i(560,300))
 	if diagnostic():print("SS_NATIVE_VANGUARD_LADDER ",JSON.stringify(data))
 func join_room()->void:

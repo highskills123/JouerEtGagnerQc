@@ -115,7 +115,7 @@ func handle(id:int,raw:Dictionary)->void:
 		"vanguard_ranked_standings":
 			if not competitive_enabled() or not p.get("vanguard_ranked_enabled",false) or raw.size()!=2 or not SiegeVanguardWire.integer(raw.get("size"),1,4) or int(raw["size"]) not in [1,2,4]:send_error(id,"vanguard_ranked_unavailable");return
 			var size:=int(raw["size"])
-			send_to(id,{"event":"vanguard_ranked_standings","size":size,"season":SiegeVanguardLadder.SEASON,"profile":competitive_ladder.profile(size,account),"rows":competitive_ladder.leaderboard(size,30)})
+			send_to(id,{"event":"vanguard_ranked_standings","size":size,"season":SiegeVanguardLadder.SEASON,"profile":competitive_ladder.profile(size,account),"rows":competitive_ladder.leaderboard(size,30),"history":competitive_ladder.personal_history(size,account)})
 		"vanguard_action":
 			if not p.get("vanguard_enabled",false) or raw.size()!=3 or not raw.has("command") or mid.is_empty() or raw.get("match_id")!=mid:send_error(id,"vanguard_unavailable");return
 			var row:Dictionary=vanguard_matches[mid];var seat:int=row.accounts.find(account)

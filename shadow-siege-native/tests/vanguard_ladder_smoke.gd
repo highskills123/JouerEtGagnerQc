@@ -55,6 +55,13 @@ func run() -> void:
 	assert(failed.record_match("%032x" % 8, ids.slice(0,2), duel).is_empty() and failed.ledger.is_empty())
 	var reloaded := SiegeVanguardLadder.new(identity, store.path)
 	assert(reloaded.healthy and reloaded.ledger.size() == 4 and reloaded.modes == store.modes)
+	var history:=reloaded.personal_history(1,ids[0])
+	assert(history.size()==2 and history[0].outcome=="win" and history[0].variant==SiegeVanguardBoard.PORTRAIT_DUEL and history[0].delta==15 and history[0].rating_after==1031 and history[1].reason=="team_forfeit")
+	assert(reloaded.personal_history(2,ids[0]).size()==1 and reloaded.personal_history(4,ids[0]).size()==1 and reloaded.personal_history(1,ids[7]).is_empty())
+	var loss:=reloaded.personal_history(1,ids[1])
+	assert(loss[0].outcome=="loss" and loss[0].delta==-15 and loss[0].own_score==history[0].rival_score)
+	history[0].delta=999
+	assert(reloaded.personal_history(1,ids[0])[0].delta==15)
 	assert(reloaded.profile(1, ids[0]).rating == 1031 and reloaded.profile(2, ids[0]).rating == 1016 and reloaded.profile(4, ids[0]).rating == 1016)
 	assert(JSON.stringify(identity.players) == identity_before and identity.matches.is_empty() and JSON.stringify(data) == catalog_before)
 	var invalid_file := "user://vg-ranking-broken.json"

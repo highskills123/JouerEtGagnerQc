@@ -91,6 +91,11 @@ func receive(value:Dictionary)->void:
 			if not ranked_lab_enabled or value.get("season")!=SiegeVanguardLadder.SEASON or not SiegeVanguardWire.integer(value.get("size"),requested_standings,requested_standings) or requested_standings not in [1,2,4] or not valid_rank_profile(value.get("profile"),requested_standings) or not value.get("rows") is Array or value.rows.size()>30:return
 			for i in range(value.rows.size()):
 				if not valid_rank_profile(value.rows[i],requested_standings) or not SiegeVanguardWire.integer(value.rows[i].get("position"),i+1,i+1):return
+			var history=value.get("history",[])
+			if not history is Array or history.size()>6:return
+			for row in history:
+				if not row is Dictionary or row.get("outcome") not in ["win","loss","draw"] or not SiegeVanguardLabServer.variant_valid(row.get("variant"),requested_standings) or row.get("reason") not in ["team_forfeit","timeout","battle_complete","combat_time"]:return
+				if not SiegeVanguardWire.score(row.get("own_score"),requested_standings) or not SiegeVanguardWire.score(row.get("rival_score"),requested_standings) or not SiegeVanguardWire.integer(row.get("delta"),-32,32) or not SiegeVanguardWire.integer(row.get("rating_after"),0,1000000):return
 			standings=value.duplicate(true)
 		"vanguard_left":queued_ranked=false;requested_ranked=false;queued_size=0;queued_team=-1;queued_room="";queued_variant="classic";requested_variant="classic"
 		"vanguard_start":

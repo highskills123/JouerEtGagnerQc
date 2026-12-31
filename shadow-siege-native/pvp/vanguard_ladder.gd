@@ -14,6 +14,7 @@ var healthy: bool = true
 var modes: Dictionary = {"1": {}, "2": {}, "4": {}}
 var ledger: Array = []
 var match_ids: Dictionary = {}
+var recent: Dictionary = {"1": {}, "2": {}, "4": {}}
 
 func _init(accounts: SiegeRankedLadder, store_path: String) -> void:
 	identity = accounts
@@ -36,8 +37,10 @@ func _init(accounts: SiegeRankedLadder, store_path: String) -> void:
 			modes = {"1": {}, "2": {}, "4": {}}
 			ledger.clear()
 			match_ids.clear()
+			recent = {"1": {}, "2": {}, "4": {}}
 			return
-		apply_entry(modes, row)
+		var changes := apply_entry(modes, row)
+		append_history(row, changes)
 		ledger.append(row)
 		match_ids[row.id] = true
 
@@ -115,6 +118,22 @@ func apply_entry(groups: Dictionary, row: Dictionary) -> Array[int]:
 		stats[key] += 1
 	return changes
 
+# Short derived per-account history reconstructed only from committed
+# entries, including results after a player was disconnected.
+func append_history(row: Dictionary, changes: Array[int]) -> void:
+	var size := int(row.size)
+	var group: Dictionary = recent[str(size)]
+	for seat in range(size * 2):
+		var account: String = row.accounts[seat]
+		var side := 0 if seat < size else 1
+		if not group.has(account): group[account] = []
+		var rows: Array = group[account]
+		rows.push_front({"outcome": "draw" if int(row.winner) == -1 else ("win" if int(row.winner) == side else "loss"), "variant": row.variant, "own_score": row.scores[side].duplicate(), "rival_score": row.scores[1-side].duplicate(), "reason": row.reason, "delta": changes[seat], "rating_after": int(modes[str(size)][account].rating)})
+		if rows.size() > 6: rows.resize(6)
+func personal_history(size: int, id: String) -> Array:
+	if not healthy or not identity.healthy or size not in MODES or not identity.players.has(id): return []
+	return recent[str(size)].get(id, []).duplicate(true)
+
 func profile(size: int, id: String) -> Dictionary:
 	if not healthy or not identity.healthy or size not in MODES or not identity.players.has(id): return {}
 	var stats: Dictionary = modes[str(size)].get(id, defaults()).duplicate()
@@ -158,4 +177,5 @@ func record_match(match_id: String, accounts: Array, game: SiegeVanguardMatch) -
 	modes = next
 	ledger = next_ledger
 	match_ids[match_id] = true
+	append_history(row, changes)
 	return changes
