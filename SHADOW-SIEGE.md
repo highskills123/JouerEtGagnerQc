@@ -3115,3 +3115,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1511 — Hero Defense Tempest Stair portrait foundation
 - Separate 10×17 portrait map, actual 48-cell winding road and eight waves with Tempest/Archivist/Sovereign, three focus wells (actual 20% skill recovery boost, preserving seal/leech), three rush stones (actual 18% enemy move bonus), run-local gear. Echo Gate and co-op unchanged.
 - Source genuine Yuki Story 16/16 and Akira Heroic 12/12 eight-wave victories, real movement/spells/wells/rush, unchanged original catalog. Model only; native art and selector still pending.
+
+### V1512 — Vanguard Clash original Legion-style moving warriors
+- User confirmed Legion TD inspiration and explicitly wants 1v1 alongside 4v4. New isolated authoritative board for one, two or four per team, true mobile recruited vanguard/ranger/bulwark/arcanist with health, actual automatic pursuit, contact blocks, enemy retaliation, ranged attacks, paid formation slots and upgrades/refunds, revival for next wave. Large shared 27×27 team board (duel 21×13), one shrine per side, no stationary towers or manual hero. Existing Tower Wars untouched.
+- Source: real first-wave clears 1/2/4, actual attacks/movement, damage and blocking, no invented income, paid recruitment, invalid and mid-wave rejects, real rival schedule support; isolated catalog. Core only, no installed or PvP public claim.

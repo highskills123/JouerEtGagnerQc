@@ -1,0 +1,183 @@
+class_name SiegeVanguardBoard
+extends SiegeTowerWarsBoard
+## Original Legion-inspired auto-battle. Recruit mobile fighters instead
+## of stationary towers, each player's own formation on a genuine route.
+## One shared sanctuary, one enemy simulation, earned gold only.
+const BOARD_NAME:String="Vanguard Clash"
+const WAVES:=6
+const START_GOLD:=600
+const ROSTER_CAP:=8
+const MAX_LEVEL:=4
+const ROLES:Dictionary={
+	"vanguard":{"cost":100,"hp":280.0,"damage":29.0,"range":.70,"interval":.85,"speed":1.55,"block":1,"shield":1.0,"art":"blade"},
+	"ranger":{"cost":125,"hp":165.0,"damage":32.0,"range":2.25,"interval":.80,"speed":1.45,"block":0,"shield":1.0,"art":"spirit"},
+	"bulwark":{"cost":155,"hp":450.0,"damage":21.0,"range":.72,"interval":1.0,"speed":1.25,"block":2,"shield":1.0,"art":"frost"},
+	"arcanist":{"cost":145,"hp":175.0,"damage":36.0,"range":1.90,"interval":1.05,"speed":1.35,"block":0,"shield":1.6,"art":"prism"}
+}
+const PER_LANE:Array=[
+	["scout","swift","armor","scout"],
+	["armor","hound","shield","healer","swift"],
+	["warden","scarab","armor","healer","hound"],
+	["hound","shield","armor","warden","swift","scarab"],
+	["scarab","armor","warden","healer","hound","shield"],
+	["warden","scarab","armor","healer","hound","shield","swift"]
+]
+var fighters:Array[Dictionary]=[]
+var next_fighter_id:int=1
+var engaged:Dictionary={}
+var enemy_attack_cd:Dictionary={}
+var fighter_hits:int=0
+var fighter_deaths:int=0
+var fighter_distance:float=0
+func _init(catalog:Dictionary,size:int)->void:
+	super(catalog,2 if size==1 else size)
+	assert(size in [1,2,4])
+	team_size=size;extent=Vector2i(27,27) if size>1 else Vector2i(21,13)
+	shrine=Vector2i(13,13) if size>1 else Vector2i(20,6)
+	map=map.duplicate(true);map.name=BOARD_NAME;map.waves=WAVES;map.scale=1.10
+	map.waveQueues=[]
+	for i in range(WAVES):
+		var row:Array=[]
+		for kind in PER_LANE[i]:
+			for lane in range(size):row.append(kind)
+		if i in [2,5]:
+			for lane in range(size):row.append("sovereign")
+		map.waveQueues.append(row)
+	path.clear();path_cells.clear();alternate_path.clear();blocked_cells.clear();routes.clear()
+	if size==1:routes.append(duel_route())
+	else:
+		var full:=SiegeGrandEconomyBoard.grand_routes()
+		for index in ([0,2] if size==2 else [0,1,2,3]):routes.append(full[index])
+	for route in routes:
+		for p in route:path_cells[Vector2i(p)]=true
+	path.assign(routes[0]);map.path=[]
+	for p in path:map.path.append([int(p.x),int(p.y)])
+	hero_cell=Vector2(shrine);guardian_capacity=0;guardian_access.clear()
+	seat_gold.resize(size);seat_gold.fill(START_GOLD)
+	max_lives=10*size;lives=max_lives;gold=0;shrine_loss_by_gate.resize(size);shrine_loss_by_gate.fill(0)
+static func duel_route()->Array[Vector2]:
+	var result:Array[Vector2]=[]
+	for x in range(5):result.append(Vector2(x,6))
+	for y in range(5,1,-1):result.append(Vector2(4,y))
+	for x in range(5,13):result.append(Vector2(x,2))
+	for y in range(3,7):result.append(Vector2(12,y))
+	for x in range(13,21):result.append(Vector2(x,6))
+	return result
+# This is explicitly not a tower mode.
+func place(_cell:Vector2i,_kind:String)->bool:return false
+func place_for(_seat:int,_cell:Vector2i,_kind:String)->bool:return false
+func upgrade_for(_seat:int,_cell:Vector2i)->bool:return false
+func sell_for(_seat:int,_cell:Vector2i)->bool:return false
+func priority_for(_seat:int,_cell:Vector2i,_priority:String)->bool:return false
+func move_hero(_cell:Vector2i)->bool:return false
+func cast(_cell:Vector2i)->bool:return false
+func fighter_count(seat:int)->int:
+	var count:=0
+	for f in fighters:
+		if int(f.owner)==seat:count+=1
+	return count
+func formation_slots(seat:int)->Array[int]:
+	var slots:Array[int]=[]
+	if not valid_seat(seat):return slots
+	# Deployment positions on one's own route; preserve the gate and shrine.
+	for index in range(4,routes[seat].size()-2):slots.append(index)
+	return slots
+func fighter_in_slot(seat:int,slot:int)->Dictionary:
+	for f in fighters:
+		if int(f.owner)==seat and int(f.home)==slot:return f
+	return {}
+func fighter_stats(kind:String,level:int)->Dictionary:
+	var spec:Dictionary=ROLES[kind]
+	return {"hp":float(spec.hp)*(1.0+.60*(level-1)),"damage":float(spec.damage)*(1.0+.54*(level-1)),"range":float(spec.range),"interval":float(spec.interval)*pow(.94,level-1),"speed":float(spec.speed),"block":int(spec.block),"shield":float(spec.shield)}
+func recruit(seat:int,slot:int,kind:String)->bool:
+	if phase!="build" or not valid_seat(seat) or not ROLES.has(kind) or slot not in formation_slots(seat) or fighter_count(seat)>=ROSTER_CAP or not fighter_in_slot(seat,slot).is_empty():return false
+	var cost:=int(ROLES[kind].cost)
+	if seat_gold[seat]<cost:return false
+	seat_gold[seat]-=cost
+	var stats:=fighter_stats(kind,1)
+	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"spent":cost})
+	next_fighter_id+=1;return true
+func upgrade_price_fighter(seat:int,slot:int)->int:
+	var f:=fighter_in_slot(seat,slot)
+	return -1 if f.is_empty() or int(f.level)>=MAX_LEVEL else roundi(float(ROLES[f.kind].cost)*(1.20+.50*(int(f.level)-1)))
+func upgrade_fighter(seat:int,slot:int)->bool:
+	if phase!="build" or not valid_seat(seat):return false
+	var f:=fighter_in_slot(seat,slot);var cost:=upgrade_price_fighter(seat,slot)
+	if cost<0 or seat_gold[seat]<cost:return false
+	seat_gold[seat]-=cost;f.level=int(f.level)+1;f.spent=int(f.spent)+cost
+	var stats:=fighter_stats(f.kind,int(f.level));f.max_hp=stats.hp;f.hp=stats.hp;return true
+func sell_fighter(seat:int,slot:int)->bool:
+	if phase!="build" or not valid_seat(seat):return false
+	var f:=fighter_in_slot(seat,slot)
+	if f.is_empty():return false
+	seat_gold[seat]+=floori(float(f.spent)*.60);fighters.erase(f);return true
+func begin_wave()->bool:
+	if phase!="build" or wave>=int(map.waves):return false
+	# Warriors revive at their bought formation only on the next wave.
+	engaged.clear();enemy_attack_cd.clear()
+	for f in fighters:
+		f.progress=float(f.home);f.hp=float(f.max_hp);f.cd=0.0;f.attack_fx=0.0
+	return super()
+func fighter_position(f:Dictionary)->Vector2:
+	var route:Array[Vector2]=routes[int(f.owner)];var progress:=float(f.progress);var index:=clampi(floori(progress),0,route.size()-2)
+	return route[index].lerp(route[index+1],clampf(progress-float(index),0,1))
+func closest_foe(f:Dictionary)->Dictionary:
+	var target:Dictionary={};var best:=INF
+	for e in enemies:
+		if e.hp<=0 or int(e.lane)!=int(f.owner):continue
+		var d:=absf(float(e.progress)-float(f.progress))
+		if d<best or (is_equal_approx(d,best) and not target.is_empty() and float(e.progress)>float(target.progress)):best=d;target=e
+	return target
+func fighter_by_id(id:int)->Dictionary:
+	for f in fighters:
+		if int(f.id)==id:return f
+	return {}
+func advance_hero_combat(dt:float)->void:
+	# Replace the base fixed hero attack with the real moving roster.
+	engaged.clear();var block_counts:Dictionary={}
+	for f in fighters:
+		f.attack_fx=maxf(0.0,float(f.attack_fx)-dt)
+		if f.hp<=0:continue
+		var stats:=fighter_stats(str(f.kind),int(f.level))
+		f.cd=maxf(0.0,float(f.cd)-dt)
+		var target:=closest_foe(f);var prior:=float(f.progress)
+		if target.is_empty():f.progress=move_toward(prior,float(f.home),float(stats.speed)*dt)
+		else:
+			var distance:=absf(float(target.progress)-prior)
+			if distance>float(stats.range):
+				var stop:=float(target.progress)+signf(prior-float(target.progress))*float(stats.range)*.87
+				f.progress=move_toward(prior,stop,float(stats.speed)*dt)
+			distance=absf(float(target.progress)-float(f.progress))
+			if distance<=float(stats.range)+.02 and f.cd<=0 and target.hp>0:
+				hit(target,float(stats.damage),0.0,false,float(stats.shield))
+				f.cd=float(stats.interval);f.attack_fx=.27;fighter_hits+=1
+				add_fx(fighter_position(f),point(target),Color("#ffe1b0"),"vanguard_strike",.25)
+		fighter_distance+=absf(float(f.progress)-prior)
+	# Each living melee warrior can intercept a bounded number of actual
+	# enemies. Incoming enemies retaliate at contact, even against archers.
+	var living:Dictionary={}
+	for e in enemies:
+		if e.hp<=0:continue
+		var id:=int(e.id);living[id]=true;var nearest:Dictionary={};var nearest_distance:=INF
+		for f in fighters:
+			if f.hp<=0 or int(f.owner)!=int(e.lane):continue
+			var d:=absf(float(e.progress)-float(f.progress))
+			if d<=.77 and d<nearest_distance:nearest=f;nearest_distance=d
+			var role:Dictionary=ROLES[f.kind];var used:=int(block_counts.get(int(f.id),0))
+			if d<=.78 and used<int(role.block) and not engaged.has(id):
+				engaged[id]=int(f.id);block_counts[int(f.id)]=used+1
+		var timer:=maxf(0.0,float(enemy_attack_cd.get(id,0.0))-dt)
+		if timer<=0 and not nearest.is_empty() and float(e.freeze)<=0:
+			var damage:=clampf(8.0+.06*float(e.max_hp),10.0,54.0)
+			if e.type in BOSS_TYPES:damage+=12.0
+			var before:=float(nearest.hp);nearest.hp=maxf(0.0,before-damage)
+			if nearest.hp<=0 and before>0:fighter_deaths+=1
+			timer=.9;add_fx(point(e),fighter_position(nearest),Color("#f68f78"),"vanguard_retaliation",.22)
+		enemy_attack_cd[id]=timer
+	for id in enemy_attack_cd.keys():
+		if not living.has(id):enemy_attack_cd.erase(id)
+func path_speed_multiplier(e:Dictionary)->float:
+	if engaged.has(int(e.id)):
+		var blocker:=fighter_by_id(int(engaged[int(e.id)]))
+		if not blocker.is_empty() and blocker.hp>0:return 0.0
+	return super(e)
