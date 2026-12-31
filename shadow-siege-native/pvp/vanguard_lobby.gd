@@ -244,7 +244,7 @@ func refresh()->void:
 	team_label.text=" • ".join(team)+(" | %d rival AI"%party_size if local_mode() else " | PRIVATE LOCAL • UNRANKED")
 	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[int(f.seat)].ready and command_available();var done:=bool(f.finished)
 	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
-	role_detail_label.text=role_detail(row)
+	role_detail_label.text=role_detail(row);arena.set_formation_preview(selected_role,selected_slot)
 	for role in roster_buttons:roster_buttons[role].set_pressed_no_signal(role==selected_role)
 	recruit_button.visible=not has;recruit_button.disabled=not preparing or selected_slot<0 or int(v.owned)>=int(v.capacity) or int(f.gold)<int(SiegeVanguardBoard.ROLES[selected_role].cost)
 	recruit_button.text="RECRUIT %d G"%int(SiegeVanguardBoard.ROLES[selected_role].cost)
@@ -293,6 +293,7 @@ func report_battle(generation:int)->void:
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
 	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
+	print("SS_NATIVE_VANGUARD_CAMERA ",arena.zoom_index," ",str(is_instance_valid(minimap) and minimap.visible))
 	if is_instance_valid(minimap) and minimap.visible:
 		for lane in range(arena.geometry.routes.size()):
 			var gate:Array=arena.geometry.routes[lane][0];var p:=minimap.get_screen_transform()*minimap.map_point(Vector2(gate[0],gate[1]))

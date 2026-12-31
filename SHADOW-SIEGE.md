@@ -3244,3 +3244,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1548 — Actual Vanguard tactical minimap and safe camera Back
 - Native MAP overview uses the real own-team living moving warriors, accepted enemy/boss/raid and shrine signals, exact gate routes and camera rectangle. Tapping a true gate moves only camera, never a recruit/worker/spend action. Covered formation coordinates excluded from Android interaction reports; Back closes map and returns whole field before leaving.
 - Four focused native tests pass, including actual 4v4 warrior map position changes, map touch to fourth gate with unchanged gold/formation, safe Back, portrait and classic/grand full matches, paid cues and role UI. No opposing formation disclosure.
+
+### V1549 — Genuine initial formation contact/reach preview
+- Selecting an own formation slot shows the exact initial path-distance contact envelope of the selected role, or the actual occupying warrior's range. The preview follows the real winding road, not a misleading circular range; it clears once combat starts as warriors move automatically. Actual camera diagnostics also identify overview and minimap state.
+- Four focused source tests pass, including 2.25-range archer path through real turns, 0.7-range melee, occupied role respected, no gold paid before true recruit, no map/placement side effects, genuine portrait six-wave match and paid cues.

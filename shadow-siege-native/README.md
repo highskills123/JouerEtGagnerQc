@@ -3347,3 +3347,5 @@ V1546: private native Emerald Stair room selector and actual matching arena/size
 V1547: larger foot-aligned original warriors, visible accurate roster traits and actual occupied HP/tier; rune ring on paid recruit and crest on true forge. No economy/stat changes or stale reconnect/duplicate effects. Four focused source tests pass.
 
 V1548: Vanguard real interactive minimap, own-team living moving fighters and actual gate/raid/boss/shrine data, camera-only gestures and overview Back. Four focused source tests pass; no gameplay/economy changes.
+
+V1549: actual initial path-distance reach highlight on selected formation slot using role or occupied fighter range, not a fixed circle or invented prediction. No spend until recruit, disappears in combat. Four focused source tests pass.
