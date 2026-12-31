@@ -25,7 +25,7 @@ static func public_camp(m:SiegeLegionMatch,side:int)->Dictionary:
 		var copy:Dictionary=row.duplicate(true);copy.erase("forge_cost");copy.erase("refund")
 		var actual:=b.fighter_by_id(int(copy.id));copy["pad"]=int(actual.pad);copy["deploying"]=b.fighter_deploying(actual);fighters.append(copy)
 	return {"tick":m.tick,"team":side,"team_size":4,"seat":0,"wave":b.wave,"phase":m.phase,"board_phase":b.phase,"lives":b.lives,"max_lives":b.max_lives,"score":m.score(b),"members":f.members,"fighters":fighters,"enemies":f.enemies,"projectiles":f.projectiles,"effects":f.effects,"defeats":f.defeats,"arrivals":f.arrivals,"gate_pulses":f.gate_pulses,"towers":[],"heroes":[],"pings":[],"king_upgrades":b.king_upgrades.duplicate(),"king_attacks":b.king_attacks,"king_damage_taken":b.king_damage_taken,"finished":m.finished}
-static func snapshot(m:SiegeLegionMatch,seat:int)->Dictionary:
+static func snapshot(m:SiegeLegionMatch,seat:int,public_frames:Array=[])->Dictionary:
 	if not m.valid_seat(seat):return {}
 	var side:=m.team_of(seat);var local:=seat%4;var b:=m.boards[side] as SiegeLegionBoard
 	var original:=SiegeVanguardProjection.snapshot(m,seat)
@@ -40,4 +40,4 @@ static func snapshot(m:SiegeLegionMatch,seat:int)->Dictionary:
 	# Only planned attacks purchased by this local seat; never expose
 	# opponent upcoming sends by kind/gate or the opponent's draft.
 	var raid:Dictionary={"available":wars.available,"next_wave":wars.next_wave,"prices":wars.prices,"unlocks":wars.unlocks,"used":wars.used,"last":wars.last,"own_sent":wars.team_sent[0]}
-	return {"protocol":PROTOCOL,"tick":m.tick,"phase":m.phase,"finished":m.finished,"team":side,"seat":local,"rounds":m.round_count,"wave":b.wave,"policy":m.draft_policy,"build_ticks":m.build_left,"ready":m.ready.has(seat),"gold":b.seat_gold[local],"lumber":m.embers[seat],"workers":m.workers[seat],"worker_cost":m.worker_price(seat),"lumber_rate":m.ember_rate(seat),"income":m.income_rates[seat],"choices":b.choices_for(local),"own_fighters":own,"raid":raid,"king_upgrade_prices":upgrade_prices,"camps":[public_camp(m,0),public_camp(m,1)],"winner":m.winner}
+	return {"protocol":PROTOCOL,"tick":m.tick,"phase":m.phase,"finished":m.finished,"team":side,"seat":local,"rounds":m.round_count,"wave":b.wave,"policy":m.draft_policy,"build_ticks":m.build_left,"ready":m.ready.has(seat),"next_seq":m.next_seq[seat],"gold":b.seat_gold[local],"lumber":m.embers[seat],"workers":m.workers[seat],"worker_cost":m.worker_price(seat),"lumber_rate":m.ember_rate(seat),"income":m.income_rates[seat],"choices":b.choices_for(local),"own_fighters":own,"raid":raid,"king_upgrade_prices":upgrade_prices,"camps":public_frames if public_frames.size()==2 else [public_camp(m,0),public_camp(m,1)],"winner":m.winner}
