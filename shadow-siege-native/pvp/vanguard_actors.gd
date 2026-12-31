@@ -5,20 +5,22 @@ extends SiegeSharedActors
 ## these textures without changing authoritative combat.
 const HERO_FOR_ROLE={"vanguard":"akira","arcanist":"yuki"}
 const BULWARK_ATLAS=preload("res://assets/vanguard-bulwark-atlas.webp")
-var bulwark_frames:Dictionary={}
-func bulwark_frame(mode:String,pose:int)->Texture2D:
+const RANGER_ATLAS=preload("res://assets/vanguard-ranger-atlas.webp")
+const ROLE_ATLASES={"bulwark":BULWARK_ATLAS,"ranger":RANGER_ATLAS}
+var fighter_frames:Dictionary={}
+func role_frame(role:String,mode:String,pose:int)->Texture2D:
 	var index:=0
 	if pose in range(4):
 		if mode=="walk":index=1+pose
 		elif mode=="attack":index=5+pose
-	if not bulwark_frames.has(index):
-		var frame:=AtlasTexture.new();frame.atlas=BULWARK_ATLAS;frame.region=Rect2(Vector2(index%3,floori(float(index)/3.0))*512,Vector2(512,512));frame.filter_clip=true
-		bulwark_frames[index]=frame
-	return bulwark_frames[index]
+	var key:="%s:%d"%[role,index]
+	if not fighter_frames.has(key):
+		var frame:=AtlasTexture.new();frame.atlas=ROLE_ATLASES[role];frame.region=Rect2(Vector2(index%3,floori(float(index)/3.0))*512,Vector2(512,512));frame.filter_clip=true
+		fighter_frames[key]=frame
+	return fighter_frames[key]
 func fighter_texture(f:Dictionary)->Texture2D:
 	var role:=str(f.kind);var mode:=str(f.mode);var pose:=int(f.pose)
-	if role=="bulwark":return bulwark_frame(mode,pose)
-	if role=="ranger":return guardian_texture({"kind":"spirit","pose":pose if mode=="attack" else -1})
+	if ROLE_ATLASES.has(role):return role_frame(role,mode,pose)
 	return hero_texture({"hero_id":str(HERO_FOR_ROLE.get(role,"akira")),"mode":"relocation" if mode=="walk" else ("attack" if mode=="attack" else "idle"),"pose":pose})
 func draw_fighter(f:Dictionary)->void:
 	var p:=at(f.at)
@@ -28,7 +30,6 @@ func draw_fighter(f:Dictionary)->void:
 	draw_circle(p+Vector2(0,tile*.23),tile*.35,Color("#121621"))
 	draw_arc(p+Vector2(0,tile*.23),tile*.35,0,TAU,28,Color(ink,alpha),maxf(1.2,tile*.04),true)
 	var offset:=Vector2.ZERO
-	if f.kind=="ranger" and f.mode=="walk":offset.y=-absf(sin(float(f.pose)*PI*.5))*tile*.08
 	actor(fighter_texture(f),p+offset,tile*(1.40 if f.kind=="bulwark" else 1.27),int(f.face),Color(1,1,1,alpha))
 	var bar:=Rect2(p-Vector2(tile*.35,tile*.66),Vector2(tile*.70,maxf(3.0,tile*.08)))
 	draw_rect(bar,Color("#1b1720"))

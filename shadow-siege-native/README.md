@@ -3323,3 +3323,5 @@ V1534: the Vanguard map now shows real paid raid counts at the correct gate, the
 V1535: actual accepted Vanguard frames drive original local combat SFX, confirmed paid recruit/forge, arrow/arcane impact and melee contact, respecting mute and volume. Old/repeated snapshots do not replay sound; offline/private native gameplay remains genuine. Four focused tests pass.
 
 V1536: dedicated original Bulwark shield-warrior atlas, nine transparent idle/walk/bash poses selected by actual fighter projection. Original 1263×1246 source, optimized 1536×1536 atlas with 512px cells and enlarged 4096px master, explicitly not native 4K. Three focused source tests passed; installed proof remains separate.
+
+V1537: dedicated original Ranger nine-frame transparent sprite atlas, real walk and bow draw/release poses. Original 1281×1228 source, 1536px mobile atlas/512px cells and enlarged 4096px master, not native 4K. Four focused tests pass, full native offline duel/grand combat unchanged.

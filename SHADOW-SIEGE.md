@@ -3195,3 +3195,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1536 — Original Bulwark shield-warrior animation
 - Original transparent 9-frame emerald-and-bronze Bulwark atlas replaces the provisional Ren hero art for this fighter only. Actual idle, four walk poses and four shield-bash poses all use the same knight identity; the accepted authoritative fighter pose selects a real distinct cell, not a static jitter. Same role/economy/HP preserved.
 - Original generated 1263×1246 atlas archived with SHA-256; padded/foot-aligned 1536×1536 runtime atlas (512×512 cells), enlarged 4096×4096 master archived explicitly not native 4K. Godot lossy .99 texture 911 KiB instead of 1.7 MiB default; alpha and nine unique frames confirmed. Three focused source tests passed, actual walk/bash, native arena and completed offline 1v1/4v4; Android proof pending.
+
+### V1537 — Original Ranger archery sprite atlas
+- Original green-bronze ranger distinct from campaign towers, nine actual idle/walk/draw/release/recovery poses selected from the real mobile fighter state. Preserves real moving arrows and delayed contact. No duplicated campaign sprite for this role.
+- Transparent 1281×1228 source, padded 1536×1536 runtime (512×512 cells, 589 KiB imported texture), separate enlarged 4096px master, not native 4K. Source-cell cuts preserve tall bow tips. Four focused tests passed, including original nine frames, real walking and bow poses, original Bulwark preserved, full offline 1v1/4v4. Next: align projectile launch to the actual bow-release pose.
