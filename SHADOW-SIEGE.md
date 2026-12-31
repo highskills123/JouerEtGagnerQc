@@ -3111,3 +3111,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1510 — Switchback Siege custom-game Android milestone
 - Ninth native arcade mode, original terrain, actual two-road branch switching, distinct Heroic rush/ward, real paid guardian/spell combat and coverage/route animation, separate completed personal record and native menu.
 - Code1510 / 1.5.10-native-test / com.shadow.siege.nativev1510test. Preserves 45 prior Android scenarios, adds focused installed Switchback verification: 46 scenarios, 49 jobs (48 installed controls plus APK), exact current coordinates, original art, actual rush/ward, true no-spell Heroic 8/8, 24 towers, 80 kills, 12/12 shrine, three switches and visible saved record. 41 Python checks, AST and workflow identity verified; full source/installed Android required before delivery.
+
+### V1511 — Hero Defense Tempest Stair portrait foundation
+- Separate 10×17 portrait map, actual 48-cell winding road and eight waves with Tempest/Archivist/Sovereign, three focus wells (actual 20% skill recovery boost, preserving seal/leech), three rush stones (actual 18% enemy move bonus), run-local gear. Echo Gate and co-op unchanged.
+- Source genuine Yuki Story 16/16 and Akira Heroic 12/12 eight-wave victories, real movement/spells/wells/rush, unchanged original catalog. Model only; native art and selector still pending.
