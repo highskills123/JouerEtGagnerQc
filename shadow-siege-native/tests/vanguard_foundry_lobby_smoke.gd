@@ -11,9 +11,9 @@ func run()->void:
 	var l:=SiegeVanguardLobby.new();l.setup(data);root.add_child(l);l.size=Vector2(720,1280);await settle()
 	var variant:=SiegeVanguardBoard.FOUNDRY_DUEL
 	l.variant_buttons[variant].pressed.emit();await settle()
-	assert(l.map_preview.extent==Vector2i(15,19) and l.map_preview.route_cells()==47 and l.map_caption.text.contains("OBSIDIAN FOUNDRY") and l.map_caption.text.contains("FOES +30% SPEED") and l.private_button.disabled and l.map_preview.art.resource_path==SiegeVanguardTerrain.FOUNDRY_DUEL_ART)
+	assert(l.map_preview.extent==Vector2i(15,19) and l.map_preview.route_cells()==47 and l.map_caption.text.contains("OBSIDIAN FOUNDRY") and l.map_caption.text.contains("FOES +30% SPEED") and not l.private_button.disabled and l.map_preview.art.resource_path==SiegeVanguardTerrain.FOUNDRY_DUEL_ART)
 	var emitted:Array=[];l.private_requested.connect(func(n,v):emitted.append([n,v]))
-	l.private_button.pressed.emit();assert(emitted.is_empty())
+	l.private_button.pressed.emit();assert(emitted==[[1,variant]])
 	var view:=Rect2(Vector2.ZERO,l.size)
 	assert(l.variant_buttons.values().all(func(b):return view.encloses(b.get_global_rect())) and view.encloses(l.play_button.get_global_rect()))
 	l.size=Vector2(480,800);await settle()
@@ -49,5 +49,5 @@ func run()->void:
 	assert(l.arena.zoom_index==1 and l.minimap.visible)
 	l.request_back();assert(l.arena.zoom_index==0 and not l.minimap.visible and l.current_frame().gold==475)
 	l.queue_free();await settle()
-	print("NATIVE_FOUNDRY_LOBBY PASS playable new original volcanic portrait map 47 cells, real recruitment, exact route preview, compact native map selector, minimap, zoom, safe private disable")
+	print("NATIVE_FOUNDRY_LOBBY PASS playable new original volcanic portrait map 47 cells, real recruitment, exact route preview, compact native map selector, minimap, zoom, real private route signal and no-spend touch camera")
 	quit()

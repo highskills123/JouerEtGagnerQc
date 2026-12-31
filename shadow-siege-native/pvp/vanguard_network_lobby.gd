@@ -84,8 +84,8 @@ func show_selection()->void:
 	for n in [1,2,4]:
 		var choice:=button(row,"%dv%d"%[n,n],func():choose_size(n),22,true);choice.toggle_mode=true;choice.custom_minimum_size.y=62;size_buttons[n]=choice
 	variant_row=HBoxContainer.new();layout.add_child(variant_row);variant_buttons.clear()
-	for option in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL]:
-		var choose:=button(variant_row,"CLASSIC" if option=="classic" else "EMERALD STAIR",func():arena_variant=option;refresh_selection(),19,true)
+	for option in ["classic",SiegeVanguardBoard.PORTRAIT_DUEL,SiegeVanguardBoard.FOUNDRY_DUEL]:
+		var choose:=button(variant_row,"CLASSIC" if option=="classic" else SiegeVanguardBoard.map_name(1,option),func():arena_variant=option;refresh_selection(),19,true)
 		choose.toggle_mode=true;variant_buttons[option]=choose
 	room_field=LineEdit.new();room_field.placeholder_text="Shared room code (4–12 letters/numbers)";room_field.max_length=12;room_field.custom_minimum_size.y=57;room_field.text="VANGUARD";layout.add_child(room_field)
 	room_field.text_submitted.connect(func(_code):finish_text_entry(room_field))
@@ -110,6 +110,7 @@ func choose_size(n:int)->void:
 func toggle_ranked()->void:
 	if client==null or not client.ranked_lab_enabled or client.queued_size>0:return
 	ranked_choice=not ranked_choice
+	if ranked_choice and arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL:arena_variant=SiegeVanguardBoard.PORTRAIT_DUEL
 	if ranked_choice:client.request_vanguard_standings(party_size)
 	refresh_selection()
 func show_ladder()->void:
@@ -174,20 +175,22 @@ func refresh_selection()->void:
 		if not standing.is_empty() and int(standing.position)>0:rank_caption.text="#%d / %d • %s • %d RP"%[int(standing.position),int(standing.population),rank_profile.tier,int(rank_profile.rating)]
 		else:rank_caption.text="%s • %d RP • %d W / %d L / %d D"%[rank_profile.tier,int(rank_profile.rating),int(rank_profile.wins),int(rank_profile.losses),int(rank_profile.draws)]
 	else:rank_caption.text="Loading mode standings…"
-	var unsupported:=arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL and client.authenticated and not client.vanguard_portrait_advertised
+	var unsupported:bool=(arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL and client.authenticated and not client.vanguard_portrait_advertised) or (arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL and client.authenticated and not client.vanguard_foundry_advertised)
+	if ranked_choice and arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL:arena_variant=SiegeVanguardBoard.PORTRAIT_DUEL
 	if unsupported:arena_variant="classic"
 	variant_row.visible=party_size==1
 	for key in variant_buttons:
 		variant_buttons[key].set_pressed_no_signal(key==arena_variant)
-		variant_buttons[key].disabled=queued or (key==SiegeVanguardBoard.PORTRAIT_DUEL and client.authenticated and not client.vanguard_portrait_advertised)
+		variant_buttons[key].visible=key!=SiegeVanguardBoard.FOUNDRY_DUEL or not ranked_choice
+		variant_buttons[key].disabled=queued or (key==SiegeVanguardBoard.PORTRAIT_DUEL and client.authenticated and not client.vanguard_portrait_advertised) or (key==SiegeVanguardBoard.FOUNDRY_DUEL and (ranked_choice or (client.authenticated and not client.vanguard_foundry_enabled)))
 	map_preview.set_map(party_size,arena_variant)
-	queue_button.disabled=not client.vanguard_enabled or queued;cancel_button.disabled=not queued
-	queue_button.text="WAITING FOR %d PLAYERS"%(party_size*2) if queued else ("JOIN EMERALD STAIR" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "JOIN %dv%d"%[party_size,party_size])
-	status_label.text=("Room %s • Team %s"%[client.queued_room,"A" if client.queued_team==0 else "B"]+(" • Emerald Stair" if client.queued_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "")) if queued else ("Ready • local account" if client.vanguard_enabled else str(client.status))
+	queue_button.disabled=not client.vanguard_enabled or queued or (arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL and not client.vanguard_foundry_enabled);cancel_button.disabled=not queued
+	queue_button.text="WAITING FOR %d PLAYERS"%(party_size*2) if queued else ("JOIN "+SiegeVanguardBoard.map_name(1,arena_variant) if SiegeVanguardBoard.portrait_variant(arena_variant) else "JOIN %dv%d"%[party_size,party_size])
+	status_label.text=("Room %s • Team %s"%[client.queued_room,"A" if client.queued_team==0 else "B"]+(" • "+SiegeVanguardBoard.map_name(1,client.queued_variant) if SiegeVanguardBoard.portrait_variant(client.queued_variant) else "")) if queued else ("Ready • local account" if client.vanguard_enabled else str(client.status))
 	if ranked_choice:
 		queue_button.text="WAITING FOR %d RANKED PLAYERS"%(party_size*2) if queued else "FIND RANKED %dv%d"%[party_size,party_size]
 		status_label.text="Ranked queue • host assigns balanced teams" if queued else "Ready • local ranked account"
-	if unsupported:status_label.text="This local host supports classic only."
+	if unsupported:status_label.text="Selected arena is unavailable on this local host."
 	for b in size_buttons.values():b.disabled=queued
 	for b in team_buttons.values():b.disabled=queued
 	room_field.editable=not queued
@@ -210,7 +213,7 @@ func receive(event:Dictionary)->void:
 		"vanguard_start":
 			active=true;party_size=int(client.vanguard_state.team_size);arena_variant=str(client.vanguard_geometry.get("arena_variant","classic"));attempts=0;retry_timer=0
 			var mode:="RANKED LAB" if client.vanguard_match_ranked else "PRIVATE"
-			open_battle_ui(client.vanguard_geometry,("EMERALD STAIR • 1v1" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d"%[party_size,party_size])+" • "+mode)
+			open_battle_ui(client.vanguard_geometry,("%s • 1v1"%SiegeVanguardBoard.map_name(1,arena_variant) if SiegeVanguardBoard.portrait_variant(arena_variant) else "VANGUARD • %dv%d"%[party_size,party_size])+" • "+mode)
 			message="Real local match. Recruit using your own gold and send rival enemies with earned Ember.";refresh()
 		"vanguard_state":
 			if active:refresh()

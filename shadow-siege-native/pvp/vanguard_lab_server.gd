@@ -19,7 +19,7 @@ func send_to(id:int,payload:Dictionary)->void:
 	if payload.get("event") in ["registered","authenticated"]:
 		payload=payload.duplicate()
 		for key in ["arena_rulesets","ranked_mixed","ranked_forge","ranked_clockwork","queue_status","team_modes","team_mixed","team_party"]:payload.erase(key)
-		payload["vanguard_protocol"]=VANGUARD_PROTOCOL;payload["vanguard_portrait"]=true
+		payload["vanguard_protocol"]=VANGUARD_PROTOCOL;payload["vanguard_portrait"]=true;payload["vanguard_foundry"]=true
 		if competitive_enabled():payload["vanguard_ranked_lab"]=true
 	super(id,payload)
 func stop()->void:
@@ -31,6 +31,10 @@ static func room_valid(v:Variant)->bool:
 	return true
 static func variant_valid(variant:Variant,size:int)->bool:
 	return variant is String and (variant=="classic" or (variant==SiegeVanguardBoard.PORTRAIT_DUEL and size==1))
+## Foundry is a negotiated private-only extension, never part of Season 1.
+static func private_variant_valid(variant:Variant,size:int)->bool:return SiegeVanguardBoard.valid_variant(size,variant)
+static func peer_can_play_variant(p:Dictionary,variant:String)->bool:
+	return variant!=SiegeVanguardBoard.FOUNDRY_DUEL or p.get("vanguard_foundry_enabled",false)==true
 func vanguard_match_for(account:String)->String:
 	for mid in vanguard_matches:
 		if account in vanguard_matches[mid].accounts:return str(mid)
@@ -40,7 +44,7 @@ func room_active(code:String)->bool:
 func vanguard_peer(row:Dictionary,seat:int)->int:
 	if row.offline.has(seat) or row.game.forfeited.has(seat):return -1
 	var peer:=peer_for(row.accounts[seat])
-	return peer if peer>=0 and peers[peer].get("vanguard_enabled",false) and (not row.get("ranked",false) or peers[peer].get("vanguard_ranked_enabled",false)) else -1
+	return peer if peer>=0 and peers[peer].get("vanguard_enabled",false) and peer_can_play_variant(peers[peer],str(row.game.arena_variant)) and (not row.get("ranked",false) or peers[peer].get("vanguard_ranked_enabled",false)) else -1
 func send_frame(mid:String,row:Dictionary,seat:int,event:String,resumed:bool=false)->void:
 	var peer:=vanguard_peer(row,seat)
 	if peer<0:return
@@ -75,21 +79,23 @@ func handle(id:int,raw:Dictionary)->void:
 	var mid:=vanguard_match_for(account)
 	match op:
 		"vanguard_support":
-			if raw.size() not in [2,3] or raw.get("protocol")!=VANGUARD_PROTOCOL or (raw.size()==3 and (raw.get("ranked_lab")!=true or not competitive_enabled())):send_error(id,"vanguard_update_required");return
+			if raw.size() not in [2,3,4] or raw.get("protocol")!=VANGUARD_PROTOCOL or not raw.keys().all(func(k):return k in ["op","protocol","ranked_lab","foundry"]) or (raw.has("ranked_lab") and (raw.ranked_lab!=true or not competitive_enabled())) or (raw.has("foundry") and raw.foundry!=true):send_error(id,"vanguard_update_required");return
+			p["vanguard_foundry_enabled"]=raw.get("foundry",false)==true
 			p["vanguard_ranked_enabled"]=raw.get("ranked_lab",false)==true
 			var prior:=bool(p.get("vanguard_enabled",false));p["vanguard_enabled"]=true
 			var resume:=false;var seat:=-1
 			if not mid.is_empty():
 				var row:Dictionary=vanguard_matches[mid];seat=row.accounts.find(account)
-				resume=(not row.get("ranked",false) or p.vanguard_ranked_enabled) and not row.game.forfeited.has(seat) and ((row.offline.has(seat) and int(row.offline[seat])>server_tick) or (prior and vanguard_peer(row,seat)==id))
+				resume=peer_can_play_variant(p,str(row.game.arena_variant)) and (not row.get("ranked",false) or p.vanguard_ranked_enabled) and not row.game.forfeited.has(seat) and ((row.offline.has(seat) and int(row.offline[seat])>server_tick) or (prior and vanguard_peer(row,seat)==id))
 			var ack:Dictionary={"event":"vanguard_support","protocol":VANGUARD_PROTOCOL,"ranked":false,"resumable":resume}
 			if p.vanguard_ranked_enabled:ack["ranked_lab"]=true
+			if p.vanguard_foundry_enabled:ack["foundry"]=true
 			send_to(id,ack)
 			if resume:vanguard_matches[mid].offline.erase(seat);send_frame(mid,vanguard_matches[mid],seat,"vanguard_start",true)
 		"vanguard_queue":
 			if not p.get("vanguard_enabled",false) or raw.size() not in [4,5] or not mid.is_empty() or not room_valid(raw.get("room")) or not SiegeVanguardWire.integer(raw.get("size"),1,4) or int(raw["size"]) not in [1,2,4] or not SiegeVanguardWire.integer(raw.get("team"),0,1) or room_active(str(raw.room)):send_error(id,"vanguard_unavailable");return
 			var size:=int(raw["size"]);var variant:Variant=raw.get("arena_variant","classic")
-			if (raw.size()==5 and not raw.has("arena_variant")) or not variant_valid(variant,size):send_error(id,"vanguard_room_variant");return
+			if (raw.size()==5 and not raw.has("arena_variant")) or not private_variant_valid(variant,size) or not peer_can_play_variant(p,str(variant)):send_error(id,"vanguard_room_variant");return
 			# A room code identifies exactly one selected size and arena.
 			for existing in vanguard_queue:
 				if existing==id or vanguard_queue[existing].code!=raw.room:continue
@@ -134,7 +140,7 @@ func start_vanguard_matches()->void:
 			var pick:Dictionary=vanguard_queue[peer]
 			if pick.code!=code or int(pick.size)!=size or str(pick.variant)!=variant or not peers.has(peer):continue
 			var team:=int(pick.team);var account:=str(peers[peer].account)
-			if teams[team].size()>=size or account.is_empty() or not vanguard_match_for(account).is_empty() or peer_for(account)!=peer or not peers[peer].get("vanguard_enabled",false):continue
+			if teams[team].size()>=size or account.is_empty() or not vanguard_match_for(account).is_empty() or peer_for(account)!=peer or not peers[peer].get("vanguard_enabled",false) or not peer_can_play_variant(peers[peer],variant):continue
 			teams[team].append(int(peer))
 		if teams[0].size()!=size or teams[1].size()!=size:continue
 		var group:Array=teams[0]+teams[1];var accounts:Array[String]=[]

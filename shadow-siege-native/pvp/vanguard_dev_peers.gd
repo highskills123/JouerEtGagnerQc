@@ -21,7 +21,7 @@ func start()->void:
 	if args.has("--ranked-lab"):ranked=true;args.remove_at(args.find("--ranked-lab"))
 	if args.size() not in [3,4] or not args[0].is_valid_int() or not args[2].is_valid_int():fail("Arguments size code port [arena] required");return
 	size=int(args[0]);code=args[1];port=int(args[2]);variant=args[3] if args.size()==4 else "classic"
-	if size not in [1,2,4] or not SiegeVanguardLabServer.room_valid(code) or port<1024 or port>65535 or not SiegeVanguardLabServer.variant_valid(variant,size):fail("Invalid args");return
+	if size not in [1,2,4] or not SiegeVanguardLabServer.room_valid(code) or port<1024 or port>65535 or not (SiegeVanguardLabServer.variant_valid(variant,size) if ranked else SiegeVanguardLabServer.private_variant_valid(variant,size)):fail("Invalid args");return
 	for i in range(size*2-1):
 		var c:=SiegeVanguardLabClient.new("user://vanguard-ci-peer-%d.json"%i);clients.append(c);c.event_received.connect(receive.bind(c,i))
 		if c.connect_local(port)!=OK:fail("Vanguard peer connect failed");return

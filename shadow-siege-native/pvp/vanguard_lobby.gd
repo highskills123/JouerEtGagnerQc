@@ -140,7 +140,7 @@ func show_selection()->void:
 	layout.add_child(label("OFFLINE REHEARSAL • AI allies and rivals • No ranked points",19))
 	play_button=button(layout,"PLAY OFFLINE",start_match,24,true);play_button.custom_minimum_size.y=70
 	# Enabled when the actual independent local client lobby is integrated.
-	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():if arena_variant!=SiegeVanguardBoard.FOUNDRY_DUEL:private_requested.emit(party_size,arena_variant),20)
+	private_button=button(layout,"PRIVATE LOCAL • REAL PLAYERS",func():private_requested.emit(party_size,arena_variant),20)
 	fit_offline_selection();refresh_selection()
 func fit_offline_selection()->void:
 	if practice!=null or not is_instance_valid(map_preview) or map_preview.get_parent()!=layout:return
@@ -161,7 +161,7 @@ func refresh_selection()->void:
 	for level in difficulty_buttons:difficulty_buttons[level].set_pressed_no_signal(level==difficulty)
 	difficulty_caption.text="Veteran AI: denser firing lines, early Ember investment and sustained raiding." if difficulty=="veteran" else "Standard AI: learn formations, workers and raids."
 	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]+(" • VETERAN" if difficulty=="veteran" else "")
-	private_button.disabled=foundry;private_button.text="FOUNDRY • OFFLINE REHEARSAL" if foundry else ("PRIVATE LOCAL • EMERALD STAIR" if portrait else "PRIVATE LOCAL • REAL PLAYERS")
+	private_button.disabled=false;private_button.text="PRIVATE LOCAL • OBSIDIAN FOUNDRY" if foundry else ("PRIVATE LOCAL • EMERALD STAIR" if portrait else "PRIVATE LOCAL • REAL PLAYERS")
 	if diagnostic():report_selection.call_deferred()
 func local_mode()->bool:return true
 func network_match_caption()->String:return "PRIVATE LOCAL • UNRANKED"

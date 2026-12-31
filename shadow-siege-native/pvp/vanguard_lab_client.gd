@@ -2,6 +2,8 @@ class_name SiegeVanguardLabClient
 extends SiegeRankedClient
 var vanguard_advertised:bool=false
 var vanguard_portrait_advertised:bool=false
+var vanguard_foundry_advertised:bool=false
+var vanguard_foundry_enabled:bool=false
 var ranked_lab_advertised:bool=false
 var ranked_lab_enabled:bool=false
 var queued_ranked:bool=false
@@ -27,7 +29,7 @@ func connect_endpoint(url:String,secure:bool)->Error:
 	if secure:return ERR_UNAVAILABLE
 	if url!=endpoint:vanguard_opt_in=false;clear_vanguard();vanguard_result={}
 	ranked_lab_advertised=false;ranked_lab_enabled=false;queued_ranked=false;requested_ranked=false;requested_standings=0
-	vanguard_enabled=false;vanguard_advertised=false;vanguard_portrait_advertised=false;vanguard_pending=false;queued_size=0;queued_variant="classic";requested_variant="classic"
+	vanguard_enabled=false;vanguard_advertised=false;vanguard_portrait_advertised=false;vanguard_foundry_advertised=false;vanguard_foundry_enabled=false;vanguard_pending=false;queued_size=0;queued_variant="classic";requested_variant="classic"
 	return super(url,secure)
 func clear_vanguard()->void:
 	vanguard_match_id="";vanguard_geometry={};vanguard_state={};vanguard_seq=0;vanguard_pending=false;vanguard_match_ranked=false;ranking={}
@@ -36,10 +38,12 @@ func enable_vanguard()->bool:
 	vanguard_opt_in=true
 	var packet:Dictionary={"op":"vanguard_support","protocol":SiegeVanguardProjection.PROTOCOL}
 	if ranked_lab_advertised:packet["ranked_lab"]=true
+	if vanguard_foundry_advertised:packet["foundry"]=true
 	return send(packet)
 func queue_vanguard(size:int,team:int,code:String,variant:String="classic")->bool:
-	if not authenticated or not vanguard_enabled or not vanguard_match_id.is_empty() or size not in [1,2,4] or team not in [0,1] or not SiegeVanguardLabServer.room_valid(code) or not SiegeVanguardLabServer.variant_valid(variant,size):return false
-	if variant!="classic" and not vanguard_portrait_advertised:return false
+	if not authenticated or not vanguard_enabled or not vanguard_match_id.is_empty() or size not in [1,2,4] or team not in [0,1] or not SiegeVanguardLabServer.room_valid(code) or not SiegeVanguardLabServer.private_variant_valid(variant,size):return false
+	if variant==SiegeVanguardBoard.PORTRAIT_DUEL and not vanguard_portrait_advertised:return false
+	if variant==SiegeVanguardBoard.FOUNDRY_DUEL and not vanguard_foundry_enabled:return false
 	var packet:Dictionary={"op":"vanguard_queue","size":size,"team":team,"room":code}
 	if variant!="classic":packet["arena_variant"]=variant
 	if not send(packet):return false
@@ -81,6 +85,7 @@ func receive(value:Dictionary)->void:
 	if kind in ["registered","authenticated"]:
 		var prior_opt:=vanguard_opt_in;vanguard_advertised=value.get("vanguard_protocol")==SiegeVanguardProjection.PROTOCOL
 		vanguard_portrait_advertised=vanguard_advertised and value.get("vanguard_portrait",false)==true
+		vanguard_foundry_advertised=vanguard_advertised and value.get("vanguard_foundry",false)==true
 		ranked_lab_advertised=vanguard_advertised and value.get("vanguard_ranked_lab",false)==true
 		super(value)
 		if prior_opt and vanguard_advertised:enable_vanguard()
@@ -91,11 +96,12 @@ func receive(value:Dictionary)->void:
 		"vanguard_support":
 			if not vanguard_opt_in or not vanguard_advertised or value.get("protocol")!=SiegeVanguardProjection.PROTOCOL or value.get("ranked")!=false:return
 			vanguard_enabled=true;ranked_lab_enabled=ranked_lab_advertised and value.get("ranked_lab",false)==true
+			vanguard_foundry_enabled=vanguard_foundry_advertised and value.get("foundry",false)==true
 			if not value.get("resumable",false):clear_vanguard()
 		"vanguard_queued":
 			if not vanguard_enabled or requested_ranked or value.get("ranked")!=false or not SiegeVanguardWire.integer(value.get("size"),1,4) or int(value["size"]) not in [1,2,4] or not SiegeVanguardWire.integer(value.get("team"),0,1) or not SiegeVanguardLabServer.room_valid(value.get("room")):return
 			var variant:Variant=value.get("arena_variant","classic")
-			if not SiegeVanguardLabServer.variant_valid(variant,int(value["size"])) or variant!=requested_variant:return
+			if not SiegeVanguardLabServer.private_variant_valid(variant,int(value["size"])) or variant!=requested_variant or (variant==SiegeVanguardBoard.FOUNDRY_DUEL and not vanguard_foundry_enabled):return
 			queued_size=int(value["size"]);queued_team=int(value.team);queued_room=str(value.room);queued_variant=variant;queued_ranked=false
 		"vanguard_ranked_queued":
 			if not ranked_lab_enabled or not requested_ranked or value.get("ranked")!=true or not SiegeVanguardWire.integer(value.get("size"),1,4) or int(value["size"]) not in [1,2,4] or value.get("arena_variant")!=requested_variant or not SiegeVanguardLabServer.variant_valid(requested_variant,int(value["size"])):return
@@ -116,6 +122,7 @@ func receive(value:Dictionary)->void:
 			var g=value.get("geometry");var f=value.get("state")
 			if not vanguard_enabled or not value.get("ranked") is bool or not value.get("match_id") is String or value.match_id.length()!=32 or not SiegeVanguardWire.geometry(g) or not SiegeVanguardWire.frame(f,g):return
 			var ranked:=bool(value.ranked)
+			if g.get("arena_variant","classic")==SiegeVanguardBoard.FOUNDRY_DUEL and (ranked or not vanguard_foundry_enabled):return
 			if ranked and (not ranked_lab_enabled or value.has("room")):return
 			if not ranked and not SiegeVanguardLabServer.room_valid(value.get("room")):return
 			if not value.get("resumed",false):
@@ -142,6 +149,6 @@ func receive(value:Dictionary)->void:
 	event_received.emit(value)
 func poll()->void:
 	super()
-	if not connected:vanguard_enabled=false;ranked_lab_enabled=false;queued_size=0;queued_ranked=false;vanguard_pending=false
+	if not connected:vanguard_enabled=false;vanguard_foundry_enabled=false;ranked_lab_enabled=false;queued_size=0;queued_ranked=false;vanguard_pending=false
 func close()->void:
 	vanguard_enabled=false;ranked_lab_enabled=false;queued_size=0;queued_ranked=false;vanguard_pending=false;super()

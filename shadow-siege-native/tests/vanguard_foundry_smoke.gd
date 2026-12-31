@@ -5,7 +5,7 @@ func run()->void:
 	var variant:=SiegeVanguardBoard.FOUNDRY_DUEL
 	assert(SiegeVanguardBoard.valid_variant(1,variant) and not SiegeVanguardBoard.valid_variant(2,variant) and not SiegeVanguardBoard.valid_variant(4,variant))
 	# No ranked or authenticated room rules are changed by this first offline release.
-	assert(not SiegeVanguardLabServer.variant_valid(variant,1))
+	assert(not SiegeVanguardLabServer.variant_valid(variant,1) and SiegeVanguardLabServer.private_variant_valid(variant,1))
 	var p:=SiegeVanguardPractice.new(data,1,variant);var m:=p.game;var b:=m.boards[0] as SiegeVanguardBoard
 	var r:Array=b.routes[0];assert(b.extent==Vector2i(15,19) and b.shrine==Vector2i(7,18) and r.size()==47 and r[0]==Vector2(7,0) and r[-1]==Vector2(7,18))
 	assert(m.boards[1].routes==b.routes and b.formation_slots(0).size()==41 and b.formation_slots(0)[-1]==44)
@@ -38,5 +38,5 @@ func run()->void:
 	assert(SiegeVanguardWire.frame(p.frame(),g) and SiegeVanguardWire.result(m.result,p.frame()) and m.result.arena_variant==variant)
 	assert(p.record_saved and p.records.get_record("vanguard:1:obsidian-foundry").plays==1 and p.records.get_record("vanguard:1:emerald-stair").plays==0 and p.records.get_record("vanguard:1").plays==0 and p.records.get_record("vanguard:1:obsidian-foundry:veteran").plays==0)
 	assert(SiegeVanguardDebrief.text(m.result,p.frame(),"offline").contains("OBSIDIAN FOUNDRY • 1v1 • OFFLINE AI") and SiegeVanguardDebrief.text(m.result,p.frame(),"offline").contains("UNRANKED • NO RP"))
-	print("NATIVE_VANGUARD_FOUNDRY PASS identical 15x19 47-cell eight-turn actual six-wave 1v1 combat, paid recruits, earned Ember raid, separate record, rejected malformed geometry and no ranked/private queue")
+	print("NATIVE_VANGUARD_FOUNDRY PASS identical 15x19 47-cell eight-turn actual six-wave 1v1 combat, paid recruits, earned Ember raid, separate record, rejected malformed geometry and no ranked queue")
 	quit()
