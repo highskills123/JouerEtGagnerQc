@@ -1,0 +1,19 @@
+{
+  "original_dimensions": [
+    941,
+    1672
+  ],
+  "runtime_dimensions": [
+    868,
+    1536
+  ],
+  "master_dimensions": [
+    2315,
+    4096
+  ],
+  "source_sha256": "8a70649375a3fca0889d8524d47ed9aa2980a0275bf5b549d4a5c7f3d06f3cd2",
+  "runtime_sha256": "048ff1c6ead3238efe6a24cbd8c1ec864d2fa292622135f41276620495a20e17",
+  "master_sha256": "5bc6472ec3fe87303afae82913f38f8bef6103eaca348c5361bce827ea0322f3",
+  "master_is_upscaled": true,
+  "master_note": "Original portrait royal duel court; runtime geometry and authentic route are rendered entirely by the game. Archival 4096px enlarged from the original, not native 4K."
+}

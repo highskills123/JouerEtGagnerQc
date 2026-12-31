@@ -8,9 +8,9 @@ var accumulator:float=0.0
 var planned_wave:int=-1
 var ai_actions:Dictionary={}
 var human_response:Dictionary={}
-func _init(data:Dictionary,policy:String,rounds:int=30,seed_value:int=-1)->void:
+func _init(data:Dictionary,policy:String,rounds:int=30,seed_value:int=-1,players:int=4)->void:
 	var chosen_seed:=int(Crypto.new().generate_random_bytes(4).hex_encode().hex_to_int()) if seed_value<0 else seed_value
-	game=SiegeLegionMatch.new(data,policy,chosen_seed,rounds);records=SiegeCustomRecords.new()
+	game=SiegeLegionMatch.new(data,policy,chosen_seed,rounds,players);records=SiegeCustomRecords.new()
 func frame()->Dictionary:return SiegeLegionProjection.snapshot(game,0)
 func human(op:String,fields:Dictionary={})->bool:
 	if paused or game.finished:return false
@@ -20,12 +20,12 @@ func action(seat:int,op:String,fields:Dictionary={})->bool:
 	var command:=fields.duplicate();command.op=op;command.seq=game.next_seq[seat]
 	return bool(game.submit(seat,command).ok)
 func ai_act(seat:int)->void:
-	var b:=game.boards[game.team_of(seat)] as SiegeLegionBoard;var lane:=seat%4
+	var b:=game.boards[game.team_of(seat)] as SiegeLegionBoard;var lane:=seat%game.team_size
 	var attempts:=int(ai_actions.get(seat,0))
 	if attempts>=8:action(seat,"ready");return
 	ai_actions[seat]=attempts+1
 	if b.wave>0 and game.sends_for(seat,b.wave+1)==0 and game.embers[seat]>=110:
-		if action(seat,"send",{"kind":"armor","gate":(lane+b.wave)%4}):return
+		if action(seat,"send",{"kind":"armor","gate":(lane+b.wave)%game.team_size}):return
 	var count:=b.fighter_count(lane)
 	var cost:=game.worker_price(seat)
 	if count>=3 and game.workers[seat]<(1 if b.wave<4 else 2) and cost>=0 and b.seat_gold[lane]>=cost and action(seat,"worker"):return
@@ -57,7 +57,7 @@ func advance(delta:float)->void:
 		accumulator-=1.0/SiegeSharedMatch.TICK_RATE;steps+=1
 		if game.phase=="build":
 			if planned_wave!=game.boards[0].wave:planned_wave=game.boards[0].wave;ai_actions.clear()
-			for seat in range(1,8):
+			for seat in range(1,game.team_size*2):
 				if not game.ready.has(seat) and (game.tick+seat)%6==0:ai_act(seat)
 		game.advance_tick()
 		if game.finished:record_saved=records.record_legion(game)
