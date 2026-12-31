@@ -26,6 +26,8 @@ var policy:String=SiegeLegionDraft.RANDOM
 var rounds:int=30
 var play_button:Button
 var private_button:Button
+var guide_button:Button
+var guide_dialog:SiegeVanguardInfoDialog
 var diagnostic_key:String=""
 var caption:Label
 var hud:Label
@@ -105,7 +107,9 @@ func show_selection()->void:
 	for side in range(2):
 		var t:=TextureRect.new();t.texture=load(SiegeLegionTerrain.CAMP_ART);t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;t.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;t.size_flags_horizontal=Control.SIZE_EXPAND_FILL;t.custom_minimum_size.y=245;t.modulate=Color(.88,1,1) if side==0 else Color(1,.82,.77);art_row.add_child(t);selection_arts.append(t)
 	selection_title=label("",25);layout.add_child(selection_title)
-	layout.add_child(label("Recruit towers in your square. They rally as warriors each round. Train workers, send rival monsters and protect your King.",20))
+	var guide_row:=HBoxContainer.new();layout.add_child(guide_row)
+	var intro:=label("Build your army. Send rivals monsters. Defend your King.",18);intro.size_flags_horizontal=Control.SIZE_EXPAND_FILL;guide_row.add_child(intro)
+	guide_button=button(guide_row,"HOW TO PLAY",show_guide,15);guide_button.size_flags_horizontal=Control.SIZE_SHRINK_END
 	var row:=HBoxContainer.new();layout.add_child(row);mode_buttons.clear()
 	for key in ["random","free"]:
 		var b:=button(row,"RANDOM 5\nNew choices each wave" if key=="random" else "FREE PICK\nAll 12 choices",func():policy=key;refresh_selection(),19,true);b.custom_minimum_size.y=84;b.toggle_mode=true;mode_buttons[key]=b
@@ -117,6 +121,14 @@ func show_selection()->void:
 	selection_participants=label("",18);layout.add_child(selection_participants)
 	private_button=button(layout,"PRIVATE ROOM • LOCAL TEST",func():private_requested.emit(policy,rounds,players),17)
 	refresh_selection()
+func show_guide()->void:
+	if not is_instance_valid(guide_dialog):
+		guide_dialog=SiegeVanguardInfoDialog.new();guide_dialog.title="LEGION • HOW TO PLAY";guide_dialog.evidence_tag="LEGION_GUIDE";guide_dialog.evidence_enabled=diagnostic();add_child(guide_dialog)
+	guide_dialog.dialog_text=SiegeLegionIntel.guide(players,policy)
+	guide_dialog.popup_centered(Vector2i(640,900))
+func close_guide()->bool:
+	if is_instance_valid(guide_dialog) and guide_dialog.visible:guide_dialog.close();return true
+	return false
 func refresh_selection()->void:
 	for k in size_buttons:size_buttons[k].set_pressed_no_signal(int(k)==players)
 	for art in selection_arts:art.texture=load(SiegeLegionTerrain.DUEL_ART if players==1 else SiegeLegionTerrain.CAMP_ART)
@@ -304,7 +316,9 @@ func refresh()->void:
 	refresh_seat_strip();refresh_king_status()
 	if shown_choices!=frame.choices:shown_choices=frame.choices.duplicate();role_page=0;refresh_roles()
 	for kind in role_buttons:role_buttons[kind].set_pressed_no_signal(kind==selected_role)
-	hud.text="WAVE %d/%d   •   GOLD %d   •   LUMBER %d"%[int(frame.wave),int(frame.rounds),int(frame.gold),int(frame.lumber)]
+	var phase_tag:="PREP" if frame.phase=="build" else ("FIGHT" if frame.phase=="wave" else "END")
+	var display_wave:=mini(int(frame.rounds),int(frame.wave)+(1 if frame.phase=="build" else 0))
+	hud.text="%s %d/%d  •  GOLD %d  •  LUMBER %d"%[phase_tag,display_wave,int(frame.rounds),int(frame.gold),int(frame.lumber)]
 	var army:=SiegeLegionIntel.army(frame)
 	economy.text="Army %dG · %d/%d  •  Workers %d · +%dL/s  •  +%dG/clear"%[army.value,army.count,SiegeVanguardBoard.ROSTER_CAP,int(frame.workers),int(frame.lumber_rate),int(frame.income)]
 	var prep:bool=frame.phase=="build" and not frame.ready and command_available() and not frame.finished
@@ -344,6 +358,7 @@ func _process(delta:float)->void:
 	practice.advance(delta*speed);refresh_clock+=delta
 	if refresh_clock>=.05:refresh_clock=0;refresh()
 func request_back()->void:
+	if close_guide():return
 	if close_intel():return
 	if full_open:toggle_full();return
 	if practice==null:back_requested.emit();return
@@ -367,7 +382,7 @@ func report_selection()->void:
 	for k in size_buttons:report_point("SIZE_"+str(k),size_buttons[k])
 	for k in mode_buttons:report_point("DRAFT_"+str(k).to_upper(),mode_buttons[k])
 	for k in length_buttons:report_point("LENGTH_"+str(k),length_buttons[k])
-	report_point("PLAY",play_button);report_point("PRIVATE",private_button)
+	report_point("PLAY",play_button);report_point("PRIVATE",private_button);report_point("GUIDE",guide_button)
 func report_field()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree() or frame.is_empty():return

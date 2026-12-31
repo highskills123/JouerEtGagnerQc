@@ -95,3 +95,34 @@ static func raid_text(catalog:Dictionary,frame:Dictionary,target:int)->String:
 	var last:Dictionary=frame.raid.last
 	if not last.is_empty():lines.append("YOUR LAST SEND: %s • rival %d • wave %d • %d L"%[str(last.kind).capitalize(),int(last.gate)+1,int(last.wave),int(last.cost)])
 	return "\n".join(lines)
+
+
+## Plain gameplay guide; optional and never blocks a real match.
+static func guide(players:int,policy:String)->String:
+	var lines:Array[String]=[
+		"1  •  CHOOSE YOUR BATTLE",
+		("One build square and one King per side." if players==1 else "Four build squares per camp, with one shared King. Each player builds on their own square."),
+		("Random 5: five eligible fighters change each wave." if policy=="random" else "Free Pick: all %d original fighters each round."%SiegeLegionDraft.POOL.size()),
+		"",
+		"2  •  RECRUIT DURING PREP",
+		"Tap an empty gold pad in YOUR square, select a warrior and press BUILD. Recruit a frontline and ranged fighter first.",
+		"The dashed rally preview shows where the fighter will walk into the lane and its starting attack reach.",
+		"Tap an owned fighter to FORGE or SELL. Selling returns 60% of paid gold.",
+		"",
+		"3  •  WORKERS AND RAIDS",
+		"WORKER spends earned gold for +3 lumber/s. Base production is 2 lumber/s.",
+		"Starting with wave 2, spend lumber via SEND ENEMIES during PREP. Tap a monster. It arrives on the next wave; sends also grow gold income.",
+		("In 4v4, select which rival lane receives the raid. In 1v1 there is just one rival lane."),
+		"KING spends lumber to improve the team's actual King, not your fighter.",
+		"",
+		"4  •  READY, FIGHT, REPEAT",
+		"READY locks your build. Towers rally as moving fighters and attack automatically. Fallen fighters revive for the next wave. Protect your King from escaping enemies.",
+		"More cleared waves win, then King health. If both clear the final wave and are still tied, faster actual combat wins. An abandoned team forfeits.",
+		"",
+		"5  •  MOVE THE CAMERA",
+		"MY SQUARE returns to your build area. BOTH CAMPS shows both teams. Tap player or King cards to scout. ZOOM cycles detail; FULL MAP hides build controls. Drag or pinch to explore.",
+		"INTEL shows the regular next wave and exact warrior stats. RAID GUIDE shows monster costs and income. Rival purchased monsters stay hidden until arrival.",
+		"",
+		"Offline uses AI. Local private rooms and ranked tests require an actual local host; there is no public service yet."
+	]
+	return "\n".join(lines)
