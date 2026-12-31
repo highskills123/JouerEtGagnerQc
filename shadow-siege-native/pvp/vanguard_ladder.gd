@@ -160,7 +160,7 @@ func leaderboard(size: int, limit: int = 100) -> Array[Dictionary]:
 func record_match(match_id: String, accounts: Array, game: SiegeVanguardMatch) -> Array[int]:
 	# Trusted ranked host only. A private room or offline practice must never
 	# call this; no public or client supplied score/result operation exists.
-	if not healthy or not identity.healthy or ledger.size() >= MAX_ENTRIES or match_ids.has(match_id) or game == null or not game.finished or game.get_script() != preload("res://pvp/vanguard_match.gd"): return []
+	if not healthy or not identity.healthy or ledger.size() >= MAX_ENTRIES or match_ids.has(match_id) or game == null or not game.finished or game.support_roster or game.get_script() != preload("res://pvp/vanguard_match.gd"): return []
 	var row := {"id": match_id, "size": game.team_size, "accounts": accounts.duplicate(), "variant": game.arena_variant, "ticks": game.tick, "winner": game.winner, "scores": [game.score(game.boards[0]), game.score(game.boards[1])], "times": game.combat_ticks.duplicate(), "forfeited": game.forfeited.keys(), "reason": game.result.get("reason")}
 	# Exact ten fields, validated below; no client result dictionary is used.
 	if not valid_entry(row): return []

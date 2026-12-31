@@ -11,7 +11,7 @@ var suspended:bool=false
 var accumulator:float=0
 var planned_wave:int=-1
 var ai_actions:Dictionary={}
-func _init(data:Dictionary,size:int,variant:String="classic")->void:game=SiegeVanguardMatch.new(data,size,variant);records=SiegeCustomRecords.new()
+func _init(data:Dictionary,size:int,variant:String="classic")->void:game=SiegeVanguardMatch.new(data,size,variant,true);records=SiegeCustomRecords.new()
 func frame()->Dictionary:return SiegeVanguardProjection.snapshot(game,0)
 func human(op:String,extra:Dictionary={})->bool:
 	if game.finished or paused or suspended:return false

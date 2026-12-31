@@ -141,7 +141,7 @@ func start_vanguard_matches()->void:
 		for peer in group:accounts.append(str(peers[peer].account))
 		var mid:=crypto.generate_random_bytes(16).hex_encode()
 		if vanguard_matches.has(mid):continue
-		var row:Dictionary={"accounts":accounts,"game":SiegeVanguardMatch.new(catalog,size,variant),"offline":{},"code":code}
+		var row:Dictionary={"accounts":accounts,"game":SiegeVanguardMatch.new(catalog,size,variant,true),"offline":{},"code":code}
 		vanguard_matches[mid]=row
 		for peer in group:vanguard_queue.erase(peer)
 		for seat in range(size*2):send_frame(mid,row,seat,"vanguard_start")

@@ -57,12 +57,12 @@ func route_position(route:Array,progress:float)->Vector2:
 ## Initial contact envelope is route distance (the combat model's actual
 ## range), not a misleading circle. Warriors can later move autonomously.
 func set_formation_preview(role:String,slot:int)->void:
-	if state.is_empty() or state.get("phase")!="build" or state.get("board_phase")!="build" or slot<0 or not SiegeVanguardBoard.ROLES.has(role):
+	if state.is_empty() or state.get("phase")!="build" or state.get("board_phase")!="build" or slot<0 or not state.get("vanguard",{}).get("roles",{}).has(role):
 		if not formation_preview.is_empty():formation_preview.clear();formation_preview_key="";formation_preview_reported="";queue_redraw()
 		return
 	var seat:=int(state.seat);var route:Array=geometry.routes[seat]
 	if not geometry.formation_slots[seat].any(func(value):return int(value)==slot):return
-	var fighter:=fighter_at_slot(slot);var kind:=str(fighter.get("kind",role));var attack_range:float=float(fighter.get("range",SiegeVanguardBoard.ROLES[kind].range))
+	var fighter:=fighter_at_slot(slot);var kind:=str(fighter.get("kind",role));var attack_range:float=float(fighter.get("range",SiegeVanguardBoard.role_spec(kind).range))
 	var key:="%d:%s:%d:%.3f"%[seat,kind,slot,attack_range]
 	if formation_preview_key==key:return
 	formation_preview_key=key;formation_preview_reported=""
@@ -77,7 +77,7 @@ func draw_formation_preview()->void:
 	var pts:=PackedVector2Array()
 	for cell in formation_preview.points:pts.append(point(cell))
 	if pts.size()<2:return
-	var ink:=Color("#91e7df") if formation_preview.kind=="arcanist" else Color("#ffd995")
+	var ink:=Color("#b6ffb6") if formation_preview.kind==SiegeVanguardBoard.SUPPORT_ROLE else (Color("#91e7df") if formation_preview.kind=="arcanist" else Color("#ffd995"))
 	draw_polyline(pts,Color("#161c29",.65),tile*.36,true)
 	draw_polyline(pts,Color(ink,.76),maxf(2.0,tile*.12),true)
 	for p in [pts[0],pts[-1]]:draw_circle(p,maxf(3.2,tile*.12),ink,true,-1,true)

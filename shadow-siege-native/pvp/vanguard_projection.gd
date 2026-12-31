@@ -3,12 +3,13 @@ extends RefCounted
 ## Dedicated detached read-only projection: only the seat's team's
 ## actual warriors and horde, relative rival score, private wallet and
 ## current authoritative sequence. No opposing formation or wallet.
-const PROTOCOL:String="vanguard-clash-v1"
+const PROTOCOL:String="vanguard-clash-v2"
 static func geometry(b:SiegeVanguardBoard)->Dictionary:
 	var g:=SiegeSharedProjection.geometry(b);g.protocol=PROTOCOL
 	var slots:Array=[]
 	for local in range(b.team_size):slots.append(b.formation_slots(local))
 	g["formation_slots"]=slots
+	if b.support_roster:g["support_roster"]=true
 	if b.arena_variant!="classic":g["arena_variant"]=b.arena_variant
 	return g
 static func snapshot(m:SiegeVanguardMatch,seat:int)->Dictionary:
@@ -16,6 +17,7 @@ static func snapshot(m:SiegeVanguardMatch,seat:int)->Dictionary:
 	var b:=m.boards[m.team_of(seat)] as SiegeVanguardBoard;var local:=seat%m.team_size
 	var frame:=SiegeSharedProjection.snapshot(m,seat)
 	frame.protocol=PROTOCOL
+	if b.support_roster:frame["support_roster"]=true
 	if b.arena_variant!="classic":frame["arena_variant"]=b.arena_variant
 	frame.erase("shrine_guardian");frame["heroes"]=[]
 	var fighters:Array=[]
@@ -34,5 +36,5 @@ static func snapshot(m:SiegeVanguardMatch,seat:int)->Dictionary:
 		fighters.append(row)
 	frame["fighters"]=fighters
 	if not m.round_receipts[seat].is_empty():frame["round_recap"]=m.round_receipts[seat].duplicate(true)
-	frame["vanguard"]={"roles":SiegeVanguardBoard.ROLES.duplicate(true),"capacity":SiegeVanguardBoard.ROSTER_CAP,"owned":b.fighter_count(local),"worker_cost":m.worker_price(seat),"workers":m.workers[seat],"embers":m.embers[seat],"ember_rate":m.ember_rate(seat),"income":m.income_rates[seat],"income_paid":m.income_paid[seat]}
+	frame["vanguard"]={"roles":SiegeVanguardBoard.roster(b.support_roster),"capacity":SiegeVanguardBoard.ROSTER_CAP,"owned":b.fighter_count(local),"worker_cost":m.worker_price(seat),"workers":m.workers[seat],"embers":m.embers[seat],"ember_rate":m.ember_rate(seat),"income":m.income_rates[seat],"income_paid":m.income_paid[seat]}
 	return frame

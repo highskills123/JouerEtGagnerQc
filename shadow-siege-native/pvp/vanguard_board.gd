@@ -16,6 +16,21 @@ const ROLES:Dictionary={
 	"bulwark":{"cost":155,"hp":450.0,"damage":21.0,"range":.72,"interval":1.0,"speed":1.25,"block":2,"shield":1.0,"art":"frost"},
 	"arcanist":{"cost":145,"hp":175.0,"damage":36.0,"range":1.90,"interval":1.05,"speed":1.35,"block":0,"shield":1.6,"art":"prism"}
 }
+# The experimental support roster is explicitly opt-in for casual
+# matches. Ranked season 1 uses the unchanged four original roles.
+const SUPPORT_ROLE:String="dawnkeeper"
+const SUPPORT_SPEC:Dictionary={"cost":160,"hp":190.0,"damage":14.0,"range":2.05,"interval":1.25,"speed":1.30,"block":0,"shield":1.0,"art":"prism","heal":45.0,"heal_interval":2.20}
+var support_roster:bool=false
+var heal_recovery:Dictionary={}
+var healing_casts:int=0
+var healing_done:float=0.0
+static func role_spec(kind:String)->Dictionary:
+	return SUPPORT_SPEC if kind==SUPPORT_ROLE else ROLES.get(kind,{})
+static func roster(support:bool)->Dictionary:
+	var result:=ROLES.duplicate(true)
+	if support:result[SUPPORT_ROLE]=SUPPORT_SPEC.duplicate(true)
+	return result
+func role_allowed(kind:String)->bool:return ROLES.has(kind) or (support_roster and kind==SUPPORT_ROLE)
 const PER_LANE:Array=[
 	["scout","swift","armor","scout"],
 	["armor","hound","shield","healer","swift"],
@@ -33,10 +48,10 @@ var fighter_deaths:int=0
 var fighter_distance:float=0
 var ranged_launches:int=0
 var ranged_impacts:int=0
-func _init(catalog:Dictionary,size:int,variant:String="classic")->void:
+func _init(catalog:Dictionary,size:int,variant:String="classic",support:bool=false)->void:
 	super(catalog,2 if size==1 else size)
 	assert(size in [1,2,4] and (variant=="classic" or (variant==PORTRAIT_DUEL and size==1)))
-	arena_variant=variant;team_size=size;extent=Vector2i(27,27) if size>1 else (Vector2i(13,17) if variant==PORTRAIT_DUEL else Vector2i(21,13))
+	support_roster=support;arena_variant=variant;team_size=size;extent=Vector2i(27,27) if size>1 else (Vector2i(13,17) if variant==PORTRAIT_DUEL else Vector2i(21,13))
 	shrine=Vector2i(13,13) if size>1 else (Vector2i(6,16) if variant==PORTRAIT_DUEL else Vector2i(20,6))
 	map=map.duplicate(true);map.name=BOARD_NAME;map.waves=WAVES;map.scale=1.10
 	map.waveQueues=[]
@@ -101,19 +116,19 @@ func fighter_in_slot(seat:int,slot:int)->Dictionary:
 		if int(f.owner)==seat and int(f.home)==slot:return f
 	return {}
 func fighter_stats(kind:String,level:int)->Dictionary:
-	var spec:Dictionary=ROLES[kind]
+	var spec:Dictionary=role_spec(kind)
 	return {"hp":float(spec.hp)*(1.0+.60*(level-1)),"damage":float(spec.damage)*(1.0+.54*(level-1)),"range":float(spec.range),"interval":float(spec.interval)*pow(.94,level-1),"speed":float(spec.speed),"block":int(spec.block),"shield":float(spec.shield)}
 func recruit(seat:int,slot:int,kind:String)->bool:
-	if phase!="build" or not valid_seat(seat) or not ROLES.has(kind) or slot not in formation_slots(seat) or fighter_count(seat)>=ROSTER_CAP or not fighter_in_slot(seat,slot).is_empty():return false
-	var cost:=int(ROLES[kind].cost)
+	if phase!="build" or not valid_seat(seat) or not role_allowed(kind) or slot not in formation_slots(seat) or fighter_count(seat)>=ROSTER_CAP or not fighter_in_slot(seat,slot).is_empty():return false
+	var cost:=int(role_spec(kind).cost)
 	if seat_gold[seat]<cost:return false
 	seat_gold[seat]-=cost
 	var stats:=fighter_stats(kind,1)
-	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"walk":false,"face":1,"spent":cost,"shot_target":-1})
+	fighters.append({"id":next_fighter_id,"owner":seat,"kind":kind,"home":slot,"progress":float(slot),"level":1,"hp":stats.hp,"max_hp":stats.hp,"cd":0.0,"attack_fx":0.0,"walk":false,"face":1,"spent":cost,"shot_target":-1,"heal_target":-1})
 	next_fighter_id+=1;return true
 func upgrade_price_fighter(seat:int,slot:int)->int:
 	var f:=fighter_in_slot(seat,slot)
-	return -1 if f.is_empty() or int(f.level)>=MAX_LEVEL else roundi(float(ROLES[f.kind].cost)*(1.20+.50*(int(f.level)-1)))
+	return -1 if f.is_empty() or int(f.level)>=MAX_LEVEL else roundi(float(role_spec(f.kind).cost)*(1.20+.50*(int(f.level)-1)))
 func upgrade_fighter(seat:int,slot:int)->bool:
 	if phase!="build" or not valid_seat(seat):return false
 	var f:=fighter_in_slot(seat,slot);var cost:=upgrade_price_fighter(seat,slot)
@@ -128,9 +143,9 @@ func sell_fighter(seat:int,slot:int)->bool:
 func begin_wave()->bool:
 	if phase!="build" or wave>=int(map.waves):return false
 	# Warriors revive at their bought formation only on the next wave.
-	engaged.clear();enemy_attack_cd.clear()
+	engaged.clear();enemy_attack_cd.clear();heal_recovery.clear()
 	for f in fighters:
-		f.progress=float(f.home);f.hp=float(f.max_hp);f.cd=0.0;f.attack_fx=0.0;f.walk=false;f.face=1;f.shot_target=-1
+		f.progress=float(f.home);f.hp=float(f.max_hp);f.cd=0.0;f.attack_fx=0.0;f.walk=false;f.face=1;f.shot_target=-1;f.heal_target=-1
 	return super()
 func fighter_position(f:Dictionary)->Vector2:
 	var route:Array[Vector2]=routes[int(f.owner)];var progress:=float(f.progress);var index:=clampi(floori(progress),0,route.size()-2)
@@ -146,14 +161,41 @@ func fighter_by_id(id:int)->Dictionary:
 	for f in fighters:
 		if int(f.id)==id:return f
 	return {}
+# Be exact about range, faction and recovery. A Dawnkeeper cannot heal
+# itself, another support, a fallen ally, or an ally on a different road.
+func wounded_ally(f:Dictionary)->Dictionary:
+	var target:Dictionary={};var best:=1.0
+	for ally in fighters:
+		if ally.id==f.id or ally.kind==SUPPORT_ROLE or ally.owner!=f.owner or float(ally.hp)<=0.0 or heal_recovery.has(int(ally.id)):continue
+		if absf(float(ally.progress)-float(f.progress))>float(SUPPORT_SPEC.range):continue
+		var ratio:=float(ally.hp)/float(ally.max_hp)
+		if ratio>=.95:continue
+		if ratio<best or (is_equal_approx(ratio,best) and not target.is_empty() and int(ally.id)<int(target.id)):target=ally;best=ratio
+	return target
+func release_heal(f:Dictionary)->void:
+	if not support_roster or f.kind!=SUPPORT_ROLE or float(f.hp)<=0.0:return
+	var target:=fighter_by_id(int(f.heal_target));f.heal_target=-1
+	if target.is_empty() or target.id==f.id or target.kind==SUPPORT_ROLE or target.owner!=f.owner or float(target.hp)<=0.0 or heal_recovery.has(int(target.id)) or absf(float(target.progress)-float(f.progress))>float(SUPPORT_SPEC.range)+.08:return
+	var amount:=minf(float(SUPPORT_SPEC.heal)+16.0*(int(f.level)-1),float(target.max_hp)*.12)
+	var actual:=minf(amount,float(target.max_hp)-float(target.hp))
+	if actual<=0:return
+	target.hp+=actual;heal_recovery[int(target.id)]=1.4;healing_casts+=1;healing_done+=actual
+	add_fx(fighter_position(f),fighter_position(target),Color("#b6ffb6"),"vanguard_heal",.38,.45)
+	if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_VANGUARD_HEAL ",f.id," ",target.id," ",actual)
 func advance_hero_combat(dt:float)->void:
 	# Replace the base fixed hero attack with the real moving roster.
 	engaged.clear();var block_counts:Dictionary={}
+	for id in heal_recovery.keys():
+		heal_recovery[id]=float(heal_recovery[id])-dt
+		if float(heal_recovery[id])<=0.0:heal_recovery.erase(id)
 	for f in fighters:
 		f.attack_fx=maxf(0.0,float(f.attack_fx)-dt);f.walk=false
-		if f.hp<=0:f.shot_target=-1;continue
+		if f.hp<=0:f.shot_target=-1;f.heal_target=-1;continue
 		var stats:=fighter_stats(str(f.kind),int(f.level))
 		f.cd=maxf(0.0,float(f.cd)-dt)
+		if f.kind==SUPPORT_ROLE and int(f.heal_target)>=0:
+			if float(f.attack_fx)>.135:continue
+			release_heal(f);continue
 		# A real sword/bow/cast wind-up holds the fighter in place. The third
 		# animation pose is the actual release, not just a visual flash.
 		if int(f.shot_target)>=0:
@@ -161,7 +203,7 @@ func advance_hero_combat(dt:float)->void:
 			var shot_id:=int(f.shot_target);f.shot_target=-1
 			for foe in enemies:
 				if int(foe.id)==shot_id and foe.hp>0:
-					if f.kind in ["ranger","arcanist"]:launch_warrior_projectile(f,foe,stats)
+					if f.kind in ["ranger","arcanist",SUPPORT_ROLE]:launch_warrior_projectile(f,foe,stats)
 					elif absf(float(foe.progress)-float(f.progress))<=float(stats.range)+.08:
 						hit(foe,float(stats.damage),0.0,false,float(stats.shield));fighter_hits+=1
 						var bash:bool=f.kind=="bulwark"
@@ -170,6 +212,13 @@ func advance_hero_combat(dt:float)->void:
 					break
 			continue
 		if float(f.attack_fx)>0.0:continue
+		if f.kind==SUPPORT_ROLE and float(f.cd)<=0:
+			var ally:=wounded_ally(f)
+			if not ally.is_empty():
+				f.cd=float(SUPPORT_SPEC.heal_interval);f.attack_fx=.27;f.heal_target=int(ally.id)
+				var heading:=fighter_position(ally).x-fighter_position(f).x
+				if absf(heading)>.001:f.face=1 if heading>0 else -1
+				continue
 		var target:=closest_foe(f);var prior:=float(f.progress);var prior_position:=fighter_position(f)
 		if target.is_empty():f.progress=move_toward(prior,float(f.home),float(stats.speed)*dt)
 		else:
@@ -197,7 +246,7 @@ func advance_hero_combat(dt:float)->void:
 			if f.hp<=0 or int(f.owner)!=int(e.lane):continue
 			var d:=absf(float(e.progress)-float(f.progress))
 			if d<=.77 and d<nearest_distance:nearest=f;nearest_distance=d
-			var role:Dictionary=ROLES[f.kind];var used:=int(block_counts.get(int(f.id),0))
+			var role:Dictionary=role_spec(f.kind);var used:=int(block_counts.get(int(f.id),0))
 			if d<=.78 and used<int(role.block) and not engaged.has(id):
 				engaged[id]=int(f.id);block_counts[int(f.id)]=used+1
 		var timer:=maxf(0.0,float(enemy_attack_cd.get(id,0.0))-dt)

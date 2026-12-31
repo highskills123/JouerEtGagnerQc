@@ -6,7 +6,8 @@ const BULWARK_ATLAS=preload("res://assets/vanguard-bulwark-atlas.webp")
 const RANGER_ATLAS=preload("res://assets/vanguard-ranger-atlas.webp")
 const ARCANIST_ATLAS=preload("res://assets/vanguard-arcanist-atlas.webp")
 const VANGUARD_ATLAS=preload("res://assets/vanguard-vanguard-atlas.webp")
-const ROLE_ATLASES={"bulwark":BULWARK_ATLAS,"ranger":RANGER_ATLAS,"arcanist":ARCANIST_ATLAS,"vanguard":VANGUARD_ATLAS}
+const DAWNKEEPER_ATLAS=preload("res://assets/vanguard-dawnkeeper-atlas.webp")
+const ROLE_ATLASES={"dawnkeeper":DAWNKEEPER_ATLAS,"bulwark":BULWARK_ATLAS,"ranger":RANGER_ATLAS,"arcanist":ARCANIST_ATLAS,"vanguard":VANGUARD_ATLAS}
 var fighter_frames:Dictionary={}
 func role_frame(role:String,mode:String,pose:int)->Texture2D:
 	var index:=0
@@ -89,6 +90,18 @@ func capture_paid_tier_changes(value:Dictionary)->void:
 		if not current.has(id) or now-int(summon_bursts[id].start)>=SUMMON_BURST_TICKS:summon_bursts.erase(id);reported_summon_phases.erase(id)
 
 func effect(fx:Dictionary)->void:
+	if fx.kind=="vanguard_heal":
+		var a:=at(fx.origin);var b:=at(fx.target)
+		if not visible(a,tile*1.5) and not visible(b,tile*1.5):return
+		var life:=clampf(float(fx.time)/maxf(.001,float(fx.duration)),0,1)
+		var ink:=Color("#b6ffb6")
+		draw_line(a,b,Color("#e2ffb5",life*.3),tile*.23,true)
+		draw_line(a,b,Color(ink,life),maxf(2.0,tile*.055),true)
+		draw_arc(b,tile*(.20+(1.0-life)*.40),0,TAU,28,Color(ink,life),maxf(2.0,tile*.045),true)
+		for i in range(5):
+			var pos:=b+Vector2.from_angle(float(i)*TAU/5.0+life)*tile*.27
+			draw_line(pos-Vector2(0,tile*.09),pos+Vector2(0,tile*.09),Color(ink,life),2,true)
+		return
 	if fx.kind not in ["vanguard_strike","vanguard_bash"]:super(fx);return
 	var origin:=at(fx.origin);var target:=at(fx.target)
 	if not visible(origin,tile*1.5) and not visible(target,tile*1.5):return

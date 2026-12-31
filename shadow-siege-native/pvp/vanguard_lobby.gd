@@ -37,6 +37,8 @@ var raid_page:int=0
 var raid_page_button:Button
 const RAID_PAGES=[["scout","armor","hound","healer"],["shield","warden","scarab"]]
 var roster_buttons:Dictionary={}
+var roster_page:int=0
+var roster_page_button:Button
 var recruit_button:Button
 var forge_button:Button
 var release_button:Button
@@ -128,7 +130,7 @@ func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant)
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
-	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
+	speed=1;roster_page=0;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
@@ -152,12 +154,17 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
 		if diagnostic():diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation))
 	var roster:=HBoxContainer.new();layout.add_child(roster);roster_buttons.clear()
-	for role in SiegeVanguardBoard.ROLES:
-		var spec:Dictionary=SiegeVanguardBoard.ROLES[role]
-		var card:=button(roster,"%s\n%d G"%[role.to_upper(),int(spec.cost)],func():selected_role=role;refresh(),15)
+	for role in SiegeVanguardBoard.roster(bool(g.get("support_roster",false))):
+		var spec:Dictionary=SiegeVanguardBoard.role_spec(role)
+		var card:=button(roster,"%s\n%d G"%[role.to_upper(),int(spec.cost)],func():selected_role=role;roster_page=1 if role==SiegeVanguardBoard.SUPPORT_ROLE else 0;refresh(),15)
 		card.toggle_mode=true;card.custom_minimum_size.y=86;card.expand_icon=true;card.icon=(arena.actors as SiegeVanguardActors).fighter_texture({"kind":role,"mode":"idle","pose":-1})
 		card.add_theme_constant_override("icon_max_width",58);card.tooltip_text="HP %d • Attack %d • Range %.2f • Blocks %d"%[int(spec.hp),int(spec.damage),float(spec.range),int(spec.block)];roster_buttons[role]=card
-	role_detail_label=label("",15);role_detail_label.custom_minimum_size.y=24;layout.add_child(role_detail_label)
+		if role==SiegeVanguardBoard.SUPPORT_ROLE:card.tooltip_text="HP %d • Heal up to %d / %.1fs, max 12%% ally HP • Own lane, no revive"%[int(spec.hp),int(spec.heal),float(spec.heal_interval)]
+	var role_info:=HBoxContainer.new();layout.add_child(role_info)
+	role_detail_label=label("",15);role_detail_label.custom_minimum_size.y=24;role_detail_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;role_info.add_child(role_detail_label)
+	roster_page_button=button(role_info,"SUPPORT ›",func():roster_page=1-roster_page;selected_role=SiegeVanguardBoard.SUPPORT_ROLE if roster_page==1 else "vanguard";refresh(),14)
+	roster_page_button.size_flags_horizontal=Control.SIZE_SHRINK_END;roster_page_button.custom_minimum_size=Vector2(110,32)
+	roster_page_button.visible=bool(g.get("support_roster",false))
 	economy_label=label("",17);layout.add_child(economy_label)
 	round_recap_label=label("",15);round_recap_label.autowrap_mode=TextServer.AUTOWRAP_OFF;round_recap_label.clip_text=true;round_recap_label.custom_minimum_size.y=27;round_recap_label.add_theme_color_override("font_color",Color("#a4ead1"));round_recap_label.hide();layout.add_child(round_recap_label)
 	var economy:=HBoxContainer.new();layout.add_child(economy)
@@ -232,8 +239,11 @@ func advance(delta:float)->void:
 	refresh()
 func role_detail(row:Dictionary)->String:
 	if not row.is_empty():
+		if row.kind==SiegeVanguardBoard.SUPPORT_ROLE:
+			return "DAWNKEEPER • T%d • %d/%d HP • HEAL ≤%d"%[int(row.level),ceili(float(row.hp)),int(row.max_hp),int(SiegeVanguardBoard.SUPPORT_SPEC.heal)+16*(int(row.level)-1)]
 		return "%s • TIER %d • %d/%d HP"%[str(row.kind).to_upper(),int(row.level),ceili(float(row.hp)),int(row.max_hp)]
-	var spec:Dictionary=SiegeVanguardBoard.ROLES[selected_role]
+	var spec:Dictionary=SiegeVanguardBoard.role_spec(selected_role)
+	if selected_role==SiegeVanguardBoard.SUPPORT_ROLE:return "DAWNKEEPER • %d HP • HEAL %d / %.1fs"%[int(spec.hp),int(spec.heal),float(spec.heal_interval)]
 	var role_trait:String="BLOCKS %d"%int(spec.block) if int(spec.block)>0 else ("SHIELD DMG ×%.1f"%float(spec.shield) if float(spec.shield)>1.0 else "RANGE %.2f"%float(spec.range))
 	return "%s • %d HP • %d DMG • %s"%[selected_role.to_upper(),int(spec.hp),int(spec.damage),role_trait]
 func refresh_round_recap(f:Dictionary)->void:
@@ -277,9 +287,14 @@ func refresh()->void:
 	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[int(f.seat)].ready and command_available();var done:=bool(f.finished)
 	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
 	role_detail_label.text=role_detail(row);arena.set_formation_preview(selected_role,selected_slot)
-	for role in roster_buttons:roster_buttons[role].set_pressed_no_signal(role==selected_role)
-	recruit_button.visible=not has;recruit_button.disabled=not preparing or selected_slot<0 or int(v.owned)>=int(v.capacity) or int(f.gold)<int(SiegeVanguardBoard.ROLES[selected_role].cost)
-	recruit_button.text="RECRUIT %d G"%int(SiegeVanguardBoard.ROLES[selected_role].cost)
+	for role in roster_buttons:
+		var card:Button=roster_buttons[role]
+		card.set_pressed_no_signal(role==selected_role)
+		card.visible=(role==SiegeVanguardBoard.SUPPORT_ROLE)==(roster_page==1)
+	if is_instance_valid(roster_page_button):
+		roster_page_button.text="‹ FRONTLINE" if roster_page==1 else "SUPPORT ›"
+	recruit_button.visible=not has;recruit_button.disabled=not preparing or selected_slot<0 or int(v.owned)>=int(v.capacity) or int(f.gold)<int(SiegeVanguardBoard.role_spec(selected_role).cost)
+	recruit_button.text="RECRUIT %d G"%int(SiegeVanguardBoard.role_spec(selected_role).cost)
 	forge_button.visible=has;forge_button.disabled=not preparing or not has or int(row.get("forge_cost",-1))<0 or int(f.gold)<int(row.get("forge_cost",-1));forge_button.text="MAX" if int(row.get("forge_cost",-1))<0 else "FORGE %d G"%int(row.forge_cost)
 	SiegeGuardianTierFX.update_upgrade_icon(forge_button,row.get("level"),int(row.get("forge_cost",-1)),has and preparing)
 	release_button.visible=has;release_button.disabled=not preparing;release_button.text="SELL +%d G"%int(row.get("refund",0))
@@ -338,6 +353,8 @@ func report_battle(generation:int)->void:
 			var gate:Array=arena.geometry.routes[lane][0];var p:=minimap.get_screen_transform()*minimap.map_point(Vector2(gate[0],gate[1]))
 			print("SS_NATIVE_VANGUARD_MAP_GATE ",lane," ",roundi(p.x)," ",roundi(p.y))
 	if f.phase!="build" or bool(f.members[int(f.seat)].ready):return
+	report_point("VANGUARD_ROSTER_PAGE",roster_page_button)
+	if is_instance_valid(roster_page_button) and roster_page_button.visible:print("SS_NATIVE_VANGUARD_ROSTER_PAGE ",roster_page)
 	var target:=ready_touch_target()
 	if not target.is_empty():
 		var p:=ready_button.get_screen_transform()*(ready_button.size*.5)

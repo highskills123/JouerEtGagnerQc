@@ -12,6 +12,7 @@ static func exact_cell(v:Variant,p:Vector2i)->bool:
 	return v is Array and v.size()==2 and integer(v[0],p.x,p.x) and integer(v[1],p.y,p.y)
 static func geometry(g:Variant)->bool:
 	if not g is Dictionary or g.get("protocol")!=SiegeVanguardProjection.PROTOCOL or g.get("name")!=SiegeVanguardBoard.BOARD_NAME or not integer(g.get("team_size"),1,4):return false
+	if g.has("support_roster") and g.support_roster!=true:return false
 	var n:=int(g.team_size)
 	if n not in [1,2,4] or not integer(g.get("waves"),6,6) or not integer(g.get("max_lives"),10*n,10*n):return false
 	var variant:Variant=g.get("arena_variant","classic")
@@ -38,6 +39,8 @@ static func score(row:Variant,n:int)->bool:
 	return row is Array and row.size()==3 and integer(row[0],0,6) and integer(row[1],0,10*n) and integer(row[2],0,1000000)
 static func frame(f:Variant,g:Dictionary)->bool:
 	if not geometry(g) or not f is Dictionary or f.get("protocol")!=SiegeVanguardProjection.PROTOCOL or f.get("arena_variant","classic")!=g.get("arena_variant","classic"):return false
+	if f.get("support_roster",false)!=g.get("support_roster",false):return false
+	var roles:=SiegeVanguardBoard.roster(bool(g.get("support_roster",false)))
 	var n:=int(g.team_size);var w:=int(g.extent[0]);var h:=int(g.extent[1])
 	if not integer(f.get("team_size"),n,n) or not integer(f.get("team"),0,1) or not integer(f.get("seat"),0,n-1) or not integer(f.get("tick"),0,SiegeVanguardMatch.VANGUARD_TICKS) or not integer(f.get("next_seq"),0,SiegeVanguardMatch.VANGUARD_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
 	if f.get("phase") not in ["build","wave","finished"] or f.get("board_phase") not in ["build","wave","won","lost"] or not integer(f.get("wave"),0,6):return false
@@ -55,7 +58,7 @@ static func frame(f:Variant,g:Dictionary)->bool:
 	if not f.get("fighters") is Array or f.fighters.size()>n*SiegeVanguardBoard.ROSTER_CAP:return false
 	var ids:Dictionary={};var slots:Dictionary={}
 	for row in f.fighters:
-		if not row is Dictionary or not row.get("kind") is String or not SiegeVanguardBoard.ROLES.has(row.kind) or not integer(row.get("id"),1,100000) or ids.has(int(row.id)) or not integer(row.get("owner"),0,n-1):return false
+		if not row is Dictionary or not row.get("kind") is String or not roles.has(row.kind) or not integer(row.get("id"),1,100000) or ids.has(int(row.id)) or not integer(row.get("owner"),0,n-1):return false
 		var owner:=int(row.owner);var route:Array=g.routes[owner]
 		if not integer(row.get("home"),4,route.size()-3) or slots.has(Vector2i(owner,int(row.home))) or not integer(row.get("level"),1,SiegeVanguardBoard.MAX_LEVEL):return false
 		if not number(row.get("hp"),0,100000) or not number(row.get("max_hp"),1,100000) or float(row.hp)>float(row.max_hp)+.02 or not number(row.get("range"),0,4):return false
@@ -86,9 +89,9 @@ static func frame(f:Variant,g:Dictionary)->bool:
 		if not row is Dictionary or not integer(row.get("seat"),0,n-1) or not integer(row.get("gate"),0,n-1) or row.get("kind") not in SiegeSharedMatch.PING_KINDS or not integer(row.get("left"),1,SiegeSharedMatch.PING_DURATION):return false
 	var v=f.get("vanguard")
 	if not v is Dictionary or not integer(v.get("workers"),0,SiegeVanguardMatch.WORKER_CAP) or not integer(v.get("embers"),0,SiegeVanguardMatch.EMBER_CAP) or not integer(v.get("capacity"),8,8) or not integer(v.get("owned"),0,8) or not integer(v.get("worker_cost"),-1,300) or not integer(v.get("ember_rate"),70,310) or not integer(v.get("income"),0,SiegeWarEconomyMatch.INCOME_CAP) or not integer(v.get("income_paid"),0,100000):return false
-	if not v.get("roles") is Dictionary or v.roles.size()!=SiegeVanguardBoard.ROLES.size():return false
-	for kind in SiegeVanguardBoard.ROLES:
-		if not v.roles.has(kind) or not v.roles[kind] is Dictionary or not integer(v.roles[kind].get("cost"),int(SiegeVanguardBoard.ROLES[kind].cost),int(SiegeVanguardBoard.ROLES[kind].cost)):return false
+	if not v.get("roles") is Dictionary or v.roles.size()!=roles.size():return false
+	for kind in roles:
+		if not v.roles.has(kind) or not v.roles[kind] is Dictionary or not integer(v.roles[kind].get("cost"),int(roles[kind].cost),int(roles[kind].cost)):return false
 	var wars=f.get("tower_wars")
 	if not wars is Dictionary or wars.get("ruleset")!=SiegeVanguardMatch.VANGUARD_RULESET or wars.get("send_currency")!="ember" or wars.get("embers")!=v.embers or wars.get("workers")!=v.workers or not wars.get("available") is bool or not integer(wars.get("next_wave"),1,7) or not integer(wars.get("used"),0,SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT):return false
 	for key in ["incoming","outgoing"]:
@@ -103,4 +106,8 @@ static func frame(f:Variant,g:Dictionary)->bool:
 		if not integer(recap.wave,1,int(f.wave)) or not integer(recap.gold_earned,0,1000000) or not integer(recap.income_earned,0,SiegeWarEconomyMatch.INCOME_CAP) or float(recap.income_earned)>float(recap.gold_earned) or not integer(recap.embers_earned,0,SiegeVanguardMatch.EMBER_CAP) or not integer(recap.team_kills,0,1000000) or not integer(recap.shrine_lost,0,int(f.max_lives)) or not integer(recap.fighters_total,0,SiegeVanguardBoard.ROSTER_CAP) or not integer(recap.fighters_alive,0,int(recap.fighters_total)):return false
 	return true
 static func result(r:Variant,f:Dictionary)->bool:
-	return r is Dictionary and r.get("ruleset")==SiegeVanguardMatch.VANGUARD_RULESET and r.get("arena")=="vanguard" and r.get("arena_variant","classic")==f.get("arena_variant","classic") and integer(r.get("team_size"),int(f.team_size),int(f.team_size)) and integer(r.get("winner"),-1,1) and r.winner==f.winner and r.get("team_scores") is Array and r.team_scores.size()==2 and score(r.team_scores[0],int(f.team_size)) and score(r.team_scores[1],int(f.team_size)) and r.get("reason") is String and integer(r.get("ticks"),int(f.tick),int(f.tick)) and bool(f.finished)
+	if not r is Dictionary:return false
+	if f.get("support_roster",false):
+		if not r.get("healing_casts") is Array or r.healing_casts.size()!=2 or not r.healing_casts.all(func(x):return integer(x,0,1000000)):return false
+	elif r.has("healing_casts"):return false
+	return r is Dictionary and r.get("support_roster",false)==f.get("support_roster",false) and r.get("ruleset")==SiegeVanguardMatch.VANGUARD_RULESET and r.get("arena")=="vanguard" and r.get("arena_variant","classic")==f.get("arena_variant","classic") and integer(r.get("team_size"),int(f.team_size),int(f.team_size)) and integer(r.get("winner"),-1,1) and r.winner==f.winner and r.get("team_scores") is Array and r.team_scores.size()==2 and score(r.team_scores[0],int(f.team_size)) and score(r.team_scores[1],int(f.team_size)) and r.get("reason") is String and integer(r.get("ticks"),int(f.tick),int(f.tick)) and bool(f.finished)

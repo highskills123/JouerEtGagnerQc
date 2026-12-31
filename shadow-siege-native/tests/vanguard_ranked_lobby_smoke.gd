@@ -49,6 +49,7 @@ func run()->void:
 	await process_frame;await process_frame
 	var mid:=l.client.vanguard_match_id;var row:Dictionary=server.vanguard_matches[mid]
 	var game:SiegeVanguardMatch=row.game
+	assert(not l.roster_buttons.has("dawnkeeper") and not l.roster_page_button.visible and not l.arena.geometry.has("support_roster"))
 	assert(l.client.vanguard_match_ranked and l.client.vanguard_state.team==0 and l.team_label.text.contains("RANKED LOCAL") and not l.team_label.text.contains("UNRANKED"))
 	assert(view.encloses(l.arena.get_global_rect()) and view.encloses(l.ready_button.get_global_rect()) and not l.pause_button.visible and not l.speed_button.visible)
 	for pair in [[6,"bulwark"],[8,"ranger"],[10,"arcanist"],[12,"vanguard"]]:

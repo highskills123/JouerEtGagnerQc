@@ -41,6 +41,6 @@ def build(source,role,y_cuts=None,scale=1.1,last_row_x_cuts=None):
     (master_dir/(name+"-source.json")).write_text(json.dumps(metadata,indent=2)+"\n")
     print(metadata)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("source",type=Path);p.add_argument("role",choices=("ranger","arcanist","vanguard","bulwark"))
+    p=argparse.ArgumentParser();p.add_argument("source",type=Path);p.add_argument("role",choices=("ranger","arcanist","vanguard","bulwark","dawnkeeper"))
     p.add_argument("--row-cuts",nargs=4,type=int);p.add_argument("--last-row-x-cuts",nargs=4,type=int);p.add_argument("--scale",type=float,default=1.1)
     args=p.parse_args();build(args.source,args.role,args.row_cuts,args.scale,args.last_row_x_cuts)
