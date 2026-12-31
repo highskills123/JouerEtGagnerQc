@@ -1,0 +1,31 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "source_sha256": "2a540b2823e4f6d7ea22db6443e4124f501ed430d15355baa90e9f8490c0f9bd",
+  "runtime_sha256": "f6232b2b500af53627b40cda72123483105ba9a56a81301110104786750ded1a",
+  "master_sha256": "c2f6be2f73279225a5f776cf8d75f230f0b80f1c92914cafe4d7c1c282faac7b",
+  "master_is_upscaled": true,
+  "poses": [
+    "idle",
+    "walk1",
+    "walk2",
+    "walk3",
+    "walk4",
+    "bow_draw",
+    "aim",
+    "release",
+    "recover"
+  ],
+  "baseline": 450,
+  "master_note": "Original nine-pose winter ranger generated using built-in image generation; nine independent alpha components aligned to feet in 512px cells; archival enlargement, not native 4K."
+}

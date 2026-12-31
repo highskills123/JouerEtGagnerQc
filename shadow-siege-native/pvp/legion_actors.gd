@@ -5,7 +5,8 @@ extends SiegeVanguardActors
 const RUNELORD_ATLAS=preload("res://assets/legion-runelord-atlas.webp")
 const STORMSHOT_ATLAS=preload("res://assets/legion-stormshot-atlas.webp")
 const IRONCLAD_ATLAS=preload("res://assets/legion-ironclad-atlas.webp")
-const LEGION_ATLASES={"runelord":RUNELORD_ATLAS,"stormshot":STORMSHOT_ATLAS,"ironclad":IRONCLAD_ATLAS}
+const FROSTBOW_ATLAS=preload("res://assets/legion-frostbow-atlas.webp")
+const LEGION_ATLASES={"runelord":RUNELORD_ATLAS,"stormshot":STORMSHOT_ATLAS,"ironclad":IRONCLAD_ATLAS,"frostbow":FROSTBOW_ATLAS}
 func legion_role_frame(role:String,mode:String,pose:int)->Texture2D:
 	var index:=0
 	if pose in range(4):
