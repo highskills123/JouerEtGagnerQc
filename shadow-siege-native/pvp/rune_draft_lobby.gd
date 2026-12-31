@@ -211,8 +211,8 @@ func start()->void:
 	draft_row=HBoxContainer.new();layout.add_child(draft_row)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3);refresh(),17)
-	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17)
-	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17)
+	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
+	pause_button=button(nav,"PAUSE",func():paused=not paused;accumulator=0;refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	arena=SiegeRuneDraftArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena);arena.setup_battle(battle)
 	if debug_android() and battle is SiegeRuneFusionBattle and arena.terrain.art!=null:
 		print("SS_NATIVE_FUSION_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height()," ",battle.path.size())
@@ -224,10 +224,11 @@ func start()->void:
 	roster_row=HBoxContainer.new();roster.add_child(roster_row)
 	button(row,"›",func():SiegeGuardianRosterPaging.page(roster,1),22).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	var actions:=HBoxContainer.new();layout.add_child(actions)
-	build_button=button(actions,"BUILD",buy,21,true);upgrade_button=button(actions,"UPGRADE",upgrade,17);sell_button=button(actions,"SELL",sell,17)
+	build_button=button(actions,"BUILD",buy,19,true);SiegeSoloHud.action(build_button,"build",20,true)
+	upgrade_button=button(actions,"UPGRADE",upgrade,17);sell_button=button(actions,"SELL",sell,17);SiegeSoloHud.action(sell_button,"sell",18)
 	SiegeGuardianTierFX.configure_upgrade_button(upgrade_button)
-	wave_button=button(actions,"START WAVE",next_wave,21,true)
-	spell_button=button(actions,"SPELL",func():aiming=not aiming;message="Tap an actual enemy group." if aiming else "Aim cancelled.";refresh(),18)
+	wave_button=button(actions,"START WAVE",next_wave,19,true);SiegeSoloHud.action(wave_button,"wave",20,true)
+	spell_button=button(actions,"SPELL",func():aiming=not aiming;message="Tap an actual enemy group." if aiming else "Aim cancelled.";refresh(),17);SiegeSoloHud.action(spell_button,"spell",18)
 	message_label=label(message,18)
 	# Reserve the two-line tactical caption, so an Astral rune selection
 	# cannot shift the actual build action down/up under the player's thumb.
@@ -461,6 +462,8 @@ func report_controls()->void:
 	if battle==null or not is_instance_valid(arena):return
 	if solo_stats.size()==3 and solo_stats.values().all(func(card):return card.icon.is_visible_in_tree() and card.icon.size.x>=22):
 		print("SS_NATIVE_DRAFT_HUD_ART ",solo_stats.gold.icon.texture.resource_path," ",solo_stats.shrine.icon.texture.resource_path," ",solo_stats.wave.icon.texture.resource_path)
+	if build_button.icon!=null and wave_button.icon!=null and spell_button.icon!=null and [build_button,wave_button,spell_button,sell_button,pause_button,speed_button].all(func(control):return get_viewport_rect().grow(.1).encloses(control.get_global_rect())):
+		print("SS_NATIVE_DRAFT_ACTION_ART ",build_button.icon.resource_path," ",wave_button.icon.resource_path," ",spell_button.icon.resource_path)
 	for id in draft_buttons:report_point("DRAFT_OFFER_"+str(id).to_upper(),draft_buttons[id])
 	for id in roster_buttons:
 		if roster.get_global_rect().encloses(roster_buttons[id].get_global_rect()):report_point("DRAFT_ROSTER_"+str(id).to_upper(),roster_buttons[id])
