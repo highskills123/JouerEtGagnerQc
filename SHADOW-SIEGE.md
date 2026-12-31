@@ -3224,3 +3224,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1543 — Native portrait duel selection and genuine map preview
 - Vanguard selection now shows the actual route/extent/shrine for classic duel, Emerald Stair portrait duel, and 2v2/4v4 team arenas. A true native 1v1 map chooser starts the independent portrait offline game; private selection is explicitly classic-only until portrait room negotiation is implemented.
 - Actual battlefield preview and portrait arena fill over 90% of available field height instead of black top/bottom bands; touch placement, paid workers/units and six-wave finish remain real. Four focused source tests pass, original classic/team navigation and all custom filters preserved. Temporary shared terrain until new original portrait art.
+
+### V1544 — Original painted Emerald Stair terrain
+- Original orthographic emerald stone and bronze-inlaid portrait fortress replaces the temporary art in both actual duel and route preview. Live game route/gate/shrine and formation positions stay independent of painting. Original 1086×1448, exact 1170×1530 runtime texture (862 KiB Godot), enlarged 3120×4080 master explicitly not native 4K.
+- Three focused source tests pass, including archive/source dimensions and hash, correct native portrait art and over 90% combat field height with a genuine full six-wave match, classic and grand art preserved. Installed Android proof remains separate.
