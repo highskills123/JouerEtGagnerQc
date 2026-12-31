@@ -32,7 +32,7 @@ func play(n:int)->void:
 	var own:=game.boards[0] as SiegeVanguardBoard;var seat:int=local.vanguard_state.seat
 	assert(l.team_label.text.contains("PRIVATE LOCAL") and not l.pause_button.visible and not l.speed_button.visible and l.arena.extent==Vector2i(15,19) and l.arena.terrain.art.resource_path==SiegeVanguardTerrain.FOUNDRY_DUEL_ART and l.arena.board_rect.size.y/l.arena.size.y>.9)
 	var view:=Rect2(Vector2.ZERO,Vector2(720,1280));assert(view.encloses(l.arena.get_global_rect()) and view.encloses(l.worker_button.get_global_rect()) and view.encloses(l.ready_button.get_global_rect()))
-	for pair in [[6,"bulwark"],[8,"ranger"],[10,"arcanist"],[12,"vanguard"]]:
+	for pair in [[34,"bulwark"],[36,"ranger"],[38,"arcanist"],[40,"vanguard"]]:
 		l.roster_buttons[pair[1]].pressed.emit();tap_slot(pair[0]);assert(not l.recruit_button.disabled);l.recruit_button.pressed.emit();await sync_ui()
 	assert(own.fighter_count(seat)==4 and own.seat_gold[seat]==75)
 	l.worker_button.pressed.emit();await sync_ui();assert(game.workers[seat]==1)

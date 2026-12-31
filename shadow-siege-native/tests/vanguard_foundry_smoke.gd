@@ -22,9 +22,9 @@ func run()->void:
 	bad=g.duplicate(true);bad.formation_slots[0][-1]=45;assert(not SiegeVanguardWire.geometry(bad))
 	assert(not p.human("recruit",{"slot":45,"kind":"vanguard"}) and p.frame().gold==600)
 	p.advance(1.0/30.0)
-	for pair in [[6,"bulwark"],[8,"ranger"],[10,"arcanist"],[12,"vanguard"]]:assert(p.human("recruit",{"slot":pair[0],"kind":pair[1]}))
+	for pair in [[34,"bulwark"],[36,"ranger"],[38,"arcanist"],[40,"vanguard"]]:assert(p.human("recruit",{"slot":pair[0],"kind":pair[1]}))
 	assert(p.human("worker") and p.human("ready"))
-	var sent:=false;var planned:=-1
+	var sent:=false;var planned:=-1;var rush_seen:=false
 	for tick in range(30000):
 		if m.finished:break
 		if m.phase=="build" and b.wave>0 and planned!=b.wave:
@@ -34,6 +34,8 @@ func run()->void:
 				if b.seat_gold[0]>=100 and b.fighter_count(0)<b.ROSTER_CAP and b.fighter_in_slot(0,slot).is_empty():assert(p.human("recruit",{"slot":slot,"kind":"vanguard"}))
 			p.advance(1.0/30.0);assert(p.human("ready"))
 		p.advance(1.0/30.0)
+		if b.enemies.any(func(e):return is_equal_approx(b.path_speed_multiplier(e),1.30)):rush_seen=true
+	assert(rush_seen)
 	assert(m.finished and b.wave==6 and m.score(b)[0]==6 and m.score(m.boards[1])[0]==6 and sent and b.ranged_impacts>0 and b.fighter_hits>0)
 	assert(SiegeVanguardWire.frame(p.frame(),g) and SiegeVanguardWire.result(m.result,p.frame()) and m.result.arena_variant==variant)
 	assert(p.record_saved and p.records.get_record("vanguard:1:obsidian-foundry").plays==1 and p.records.get_record("vanguard:1:emerald-stair").plays==0 and p.records.get_record("vanguard:1").plays==0 and p.records.get_record("vanguard:1:obsidian-foundry:veteran").plays==0)

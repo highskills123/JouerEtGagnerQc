@@ -642,6 +642,12 @@ func report_battle(generation:int)->void:
 		print("SS_NATIVE_VANGUARD_TEAM_SIGNAL_PICKER ",team_ping_gate)
 
 	print("SS_NATIVE_VANGUARD_CAMERA ",arena.zoom_index," ",str(is_instance_valid(minimap) and minimap.visible))
+	if arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL:
+		print("SS_NATIVE_VANGUARD_FOUNDRY_FOCUS ",arena.zoom_index," ",roundi(arena.focus.x*100)," ",roundi(arena.focus.y*100)," ",gold," ",owned," ",selected_slot)
+		if arena.zoom_index==2 and not minimap.visible:
+			var from:=arena.get_screen_transform()*(arena.size*Vector2(.66,.55))
+			var to:=arena.get_screen_transform()*(arena.size*Vector2(.34,.55))
+			print("SS_NATIVE_VANGUARD_FOUNDRY_PAN_TARGET ",roundi(from.x)," ",roundi(from.y)," ",roundi(to.x)," ",roundi(to.y))
 	if is_instance_valid(minimap) and minimap.visible:
 		for lane in range(arena.geometry.routes.size()):
 			var gate:Array=arena.geometry.routes[lane][0];var p:=minimap.get_screen_transform()*minimap.map_point(Vector2(gate[0],gate[1]))

@@ -2,9 +2,16 @@ import re
 import base64
 import json
 import unittest
-from android_vanguard_harness import parse_state,target_pattern,verify_meters,verify_visuals,login_form_pattern,parse_ladder_diagnostic,parse_json_diagnostic
+from android_vanguard_harness import PORTRAIT_MAPS,parse_state,target_pattern,verify_meters,verify_visuals,login_form_pattern,parse_ladder_diagnostic,parse_json_diagnostic
 
 class VanguardEvidenceTests(unittest.TestCase):
+    def test_foundry_is_not_an_emerald_relabel(self):
+        self.assertEqual(PORTRAIT_MAPS["emerald-stair"],("EMERALD_STAIR",13,17,33))
+        self.assertEqual(PORTRAIT_MAPS["obsidian-foundry"],("OBSIDIAN_FOUNDRY",15,19,47))
+        p=r"SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 2 (-?\d+) (-?\d+) 600 0 -1\b"
+        self.assertEqual(re.search(p,"SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 2 780 1200 600 0 -1").groups(),("780","1200"))
+        for bad in ("SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 1 780 1200 600 0 -1","SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 2 780 1200 500 1 12","SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 2 780 1200 600 0 13"):
+            self.assertIsNone(re.search(p,bad))
     def test_latest_state_and_command_availability(self):
         old="SS_NATIVE_VANGUARD_STATE private 4 0 0 build build 2 500 220 1 4 false 8 ranger 0 false:true"
         new="SS_NATIVE_VANGUARD_STATE private 4 0 0 build build 2 375 220 1 5 false 8 ranger 0 true:false"

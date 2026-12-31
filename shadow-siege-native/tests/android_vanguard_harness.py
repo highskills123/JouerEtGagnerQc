@@ -12,6 +12,7 @@ from pathlib import Path
 STATE = re.compile(r"SS_NATIVE_VANGUARD_STATE (offline|private|ranked) (\d+) (\d+) (\d+) (\w+) (\w+) (\d+) (\d+) (\d+) (\d+) (\d+) (true|false) (-?\d+) (\w+) (\d+) (true|false):(true|false)\b")
 FIELDS = "mode size team seat phase board_phase wave gold embers workers owned ready slot role gate raids available".split()
 COSTS = {"bulwark":155,"ranger":125,"arcanist":145,"vanguard":100}
+PORTRAIT_MAPS={"emerald-stair":("EMERALD_STAIR",13,17,33),"obsidian-foundry":("OBSIDIAN_FOUNDRY",15,19,47)}
 
 def parse_state(line):
     rows=list(STATE.finditer(line))
@@ -143,8 +144,9 @@ class Fixture:
                 self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_MAP {self.size} classic ",after=after_size)
                 after=after_size
                 if self.variant!="classic":
-                    after=len(self.logs());self.control("VANGUARD_MAP_EMERALD_STAIR")
-                    self.wait(r"SS_NATIVE_VANGUARD_NETWORK_MAP 1 emerald-stair 13 17 33",after=after)
+                    map_control,w,h,cells=PORTRAIT_MAPS[self.variant]
+                    after=len(self.logs());self.control("VANGUARD_MAP_"+map_control)
+                    self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_MAP 1 {self.variant} {w} {h} {cells}\b",after=after)
             else:self.control("VANGUARD_SIZE_"+str(self.size),after)
             if self.mode=="ranked":
                 after=len(self.logs())
@@ -166,16 +168,19 @@ class Fixture:
                 after=len(self.logs());self.control("VANGUARD_SIZE_"+str(self.size))
                 self.wait(fr"SS_NATIVE_VANGUARD_PREVIEW {self.size} classic ",after=after)
                 if self.variant!="classic":
-                    after=len(self.logs());self.control("VANGUARD_MAP_EMERALD_STAIR")
-                    self.wait(r"SS_NATIVE_VANGUARD_PREVIEW 1 emerald-stair 13 17 33",after=after)
+                    map_control,w,h,cells=PORTRAIT_MAPS[self.variant]
+                    after=len(self.logs());self.control("VANGUARD_MAP_"+map_control)
+                    self.wait(fr"SS_NATIVE_VANGUARD_PREVIEW 1 {self.variant} {w} {h} {cells}\b",after=after)
             else:self.control("VANGUARD_SIZE_"+str(self.size))
             if self.difficulty=="veteran":
                 after=len(self.logs());self.control("VANGUARD_AI_VETERAN")
                 self.wait("SS_NATIVE_VANGUARD_AI_POLICY veteran",after=after)
             self.control("VANGUARD_PLAY",after)
-        self.wait(fr"SS_NATIVE_VANGUARD_START {self.mode} {self.size} "+("13 17" if self.variant!="classic" else ("21 13" if self.size==1 else "27 27")))
+        extent="%d %d"%PORTRAIT_MAPS[self.variant][1:3] if self.variant!="classic" else ("21 13" if self.size==1 else "27 27")
+        self.wait(fr"SS_NATIVE_VANGUARD_START {self.mode} {self.size} {extent}\b")
         self.wait(re.escape(self.expected_art));self.state(mode=self.mode,size=self.size,phase="build",wave=0,gold=600,owned=0,available=True)
         self.shot("00-original-arena")
+        if self.variant=="obsidian-foundry":self.foundry_camera_proof()
         if self.verify_tactics:
             after=len(self.logs());self.control("VANGUARD_MINIMAP")
             self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 true",after=after)
@@ -185,6 +190,24 @@ class Fixture:
             after=len(self.logs());a("shell","input","keyevent","KEYCODE_BACK")
             self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 false",after=after)
             self.state(wave=0,gold=600,owned=0,available=True)
+    def foundry_camera_proof(self):
+        self.wait(r"SS_NATIVE_VANGUARD_FOUNDRY_VENTS 6 130\b")
+        s=self.state(wave=0,gold=600,owned=0,available=True)
+        for level in (1,2):
+            after=len(self.logs());self.control("VANGUARD_ZOOM")
+            self.wait(fr"SS_NATIVE_VANGUARD_CAMERA {level} false",after=after)
+        before=self.wait(r"SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 2 (-?\d+) (-?\d+) 600 0 -1\b",after=after)
+        before_xy=tuple(map(int,before.groups()))
+        target=self.wait(r"SS_NATIVE_VANGUARD_FOUNDRY_PAN_TARGET (\d+) (\d+) (\d+) (\d+)\b",after=after)
+        after=len(self.logs());self.adb("shell","input","swipe",*target.groups(),450)
+        m=self.wait(r"SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 2 (-?\d+) (-?\d+) 600 0 -1\b",after=after)
+        assert tuple(map(int,m.groups()))!=before_xy
+        self.shot("00d-real-foundry-panned-camera")
+        back=len(self.logs());self.adb("shell","input","keyevent","KEYCODE_BACK")
+        self.wait(r"SS_NATIVE_VANGUARD_CAMERA 0 false",after=back)
+        self.wait(r"SS_NATIVE_VANGUARD_FOUNDRY_FOCUS 0 -?\d+ -?\d+ 600 0 -1\b",after=back)
+        assert self.state(wave=0,gold=600,owned=0,slot=s["slot"],available=True)
+        (self.out/"foundry-camera.txt").write_text(f"Real swipe at zoom 2: focus {before_xy} -> {tuple(map(int,m.groups()))}; no selection or spend; Back restores overview.\n")
     def recruit(self,s,slot,role):
         w,g,n=s["wave"],s["gold"],s["owned"]
         if s["role"]!=role:
@@ -301,7 +324,8 @@ class Fixture:
     def run(self):
         self.launch()
         s=self.state(wave=0,gold=600,owned=0,available=True)
-        for slot,role in [(6,"bulwark"),(8,"ranger"),(10,"arcanist"),(12,"vanguard")]:s=self.recruit(s,slot,role)
+        initial=[(34,"bulwark"),(36,"ranger"),(38,"arcanist"),(40,"vanguard")] if self.variant=="obsidian-foundry" else [(6,"bulwark"),(8,"ranger"),(10,"arcanist"),(12,"vanguard")]
+        for slot,role in initial:s=self.recruit(s,slot,role)
         assert s["gold"]==75
         self.keyed("WORKER_TARGET",0,75,0,s["embers"]);s=self.state(wave=0,gold=15,workers=1,owned=4,available=True)
         self.shot("01-paid-mobile-warriors-and-worker")
@@ -350,6 +374,7 @@ class Fixture:
             (self.out/"rating-receipt.json").write_text(json.dumps(receipt,indent=2))
         if self.verify_debrief:self.match_debrief_proof(result,receipt if self.mode=="ranked" else None)
         if self.verify_art:verify_visuals(self.logs(),self.mode)
+        if self.variant=="obsidian-foundry" and self.mode=="offline":self.wait(r"SS_NATIVE_ROAD_SPEED 130\b")
         assert all(hits>0 for hits in result["fighter_hits"])
         self.shot("04-real-six-wave-result")
         if self.peer:
