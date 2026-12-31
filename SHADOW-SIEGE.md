@@ -3083,3 +3083,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1503 — Real native Switchback arena
 - Original painted floor, active actual road with branch-colored stone material, distinct dashed reserved alternate corridor (17 exclusive edges), real fixed obstacles and gate/shrine. Native camera and real paid guardian animation pipeline preserved. Actual route refit keeps zoom, selection, paid guardians and gold; enemies project from the active model path.
 - Source: native arena touch selection, actual geometry/mesh after switch, both roads reserved, paid tower and zoom unchanged, real spawned foes and no combat reroute. No menu or installed claim yet.
+
+### V1504 — Playable native Switchback Siege lobby
+- Standalone actual eight-wave screen with ornate real HUD, next-wave north/south briefing, a large earned-charge switch control, branch-colored forecast, visible disabled combat lock, mobile roster paging, genuine paid build/upgrade/refund and spell, zoom/pause/speed, Story/Heroic and safe restart/leave.
+- Source full native touch victory 16/16, three charge switches, real paid upgrade and refund, actual spell, reserved road rejection and true progress. Isolated native screen not yet wired into the main arcade menu or records.
