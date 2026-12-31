@@ -122,6 +122,12 @@ def verify(root=ROOT):
         guide=(root/"tests"/f"android_v{version}_vanguard_portrait_offline.py").read_text()
         if "verify_team_ping=True" not in grand or "verify_debrief=True" not in grand or "verify_debrief=True" not in duel or "verify_guide=True" not in guide:
             raise ValueError("Missing native tactics and actual share proof")
+    if version>=1610:
+        if "verify_forecast=True" not in guide or "verify_warrior_stats=True" not in guide or "verify_squad_cards=True" not in grand:
+            raise ValueError("Missing exact warrior comparison, forecast or squad-card proof")
+        jade=(root/"tests"/f"android_v{version}_jade_throne.py").read_text()
+        if 'tap_then_native_marker(tap,wait,"MODES"' not in jade or 'tap_then_native_marker(tap,wait,"ARMORY"' not in jade:
+            raise ValueError("Missing verified emulator-only launcher guard")
     expected=56 if version>=1580 else (55 if version>=1570 else (54 if version>=1560 else (52 if version>=1550 else (49 if version>=1530 else (46 if version>=1510 else 45)))))
     expected_wrappers=26 if version>=1560 else (24 if version>=1550 else (22 if version>=1530 else 20))
     if len(refs) != expected or len(wrappers) != expected_wrappers:
