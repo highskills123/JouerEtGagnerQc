@@ -18,6 +18,13 @@ var leave_button:Button
 var retry_timer:float=0.0
 var retry_count:int=0
 var pending_action:Dictionary={}
+var ranked_choice:bool=false
+var ranking_row:HBoxContainer
+var team_row:HBoxContainer
+var ranked_button:Button
+var ladder_button:Button
+var ranking_dialog:SiegeVanguardInfoDialog
+var ranking_pending:bool=false
 func setup_network(data:Dictionary,draft:String,count:int,local_port:int=9085,path:String="user://legion-local-identity-v1.json",size_value:int=4)->void:
 	setup(data);policy=draft;rounds=count;port=local_port;identity_path=path;players=size_value
 func _ready()->void:
@@ -30,16 +37,52 @@ func local_mode()->bool:return false
 func current_frame()->Dictionary:return client.legion_state if client!=null else {}
 func command_available()->bool:return client!=null and client.connected and client.authenticated and client.enabled and not client.legion_pending and not client.legion_match_id.is_empty()
 func record_saved()->bool:return false
+func ranked_mode()->bool:return client!=null and client.ranked_match
+func match_mode_text()->String:
+	if not ranked_mode():return "Unranked"
+	if not client.ranked_receipt.is_empty():
+		if client.ranked_receipt.get("recorded",false):
+			var d:=int(client.ranked_receipt.delta)
+			return "Ranked local • %s%d RP"%["+" if d>=0 else "",d]
+		return "Ranked local • no RP saved"
+	return "Ranked local"
+func toggle_ranked()->void:
+	if not client.ranked_enabled or not client.queued.is_empty():return
+	ranked_choice=not ranked_choice
+	if ranked_choice:rounds=30
+	refresh_selection()
+func request_ladder()->void:
+	if not client.ranked_enabled:return
+	ranking_pending=client.request_ranked_status(players,policy)
+func present_ladder()->void:
+	if not ranking_pending or active:return
+	ranking_pending=false
+	var data:=client.ranked_status
+	if data.is_empty():return
+	if not is_instance_valid(ranking_dialog):
+		ranking_dialog=SiegeVanguardInfoDialog.new();ranking_dialog.title="LEGION • LOCAL LADDER";ranking_dialog.evidence_tag="LEGION_LADDER";ranking_dialog.evidence_enabled=diagnostic();add_child(ranking_dialog)
+	var p:Dictionary=data.profile
+	var lines:Array[String]=["%dv%d • %s • FULL 30 WAVES"%[int(data.size),int(data.size),str(data.policy).to_upper()],"%s • %d RP • %s"%[p.name,int(p.rating),p.tier],"%d W / %d L / %d D • Streak %d"%[int(p.wins),int(p.losses),int(p.draws),int(p.streak)],"LOCAL TEST SEASON","TOP 10"]
+	for row in data.leaderboard.slice(0,10):lines.append("%02d  %s  %d RP"%[int(row.position),row.name,int(row.rating)])
+	if data.leaderboard.is_empty():lines.append("No completed ranked matches yet.")
+	lines.append("");lines.append("YOUR RECENT MATCHES")
+	for row in data.history:lines.append("%s • %s%d RP • %d–%d waves"%[str(row.outcome).to_upper(),"+" if int(row.delta)>=0 else "",int(row.delta),int(row.own_score[0]),int(row.rival_score[0])])
+	ranking_dialog.dialog_text="
+".join(lines);ranking_dialog.popup_centered(Vector2i(640,900))
+
 func show_selection()->void:
 	active=false;clear();header("LEGION %dv%d • PRIVATE"%[players,players])
 	var art:=TextureRect.new();art.texture=load(SiegeLegionTerrain.DUEL_ART if players==1 else SiegeLegionTerrain.CAMP_ART);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.size_flags_vertical=Control.SIZE_EXPAND_FILL;art.custom_minimum_size.y=145;layout.add_child(art)
-	layout.add_child(label("LOCAL TEST HOST • %d REAL PLAYERS • NO RP"%(players*2),19))
+	layout.add_child(label("LOCAL TEST HOST • %d REAL PLAYERS • NO PUBLIC SERVICE"%(players*2),19))
 	var auth:=HBoxContainer.new();layout.add_child(auth)
 	login_button=button(auth,"CONNECT LOCAL",func():client.connect_local(port);refresh_selection(),18,true)
 	register_button=button(auth,"REGISTER",func():client.register_player(name_field.text.strip_edges());refresh_selection(),18)
 	name_field=LineEdit.new();name_field.placeholder_text="Local test player name";name_field.max_length=20;name_field.custom_minimum_size.y=52;layout.add_child(name_field)
 	name_field.text_submitted.connect(func(_t):name_field.release_focus();DisplayServer.virtual_keyboard_hide())
 	status_label=label("",18);layout.add_child(status_label)
+	ranking_row=HBoxContainer.new();layout.add_child(ranking_row);ranking_row.visible=false
+	ranked_button=button(ranking_row,"RANKED LOCAL",toggle_ranked,18,true);ranked_button.toggle_mode=true
+	ladder_button=button(ranking_row,"LADDER",request_ladder,18)
 	var row:=HBoxContainer.new();layout.add_child(row);mode_buttons.clear()
 	for key in ["random","free"]:
 		var b:=button(row,"RANDOM 5" if key=="random" else "FREE PICK",func():policy=key;refresh_selection(),18,true);b.toggle_mode=true;mode_buttons[key]=b
@@ -48,28 +91,34 @@ func show_selection()->void:
 		var b:=button(row,"%d WAVES"%count,func():rounds=count;refresh_selection(),18);b.toggle_mode=true;length_buttons[count]=b
 	code_field=LineEdit.new();code_field.placeholder_text="Room code (4–12 letters/numbers)";code_field.max_length=12;code_field.custom_minimum_size.y=52;layout.add_child(code_field)
 	code_field.text_submitted.connect(func(_t):code_field.release_focus();DisplayServer.virtual_keyboard_hide())
-	row=HBoxContainer.new();layout.add_child(row);team_buttons.clear()
+	team_row=HBoxContainer.new();layout.add_child(team_row);row=team_row;team_buttons.clear()
 	for side in [0,1]:
 		var b:=button(row,"LEFT CAMP" if side==0 else "RIGHT CAMP",func():chosen_team=side;refresh_selection(),18,true);b.toggle_mode=true;team_buttons[side]=b
 	row=HBoxContainer.new();layout.add_child(row);join_button=button(row,"JOIN ROOM",join_room,20,true);leave_button=button(row,"LEAVE QUEUE",func():client.leave_legion(),16)
 	layout.add_child(label("All %d players need the same room code, draft and wave count. No public multiplayer service is hosted."%(players*2),17))
 	refresh_selection()
 func join_room()->void:
+	if ranked_choice:
+		client.queue_ranked_legion(players,policy);return
 	var code:=code_field.text.strip_edges().to_upper()
 	if not SiegeLegionWire.room(code):status_label.text="Use 4–12 letters or numbers.";return
 	code_field.text=code;client.queue_legion(code,chosen_team,policy,rounds,players)
 func refresh_selection()->void:
 	if active or not is_instance_valid(join_button):return
 	var queued:=not client.queued.is_empty()
+	if not client.ranked_enabled:ranked_choice=false
+	ranking_row.visible=client.ranked_enabled;ranked_button.disabled=queued;ranked_button.set_pressed_no_signal(ranked_choice);ladder_button.disabled=queued
+	code_field.visible=not ranked_choice;team_row.visible=not ranked_choice
+	join_button.text="FIND RANKED MATCH" if ranked_choice else "JOIN ROOM"
 	for k in mode_buttons:mode_buttons[k].set_pressed_no_signal(k==policy);mode_buttons[k].disabled=queued
-	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds);length_buttons[k].disabled=queued
+	for k in length_buttons:length_buttons[k].set_pressed_no_signal(int(k)==rounds);length_buttons[k].disabled=queued or ranked_choice
 	for k in team_buttons:team_buttons[k].set_pressed_no_signal(int(k)==chosen_team);team_buttons[k].disabled=queued
 	login_button.disabled=client.connected;register_button.disabled=not client.connected or client.authenticated
 	name_field.visible=not client.authenticated
 	join_button.disabled=not client.enabled or (players==1 and not client.duel_enabled) or queued;leave_button.disabled=not queued;code_field.editable=not queued
-	status_label.text="Waiting for %d player(s) per camp • "%players+str(client.queued.room) if queued else ("Authenticated • "+str(client.profile.get("name","")) if client.enabled else client.status)
+	status_label.text=("Finding a balanced %dv%d match…"%[players,players] if client.queued.get("ranked",false) else "Waiting for %d player(s) per camp • "%players+str(client.queued.get("room",""))) if queued else ("Authenticated • "+str(client.profile.get("name","")) if client.enabled else client.status)
 	if diagnostic():
-		var key:=str([client.connected,client.authenticated,client.enabled,queued,policy,rounds,chosen_team])
+		var key:=str([client.connected,client.authenticated,client.enabled,queued,policy,rounds,chosen_team,ranked_choice,client.ranked_enabled])
 		if key!=diagnostic_key:diagnostic_key=key;report_selection.call_deferred()
 func act(op:String,args:Dictionary={})->void:
 	if not command_available() or not client.action_legion(op,args):message="Waiting for the local host.";refresh();return
@@ -102,6 +151,7 @@ func receive(event:Dictionary)->void:
 			if active and not client.legion_match_id.is_empty():message="Connection lost. Reconnecting to your seat…";retry_timer=.5;retry_count=0;refresh()
 		"legion_support":
 			if active and not event.resumable and client.legion_match_id.is_empty():message="The match is no longer resumable.";show_selection()
+		"legion_ranked_status":present_ladder()
 		"error":
 			if active:message="Host: "+str(event.get("reason","unavailable"));refresh()
 			elif is_instance_valid(status_label):status_label.text="Host: "+str(event.get("reason","unavailable"));return
@@ -115,6 +165,7 @@ func _process(delta:float)->void:
 			retry_timer=1.0;retry_count+=1;client.reconnect()
 	if not active:refresh_selection()
 func request_back()->void:
+	if is_instance_valid(ranking_dialog) and ranking_dialog.visible:ranking_dialog.close();return
 	if close_intel():return
 	if full_open and active:toggle_full();return
 	if not active:back_requested.emit();return
@@ -133,5 +184,5 @@ func report_selection()->void:
 	for k in mode_buttons:report_point("DRAFT_"+str(k).to_upper(),mode_buttons[k])
 	for k in length_buttons:report_point("LENGTH_"+str(k),length_buttons[k])
 	for k in team_buttons:report_point("TEAM_"+str(k),team_buttons[k])
-	for pair in [["CONNECT",login_button],["REGISTER",register_button],["NAME",name_field],["ROOM",code_field],["JOIN",join_button],["LEAVE",leave_button]]:report_point(pair[0],pair[1])
+	for pair in [["RANKED",ranked_button],["LADDER",ladder_button],["CONNECT",login_button],["REGISTER",register_button],["NAME",name_field],["ROOM",code_field],["JOIN",join_button],["LEAVE",leave_button]]:report_point(pair[0],pair[1])
 	print("SS_NATIVE_LEGION_NETWORK_STATUS ",str(client.connected)," ",str(client.authenticated)," ",str(client.enabled)," ",str(not client.queued.is_empty()))

@@ -133,8 +133,10 @@ func local_mode()->bool:return true
 func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
 func command_available()->bool:return practice!=null and not practice.paused
 func record_saved()->bool:return practice!=null and practice.record_saved
+func match_mode_text()->String:return "Unranked"
+func ranked_mode()->bool:return false
 func start_field(geometry:Dictionary)->void:
-	players=int(geometry.team_size);frame=current_frame();clear();header("LEGION %dv%d • "%[players,players]+("RANDOM 5" if policy=="random" else "FREE PICK"))
+	players=int(geometry.team_size);frame=current_frame();clear();header("LEGION %dv%d • "%[players,players]+("RANDOM 5" if policy=="random" else "FREE PICK")+(" • RANKED LOCAL" if ranked_mode() else ""))
 	var hud_row:=HBoxContainer.new();layout.add_child(hud_row)
 	hud=label("",19);hud.size_flags_horizontal=Control.SIZE_EXPAND_FILL;hud_row.add_child(hud)
 	intel_button=button(hud_row,"INTEL",show_intel,15);intel_button.size_flags_horizontal=Control.SIZE_SHRINK_END;intel_button.custom_minimum_size=Vector2(90,35)
@@ -320,7 +322,7 @@ func refresh()->void:
 	ready_button.disabled=not prep and not frame.finished;ready_button.text="NEW GAME" if frame.finished else ("READY %ds"%ceili(float(frame.build_ticks)/30.0) if prep else ("WAITING" if frame.phase=="build" else "FIGHTING"))
 	if local_mode():
 		pause_button.disabled=frame.finished;pause_button.text="RESUME" if practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed)
-	if frame.finished:message=("VICTORY" if int(frame.winner)==int(frame.team) else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • Unranked • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if record_saved() else "")
+	if frame.finished:message=("VICTORY" if int(frame.winner)==int(frame.team) else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • "+match_mode_text()+" • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if record_saved() else "")
 	info.text=message
 	if is_instance_valid(intel_dialog) and intel_dialog.visible:
 		refresh_intel()
