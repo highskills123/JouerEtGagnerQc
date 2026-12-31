@@ -3,7 +3,7 @@ extends SiegeSharedArena
 ## Native display of one actual side of the distinct match. Recruitment
 ## uses one's own real route slots, not arbitrary shared tower cells.
 func setup_vanguard(g:Dictionary)->bool:
-	if g.get("protocol")!=SiegeVanguardProjection.PROTOCOL or int(g.get("team_size",0)) not in [1,2,4] or not g.has_all(["extent","shrine","routes","formation_slots"]):return false
+	if not SiegeVanguardWire.geometry(g):return false
 	var n:=int(g.team_size)
 	if g.routes.size()!=n or g.formation_slots.size()!=n:return false
 	geometry=g.duplicate(true);state.clear();road.clear()

@@ -3147,3 +3147,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1519 — Vanguard joins the real arcade and separate offline records
 - Tenth original custom-game mode, 11 cards including private shared siege; all four filters and cards fit. Native launch/Back, authentic offline 1v1/2v2/4v4, no false online promise. Separate vanguard:1/2/4 personal records only for actual offline outcomes; classic Tower Wars record rejects this mode, no campaign/ranked mutation.
 - Source: actual native 1v1 loss / 4v4 win, real records once, all arcade card/journal/filter tests pass.
+
+### V1520 — Dedicated bounded Vanguard wire contract
+- Exact 1v1/2v2/4v4 geometry and real formation slots verified before native setup; authenticated local clients will accept only bounded finite frames, own-team fighter positions/roles/HP/poses, relative scores and private wallet/economy. Invalid geometry, role, position, rival data and overbound Ember rejected, no ghost hero or arbitrary tower payload.
+- Source live projected frames and invalid mutations checked across all sizes, native 1/4 arena remains green. This is an internal transport contract, not a published Android milestone or service.

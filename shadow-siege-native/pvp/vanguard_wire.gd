@@ -1,0 +1,99 @@
+class_name SiegeVanguardWire
+extends RefCounted
+## Dedicated bounded local-test wire contract. Accept only known exact
+## board layouts and actual finite values, not an arbitrary shared frame.
+const MAX_BYTES:=120000
+static func integer(v:Variant,lo:int,hi:int)->bool:
+	return (v is int or v is float) and is_finite(float(v)) and float(v)==floorf(float(v)) and v>=lo and v<=hi
+static func number(v:Variant,lo:float,hi:float)->bool:return (v is int or v is float) and is_finite(float(v)) and float(v)>=lo and float(v)<=hi
+static func coord(v:Variant,w:int,h:int)->bool:
+	return v is Array and v.size()==2 and number(v[0],-.001,float(w-1)+.001) and number(v[1],-.001,float(h-1)+.001)
+static func exact_cell(v:Variant,p:Vector2i)->bool:
+	return v is Array and v.size()==2 and integer(v[0],p.x,p.x) and integer(v[1],p.y,p.y)
+static func geometry(g:Variant)->bool:
+	if not g is Dictionary or g.get("protocol")!=SiegeVanguardProjection.PROTOCOL or g.get("name")!=SiegeVanguardBoard.BOARD_NAME or not integer(g.get("team_size"),1,4):return false
+	var n:=int(g.team_size)
+	if n not in [1,2,4] or not integer(g.get("waves"),6,6) or not integer(g.get("max_lives"),10*n,10*n):return false
+	var extent:=Vector2i(21,13) if n==1 else Vector2i(27,27)
+	var shrine:=Vector2i(20,6) if n==1 else Vector2i(13,13)
+	if not exact_cell(g.get("extent"),extent) or not exact_cell(g.get("shrine"),shrine):return false
+	if not g.get("routes") is Array or g.routes.size()!=n or not g.get("formation_slots") is Array or g.formation_slots.size()!=n:return false
+	var routes:Array=[]
+	if n==1:routes.append(SiegeVanguardBoard.duel_route())
+	else:
+		var full:=SiegeGrandEconomyBoard.grand_routes()
+		for i in ([0,2] if n==2 else [0,1,2,3]):routes.append(full[i])
+	for lane in range(n):
+		if not g.routes[lane] is Array or g.routes[lane].size()!=routes[lane].size():return false
+		for i in range(routes[lane].size()):
+			if not exact_cell(g.routes[lane][i],Vector2i(routes[lane][i])):return false
+		var slots:Variant=g.formation_slots[lane]
+		if not slots is Array or slots.size()!=routes[lane].size()-6:return false
+		for i in range(slots.size()):
+			if not integer(slots[i],4+i,4+i):return false
+	return true
+static func score(row:Variant,n:int)->bool:
+	return row is Array and row.size()==3 and integer(row[0],0,6) and integer(row[1],0,10*n) and integer(row[2],0,1000000)
+static func frame(f:Variant,g:Dictionary)->bool:
+	if not geometry(g) or not f is Dictionary or f.get("protocol")!=SiegeVanguardProjection.PROTOCOL:return false
+	var n:=int(g.team_size);var w:=int(g.extent[0]);var h:=int(g.extent[1])
+	if not integer(f.get("team_size"),n,n) or not integer(f.get("team"),0,1) or not integer(f.get("seat"),0,n-1) or not integer(f.get("tick"),0,SiegeVanguardMatch.VANGUARD_TICKS) or not integer(f.get("next_seq"),0,SiegeVanguardMatch.VANGUARD_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
+	if f.get("phase") not in ["build","wave","finished"] or f.get("board_phase") not in ["build","wave","won","lost"] or not integer(f.get("wave"),0,6):return false
+	if not integer(f.get("lives"),0,10*n) or not integer(f.get("max_lives"),10*n,10*n) or not integer(f.get("gold"),0,1000000) or not integer(f.get("kills"),0,1000000) or not integer(f.get("build_ticks"),0,SiegeSharedMatch.BUILD_TICKS):return false
+	if not f.get("finished") is bool or not integer(f.get("winner"),-2,1) or (bool(f.finished)!=(f.phase=="finished")) or (bool(f.finished)!=(int(f.winner)!=-2)):return false
+	if not score(f.get("own_score"),n) or not score(f.get("rival_score"),n) or not integer(f.get("own_combat_ticks"),0,SiegeVanguardMatch.VANGUARD_TICKS) or not integer(f.get("rival_combat_ticks"),0,SiegeVanguardMatch.VANGUARD_TICKS):return false
+	if f.has("rival_fighters") or f.has("rival_gold") or f.has("rival_embers") or f.has("shrine_guardian"):return false
+	if not f.get("towers") is Array or not f.towers.is_empty() or not f.get("heroes") is Array or not f.heroes.is_empty():return false
+	if not f.get("members") is Array or f.members.size()!=n:return false
+	for seat in range(n):
+		var row=f.members[seat]
+		if not row is Dictionary or not integer(row.get("seat"),seat,seat) or not row.get("ready") is bool or not row.get("forfeited") is bool:return false
+	for key in ["pending_lanes","active_lanes"]:
+		if not f.get(key) is Array or f[key].size()!=n or not f[key].all(func(v):return integer(v,0,128)):return false
+	if not f.get("fighters") is Array or f.fighters.size()>n*SiegeVanguardBoard.ROSTER_CAP:return false
+	var ids:Dictionary={};var slots:Dictionary={}
+	for row in f.fighters:
+		if not row is Dictionary or not row.get("kind") is String or not SiegeVanguardBoard.ROLES.has(row.kind) or not integer(row.get("id"),1,100000) or ids.has(int(row.id)) or not integer(row.get("owner"),0,n-1):return false
+		var owner:=int(row.owner);var route:Array=g.routes[owner]
+		if not integer(row.get("home"),4,route.size()-3) or slots.has(Vector2i(owner,int(row.home))) or not integer(row.get("level"),1,SiegeVanguardBoard.MAX_LEVEL):return false
+		if not number(row.get("hp"),0,100000) or not number(row.get("max_hp"),1,100000) or float(row.hp)>float(row.max_hp)+.02 or not number(row.get("range"),0,4):return false
+		if not number(row.get("progress"),0,route.size()-1) or not coord(row.get("at"),w,h) or row.get("mode") not in ["idle","walk","attack","fallen"] or not integer(row.get("pose"),-1,3) or row.get("face") not in [-1,1]:return false
+		var progress:=float(row.progress);var j:=clampi(floori(progress),0,route.size()-2)
+		var p0:=Vector2(float(route[j][0]),float(route[j][1]));var p1:=Vector2(float(route[j+1][0]),float(route[j+1][1]))
+		if p0.lerp(p1,clampf(progress-j,0,1)).distance_to(Vector2(float(row.at[0]),float(row.at[1])))>.004:return false
+		if owner==int(f.seat):
+			if not integer(row.get("forge_cost"),-1,100000) or not integer(row.get("refund"),0,100000):return false
+		elif row.has("forge_cost") or row.has("refund"):return false
+		ids[int(row.id)]=true;slots[Vector2i(owner,int(row.home))]=true
+	if not f.get("enemies") is Array or f.enemies.size()>128:return false
+	for row in f.enemies:
+		if not row is Dictionary or not row.get("kind") is String or row.kind.length()>40 or not integer(row.get("id"),1,1000000) or not integer(row.get("lane"),0,n-1) or not coord(row.get("at"),w,h) or not number(row.get("progress"),0,64) or not number(row.get("hp"),0,1000000) or not number(row.get("max_hp"),1,1000000) or not number(row.get("shield"),0,1000000) or not row.get("frozen") is bool:return false
+	for key in ["projectiles","effects","defeats","arrivals","gate_pulses","pings"]:
+		if not f.get(key) is Array or f[key].size()>512:return false
+	for row in f.projectiles:
+		if not row is Dictionary or not coord(row.get("at"),w,h) or not coord(row.get("target"),w,h) or not coord(row.get("origin"),w,h) or not coord(row.get("previous"),w,h) or not row.get("kind") is String:return false
+	for row in f.effects:
+		if not row is Dictionary or not coord(row.get("origin"),w,h) or not coord(row.get("target"),w,h) or not row.get("kind") is String or not row.get("color") is String or not number(row.get("time"),0,10) or not number(row.get("duration"),.001,10) or not number(row.get("radius"),0,10):return false
+	for row in f.defeats:
+		if not row is Dictionary or not row.get("kind") is String or not coord(row.get("at"),w,h) or not integer(row.get("lane"),0,n-1) or not number(row.get("time"),0,10) or not number(row.get("duration"),.001,10) or not row.get("boss") is bool:return false
+	for row in f.arrivals:
+		if not row is Dictionary or not row.get("kind") is String or not coord(row.get("at"),w,h) or not integer(row.get("lane"),0,n-1) or not number(row.get("time"),0,10):return false
+	for row in f.gate_pulses:
+		if not row is Array or row.size()!=2 or not integer(row[0],0,n-1) or not number(row[1],0,10):return false
+	for row in f.pings:
+		if not row is Dictionary or not integer(row.get("seat"),0,n-1) or not integer(row.get("gate"),0,n-1) or row.get("kind") not in SiegeSharedMatch.PING_KINDS or not integer(row.get("left"),1,SiegeSharedMatch.PING_DURATION):return false
+	var v=f.get("vanguard")
+	if not v is Dictionary or not integer(v.get("workers"),0,SiegeVanguardMatch.WORKER_CAP) or not integer(v.get("embers"),0,SiegeVanguardMatch.EMBER_CAP) or not integer(v.get("capacity"),8,8) or not integer(v.get("owned"),0,8) or not integer(v.get("worker_cost"),-1,300) or not integer(v.get("ember_rate"),70,310) or not integer(v.get("income"),0,SiegeWarEconomyMatch.INCOME_CAP) or not integer(v.get("income_paid"),0,100000):return false
+	if not v.get("roles") is Dictionary or v.roles.size()!=SiegeVanguardBoard.ROLES.size():return false
+	for kind in SiegeVanguardBoard.ROLES:
+		if not v.roles.has(kind) or not v.roles[kind] is Dictionary or not integer(v.roles[kind].get("cost"),int(SiegeVanguardBoard.ROLES[kind].cost),int(SiegeVanguardBoard.ROLES[kind].cost)):return false
+	var wars=f.get("tower_wars")
+	if not wars is Dictionary or wars.get("ruleset")!=SiegeVanguardMatch.VANGUARD_RULESET or wars.get("send_currency")!="ember" or wars.get("embers")!=v.embers or wars.get("workers")!=v.workers or not wars.get("available") is bool or not integer(wars.get("next_wave"),1,7) or not integer(wars.get("used"),0,SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT):return false
+	for key in ["incoming","outgoing"]:
+		if not wars.get(key) is Array or wars[key].size()!=n or not wars[key].all(func(x):return integer(x,0,n*SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT)):return false
+	for key in ["prices","unlocks"]:
+		if not wars.get(key) is Dictionary or not wars[key].has_all(SiegeTowerWarsMatch.PRICES.keys()):return false
+	if not wars.get("last") is Dictionary:return false
+	return true
+static func result(r:Variant,f:Dictionary)->bool:
+	return r is Dictionary and r.get("ruleset")==SiegeVanguardMatch.VANGUARD_RULESET and r.get("arena")=="vanguard" and integer(r.get("team_size"),int(f.team_size),int(f.team_size)) and integer(r.get("winner"),-1,1) and r.winner==f.winner and r.get("team_scores") is Array and r.team_scores.size()==2 and score(r.team_scores[0],int(f.team_size)) and score(r.team_scores[1],int(f.team_size)) and r.get("reason") is String and integer(r.get("ticks"),int(f.tick),int(f.tick)) and bool(f.finished)
