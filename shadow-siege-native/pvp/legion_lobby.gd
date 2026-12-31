@@ -170,9 +170,9 @@ func start_field(geometry:Dictionary)->void:
 		if diagnostic():report_field.call_deferred())
 	panel=VBoxContainer.new();panel.add_theme_constant_override("separation",6);layout.add_child(panel)
 	var roles:=HBoxContainer.new();panel.add_child(roles)
-	prev_role=button(roles,"‹",func():role_page=maxi(0,role_page-1);refresh_roles(),22);prev_role.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	prev_role=button(roles,"‹",func():change_role_page(-1),22);prev_role.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	cards=HBoxContainer.new();cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roles.add_child(cards)
-	next_role=button(roles,"›",func():role_page=mini(maxi(0,ceili(float(frame.choices.size())/5)-1),role_page+1);refresh_roles(),22);next_role.size_flags_horizontal=Control.SIZE_SHRINK_END
+	next_role=button(roles,"›",func():change_role_page(1),22);next_role.size_flags_horizontal=Control.SIZE_SHRINK_END
 	selection=label("",16);panel.add_child(selection)
 	var economy_row:=HBoxContainer.new();panel.add_child(economy_row)
 	worker_button=button(economy_row,"WORKER",func():act("worker"),16)
@@ -198,11 +198,17 @@ func start_field(geometry:Dictionary)->void:
 	info=label(message,16);panel.add_child(info)
 	shown_choices.clear();role_buttons.clear();selected_pad=-1;selected_role="";role_page=0;picker="";full_open=false;gate=0;send_page=0;speed=1;refresh()
 	arena.focus_my_square.call_deferred()
+func change_role_page(direction:int)->void:
+	if frame.is_empty():return
+	role_page=clampi(role_page+direction,0,maxi(0,ceili(float(frame.choices.size())/5)-1))
+	refresh_roles()
+	refresh()
 func refresh_roles()->void:
 	for b in role_buttons.values():cards.remove_child(b);b.queue_free()
 	role_buttons.clear()
 	var choices:Array=frame.choices
-	if selected_role not in choices:selected_role=str(choices[0]) if not choices.is_empty() else ""
+	var page_choices:=choices.slice(role_page*5,role_page*5+5)
+	if selected_role not in page_choices:selected_role=str(page_choices[0]) if not page_choices.is_empty() else ""
 	for i in range(role_page*5,mini(choices.size(),role_page*5+5)):
 		var kind:String=choices[i];var spec:=SiegeVanguardBoard.role_spec(kind)
 		var b:=button(cards,"%s\n%d G"%[kind.capitalize(),int(spec.cost)],func():selected_role=kind;refresh(),13)
@@ -303,6 +309,7 @@ func refresh()->void:
 	var prep:bool=frame.phase=="build" and not frame.ready and command_available() and not frame.finished
 	var unit:=own_selected();var has:=not unit.is_empty();var spec:=SiegeVanguardBoard.role_spec(selected_role)
 	selection.text=("%s • Tier %d • %d HP"%[str(unit.kind).capitalize(),int(unit.level),int(unit.max_hp)]) if has else (("Select: %s • %d HP • %d ATK"%[selected_role.capitalize(),int(spec.get("hp",0)),int(spec.get("damage",0))]) if selected_pad>=0 else "Tap a pad in YOUR construction square.")
+	if frame.choices.size()>5:selection.text="FIGHTERS %d/%d  •  "%[role_page+1,ceili(float(frame.choices.size())/5)]+selection.text
 	build_button.visible=not has and not frame.finished;build_button.disabled=not prep or selected_pad<0 or selected_role not in frame.choices or int(frame.gold)<int(spec.get("cost",9999)) or frame.own_fighters.size()>=8;build_button.text="BUILD %dG"%int(spec.get("cost",0))
 	forge_button.visible=has and not frame.finished;forge_button.disabled=not prep or int(unit.get("forge_cost",-1))<0 or int(frame.gold)<int(unit.get("forge_cost",-1));forge_button.text="FORGE %dG"%int(unit.get("forge_cost",0))
 	sell_button.visible=has and not frame.finished;sell_button.disabled=not prep;sell_button.text="SELL +%dG"%int(unit.get("refund",0))
@@ -365,6 +372,7 @@ func report_field()->void:
 	report_point("INTEL",intel_button)
 	for side in king_status_buttons:report_point("KING_VIEW_"+str(side),king_status_buttons[side])
 	for key in seat_buttons:report_point("SEAT_%d_%d"%[key.x,key.y],seat_buttons[key])
+	print("SS_NATIVE_LEGION_ROLE_PAGE ",role_page," ",ceili(float(frame.choices.size())/5)," ",selected_role)
 	for k in role_buttons:report_point("ROLE_"+str(k).to_upper(),role_buttons[k])
 	for k in send_cards:report_point("SEND_"+str(k).to_upper(),send_cards[k])
 	for k in king_cards:report_point("KING_"+str(k).to_upper(),king_cards[k])

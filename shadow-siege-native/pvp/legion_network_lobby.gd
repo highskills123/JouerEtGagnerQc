@@ -133,7 +133,10 @@ func receive(event:Dictionary)->void:
 			if not active:active=true;start_field(client.legion_geometry)
 			else:message="Reconnected to your actual seat.";refresh()
 		"legion_state","legion_end":
-			if active:refresh()
+			if active:
+				refresh()
+				if diagnostic() and event.get("event")=="legion_end" and client.ranked_receipt.get("recorded",false):
+					print("SS_NATIVE_LEGION_RANK_RECEIPT ",int(client.ranked_receipt.delta)," ",int(client.ranked_receipt.profile.rating)," ",int(client.legion_state.wave))
 		"legion_ack":
 			if active:
 				if event.response.ok:
@@ -186,3 +189,4 @@ func report_selection()->void:
 	for k in team_buttons:report_point("TEAM_"+str(k),team_buttons[k])
 	for pair in [["RANKED",ranked_button],["LADDER",ladder_button],["CONNECT",login_button],["REGISTER",register_button],["NAME",name_field],["ROOM",code_field],["JOIN",join_button],["LEAVE",leave_button]]:report_point(pair[0],pair[1])
 	print("SS_NATIVE_LEGION_NETWORK_STATUS ",str(client.connected)," ",str(client.authenticated)," ",str(client.enabled)," ",str(not client.queued.is_empty()))
+	print("SS_NATIVE_LEGION_RANK_QUEUE ",str(client.ranked_enabled)," ",str(ranked_choice)," ",str(client.queued.get("ranked",false))," ",players," ",policy," ",rounds)

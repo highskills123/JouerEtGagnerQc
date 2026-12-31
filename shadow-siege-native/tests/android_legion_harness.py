@@ -70,9 +70,31 @@ class Legion:
         m=self.wait(rf"SS_NATIVE_LEGION_PAD {pad} (\d+) (\d+)\b",after=after)
         self.adb("shell","input","tap",*m.groups())
         return self.state(pad=pad)
-    def build(self,pad,kind,cost,after=0):
-        before=self.pad(pad,after)
+    def role_page(self):
+        row=self.wait(r"SS_NATIVE_LEGION_ROLE_PAGE (\d+) (\d+) (\w+)")
+        return int(row.group(1)),int(row.group(2)),row.group(3)
+    def select_role(self,kind):
+        state=self.state(phase="build")
+        assert kind in state["choices"],(kind,state)
+        wanted=state["choices"].index(kind)//5
+        page,total,_=self.role_page()
+        assert 0<=wanted<total
+        while page!=wanted:
+            before=len(self.logs())
+            direction=1 if wanted>page else -1
+            self.control("NEXT" if direction>0 else "PREV")
+            page+=direction
+            self.wait(rf"SS_NATIVE_LEGION_ROLE_PAGE {page} {total} \w+",timeout=15,after=before)
+        # A ROLE marker is only valid on the currently displayed page.
+        # Select using the latest coordinates and verify a fresh actual role.
+        _,_,selected=self.role_page()
+        mark=len(self.logs())
         self.control("ROLE_"+kind.upper())
+        self.wait(rf"SS_NATIVE_LEGION_ROLE_PAGE {wanted} {total} {kind}\b",timeout=15,after=mark if selected!=kind else 0)
+    def build(self,pad,kind,cost,after=0):
+        self.select_role(kind)
+        before=self.pad(pad,after)
+        assert before["phase"]=="build" and not before["ready"],before
         self.control("BUILD")
         return self.state(owned=before["owned"]+1,gold=before["gold"]-cost)
     def camera(self,zoom=None,full=None,after=0):
