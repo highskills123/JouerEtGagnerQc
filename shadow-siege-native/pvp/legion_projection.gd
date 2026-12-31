@@ -7,7 +7,7 @@ const PROTOCOL:String="legion-camps-v1"
 static func geometry(m:SiegeLegionMatch)->Dictionary:
 	var b:=m.boards[0] as SiegeLegionBoard
 	var roads:Array=[];var squares:Array=[];var pads:Array=[]
-	for seat in range(4):
+	for seat in range(m.team_size):
 		var route:Array=[]
 		for p in b.routes[seat]:route.append([int(p.x),int(p.y)])
 		roads.append(route)
@@ -16,18 +16,18 @@ static func geometry(m:SiegeLegionMatch)->Dictionary:
 		var slots:Array=[]
 		for c in b.owned_pads[seat]:slots.append([int(c.x),int(c.y)])
 		pads.append(slots)
-	return {"protocol":PROTOCOL,"extent":[b.extent.x,b.extent.y],"combined":[SiegeLegionGeometry.COMBINED_EXTENT.x,SiegeLegionGeometry.COMBINED_EXTENT.y],"shrine":[b.shrine.x,b.shrine.y],"routes":roads,"squares":squares,"pads":pads,"team_size":4,"rounds":m.round_count}
+	return {"protocol":PROTOCOL,"extent":[b.extent.x,b.extent.y],"combined":[b.extent.x*2+SiegeLegionGeometry.CAMP_GAP,b.extent.y],"shrine":[b.shrine.x,b.shrine.y],"routes":roads,"squares":squares,"pads":pads,"team_size":m.team_size,"rounds":m.round_count}
 static func public_camp(m:SiegeLegionMatch,side:int)->Dictionary:
 	var b:=m.boards[side] as SiegeLegionBoard
-	var f:=SiegeVanguardProjection.snapshot(m,side*4)
+	var f:=SiegeVanguardProjection.snapshot(m,side*m.team_size)
 	var fighters:Array=[]
 	for row in f.fighters:
 		var copy:Dictionary=row.duplicate(true);copy.erase("forge_cost");copy.erase("refund")
 		var actual:=b.fighter_by_id(int(copy.id));copy["pad"]=int(actual.pad);copy["deploying"]=b.fighter_deploying(actual);fighters.append(copy)
-	return {"tick":m.tick,"team":side,"team_size":4,"seat":0,"wave":b.wave,"phase":m.phase,"board_phase":b.phase,"lives":b.lives,"max_lives":b.max_lives,"score":m.score(b),"members":f.members,"fighters":fighters,"enemies":f.enemies,"projectiles":f.projectiles,"effects":f.effects,"defeats":f.defeats,"arrivals":f.arrivals,"gate_pulses":f.gate_pulses,"towers":[],"heroes":[],"pings":[],"king_upgrades":b.king_upgrades.duplicate(),"king_pose":b.king_pose(),"king_attacks":b.king_attacks,"king_damage_taken":b.king_damage_taken,"finished":m.finished}
+	return {"tick":m.tick,"team":side,"team_size":m.team_size,"seat":0,"wave":b.wave,"phase":m.phase,"board_phase":b.phase,"lives":b.lives,"max_lives":b.max_lives,"score":m.score(b),"members":f.members,"fighters":fighters,"enemies":f.enemies,"projectiles":f.projectiles,"effects":f.effects,"defeats":f.defeats,"arrivals":f.arrivals,"gate_pulses":f.gate_pulses,"towers":[],"heroes":[],"pings":[],"king_upgrades":b.king_upgrades.duplicate(),"king_pose":b.king_pose(),"king_attacks":b.king_attacks,"king_damage_taken":b.king_damage_taken,"finished":m.finished}
 static func snapshot(m:SiegeLegionMatch,seat:int,public_frames:Array=[])->Dictionary:
 	if not m.valid_seat(seat):return {}
-	var side:=m.team_of(seat);var local:=seat%4;var b:=m.boards[side] as SiegeLegionBoard
+	var side:=m.team_of(seat);var local:=seat%m.team_size;var b:=m.boards[side] as SiegeLegionBoard
 	var original:=SiegeVanguardProjection.snapshot(m,seat)
 	var own:Array=[]
 	for row in original.fighters:
