@@ -3131,3 +3131,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1515 — Authoritative Vanguard fighter projection
 - Dedicated mode protocol view projects only the real own-team mobile fighters, actual position, HP, level, idle/walk/attack/fallen pose and facing, own gold/Ember/worker/income, relative opponent score. No fake shrine hero, rival formation or wallet, mutable model references or rank changes.
 - Source: both 1v1 and 4v4 actual move/attack/HP-drop projections, private own costs, detached geometry/role data, opposing player sees only own team.
+
+### V1516 — Native Vanguard fighter board and animated actual projection
+- Native 1v1 and 27×27 grand 4v4 arena, actual own route recruitment slots, touch selection/zoom, moving and striking fighter sprites with real HP bars, owner/tier indicators, no ghost hero and no opposing frame injection. Uses existing original project art provisionally; dedicated Legion-style art will replace it.
+- Source exact native actual 1/4 animations, own-slot legality, real mobile movement and damage, camera and local view guard.
