@@ -3071,3 +3071,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1500 — Unified custom-game battle presentation milestone
 - Native Maze paid action animations and Rune Draft/Fusion/Astral original action art, true forecasts, readable roles and actual HUD values. Hero Defense solo and shared 2/4-player private/local both show real shrine, wave and run-earned XP, with exact next-tier gear previews for solo.
 - Android identity 1.5.00-native-test / code 1500 / com.shadow.siege.nativev1500test, 45 exact scenarios / 48 jobs (47 installed validations plus package); nine existing scenarios extended to require actual visible meter/forecast/paid draw evidence. 39 Python evidence tests and scenario AST/CI identity verified. Full source and installed proofs required before delivery.
+
+### V1501 — Switchback Siege custom rule foundation
+- Original 17×13 shared-junction arena with mirrored equal-length roads. Each preparation defaults to alternating route; player may spend one scarce earned switch charge to reroute the upcoming real queue. One switch per wave, one charge earned every two cleared waves, cap two, both roads always reserved, no live teleport or illegal placement.
+- Source: eight real Story waves, three tactical switches, 64 KOs and 16/16 shrine; independent undefended native simulations prove both actual branches; Heroic tougher queues and genuine undefended defeat, no post-defeat switching; catalog unchanged. Isolated core only, not yet selectable in the app.
