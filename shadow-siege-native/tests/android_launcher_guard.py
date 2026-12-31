@@ -4,6 +4,7 @@ The caller still must see the actual next native application marker.
 """
 import re
 import subprocess
+import time
 import xml.etree.ElementTree as ET
 
 TITLE = "Pixel Launcher isn't responding"
@@ -18,7 +19,7 @@ def launcher_close_target(xml):
     if len(titles) != 1:
         return None
     # Never treat a separate application or an unrelated alert as Launcher.
-    buttons = [n for n in nodes if n.get("package") == "android" and n.get("text") == "Close app"]
+    buttons = [n for n in nodes if n.get("package") == "android" and n.get("text") == "Close app" and n.get("enabled") == "true"]
     if len(buttons) != 1:
         return None
     pattern = r"^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$"
@@ -33,6 +34,12 @@ def launcher_close_target(xml):
 def dismiss_pixel_launcher_only():
     path = "/sdcard/ss-ci-launcher-anr.xml"
     try:
+        # Never inspect or interact with a physical device, even if a future
+        # caller forgets its own emulator-only assertion.
+        first = subprocess.check_output(["adb","shell","getprop","ro.kernel.qemu"],timeout=3).strip()
+        second = b"1" if first == b"1" else subprocess.check_output(["adb","shell","getprop","ro.boot.qemu"],timeout=3).strip()
+        if first != b"1" and second != b"1":
+            return False
         # A failed dump must never read a stale XML from an earlier dialog.
         subprocess.run(["adb","shell","rm","-f",path],timeout=3,check=True,stdout=subprocess.DEVNULL)
         subprocess.run(["adb","shell","uiautomator","dump",path],timeout=8,check=True,stdout=subprocess.DEVNULL)
@@ -45,3 +52,17 @@ def dismiss_pixel_launcher_only():
         return True
     except (subprocess.SubprocessError, OSError):
         return False
+
+
+def tap_then_native_marker(tap,wait,name,pattern):
+    """Retry only a lost tap behind the exact system Launcher dialog.
+    Always require the real native marker, with no generic alert dismissal.
+    """
+    tap(name)
+    try:
+        return wait(pattern,timeout=12)
+    except AssertionError:
+        if dismiss_pixel_launcher_only():
+            time.sleep(.5)
+            tap(name)
+        return wait(pattern)

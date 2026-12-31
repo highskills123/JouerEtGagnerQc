@@ -55,4 +55,34 @@ class LauncherRecovery(unittest.TestCase):
             with self.assertRaises(AssertionError):login(lambda *args:b"",fail,taps.append,"Android Team")
         self.assertEqual(taps,["MODES"])
 
+
+class LauncherGuardRegression(unittest.TestCase):
+    def test_guard_requires_confirmed_system_and_enabled_button(self):
+        from android_launcher_guard import launcher_close_target as target
+        self.assertEqual(target(DIALOG),("358","650"))
+        for invalid in (DIALOG.replace(b"Pixel Launcher",b"Shadow Siege"),DIALOG.replace(b'package="android"',b'package="example.game"'),DIALOG.replace(b'enabled="true"',b'enabled="false"'),b"<bad"):
+            self.assertIsNone(target(invalid))
+    def test_guard_never_inspects_physical_device(self):
+        from android_launcher_guard import dismiss_pixel_launcher_only
+        with patch("android_launcher_guard.subprocess.check_output",return_value=b"0") as output, patch("android_launcher_guard.subprocess.run") as run:
+            self.assertFalse(dismiss_pixel_launcher_only())
+            self.assertEqual(output.call_count,2)
+            run.assert_not_called()
+    def test_guard_does_not_fake_expected_native_marker(self):
+        from android_launcher_guard import tap_then_native_marker
+        taps=[]; waits=[]
+        def wait(pattern,timeout=90):
+            waits.append((pattern,timeout))
+            if len(waits)==1:raise AssertionError("blocked")
+            return "native marker"
+        with patch("android_launcher_guard.dismiss_pixel_launcher_only",return_value=True),patch("android_launcher_guard.time.sleep"):
+            self.assertEqual(tap_then_native_marker(taps.append,wait,"ARMORY","GUARDIAN_GUIDE"),"native marker")
+        self.assertEqual(taps,["ARMORY","ARMORY"])
+        self.assertEqual(waits,[("GUARDIAN_GUIDE",12),("GUARDIAN_GUIDE",90)])
+        taps=[]
+        with patch("android_launcher_guard.dismiss_pixel_launcher_only",return_value=False):
+            with self.assertRaises(AssertionError):
+                tap_then_native_marker(taps.append,lambda *a,**k:(_ for _ in ()).throw(AssertionError("missing")),"ARMORY","GUARDIAN_GUIDE")
+        self.assertEqual(taps,["ARMORY"])
+
 if __name__=="__main__":unittest.main()
