@@ -1,0 +1,161 @@
+"""Real installed touch fixture; the local server and peers are independent processes."""
+import atexit
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+STATE = re.compile(r"SS_NATIVE_VANGUARD_STATE (offline|private) (\d+) (\d+) (\d+) (\w+) (\w+) (\d+) (\d+) (\d+) (\d+) (\d+) (true|false) (-?\d+) (\w+) (\d+) (true|false):(true|false)\b")
+FIELDS = "mode size team seat phase board_phase wave gold embers workers owned ready slot role gate raids available".split()
+COSTS = {"bulwark":155,"ranger":125,"arcanist":145,"vanguard":100}
+
+def parse_state(line):
+    rows=list(STATE.finditer(line))
+    if not rows:return {}
+    return {k: (int(v) if v.lstrip("-").isdigit() else (v=="true" if v in ("true","false") else v))
+            for k,v in zip(FIELDS,rows[-1].groups())}
+
+def target_pattern(kind,*fields):
+    def token(v):return str(v).lower() if isinstance(v,bool) else re.escape(str(v))
+    return r"SS_NATIVE_VANGUARD_"+kind+" "+" ".join(map(token,fields))+r" (\d+) (\d+)\b"
+
+class Fixture:
+    def __init__(self,package,out,mode,size,expected_art):
+        self.package,self.out,self.mode,self.size,self.expected_art=package,Path(out),mode,size,expected_art
+        self.out.mkdir(exist_ok=True)
+        self.peer=None;self.video=None
+        atexit.register(self.diag)
+    @staticmethod
+    def adb(*args):
+        return subprocess.check_output(["adb",*map(str,args)])
+    def logs(self):return self.adb("logcat","-d","-v","brief").decode(errors="replace")
+    def wait(self,pattern,timeout=180,after=0):
+        end=time.monotonic()+timeout
+        while time.monotonic()<end:
+            rows=list(re.finditer(pattern,self.logs()[after:]))
+            if rows:return rows[-1]
+            time.sleep(.18)
+        raise AssertionError("Missing Vanguard evidence: "+pattern)
+    def state(self,timeout=180,**expected):
+        end=time.monotonic()+timeout
+        while time.monotonic()<end:
+            row=parse_state(self.logs())
+            if row and all(row.get(k)==v for k,v in expected.items()):return row
+            time.sleep(.18)
+        raise AssertionError(f"State {expected} not reached; last {row}")
+    def press(self,pattern,after=0):
+        m=self.wait(pattern,after=after)
+        self.adb("shell","input","tap",*m.groups())
+        time.sleep(.18)
+    def control(self,name,after=0):
+        self.press(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)\b",after)
+    def keyed(self,kind,*fields,after=0):
+        current=list(STATE.finditer(self.logs()))
+        if current:after=max(after,current[-1].start())
+        self.press(target_pattern(kind,*fields),after)
+    def shot(self,name):(self.out/(name+".png")).write_bytes(self.adb("exec-out","screencap","-p"))
+    def diag(self):
+        try:
+            (self.out/"final-logcat.txt").write_text(self.logs());self.shot("99-final-screen")
+        except Exception as e:print(e)
+        if self.peer and self.peer.poll() is None:self.peer.terminate()
+        if self.video and self.video.poll() is None:self.video.terminate()
+    def launch(self):
+        a=self.adb
+        assert a("shell","getprop","ro.kernel.qemu").strip()==b"1" or a("shell","getprop","ro.boot.qemu").strip()==b"1"
+        a("shell","am","force-stop",self.package);assert b"Success" in a("shell","pm","clear",self.package)
+        subprocess.run(["adb","logcat","-G","16M"],check=False)
+        a("logcat","-c")
+        assert b"Status: ok" in a("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",self.package+"/com.godot.game.GodotAppLauncher")
+        for name in ["MODES","CUSTOM_GAMES","CUSTOM_VANGUARD"]:self.control(name)
+        if self.mode=="private":
+            after=len(self.logs());self.control("VANGUARD_PRIVATE");self.control("VANGUARD_CONNECT",after)
+            self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true false false")
+            self.control("VANGUARD_NAME",after);a("shell","input","text","AndroidVanguard");a("shell","input","keyevent","KEYCODE_BACK")
+            self.control("VANGUARD_REGISTER",after)
+            self.wait("SS_NATIVE_VANGUARD_NETWORK_STATUS true true true")
+            self.control("VANGUARD_SIZE_"+str(self.size),after);self.control("VANGUARD_TEAM_0",after);self.control("VANGUARD_JOIN",after)
+            self.wait(fr"SS_NATIVE_VANGUARD_NETWORK_STATUS true true true {self.size} 0 VANGUARD")
+            self.peer_data=tempfile.TemporaryDirectory()
+            env=dict(os.environ,**{k:self.peer_data.name for k in ("XDG_DATA_HOME","XDG_CACHE_HOME","XDG_CONFIG_HOME")})
+            with (self.out/"independent-peers.log").open("w") as f:
+                self.peer=subprocess.Popen(["godot","--headless","--path","shadow-siege-native","--script","res://pvp/vanguard_dev_peers.gd","--",str(self.size),"VANGUARD","9084"],stdout=f,stderr=subprocess.STDOUT,env=env)
+        else:
+            self.control("VANGUARD_SIZE_"+str(self.size));self.control("VANGUARD_PLAY")
+        self.wait(fr"SS_NATIVE_VANGUARD_START {self.mode} {self.size} "+("21 13" if self.size==1 else "27 27"))
+        self.wait(re.escape(self.expected_art));self.state(mode=self.mode,size=self.size,phase="build",wave=0,gold=600,owned=0,available=True)
+        self.shot("00-original-arena")
+    def recruit(self,s,slot,role):
+        w,g,n=s["wave"],s["gold"],s["owned"]
+        if s["role"]!=role:
+            self.keyed("ROLE_TARGET",w,g,n,role)
+            s=self.state(wave=w,gold=g,owned=n,role=role,available=True)
+        if s["slot"]!=slot:
+            after=len(self.logs());self.keyed("SLOT",w,g,n,slot)
+            s=self.state(wave=w,gold=g,owned=n,slot=slot,role=role,available=True)
+        else:after=0
+        self.keyed("RECRUIT_TARGET",w,g,n,role,slot,after=after)
+        return self.state(wave=w,gold=g-COSTS[role],owned=n+1,available=True)
+    def toggle_raids(self,s):
+        self.keyed("RAIDS_TARGET",s["wave"],s["gold"],s["owned"],s["embers"],s["raids"])
+        return self.state(wave=s["wave"],gold=s["gold"],embers=s["embers"],raids=not s["raids"],available=True)
+    def ready(self,s):
+        self.keyed("READY_TARGET",s["wave"],s["gold"],s["embers"],s["owned"],s["workers"])
+    def run(self):
+        self.launch()
+        s=self.state(wave=0,gold=600,owned=0,available=True)
+        for slot,role in [(6,"bulwark"),(8,"ranger"),(10,"arcanist"),(12,"vanguard")]:s=self.recruit(s,slot,role)
+        assert s["gold"]==75
+        self.keyed("WORKER_TARGET",0,75,0,s["embers"]);s=self.state(wave=0,gold=15,workers=1,owned=4,available=True)
+        self.shot("01-paid-mobile-warriors-and-worker")
+        path="/sdcard/vanguard-combat.mp4"
+        self.video=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        self.ready(s)
+        self.state(wave=1,phase="wave")
+        self.wait(r"SS_NATIVE_VANGUARD_FIGHTER_DRAW \d+ \d+ \w+ (walk|move|march) \d+") # actual walking
+        self.wait(r"SS_NATIVE_VANGUARD_FIGHTER_DRAW \d+ \d+ \w+ attack \d+")
+        self.shot("02-real-automatic-combat")
+        sent=0
+        for w in range(1,6):
+            s=self.state(wave=w,phase="build",board_phase="build",ready=False,available=True)
+            if s["embers"]>=110:
+                s=self.toggle_raids(s)
+                while s["gate"]!=self.size-1:
+                    self.keyed("GATE_TARGET",w,s["embers"],s["gate"])
+                    s=self.state(wave=w,gate=(s["gate"]+1)%self.size,available=True)
+                self.keyed("SEND_TARGET",w,s["embers"],s["gate"],"armor")
+                s=self.state(wave=w,embers=s["embers"]-110,gold=s["gold"],owned=s["owned"],available=True)
+                sent+=1
+                if sent==1:self.shot("03-earned-ember-rival-raid")
+                s=self.toggle_raids(s)
+            for slot in [14,16,18,20][max(0,s["owned"]-4):]:
+                if s["owned"]>=8 or s["gold"]<100:break
+                # The actual geometry advertises only valid slots.
+                try:self.wait(target_pattern("SLOT",w,s["gold"],s["owned"],slot),timeout=2)
+                except AssertionError:break
+                s=self.recruit(s,slot,"vanguard")
+            self.ready(s)
+            self.state(wave=w+1,phase="wave")
+        m=self.wait(r"SS_NATIVE_VANGUARD_RESULT (\{[^\n]+\})",timeout=300)
+        result=json.loads(m.group(1));assert result["team_size"]==self.size and result["winner"] in (-1,0,1)
+        assert result["arena"]=="vanguard" and result["team_sent"][0]>=sent>0 and all(score[0]==6 for score in result["team_scores"]),result
+        self.shot("04-real-six-wave-result")
+        if self.peer:
+            assert self.peer.wait(timeout=90)==0
+            rows=re.findall(r"VANGUARD_CI_REAL_RESULT (\d+) (\d+) (\d+) (-?\d+) (\[[^\n]+\])",(self.out/"independent-peers.log").read_text())
+            assert len(rows)==2*self.size-1
+            assert len({(side,seat) for _,side,seat,_,_ in rows})==len(rows)
+            for n,side,seat,winner,scores in rows:
+                assert int(n)==self.size and int(winner)==result["winner"] and json.loads(scores)==result["team_scores"]
+        else:
+            record=json.loads(self.adb("shell","run-as",self.package,"cat","files/custom-games-records-v1.json"))
+            assert record["records"]["vanguard:"+str(self.size)]["plays"]==1
+        self.video.wait(timeout=80);self.adb("pull",path,str(self.out/"05-real-combat.mp4"))
+        assert (self.out/"05-real-combat.mp4").stat().st_size>10000
+        (self.out/"result.json").write_text(json.dumps(result,indent=2))
+        (self.out/"verification.txt").write_text(f"PASS actual installed Android 14 emulator Vanguard Clash {self.size}v{self.size} {self.mode}, paid fighters, earned Ember send, worker income, six actual waves and authoritative native result. No public hosting or physical phone claim.\n")
+
+def run(package,out,mode,size,expected_art):Fixture(package,out,mode,size,expected_art).run()
