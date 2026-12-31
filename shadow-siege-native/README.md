@@ -3321,3 +3321,5 @@ V1533: Vanguard mobile ranger and arcanist fire genuine tracked projectiles, not
 V1534: the Vanguard map now shows real paid raid counts at the correct gate, then live raid, boss and near-shrine warnings in a dedicated compact HUD line. The accepted own-team frame is the sole source; no prediction or spending. Four focused native tests passed.
 
 V1535: actual accepted Vanguard frames drive original local combat SFX, confirmed paid recruit/forge, arrow/arcane impact and melee contact, respecting mute and volume. Old/repeated snapshots do not replay sound; offline/private native gameplay remains genuine. Four focused tests pass.
+
+V1536: dedicated original Bulwark shield-warrior atlas, nine transparent idle/walk/bash poses selected by actual fighter projection. Original 1263×1246 source, optimized 1536×1536 atlas with 512px cells and enlarged 4096px master, explicitly not native 4K. Three focused source tests passed; installed proof remains separate.

@@ -1,0 +1,34 @@
+{
+  "original_size": [
+    1263,
+    1246
+  ],
+  "runtime_atlas_size": [
+    1536,
+    1536
+  ],
+  "runtime_frame_size": [
+    512,
+    512
+  ],
+  "enlarged_master_size": [
+    4096,
+    4096
+  ],
+  "native_4k": false,
+  "frames": [
+    "idle",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3",
+    "attack0",
+    "attack1",
+    "attack2",
+    "attack3"
+  ],
+  "source_sha256": "8969bfae2c71e654500d460e326f054e5dcc46bd40cdea169b83ae93c886d0db",
+  "runtime_sha256": "c34c9e5b37dfc8c982835f491174c08cbe433c4b209da54b38616ecdb0ac3bb7",
+  "master_sha256": "000ad5df82913ba35df62b367c9526b806b4bab61126a56998f367ef57275649",
+  "generator": "Original imagegen transparent sprite atlas; fixed-cell crop, common scale, equal foot baseline; enlarged master not native 4K."
+}

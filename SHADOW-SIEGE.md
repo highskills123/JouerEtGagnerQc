@@ -3191,3 +3191,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1535 — Actual Vanguard original combat sound
 - Existing original local-only SFX bus plays actual same-board blade, arrow, arcane, shield and boss effects, plus confirmed own paid warrior recruitment/forge. Native offline and private lobbies share the audio/mute/volume settings. No invented attacks, repeated identical snapshots, rival events or old reconnect playback; audio stops on leave or disconnect.
 - Four focused source tests passed, including actual paid recruit and forge, genuine moving projectiles/contact, three distinct original audio families, mute and stale-frame checks, complete offline/private native matches and all arcade filters.
+
+### V1536 — Original Bulwark shield-warrior animation
+- Original transparent 9-frame emerald-and-bronze Bulwark atlas replaces the provisional Ren hero art for this fighter only. Actual idle, four walk poses and four shield-bash poses all use the same knight identity; the accepted authoritative fighter pose selects a real distinct cell, not a static jitter. Same role/economy/HP preserved.
+- Original generated 1263×1246 atlas archived with SHA-256; padded/foot-aligned 1536×1536 runtime atlas (512×512 cells), enlarged 4096×4096 master archived explicitly not native 4K. Godot lossy .99 texture 911 KiB instead of 1.7 MiB default; alpha and nine unique frames confirmed. Three focused source tests passed, actual walk/bash, native arena and completed offline 1v1/4v4; Android proof pending.

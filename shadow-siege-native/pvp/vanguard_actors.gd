@@ -3,9 +3,21 @@ extends SiegeSharedActors
 ## Temporary existing original project character art, driven by real
 ## warrior movement/attack/HP frames. Separate new fighter art may replace
 ## these textures without changing authoritative combat.
-const HERO_FOR_ROLE={"vanguard":"akira","bulwark":"ren","arcanist":"yuki"}
+const HERO_FOR_ROLE={"vanguard":"akira","arcanist":"yuki"}
+const BULWARK_ATLAS=preload("res://assets/vanguard-bulwark-atlas.webp")
+var bulwark_frames:Dictionary={}
+func bulwark_frame(mode:String,pose:int)->Texture2D:
+	var index:=0
+	if pose in range(4):
+		if mode=="walk":index=1+pose
+		elif mode=="attack":index=5+pose
+	if not bulwark_frames.has(index):
+		var frame:=AtlasTexture.new();frame.atlas=BULWARK_ATLAS;frame.region=Rect2(Vector2(index%3,floori(float(index)/3.0))*512,Vector2(512,512));frame.filter_clip=true
+		bulwark_frames[index]=frame
+	return bulwark_frames[index]
 func fighter_texture(f:Dictionary)->Texture2D:
 	var role:=str(f.kind);var mode:=str(f.mode);var pose:=int(f.pose)
+	if role=="bulwark":return bulwark_frame(mode,pose)
 	if role=="ranger":return guardian_texture({"kind":"spirit","pose":pose if mode=="attack" else -1})
 	return hero_texture({"hero_id":str(HERO_FOR_ROLE.get(role,"akira")),"mode":"relocation" if mode=="walk" else ("attack" if mode=="attack" else "idle"),"pose":pose})
 func draw_fighter(f:Dictionary)->void:
