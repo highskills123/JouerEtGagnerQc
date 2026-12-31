@@ -1,6 +1,7 @@
 """Installed Android plus seven actual independent local WebSocket clients."""
 from pathlib import Path
 import atexit,json,os,re,subprocess,tempfile,time
+from android_shared_evidence import pad_target_pattern,last_after
 PACKAGE="com.shadow.siege.nativev1480test"
 OUT=Path("android-v1480-grand-economy-room-evidence");OUT.mkdir(exist_ok=True)
 def adb(*args):return subprocess.check_output(["adb",*args])
@@ -13,6 +14,27 @@ def wait(pattern,timeout=180):
         if matches:return matches[-1]
         time.sleep(.25)
     raise AssertionError("Missing real shared network device evidence "+pattern)
+def wait_after(pattern,offset,timeout=180):
+    # Only fresh native log evidence, not an earlier overview/pad from
+    # a different camera frame. The fixture grows logcat to 16 MiB.
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        current=logs()
+        match=last_after(current,pattern,offset)
+        if match:return match
+        time.sleep(.25)
+    raise AssertionError("Missing fresh actual shared network evidence "+pattern)
+PADS=[(3,11),(5,11),(6,10),(7,10),(8,11)]
+def tap_pad(index,wave,own,after=0):
+    x,y=PADS[index]
+    m=wait_after(pad_target_pattern(index,27,wave,own,x,y),after)
+    adb("shell","input","tap",*m.groups());time.sleep(.35)
+def return_overview():
+    since=len(logs());tap("SHARED_ZOOM");wait_after(r"SS_NATIVE_SHARED_ZOOM 2 [0-9.]+",since)
+    since=len(logs());tap("SHARED_ZOOM");wait_after(r"SS_NATIVE_SHARED_ZOOM 0 [0-9.]+",since)
+    # Require new layout-ready exact cell coordinates after the live
+    # overview confirmation; earlier zoom points cannot satisfy this.
+    return since
 def tap(name):
     m=wait(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)")
     adb("shell","input","tap",*m.groups());time.sleep(.35)
@@ -45,9 +67,9 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         shot("00b-real-route-side-build-guides")
         tap("SHARED_MAP");wait("SS_NATIVE_SHARED_MINIMAP_FORECAST 1 6 6 6 6")
         shot("00c-real-team-minimap-forecast");tap("SHARED_MAP")
-        tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 2 ");tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 0 ")
+        overview_since=return_overview()
         for i in range(4):
-            tap(f"SHARED_PAD_{i}");wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
+            tap_pad(i,0,i,overview_since);wait(fr"SS_NATIVE_SHARED_OWN_TOWERS {i+1} [0-9]+")
             if i==0:
                 reach=wait(r"SS_NATIVE_SHARED_RANGE_DRAW (\d+) 0 3 11 1 2650 (\d+)")
                 assert int(reach.group(2))>0
@@ -58,9 +80,9 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         # allied owners can cause this visible network board.
         wait("SS_NATIVE_SHARED_DRAW_OWNERS 4")
         shot("01-real-eight-client-shared-board")
-        tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 1 ")
+        since=len(logs());tap("SHARED_ZOOM");wait_after(r"SS_NATIVE_SHARED_ZOOM 1 [0-9.]+",since)
         tap("SHARED_GATE_3");wait("SS_NATIVE_SHARED_FOCUS 3");shot("02-real-network-gate-camera")
-        tap("SHARED_ZOOM");tap("SHARED_ZOOM");wait("SS_NATIVE_SHARED_ZOOM 0 ")
+        return_overview()
         path="/sdcard/v1480-grand-wars-network.mp4"
         video=subprocess.Popen(["adb","shell","screenrecord","--bit-rate","3500000","--time-limit","60",path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         tap("SHARED_READY");wait(r"SS_NATIVE_SHARED_GATE_FX_DRAW 0 [0-2] 0 13");wait("SS_NATIVE_SHARED_DRAW_ARROW ",timeout=180)
@@ -85,8 +107,8 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
             global fifth,range_upgrade_seen
             gold=int(wait(fr"SS_NATIVE_GRAND_ECONOMY_BUILD_GOLD {w} (\d+)").group(1))
             if not fifth and gold>=125:
-                tap("SHARED_PAD_4");wait(r"SS_NATIVE_SHARED_OWN_TOWERS 5 [0-9]+");fifth=True
-            tap("SHARED_PAD_0")
+                tap_pad(4,w,4);wait(r"SS_NATIVE_SHARED_OWN_TOWERS 5 [0-9]+");fifth=True
+            tap_pad(0,w,5 if fifth else 4)
             selected=wait(fr"SS_NATIVE_GRAND_ECONOMY_SELECTED {w} 3 11 (\d+) (-?\d+) (\d+) (true|false)")
             tier,price,money=map(int,selected.groups()[:3])
             if selected.group(4)=="true":
@@ -130,4 +152,4 @@ with tempfile.TemporaryDirectory() as home, (OUT/"independent-peers.log").open("
         if video is not None:
             video.wait(timeout=80);adb("pull",path,str(OUT/"05-real-network-wars-combat.mp4"))
             assert (OUT/"05-real-network-wars-combat.mp4").stat().st_size>10000
-(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning; actual selected server guardian radius and route cells drawn before and after paid tier upgrade. Original material and themed actual landmarks, genuine gate spawn and boss arrival presentation. Actual ornate HUD, exact cleared-wave meter, real 24→25 enemy forecast, legal guide render, true per-gate minimap forecast, paid summon and paid upgrade visual markers on the exact guardian. No public service.\n")
+(OUT/"verification.txt").write_text("PASS: one actual Android 14 emulator plus seven independent authenticated local peers, private Grand Ember Exchange eight-wave economy variant, actual 729-cell arena with original 1536px board and actual earned income payout, genuine paid Hound/Scout dispatch to chosen rival gates, incoming rival Scout, actual native touch and shared real unranked result; original illustrated recap, exact authoritative own/rival score and genuine Copy Result touch; actual queued rival gate warning and board badge, correct visible six-payout marginal offer, genuine final eight-wave result and 192G earned and live raid warning; actual selected server guardian radius and route cells drawn before and after paid tier upgrade. Original material and themed actual landmarks, genuine gate spawn and boss arrival presentation. Fresh camera/phase/ownership-bound exact visible pad targets. Actual ornate HUD, exact cleared-wave meter, real 24→25 enemy forecast, legal guide render, true per-gate minimap forecast, paid summon and paid upgrade visual markers on the exact guardian. No public service.\n")

@@ -841,8 +841,7 @@ func report_match()->void:
 	if client.shared_state.get("tower_wars",{}).get("ruleset")==SiegeGrandEconomyMatch.GRAND_ECONOMY_RULESET and wave_label.text.ends_with("/8") and is_instance_valid(arena.terrain.art) and arena.terrain.art.resource_path==SiegeSharedTerrain.GRAND_ECONOMY_ART:
 		print("SS_NATIVE_GRAND_ECONOMY_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height()," 8")
 	report.call_deferred("SHARED_ZOOM",zoom_button);report.call_deferred("SHARED_READY",ready_button)
-	var cell:=arena.shrine+Vector2i(-1,-1)
-	report.call_deferred("SHARED_PAD",arena,arena.point(Vector2(cell)))
+	report_shared_pad.call_deferred(-1)
 	for i in range(gate_buttons.size()):
 		report.call_deferred("SHARED_GATE_%d"%i,gate_buttons[i]);report.call_deferred("SHARED_PLAYER_%d"%i,member_labels[i])
 	report.call_deferred("SHARED_SHRINE",shrine_button)
@@ -859,8 +858,29 @@ func report_match()->void:
 	if is_instance_valid(pause_button):report.call_deferred("SHARED_PAUSE",pause_button)
 	if is_instance_valid(send_button):report.call_deferred("SHARED_SEND",send_button)
 	var pads:=touch_report_pads(arena.extent.x)
-	for i in range(pads.size()):
-		if arena.visible_cell(pads[i]):report.call_deferred("SHARED_PAD_%d"%i,arena,arena.point(Vector2(pads[i])))
+	for i in range(pads.size()):report_shared_pad.call_deferred(i)
+
+## Resolve live camera geometry at report time, not before waiting for
+## Android layout frames. A stale zoom-local pixel can target another
+## legal cell (the player would then buy a real wrong tower).
+func shared_pad_target(index:int)->Dictionary:
+	if not in_match or not is_instance_valid(arena) or client.shared_state.is_empty():return {}
+	var pads:=touch_report_pads(arena.extent.x)
+	if index>=pads.size() or index< -1:return {}
+	var cell:=arena.shrine+Vector2i(-1,-1) if index==-1 else pads[index]
+	if not arena.visible_cell(cell):return {}
+	var local:=arena.point(Vector2(cell))
+	if arena.cell_at(local)!=cell:return {}
+	var s:=client.shared_state
+	return {"index":index,"zoom":arena.zoom_index,"width":arena.extent.x,"phase":s.phase,"wave":int(s.wave),"own":arena.formation_count(int(s.seat)),"cell":cell,"local":local,"screen":arena.get_screen_transform()*local}
+func report_shared_pad(index:int)->void:
+	if not OS.is_debug_build() or not OS.has_feature("android"):return
+	await get_tree().process_frame;await get_tree().process_frame
+	var target:=shared_pad_target(index)
+	if target.is_empty() or not arena.is_visible_in_tree():return
+	var p:Vector2=target.screen
+	print("SS_NATIVE_SHARED_PAD_TARGET ",index," ",target.zoom," ",target.width," ",target.phase," ",target.wave," ",target.own," ",target.cell.x," ",target.cell.y," ",roundi(p.x)," ",roundi(p.y))
+	print("SS_NATIVE_TOUCH ","SHARED_PAD" if index==-1 else "SHARED_PAD_%d"%index," ",roundi(p.x)," ",roundi(p.y))
 
 # Return a typed array using assign: an untyped ternary literal raises a
 # runtime error in installed Godot even when desktop tests never enter

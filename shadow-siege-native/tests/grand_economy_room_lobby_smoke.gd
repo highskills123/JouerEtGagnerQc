@@ -84,13 +84,21 @@ func run()->void:
 	assert(lobby.ready_button.get_theme_stylebox("normal").texture==SiegeSharedLobby.SHARED_HUD_FRAME)
 	var start_gold:int=lobby.client.shared_state.gold
 	var initial_board:=lobby.arena.board_rect
+	var initial_target:=lobby.shared_pad_target(0)
+	assert(initial_target.zoom==0 and initial_target.width==27 and initial_target.phase=="build" and initial_target.wave==0 and initial_target.own==0 and initial_target.cell==Vector2i(3,11))
 	lobby.member_labels[0].pressed.emit()
 	assert(lobby.arena.zoom_index==1 and not lobby.arena.placement_guide_cells().is_empty())
+	var zoom_target:=lobby.shared_pad_target(0)
+	assert(zoom_target.zoom==1 and zoom_target.cell==initial_target.cell and not zoom_target.local.is_equal_approx(initial_target.local))
 	assert(lobby.client.shared_state.gold==start_gold and lobby.client.shared_state.towers.is_empty())
 	lobby.zoom_button.pressed.emit();lobby.zoom_button.pressed.emit()
 	assert(lobby.arena.zoom_index==0 and lobby.arena.board_rect==initial_board)
-	tap(SiegeSharedLobby.touch_report_pads(27)[0]);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)
-	assert(lobby.client.shared_state.gold==start_gold-125 and lobby.arena.formation_count(0)==1)
+	var target_after:=lobby.shared_pad_target(0)
+	assert(target_after.zoom==0 and target_after.cell==initial_target.cell and target_after.local.is_equal_approx(initial_target.local) and lobby.arena.cell_at(target_after.local)==Vector2i(3,11))
+	# The actual stale zoom coordinate demonstrably maps to another cell.
+	assert(lobby.arena.cell_at(zoom_target.local)!=target_after.cell)
+	tap(target_after.cell);await until(func():return lobby.client.shared_state.towers.size()==1 and not lobby.client.shared_pending)
+	assert(lobby.client.shared_state.gold==start_gold-125 and lobby.arena.formation_count(0)==1 and lobby.shared_pad_target(0).own==1)
 	assert(server.private_rooms.is_empty() and server.shared_matches.size()==1)
 	await process_frame;await process_frame
 	var actual_cell:=SiegeSharedLobby.touch_report_pads(27)[0]
