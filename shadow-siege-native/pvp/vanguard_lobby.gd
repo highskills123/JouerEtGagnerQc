@@ -23,6 +23,7 @@ var score_label:Label
 var threat_label:Label
 var diagnostic_threat:String=""
 var economy_label:Label
+var role_detail_label:Label
 var team_label:Label
 var message_label:Label
 var worker_button:Button
@@ -139,9 +140,10 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	var roster:=HBoxContainer.new();layout.add_child(roster);roster_buttons.clear()
 	for role in SiegeVanguardBoard.ROLES:
 		var spec:Dictionary=SiegeVanguardBoard.ROLES[role]
-		var card:=button(roster,"%s\n%d G"%[role.to_upper(),int(spec.cost)],func():selected_role=role;refresh(),16)
-		card.toggle_mode=true;card.custom_minimum_size.y=78;card.expand_icon=true;card.icon=(arena.actors as SiegeVanguardActors).fighter_texture({"kind":role,"mode":"idle","pose":-1})
-		card.add_theme_constant_override("icon_max_width",42);card.tooltip_text="HP %d • Attack %d • Range %.2f • Blocks %d"%[int(spec.hp),int(spec.damage),float(spec.range),int(spec.block)];roster_buttons[role]=card
+		var card:=button(roster,"%s\n%d G"%[role.to_upper(),int(spec.cost)],func():selected_role=role;refresh(),15)
+		card.toggle_mode=true;card.custom_minimum_size.y=86;card.expand_icon=true;card.icon=(arena.actors as SiegeVanguardActors).fighter_texture({"kind":role,"mode":"idle","pose":-1})
+		card.add_theme_constant_override("icon_max_width",58);card.tooltip_text="HP %d • Attack %d • Range %.2f • Blocks %d"%[int(spec.hp),int(spec.damage),float(spec.range),int(spec.block)];roster_buttons[role]=card
+	role_detail_label=label("",15);role_detail_label.custom_minimum_size.y=24;layout.add_child(role_detail_label)
 	economy_label=label("",17);layout.add_child(economy_label)
 	var economy:=HBoxContainer.new();layout.add_child(economy)
 	worker_button=button(economy,"WORKER",buy_worker,18,true)
@@ -201,6 +203,12 @@ func advance(delta:float)->void:
 	elif phase!=practice.game.phase or wave!=practice.game.boards[0].wave:
 		message="Wave cleared. Spend earned gold and Ember before READY." if practice.game.phase=="build" else "Warriors fight automatically. Protect your team sanctuary."
 	refresh()
+func role_detail(row:Dictionary)->String:
+	if not row.is_empty():
+		return "%s • TIER %d • %d/%d HP"%[str(row.kind).to_upper(),int(row.level),ceili(float(row.hp)),int(row.max_hp)]
+	var spec:Dictionary=SiegeVanguardBoard.ROLES[selected_role]
+	var role_trait:String="BLOCKS %d"%int(spec.block) if int(spec.block)>0 else ("SHIELD DMG ×%.1f"%float(spec.shield) if float(spec.shield)>1.0 else "RANGE %.2f"%float(spec.range))
+	return "%s • %d HP • %d DMG • %s"%[selected_role.to_upper(),int(spec.hp),int(spec.damage),role_trait]
 func refresh()->void:
 	if not is_instance_valid(arena):return
 	var f:=current_frame()
@@ -218,6 +226,7 @@ func refresh()->void:
 	team_label.text=" • ".join(team)+(" | %d rival AI"%party_size if local_mode() else " | PRIVATE LOCAL • UNRANKED")
 	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[int(f.seat)].ready and command_available();var done:=bool(f.finished)
 	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
+	role_detail_label.text=role_detail(row)
 	for role in roster_buttons:roster_buttons[role].set_pressed_no_signal(role==selected_role)
 	recruit_button.visible=not has;recruit_button.disabled=not preparing or selected_slot<0 or int(v.owned)>=int(v.capacity) or int(f.gold)<int(SiegeVanguardBoard.ROLES[selected_role].cost)
 	recruit_button.text="RECRUIT %d G"%int(SiegeVanguardBoard.ROLES[selected_role].cost)

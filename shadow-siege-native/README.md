@@ -3343,3 +3343,5 @@ V1544: original dedicated Emerald Stair painting, 1086Ã—1448 source, exact 1170Ã
 V1545: optional portrait local-host capability and exact room arena negotiation, two independent authenticated clients completed six actual waves with same-map reconnect and same result. Classic queue packets unchanged; four focused native tests pass.
 
 V1546: private native Emerald Stair room selector and actual matching arena/size, authentic six-wave 1v1 between two authenticated local clients, offline portrait and classic/grand modes retained. Five focused source tests pass; not a public service or installed APK claim.
+
+V1547: larger foot-aligned original warriors, visible accurate roster traits and actual occupied HP/tier; rune ring on paid recruit and crest on true forge. No economy/stat changes or stale reconnect/duplicate effects. Four focused source tests pass.
