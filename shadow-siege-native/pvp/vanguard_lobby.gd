@@ -38,6 +38,10 @@ var raids_open:bool=false
 var speed:float=1.0
 var message:String=""
 var leave_dialog:ConfirmationDialog
+var diagnostic_generation:int=0
+var diagnostic_key:String=""
+var diagnostic_meter:String=""
+var diagnostic_result:bool=false
 func setup(data:Dictionary)->void:catalog=data
 func _ready()->void:
 	size_flags_vertical=Control.SIZE_EXPAND_FILL;show_selection()
@@ -83,6 +87,7 @@ func show_selection()->void:
 func refresh_selection()->void:
 	for n in size_buttons:size_buttons[n].set_pressed_no_signal(int(n)==party_size)
 	play_button.text="PLAY OFFLINE %dv%d"%[party_size,party_size]
+	if diagnostic():report_selection.call_deferred()
 func local_mode()->bool:return true
 func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
 func command_available()->bool:return practice!=null and not practice.paused and not practice.suspended
@@ -91,7 +96,7 @@ func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size)
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
-	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false
+	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
@@ -127,6 +132,9 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	ready_button=button(actions,"READY",ready,20,true);SiegeSoloHud.action(ready_button,"wave",20,true)
 	message_label=label(message,18);message_label.custom_minimum_size.y=52;layout.add_child(message_label)
 	refresh()
+	if diagnostic():
+		print("SS_NATIVE_VANGUARD_START ",mode_name()," ",party_size," ",arena.extent.x," ",arena.extent.y)
+		print("SS_NATIVE_VANGUARD_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height())
 func select_slot(cell:Vector2i)->void:
 	selected_slot=arena.own_slot(cell)
 	if selected_slot<0:message="Recruit only on your own highlighted formation road."
@@ -195,6 +203,63 @@ func refresh()->void:
 		send_buttons[kind].disabled=not preparing or not bool(wars.available) or int(wars.next_wave)<int(wars.unlocks[kind]) or int(v.embers)<price
 	ready_button.disabled=not preparing and not done;ready_button.text="NEW MATCH" if done else ("READY • %ds"%ceili(float(f.build_ticks)/30.0) if preparing else ("WAITING" if f.phase=="build" else "AUTO FIGHT"))
 	pause_button.disabled=done;pause_button.text="RESUME" if practice!=null and practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);message_label.text=message
+	if diagnostic():
+		var key:="%s %d %d %d %s %s %d %d %d %d %d %s %d %s %d %s"%[mode_name(),party_size,int(f.team),int(f.seat),str(f.phase),str(f.board_phase),int(f.wave),int(f.gold),int(v.embers),int(v.workers),int(v.owned),str(f.members[int(f.seat)].ready),selected_slot,selected_role,raid_gate,str(raids_open)]+":"+str(command_available())
+		if diagnostic_key!=key:diagnostic_key=key;print("SS_NATIVE_VANGUARD_STATE ",key);diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation)
+		var meters:="%s %d %d %d %s"%[f.board_phase,int(f.wave),int(f.lives),int(f.max_lives),SiegeSoloHud.evidence(stats)]
+		if diagnostic_meter!=meters:diagnostic_meter=meters;print("SS_NATIVE_VANGUARD_HUD_VALUES ",meters)
+		if done and not diagnostic_result:
+			diagnostic_result=true;print("SS_NATIVE_VANGUARD_RESULT ",JSON.stringify(result_view()))
+func result_view()->Dictionary:
+	return practice.game.result.duplicate(true) if practice!=null else {}
+func diagnostic()->bool:return OS.is_debug_build() and OS.has_feature("android")
+func mode_name()->String:return "offline" if local_mode() else "private"
+func report_point(name:String,c:Control)->void:
+	if not is_instance_valid(c) or not c.is_visible_in_tree() or not get_viewport_rect().grow(.1).encloses(c.get_global_rect()):return
+	var p:=c.get_screen_transform()*(c.size*.5)
+	print("SS_NATIVE_TOUCH ",name," ",roundi(p.x)," ",roundi(p.y))
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
+	report_point("VANGUARD_PLAY",play_button);report_point("VANGUARD_PRIVATE",private_button)
+## Actual native current ready action, never use a stale combat-row center.
+func ready_touch_target()->Dictionary:
+	var f:=current_frame()
+	if f.is_empty() or f.phase!="build" or not is_instance_valid(ready_button) or ready_button.disabled or not ready_button.is_visible_in_tree() or not get_viewport_rect().grow(.1).encloses(ready_button.get_global_rect()):return {}
+	return {"wave":int(f.wave),"gold":int(f.gold),"embers":int(f.vanguard.embers),"owned":int(f.vanguard.owned),"workers":int(f.vanguard.workers),"center":ready_button.get_global_rect().get_center()}
+func report_battle(generation:int)->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if generation!=diagnostic_generation or not is_instance_valid(arena):return
+	var f:=current_frame()
+	if f.is_empty():return
+	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
+	report_point("VANGUARD_SPEED",speed_button)
+	if f.phase!="build" or bool(f.members[int(f.seat)].ready):return
+	var target:=ready_touch_target()
+	if not target.is_empty():
+		var p:=ready_button.get_screen_transform()*(ready_button.size*.5)
+		print("SS_NATIVE_VANGUARD_READY_TARGET ",w," ",gold," ",embers," ",owned," ",int(v.workers)," ",roundi(p.x)," ",roundi(p.y))
+	for role in roster_buttons:
+		var c:Button=roster_buttons[role]
+		if c.is_visible_in_tree() and get_viewport_rect().grow(.1).encloses(c.get_global_rect()):
+			var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_ROLE_TARGET ",w," ",gold," ",owned," ",role," ",roundi(p.x)," ",roundi(p.y))
+	for slot in arena.geometry.formation_slots[int(f.seat)]:
+		var raw:Array=arena.geometry.routes[int(f.seat)][int(slot)];var cell:=Vector2i(int(raw[0]),int(raw[1]))
+		if arena.visible_cell(cell):
+			var p:=arena.get_screen_transform()*arena.point(Vector2(cell));print("SS_NATIVE_VANGUARD_SLOT ",w," ",gold," ",owned," ",int(slot)," ",roundi(p.x)," ",roundi(p.y))
+	if not recruit_button.disabled and recruit_button.is_visible_in_tree():
+		var p:=recruit_button.get_screen_transform()*(recruit_button.size*.5);print("SS_NATIVE_VANGUARD_RECRUIT_TARGET ",w," ",gold," ",owned," ",selected_role," ",selected_slot," ",roundi(p.x)," ",roundi(p.y))
+	if not worker_button.disabled and worker_button.is_visible_in_tree():
+		var p:=worker_button.get_screen_transform()*(worker_button.size*.5);print("SS_NATIVE_VANGUARD_WORKER_TARGET ",w," ",gold," ",int(v.workers)," ",embers," ",roundi(p.x)," ",roundi(p.y))
+	if not raids_button.disabled and raids_button.is_visible_in_tree():
+		var p:=raids_button.get_screen_transform()*(raids_button.size*.5);print("SS_NATIVE_VANGUARD_RAIDS_TARGET ",w," ",gold," ",owned," ",embers," ",str(raids_open)," ",roundi(p.x)," ",roundi(p.y))
+	if raid_row.is_visible_in_tree():
+		if not gate_button.disabled:
+			var p:=gate_button.get_screen_transform()*(gate_button.size*.5);print("SS_NATIVE_VANGUARD_GATE_TARGET ",w," ",embers," ",raid_gate," ",roundi(p.x)," ",roundi(p.y))
+		for kind in send_buttons:
+			var c:Button=send_buttons[kind]
+			if not c.disabled and c.is_visible_in_tree():
+				var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_SEND_TARGET ",w," ",embers," ",raid_gate," ",kind," ",roundi(p.x)," ",roundi(p.y))
 func request_back()->void:
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return

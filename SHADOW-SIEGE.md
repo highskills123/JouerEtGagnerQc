@@ -3175,3 +3175,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1526 — Vanguard local test host and independent Android peer runners
 - Dedicated loopback-only port 9084 host, fixed 30Hz, distinct local account store; CI peers register independently, choose actual room/team, spend their own authentic gold/Ember, auto-fight, report common result. No public deployment or fake client slots.
 - Both native headless entry points compile; real independent client behavior previously proven by full source matches.
+
+### V1527 — Fresh native Vanguard interaction and actual Android evidence
+- Exact current wave, wallet, selected role/slot and raid gate keyed touch targets; wait for current visible layout before recruit, worker, send or ready. Real native start artwork, own-team state, HUD values, connection/room status and final match result markers.
+- Source reproduces genuine current READY touch after raid panel reflow in full offline 1v1/4v4; actual paid economy/combat outcome and no site/public claims. Network lobby parses and earlier real client proof retained.

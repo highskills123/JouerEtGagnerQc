@@ -17,6 +17,7 @@ var status_label:Label
 var active:bool=false
 var retry_timer:float=0
 var attempts:int=0
+var last_connection_diagnostic:String=""
 func setup_network(data:Dictionary,size:int=1,local_port:int=9084,path:String="user://vanguard-local-identity-v1.json")->void:
 	setup(data);party_size=size;port=local_port;identity_path=path
 func _ready()->void:
@@ -29,6 +30,13 @@ func _notification(what:int)->void:
 		if is_instance_valid(arena):arena.cancel_gesture()
 		if is_instance_valid(audio_bus):audio_bus.stop_all()
 func local_mode()->bool:return false
+func result_view()->Dictionary:return client.vanguard_result.duplicate(true) if client!=null else {}
+func report_selection()->void:
+	await get_tree().process_frame;await get_tree().process_frame
+	if active:return
+	report_point("VANGUARD_CONNECT",connect_button);report_point("VANGUARD_REGISTER",register_button);report_point("VANGUARD_NAME",profile_field);report_point("VANGUARD_ROOM",room_field);report_point("VANGUARD_JOIN",queue_button);report_point("VANGUARD_CANCEL",cancel_button)
+	for n in size_buttons:report_point("VANGUARD_SIZE_%d"%n,size_buttons[n])
+	for side in team_buttons:report_point("VANGUARD_TEAM_%d"%side,team_buttons[side])
 func current_frame()->Dictionary:return client.vanguard_state if client!=null else {}
 func command_available()->bool:return client!=null and client.connected and client.authenticated and client.vanguard_enabled and not client.vanguard_pending
 func submit_command(op:String,args:Dictionary={})->bool:return client.action_vanguard(op,args)
@@ -74,6 +82,10 @@ func refresh_selection()->void:
 	for b in size_buttons.values():b.disabled=queued
 	for b in team_buttons.values():b.disabled=queued
 	room_field.editable=not queued
+	if diagnostic():
+		var key:="%s %s %s %d %d %s"%[str(client.connected),str(client.authenticated),str(client.vanguard_enabled),client.queued_size,client.queued_team,client.queued_room]
+		if key!=last_connection_diagnostic:last_connection_diagnostic=key;print("SS_NATIVE_VANGUARD_NETWORK_STATUS ",key)
+		report_selection.call_deferred()
 func receive(event:Dictionary)->void:
 	match str(event.get("event","")):
 		"connected","registered","authenticated","vanguard_support":

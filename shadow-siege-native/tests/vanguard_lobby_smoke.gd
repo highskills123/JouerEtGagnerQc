@@ -22,7 +22,12 @@ func play(l:SiegeVanguardLobby,n:int)->void:
 			for slot in [14,16,18,20]:
 				if slot in b.formation_slots(0) and b.fighter_in_slot(0,slot).is_empty() and b.seat_gold[0]>=100 and b.fighter_count(0)<b.ROSTER_CAP:
 					l.roster_buttons.vanguard.pressed.emit();tap(l,slot);l.recruit_button.pressed.emit()
-			l.advance(1.0/30.0);l.ready_button.pressed.emit()
+			l.advance(1.0/30.0);await process_frame;await process_frame
+			var target:=l.ready_touch_target()
+			assert(not target.is_empty() and target.wave==b.wave and target.gold==b.seat_gold[0] and target.owned==b.fighter_count(0))
+			var click:=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.position=target.center;click.global_position=target.center;click.pressed=true
+			root.push_input(click,true);click.pressed=false;root.push_input(click,true)
+			assert(m.ready.has(0))
 		l.advance(1.0/30.0)
 	assert(m.finished and sent and b.fighter_hits>0 and l.message_label.text.contains("combat") and l.stats.wave.meter.value==1.0)
 	assert(l.team_label.text.contains("rival AI") and m.result.team_size==n)
