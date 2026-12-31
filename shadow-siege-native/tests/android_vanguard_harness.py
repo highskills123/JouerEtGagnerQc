@@ -220,6 +220,7 @@ class Fixture:
         assert result["arena"]=="vanguard" and result.get("arena_variant","classic")==self.variant and result["team_sent"][0]>=sent>0 and all(score[0]==6 for score in result["team_scores"]),result
         verify_meters(self.logs(),self.size)
         if self.mode=="ranked":
+            assert result["team_sent"][0]!=result["team_sent"][1], "Ranked run must include genuine asymmetric opponent dispatch"
             side=self.state(phase="finished")["team"]
             receipt=json.loads(self.wait(r"SS_NATIVE_VANGUARD_RANK_RECEIPT (\{[^\n]+\})").group(1))
             rate=0 if result["winner"]==-1 else (16 if result["winner"]==side else -16)

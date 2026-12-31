@@ -49,7 +49,11 @@ func act(c:SiegeVanguardLabClient,i:int)->void:
 	last_tick[i]=int(f.tick)
 	if f.phase!="build" or f.members[local].ready:return
 	var v:Dictionary=f.vanguard;var wars:Dictionary=f.tower_wars
-	if wars.available and int(wars.used)==0 and int(v.embers)>=65:
+	# On the explicitly ranked fixture one independent peer saves
+	# Ember in wave 3 instead of sending; this creates a real asymmetric
+	# raid count without fabricated score or deterministic forced winner.
+	var save_ember:=ranked and i==0 and int(wars.next_wave)==3
+	if wars.available and int(wars.used)==0 and int(v.embers)>=65 and not save_ember:
 		var kind:="armor" if int(v.embers)>=110 else "scout"
 		c.action_vanguard("send",{"kind":kind,"gate":(local+int(wars.next_wave))%size});return
 	var roles:=["bulwark","ranger","arcanist","vanguard","ranger","vanguard","arcanist","bulwark"]
