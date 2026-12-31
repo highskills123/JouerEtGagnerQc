@@ -14,6 +14,8 @@ var arena_title:Label
 var gold_label:Label
 var lives_label:Label
 var wave_label:Label
+var solo_stats:Dictionary={}
+var reported_solo_meters:String=""
 var route_label:Label
 var message_label:Label
 var roster:ScrollContainer
@@ -68,8 +70,9 @@ func button(parent:Control,caption:String,callback:Callable,points:int=20,primar
 	b.add_theme_stylebox_override("disabled",frame(Color("#1b2320"),Color("#424b42")))
 	b.add_theme_color_override("font_color",Color("#fff0ce"));b.pressed.connect(callback);parent.add_child(b);return b
 func hud(parent:Control,title:String)->Label:
-	var panel:=PanelContainer.new();panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.add_theme_stylebox_override("panel",frame(Color("#28392e"),Color("#ab9c65")));parent.add_child(panel)
-	var l:=label(title,20);panel.add_child(l);return l
+	var key:=title.to_lower()
+	var card:=SiegeSoloHud.card(parent,key,title);solo_stats[key]=card
+	return card.label
 func start()->void:
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	battle=SiegeMazeBattle.new(catalog,heroic_mode,catacombs_mode)
@@ -81,6 +84,7 @@ func start()->void:
 	var title:=HBoxContainer.new();layout.add_child(title)
 	button(title,"‹ BACK",request_back,18).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	arena_title=label(("MAZE TD • HEROIC CATACOMBS" if heroic_mode else "MAZE TD • VERDANT CATACOMBS") if catacombs_mode else ("MAZE TD • HEROIC LABYRINTH" if heroic_mode else "MAZE TD • LABYRINTH BASTION"),24);arena_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.add_child(arena_title)
+	solo_stats.clear();reported_solo_meters=""
 	var top:=HBoxContainer.new();layout.add_child(top);gold_label=hud(top,"GOLD");lives_label=hud(top,"SHRINE");wave_label=hud(top,"WAVE")
 	route_label=label("",20);route_label.custom_minimum_size.y=48;layout.add_child(route_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
@@ -171,6 +175,11 @@ func advance_simulation(delta:float)->void:
 func refresh()->void:
 	if battle==null or not is_instance_valid(gold_label):return
 	gold_label.text="GOLD\n%d"%battle.gold;lives_label.text="SHRINE\n%d/%d"%[battle.lives,battle.max_lives];wave_label.text="WAVE\n%d/%d"%[battle.wave,int(battle.map.waves)]
+	SiegeSoloHud.meters(solo_stats,battle)
+	if OS.is_debug_build() and OS.has_feature("android") and gold_label.is_visible_in_tree():
+		var cleared:=clampi(battle.wave-(1 if battle.phase in ["wave","lost"] else 0),0,int(battle.map.waves))
+		var stats_key:="%d %d %d %d"%[battle.lives,battle.max_lives,cleared,int(battle.map.waves)]
+		if reported_solo_meters!=stats_key:reported_solo_meters=stats_key;print("SS_NATIVE_MAZE_HUD_METERS ",stats_key)
 	route_label.text="REAL PATH %d CELLS • BEST %d"%[battle.path.size(),battle.longest_route]
 	arena.set_preview_kind(selected_kind)
 	var delta:=arena.route_delta()
@@ -218,6 +227,8 @@ func build_touch_target()->Dictionary:
 func report_controls(generation:int)->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if generation!=report_generation or not is_instance_valid(arena):return
+	if solo_stats.size()==3 and solo_stats.values().all(func(card):return card.icon.is_visible_in_tree() and card.icon.size.x>=24):
+		print("SS_NATIVE_MAZE_HUD_ART ",solo_stats.gold.icon.texture.resource_path," ",solo_stats.shrine.icon.texture.resource_path," ",solo_stats.wave.icon.texture.resource_path)
 	report_point("MAZE_WAVE",wave_button);report_point("MAZE_BUILD",build_button);report_point("MAZE_SPEED",speed_button);report_point("MAZE_PAUSE",pause_button);report_point("MAZE_DIFFICULTY",difficulty_button);report_point("MAZE_ARENA",arena_button)
 	if catacombs_mode and arena.size.y>0 and arena.board_rect.size.y>0:
 		print("SS_NATIVE_MAZE_CATACOMBS_VIEW ",arena.extent.x," ",arena.extent.y," ",roundi(arena.board_rect.size.y/arena.size.y*100)," ",battle.path.size()," ",battle.maze_blocks.size())

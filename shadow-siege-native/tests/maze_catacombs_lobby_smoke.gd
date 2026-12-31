@@ -43,6 +43,11 @@ func run()->void:
 	l.arena_button.pressed.emit();await process_frame;await process_frame
 	l.difficulty_button.pressed.emit();await process_frame;await process_frame
 	assert(l.battle.maze_catacombs and l.battle.maze_heroic and l.battle.maze_blocks.size()==21 and l.wave_label.text=="WAVE\n0/8" and l.arena_title.text.contains("HEROIC CATACOMBS"))
+	assert(l.solo_stats.size()==3 and is_equal_approx(l.solo_stats.shrine.meter.value,1.0) and is_zero_approx(l.solo_stats.wave.meter.value))
+	for key in l.solo_stats:
+		var stat:Dictionary=l.solo_stats[key]
+		assert(stat.icon.texture==SiegeSoloHud.ICONS[key] and stat.icon.is_visible_in_tree() and scene.get_viewport_rect().encloses(stat.icon.get_global_rect()))
+		assert(stat.panel.get_theme_stylebox("panel").texture==SiegeSoloHud.FRAME)
 	for control in [l.arena,l.arena_button,l.difficulty_button,l.wave_button,l.roster]:
 		assert(scene.get_viewport_rect().encloses(control.get_global_rect()))
 	for i in range(6):buy(l,"blade")
@@ -58,7 +63,7 @@ func run()->void:
 			if l.battle.phase!="wave":break
 		if l.battle.phase=="build":
 			while l.battle.gold>=int(l.catalog.towers.spirit.cost) and l.battle.towers.size()<l.battle.guardian_capacity:buy(l,"spirit")
-		assert(l.battle.phase in ["build","won"])
+		assert(l.battle.phase in ["build","won"] and absf(l.solo_stats.wave.meter.value-float(wave)/8.0)<=.001)
 	assert(l.battle.phase=="won" and l.battle.wave==8 and l.battle.lives==12 and l.record_saved and l.arena_button.visible and l.difficulty_button.visible)
 	assert(l.records.get_record("maze:catacombs:heroic").wins==1 and l.records.get_record("maze:catacombs:heroic").best_route==l.battle.longest_route)
 	assert(l.records.get_record("maze").plays==0 and l.records.get_record("maze:heroic").plays==0 and l.records.get_record("maze:catacombs:story").plays==0)
