@@ -3119,3 +3119,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1512 — Vanguard Clash original Legion-style moving warriors
 - User confirmed Legion TD inspiration and explicitly wants 1v1 alongside 4v4. New isolated authoritative board for one, two or four per team, true mobile recruited vanguard/ranger/bulwark/arcanist with health, actual automatic pursuit, contact blocks, enemy retaliation, ranged attacks, paid formation slots and upgrades/refunds, revival for next wave. Large shared 27×27 team board (duel 21×13), one shrine per side, no stationary towers or manual hero. Existing Tower Wars untouched.
 - Source: real first-wave clears 1/2/4, actual attacks/movement, damage and blocking, no invented income, paid recruitment, invalid and mid-wave rejects, real rival schedule support; isolated catalog. Core only, no installed or PvP public claim.
+
+### V1513 — Authoritative Vanguard 1v1, 2v2 and 4v4 economy matches
+- Two independent shared team boards; exact seat-scoped recruit/forge/release commands, strict sequence/rate/field guards, no tower commands, no action after ready. Actual purchased opposing next-wave enemy with directed gate, bounded earned income per completed wave and objective result unaffected by extra raw KOs.
+- Source: fully completed genuine six-wave 1v1, 2v2 and 4v4 matches (both teams cleared; 1/2/4 actual team formations, real sent armor and earned income), real combat tie-break, attacks/deaths and no catalog mutation. No local multiplayer service or UI claim yet.
