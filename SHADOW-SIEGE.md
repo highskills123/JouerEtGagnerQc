@@ -3167,3 +3167,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1524 — Original Vanguard duel and grand arenas
 - Original generated bronze/emerald floor art for 21×13 duel and 27×27 shared team arenas; distinct mobile 1512×936 and 1536×1536 textures, real route geometry remains independent. Archived originals 1754×896 and 1254×1254, separate resized near-4K masters explicitly enlarged, not native 4K. Real native selection/menu use the original Vanguard identity.
 - Source: genuine art/ratio/archival hash and actual 1v1/4v4 native arena, mobile fighter render and zoom.
+
+### V1525 — Crossroads final-wave stale Android touch correction
+- V1510 installed evidence shows genuine Heroic battle through seven cleared waves, 12/12 shrine and 24 guardians; at final preparation the old combat action coordinate activated an actual 144-gold guardian upgrade instead of Start Wave (gold 768→624, final screenshot confirms upgraded guardian). Do not deliver that failed package.
+- Fresh actual wave/switch targets include exact wave, route, charges/count/gold and current visible button position after native layout settles. Source reproduces stale wave-7 combat coordinate landing in upgrade after reflow, presses exact current wave-8 target, preserves gold/tier and wins 12/12, 80 KOs, 24 guardians. Parser rejects stale mismatched target. 42 Python tests.

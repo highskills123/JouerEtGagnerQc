@@ -10,6 +10,12 @@ def suggestion(wave,side,count,gold,kind):
 def build_target(wave,side,count,gold,kind,x,y):
     return rf"SS_NATIVE_CROSSROADS_BUILD_TARGET {target_key(wave,side,count,gold,kind)} {int(x)} {int(y)} (\d+) (\d+)\b"
 
+def next_target(wave,side,count,gold):
+    return rf"SS_NATIVE_CROSSROADS_NEXT_TARGET {int(wave)} {int(side)} {int(count)} {int(gold)} (\d+) (\d+)\b"
+
+def switch_target(wave,side,charges,count,gold):
+    return rf"SS_NATIVE_CROSSROADS_SWITCH_TARGET {int(wave)} {int(side)} {int(charges)} {int(count)} {int(gold)} (\d+) (\d+)\b"
+
 def verify_meters(log):
     rows=re.findall(r"SS_NATIVE_CROSSROADS_HUD_VALUES (\w+) (\d+) (\d+) (\d+) (\d+) (\d+)\b",log)
     assert rows

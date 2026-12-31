@@ -23,13 +23,26 @@ func run()->void:
 	scene.home_modes.pressed.emit();await process_frame;find_button(scene,"CUSTOM GAMES").pressed.emit();await process_frame;find_button(scene,"SWITCHBACK SIEGE").pressed.emit();await process_frame;await process_frame
 	var l:SiegeCrossroadsLobby=scene.crossroads_lobby;l.difficulty_button.pressed.emit();await process_frame;await process_frame
 	var b:=l.battle;assert(b.heroic and not l.records.record_crossroads(b))
-	var north_rush_seen:=false
+	var north_rush_seen:=false;var stale_wave_center:=Vector2.ZERO
 	for w in range(1,9):
 		if w in [1,4,7]:l.switch_button.pressed.emit()
 		# Android uses only initially visible roster: Frost + Spirit.
 		buy(l,"frost")
 		while buy(l,"spirit"):pass
-		l.play_button.pressed.emit()
+		await process_frame;await process_frame
+		var target:=l.wave_touch_target()
+		assert(not target.is_empty() and target.wave==w-1 and target.side==b.selected_route and target.count==b.towers.size() and target.gold==b.gold)
+		if w==8:
+			var selected:=b.tower_at(l.cell)
+			assert(not selected.is_empty() and l.upgrade_button.get_global_rect().has_point(stale_wave_center) and not l.play_button.get_global_rect().has_point(stale_wave_center))
+			var old_gold:=b.gold;var level:=int(selected.level)
+			var click:=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.position=target.center;click.global_position=target.center;click.pressed=true
+			root.push_input(click,true);click.pressed=false;root.push_input(click,true);await process_frame
+			assert(b.phase=="wave" and b.gold==old_gold and b.tower_at(l.cell).level==level)
+		else:l.play_button.pressed.emit()
+		if w==7:
+			await process_frame;await process_frame
+			stale_wave_center=l.play_button.get_global_rect().get_center()
 		for tick in range(20000):
 			l.advance(1.0/30.0)
 			if b.selected_route==0:

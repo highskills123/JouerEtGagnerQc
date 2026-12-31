@@ -203,6 +203,11 @@ func refresh()->void:
 		if not forecast.is_empty() and route_label.is_visible_in_tree():
 			var text:="%d %d %d %d"%[forecast.wave,forecast.side,forecast.foes,forecast.bosses.size()]
 			if route_label.get_meta("last_forecast","")!=text:route_label.set_meta("last_forecast",text);print("SS_NATIVE_CROSSROADS_FORECAST ",text)
+## Current native start action after the preparation layout has changed.
+## Coordinates from the preceding combat action row are never reusable.
+func wave_touch_target()->Dictionary:
+	if battle==null or battle.phase!="build" or not is_instance_valid(play_button) or not play_button.is_visible_in_tree() or play_button.disabled or not get_viewport_rect().grow(.1).encloses(play_button.get_global_rect()):return {}
+	return {"wave":battle.wave,"side":battle.selected_route,"count":battle.towers.size(),"gold":battle.gold,"center":play_button.get_global_rect().get_center()}
 func report_point(name:String,c:Control,local:Vector2=Vector2(-1,-1))->void:
 	if not is_instance_valid(c) or not c.is_visible_in_tree():return
 	var p:=c.get_screen_transform()*(c.size*.5 if local.x<0 else local)
@@ -218,6 +223,13 @@ func report_controls(generation:int)->void:
 		if roster.get_global_rect().encloses(roster_buttons[kind].get_global_rect()):report_point("CROSSROADS_ROSTER_"+str(kind).to_upper(),roster_buttons[kind])
 	var at:=battle.recommended_cell(selected_kind)
 	var key:="%d %d %d %d %s"%[battle.wave,battle.selected_route,battle.towers.size(),battle.gold,selected_kind]
+	var launch:=wave_touch_target()
+	if not launch.is_empty():
+		var p:=play_button.get_screen_transform()*(play_button.size*.5)
+		print("SS_NATIVE_CROSSROADS_NEXT_TARGET ",launch.wave," ",launch.side," ",launch.count," ",launch.gold," ",roundi(p.x)," ",roundi(p.y))
+	if battle.phase=="build" and not switch_button.disabled and switch_button.is_visible_in_tree() and get_viewport_rect().grow(.1).encloses(switch_button.get_global_rect()):
+		var p:=switch_button.get_screen_transform()*(switch_button.size*.5)
+		print("SS_NATIVE_CROSSROADS_SWITCH_TARGET ",battle.wave," ",battle.selected_route," ",battle.switch_charges," ",battle.towers.size()," ",battle.gold," ",roundi(p.x)," ",roundi(p.y))
 	if at.x>=0 and arena.visible_cell(at):
 		var p:=arena.get_screen_transform()*arena.point(Vector2(at))
 		print("SS_NATIVE_CROSSROADS_SUGGEST ",key," ",at.x," ",at.y," ",roundi(p.x)," ",roundi(p.y))
