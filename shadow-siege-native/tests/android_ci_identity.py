@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # ranked_moonbridge_art/clockwork_art/thunderforge_practice source tests.
 # Do not let an APK identity migration silently mutate visual assertions.
 ARENA_EVIDENCE = {
+    "maze_catacombs": ("SS_NATIVE_MAZE_ART res://assets/verdant-catacombs-painted.webp 855 1536", "SS_NATIVE_MAZE_CATACOMBS_PILLARS_DRAW res://assets/catacombs-barricade-painted.webp 512 512 21"),
     "grand_economy_room": ("SS_NATIVE_SHARED_MATCH 4 0 27 27 0", "SS_NATIVE_GRAND_ECONOMY_ART res://assets/grand-ember-exchange-painted.webp 1536 1536 8"),
     "fusion_custom": ("SS_NATIVE_FUSION_ART res://assets/runeforge-fusion-painted.webp 1536 961 33",),
     "spire_custom": ("SS_NATIVE_FUSION_ART res://assets/astral-spire-painted.webp 961 1536 41",),
@@ -90,7 +91,7 @@ def verify(root=ROOT):
     main = (root / "tests/android_smoke.py").read_text()
     if "current_identity().package" not in main or re.search(r"com\.shadow\.siege\.nativev\d+test", main):
         raise ValueError("Main installed smoke must resolve test identity from preset")
-    if len(refs) != 44 or len(wrappers) != 20:
+    if len(refs) != 45 or len(wrappers) != 20:
         raise ValueError(f"Missing scenarios/wrappers: {len(refs)} / {len(wrappers)}")
     print(f"ANDROID_CI_IDENTITY PASS V{version}, {identity.package}, {len(refs)} exact scenarios, {len(wrappers)} dynamic wrappers")
 

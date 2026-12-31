@@ -10,6 +10,7 @@ const PILLAR="res://assets/obstacle-rock.webp"
 var pillars:Array[Vector2i]=[]
 var pillar_art:Texture2D
 var catacombs:bool=false
+var reported_catacombs_pillars:String=""
 func setup_maze(b:SiegeMazeBattle)->void:
 	extent=b.board_extent();shrine=Vector2(b.maze_shrine);catacombs=b.maze_catacombs
 	routes=[PackedVector2Array(b.path)]
@@ -37,3 +38,6 @@ func _draw()->void:
 	for cell in pillars:
 		var at:=point(Vector2(cell));draw_centered(pillar_art,at,tile*(1.20 if catacombs else 1.08))
 		draw_rect(Rect2(at-Vector2.ONE*tile*.44,Vector2.ONE*tile*.88),Color(.85,.68,.43,.55),false,maxf(1.0,tile*.025))
+	if catacombs and pillar_art!=null and OS.is_debug_build() and OS.has_feature("android") and is_visible_in_tree():
+		var key:="%s %d %d %d"%[pillar_art.resource_path,pillar_art.get_width(),pillar_art.get_height(),pillars.size()]
+		if key!=reported_catacombs_pillars:reported_catacombs_pillars=key;print("SS_NATIVE_MAZE_CATACOMBS_PILLARS_DRAW ",key)

@@ -52,6 +52,10 @@ class IdentityContractTests(unittest.TestCase):
         self.mutate(f"tests/android_v{self.identity.version}_spire_custom.py", "961 1536 41", "961 1430 41")
         with self.assertRaisesRegex(ValueError, "Original arena art evidence changed"):
             verify(self.root)
+    def test_catacombs_portrait_dimensions_are_not_identity(self):
+        self.mutate(f"tests/android_v{self.identity.version}_maze_catacombs.py", "855 1536", "855 1480")
+        with self.assertRaisesRegex(ValueError, "Original arena art evidence changed"):
+            verify(self.root)
     def test_scoped_roll_preserves_art_size_and_unrelated_numbers(self):
         raw="nativev1402test android_v1402_moonbridge_pvp.py android-v1402-evidence v1402-video V1402-Test.apk versionCode='1402' SS_NATIVE_MOONBRIDGE_ART 1402 1122 cost 1402"
         expected="nativev1411test android_v1411_moonbridge_pvp.py android-v1411-evidence v1411-video V1411-Test.apk versionCode='1411' SS_NATIVE_MOONBRIDGE_ART 1402 1122 cost 1402"
