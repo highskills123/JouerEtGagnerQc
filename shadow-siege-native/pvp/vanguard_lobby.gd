@@ -38,6 +38,8 @@ var worker_button:Button
 var raids_button:Button
 var raid_guide_button:Button
 var raid_guide_dialog:SiegeVanguardInfoDialog
+var raid_guide_tab:Button
+var defense_guide_open:bool=false
 var raid_row:HBoxContainer
 var gate_button:Button
 var send_buttons:Dictionary={}
@@ -327,11 +329,23 @@ func show_raid_guide()->void:
 	if summary.is_empty():return
 	if not is_instance_valid(raid_guide_dialog):
 		raid_guide_dialog=SiegeVanguardInfoDialog.new();raid_guide_dialog.evidence_tag="RAID_GUIDE";raid_guide_dialog.evidence_enabled=diagnostic();raid_guide_dialog.title="VANGUARD • RAID GUIDE";raid_guide_dialog.ok_button_text="CLOSE";add_child(raid_guide_dialog)
+		raid_guide_tab=raid_guide_dialog.add_button("NEXT WAVE",true,"defense")
+		raid_guide_dialog.custom_action.connect(func(action_name):if action_name=="defense":switch_defense_guide())
+	defense_guide_open=false
+	raid_guide_tab.text="NEXT WAVE";raid_guide_dialog.title="VANGUARD • RAID GUIDE"
 	raid_guide_dialog.dialog_text=summary;raid_guide_dialog.popup_centered(Vector2i(660,1040))
 	if diagnostic():
 		print("SS_NATIVE_VANGUARD_RAID_GUIDE_OPEN ",raid_gate)
 		report_json_payload("RAID_GUIDE",{"text":summary})
 		report_raid_guide_controls.call_deferred()
+func switch_defense_guide()->void:
+	if not is_instance_valid(raid_guide_dialog) or not raid_guide_dialog.visible:return
+	defense_guide_open=not defense_guide_open
+	raid_guide_tab.text="RAID GUIDE" if defense_guide_open else "NEXT WAVE"
+	raid_guide_dialog.title="VANGUARD • DEFENSE FORECAST" if defense_guide_open else "VANGUARD • RAID GUIDE"
+	raid_guide_dialog.heading.text=raid_guide_dialog.title
+	raid_guide_dialog.dialog_text=SiegeVanguardRaidGuide.defense_text(current_frame(),catalog) if defense_guide_open else raid_guide_text()
+	raid_guide_dialog.scroll.set_deferred("scroll_vertical",0)
 func report_raid_guide_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:report_point("VANGUARD_RAID_GUIDE_CLOSE",raid_guide_dialog.get_ok_button())
@@ -469,7 +483,7 @@ func refresh()->void:
 	refresh_round_recap(f)
 	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
 	raid_guide_button.disabled=done
-	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:raid_guide_dialog.dialog_text=raid_guide_text()
+	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:raid_guide_dialog.dialog_text=SiegeVanguardRaidGuide.defense_text(f,catalog) if defense_guide_open else raid_guide_text()
 	if is_instance_valid(squad_dialog) and squad_dialog.visible:squad_dialog.dialog_text=squad_text()
 	raid_row.visible=raids_open and preparing;gate_button.text="GATE %d"%(raid_gate+1);gate_button.disabled=party_size==1
 	raid_page_button.text="MORE ›" if raid_page==0 else "‹ 1/2"

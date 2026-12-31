@@ -40,3 +40,29 @@ static func text(frame:Dictionary,catalog:Dictionary,gate:int)->String:
 		lines.append("%d HP + %d shield • %d shrine leak • %s"%[int(row.base_hp),int(row.base_shield),int(row.leak),str(row.trait)])
 		lines.append("READY • %d E left • %dG/clear after"%[int(row.ember_after),int(row.income_after)] if row.status=="READY" else str(row.status))
 	return "\n".join(lines)
+
+
+## Public fixed base schedule, deliberately excluding hidden enemy purchases.
+## The authoritative board uses precisely this same sequence.
+static func defense_text(frame:Dictionary,catalog:Dictionary)->String:
+	var size:=int(frame.get("team_size",0))
+	var wave_number:=int(frame.get("wave",-1))+1
+	if size not in [1,2,4] or wave_number<1 or frame.get("finished",false):return ""
+	var schedule:=SiegeVanguardBoard.base_wave_per_lane(wave_number)
+	if schedule.is_empty():return "FINAL WAVE • No later base wave. Defend your sanctuary."
+	var lines:Array[String]=["YOUR DEFENSE • BASE WAVE %d/6"%wave_number,"%d enemies per gate • %d across your team"%[schedule.size(),schedule.size()*size],"Scheduled enemies only. Rival raids are extra and remain unknown until revealed.", ""]
+	if "sovereign" in schedule:lines.append("BOSS WAVE • JADE SOVEREIGN")
+	var counts:Dictionary={}
+	for kind in schedule:counts[kind]=int(counts.get(kind,0))+1
+	var tips:Dictionary={"swift":"Fast runners: leave enough ranged coverage before the shrine.","sovereign":"Boss: durable front line plus sustained damage."}
+	for kind in counts:
+		var spec:Dictionary=catalog.get("enemies",{}).get(kind,{})
+		if spec.is_empty():return ""
+		lines.append("%d × %s"%[int(counts[kind]),str(spec.name).to_upper()])
+		lines.append("%d base HP • %d shield • %d shrine leak"%[int(spec.hp),int(spec.get("shield",0)),int(spec.leak)])
+		lines.append(str(TRAITS.get(kind,tips.get(kind,""))))
+	lines.append("")
+	lines.append("FORMATION TIP")
+	lines.append("Bulwark can block two foes; Arcanist deals extra shield damage. Base values scale in battle.")
+	return "
+".join(lines)

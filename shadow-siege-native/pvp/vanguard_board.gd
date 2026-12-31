@@ -57,10 +57,8 @@ func _init(catalog:Dictionary,size:int,variant:String="classic",support:bool=fal
 	map.waveQueues=[]
 	for i in range(WAVES):
 		var row:Array=[]
-		for kind in PER_LANE[i]:
+		for kind in base_wave_per_lane(i+1):
 			for lane in range(size):row.append(kind)
-		if i in [2,5]:
-			for lane in range(size):row.append("sovereign")
 		map.waveQueues.append(row)
 	path.clear();path_cells.clear();alternate_path.clear();blocked_cells.clear();routes.clear()
 	if size==1:routes.append(portrait_route() if variant==PORTRAIT_DUEL else duel_route())
@@ -74,6 +72,13 @@ func _init(catalog:Dictionary,size:int,variant:String="classic",support:bool=fal
 	hero_cell=Vector2(shrine);guardian_capacity=0;guardian_access.clear()
 	seat_gold.resize(size);seat_gold.fill(START_GOLD)
 	max_lives=10*size;lives=max_lives;gold=0;shrine_loss_by_gate.resize(size);shrine_loss_by_gate.fill(0)
+## The real public base-wave schedule drives both spawning and previews.
+static func base_wave_per_lane(wave_number:int)->Array[String]:
+	var result:Array[String]=[]
+	if wave_number<1 or wave_number>WAVES:return result
+	result.assign(PER_LANE[wave_number-1])
+	if wave_number in [3,6]:result.append("sovereign")
+	return result
 static func duel_route()->Array[Vector2]:
 	var result:Array[Vector2]=[]
 	for x in range(5):result.append(Vector2(x,6))
