@@ -22,6 +22,8 @@ var focus:=Vector2.ZERO
 var board_rect:=Rect2()
 var tile:float=0.0
 var pointer:int=-2
+var auto_zoom_on_drag:bool=false
+var gesture_origin:Vector2=Vector2.ZERO
 var dragged:bool=false
 var accumulated:=Vector2.ZERO
 var selected:=Vector2i(-1,-1)
@@ -197,12 +199,12 @@ func build_hint(cell:Vector2i)->bool:
 	var owner:=SiegeSharedBoard.sector_at(cell,shrine,int(state.team_size))
 	return owner<0 or owner==int(state.seat)
 func cancel_gesture()->void:
-	pointer=-2;dragged=false;accumulated=Vector2.ZERO
+	pointer=-2;dragged=false;accumulated=Vector2.ZERO;gesture_origin=Vector2.ZERO
 	touch_points.clear();pinching=false;pinch_span=0.0;pinch_center=Vector2.ZERO
 func touch_press(index:int,at:Vector2)->void:
 	if touch_points.has(index):return
 	touch_points[index]=at
-	if touch_points.size()==1 and not pinching:press(index);return
+	if touch_points.size()==1 and not pinching:press(index,at);return
 	if touch_points.size()==2 and not pinching:
 		pinching=true;pointer=-2;dragged=true
 		var values:=touch_points.values();var p:Vector2=values[0];var q:Vector2=values[1]
@@ -238,14 +240,20 @@ func touch_release(index:int,at:Vector2)->void:
 		if touch_points.is_empty():cancel_gesture()
 		return
 	release(index,at)
-func press(index:int)->void:
+func press(index:int,at:Vector2=Vector2.ZERO)->void:
 	if pointer!=-2:return
-	pointer=index;dragged=false;accumulated=Vector2.ZERO
+	pointer=index;dragged=false;accumulated=Vector2.ZERO;gesture_origin=at
 func drag(index:int,delta:Vector2)->void:
 	if pointer!=index:return
 	accumulated+=delta
 	if not dragged and accumulated.length()>=DRAG_THRESHOLD:
-		dragged=true;pan_by(accumulated)
+		dragged=true
+		# A deliberate one-finger drag in overview feels like a fixed map if
+		# the whole board fits. Vanguard can opt into zooming about the touched
+		# world point, then pan continuously without ever turning drag into tap.
+		if auto_zoom_on_drag and zoom_index==0 and board_rect.has_point(gesture_origin):
+			zoom_about(1,gesture_origin,gesture_origin+accumulated)
+		else:pan_by(accumulated)
 	elif dragged:pan_by(delta)
 func release(index:int,at:Vector2)->void:
 	if pointer!=index:return
@@ -264,7 +272,7 @@ func _gui_input(event:InputEvent)->void:
 		accept_event()
 	elif event is InputEventScreenDrag:touch_drag(event.index,event.position,event.relative);accept_event()
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed:press(-1)
+		if event.pressed:press(-1,event.position)
 		else:release(-1,event.position)
 		accept_event()
 	elif event is InputEventMouseMotion and pointer==-1:drag(-1,event.relative);accept_event()

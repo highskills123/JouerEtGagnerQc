@@ -65,6 +65,9 @@ var debrief_copy_epoch:int=0
 var pause_button:Button
 var speed_button:Button
 var zoom_button:Button
+var full_map_button:Button
+var control_panel:VBoxContainer
+var full_map_open:bool=false
 var map_button:Button
 var minimap:SiegeVanguardMinimap
 var team_ping_button:Button
@@ -174,8 +177,8 @@ func start_match()->void:
 	if difficulty=="veteran":title+=" • VETERAN"
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),title)
 func open_battle_ui(g:Dictionary,caption:String)->void:
-	team_ping_open=false;team_ping_gate=int(current_frame().get("seat",0));speed=1;roster_page=0;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
-	message="Tap a formation slot on your road, then recruit a warrior."
+	team_ping_open=false;full_map_open=false;team_ping_gate=int(current_frame().get("seat",0));speed=1;roster_page=0;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
+	message="Tap a road slot to recruit. Swipe to zoom and move the map, or use FULL MAP."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
 	for key in ["gold","ember","shrine","wave"]:stats[key]=SiegeSoloHud.card(hud,key,key.to_upper(),true)
@@ -184,6 +187,8 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),16)
 	map_button=button(nav,"MAP",toggle_minimap,16)
+	full_map_button=button(nav,"FULL MAP",toggle_full_map,15)
+	full_map_button.tooltip_text="Expand the battlefield; drag to zoom and pan. Tap CONTROLS to return."
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
 	pause_button=button(nav,"PAUSE",func():if practice!=null:practice.set_paused(not practice.paused);refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	speed_button.visible=local_mode();pause_button.visible=local_mode()
@@ -207,14 +212,15 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
 		if diagnostic():diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation))
-	var roster:=HBoxContainer.new();layout.add_child(roster);roster_buttons.clear()
+	control_panel=VBoxContainer.new();control_panel.add_theme_constant_override("separation",7);layout.add_child(control_panel)
+	var roster:=HBoxContainer.new();control_panel.add_child(roster);roster_buttons.clear()
 	for role in SiegeVanguardBoard.roster(bool(g.get("support_roster",false))):
 		var spec:Dictionary=SiegeVanguardBoard.role_spec(role)
 		var card:=button(roster,"%s\n%d G"%[role.to_upper(),int(spec.cost)],func():selected_role=role;roster_page=1 if role==SiegeVanguardBoard.SUPPORT_ROLE else 0;refresh(),15)
 		card.toggle_mode=true;card.custom_minimum_size.y=86;card.expand_icon=true;card.icon=(arena.actors as SiegeVanguardActors).fighter_texture({"kind":role,"mode":"idle","pose":-1})
 		card.add_theme_constant_override("icon_max_width",58);card.tooltip_text="HP %d • Attack %d • Range %.2f • Blocks %d"%[int(spec.hp),int(spec.damage),float(spec.range),int(spec.block)];roster_buttons[role]=card
 		if role==SiegeVanguardBoard.SUPPORT_ROLE:card.tooltip_text="HP %d • Heal up to %d / %.1fs, max 12%% ally HP • Own lane, no revive"%[int(spec.hp),int(spec.heal),float(spec.heal_interval)]
-	var role_info:=HBoxContainer.new();layout.add_child(role_info)
+	var role_info:=HBoxContainer.new();control_panel.add_child(role_info)
 	role_detail_label=label("",15);role_detail_label.custom_minimum_size.y=24;role_detail_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;role_info.add_child(role_detail_label)
 	warrior_info_button=button(role_info,"STATS",show_warrior_info,14)
 	warrior_info_button.size_flags_horizontal=Control.SIZE_SHRINK_END;warrior_info_button.custom_minimum_size=Vector2(74,32)
@@ -222,26 +228,26 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	roster_page_button=button(role_info,"SUPPORT ›",func():roster_page=1-roster_page;selected_role=SiegeVanguardBoard.SUPPORT_ROLE if roster_page==1 else "vanguard";refresh(),14)
 	roster_page_button.size_flags_horizontal=Control.SIZE_SHRINK_END;roster_page_button.custom_minimum_size=Vector2(110,32)
 	roster_page_button.visible=bool(g.get("support_roster",false))
-	economy_label=label("",17);layout.add_child(economy_label)
-	round_recap_label=label("",15);round_recap_label.autowrap_mode=TextServer.AUTOWRAP_OFF;round_recap_label.clip_text=true;round_recap_label.custom_minimum_size.y=27;round_recap_label.add_theme_color_override("font_color",Color("#a4ead1"));round_recap_label.hide();layout.add_child(round_recap_label)
-	var economy:=HBoxContainer.new();layout.add_child(economy)
+	economy_label=label("",17);control_panel.add_child(economy_label)
+	round_recap_label=label("",15);round_recap_label.autowrap_mode=TextServer.AUTOWRAP_OFF;round_recap_label.clip_text=true;round_recap_label.custom_minimum_size.y=27;round_recap_label.add_theme_color_override("font_color",Color("#a4ead1"));round_recap_label.hide();control_panel.add_child(round_recap_label)
+	var economy:=HBoxContainer.new();control_panel.add_child(economy)
 	worker_button=button(economy,"WORKER",buy_worker,18,true)
 	raids_button=button(economy,"SEND ENEMIES",func():raids_open=not raids_open;refresh(),18,true);SiegeSoloHud.action(raids_button,"wave",18)
 	raid_guide_button=button(economy,"RAID GUIDE",show_raid_guide,15)
-	raid_row=HBoxContainer.new();layout.add_child(raid_row)
+	raid_row=HBoxContainer.new();control_panel.add_child(raid_row)
 	gate_button=button(raid_row,"GATE 1",func():raid_gate=(raid_gate+1)%party_size;refresh(),15)
 	send_buttons.clear()
 	for kind in RAID_PAGES[0]+RAID_PAGES[1]:
 		var c:=button(raid_row,kind.to_upper(),func():send(kind),14);c.custom_minimum_size.y=66;send_buttons[kind]=c
 	raid_page_button=button(raid_row,"MORE ›",func():raid_page=1-raid_page;refresh(),14)
 	raid_page_button.custom_minimum_size.x=75
-	var actions:=HBoxContainer.new();layout.add_child(actions)
+	var actions:=HBoxContainer.new();control_panel.add_child(actions)
 	recruit_button=button(actions,"RECRUIT",recruit,19,true);SiegeSoloHud.action(recruit_button,"build",20,true)
 	forge_button=button(actions,"FORGE",forge,18);SiegeGuardianTierFX.configure_upgrade_button(forge_button)
 	release_button=button(actions,"SELL",release,18);SiegeSoloHud.action(release_button,"sell",18)
 	debrief_button=button(actions,"MATCH SUMMARY",show_debrief,18);debrief_button.hide()
 	ready_button=button(actions,"READY",ready,20,true);SiegeSoloHud.action(ready_button,"wave",20,true)
-	message_label=label(message,18);message_label.custom_minimum_size.y=52;layout.add_child(message_label)
+	message_label=label(message,18);message_label.custom_minimum_size.y=52;control_panel.add_child(message_label)
 	refresh()
 	if diagnostic():
 		print("SS_NATIVE_VANGUARD_START ",mode_name()," ",party_size," ",arena.extent.x," ",arena.extent.y)
@@ -306,6 +312,16 @@ func report_squad_controls()->void:
 func squad_back()->bool:
 	if not is_instance_valid(squad_dialog) or not squad_dialog.visible:return false
 	squad_dialog.hide();return true
+func toggle_full_map()->void:
+	if not is_instance_valid(control_panel) or not is_instance_valid(arena):return
+	full_map_open=not full_map_open
+	control_panel.visible=not full_map_open
+	full_map_button.text="CONTROLS" if full_map_open else "FULL MAP"
+	if diagnostic():
+		diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation)
+func full_map_back()->bool:
+	if not full_map_open:return false
+	toggle_full_map();return true
 func toggle_minimap()->void:
 	if not is_instance_valid(minimap):return
 	minimap.visible=not minimap.visible;map_button.text="HIDE MAP" if minimap.visible else "MAP"
@@ -404,7 +420,7 @@ func advance(delta:float)->void:
 		var result:=practice.game.result
 		message=("VICTORY" if result.winner==0 else ("DRAW" if result.winner==-1 else "DEFEAT"))+" • "+str(result.reason).replace("_"," ")+(" • Personal record saved." if practice.record_saved else "")
 	elif phase!=practice.game.phase or wave!=practice.game.boards[0].wave:
-		message="Wave cleared. Spend earned gold and Ember before READY." if practice.game.phase=="build" else "Warriors fight automatically. Protect your team sanctuary."
+		message="Wave cleared! Use SEND ENEMIES to buy a raid for the next wave, then READY." if practice.game.phase=="build" else "Warriors fight automatically. Protect your team sanctuary."
 	refresh()
 func role_detail(row:Dictionary)->String:
 	if not row.is_empty():
@@ -574,7 +590,14 @@ func refresh()->void:
 	worker_button.disabled=not preparing or int(v.worker_cost)<0 or int(f.gold)<int(v.worker_cost);worker_button.text="WORKER MAX" if int(v.worker_cost)<0 else "WORKER %d G"%int(v.worker_cost)
 	economy_label.text="Workers %d • +%d Ember / clear • +%d gold income"%[int(v.workers),int(v.ember_rate),int(v.income)]
 	refresh_round_recap(f)
-	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
+	var can_send:=false
+	if preparing and bool(wars.available):
+		for kind in wars.prices:
+			if int(wars.next_wave)>=int(wars.unlocks[kind]) and int(v.embers)>=int(wars.prices[kind]):can_send=true;break
+	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else ("SEND ENEMIES ✓" if can_send else "SEND ENEMIES")
+	raids_button.add_theme_color_override("font_color",Color("#a4ffbd") if can_send else Color("#fff0d5"))
+	raids_button.tooltip_text=("%d Ember • Select a monster and target gate. It arrives next wave."%int(v.embers)) if can_send else ("Raids unlock after clearing the first wave. Buy workers for more Ember." if int(f.wave)==0 else "Earn more Ember or wait for the next preparation.")
+	worker_button.tooltip_text="Each worker adds %d Ember per cleared wave. Earned Ember buys rival raids."%SiegeVanguardMatch.WORKER_EMBER_RATE
 	raid_guide_button.disabled=done
 	if is_instance_valid(raid_guide_dialog) and raid_guide_dialog.visible:raid_guide_dialog.dialog_text=SiegeVanguardRaidGuide.defense_text(f,catalog) if defense_guide_open else raid_guide_text()
 	if is_instance_valid(squad_dialog) and squad_dialog.visible:squad_dialog.set_squad_view(f,local_mode())
@@ -631,7 +654,8 @@ func report_battle(generation:int)->void:
 	var f:=current_frame()
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
-	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
+	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button);report_point("VANGUARD_FULL_MAP",full_map_button)
+	print("SS_NATIVE_VANGUARD_FULL_MAP ",str(full_map_open)," ",roundi(arena.size.x)," ",roundi(arena.size.y)," ",gold," ",owned)
 	report_point("VANGUARD_DEBRIEF",debrief_button);report_point("VANGUARD_RAID_GUIDE",raid_guide_button);report_point("VANGUARD_WARRIOR_STATS",warrior_info_button)
 	report_point("VANGUARD_TEAM_PING",team_ping_button)
 	report_point("VANGUARD_SQUAD",squad_button)
@@ -690,7 +714,7 @@ func report_battle(generation:int)->void:
 			if not c.disabled and c.is_visible_in_tree():
 				var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_SEND_TARGET ",w," ",embers," ",raid_gate," ",kind," ",roundi(p.x)," ",roundi(p.y))
 func request_back()->void:
-	if warrior_info_back() or debrief_back() or raid_guide_back() or squad_back():return
+	if warrior_info_back() or debrief_back() or raid_guide_back() or squad_back() or full_map_back():return
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return
 	if camera_back():return

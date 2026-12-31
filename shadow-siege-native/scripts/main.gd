@@ -777,7 +777,7 @@ func show_mode_menu()->void:
 	home_crossroads.expand_icon=true
 	home_crossroads.add_theme_constant_override("icon_max_width",112)
 	report_touch_target.call_deferred("CROSSROADS_DIRECT",home_crossroads)
-	var ranked_button:=btn(root_box,"RANKED PVP • 1v1 / 2v2 / 4v4\nTEAM PRACTICE • OFFLINE",show_ranked_lobby)
+	var ranked_button:=btn(root_box,"RANKED PVP • 1v1 / 2v2 / 4v4\nCLASSIC TD • OFFLINE PRACTICE",show_ranked_lobby)
 	ranked_button.custom_minimum_size=Vector2(0,86)
 	ranked_button.add_theme_font_size_override("font_size",22)
 	ranked_button.icon=load("res://assets/pvp-team-banner.webp");ranked_button.expand_icon=true
@@ -789,10 +789,18 @@ func show_mode_menu()->void:
 	report_touch_target.call_deferred("RANKED_PVP",ranked_button)
 	# The former decorative preview becomes a real game-mode entry,
 	# without adding anything to the intentionally uncluttered home.
-	var custom:=btn(root_box,"CUSTOM GAMES • 10 MODES + VARIANTS\nSOLO • TEAM • PRIVATE TEST",show_custom_games)
+	var mode_choices:=HBoxContainer.new();mode_choices.add_theme_constant_override("separation",7);root_box.add_child(mode_choices)
+	root_box.move_child(mode_choices,ranked_button.get_index())
+	var legion:=btn(mode_choices,"VANGUARD CLASH\nLEGION STYLE • 1v1/2v2/4v4\nRECRUIT & SEND",show_vanguard)
+	legion.custom_minimum_size=Vector2(0,106);legion.add_theme_font_size_override("font_size",17)
+	legion.icon=load(SiegeVanguardTerrain.VANGUARD_GRAND_ART);legion.expand_icon=true;legion.add_theme_constant_override("icon_max_width",62)
+	legion.add_theme_stylebox_override("normal",make_style(Color("#50382c"),Color("#ecc27d"),14))
+	legion.tooltip_text="Legion-inspired moving fighters, workers and enemy sends. Not the classic ranked tower mode."
+	report_touch_target.call_deferred("VANGUARD_DIRECT",legion)
+	var custom:=btn(mode_choices,"CUSTOM GAMES\n10 MODES + VARIANTS\nSOLO • TEAM • PRIVATE",show_custom_games)
 	custom.custom_minimum_size=Vector2(0,106)
-	custom.add_theme_font_size_override("font_size",22)
-	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",116)
+	custom.add_theme_font_size_override("font_size",17)
+	custom.icon=load(SiegeSharedTerrain.ART);custom.expand_icon=true;custom.add_theme_constant_override("icon_max_width",62)
 	custom.add_theme_stylebox_override("normal",make_style(Color("#283a48"),Color("#8bc4cf"),14))
 	report_touch_target.call_deferred("CUSTOM_GAMES",custom)
 func custom_card(caption:String,art_path:String,tint:Color,edge:Color,action:Callable,target:String,groups:Array[String])->Button:
@@ -853,8 +861,9 @@ func show_custom_games()->void:
 	custom_card("SHARED SIEGE • OFFLINE REHEARSAL\n2v2 / 4v4 • Grand/Marathon • AI%s"%(" • %d played"%shared_count if shared_count>0 else ""),SiegeSharedTerrain.ART,Color("#304352"),Color("#9dd7cc"),func():show_shared_lobby(true),"CUSTOM_SHARED_PRACTICE",["TEAM"])
 	custom_card("TOWER WARS • CLASSIC / EMBER EXCHANGE\n2v2 / 4v4 / Grand • Earned gold sends%s"%(" • %d played"%wars_count if wars_count>0 else ""),SiegeSharedTerrain.WARS_ART,Color("#493040"),Color("#e0a36c"),func():show_shared_lobby(true,true),"CUSTOM_TOWER_WARS",["TEAM","PRIVATE"])
 	var vanguard_best:=maxi(int(journal.get_record("vanguard:1:emerald-stair").best_waves),maxi(int(journal.get_record("vanguard:1").best_waves),maxi(int(journal.get_record("vanguard:2").best_waves),int(journal.get_record("vanguard:4").best_waves))))
-	for veteran_id in ["vanguard:1:veteran","vanguard:1:emerald-stair:veteran","vanguard:2:veteran","vanguard:4:veteran"]:vanguard_best=maxi(vanguard_best,int(journal.get_record(veteran_id).best_waves))
-	custom_card("VANGUARD CLASH • LEGION STYLE\n1v1 / 2v2 / 4v4 • Workers, fighters, sends • Best %d/6"%vanguard_best,SiegeVanguardTerrain.VANGUARD_GRAND_ART,Color("#50382c"),Color("#ecc27d"),show_vanguard,"CUSTOM_VANGUARD",["SOLO","TEAM","PRIVATE"])
+	for veteran_id in ["vanguard:1:veteran","vanguard:1:emerald-stair:veteran","vanguard:2:veteran","vanguard:4:veteran","vanguard:1:obsidian-foundry","vanguard:1:obsidian-foundry:veteran"]:vanguard_best=maxi(vanguard_best,int(journal.get_record(veteran_id).best_waves))
+	var legion_card:=custom_card("VANGUARD CLASH • LEGION STYLE\n1v1 / 2v2 / 4v4 • Recruit, workers, send • Best %d/6"%vanguard_best,SiegeVanguardTerrain.VANGUARD_GRAND_ART,Color("#50382c"),Color("#ecc27d"),show_vanguard,"CUSTOM_VANGUARD",["SOLO","TEAM","PRIVATE"])
+	root_box.move_child(legion_card,filters.get_index()+1)
 	custom_card("MAZE TD • BASTION / CATACOMBS\nSTORY %d/5 • HEROIC %d/8 • CATACOMBS %d/8"%[maze_best,maze_heroic_best,catacombs_best],SiegeMazeTerrain.CATACOMBS_ART,Color("#35453b"),Color("#b6a777"),show_maze_lobby,"CUSTOM_MAZE",["SOLO"])
 	var switchback_best:=maxi(int(journal.get_record("crossroads:story").best_waves),int(journal.get_record("crossroads:heroic").best_waves))
 	custom_card("SWITCHBACK SIEGE • TWO ROADS\nSTORY / HEROIC • Best %d/8 • Route switches"%switchback_best,SiegeCrossroadsTerrain.CROSSROADS_ART,Color("#46352d"),Color("#e0ae81"),show_crossroads,"CUSTOM_CROSSROADS",["SOLO"])

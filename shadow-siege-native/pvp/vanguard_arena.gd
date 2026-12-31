@@ -6,6 +6,7 @@ var formation_preview:Dictionary={}
 var formation_preview_key:String=""
 var formation_preview_reported:String=""
 func setup_vanguard(g:Dictionary)->bool:
+	auto_zoom_on_drag=true
 	if not SiegeVanguardWire.geometry(g):return false
 	var n:=int(g.team_size)
 	if g.routes.size()!=n or g.formation_slots.size()!=n:return false
