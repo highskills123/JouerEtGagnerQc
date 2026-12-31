@@ -1,0 +1,31 @@
+{
+  "original_dimensions": [
+    1263,
+    1246
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "source_sha256": "51219806ab827281883fc8849de26ee84f224c8ebc827ba3d4de44ddb0a43c00",
+  "runtime_sha256": "eb13c26a30c789396ed1b2aa872db7ab3862fb0f9cbaff07b41d0b44c038ac06",
+  "master_sha256": "bed66cfaf8a3c23780996424cb40b154a4f601d8317e8632508eace72e736b51",
+  "master_is_upscaled": true,
+  "poses": [
+    "idle",
+    "walk1",
+    "walk2",
+    "walk3",
+    "walk4",
+    "bow_draw",
+    "aim",
+    "release",
+    "recover"
+  ],
+  "baseline": 450,
+  "master_note": "Original nine-pose storm archer. Runtime 512px aligned foot cells; archival enlarged from original, not native 4K."
+}
