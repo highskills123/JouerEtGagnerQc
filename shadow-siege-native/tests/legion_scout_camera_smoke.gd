@@ -1,0 +1,31 @@
+extends SceneTree
+func _initialize()->void:call_deferred("run")
+func settle()->void:
+	for i in range(5):await process_frame
+func run()->void:
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	var l:=SiegeLegionLobby.new();l.setup(data);root.add_child(l);l.size=Vector2(720,1280);await settle()
+	l.mode_buttons.free.pressed.emit();l.start(812);l.set_process(false);await settle()
+	assert(l.seat_buttons.size()==8 and l.seat_buttons[Vector2i(0,0)].text.begins_with("YOU"))
+	var view:=Rect2(Vector2.ZERO,l.size);assert(l.seat_buttons.values().all(func(b):return view.encloses(b.get_global_rect())))
+	l.select_pad(Vector2i(l.arena.world_pad(10)));assert(not l.build_button.disabled)
+	var before:int=int(l.frame.gold);var selected:=l.arena.focus
+	l.seat_buttons[Vector2i(1,3)].pressed.emit();await settle()
+	assert(l.arena.zoom_index==2 and l.seat_focus==Vector2i(1,3) and l.arena.focus.x>40 and selected!=l.arena.focus)
+	assert(l.selected_pad==-1 and l.build_button.disabled and l.frame.gold==before and l.frame.own_fighters.is_empty())
+	l.seat_buttons[Vector2i(0,2)].pressed.emit();await settle();assert(l.arena.focus.y>15 and l.build_button.disabled)
+	l.my_square.pressed.emit();await settle();assert(l.seat_focus==Vector2i(0,0) and l.arena.focus.x<13)
+	l.select_pad(Vector2i(l.arena.world_pad(10)));l.role_buttons.vanguard.pressed.emit();l.build_button.pressed.emit()
+	assert(l.frame.gold==500 and l.frame.own_fighters.size()==1)
+	l.worker_button.pressed.emit();l.ready_button.pressed.emit()
+	assert(l.seat_buttons[Vector2i(0,0)].text.contains("✓"))
+	l.camps_view.pressed.emit();await settle();assert(l.arena.zoom_index==0 and l.seat_focus==Vector2i(-1,-1))
+	l.queue_free();await settle()
+	var duel:=SiegeLegionLobby.new();duel.setup(data);root.add_child(duel);duel.size=Vector2(720,1280);await settle()
+	duel.size_buttons[1].pressed.emit();duel.start(812);duel.set_process(false);await settle()
+	assert(duel.seat_buttons.size()==2)
+	duel.seat_buttons[Vector2i(1,0)].pressed.emit();await settle()
+	assert(duel.arena.focus.x>15 and duel.frame.gold==600 and duel.build_button.disabled)
+	duel.queue_free();await settle()
+	print("LEGION_SCOUT_CAMERA PASS actual eight/two seat shortcuts, own and rival focus, ready state, no spend/foreign construction, true own paid build")
+	quit()

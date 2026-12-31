@@ -37,6 +37,9 @@ var my_square:Button
 var camps_view:Button
 var zoom_button:Button
 var full_button:Button
+var seat_strip:HBoxContainer
+var seat_buttons:Dictionary={}
+var seat_focus:Vector2i=Vector2i(-1,-1)
 var build_button:Button
 var forge_button:Button
 var sell_button:Button
@@ -130,10 +133,21 @@ func start_field(geometry:Dictionary)->void:
 	hud=label("",19);layout.add_child(hud)
 	economy=label("",17);layout.add_child(economy)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
-	my_square=button(nav,"MY SQUARE",func():arena.focus_my_square(),15,true)
-	camps_view=button(nav,"BOTH CAMPS",func():arena.set_zoom(0),15)
+	my_square=button(nav,"MY SQUARE",func():focus_camp_card(int(frame.team),int(frame.seat)),15,true)
+	camps_view=button(nav,"BOTH CAMPS",func():seat_focus=Vector2i(-1,-1);arena.set_zoom(0);refresh_seat_strip(),15)
 	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),15)
 	full_button=button(nav,"FULL MAP",toggle_full,15)
+	# Compact actual sector shortcuts. Own-team seats first, rival seats
+	# second; each button reflects only publicly visible readiness/foes.
+	seat_strip=HBoxContainer.new();seat_strip.add_theme_constant_override("separation",3);layout.add_child(seat_strip);seat_buttons.clear()
+	seat_focus=Vector2i(int(frame.team),int(frame.seat))
+	for rel in range(2):
+		var side:=int(frame.team) if rel==0 else 1-int(frame.team)
+		for lane in range(players):
+			var c:=button(seat_strip,"",func():focus_camp_card(side,lane),13)
+			c.custom_minimum_size=Vector2(0,34);c.toggle_mode=true
+			c.add_theme_color_override("font_color",Color("#ffe3a0") if side==int(frame.team) and lane==int(frame.seat) else Color("#9fddff") if side==int(frame.team) else Color("#ffb9a6"))
+			seat_buttons[Vector2i(side,lane)]=c
 	arena=SiegeLegionArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
 	arena.setup_legion(geometry);arena.apply_legion(frame)
 	arena.cell_pressed.connect(select_pad)
@@ -181,6 +195,27 @@ func refresh_roles()->void:
 		b.toggle_mode=true;b.expand_icon=true;b.icon=actors_art.fighter_texture({"kind":kind,"pose":-1,"mode":"idle"});b.add_theme_constant_override("icon_max_width",55);b.custom_minimum_size.y=82
 		role_buttons[kind]=b
 	prev_role.visible=choices.size()>5;next_role.visible=choices.size()>5;prev_role.disabled=role_page==0;next_role.disabled=(role_page+1)*5>=choices.size()
+func focus_camp_card(side:int,lane:int)->void:
+	if not is_instance_valid(arena) or not arena.focus_camp_square(side,lane):return
+	seat_focus=Vector2i(side,lane)
+	if side!=int(frame.team) or lane!=int(frame.seat):
+		selected_pad=-1;arena.set_pad(-1)
+		message="Scouting %s %d • return to MY SQUARE to build."%["ally" if side==int(frame.team) else "rival",lane+1]
+	refresh()
+func refresh_seat_strip()->void:
+	if frame.is_empty():return
+	for key in seat_buttons:
+		var side:int=key.x;var lane:int=key.y;var camp:Dictionary=frame.camps[side];var member:Dictionary=camp.members[lane]
+		var own:=side==int(frame.team) and lane==int(frame.seat)
+		var ally:=side==int(frame.team);var tag:="YOU" if own else (("A" if ally else "R")+str(lane+1))
+		var foes:=0
+		for enemy in camp.enemies:
+			if int(enemy.lane)==lane and float(enemy.hp)>0:foes+=1
+		var suffix:=" ×" if member.forfeited else (" ✓" if member.ready else " …") if frame.phase=="build" else (" "+str(foes) if foes>0 else " ·")
+		var c:Button=seat_buttons[key]
+		if c.text!=tag+suffix:c.text=tag+suffix
+		if c.button_pressed!=(seat_focus==key):c.set_pressed_no_signal(seat_focus==key)
+		c.tooltip_text="%s %d • %s • %d visible enemies"%["Own" if own else ("Ally" if ally else "Rival"),lane+1,"forfeited" if member.forfeited else ("ready" if member.ready else "preparing") if frame.phase=="build" else "combat",foes]
 func own_selected()->Dictionary:
 	for row in frame.get("own_fighters",[]):
 		if int(row.pad)==selected_pad:return row
@@ -214,6 +249,7 @@ func refresh()->void:
 	frame=current_frame()
 	if frame.is_empty():return
 	arena.apply_legion(frame)
+	refresh_seat_strip()
 	if shown_choices!=frame.choices:shown_choices=frame.choices.duplicate();role_page=0;refresh_roles()
 	for kind in role_buttons:role_buttons[kind].set_pressed_no_signal(kind==selected_role)
 	hud.text="WAVE %d/%d   •   GOLD %d   •   LUMBER %d"%[int(frame.wave),int(frame.rounds),int(frame.gold),int(frame.lumber)]
@@ -278,6 +314,7 @@ func report_field()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree() or frame.is_empty():return
 	for pair in [["MY_SQUARE",my_square],["BOTH_CAMPS",camps_view],["ZOOM",zoom_button],["FULL_MAP",full_button],["BUILD",build_button],["FORGE",forge_button],["SELL",sell_button],["WORKER",worker_button],["RAID",send_button],["KING",king_button],["READY",ready_button],["PREV",prev_role],["NEXT",next_role],["GATE",gate_button],["MORE_RAIDS",page_button],["SPEED",speed_button]]:report_point(pair[0],pair[1])
+	for key in seat_buttons:report_point("SEAT_%d_%d"%[key.x,key.y],seat_buttons[key])
 	for k in role_buttons:report_point("ROLE_"+str(k).to_upper(),role_buttons[k])
 	for k in send_cards:report_point("SEND_"+str(k).to_upper(),send_cards[k])
 	for k in king_cards:report_point("KING_"+str(k).to_upper(),king_cards[k])

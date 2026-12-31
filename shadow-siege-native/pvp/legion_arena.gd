@@ -94,10 +94,14 @@ func set_pad(slot:int)->void:
 		builder_goal=world_pad(slot)
 		if builder_pending!=slot:builder_pending=-1;builder_hammer=0
 	queue_redraw()
+## A scout camera target is read-only. No pad selection or gameplay action.
+func focus_camp_square(side:int,seat:int)->bool:
+	if legion_frame.is_empty() or side not in [0,1] or seat not in range(int(camp_geometry.team_size)):return false
+	var center:=Vector2(SiegeLegionGeometry.sector(seat).get_center())
+	set_zoom(2,overview_cell(side,center));return true
 func focus_my_square()->void:
 	if legion_frame.is_empty():return
-	var seat:=int(legion_frame.seat);var center:=Vector2(SiegeLegionGeometry.sector(seat).get_center())
-	set_zoom(2,overview_cell(int(legion_frame.team),center))
+	focus_camp_square(int(legion_frame.team),int(legion_frame.seat))
 func builder_visible()->bool:return not legion_frame.is_empty() and legion_frame.phase=="build" and not legion_frame.ready
 func _process(delta:float)->void:
 	if not builder_visible():return
