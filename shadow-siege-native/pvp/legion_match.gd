@@ -6,12 +6,18 @@ const LEGION_RULESET:String="legion-camps-v1"
 var draft_policy:String=SiegeLegionDraft.FREE
 var draft_seed:int=0
 var round_count:int=SiegeLegionDraft.FULL_WAVES
+var ranked_eligible:bool=false
 func _init(data:Dictionary,policy:String,seed_value:int,rounds:int=SiegeLegionDraft.FULL_WAVES,players:int=4)->void:
 	super(data,players,"classic",true)
 	assert(players in [1,4] and SiegeLegionDraft.valid_policy(policy))
 	draft_policy=policy;draft_seed=seed_value;round_count=rounds
 	boards.clear()
 	for side in range(2):boards.append(SiegeLegionBoard.new(data,policy,seed_value,rounds,players))
+## Trusted local ranked host may mark only a fresh full-length match.
+## Private rooms and offline practice never call this.
+func authorize_ranked()->bool:
+	if tick!=0 or finished or round_count!=SiegeLegionDraft.FULL_WAVES or not next_seq.all(func(n):return int(n)==0):return false
+	ranked_eligible=true;return true
 func tick_limit()->int:return 3600*TICK_RATE if round_count>6 else VANGUARD_TICKS
 func ember_rate(seat:int)->int:return 2+3*workers[seat] if valid_seat(seat) else 0
 func advance_tick()->void:
