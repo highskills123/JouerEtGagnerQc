@@ -9,6 +9,7 @@ var camp_terrains:Array[SiegeLegionTerrain]=[]
 var camp_background:ColorRect
 var camp_actors:Array[SiegeLegionActors]=[]
 var chosen_pad:int=-1
+var formation_preview:Dictionary={}
 var builder_art:Texture2D
 var builder_at:Vector2=Vector2.ZERO
 var builder_goal:Vector2=Vector2.ZERO
@@ -71,7 +72,7 @@ func apply_legion(f:Dictionary)->bool:
 	known=fresh
 	if phase=="build" and last_phase!="build":
 		builder_at=world_pad(0);builder_goal=builder_at;builder_pending=-1;builder_hammer=0
-	if phase!="build":builder_pending=-1;builder_hammer=0
+	if phase!="build":builder_pending=-1;builder_hammer=0;formation_preview.clear()
 	last_phase=phase
 	camp_actors[0].set_frame(f.camps[0]);camp_actors[1].set_frame(mirror_public(f.camps[1]));queue_redraw();return true
 func world_pad(slot:int)->Vector2:
@@ -90,11 +91,59 @@ func owned_pad_at(cell:Vector2i)->int:
 		if SiegeVanguardWire.exact_cell(own[i],local_cell):return i
 	return -1
 func set_pad(slot:int)->void:
+	if slot!=chosen_pad:formation_preview.clear()
 	chosen_pad=slot
 	if slot>=0 and legion_frame.get("phase")=="build":
 		builder_goal=world_pad(slot)
 		if builder_pending!=slot:builder_pending=-1;builder_hammer=0
 	queue_redraw()
+## Read-only exact deployment geometry, using the same pad-to-home
+## function as recruitment. Reach is along route progress, not a circular
+## radius: fighters move after the wave begins.
+func preview_for(slot:int,kind:String,level:int=1)->Dictionary:
+	if legion_frame.is_empty() or legion_frame.phase!="build" or legion_frame.ready or kind not in SiegeLegionDraft.POOL or level not in range(1,SiegeVanguardBoard.MAX_LEVEL+1):return {}
+	var seat:=int(legion_frame.seat);var side:=int(legion_frame.team)
+	var pads:Array=camp_geometry.pads[seat]
+	if slot not in range(pads.size()):return {}
+	var cell:=Vector2i(int(pads[slot][0]),int(pads[slot][1]))
+	var road:Array[Vector2]=[]
+	for raw in camp_geometry.routes[seat]:road.append(Vector2(float(raw[0]),float(raw[1])))
+	var home:=SiegeLegionGeometry.pad_home(seat,cell,road)
+	if home<0:return {}
+	var stats:=SiegeVanguardBoard.role_tier_stats(kind,level);var reach:=float(stats.range)
+	var start:=maxf(0,float(home)-reach);var end:=minf(float(road.size()-1),float(home)+reach)
+	var points:=PackedVector2Array()
+	for progress in [start,end]:
+		var index:=mini(floori(progress),road.size()-2)
+		var p:=road[index].lerp(road[index+1],progress-index)
+		if progress==start:
+			points.append(overview_cell(side,p))
+			for i in range(floori(start)+1,ceili(end)):points.append(overview_cell(side,road[i]))
+		else:points.append(overview_cell(side,p))
+	return {"pad":slot,"kind":kind,"level":level,"home":home,"reach":reach,"pad_at":overview_cell(side,Vector2(cell)),"rally_at":overview_cell(side,road[home]),"route_reach":points}
+func set_formation_preview(slot:int,kind:String,level:int=1)->void:
+	if slot==chosen_pad and not formation_preview.is_empty() and formation_preview.pad==slot and formation_preview.kind==kind and formation_preview.level==level and builder_visible():return
+	var next:=preview_for(slot,kind,level) if slot==chosen_pad else {}
+	if next==formation_preview:return
+	formation_preview=next;queue_redraw()
+func draw_formation_preview()->void:
+	if formation_preview.is_empty() or not builder_visible():return
+	var f:=formation_preview;var start:=point(f.pad_at);var rally:=point(f.rally_at)
+	var ink:=Color("#86e8ff") if SiegeVanguardBoard.ranged_role(f.kind) else Color("#ffd795")
+	if f.kind==SiegeVanguardBoard.SUPPORT_ROLE:ink=Color("#a3ffc1")
+	draw_dashed_line(start,rally,Color(ink,.90),maxf(2,tile*.07),maxf(4,tile*.34),true,true)
+	var path:=PackedVector2Array()
+	for pos in f.route_reach:path.append(point(pos))
+	if path.size()>1:
+		draw_polyline(path,Color(ink,.27),maxf(6,tile*.39),true)
+		draw_polyline(path,Color(ink,.95),maxf(2,tile*.075),true)
+	draw_circle(rally,tile*.27,Color(ink,.25))
+	draw_arc(rally,tile*.36,0,TAU,24,ink,maxf(2,tile*.075),true)
+	var font:=ThemeDB.fallback_font;var px:=maxi(12,roundi(tile*.34));var caption:="RALLY"
+	var w:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_CENTER,-1,px).x
+	var label_at:=rally+Vector2(-w*.5,-tile*.44)
+	draw_rect(Rect2(label_at-Vector2(4,px),Vector2(w+8,px+4)),Color("#111625",.90))
+	draw_string(font,label_at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,px,ink)
 ## A scout camera target is read-only. No pad selection or gameplay action.
 func focus_camp_square(side:int,seat:int)->bool:
 	if legion_frame.is_empty() or side not in [0,1] or seat not in range(int(camp_geometry.team_size)):return false
@@ -159,6 +208,7 @@ func _draw()->void:
 			var pos:=point(world_pad(i))
 			if not Rect2(Vector2.ZERO,size).has_point(pos):continue
 			draw_arc(pos,tile*.19,0,TAU,12,Color("#e7d597",.55),maxf(1.0,tile*.025),true)
+		draw_formation_preview()
 		if chosen_pad>=0:draw_rect(Rect2(point(world_pad(chosen_pad))-Vector2.ONE*tile*.44,Vector2.ONE*tile*.88),Color("#ffe4a3"),false,maxf(2,tile*.07))
 		var pos:=point(builder_at);var unit:=tile*1.65
 		var pose:=3 if builder_hammer>0 else (1+posmod(floori(builder_time*9),2) if not builder_at.is_equal_approx(builder_goal) else 0)

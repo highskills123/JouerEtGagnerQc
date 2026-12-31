@@ -309,6 +309,8 @@ func refresh()->void:
 	var prep:bool=frame.phase=="build" and not frame.ready and command_available() and not frame.finished
 	var unit:=own_selected();var has:=not unit.is_empty();var spec:=SiegeVanguardBoard.role_spec(selected_role)
 	selection.text=("%s • Tier %d • %d HP"%[str(unit.kind).capitalize(),int(unit.level),int(unit.max_hp)]) if has else (("Select: %s • %d HP • %d ATK"%[selected_role.capitalize(),int(spec.get("hp",0)),int(spec.get("damage",0))]) if selected_pad>=0 else "Tap a pad in YOUR construction square.")
+	arena.set_formation_preview(selected_pad,str(unit.get("kind",selected_role)),int(unit.get("level",1)))
+	if not arena.formation_preview.is_empty():selection.text+="  •  Rally / %.1f reach"%float(arena.formation_preview.reach)
 	if frame.choices.size()>5:selection.text="FIGHTERS %d/%d  •  "%[role_page+1,ceili(float(frame.choices.size())/5)]+selection.text
 	build_button.visible=not has and not frame.finished;build_button.disabled=not prep or selected_pad<0 or selected_role not in frame.choices or int(frame.gold)<int(spec.get("cost",9999)) or frame.own_fighters.size()>=8;build_button.text="BUILD %dG"%int(spec.get("cost",0))
 	forge_button.visible=has and not frame.finished;forge_button.disabled=not prep or int(unit.get("forge_cost",-1))<0 or int(frame.gold)<int(unit.get("forge_cost",-1));forge_button.text="FORGE %dG"%int(unit.get("forge_cost",0))
@@ -372,6 +374,9 @@ func report_field()->void:
 	report_point("INTEL",intel_button)
 	for side in king_status_buttons:report_point("KING_VIEW_"+str(side),king_status_buttons[side])
 	for key in seat_buttons:report_point("SEAT_%d_%d"%[key.x,key.y],seat_buttons[key])
+	if not arena.formation_preview.is_empty():
+		var f:=arena.formation_preview
+		print("SS_NATIVE_LEGION_FORMATION_PREVIEW ",int(f.pad)," ",str(f.kind)," ",int(f.home)," ",float(f.reach))
 	print("SS_NATIVE_LEGION_ROLE_PAGE ",role_page," ",ceili(float(frame.choices.size())/5)," ",selected_role)
 	for k in role_buttons:report_point("ROLE_"+str(k).to_upper(),role_buttons[k])
 	for k in send_cards:report_point("SEND_"+str(k).to_upper(),send_cards[k])
