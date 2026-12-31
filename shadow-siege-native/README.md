@@ -3345,3 +3345,5 @@ V1545: optional portrait local-host capability and exact room arena negotiation,
 V1546: private native Emerald Stair room selector and actual matching arena/size, authentic six-wave 1v1 between two authenticated local clients, offline portrait and classic/grand modes retained. Five focused source tests pass; not a public service or installed APK claim.
 
 V1547: larger foot-aligned original warriors, visible accurate roster traits and actual occupied HP/tier; rune ring on paid recruit and crest on true forge. No economy/stat changes or stale reconnect/duplicate effects. Four focused source tests pass.
+
+V1548: Vanguard real interactive minimap, own-team living moving fighters and actual gate/raid/boss/shrine data, camera-only gestures and overview Back. Four focused source tests pass; no gameplay/economy changes.

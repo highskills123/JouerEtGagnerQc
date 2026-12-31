@@ -39,6 +39,8 @@ var ready_button:Button
 var pause_button:Button
 var speed_button:Button
 var zoom_button:Button
+var map_button:Button
+var minimap:SiegeVanguardMinimap
 var selected_role:String="vanguard"
 var selected_slot:int=-1
 var raid_gate:int=0
@@ -128,15 +130,21 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	score_label=label("",18);layout.add_child(score_label);team_label=label("",17);layout.add_child(team_label)
 	threat_label=label("GATES CLEAR",15);threat_label.custom_minimum_size.y=29;layout.add_child(threat_label)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
-	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),17)
+	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),16)
+	map_button=button(nav,"MAP",toggle_minimap,16)
 	speed_button=button(nav,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),17);SiegeSoloHud.action(speed_button,"speed",18)
 	pause_button=button(nav,"PAUSE",func():if practice!=null:practice.set_paused(not practice.paused);refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	speed_button.visible=local_mode();pause_button.visible=local_mode()
 	arena=SiegeVanguardArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
 	arena.setup_vanguard(g);arena.cell_pressed.connect(select_slot)
 	if is_instance_valid(audio_bus):arena.combat_sound_requested.connect(audio_bus.play_event)
+	minimap=SiegeVanguardMinimap.new();arena.add_child(minimap)
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left=-166;minimap.offset_right=-8;minimap.offset_top=8;minimap.offset_bottom=142
+	minimap.setup(arena);minimap.hide()
 	arena.camera_changed.connect(func():
-		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
+		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
+		if diagnostic():diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation))
 	var roster:=HBoxContainer.new();layout.add_child(roster);roster_buttons.clear()
 	for role in SiegeVanguardBoard.ROLES:
 		var spec:Dictionary=SiegeVanguardBoard.ROLES[role]
@@ -163,6 +171,16 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	if diagnostic():
 		print("SS_NATIVE_VANGUARD_START ",mode_name()," ",party_size," ",arena.extent.x," ",arena.extent.y)
 		print("SS_NATIVE_VANGUARD_ART ",arena.terrain.art.resource_path," ",arena.terrain.art.get_width()," ",arena.terrain.art.get_height())
+func toggle_minimap()->void:
+	if not is_instance_valid(minimap):return
+	minimap.visible=not minimap.visible;map_button.text="HIDE MAP" if minimap.visible else "MAP"
+	if minimap.visible:minimap.refresh()
+	if diagnostic():diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation)
+func camera_back()->bool:
+	if not is_instance_valid(arena):return false
+	if arena.zoom_index==0 and (not is_instance_valid(minimap) or not minimap.visible):return false
+	if is_instance_valid(minimap) and minimap.visible:toggle_minimap()
+	arena.set_zoom(0);return true
 func select_slot(cell:Vector2i)->void:
 	selected_slot=arena.own_slot(cell)
 	if selected_slot<0:message="Recruit only on your own highlighted formation road."
@@ -274,7 +292,11 @@ func report_battle(generation:int)->void:
 	var f:=current_frame()
 	if f.is_empty():return
 	var v:Dictionary=f.vanguard;var w:=int(f.wave);var gold:=int(f.gold);var owned:=int(v.owned);var embers:=int(v.embers)
-	report_point("VANGUARD_SPEED",speed_button)
+	report_point("VANGUARD_SPEED",speed_button);report_point("VANGUARD_ZOOM",zoom_button);report_point("VANGUARD_MINIMAP",map_button)
+	if is_instance_valid(minimap) and minimap.visible:
+		for lane in range(arena.geometry.routes.size()):
+			var gate:Array=arena.geometry.routes[lane][0];var p:=minimap.get_screen_transform()*minimap.map_point(Vector2(gate[0],gate[1]))
+			print("SS_NATIVE_VANGUARD_MAP_GATE ",lane," ",roundi(p.x)," ",roundi(p.y))
 	if f.phase!="build" or bool(f.members[int(f.seat)].ready):return
 	var target:=ready_touch_target()
 	if not target.is_empty():
@@ -286,7 +308,7 @@ func report_battle(generation:int)->void:
 			var p:=c.get_screen_transform()*(c.size*.5);print("SS_NATIVE_VANGUARD_ROLE_TARGET ",w," ",gold," ",owned," ",role," ",roundi(p.x)," ",roundi(p.y))
 	for slot in arena.geometry.formation_slots[int(f.seat)]:
 		var raw:Array=arena.geometry.routes[int(f.seat)][int(slot)];var cell:=Vector2i(int(raw[0]),int(raw[1]))
-		if arena.visible_cell(cell):
+		if arena.visible_cell(cell) and not (is_instance_valid(minimap) and minimap.visible and minimap.get_rect().has_point(arena.point(Vector2(cell)))):
 			var p:=arena.get_screen_transform()*arena.point(Vector2(cell));print("SS_NATIVE_VANGUARD_SLOT ",w," ",gold," ",owned," ",int(slot)," ",roundi(p.x)," ",roundi(p.y))
 	if not recruit_button.disabled and recruit_button.is_visible_in_tree():
 		var p:=recruit_button.get_screen_transform()*(recruit_button.size*.5);print("SS_NATIVE_VANGUARD_RECRUIT_TARGET ",w," ",gold," ",owned," ",selected_role," ",selected_slot," ",roundi(p.x)," ",roundi(p.y))
@@ -304,6 +326,7 @@ func report_battle(generation:int)->void:
 func request_back()->void:
 	if practice==null:back_requested.emit();return
 	if practice.game.finished:show_selection();return
+	if camera_back():return
 	if is_instance_valid(leave_dialog):return
 	var prior:=practice.paused;practice.set_paused(true);leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave Vanguard Clash?";leave_dialog.dialog_text="The current offline match will be discarded.";add_child(leave_dialog)
 	leave_dialog.confirmed.connect(func():leave_dialog.queue_free();leave_dialog=null;show_selection())

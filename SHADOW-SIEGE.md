@@ -3240,3 +3240,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1547 — More readable real warrior portraits and paid formation feedback
 - Larger original combat warriors, especially on portrait duel; normalized foot-ground anchoring, HP/seat badge follows real fighter location, depth-ordered by actual position. Bigger native roster icons and visible exact role HP/damage/range/block/shield traits, or occupied warrior's actual tier and HP. No new spending or stat changes.
 - Actual newly paid warrior placement creates original rune-ring effect, real level increase creates tier crest, sold warrior/reconnect/duplicate snapshot cannot replay or invent a purchase. Four focused tests pass, including real 155G recruit and 186G forge, 450→720 actual HP, no stale replay, native portrait/classic/grand complete matches. 
+
+### V1548 — Actual Vanguard tactical minimap and safe camera Back
+- Native MAP overview uses the real own-team living moving warriors, accepted enemy/boss/raid and shrine signals, exact gate routes and camera rectangle. Tapping a true gate moves only camera, never a recruit/worker/spend action. Covered formation coordinates excluded from Android interaction reports; Back closes map and returns whole field before leaving.
+- Four focused native tests pass, including actual 4v4 warrior map position changes, map touch to fourth gate with unchanged gold/formation, safe Back, portrait and classic/grand full matches, paid cues and role UI. No opposing formation disclosure.

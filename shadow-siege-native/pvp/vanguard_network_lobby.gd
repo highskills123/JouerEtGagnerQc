@@ -154,6 +154,7 @@ func request_back()->void:
 		if is_instance_valid(room_field) and room_field.has_focus():finish_text_entry(room_field);return
 		client.close();back_requested.emit();return
 	if client.vanguard_state.get("finished",false):show_selection();return
+	if camera_back():return
 	if is_instance_valid(leave_dialog):return
 	leave_dialog=ConfirmationDialog.new();leave_dialog.title="Leave private match?";leave_dialog.dialog_text="The local connection closes. Your team loses your seat after the reconnect grace.";add_child(leave_dialog)
 	leave_dialog.confirmed.connect(func():client.close();back_requested.emit())
