@@ -32,6 +32,13 @@ func advance_tick()->void:
 			embers[seat]+=amount;ember_earned[seat]+=amount
 func submit(seat:int,command:Variant)->Dictionary:
 	if command is Dictionary and command.get("op")=="king_upgrade":return submit_king_upgrade(seat,command)
+	# The receipt is atomic with the authoritative purchase, not a
+	# comparison of two asynchronous HUD snapshots while lumber accrues.
+	if command is Dictionary and command.get("op")=="send" and valid_seat(seat):
+		var before:=embers[seat];var reply:=super(seat,command)
+		if reply.get("ok",false) and reply.get("receipt") is Dictionary:
+			reply.receipt["lumber_before"]=before;reply.receipt["lumber_after"]=embers[seat]
+		return reply
 	# Existing sequencing, rate and phase guarantees apply to all
 	# formation actions. This mode alone uses an owned square pad ID.
 	if not command is Dictionary or command.get("op") not in ["recruit","forge","release"]:return super(seat,command)

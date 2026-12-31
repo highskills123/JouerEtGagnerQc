@@ -6,6 +6,7 @@ import re
 import subprocess
 import time
 from pathlib import Path
+from android_legion_pixels import assert_both_camps, assert_own_zoom
 
 STATE = re.compile(r"SS_NATIVE_LEGION_STATE (offline|private) (random|free) (\d+) (\d+) (\d+) (\d+) (\w+) (\d+) (\d+) (\d+) (\d+) (true|false) (-?\d+) (true|false) ([a-z,]+)")
 FIELDS = "mode policy team seat rounds wave phase gold lumber workers owned ready pad raid choices".split()
@@ -43,7 +44,12 @@ class Legion:
         self.adb("shell","input","tap",*m.groups())
         time.sleep(.3)
     def control(self,tag,after=0):self.tap("LEGION_"+tag,after)
-    def shot(self,name): (self.out/(name+".png")).write_bytes(self.adb("exec-out","screencap","-p"))
+    def shot(self,name):
+        path=self.out/(name+".png");path.write_bytes(self.adb("exec-out","screencap","-p"));return path
+    def paid_raid(self,mode,after):
+        row=self.wait(r"SS_NATIVE_LEGION_RAID_RECEIPT "+mode+r" 2 armor 1 110 (\d+) (\d+)\b",after=after)
+        before,remaining=map(int,row.groups());assert before-remaining==110 and 0<=remaining<before<=480
+        (self.out/"exact-raid-receipt.txt").write_text(f"{mode}: host/authoritative receipt wave 2, armor, rival gate 1, {before} - {remaining} = 110 lumber.\n")
     def final(self):
         try:
             (self.out/"final-logcat.txt").write_text(self.logs())
@@ -87,9 +93,10 @@ def run_offline(package,out):
     assert len(init["choices"])==5 and len(set(init["choices"]))==5
     assert set(init["choices"])&FRONT and set(init["choices"])&RANGED
     f.wait(r"SS_NATIVE_LEGION_CAMPS 57 36 ")
-    f.camera(2,False);f.shot("02-my-square")
+    own_camera=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("02-my-square"),own_camera)
     n=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,n)
-    f.shot("03-two-camps-eight-squares")
+    both_pixels=assert_both_camps(f.shot("03-two-camps-eight-squares"),overview)
+    (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
     n=len(f.logs());f.control("FULL_MAP");expanded=f.camera(0,True,n)
     assert expanded[-1]>overview[-1]+150,(overview,expanded)
     # Real ADB landscape swipe on the field, not the controls.
@@ -119,11 +126,8 @@ def run_offline(package,out):
     assert set(next_round["choices"])!=set(choices) and len(next_round["choices"])==5
     f.shot("07-new-random-five")
     f.state(phase="build",wave=1,lumber=lambda x:x>=110)
-    f.control("RAID");f.control("GATE");before=f.state(wave=1);f.control("SEND_ARMOR")
-    # Production may continue between two diagnostics; a real 110-L spend
-    # is bounded by the observed +5/s rate, not hard-coded exact tick timing.
-    after=f.state(wave=1,lumber=lambda n:n<=before["lumber"]-95)
-    assert 95<=before["lumber"]-after["lumber"]<=110
+    f.control("RAID");f.control("GATE");before=len(f.logs());f.control("SEND_ARMOR")
+    f.paid_raid("offline",before)
     f.shot("08-real-paid-raid")
     f.control("READY");f.state(wave=2,phase="wave");f.control("SPEED")
     # Complete the rest using only actual legal prep and earned resources.
@@ -171,8 +175,9 @@ def run_private(package,out):
     atexit.register(lambda:peer.terminate() if peer.poll() is None else None)
     s=f.state(mode="private",policy="free",team=1,seat=0,rounds=6,phase="build",gold=600)
     assert len(s["choices"])==12
-    f.camera(2,False);f.shot("03-right-side-own-square")
-    f.control("BOTH_CAMPS");f.camera(0,False);f.shot("04-real-two-camp-match")
+    own_camera=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("03-right-side-own-square"),own_camera)
+    f.control("BOTH_CAMPS");overview=f.camera(0,False);both_pixels=assert_both_camps(f.shot("04-real-two-camp-match"),overview)
+    (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
     n=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,n)
     built=[]
     for pad,kind in [(10,"bulwark"),(20,"ranger"),(30,"arcanist"),(40,"vanguard")]:
@@ -185,8 +190,8 @@ def run_private(package,out):
     f.shot("06-both-camps-real-combat")
     f.state(wave=1,phase="build",lumber=lambda v:v>=110)
     f.control("RAID");f.control("GATE")
-    before=f.state(wave=1);f.control("SEND_ARMOR")
-    f.state(wave=1,lumber=lambda n:n<=before["lumber"]-95)
+    before=len(f.logs());f.control("SEND_ARMOR")
+    f.paid_raid("private",before)
     f.shot("07-host-paid-rival-send");f.control("READY")
     for wave in range(2,6):
         s=f.state(wave=wave,phase="build",timeout=360)

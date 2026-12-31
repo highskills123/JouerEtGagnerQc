@@ -188,7 +188,9 @@ func act(op:String,args:Dictionary={})->void:
 	if accepted:
 		match op:
 			"recruit":message="Tower purchased; it will become a fighter at wave start."
-			"send":message="Raid purchased for rival %d, arrives next wave."%(int(args.gate)+1)
+			"send":
+				message="Raid purchased for rival %d, arrives next wave."%(int(args.gate)+1)
+				report_raid_receipt(practice.human_response.get("receipt",{}))
 			"worker":message="Worker trained; more lumber each second."
 			"king_upgrade":message="Shared King upgrade accepted."
 			_:message="Action accepted."
@@ -273,3 +275,9 @@ func report_field()->void:
 		var p:=arena.point(arena.world_pad(slot))
 		if Rect2(Vector2.ZERO,arena.size).has_point(p):
 			var screen:=arena.get_screen_transform()*p;print("SS_NATIVE_LEGION_PAD ",slot," ",roundi(screen.x)," ",roundi(screen.y))
+
+func report_raid_receipt(receipt:Dictionary)->void:
+	if not diagnostic() or frame.is_empty():return
+	var n:=int(frame.camps[0].team_size);var seat:=int(frame.team)*n+int(frame.seat)
+	if not SiegeLegionWire.raid_receipt(receipt,n,seat,int(frame.rounds)):return
+	print("SS_NATIVE_LEGION_RAID_RECEIPT ",("offline" if local_mode() else "private")," ",int(receipt.wave)," ",receipt.kind," ",int(receipt.gate)," ",int(receipt.cost)," ",int(receipt.lumber_before)," ",int(receipt.lumber_after))

@@ -1,0 +1,63 @@
+"""Real screenshot visual guard: no opaque sibling may hide a Legion camp."""
+import struct
+import zlib
+from statistics import median
+from pathlib import Path
+
+def _paeth(a,b,c):
+    p=a+b-c; pa=abs(p-a); pb=abs(p-b); pc=abs(p-c)
+    return a if pa<=pb and pa<=pc else b if pb<=pc else c
+
+def decode_png(path):
+    raw=Path(path).read_bytes()
+    assert raw[:8]==b"\x89PNG\r\n\x1a\n"
+    offset=8; encoded=bytearray()
+    while offset<len(raw):
+        count=struct.unpack_from(">I",raw,offset)[0]; tag=raw[offset+4:offset+8]
+        part=raw[offset+8:offset+8+count];offset+=12+count
+        if tag==b"IHDR":w,h,depth,kind,compression,filtering,interlace=struct.unpack(">IIBBBBB",part)
+        elif tag==b"IDAT":encoded.extend(part)
+        elif tag==b"IEND":break
+    assert depth==8 and kind in (2,6) and compression==filtering==interlace==0
+    channels=4 if kind==6 else 3;stride=w*channels
+    decoded=zlib.decompress(encoded);assert len(decoded)==h*(stride+1)
+    rows=[];previous=bytearray(stride)
+    for y in range(h):
+        start=y*(stride+1);mode=decoded[start];row=bytearray(decoded[start+1:start+1+stride]);assert mode in range(5)
+        if mode:
+            for i in range(stride):
+                a=row[i-channels] if i>=channels else 0;b=previous[i];c=previous[i-channels] if i>=channels else 0
+                v=a if mode==1 else b if mode==2 else (a+b)//2 if mode==3 else _paeth(a,b,c)
+                row[i]=(row[i]+v)&255
+        rows.append(row);previous=row
+    return w,h,channels,rows
+
+def sampled_luma(image,rect):
+    w,h,ch,rows=image
+    x0,y0,x1,y1=map(int,rect);assert 0<=x0<x1<=w and 0<=y0<y1<=h
+    values=[sum(rows[y][x*ch:x*ch+3])/3 for y in range(y0,y1,4) for x in range(x0,x1,4)]
+    return {"median":round(median(values),2),"bright_fraction":round(sum(v>40 for v in values)/len(values),3)}
+
+def overview_metrics(path,camera,extent=(57,36),camp_width=27):
+    _,_,center_x,center_y,width,height=camera
+    unit=min(width/extent[0],height/extent[1]);left=center_x-extent[0]*unit/2;top=center_y-extent[1]*unit/2
+    image=decode_png(path)
+    values=[]
+    for side in range(2):
+        start=left+(extent[0]-camp_width)*unit*side
+        # Sample the interior, not the colored outline or HUD.
+        values.append(sampled_luma(image,(start+1.3*unit,top+1.3*unit,start+(camp_width-1.3)*unit,top+(extent[1]-1.3)*unit)))
+    return values
+
+def assert_both_camps(path,camera):
+    values=overview_metrics(path,camera)
+    for side,v in enumerate(values):
+        assert v["median"]>=35 and v["bright_fraction"]>=.58, f"Camp {side} hidden or too dark: {values}"
+    assert min(v["median"] for v in values)>=.60*max(v["median"] for v in values), f"Camp contrast mismatch: {values}"
+    return values
+
+def assert_own_zoom(path,camera):
+    _,_,cx,cy,w,h=camera
+    v=sampled_luma(decode_png(path),(cx-w*.35,cy-h*.35,cx+w*.35,cy+h*.35))
+    assert v["median"]>=35 and v["bright_fraction"]>=.58, f"Own square terrain hidden: {v}"
+    return v

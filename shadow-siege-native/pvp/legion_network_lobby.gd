@@ -90,7 +90,9 @@ func receive(event:Dictionary)->void:
 				if event.response.ok:
 					match pending_action.get("op",""):
 						"recruit":message="Host accepted your tower purchase."
-						"send":message="Host accepted raid for rival %d. Arrives next wave."%(int(pending_action.args.gate)+1)
+						"send":
+							message="Host accepted raid for rival %d. Arrives next wave."%(int(pending_action.args.gate)+1)
+							report_raid_receipt(event.response.get("receipt",{}))
 						"worker":message="Host confirmed worker. Lumber production increased."
 						"king_upgrade":message="Host accepted shared King upgrade."
 						_:message="Host accepted your action."

@@ -8,3 +8,9 @@ func road_style_for(_path:String)->Dictionary:
 func draw_sector_lines()->void:
 	# Actual rectangles and pads are rendered by SiegeLegionArena.
 	pass
+## This arena has TWO independent ground layers sharing one camera.
+## The generic single-board letterbox pass covers the whole parent, so
+## the second camp would paint over the first camp AND its fighters.
+## Only draw a local border here; the arena owns one background.
+func draw_battlefield_surround()->void:
+	if board_rect.has_area():draw_rect(board_rect.grow(3.0),Color(.45,.32,.21,.84),false,2.0)

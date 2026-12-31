@@ -7,13 +7,15 @@ var record_saved:bool=false
 var accumulator:float=0.0
 var planned_wave:int=-1
 var ai_actions:Dictionary={}
+var human_response:Dictionary={}
 func _init(data:Dictionary,policy:String,rounds:int=30,seed_value:int=-1)->void:
 	var chosen_seed:=int(Crypto.new().generate_random_bytes(4).hex_encode().hex_to_int()) if seed_value<0 else seed_value
 	game=SiegeLegionMatch.new(data,policy,chosen_seed,rounds);records=SiegeCustomRecords.new()
 func frame()->Dictionary:return SiegeLegionProjection.snapshot(game,0)
 func human(op:String,fields:Dictionary={})->bool:
 	if paused or game.finished:return false
-	return action(0,op,fields)
+	var command:=fields.duplicate();command.op=op;command.seq=game.next_seq[0]
+	human_response=game.submit(0,command);return bool(human_response.ok)
 func action(seat:int,op:String,fields:Dictionary={})->bool:
 	var command:=fields.duplicate();command.op=op;command.seq=game.next_seq[seat]
 	return bool(game.submit(seat,command).ok)

@@ -44,7 +44,14 @@ func run()->void:
 		if m.finished:break
 		if m.phase=="build" and b.wave>planned:
 			planned=b.wave
-			if m.embers[0]>=110:sent=p.human("send",{"kind":"armor","gate":3}) or sent
+			if m.embers[0]>=110:
+				var before:=m.embers[0]
+				var accepted:=p.human("send",{"kind":"armor","gate":3})
+				if accepted:
+					var receipt:Dictionary=p.human_response.receipt
+					assert(SiegeLegionWire.raid_receipt(receipt,4,0,6) and receipt.lumber_before==before and receipt.lumber_after==m.embers[0])
+					var forged:=receipt.duplicate();forged.lumber_after+=1;assert(not SiegeLegionWire.raid_receipt(forged,4,0,6))
+					sent=true
 			var next:=b.choices_for(0);cheapest=next[0]
 			for kind in next:
 				if SiegeVanguardBoard.role_spec(kind).cost<SiegeVanguardBoard.role_spec(cheapest).cost:cheapest=kind

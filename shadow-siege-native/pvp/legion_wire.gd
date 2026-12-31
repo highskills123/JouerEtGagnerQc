@@ -125,3 +125,11 @@ static func result(r:Variant,f:Dictionary)->bool:
 	for k in ["king_attacks","king_damage_taken","fighter_hits","fighter_deaths","team_sent","team_combat_ticks"]:
 		if not r.get(k) is Array or r[k].size()!=2 or not r[k].all(func(v):return integer(v,0,1000000)):return false
 	return r.reason in ["team_forfeit","timeout","battle_complete","combat_time","invalid_state"]
+
+## The host's atomic receipt proves the exact paid cost even while
+## periodic worker production changes the following HUD frame.
+static func raid_receipt(r:Variant,size:int,seat:int,rounds:int)->bool:
+	if size not in [1,4] or not fields(r,["seat","wave","kind","gate","cost","lumber_before","lumber_after"]):return false
+	if not integer(r.seat,seat,seat) or not integer(r.wave,2,rounds) or r.kind not in SiegeTowerWarsMatch.PRICES or not integer(r.gate,0,size-1):return false
+	var cost:=int(SiegeTowerWarsMatch.PRICES[r.kind])
+	return integer(r.cost,cost,cost) and integer(r.lumber_before,cost,SiegeVanguardMatch.EMBER_CAP) and integer(r.lumber_after,0,SiegeVanguardMatch.EMBER_CAP) and int(r.lumber_before)-int(r.lumber_after)==cost

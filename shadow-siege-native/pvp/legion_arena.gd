@@ -6,6 +6,7 @@ extends SiegeSharedArena
 var camp_geometry:Dictionary={}
 var legion_frame:Dictionary={}
 var camp_terrains:Array[SiegeLegionTerrain]=[]
+var camp_background:ColorRect
 var camp_actors:Array[SiegeLegionActors]=[]
 var chosen_pad:int=-1
 var builder_art:Texture2D
@@ -26,6 +27,9 @@ func setup_legion(g:Dictionary)->bool:
 	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true
 	extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
 	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART)
+	# One backing rectangle, drawn before both terrain/actor pairs.
+	camp_background=ColorRect.new();camp_background.color=Color("#111625");camp_background.mouse_filter=Control.MOUSE_FILTER_IGNORE;camp_background.show_behind_parent=true
+	add_child(camp_background);camp_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in range(2):
 		var raw:=g.duplicate(true);raw.name="Legion Camps";raw.team_size=4
 		if side==1:

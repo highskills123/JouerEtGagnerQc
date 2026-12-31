@@ -18,6 +18,10 @@ func action(c:SiegeLegionLabClient,op:String,args:Dictionary={},accepted:bool=tr
 	var before:=acks.size()
 	assert(c.action_legion(op,args));await until(func():return not c.legion_pending)
 	assert(acks.size()==before+1 and acks.back().ok==accepted,"actual host action %s %s"%[op,acks.back()])
+	if op=="send" and accepted:
+		var f:=c.legion_state;var n:=int(c.legion_geometry.team_size);var receipt:Dictionary=acks.back().receipt
+		assert(SiegeLegionWire.raid_receipt(receipt,n,int(f.team)*n+int(f.seat),int(f.rounds)))
+		assert(receipt.kind==args.kind and int(receipt.gate)==int(args.gate))
 func run()->void:
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
 	server=SiegeLegionLabServer.new(data,SiegeRankedLadder.new("user://legion-network-accounts.json"));assert(server.start(0)==OK)
@@ -52,12 +56,16 @@ func run()->void:
 	assert(clients.all(func(c):return c.legion_match_id==mid and c.legion_geometry.combined.map(func(v):return int(v))==[57,36]))
 	for i in range(8):
 		var c:=clients[i];assert(int(c.legion_state.team)==i/4 and int(c.legion_state.seat)==i%4 and c.legion_state.choices==clients[(i+4)%8].legion_state.choices)
+		var cash:=int(c.legion_state.gold);var bought:=0
 		for pad in [10,20,30,40]:
 			var picks:Array=c.legion_state.choices.duplicate()
 			if pad==10:picks=picks.filter(func(k):return k in SiegeLegionDraft.FRONTLINE)
 			if pad==20:picks=picks.filter(func(k):return k in SiegeLegionDraft.RANGED)
 			picks.sort_custom(func(a,b):return int(SiegeVanguardBoard.role_spec(a).cost)<int(SiegeVanguardBoard.role_spec(b).cost))
-			await action(c,"recruit",{"slot":pad,"kind":picks[0]})
+			var price:=int(SiegeVanguardBoard.role_spec(picks[0]).cost)
+			if cash-price<60:break
+			await action(c,"recruit",{"slot":pad,"kind":picks[0]});cash-=price;bought+=1
+		assert(bought>=3 and cash>=60)
 		await action(c,"worker")
 		await action(c,"ready")
 	await until(func():return m.phase=="wave",true)
@@ -88,7 +96,7 @@ func run()->void:
 				var options:Array=f.choices.duplicate();options.sort_custom(func(a,b):return int(SiegeVanguardBoard.role_spec(a).cost)<int(SiegeVanguardBoard.role_spec(b).cost))
 				var kind:String=options[0];var cost:=int(SiegeVanguardBoard.role_spec(kind).cost)
 				var count:int=f.own_fighters.size()
-				for pad in [45,55,60,65]:
+				for pad in [10,20,30,40,45,55,60,65]:
 					if count>=8 or cash<cost:break
 					if f.own_fighters.any(func(r):return int(r.pad)==pad):continue
 					await action(c,"recruit",{"slot":pad,"kind":kind});cash-=cost;count+=1
