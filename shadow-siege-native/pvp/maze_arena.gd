@@ -12,7 +12,7 @@ var last_coverage_draw:String=""
 var coverage_key:String=""
 var projected_coverage:Dictionary={}
 func setup_battle(b:SiegeMazeBattle)->void:
-	battle=b;extent=b.board_extent();shrine=b.maze_shrine;focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1);proposed.clear();projected_delta.clear();delta_revision=-1;last_delta_draw="";last_coverage_draw="";coverage_key="";projected_coverage.clear()
+	battle=b;revision=-1;extent=b.board_extent();shrine=b.maze_shrine;focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;selected=Vector2i(-1,-1);proposed.clear();projected_delta.clear();delta_revision=-1;last_delta_draw="";last_coverage_draw="";coverage_key="";projected_coverage.clear()
 	if terrain==null:
 		terrain=SiegeMazeTerrain.new();terrain.show_behind_parent=true;add_child(terrain)
 	if actors==null:

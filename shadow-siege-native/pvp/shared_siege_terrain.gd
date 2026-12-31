@@ -111,6 +111,8 @@ func road_style_for(art_path:String)->Dictionary:
 			return {"material":ROAD_EMBER,"tint":Color(1.12,1.03,.90),"rim":Color("#b87963")}
 		"labyrinth-bastion-painted.webp":
 			return {"material":ROAD_DEFAULT,"tint":Color(1.25,1.20,1.07),"rim":Color("#b5a16e")}
+		"verdant-catacombs-painted.webp":
+			return {"material":ROAD_JADE,"tint":Color(1.32,1.36,1.18),"rim":Color("#ddc18a")}
 		"echo-gate-painted.webp":
 			return {"material":ROAD_TIDE,"tint":Color(.97,1.12,1.19),"rim":Color("#75c9c9")}
 		"abyssal-convergence-painted.webp":

@@ -1,0 +1,17 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "runtime_dimensions": [
+    512,
+    512
+  ],
+  "source_sha256": "53cbcfcf433b91953351d42d45207bf8e822529113574e5168dd949e6a3c481c",
+  "master_is_upscaled": true,
+  "master_note": "Original generated game illustration; Lanczos-enlarged 4096px long-edge archival derivative, not native 4K. Mobile runtime optimized; actual gameplay geometry is drawn by Godot. Alpha preserved for barricade."
+}

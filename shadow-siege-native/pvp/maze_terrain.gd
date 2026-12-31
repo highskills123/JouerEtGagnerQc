@@ -4,19 +4,23 @@ extends SiegeSharedTerrain
 ## drawn at simulation coordinates rather than painted into the art.
 const MAZE_ART="res://assets/labyrinth-bastion-painted.webp"
 const HEROIC_ART="res://assets/heroic-labyrinth-painted.webp"
+const CATACOMBS_ART="res://assets/verdant-catacombs-painted.webp"
+const CATACOMBS_PILLAR_ART="res://assets/catacombs-barricade-painted.webp"
 const PILLAR="res://assets/obstacle-rock.webp"
 var pillars:Array[Vector2i]=[]
 var pillar_art:Texture2D
+var catacombs:bool=false
 func setup_maze(b:SiegeMazeBattle)->void:
-	extent=b.board_extent();shrine=Vector2(b.maze_shrine)
+	extent=b.board_extent();shrine=Vector2(b.maze_shrine);catacombs=b.maze_catacombs
 	routes=[PackedVector2Array(b.path)]
 	pillars.clear()
 	for cell in b.maze_blocks:pillars.append(cell)
-	var art_path:=HEROIC_ART if b.maze_heroic else MAZE_ART
+	var art_path:=CATACOMBS_ART if catacombs else (HEROIC_ART if b.maze_heroic else MAZE_ART)
 	if art==null or art.resource_path!=art_path:art=load(art_path)
 	if portal==null:portal=load(PORTAL)
 	if shrine_art==null:shrine_art=load(SHRINE)
-	if pillar_art==null:pillar_art=load(PILLAR)
+	var pillar_path:=CATACOMBS_PILLAR_ART if catacombs else PILLAR
+	if pillar_art==null or pillar_art.resource_path!=pillar_path:pillar_art=load(pillar_path)
 	queue_redraw()
 func draw_sector_lines()->void:
 	# No team territories in Maze TD; a faint real tile grid lets players
@@ -31,5 +35,5 @@ func _draw()->void:
 	super()
 	if tile<=0:return
 	for cell in pillars:
-		var at:=point(Vector2(cell));draw_centered(pillar_art,at,tile*1.08)
+		var at:=point(Vector2(cell));draw_centered(pillar_art,at,tile*(1.20 if catacombs else 1.08))
 		draw_rect(Rect2(at-Vector2.ONE*tile*.44,Vector2.ONE*tile*.88),Color(.85,.68,.43,.55),false,maxf(1.0,tile*.025))
