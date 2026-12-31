@@ -50,6 +50,7 @@ var roster_buttons:Dictionary={}
 var hud:Label
 var solo_stats:Dictionary={}
 var reported_solo_meters:String=""
+var reported_forecast:String=""
 var message_label:Label
 var build_button:Button
 var upgrade_button:Button
@@ -203,7 +204,7 @@ func start()->void:
 	record_saved=false;debug_phase="";debug_state="";debug_fusion_generation+=1;debug_hint="";debug_tick=-100.0;paused=false;suspended=false;aiming=false;speed=1;accumulator=0;selected_kind="spirit";cell=Vector2i(-1,-1)
 	message="Choose one guardian for the run. Then place towers on free tiles."
 	clear_layout();header((("ASTRAL SPIRE" if spire_selected else "RUNE FUSION") if fusion_selected else "RUNEFORGE")+" • SEED %d"%seed_value)
-	solo_stats.clear();reported_solo_meters=""
+	solo_stats.clear();reported_solo_meters="";reported_forecast=""
 	var resources:=HBoxContainer.new();layout.add_child(resources)
 	for key in ["gold","shrine","wave"]:solo_stats[key]=SiegeSoloHud.card(resources,key,key.to_upper(),true)
 	hud=label("",20);layout.add_child(hud);hud.visible=battle is SiegeRuneFusionBattle
@@ -399,6 +400,22 @@ func refresh()->void:
 	var preparing:=battle.phase=="build";var selecting:=preparing and battle.chosen_this_wave.is_empty()
 	draft_row.visible=selecting
 	draft_label.text="DRAFT %d/8 • CHOOSE ONE"%[battle.wave+1] if selecting else ("DRAFTED • "+str(catalog.towers[battle.chosen_this_wave].name) if not battle.chosen_this_wave.is_empty() else "DRAFT COMPLETE")
+	var next:=battle.next_wave_forecast()
+	var forecast_text:=""
+	if not next.is_empty():
+		forecast_text=" • %d FOES"%next.total
+		if not next.bosses.is_empty():forecast_text+=" • %d BOSS%s"%[next.bosses.size(),"ES" if next.bosses.size()!=1 else ""]
+		elif not next.threats.is_empty():forecast_text+=" • SENTINEL"
+		draft_label.text+=forecast_text
+		draft_label.tooltip_text="Next wave %d • %d enemies"%[next.wave,next.total]
+		if not next.bosses.is_empty():draft_label.tooltip_text+=" • "+", ".join(next.bosses)
+		if not next.threats.is_empty():draft_label.tooltip_text+=" • "+", ".join(next.threats)+" (restores shield once)"
+		if debug_android():
+			var key:="%d %d %d %d"%[next.wave,next.total,next.bosses.size(),next.threats.size()]
+			if reported_forecast!=key:reported_forecast=key;print("SS_NATIVE_DRAFT_FORECAST ",key)
+	else:draft_label.tooltip_text=""
+	var forecast_tint:=Color("#ffda88") if not next.is_empty() and (not next.bosses.is_empty() or not next.threats.is_empty()) else Color("#ede1f5")
+	if draft_label.get_theme_color("font_color")!=forecast_tint:draft_label.add_theme_color_override("font_color",forecast_tint)
 	for id in roster_buttons:roster_buttons[id].set_pressed_no_signal(id==selected_kind)
 	var t:=battle.tower_at(cell)
 	build_button.disabled=fusion_aiming or not preparing or not arena.build_hint(cell) or battle.gold<int(catalog.towers[selected_kind].cost) or battle.towers.size()>=battle.guardian_capacity

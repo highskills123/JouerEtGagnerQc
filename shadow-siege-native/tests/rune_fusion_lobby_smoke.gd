@@ -87,10 +87,16 @@ func run()->void:
 	var checked_cancel:=false
 	for wave in range(8):
 		assert(b.phase=="build" and l.wave_button.disabled)
+		var forecast:=b.next_wave_forecast()
+		assert(forecast.wave==wave+1 and forecast.total==b.map.waveQueues[wave].size() and l.draft_label.text.contains("%d FOES"%forecast.total))
+		var actual_bosses:Array=b.map.waveQueues[wave].filter(func(kind):return kind in SiegeBattle.BOSS_TYPES)
+		assert(forecast.bosses.size()==actual_bosses.size())
+		for kind in actual_bosses:assert(l.draft_label.tooltip_text.contains(str(b.data.enemies[kind].name)))
 		var chosen:=b.offers[0]
 		for kind in b.offers:
 			if kind in ["prism","thunder","flame","frost","glacier","nova"]:chosen=kind;break
 		l.draft_buttons[chosen].pressed.emit();await process_frame
+		assert(b.next_wave_forecast()==forecast and l.draft_label.text.contains("%d FOES"%forecast.total))
 		for kind in [chosen,"spirit","blade","spirit","spirit","spirit"]:
 			if b.gold<int(b.data.towers[kind].cost):continue
 			if b.towers.size()>=b.guardian_capacity:
@@ -103,7 +109,7 @@ func run()->void:
 		await process_frame;await process_frame
 		assert(view.encloses(l.wave_button.get_global_rect()) and view.encloses(l.upgrade_button.get_global_rect()) and view.encloses(l.arena.get_global_rect()))
 		l.wave_button.pressed.emit()
-		assert(b.phase=="wave" and l.upgrade_button.disabled)
+		assert(b.phase=="wave" and l.upgrade_button.disabled and b.next_wave_forecast().is_empty() and l.draft_label.tooltip_text=="")
 		for i in range(6000):
 			if b.skill_cd<=0 and not b.enemies.is_empty():
 				var enemy:Dictionary=b.enemies[0]

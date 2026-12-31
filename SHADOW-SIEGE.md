@@ -3043,3 +3043,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1493 — Rune mode native action bar
 - Original build, march, spell, sell, pause and speed art on actual native Rune Draft/Fusion controls. Primary actions use the shared ornate battle frame; tier-specific FUSE remains intact.
 - Source: actual normal Draft, Fusion and portrait Astral Spire victories with touch selection and legal paid actions, all controls inside viewport. Android artwork marker prepared; installed validation pending.
+
+### V1494 — True Rune wave briefing
+- Classic Draft, Fusion and Astral Spire display real upcoming enemy count and boss count before choosing a guardian and after the choice; special Starbound Sentinel forecast includes its one-time shield restoration. No model state mutation, no forecast in combat.
+- Source: true eight-wave Fusion and Astral victories, exact queue assertions and ordinary Draft clear; phase and portrait reflow verified. Android trace prepared.

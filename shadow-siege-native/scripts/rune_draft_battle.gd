@@ -61,6 +61,17 @@ func refresh_offers()->void:
 func choose_guardian(id:String)->bool:
 	if phase!="build" or not chosen_this_wave.is_empty() or id not in offers or guardian_access.has(id):return false
 	guardian_access[id]=true;drafted.append(id);chosen_this_wave=id;changed.emit();return true
+## Authored queue before a draft choice; the forecast is read-only and
+## includes special enemies that the map variant actually substituted.
+func next_wave_forecast()->Dictionary:
+	if phase!="build" or wave<0 or wave>=int(map.waves):return {}
+	var upcoming:Array=map.waveQueues[wave]
+	var bosses:Array[String]=[]
+	var threats:Array[String]=[]
+	for kind in upcoming:
+		if kind in SiegeBattle.BOSS_TYPES:bosses.append(str(data.enemies[kind].name))
+		elif kind=="spireguard":threats.append(str(data.enemies[kind].name))
+	return {"wave":wave+1,"total":upcoming.size(),"bosses":bosses,"threats":threats}
 func begin_wave()->bool:
 	if chosen_this_wave.is_empty():return false
 	return super()

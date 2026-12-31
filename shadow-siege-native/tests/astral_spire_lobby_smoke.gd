@@ -125,6 +125,11 @@ func run()->void:
 	var actual_recharge_fx:=false
 	for wave in range(8):
 		assert(b.phase=="build" and l.wave_button.disabled)
+		var forecast:=b.next_wave_forecast()
+		assert(forecast.wave==wave+1 and forecast.total==b.map.waveQueues[wave].size())
+		var sentinel:bool=SiegeRuneFusionBattle.SPIRE_GUARD in b.map.waveQueues[wave]
+		assert(forecast.threats.size()==(1 if sentinel else 0))
+		if sentinel:assert(l.draft_label.tooltip_text.contains("Starbound Sentinel") and l.draft_label.tooltip_text.contains("restores shield once"))
 		await process_frame;await process_frame
 		var pending_anchor:=Vector2i(-1,-1);var prior_point:=Vector2.ZERO
 		var prior_board:=l.arena.board_rect.size
