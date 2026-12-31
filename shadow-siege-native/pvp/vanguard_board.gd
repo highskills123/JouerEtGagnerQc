@@ -115,9 +115,18 @@ func fighter_in_slot(seat:int,slot:int)->Dictionary:
 	for f in fighters:
 		if int(f.owner)==seat and int(f.home)==slot:return f
 	return {}
+## Role/tier numbers are immutable for the entire ruleset. Reuse them
+## across both teams, simulation ticks and accepted projections instead
+## of allocating and exponentiating once for every living fighter.
+static var fighter_stat_cache:Dictionary={}
 func fighter_stats(kind:String,level:int)->Dictionary:
-	var spec:Dictionary=role_spec(kind)
-	return {"hp":float(spec.hp)*(1.0+.60*(level-1)),"damage":float(spec.damage)*(1.0+.54*(level-1)),"range":float(spec.range),"interval":float(spec.interval)*pow(.94,level-1),"speed":float(spec.speed),"block":int(spec.block),"shield":float(spec.shield)}
+	if not fighter_stat_cache.has(kind):fighter_stat_cache[kind]={}
+	var tiers:Dictionary=fighter_stat_cache[kind]
+	if not tiers.has(level):
+		var spec:Dictionary=role_spec(kind)
+		var row:Dictionary={"hp":float(spec.hp)*(1.0+.60*(level-1)),"damage":float(spec.damage)*(1.0+.54*(level-1)),"range":float(spec.range),"interval":float(spec.interval)*pow(.94,level-1),"speed":float(spec.speed),"block":int(spec.block),"shield":float(spec.shield)}
+		row.make_read_only();tiers[level]=row
+	return tiers[level]
 func recruit(seat:int,slot:int,kind:String)->bool:
 	if phase!="build" or not valid_seat(seat) or not role_allowed(kind) or slot not in formation_slots(seat) or fighter_count(seat)>=ROSTER_CAP or not fighter_in_slot(seat,slot).is_empty():return false
 	var cost:=int(role_spec(kind).cost)
