@@ -3339,3 +3339,6 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1576 — Exact installed proof instrumentation for new ranked and tactical UI
 - Added diagnostic-only accepted signal receipts in independent CI peers; upcoming installed ranked 4v4 will send an actual HELP gate signal and require exactly its own three independent teammates to see it, no rival. Existing unflagged scenarios remain unchanged.
 - Prepared optional installed native summary copy (actual clipboard readback), raid guide touch (actual 110E forecast before any purchase), and exact personal standing/streak assertions against the returned ladder and real signed RP. Explicit dialog Close controls get actual diagnostic coordinates. No gameplay mutation in informational guide or share action. Pinned Godot parse and Python compilation passed; Android checks not yet run.
+
+### V1577 — Installed real Veteran pressure and record proof
+- Diagnostic-only evidence for actual accepted Veteran AI recruits, workers, raids and forges (never fabricated action labels). Upcoming installed Veteran portrait test selects the real policy, completes actual waves, requires rival paid enemies and genuine separate saved Veteran record with Standard untouched, and copies the actual Veteran summary when prompted. Exact Python compilation and pinned Godot parse passed.

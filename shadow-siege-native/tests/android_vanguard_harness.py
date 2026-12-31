@@ -287,6 +287,14 @@ class Fixture:
             record=json.loads(self.adb("shell","run-as",self.package,"cat","files/custom-games-records-v1.json"))
             key="vanguard:"+str(self.size)+(":"+self.variant if self.variant!="classic" else "")+(":veteran" if self.difficulty=="veteran" else "")
             assert record["records"][key]["plays"]==1
+            if self.difficulty=="veteran":
+                standard_key=key.removesuffix(":veteran")
+                assert record["records"].get(standard_key,{}).get("plays",0)==0
+                assert re.search(r"SS_NATIVE_VANGUARD_VETERAN_ACTION [1-7] recruit",self.logs())
+                assert re.search(r"SS_NATIVE_VANGUARD_VETERAN_ACTION [1-7] worker",self.logs())
+                assert re.search(r"SS_NATIVE_VANGUARD_VETERAN_ACTION [1-7] send",self.logs())
+                assert result["team_sent"][1]>0
+                (self.out/"veteran-record.json").write_text(json.dumps(record["records"][key],indent=2))
         if self.mode=="ranked":
             peers=re.findall(r"VANGUARD_CI_RANK_RECEIPT (\d+) (\d+) (\{[^\n]+\})",(self.out/"independent-peers.log").read_text())
             assert len(peers)==2*self.size-1

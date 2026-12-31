@@ -21,7 +21,10 @@ func human(op:String,extra:Dictionary={})->bool:
 	return action(0,op,extra)
 func action(seat:int,op:String,extra:Dictionary={})->bool:
 	var packet:=extra.duplicate();packet["op"]=op;packet["seq"]=game.next_seq[seat]
-	return bool(game.submit(seat,packet).ok)
+	var accepted:=bool(game.submit(seat,packet).ok)
+	if accepted and difficulty=="veteran" and seat>0 and op in ["recruit","worker","send","forge"] and OS.is_debug_build() and OS.has_feature("android"):
+		print("SS_NATIVE_VANGUARD_VETERAN_ACTION ",seat," ",op)
+	return accepted
 func ai_act(seat:int)->void:
 	if difficulty=="veteran":veteran_ai_act(seat);return
 	var local:=seat%game.team_size;var b:=game.boards[game.team_of(seat)] as SiegeVanguardBoard
