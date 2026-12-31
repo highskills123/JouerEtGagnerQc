@@ -82,7 +82,10 @@ func run()->void:
 			assert(int(clients[i].vanguard_state.team)==(0 if i<n else 1))
 			await action(clients[i],"recruit",{"slot":6,"kind":"bulwark"})
 		assert(g.boards[0].fighters.size()==n and g.boards[1].fighters.size()==n)
-		g.finish("test_closed",-1);await pump(true)
+		# Only room starts and recruitment are under test here. End this
+		# fixture through the real, explicitly unranked authoritative
+		# interrupted-state outcome, not an unknown synthetic wire reason.
+		g.finish("invalid_state",-1);await pump(true)
 		await until(func():return clients.slice(0,n*2).all(func(c):return c.vanguard_match_id.is_empty()))
 	for c in clients:c.close()
 	server.stop()
