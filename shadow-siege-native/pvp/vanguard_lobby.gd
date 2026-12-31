@@ -120,6 +120,7 @@ func refresh_selection()->void:
 	private_button.disabled=false;private_button.text="PRIVATE LOCAL • EMERALD STAIR" if portrait else "PRIVATE LOCAL • REAL PLAYERS"
 	if diagnostic():report_selection.call_deferred()
 func local_mode()->bool:return true
+func network_match_caption()->String:return "PRIVATE LOCAL • UNRANKED"
 func current_frame()->Dictionary:return practice.frame() if practice!=null else {}
 func command_available()->bool:return practice!=null and not practice.paused and not practice.suspended
 func submit_command(op:String,args:Dictionary={})->bool:return practice.human(op,args) if practice!=null else false
@@ -272,7 +273,7 @@ func refresh()->void:
 		diagnostic_threat=threat_label.text;print("SS_NATIVE_VANGUARD_THREAT ",diagnostic_threat)
 	var team:Array[String]=[]
 	for member in f.members:team.append(("YOU" if int(member.seat)==int(f.seat) else (("AI %d" if local_mode() else "P%d")%(int(member.seat)+1)))+(" ✓" if member.ready else ""))
-	team_label.text=" • ".join(team)+(" | %d rival AI"%party_size if local_mode() else " | PRIVATE LOCAL • UNRANKED")
+	team_label.text=" • ".join(team)+(" | %d rival AI"%party_size if local_mode() else " | "+network_match_caption())
 	var preparing:bool=f.phase=="build" and f.board_phase=="build" and not f.members[int(f.seat)].ready and command_available();var done:=bool(f.finished)
 	var row:=arena.fighter_at_slot(selected_slot);var has:=not row.is_empty()
 	role_detail_label.text=role_detail(row);arena.set_formation_preview(selected_role,selected_slot)
