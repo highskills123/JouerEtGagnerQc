@@ -2,7 +2,7 @@ import re
 import base64
 import json
 import unittest
-from android_vanguard_harness import parse_state,target_pattern,verify_meters,verify_visuals,login_form_pattern,parse_ladder_diagnostic
+from android_vanguard_harness import parse_state,target_pattern,verify_meters,verify_visuals,login_form_pattern,parse_ladder_diagnostic,parse_json_diagnostic
 
 class VanguardEvidenceTests(unittest.TestCase):
     def test_latest_state_and_command_availability(self):
@@ -31,6 +31,16 @@ class VanguardEvidenceTests(unittest.TestCase):
         self.assertIsNone(parse_ladder_diagnostic("\n".join(lines)))
         for invalid in (lines[1:],lines+[lines[0]],lines[:-1]+[lines[-1].replace(chunks[-1],"?")]):
             with self.assertRaises(AssertionError):parse_ladder_diagnostic("\n".join(invalid+[ending]))
+    def test_modal_payloads_do_not_mix(self):
+        payload={"text":"Éclaireur 影 • "*190}
+        raw=base64.b64encode(json.dumps(payload,ensure_ascii=False).encode()).decode()
+        chunks=[raw[i:i+420] for i in range(0,len(raw),420)]
+        def frame(tag):
+            return "\n".join([f"SS_NATIVE_VANGUARD_{tag}_PART 2 {i} {len(chunks)} {part}" for i,part in enumerate(chunks)]+[f"SS_NATIVE_VANGUARD_{tag}_END 2 {len(chunks)}"])
+        log=frame("RAID_GUIDE")+"\n"+frame("DEBRIEF")
+        self.assertEqual(parse_json_diagnostic(log,"RAID_GUIDE"),payload)
+        self.assertEqual(parse_json_diagnostic(log,"DEBRIEF"),payload)
+        self.assertIsNone(parse_ladder_diagnostic(log))
     def test_meters(self):
         log="SS_NATIVE_VANGUARD_HUD_VALUES wave 2 39 40 975 167\nSS_NATIVE_VANGUARD_HUD_VALUES won 6 40 40 1000 1000"
         verify_meters(log,4)

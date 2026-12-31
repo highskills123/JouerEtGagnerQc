@@ -28,7 +28,6 @@ var network_caption:Label
 var network_help:Label
 var rank_dialog:AcceptDialog
 var awaiting_ladder:bool=false
-var ladder_diagnostic_sequence:int=0
 func setup_network(data:Dictionary,size:int=1,local_port:int=9084,path:String="user://vanguard-local-identity-v1.json")->void:
 	setup(data);party_size=size;port=local_port;identity_path=path
 func _ready()->void:
@@ -144,19 +143,9 @@ func present_ladder()->void:
 		for row in played.slice(0,3):
 			lines.append("%s  %d–%d waves  %+d RP"%[str(row.outcome).to_upper(),int(row.own_score[0]),int(row.rival_score[0]),int(row.delta)])
 	rank_dialog.dialog_text="\n".join(lines);rank_dialog.popup_centered(Vector2i(560,300))
-	if diagnostic():
-		ladder_diagnostic_sequence+=1
-		for part in ladder_diagnostic_parts(data,ladder_diagnostic_sequence):print(part)
-## Diagnostic transport only. Godot Android log lines truncate long JSON;
-## bounded base64 slices preserve all rows, Unicode and exact accepted data.
+	report_json_payload("LADDER",data)
 static func ladder_diagnostic_parts(data:Dictionary,sequence:int)->PackedStringArray:
-	var encoded:=Marshalls.raw_to_base64(JSON.stringify(data).to_utf8_buffer())
-	var total:=ceili(float(encoded.length())/420.0)
-	var parts:=PackedStringArray()
-	for index in range(total):
-		parts.append("SS_NATIVE_VANGUARD_LADDER_PART %d %d %d %s"%[sequence,index,total,encoded.substr(index*420,420)])
-	parts.append("SS_NATIVE_VANGUARD_LADDER_END %d %d"%[sequence,total])
-	return parts
+	return SiegeVanguardLobby.diagnostic_json_parts("LADDER",data,sequence)
 func join_room()->void:
 	if ranked_choice and client.ranked_lab_enabled:
 		client.queue_ranked_vanguard(party_size,arena_variant);refresh_selection();return

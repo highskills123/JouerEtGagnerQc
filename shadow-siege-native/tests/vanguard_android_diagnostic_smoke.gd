@@ -28,6 +28,23 @@ func run()->void:
 	assert(l.current_frame().vanguard.embers==110 and after.center==l.roster_page_button.get_global_rect().get_center() and after.center!=before.center)
 	l.roster_page_button.pressed.emit();await process_frame;await process_frame
 	assert(l.roster_touch_target().page==0 and l.selected_role=="vanguard" and l.current_frame().wave==1 and l.current_frame().phase=="build")
+	# Exact original seven-monster guide after the real first clear exceeds
+	# the Android Godot single-line log budget. Keep the full rendered text.
+	l.show_raid_guide();await process_frame
+	var guide:=l.raid_guide_dialog.dialog_text
+	assert(guide.to_utf8_buffer().size()>925 and guide.contains("ONI • 110E") and guide.contains("SHAMAN • 185E") and guide.contains("READY • 0 E left • 16G/clear after"))
+	for line in SiegeVanguardLobby.diagnostic_json_parts("RAID_GUIDE",{"text":guide},8):print(line)
+	l.request_back()
+	assert(l.current_frame().vanguard.embers==110 and l.practice.game.send_receipts.is_empty())
+	for i in range(30000):
+		if l.practice.game.finished:break
+		if l.current_frame().phase=="build":l.ready_button.pressed.emit()
+		l.advance(1.0/30.0)
+	assert(l.practice.game.finished)
+	l.show_debrief();await process_frame
+	var debrief:=l.debrief_dialog.dialog_text
+	assert(debrief.contains("SHADOW SIEGE") and debrief.contains("Active battle") and debrief.contains("UNRANKED • NO RP"))
+	for line in SiegeVanguardLobby.diagnostic_json_parts("DEBRIEF",{"text":debrief},9):print(line)
 	# Exact bounded payload encoding with the full 30-row display and Unicode.
 	var rows:Array=[]
 	for i in range(30):rows.append({"name":"Éclaireur 影 %d"%i,"position":i+1,"rating":1400-i,"tier":"SILVER","wins":25,"losses":5,"draws":1,"size":4})

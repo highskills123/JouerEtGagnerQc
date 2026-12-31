@@ -44,6 +44,7 @@ const RAID_PAGES=[["scout","armor","hound","healer"],["shield","warden","scarab"
 var roster_buttons:Dictionary={}
 var roster_page:int=0
 var roster_page_button:Button
+var diagnostic_payload_sequence:int=0
 var recruit_button:Button
 var forge_button:Button
 var release_button:Button
@@ -269,6 +270,21 @@ func buy_worker()->void:
 	if submit_command("worker"):message="Worker recruited. More Ember after every cleared wave." if local_mode() else "Worker requested."
 	else:message="Worker unavailable."
 	refresh()
+## Bounded log transport for exact rendered text/data, including Unicode.
+## This is diagnostic only, never the gameplay/network protocol.
+static func diagnostic_json_parts(tag:String,data:Dictionary,sequence:int)->PackedStringArray:
+	if tag not in ["LADDER","RAID_GUIDE","DEBRIEF"]:return PackedStringArray()
+	var encoded:=Marshalls.raw_to_base64(JSON.stringify(data).to_utf8_buffer())
+	var total:=ceili(float(encoded.length())/420.0)
+	var parts:=PackedStringArray()
+	for index in range(total):
+		parts.append("SS_NATIVE_VANGUARD_%s_PART %d %d %d %s"%[tag,sequence,index,total,encoded.substr(index*420,420)])
+	parts.append("SS_NATIVE_VANGUARD_%s_END %d %d"%[tag,sequence,total])
+	return parts
+func report_json_payload(tag:String,data:Dictionary)->void:
+	if not diagnostic():return
+	diagnostic_payload_sequence+=1
+	for line in diagnostic_json_parts(tag,data,diagnostic_payload_sequence):print(line)
 func raid_guide_text()->String:return SiegeVanguardRaidGuide.text(current_frame(),catalog,raid_gate)
 func show_raid_guide()->void:
 	var summary:=raid_guide_text()
@@ -278,7 +294,7 @@ func show_raid_guide()->void:
 	raid_guide_dialog.dialog_text=summary;raid_guide_dialog.popup_centered(Vector2i(660,700))
 	if diagnostic():
 		print("SS_NATIVE_VANGUARD_RAID_GUIDE_OPEN ",raid_gate)
-		print("SS_NATIVE_VANGUARD_RAID_GUIDE ",JSON.stringify({"text":summary}))
+		report_json_payload("RAID_GUIDE",{"text":summary})
 		report_raid_guide_controls.call_deferred()
 func report_raid_guide_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
@@ -343,7 +359,7 @@ func show_debrief()->void:
 	debrief_dialog.dialog_text=summary
 	debrief_dialog.popup_centered(Vector2i(640,420))
 	if diagnostic():
-		print("SS_NATIVE_VANGUARD_DEBRIEF ",JSON.stringify({"text":summary}))
+		report_json_payload("DEBRIEF",{"text":summary})
 		report_debrief_controls.call_deferred()
 func report_debrief_controls()->void:
 	await get_tree().process_frame;await get_tree().process_frame
