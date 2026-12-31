@@ -1,0 +1,31 @@
+{
+  "original_dimensions": [
+    1246,
+    1263
+  ],
+  "runtime_dimensions": [
+    1536,
+    1536
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "source_sha256": "af56c21a6c90813b5299b9a5963956046b379bb91846d60a6994f49b6b9479b0",
+  "runtime_sha256": "857bdd73195fac7ae277be554d9136058b7f28c97feb9afd339fa7548079c285",
+  "master_sha256": "c900e37cd0f74e26278747ea7ccf0e4910acb6b2d75c23b07044e1cfa6c817c0",
+  "master_is_upscaled": true,
+  "poses": [
+    "idle",
+    "walk1",
+    "walk2",
+    "walk3",
+    "walk4",
+    "cast_windup",
+    "cast_charge",
+    "cast_release",
+    "cast_recovery"
+  ],
+  "baseline": 450,
+  "master_note": "Original generated 9-pose rune mage. Runtime cells aligned at 450/512 foot baseline. Enlarged archive is not native 4K."
+}
