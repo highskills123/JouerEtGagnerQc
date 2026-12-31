@@ -1,6 +1,7 @@
 """Real installed offline Standard/Veteran squads, defeat art and record transfer."""
 from pathlib import Path
 import subprocess,time,re,atexit,json
+from android_launcher_guard import dismiss_pixel_launcher_only
 PACKAGE="com.shadow.siege.nativev1560test"
 OUT=Path("android-v1560-veteran-practice-evidence");OUT.mkdir(exist_ok=True)
 def adb(*args):return subprocess.check_output(["adb",*args])
@@ -29,7 +30,15 @@ def preserve():
     except Exception as e:print("Diagnostic:",repr(e))
 assert adb("shell","getprop","ro.kernel.qemu").strip()==b"1" or adb("shell","getprop","ro.boot.qemu").strip()==b"1"
 adb("shell","am","force-stop",PACKAGE);assert b"Success" in adb("shell","pm","clear",PACKAGE)
-adb("logcat","-c");launch();tap("MODES");tap("RANKED_PVP")
+adb("logcat","-c");launch();tap("MODES")
+try:
+    wait(r"SS_NATIVE_TOUCH RANKED_PVP (\d+) (\d+)",timeout=12)
+except AssertionError:
+    # Retry only the actual home action after identifying the exact Android
+    # Pixel Launcher system popup. Unknown/game ANR remains a test failure.
+    if dismiss_pixel_launcher_only():
+        time.sleep(.5);tap("MODES")
+tap("RANKED_PVP")
 standard_key="2:crossroads-ranked-v2:standard"
 veteran_key="2:crossroads-ranked-v2:veteran"
 previous=None
