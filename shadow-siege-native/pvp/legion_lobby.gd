@@ -34,6 +34,7 @@ var intel_dialog:SiegeVanguardInfoDialog
 var intel_raid:bool=false
 var intel_toggle:Button
 var economy:Label
+var king_status_buttons:Dictionary={}
 var selection:Label
 var info:Label
 var gold_label:Label
@@ -137,6 +138,11 @@ func start_field(geometry:Dictionary)->void:
 	var hud_row:=HBoxContainer.new();layout.add_child(hud_row)
 	hud=label("",19);hud.size_flags_horizontal=Control.SIZE_EXPAND_FILL;hud_row.add_child(hud)
 	intel_button=button(hud_row,"INTEL",show_intel,15);intel_button.size_flags_horizontal=Control.SIZE_SHRINK_END;intel_button.custom_minimum_size=Vector2(90,35)
+	var king_row_status:=HBoxContainer.new();layout.add_child(king_row_status);king_status_buttons.clear()
+	for rel in range(2):
+		var side:=int(frame.team) if rel==0 else 1-int(frame.team)
+		var k:=button(king_row_status,"",func():focus_king_card(side),15)
+		k.custom_minimum_size.y=34;king_status_buttons[side]=k
 	economy=label("",17);layout.add_child(economy)
 	var nav:=HBoxContainer.new();layout.add_child(nav)
 	my_square=button(nav,"MY SQUARE",func():focus_camp_card(int(frame.team),int(frame.seat)),15,true)
@@ -240,6 +246,20 @@ func refresh_intel()->void:
 func close_intel()->bool:
 	if is_instance_valid(intel_dialog) and intel_dialog.visible:intel_dialog.close();return true
 	return false
+func focus_king_card(side:int)->void:
+	if not is_instance_valid(arena) or not arena.focus_king(side):return
+	seat_focus=Vector2i(-1,-1);selected_pad=-1;arena.set_pad(-1)
+	message="Viewing %s King • no purchase selected."%["your" if side==int(frame.team) else "rival"]
+	refresh()
+func refresh_king_status()->void:
+	if not is_instance_valid(arena) or arena.king_threats.size()!=2:return
+	for row in arena.king_threats:
+		var side:=int(row.side);var c:Button=king_status_buttons[side]
+		var alert:=" • ATTACK %d"%int(row.attackers) if int(row.attackers)>0 else (" • NEAR %d"%int(row.approaching) if int(row.approaching)>0 else "")
+		var label_value:="%s KING %d/%d%s"%["YOUR" if side==int(frame.team) else "RIVAL",int(row.hp),int(row.max_hp),alert]
+		if c.text!=label_value:
+			c.text=label_value
+			c.add_theme_color_override("font_color",Color("#ff9685") if int(row.attackers)>0 else Color("#ffe0a1") if int(row.approaching)>0 else Color("#e7e0cb"))
 func own_selected()->Dictionary:
 	for row in frame.get("own_fighters",[]):
 		if int(row.pad)==selected_pad:return row
@@ -273,12 +293,11 @@ func refresh()->void:
 	frame=current_frame()
 	if frame.is_empty():return
 	arena.apply_legion(frame)
-	refresh_seat_strip()
+	refresh_seat_strip();refresh_king_status()
 	if shown_choices!=frame.choices:shown_choices=frame.choices.duplicate();role_page=0;refresh_roles()
 	for kind in role_buttons:role_buttons[kind].set_pressed_no_signal(kind==selected_role)
 	hud.text="WAVE %d/%d   •   GOLD %d   •   LUMBER %d"%[int(frame.wave),int(frame.rounds),int(frame.gold),int(frame.lumber)]
-	var own:Dictionary=frame.camps[int(frame.team)];var rival:Dictionary=frame.camps[1-int(frame.team)]
-	economy.text="YOUR KING %d/%d  |  RIVAL KING %d/%d\nWorkers %d • +%d lumber/s • +%d gold/clear"%[int(own.lives),int(own.max_lives),int(rival.lives),int(rival.max_lives),int(frame.workers),int(frame.lumber_rate),int(frame.income)]
+	economy.text="Workers %d • +%d lumber/s • +%d gold/clear"%[int(frame.workers),int(frame.lumber_rate),int(frame.income)]
 	var prep:bool=frame.phase=="build" and not frame.ready and command_available() and not frame.finished
 	var unit:=own_selected();var has:=not unit.is_empty();var spec:=SiegeVanguardBoard.role_spec(selected_role)
 	selection.text=("%s • Tier %d • %d HP"%[str(unit.kind).capitalize(),int(unit.level),int(unit.max_hp)]) if has else (("Select: %s • %d HP • %d ATK"%[selected_role.capitalize(),int(spec.get("hp",0)),int(spec.get("damage",0))]) if selected_pad>=0 else "Tap a pad in YOUR construction square.")
@@ -342,6 +361,7 @@ func report_field()->void:
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree() or frame.is_empty():return
 	for pair in [["MY_SQUARE",my_square],["BOTH_CAMPS",camps_view],["ZOOM",zoom_button],["FULL_MAP",full_button],["BUILD",build_button],["FORGE",forge_button],["SELL",sell_button],["WORKER",worker_button],["RAID",send_button],["KING",king_button],["READY",ready_button],["PREV",prev_role],["NEXT",next_role],["GATE",gate_button],["MORE_RAIDS",page_button],["SPEED",speed_button]]:report_point(pair[0],pair[1])
 	report_point("INTEL",intel_button)
+	for side in king_status_buttons:report_point("KING_VIEW_"+str(side),king_status_buttons[side])
 	for key in seat_buttons:report_point("SEAT_%d_%d"%[key.x,key.y],seat_buttons[key])
 	for k in role_buttons:report_point("ROLE_"+str(k).to_upper(),role_buttons[k])
 	for k in send_cards:report_point("SEND_"+str(k).to_upper(),send_cards[k])

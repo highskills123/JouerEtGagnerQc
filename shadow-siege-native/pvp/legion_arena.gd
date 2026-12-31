@@ -20,6 +20,7 @@ var last_phase:String=""
 const KING_ART:String="res://assets/legion-king-atlas.webp"
 var king_art:Texture2D
 var king_diagnostic:Dictionary={}
+var king_threats:Array[Dictionary]=[]
 func zoom_scale(index:int)->float:
 	return ([1.0,1.45,2.55] if int(camp_geometry.get("team_size",4))==1 else [1.0,2.7,5.0])[clampi(index,0,2)]
 func overview_cell(side:int,cell:Vector2)->Vector2:return cell if side==0 else Vector2(float(extent.x-1)-cell.x,cell.y)
@@ -61,7 +62,7 @@ func mirror_public(camp:Dictionary)->Dictionary:
 	return right
 func apply_legion(f:Dictionary)->bool:
 	if f.get("protocol")!=SiegeLegionProjection.PROTOCOL or f.camps.size()!=2 or (not legion_frame.is_empty() and int(f.tick)<int(legion_frame.tick)):return false
-	legion_frame=f
+	legion_frame=f;king_threats=SiegeLegionKingThreat.rows(f,camp_geometry)
 	var phase:=str(f.phase);var fresh:Dictionary={}
 	for row in f.own_fighters:
 		fresh[int(row.id)]=int(row.level)
@@ -99,6 +100,10 @@ func focus_camp_square(side:int,seat:int)->bool:
 	if legion_frame.is_empty() or side not in [0,1] or seat not in range(int(camp_geometry.team_size)):return false
 	var center:=Vector2(SiegeLegionGeometry.sector(seat).get_center())
 	set_zoom(2,overview_cell(side,center));return true
+func focus_king(side:int)->bool:
+	if legion_frame.is_empty() or side not in [0,1]:return false
+	var throne:=Vector2(float(camp_geometry.shrine[0]),float(camp_geometry.shrine[1]))
+	set_zoom(2,overview_cell(side,throne));return true
 func focus_my_square()->void:
 	if legion_frame.is_empty():return
 	focus_camp_square(int(legion_frame.team),int(legion_frame.seat))
@@ -129,6 +134,14 @@ func _draw()->void:
 			draw_string(font,rect.position+Vector2(8,points+3),name,HORIZONTAL_ALIGNMENT_LEFT,-1,points,Color("#ffe4a3") if own else ink)
 		var king_cell:=overview_cell(side,Vector2(float(camp_geometry.shrine[0]),float(camp_geometry.shrine[1])));var pos:=point(king_cell)
 		draw_circle(pos,tile*.85,Color(ink,.4))
+		if king_threats.size()==2:
+			var alert:Dictionary=king_threats[side]
+			if int(alert.attackers)>0:
+				var pulse:=.64+.23*sin(float(legion_frame.tick)*.2)
+				draw_arc(pos,tile*1.35,0,TAU,32,Color(1,.26,.23,pulse),maxf(2.5,tile*.11),true)
+				draw_arc(pos,tile*1.62,0,TAU,40,Color(1,.52,.3,pulse*.55),maxf(1.2,tile*.045),true)
+			elif int(alert.approaching)>0:
+				draw_arc(pos,tile*1.30,0,TAU,32,Color(1,.68,.24,.78),maxf(2.0,tile*.07),true)
 		if king_art!=null:
 			var pose:=clampi(int(camp.get("king_pose",0)),0,3)
 			var source:=Rect2(Vector2(pose%2,pose/2)*768,Vector2.ONE*768)
