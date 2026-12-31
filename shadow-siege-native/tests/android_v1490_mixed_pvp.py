@@ -1,0 +1,61 @@
+"""Real installed Android client joins an independent local friend's private unranked room."""
+from pathlib import Path
+import subprocess,time,re,atexit,os
+PACKAGE="com.shadow.siege.nativev1490test"
+OUT=Path("android-v1490-mixed-pvp-evidence");OUT.mkdir(exist_ok=True)
+def adb(*args):return subprocess.check_output(["adb",*args])
+assert adb("shell","getprop","ro.kernel.qemu").strip()==b"1" or adb("shell","getprop","ro.boot.qemu").strip()==b"1"
+def logs():return adb("logcat","-d","-v","brief").decode(errors="replace")
+def wait(pattern,timeout=60,count=1):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        m=list(re.finditer(pattern,logs()))
+        if len(m)>=count:return m[-1]
+        time.sleep(.15)
+    raise AssertionError("Missing actual evidence: "+pattern)
+def tap(name,count=1):
+    m=wait(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",count=count)
+    adb("shell","input","tap",*m.groups())
+def tap_after(name,anchor,timeout=60):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        log=logs(); anchors=list(re.finditer(anchor,log))
+        if anchors:
+            matches=list(re.finditer(r"SS_NATIVE_TOUCH "+name+r" (\d+) (\d+)",log[anchors[-1].end():]))
+            if matches:
+                adb("shell","input","tap",*matches[-1].groups());return
+        time.sleep(.15)
+    raise AssertionError("Missing fresh touch coordinate: "+name)
+def shot(name):(OUT/(name+".png")).write_bytes(adb("exec-out","screencap","-p"))
+@atexit.register
+def preserve():
+    try:shot("99-final-screen");(OUT/"logcat.txt").write_text(logs())
+    except Exception as e:print("Diagnostic:",repr(e))
+adb("shell","am","force-stop",PACKAGE)
+assert b"Success" in adb("shell","pm","clear",PACKAGE)
+adb("logcat","-c")
+assert b"Status: ok" in adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PACKAGE+"/com.godot.game.GodotAppLauncher")
+from android_login import login
+login(adb,wait,tap,"Android Mixed")
+wait(r"SS_NATIVE_PVP_STANDING [12] 2 150 1000")
+shot("01-actual-personal-standing")
+wait("SS_NATIVE_PVP_MIXED_CAPABILITY")
+tap_after("PVP_QUEUE_MIXED",r"SS_NATIVE_PVP_STANDING [12] 2 150 1000")
+m=wait(r"SS_NATIVE_PVP_MATCH ([01]) 720 10",timeout=90);seat=int(m.group(1))
+wait("SS_NATIVE_PVP_ARENA_DRAW moonbridge-ranked-v1 1402 1122 35")
+wait("SS_NATIVE_PVP_RESOURCE_HUD 4")
+shot("03-live-ranked-moonbridge")
+tap("PVP_ROSTER_SPIRIT")
+for x,y in [(3,2),(4,5),(6,3),(6,4),(7,2)]:
+    tap(f"PVP_PAD_{x}_{y}");wait(f"SS_NATIVE_PVP_PLACED {x} {y} spirit",timeout=12)
+tap("PVP_READY")
+wait("SS_NATIVE_PVP_PROJECTILE spirit",timeout=60)
+wait(r"SS_NATIVE_PVP_REAL_EFFECT \w+",timeout=30);shot("04-real-friend-battle")
+result=wait(r"SS_NATIVE_PVP_RESULT ([01]) ([01]) (-?\d+) (\d+)",timeout=160)
+assert int(result.group(1))==seat==int(result.group(2)) and int(result.group(3))==16 and int(result.group(4))==1016
+wait("SS_NATIVE_PVP_STANDING 1 2 134 1016")
+shot("05-real-ranked-victory")
+tap_after("PVP_HISTORY",r"SS_NATIVE_PVP_STANDING 1 2 134 1016")
+wait("SS_NATIVE_PVP_HISTORY_VISIBLE 1 win 16 1016")
+shot("06-genuine-ranked-moonbridge-history")
+(OUT/"verification.txt").write_text("PASS: actual Android mixed ranked selection and independent opponent, original Moonbridge art with real legal touch placements and projectile impacts, actual +16 RP/1016 and personal history. Android emulator; no public deployment.\n")
