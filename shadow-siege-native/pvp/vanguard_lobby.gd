@@ -178,7 +178,7 @@ func start_match()->void:
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),title)
 func open_battle_ui(g:Dictionary,caption:String)->void:
 	team_ping_open=false;full_map_open=false;team_ping_gate=int(current_frame().get("seat",0));speed=1;roster_page=0;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
-	message="Tap a road slot to recruit. Swipe to zoom and move the map, or use FULL MAP."
+	message="Move your BUILDER: tap a road slot, select a warrior and BUILD. Swipe to zoom."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
 	for key in ["gold","ember","shrine","wave"]:stats[key]=SiegeSoloHud.card(hud,key,key.to_upper(),true)
@@ -334,6 +334,7 @@ func camera_back()->bool:
 	arena.set_zoom(0);return true
 func select_slot(cell:Vector2i)->void:
 	selected_slot=arena.own_slot(cell)
+	if selected_slot>=0:arena.move_builder_to_slot(selected_slot)
 	if selected_slot<0:message="Recruit only on your own highlighted formation road."
 	elif not arena.fighter_at_slot(selected_slot).is_empty():message="Selected your warrior: forge or release in preparation."
 	elif arena_variant==SiegeVanguardBoard.FOUNDRY_DUEL and cell in SiegeVanguardBoard.FOUNDRY_RUSH_CELLS:message="HEAT VENT • Foes +30% speed here. Melee warriors can still block."
@@ -583,7 +584,7 @@ func refresh()->void:
 	if is_instance_valid(roster_page_button):
 		roster_page_button.text="‹ FRONTLINE" if roster_page==1 else "SUPPORT ›"
 	recruit_button.visible=not has;recruit_button.disabled=not preparing or selected_slot<0 or int(v.owned)>=int(v.capacity) or int(f.gold)<int(SiegeVanguardBoard.role_spec(selected_role).cost)
-	recruit_button.text="RECRUIT %d G"%int(SiegeVanguardBoard.role_spec(selected_role).cost)
+	recruit_button.text="BUILD %d G"%int(SiegeVanguardBoard.role_spec(selected_role).cost)
 	forge_button.visible=has;forge_button.disabled=not preparing or not has or int(row.get("forge_cost",-1))<0 or int(f.gold)<int(row.get("forge_cost",-1));forge_button.text="MAX" if int(row.get("forge_cost",-1))<0 else "FORGE %d G"%int(row.forge_cost)
 	SiegeGuardianTierFX.update_upgrade_icon(forge_button,row.get("level"),int(row.get("forge_cost",-1)),has and preparing)
 	release_button.visible=has;release_button.disabled=not preparing;release_button.text="SELL +%d G"%int(row.get("refund",0))

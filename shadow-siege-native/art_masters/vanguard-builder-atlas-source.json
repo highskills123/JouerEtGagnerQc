@@ -1,0 +1,26 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "runtime_dimensions": [
+    1024,
+    1024
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "source_sha256": "f305fcfd22057ab94c66569ad525df9bb81e4a3d306f170e078d49b217d3733c",
+  "runtime_sha256": "f8e97391fe6bd17ccbe2162d94a22c31b6b548ffb3615fd790ae941d78fa2c07",
+  "master_sha256": "4921864a19eb935e5e100449b3c6efdcf04eeafe21c9c8d534732ef8249473aa",
+  "master_is_upscaled": true,
+  "poses": [
+    "idle",
+    "walk1",
+    "walk2",
+    "hammer"
+  ],
+  "baseline": 460,
+  "master_note": "Original generated four pose transparent forge builder. Actual 1024 atlas, 512 cells. 4K master enlarged from normalized atlas, not native 4K."
+}
