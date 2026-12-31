@@ -3355,3 +3355,5 @@ V1550: signed test milestone for original Emerald Stair portrait offline and pri
 V1551: actual per-seat cleared-wave receipt for earned gold, investment subset, Ember and real own-team/living formation outcome; no new credit, no rival wallet. Four focused native tests pass.
 
 V1552: genuine compact cleared-wave reward recap on the native HUD, actual own earned gold/Ember/income, shared KOs and living fighters. Hides during combat to retain field space. Four focused tests pass.
+
+V1553: all seven real legal Vanguard rival monster sends now reachable in two native pages with current wave unlock/Ember/target and accurate stat/income hints. Actual paid shield, warden and scarab spawns on opponent board proven. Four focused source tests pass.

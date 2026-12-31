@@ -33,6 +33,9 @@ var raids_button:Button
 var raid_row:HBoxContainer
 var gate_button:Button
 var send_buttons:Dictionary={}
+var raid_page:int=0
+var raid_page_button:Button
+const RAID_PAGES=[["scout","armor","hound","healer"],["shield","warden","scarab"]]
 var roster_buttons:Dictionary={}
 var recruit_button:Button
 var forge_button:Button
@@ -124,7 +127,7 @@ func start_match()->void:
 	practice=SiegeVanguardPractice.new(catalog,party_size,arena_variant)
 	open_battle_ui(SiegeVanguardProjection.geometry(practice.game.boards[0]),"EMERALD STAIR • 1v1 • OFFLINE" if arena_variant==SiegeVanguardBoard.PORTRAIT_DUEL else "VANGUARD • %dv%d • OFFLINE AI"%[party_size,party_size])
 func open_battle_ui(g:Dictionary,caption:String)->void:
-	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
+	speed=1;selected_role="vanguard";selected_slot=-1;raid_gate=0;raid_page=0;raids_open=false;diagnostic_key="";diagnostic_meter="";diagnostic_result=false;diagnostic_threat="";diagnostic_recap_wave=-1;diagnostic_generation+=1
 	message="Tap a formation slot on your road, then recruit a warrior."
 	clear_layout();header(caption)
 	stats.clear();var hud:=HBoxContainer.new();layout.add_child(hud)
@@ -160,10 +163,12 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	worker_button=button(economy,"WORKER",buy_worker,18,true)
 	raids_button=button(economy,"SEND ENEMIES",func():raids_open=not raids_open;refresh(),18,true);SiegeSoloHud.action(raids_button,"wave",18)
 	raid_row=HBoxContainer.new();layout.add_child(raid_row)
-	gate_button=button(raid_row,"GATE 1",func():raid_gate=(raid_gate+1)%party_size;refresh(),17)
+	gate_button=button(raid_row,"GATE 1",func():raid_gate=(raid_gate+1)%party_size;refresh(),15)
 	send_buttons.clear()
-	for kind in ["scout","armor","hound","healer"]:
-		var c:=button(raid_row,kind.to_upper(),func():send(kind),16);c.custom_minimum_size.y=66;send_buttons[kind]=c
+	for kind in RAID_PAGES[0]+RAID_PAGES[1]:
+		var c:=button(raid_row,kind.to_upper(),func():send(kind),14);c.custom_minimum_size.y=66;send_buttons[kind]=c
+	raid_page_button=button(raid_row,"MORE ›",func():raid_page=1-raid_page;refresh(),14)
+	raid_page_button.custom_minimum_size.x=75
 	var actions:=HBoxContainer.new();layout.add_child(actions)
 	recruit_button=button(actions,"RECRUIT",recruit,19,true);SiegeSoloHud.action(recruit_button,"build",20,true)
 	forge_button=button(actions,"FORGE",forge,18);SiegeGuardianTierFX.configure_upgrade_button(forge_button)
@@ -268,14 +273,20 @@ func refresh()->void:
 	refresh_round_recap(f)
 	raids_button.disabled=not preparing;raids_button.text="HIDE RAIDS" if raids_open else "SEND ENEMIES"
 	raid_row.visible=raids_open and preparing;gate_button.text="GATE %d"%(raid_gate+1);gate_button.disabled=party_size==1
+	raid_page_button.text="MORE ›" if raid_page==0 else "‹ 1/2"
 	for kind in send_buttons:
-		var price:int=int(wars.prices[kind]);send_buttons[kind].text="%s\n%d E"%[kind.to_upper(),price]
-		send_buttons[kind].disabled=not preparing or not bool(wars.available) or int(wars.next_wave)<int(wars.unlocks[kind]) or int(v.embers)<price
+		var price:int=int(wars.prices[kind]);var unlock:int=int(wars.unlocks[kind]);var c:Button=send_buttons[kind]
+		c.visible=kind in RAID_PAGES[raid_page]
+		c.text="%s\n%d E"%[kind.to_upper(),price] if int(wars.next_wave)>=unlock else "%s\nW%d • %dE"%[kind.to_upper(),unlock,price]
+		c.disabled=not preparing or not bool(wars.available) or int(wars.next_wave)<unlock or int(v.embers)<price
+		var spec:Dictionary=catalog.enemies[kind]
+		c.tooltip_text="%s • %d base HP • %d base shield • Wave %d • %d Ember • +%d later income"%[spec.name,int(spec.hp),int(spec.get("shield",0)),unlock,price,int(SiegeWarEconomyMatch.INCOME_STEP[kind])]
 	ready_button.disabled=not preparing and not done;ready_button.text="NEW MATCH" if done else ("READY • %ds"%ceili(float(f.build_ticks)/30.0) if preparing else ("WAITING" if f.phase=="build" else "AUTO FIGHT"))
 	pause_button.disabled=done;pause_button.text="RESUME" if practice!=null and practice.paused else "PAUSE";speed_button.text="%d× SPEED"%int(speed);message_label.text=message
 	if diagnostic():
 		var key:="%s %d %d %d %s %s %d %d %d %d %d %s %d %s %d %s"%[mode_name(),party_size,int(f.team),int(f.seat),str(f.phase),str(f.board_phase),int(f.wave),int(f.gold),int(v.embers),int(v.workers),int(v.owned),str(f.members[int(f.seat)].ready),selected_slot,selected_role,raid_gate,str(raids_open)]+":"+str(command_available())
-		if diagnostic_key!=key:diagnostic_key=key;print("SS_NATIVE_VANGUARD_STATE ",key);diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation)
+		var internal_key:=key+":"+str(raid_page)
+		if diagnostic_key!=internal_key:diagnostic_key=internal_key;print("SS_NATIVE_VANGUARD_STATE ",key);diagnostic_generation+=1;report_battle.call_deferred(diagnostic_generation)
 		var meters:="%s %d %d %d %s"%[f.board_phase,int(f.wave),int(f.lives),int(f.max_lives),SiegeSoloHud.evidence(stats)]
 		if diagnostic_meter!=meters:diagnostic_meter=meters;print("SS_NATIVE_VANGUARD_HUD_VALUES ",meters)
 		if done and not diagnostic_result:
@@ -331,6 +342,8 @@ func report_battle(generation:int)->void:
 	if not raids_button.disabled and raids_button.is_visible_in_tree():
 		var p:=raids_button.get_screen_transform()*(raids_button.size*.5);print("SS_NATIVE_VANGUARD_RAIDS_TARGET ",w," ",gold," ",owned," ",embers," ",str(raids_open)," ",roundi(p.x)," ",roundi(p.y))
 	if raid_row.is_visible_in_tree():
+		report_point("VANGUARD_RAID_PAGE",raid_page_button)
+		print("SS_NATIVE_VANGUARD_RAID_PAGE ",raid_page," ",w," ",embers)
 		if not gate_button.disabled:
 			var p:=gate_button.get_screen_transform()*(gate_button.size*.5);print("SS_NATIVE_VANGUARD_GATE_TARGET ",w," ",embers," ",raid_gate," ",roundi(p.x)," ",roundi(p.y))
 		for kind in send_buttons:
