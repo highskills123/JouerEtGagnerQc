@@ -46,10 +46,10 @@ class Legion:
     def control(self,tag,after=0):self.tap("LEGION_"+tag,after)
     def shot(self,name):
         path=self.out/(name+".png");path.write_bytes(self.adb("exec-out","screencap","-p"));return path
-    def paid_raid(self,mode,after):
-        row=self.wait(r"SS_NATIVE_LEGION_RAID_RECEIPT "+mode+r" 2 armor 1 110 (\d+) (\d+)\b",after=after)
+    def paid_raid(self,mode,after,gate=1):
+        row=self.wait(r"SS_NATIVE_LEGION_RAID_RECEIPT "+mode+rf" 2 armor {gate} 110 (\d+) (\d+)\b",after=after)
         before,remaining=map(int,row.groups());assert before-remaining==110 and 0<=remaining<before<=480
-        (self.out/"exact-raid-receipt.txt").write_text(f"{mode}: host/authoritative receipt wave 2, armor, rival gate 1, {before} - {remaining} = 110 lumber.\n")
+        (self.out/"exact-raid-receipt.txt").write_text(f"{mode}: host/authoritative receipt wave 2, armor, rival gate {gate}, {before} - {remaining} = 110 lumber.\n")
     def final(self):
         try:
             (self.out/"final-logcat.txt").write_text(self.logs())

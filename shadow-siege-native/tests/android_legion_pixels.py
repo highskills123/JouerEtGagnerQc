@@ -49,8 +49,8 @@ def overview_metrics(path,camera,extent=(57,36),camp_width=27):
         values.append(sampled_luma(image,(start+1.3*unit,top+1.3*unit,start+(camp_width-1.3)*unit,top+(extent[1]-1.3)*unit)))
     return values
 
-def assert_both_camps(path,camera):
-    values=overview_metrics(path,camera)
+def assert_both_camps(path,camera,extent=(57,36),camp_width=27):
+    values=overview_metrics(path,camera,extent,camp_width)
     for side,v in enumerate(values):
         assert v["median"]>=35 and v["bright_fraction"]>=.58, f"Camp {side} hidden or too dark: {values}"
     assert min(v["median"] for v in values)>=.60*max(v["median"] for v in values), f"Camp contrast mismatch: {values}"
