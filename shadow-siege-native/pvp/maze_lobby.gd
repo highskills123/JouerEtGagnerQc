@@ -149,10 +149,10 @@ func buy()->void:
 	else:message="Purchase refused: path, gold or capacity."
 	refresh()
 func upgrade()->void:
-	if battle.upgrade(cell):message="Guardian upgraded.";arena.refresh_battle()
+	if arena.apply_upgrade(cell):message="Guardian upgraded."
 	refresh()
 func sell()->void:
-	if battle.sell(cell):message="Guardian sold; route reopened.";arena.preview(cell);arena.refresh_battle()
+	if arena.apply_sell(cell):message="Guardian sold; route reopened."
 	refresh()
 func next_wave()->void:
 	if battle.phase in ["won","lost"]:start();return
