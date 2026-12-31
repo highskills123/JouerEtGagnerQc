@@ -3319,3 +3319,5 @@ V1189: online 2v2/4v4 team scoreboard offers four quick tactical callouts only w
 V1533: Vanguard mobile ranger and arcanist fire genuine tracked projectiles, not immediate line effects. Server damage occurs once when the shot reaches a living original foe; melee, worker economy, and role stats remain unchanged. Seven focused native source tests passed; installed validation remains separate.
 
 V1534: the Vanguard map now shows real paid raid counts at the correct gate, then live raid, boss and near-shrine warnings in a dedicated compact HUD line. The accepted own-team frame is the sole source; no prediction or spending. Four focused native tests passed.
+
+V1535: actual accepted Vanguard frames drive original local combat SFX, confirmed paid recruit/forge, arrow/arcane impact and melee contact, respecting mute and volume. Old/repeated snapshots do not replay sound; offline/private native gameplay remains genuine. Four focused tests pass.

@@ -109,6 +109,7 @@ func receive(event:Dictionary)->void:
 				message=("VICTORY" if int(result.winner)==side else ("DRAW" if int(result.winner)==-1 else "DEFEAT"))+" • "+str(result.reason).replace("_"," ")+" • Unranked"
 				refresh()
 		"disconnected":
+			if is_instance_valid(audio_bus):audio_bus.stop_all()
 			if active and not client.vanguard_state.get("finished",false):retry_timer=.8;attempts=0;message="Disconnected. Attempting local reconnection.";refresh()
 			else:refresh_selection()
 func advance(delta:float)->void:

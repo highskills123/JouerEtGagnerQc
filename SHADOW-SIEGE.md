@@ -3187,3 +3187,7 @@ V1492: compact original ornate solo HUD cards extend to Rune Draft, Rune Fusion 
 ### V1534 — Vanguard real gate raid/boss/shrine warning
 - Actual per-gate incoming paid raids appear as gold count markers on the correct route before combat, then the fixed-height HUD alert follows live raiders, actual Sovereigns and foes near the sanctuary. Clears when the threat is gone. Uses only the accepted own-team projection, never a rival wallet or future private command; no combat actions or economy changes.
 - Source 1v1 and 4v4 actual paid raid from the rival through the chosen gate, genuine active Sovereign, cleared alerts, actual shrine approach in a no-defense wave, unchanged gold and full native offline/private 1v1/4v4 six-wave results. Four focused tests pass; installed Android still separate.
+
+### V1535 — Actual Vanguard original combat sound
+- Existing original local-only SFX bus plays actual same-board blade, arrow, arcane, shield and boss effects, plus confirmed own paid warrior recruitment/forge. Native offline and private lobbies share the audio/mute/volume settings. No invented attacks, repeated identical snapshots, rival events or old reconnect playback; audio stops on leave or disconnect.
+- Four focused source tests passed, including actual paid recruit and forge, genuine moving projectiles/contact, three distinct original audio families, mute and stale-frame checks, complete offline/private native matches and all arcade filters.

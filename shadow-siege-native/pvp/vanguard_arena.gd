@@ -21,7 +21,11 @@ func apply_vanguard(frame:Dictionary)->bool:
 	if geometry.is_empty() or frame.get("protocol")!=SiegeVanguardProjection.PROTOCOL or int(frame.get("team_size",0))!=int(geometry.team_size) or int(frame.get("seat",-1)) not in range(int(geometry.team_size)):return false
 	if not state.is_empty() and (int(frame.tick)<int(state.tick) or int(frame.seat)!=int(state.seat) or int(frame.team)!=int(state.team)):return false
 	if not frame.get("fighters") is Array or frame.fighters.size()>int(geometry.team_size)*SiegeVanguardBoard.ROSTER_CAP:return false
-	state=frame.duplicate(true);refresh_shrine_threats();actors.set_frame(state);queue_redraw();snapshot_changed.emit();return true
+	var sounds:Array[String]=[]
+	if not combat_sound_requested.get_connections().is_empty():sounds=SiegeVanguardCombatSound.events(state,frame)
+	state=frame.duplicate(true);refresh_shrine_threats();actors.set_frame(state)
+	for kind in sounds:combat_sound_requested.emit(kind)
+	queue_redraw();snapshot_changed.emit();return true
 func own_slot(cell:Vector2i)->int:
 	if geometry.is_empty() or state.is_empty():return -1
 	var seat:=int(state.seat)

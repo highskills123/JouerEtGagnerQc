@@ -67,6 +67,7 @@ func button(parent:Control,caption:String,callback:Callable,points:int=18,primar
 	b.add_theme_stylebox_override("pressed",style(Color("#684837"),Color("#ffe0a0")));b.add_theme_stylebox_override("hover",style(Color("#443844"),Color("#c0a48d")))
 	b.add_theme_stylebox_override("disabled",style(Color("#201e2a"),Color("#524a50")));b.add_theme_color_override("font_color",Color("#fff0d5"));b.pressed.connect(callback);parent.add_child(b);return b
 func clear_layout()->void:
+	if is_instance_valid(audio_bus):audio_bus.stop_all()
 	if is_instance_valid(layout):remove_child(layout);layout.queue_free()
 	layout=VBoxContainer.new();layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);layout.add_theme_constant_override("separation",7);add_child(layout)
 func header(caption:String)->void:
@@ -111,7 +112,9 @@ func open_battle_ui(g:Dictionary,caption:String)->void:
 	pause_button=button(nav,"PAUSE",func():if practice!=null:practice.set_paused(not practice.paused);refresh(),17);SiegeSoloHud.action(pause_button,"pause",18)
 	speed_button.visible=local_mode();pause_button.visible=local_mode()
 	arena=SiegeVanguardArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
-	arena.setup_vanguard(g);arena.cell_pressed.connect(select_slot);arena.camera_changed.connect(func():
+	arena.setup_vanguard(g);arena.cell_pressed.connect(select_slot)
+	if is_instance_valid(audio_bus):arena.combat_sound_requested.connect(audio_bus.play_event)
+	arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button) and is_instance_valid(arena):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index])
 	var roster:=HBoxContainer.new();layout.add_child(roster);roster_buttons.clear()
 	for role in SiegeVanguardBoard.ROLES:
