@@ -130,7 +130,7 @@ static func guide(players:int,policy:String)->String:
 		"More cleared waves win, then King health. If both clear the final wave and are still tied, faster actual combat wins. An abandoned team forfeits.",
 		"",
 		"5  •  MOVE THE CAMERA",
-		"The always-visible MINI-MAP shows both camps, living fighters, enemies and Kings; the gold rectangle shows your camera. Tap or drag it to move. MY SQUARE returns to your build area. BOTH CAMPS shows both teams. Tap player or King cards to scout. ZOOM cycles detail; FULL MAP hides build controls. Drag or pinch the main field to explore.",
+		"The always-visible MINI-MAP shows both camps, living fighters, enemies and Kings; the gold rectangle shows your camera. Amber dots are ordinary foes, pink diamonds are paid raids that have already arrived. A King ring warns of enemies approaching or attacking. Tap or drag it to move. MY SQUARE returns to your build area. BOTH CAMPS shows both teams. Tap player or King cards to scout. ZOOM cycles detail; FULL MAP hides build controls. Drag or pinch the main field to explore.",
 		"INTEL shows the regular next wave, last clear recap and exact warrior stats. RAID GUIDE shows monster costs and income. Rival purchased monsters stay hidden until arrival.",
 		"",
 		"Offline uses AI. Local private rooms and ranked tests require an actual local host; there is no public service yet."

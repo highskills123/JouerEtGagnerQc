@@ -9,10 +9,11 @@ var routes_cache:Array[PackedVector2Array]=[]
 var touch_index:int=-1
 var mouse_held:bool=false
 var last_drawn:String=""
+var last_threat_drawn:String=""
 func _ready()->void:
 	mouse_filter=Control.MOUSE_FILTER_STOP;clip_contents=true
 	custom_minimum_size=Vector2(206,118)
-	tooltip_text="Tap or drag to move the camera. Blue: your camp. Red: rivals. Gold: your square and camera."
+	tooltip_text="Tap or drag to move the camera. Blue: your camp. Red: rivals. Gold: your square and camera. Amber dots: enemies; pink diamonds: arrived paid raids. King ring: approaching/attacking enemies."
 func setup(board:SiegeLegionArena)->void:
 	arena=board
 	resized.connect(rebuild_geometry)
@@ -70,9 +71,10 @@ func marker_rows()->Array[Dictionary]:
 			rows.append({"kind":"fighter","side":side,"id":int(actor.id),"point":map_point(arena.overview_cell(side,Vector2(actor.at[0],actor.at[1])))})
 		for actor in camp.enemies:
 			if float(actor.hp)<=0:continue
-			rows.append({"kind":"enemy","side":side,"id":int(actor.id),"point":map_point(arena.overview_cell(side,Vector2(actor.at[0],actor.at[1])))})
+			rows.append({"kind":"enemy","side":side,"id":int(actor.id),"sent":bool(actor.get("sent",false)),"point":map_point(arena.overview_cell(side,Vector2(actor.at[0],actor.at[1])))})
 		var throne:=Vector2(arena.camp_geometry.shrine[0],arena.camp_geometry.shrine[1])
-		rows.append({"kind":"king","side":side,"hp":int(camp.lives),"point":map_point(arena.overview_cell(side,throne))})
+		var threat:Dictionary=arena.king_threats[side] if arena.king_threats.size()==2 else {}
+		rows.append({"kind":"king","side":side,"hp":int(camp.lives),"approaching":int(threat.get("approaching",0)),"attackers":int(threat.get("attackers",0)),"point":map_point(arena.overview_cell(side,throne))})
 	return rows
 func team_color(side:int)->Color:
 	return Color("#81d8ff") if side==int(arena.legion_frame.team) else Color("#ff9885")
@@ -108,16 +110,36 @@ func _draw()->void:
 		draw_circle(line[0],1.8,team_color(side))
 	var crop:=view_rect()
 	draw_rect(crop,Color(1,.88,.45,.08))
-	var fighters:=0;var enemies:=0;var kings:=0
+	var fighters:=0;var enemies:=0;var kings:=0;var arrived_raids:=0
+	var alert_counts:Array[int]=[0,0,0,0]
 	for row in marker_rows():
 		var p:Vector2=row.point
 		match row.kind:
 			"fighter":
 				fighters+=1;draw_circle(p,1.65,Color("#d2ffd4") if int(row.side)==viewer else Color("#f8c2cd"))
 			"enemy":
-				enemies+=1;draw_circle(p,1.7,Color("#ffba60"))
+				enemies+=1
+				if row.sent:
+					arrived_raids+=1
+					var d:=2.7
+					draw_colored_polygon(PackedVector2Array([p+Vector2(0,-d),p+Vector2(d,0),p+Vector2(0,d),p+Vector2(-d,0)]),Color("#ff8dd2"))
+				else:draw_circle(p,1.7,Color("#ffba60"))
 			"king":
-				kings+=1;draw_circle(p,3.5,Color("#121621"));draw_circle(p,2.6,team_color(row.side) if row.hp>0 else Color("#686c79"))
+				kings+=1
+				var attack:=int(row.attackers);var near:=int(row.approaching)
+				if row.hp>0 and (attack>0 or near>0):
+					alert_counts[int(row.side)*2]=near;alert_counts[int(row.side)*2+1]=attack
+					var ink:=Color("#ff726d") if attack>0 else Color("#ffc874")
+					var pulse:=.68+.22*sin(float(arena.legion_frame.tick)*.22)
+					draw_circle(p,6.2,Color(ink,.24))
+					draw_arc(p,6.2,0,TAU,20,Color(ink,pulse),1.6,true)
+					var caption:=str(attack if attack>0 else near)
+					var txt_w:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
+					var at:=p+Vector2(8,-3)
+					if at.x+txt_w>rect.end.x:at.x=p.x-8-txt_w
+					draw_rect(Rect2(at-Vector2(2,10),Vector2(txt_w+4,12)),Color("#161b29"))
+					draw_string(font,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,10,ink.lightened(.2))
+				draw_circle(p,3.5,Color("#121621"));draw_circle(p,2.6,team_color(row.side) if row.hp>0 else Color("#686c79"))
 	draw_rect(crop,Color("#ffe6a7"),false,1.6)
 	draw_rect(rect,Color("#8093ae"),false,1)
 	if OS.is_debug_build() and OS.has_feature("android"):
@@ -125,6 +147,10 @@ func _draw()->void:
 		if key!=last_drawn:
 			last_drawn=key
 			print("SS_NATIVE_LEGION_MINIMAP_DRAW ",int(arena.camp_geometry.team_size)*2," ",kings," ",fighters," ",enemies," ",arena.legion_frame.phase)
+		var threat_key:=str([arrived_raids,alert_counts])
+		if threat_key!=last_threat_drawn:
+			last_threat_drawn=threat_key
+			print("SS_NATIVE_LEGION_MINIMAP_ALERTS ",arrived_raids," ",alert_counts[0]," ",alert_counts[1]," ",alert_counts[2]," ",alert_counts[3])
 func _gui_input(event:InputEvent)->void:
 	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION:accept_event();return
 	if event is InputEventScreenTouch:

@@ -64,11 +64,23 @@ func run()->void:
  lobby.send_button.pressed.emit();assert(lobby.send_row.visible)
  lobby.act("send",{"kind":"scout","gate":0})
  assert(lobby.practice.game.income_rates[0]==12 and lobby.send_button.text=="SEND • 1 QUEUED" and lobby.frame.raid.used==1)
+ assert(not lobby.minimap.marker_rows().any(func(row):return row.kind=="enemy" and row.sent))
  lobby.send_button.pressed.emit();assert(not lobby.send_row.visible and lobby.send_button.text=="SEND • 1 QUEUED")
  lobby.act("ready")
+ var mapped_raid:=false
  for i in range(12000):
   lobby.practice.advance(1.0/30)
+  if not mapped_raid and lobby.practice.game.boards[1].enemies.any(func(row):return row.get("tower_wars_sent",false) and float(row.hp)>0):
+   lobby.refresh()
+   var sent_rows:Array=lobby.frame.camps[1].enemies.filter(func(row):return row.get("sent",false) and float(row.hp)>0)
+   var markers:=lobby.minimap.marker_rows().filter(func(row):return row.kind=="enemy" and row.side==1 and row.sent)
+   assert(not sent_rows.is_empty() and markers.size()==sent_rows.size())
+   for marker in markers:
+    var actual:Dictionary=sent_rows.filter(func(row):return int(row.id)==marker.id)[0]
+    assert(marker.point.distance_to(lobby.minimap.map_point(lobby.arena.overview_cell(1,Vector2(actual.at[0],actual.at[1]))))<.01)
+   mapped_raid=true
   if lobby.practice.game.phase=="build" and lobby.practice.game.boards[0].wave==2:break
+ assert(mapped_raid)
  lobby.refresh()
  var second:Dictionary=lobby.frame.round_recap
  assert(lobby.frame.raid.used==0 and not lobby.send_button.text.contains("QUEUED"))
@@ -82,5 +94,5 @@ func run()->void:
  lobby.practice.game.forfeit(1);lobby.practice.game.advance_tick()
  assert(lobby.practice.game.finished and lobby.practice.game.recap(0)==second)
  lobby.queue_free();await process_frame
- print("LEGION_ROUND_RECAP PASS genuine 4v4 first wave, distinct lane leaks and actual King damage, own earnings/living roster, bounded opted-in wire, next-round reset and immutable recap")
+ print("LEGION_ROUND_RECAP PASS genuine 4v4 first wave, distinct lane leaks and actual King damage, own earnings/living roster, bounded opted-in wire, next-round reset, immutable recap, queued raid hidden and actual arrived mirrored minimap marker")
  quit()
