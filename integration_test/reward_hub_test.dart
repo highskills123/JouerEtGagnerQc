@@ -1,0 +1,73 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:jouer_et_gagner/main.dart' as app;
+import 'package:webview_flutter/webview_flutter.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Installed Android WebView: practice offers, verification, cash-out and help', (tester) async {
+    app.main();
+    final finder = find.byType(WebViewWidget);
+    for (var i=0; i<80 && finder.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(finder, findsOneWidget);
+    final c = (tester.state(find.byType(app.JgApp)) as dynamic).controller as WebViewController;
+    Future<void> until(String expression) async {
+      for (var i=0; i<80; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        try {
+          final result = await c.runJavaScriptReturningResult('Boolean($expression)');
+          if (result == true || result.toString() == 'true') return;
+        } catch (_) {}
+      }
+      fail('WebView condition not reached: $expression');
+    }
+    Future<void> click(String selector) async {
+      final q = jsonEncode(selector);
+      await until('document.querySelector($q) && !document.querySelector($q).disabled');
+      await c.runJavaScript('document.querySelector($q).click()');
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await until("document.body.innerText.includes('Earn your way.')");
+    await until("document.body.innerText.includes('PRACTICE MODE')");
+    await click('[data-action="withdraw"]');
+    await until("document.body.innerText.includes('You need') && !document.querySelector('#withdraw-form')");
+    for (final id in ['survey-demo','app-demo','game-demo']) {
+      await click('[data-nav="missions"]');
+      await click('[data-action="offer:$id"]');
+      await click('[data-action="start-offer:$id"]');
+      await until("document.querySelector('#demo-offer-form')");
+      if (id=='survey-demo') {
+        await c.runJavaScript("""document.querySelector('[name=preference]').selectedIndex=1;
+          document.querySelector('[name=duration]').selectedIndex=1;""");
+      } else {
+        await c.runJavaScript("document.querySelector('[name=confirm]').checked=true");
+      }
+      await click('#demo-offer-form button[type=submit]');
+      await until("document.body.innerText.includes('Your progress')");
+    }
+    await until("C.pendingOfferTotal(demo)===620 && demo.cash===0");
+    await click('[data-nav="profile"]');
+    await click('[data-action="admin"]');
+    for (final id in ['survey-demo','app-demo','game-demo']) {
+      await click('[data-action="demo-approve:$id"]');
+      await until("C.offerStatus(demo,'$id')==='credited'");
+    }
+    await until("demo.cash===620 && C.pendingOfferTotal(demo)===0");
+    await click('[data-nav="wallet"]');
+    await click('[data-action="withdraw"]');
+    await until("document.querySelector('#withdraw-form input[name=amount]').max==='6.20'");
+    await click('#withdraw-form button[type=submit]');
+    await until("demo.cash===120 && demo.held===500");
+    await click('[data-action="withdraw"]');
+    await until("document.body.innerText.includes('already awaiting review') && !document.querySelector('#withdraw-form')");
+    await click('[data-nav="profile"]');
+    await click('[data-action="help"]');
+    await until("document.body.innerText.includes('Help center')");
+    await until("JSON.parse(localStorage.getItem('play-earn-us-demo-v2')).held===500");
+    // All credits and withdrawals remain strictly fictitious; no partner contact.
+    print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');
+  });
+}

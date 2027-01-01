@@ -1,4 +1,6 @@
-# Play & Earn — US V8 Reward Hub
+# Play & Earn — US V9 Reward Hub
+
+V9 bloque visuellement les retraits lorsque le solde disponible est insuffisant ou qu’une demande est déjà en attente; plafond affiché selon le solde. 47 tests JavaScript réussis. Nouveau scénario d’intégration Flutter/Android 14 sur émulateur x86_64 (ouverture de la vraie WebView, offres simulées, validation, retrait simulé, verrou, aide). Le scénario est préparé mais pas encore exécuté; l’APK ARM64 livré reste distinct du build instrumenté x86_64. Aucun partenaire ni retrait réel activé.
 
 V8 ajoute les compteurs et filtres par état du suivi des missions, et un adaptateur serveur de test des offres BitLabs avec validation de signature, états pending/completed/reconciled, rejet des conflits et annulations terminales. 46 tests JavaScript réussis. Aucun gain réel ni accès partenaire activé. APK V8 à compiler. Voir `partner-sandbox/README.md`.
 
