@@ -255,6 +255,8 @@ func focus_camp_card(side:int,lane:int)->void:
 	if side!=int(frame.team) or lane!=int(frame.seat):
 		selected_pad=-1;arena.set_pad(-1)
 		message="Scouting %s %d • return to MY SQUARE to build."%["ally" if side==int(frame.team) else "rival",lane+1]
+	elif message.begins_with("Scouting ") or message.begins_with("Viewing "):
+		message="Your construction square • choose a pad and BUILD." if frame.phase=="build" else "Your fighters are defending this lane."
 	refresh()
 func refresh_seat_strip()->void:
 	if frame.is_empty():return

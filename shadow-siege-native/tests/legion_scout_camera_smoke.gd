@@ -24,8 +24,30 @@ func run()->void:
 	var duel:=SiegeLegionLobby.new();duel.setup(data);root.add_child(duel);duel.size=Vector2(720,1280);await settle()
 	duel.size_buttons[1].pressed.emit();duel.start(812);duel.set_process(false);await settle()
 	assert(duel.seat_buttons.size()==2)
+	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.distance_to(Vector2(6,6))<.1)
+	# Reproduce the temporary wide/short layout that used to overwrite
+	# the center (Android screenshot x=8.17 initially versus x=6 later).
+	var original:=duel.arena.size
+	duel.arena.size=Vector2(692,360);duel.arena.update_camera()
+	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.x>6)
+	duel.arena.size=original;duel.arena.update_camera()
+	assert(duel.arena.focus.distance_to(Vector2(6,6))<.1)
+	# Free dragging releases the anchor and must not snap back on layout.
+	duel.arena.pan_by(Vector2(-120,0));var freely_moved:=duel.arena.focus
+	assert(duel.arena.camera_anchor.x<0 and freely_moved.x>6)
+	duel.arena.update_camera();assert(duel.arena.focus.distance_to(freely_moved)<.1)
+	duel.my_square.pressed.emit();await settle()
+	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.distance_to(Vector2(6,6))<.1)
 	duel.seat_buttons[Vector2i(1,0)].pressed.emit();await settle()
 	assert(duel.arena.focus.x>15 and duel.frame.gold==600 and duel.build_button.disabled)
+	duel.king_status_buttons[1].pressed.emit();await settle()
+	assert(duel.arena.camera_anchor==Vector2(22,21) and duel.arena.focus.y>9 and duel.message.begins_with("Viewing rival King"))
+	duel.my_square.pressed.emit();await settle()
+	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.distance_to(Vector2(6,6))<.1 and duel.message.begins_with("Your construction square"))
+	assert(duel.frame.gold==600 and duel.selected_pad==-1 and duel.build_button.disabled)
+	duel.arena.zoom_about(1,duel.arena.size*.5,duel.arena.size*.5);assert(duel.arena.camera_anchor.x<0 and duel.arena.zoom_index==1)
+	duel.my_square.pressed.emit();await settle()
+	duel.zoom_button.pressed.emit();assert(duel.arena.camera_anchor.x<0 and duel.arena.zoom_index==0)
 	duel.queue_free();await settle()
 	print("LEGION_SCOUT_CAMERA PASS actual eight/two seat shortcuts, own and rival focus, ready state, no spend/foreign construction, true own paid build")
 	quit()

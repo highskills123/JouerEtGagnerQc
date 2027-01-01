@@ -17,7 +17,7 @@ def run_showcase(package,out):
     f.wait(r"SS_NATIVE_TOUCH LEGION_PLAY ",after=mark)
     f.control("LENGTH_6");f.control("PLAY")
     f.state(mode="offline",policy="free",rounds=6,wave=0,phase="build",gold=600)
-    own=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("04-own-build-area"),own)
+    own=f.camera(2,False,focus=lambda x,y:abs(x-6)<.2 and abs(y-6)<.2);own_pixels=assert_own_zoom(f.shot("04-own-build-area"),own)
     mark=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,mark)
     both=f.overview_shot("05-both-real-camps",overview,(29,23),13)
     (f.out/"pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both}))
@@ -27,7 +27,9 @@ def run_showcase(package,out):
     mark=len(f.logs());f.control("KING_VIEW_1");king=f.camera(2,False,mark,focus=lambda x,y:x>own[0]+5 and y>rival[1]+3)
     assert king[1]>rival[1]+3
     f.state(pad=-1,gold=600,owned=0);f.shot("07-actual-rival-king")
-    mark=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,mark,focus=lambda x,y:abs(x-own[0])<.2 and abs(y-own[1])<.2)
+    mark=len(f.logs());f.control("MY_SQUARE");home=f.camera(2,False,mark,focus=lambda x,y:abs(x-6)<.2 and abs(y-6)<.2)
+    assert home[:2]==own[:2]
+    f.state(pad=-1,gold=600,owned=0);assert_own_zoom(f.shot("07b-returned-own-square"),home)
     f.control("INTEL");f.wait(r"SS_NATIVE_LEGION_INTEL_TAB wave 0 600")
     f.shot("08-real-wave-intel")
     f.control("INTEL_TOGGLE");f.wait(r"SS_NATIVE_LEGION_INTEL_TAB raid 0 600")

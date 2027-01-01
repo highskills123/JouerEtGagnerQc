@@ -22,6 +22,10 @@ const KING_ART:String="res://assets/legion-king-atlas.webp"
 var king_art:Texture2D
 var king_diagnostic:Dictionary={}
 var king_threats:Array[Dictionary]=[]
+# A selected sector/King is a world target, not a camera coordinate
+# clamped to a temporary viewport during Control layout. Manual gestures
+# release the target, so dragging or pinch remains free.
+var camera_anchor:=Vector2(-1,-1)
 func zoom_scale(index:int)->float:
 	return ([1.0,1.45,2.55] if int(camp_geometry.get("team_size",4))==1 else [1.0,2.7,5.0])[clampi(index,0,2)]
 func overview_cell(side:int,cell:Vector2)->Vector2:return cell if side==0 else Vector2(float(extent.x-1)-cell.x,cell.y)
@@ -29,7 +33,7 @@ func right_coord(raw:Array)->Array:return [float(camp_geometry.extent[0])-1.0-fl
 func setup_legion(g:Dictionary)->bool:
 	if not SiegeLegionWire.geometry(g):return false
 	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true
-	extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
+	camera_anchor=Vector2(-1,-1);extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
 	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART)
 	# One backing rectangle, drawn before both terrain/actor pairs.
 	camp_background=ColorRect.new();camp_background.color=Color("#111625");camp_background.mouse_filter=Control.MOUSE_FILTER_IGNORE;camp_background.show_behind_parent=true
@@ -44,6 +48,7 @@ func setup_legion(g:Dictionary)->bool:
 		var actors_node:=SiegeLegionActors.new();actors_node.show_behind_parent=true;add_child(actors_node);actors_node.setup(raw);camp_actors.append(actors_node)
 	update_camera();return true
 func update_camera()->void:
+	if camera_anchor.x>=0 and zoom_index==2:focus=camera_anchor
 	super()
 	if camp_terrains.size()!=2:return
 	for side in range(2):
@@ -145,14 +150,26 @@ func draw_formation_preview()->void:
 	draw_rect(Rect2(label_at-Vector2(4,px),Vector2(w+8,px+4)),Color("#111625",.90))
 	draw_string(font,label_at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,px,ink)
 ## A scout camera target is read-only. No pad selection or gameplay action.
+func set_zoom(index:int,at:Vector2=Vector2(-1,-1))->void:
+	camera_anchor=Vector2(-1,-1)
+	super.set_zoom(index,at)
+func pan_by(delta:Vector2)->void:
+	if not delta.is_zero_approx() and zoom_index>0:camera_anchor=Vector2(-1,-1)
+	super.pan_by(delta)
+func zoom_about(index:int,old_center:Vector2,new_center:Vector2)->void:
+	camera_anchor=Vector2(-1,-1)
+	super.zoom_about(index,old_center,new_center)
+func focus_anchor(at:Vector2)->void:
+	camera_anchor=at
+	super.set_zoom(2,at)
 func focus_camp_square(side:int,seat:int)->bool:
 	if legion_frame.is_empty() or side not in [0,1] or seat not in range(int(camp_geometry.team_size)):return false
 	var center:=Vector2(SiegeLegionGeometry.sector(seat).get_center())
-	set_zoom(2,overview_cell(side,center));return true
+	focus_anchor(overview_cell(side,center));return true
 func focus_king(side:int)->bool:
 	if legion_frame.is_empty() or side not in [0,1]:return false
 	var throne:=Vector2(float(camp_geometry.shrine[0]),float(camp_geometry.shrine[1]))
-	set_zoom(2,overview_cell(side,throne));return true
+	focus_anchor(overview_cell(side,throne));return true
 func focus_my_square()->void:
 	if legion_frame.is_empty():return
 	focus_camp_square(int(legion_frame.team),int(legion_frame.seat))
