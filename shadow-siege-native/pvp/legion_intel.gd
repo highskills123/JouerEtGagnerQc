@@ -48,15 +48,18 @@ static func text(catalog:Dictionary,frame:Dictionary,selected:String,level:int)-
 	if frame.is_empty():return ""
 	var players:=int(frame.camps[0].team_size)
 	var next:=mini(int(frame.rounds),maxi(1,int(frame.wave)+(1 if frame.phase=="build" else 0)))
-	var lines:Array[String]=[("%s %d / %d"%["NEXT WAVE" if frame.phase=="build" else "WAVE",next,int(frame.rounds)]),"REGULAR HORDE • PER LANE / PER CAMP"]
+	# Lead with the actual last clear so a player can see the result
+	# immediately on a small screen, without scrolling past the forecast.
+	var lines:Array[String]=[]
+	var recap:=recap_text(frame)
+	if not recap.is_empty():lines.append(recap);lines.append("")
+	lines.append_array([("%s %d / %d"%["NEXT WAVE" if frame.phase=="build" else "WAVE",next,int(frame.rounds)]),"REGULAR HORDE • PER LANE / PER CAMP"])
 	var count:=0
 	for row in wave_rows(catalog,next,players):
 		count+=int(row.per_lane)
 		lines.append("%dx / %dx  %s • %s"%[row.per_lane,row.per_camp,row.name,", ".join(row.traits)])
 	lines.append("%d regular enemies per lane • %d per camp"%[count,count*players])
 	lines.append("Rival-purchased enemies are hidden until they arrive.")
-	var recap:=recap_text(frame)
-	if not recap.is_empty():lines.append("");lines.append(recap)
 	lines.append("")
 	var summary:=army(frame)
 	lines.append("YOUR ARMY • %d G INVESTED • %d/%d FIGHTERS"%[summary.value,summary.count,SiegeVanguardBoard.ROSTER_CAP])

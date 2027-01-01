@@ -44,6 +44,29 @@ def strengthen_random(f,s,army,initial=False):
             s=f.state(gold=s["gold"]-price,owned=s["owned"]);army[pad]=(kind,level+1)
     return s
 
+def prove_clear_recap(f,wave,income):
+    # Native HUD marker is emitted only from actual displayed clear recap.
+    # Pause via the normal offline control so screenshots don't consume
+    # the player's real preparation timer. No simulation or wallet edits.
+    s=f.state(wave=wave,phase="build")
+    pattern=rf"SS_NATIVE_LEGION_RECAP HUD {wave} (\d+) (\d+) (\d+)\b"
+    row=f.wait(pattern,timeout=15)
+    gold,lumber,lane=map(int,row.groups())
+    before=len(f.logs());f.control("PAUSE");f.wait(r"SS_NATIVE_LEGION_PAUSED true",after=before)
+    f.shot(f"recap-{wave}-hud")
+    before=len(f.logs());f.control("INTEL")
+    row=f.wait(rf"SS_NATIVE_LEGION_RECAP INTEL {wave} {gold} {lumber} {lane} " + r"(\d+) "*5 + r"(\d+)\b",after=before)
+    team,damage,alive,total,kills,earned=map(int,row.groups())
+    assert gold>=earned==income and 0<=lumber<=480
+    assert 0<=lane<=team and 0<=alive<=total<=8 and kills>0 and damage>=0
+    f.shot(f"recap-{wave}-intel")
+    before=len(f.logs());f.adb("shell","input","keyevent","KEYCODE_BACK")
+    f.wait(r"SS_NATIVE_LEGION_MODAL_BACK INTEL",after=before)
+    f.state(wave=wave,phase="build",gold=s["gold"],owned=s["owned"])
+    before=len(f.logs());f.control("PAUSE");f.wait(r"SS_NATIVE_LEGION_PAUSED false",after=before)
+    with (f.out/"clear-recap.txt").open("a") as out:
+        out.write(f"wave {wave}: actual HUD and Intel agree; +{gold} gold, +{lumber} lumber, {lane}/{team} lane/camp leaks, {damage} King damage, {alive}/{total} fighters, {kills} KOs, +{earned} income included.\n")
+
 def prove_duel(f,private):
     s=f.state(mode="private" if private else "offline",policy="free" if private else "random",team=1 if private else 0,seat=0,rounds=6,phase="build",wave=0,gold=600)
     expected=12 if private else 5
@@ -71,6 +94,7 @@ def prove_duel(f,private):
     f.control("READY");f.state(wave=1,phase="wave")
     f.wait(r"SS_NATIVE_LEGION_CAMPS 29 23 [1-9]\d* [1-9]\d* \d+ \d+ [1-9]\d* [1-9]\d*")
     f.shot("05-real-duel-combat")
+    if not private:prove_clear_recap(f,1,0)
     next_round=f.state(wave=1,phase="build",lumber=lambda v:v>=110)
     if not private:assert len(next_round["choices"])==5 and set(next_round["choices"])!=set(choices)
     f.control("RAID");mark=len(f.logs());f.control("SEND_ARMOR");f.paid_raid("private" if private else "offline",mark,0)
@@ -79,6 +103,7 @@ def prove_duel(f,private):
     f.control("READY")
     for wave in range(2,6):
         s=f.state(wave=wave,phase="build",timeout=360)
+        if not private and wave==2:prove_clear_recap(f,2,16);s=f.state(wave=wave,phase="build")
         if private:
             cheap=min(s["choices"],key=COST.get)
             for pad in DUEL_PADS:
@@ -88,7 +113,7 @@ def prove_duel(f,private):
         f.control("READY")
     done=f.result();assert done["wave"]==6
     f.shot("07-six-wave-duel-result")
-    (f.out/"verification.txt").write_text("PASS installed real Android 14 Legion Duel 1v1; two visible original camps, 320 HP Kings, paid construction, worker, actual exact paid rival raid, six waves. Random5 scenario uses a reproducible one-shot debug emulator seed; ordinary gameplay remains random. Emulator only.\n")
+    (f.out/"verification.txt").write_text("PASS installed real Android 14 Legion Duel 1v1; two visible original camps, 320 HP Kings, paid construction, worker, actual exact paid rival raid, six waves. Random5 scenario uses a reproducible one-shot debug emulator seed; ordinary gameplay remains random. "+("Offline: actual HUD and Intel clear receipts after waves 1 and 2, including paid +16 gold income. " if not private else "")+"Emulator only.\n")
 
 def run_offline(package,out):
     f=Legion(package,out);setup_duel(f,False);prove_duel(f,False)

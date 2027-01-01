@@ -48,9 +48,14 @@ func run()->void:
   lobby.practice.advance(1.0/30)
   if lobby.practice.game.phase=="build" and lobby.practice.game.boards[0].wave==1:break
  lobby.refresh();assert(lobby.info.text.contains("WAVE 1 CLEAR") and lobby.last_recap_wave==1)
+ assert(lobby.info.get_theme_color("font_color")== (Color("#a4f2cb") if int(lobby.frame.round_recap.lane_leaks)==0 else Color("#ffb083")))
  lobby.intel_button.pressed.emit();await process_frame
- assert(lobby.intel_dialog.dialog_text.contains("WAVE 1 CLEARED") and lobby.intel_dialog.dialog_text.contains("income included"))
+ assert(lobby.intel_dialog.dialog_text.begins_with("WAVE 1 CLEARED") and lobby.intel_dialog.dialog_text.contains("income included"))
  lobby.request_back();assert(not lobby.intel_dialog.visible)
+ var frozen_tick:=lobby.practice.game.tick
+ lobby.pause_button.pressed.emit();assert(lobby.practice.paused)
+ lobby.practice.advance(.25);assert(lobby.practice.game.tick==frozen_tick and lobby.frame.round_recap.wave==1)
+ lobby.pause_button.pressed.emit();assert(not lobby.practice.paused)
  while lobby.practice.game.embers[0]<65 and lobby.practice.game.phase=="build":lobby.practice.advance(1.0/30)
  assert(lobby.practice.game.phase=="build")
  lobby.act("send",{"kind":"scout","gate":0})

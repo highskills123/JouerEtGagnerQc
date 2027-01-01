@@ -222,12 +222,16 @@ func start_field(geometry:Dictionary)->void:
 	sell_button=button(actions,"SELL",func():act("release",{"slot":selected_pad}),18)
 	ready_button=button(actions,"READY",ready_or_restart,19,true)
 	var speeds:=HBoxContainer.new();panel.add_child(speeds)
-	pause_button=button(speeds,"PAUSE",func():practice.paused=not practice.paused;refresh(),15)
+	pause_button=button(speeds,"PAUSE",toggle_pause,15)
 	speed_button=button(speeds,"1× SPEED",func():speed=2.0 if speed==1.0 else 1.0;refresh(),15)
 	speeds.visible=local_mode()
 	info=label(message,16);panel.add_child(info)
 	shown_choices.clear();role_buttons.clear();selected_pad=-1;selected_role="";role_page=0;picker="";full_open=false;gate=0;send_page=0;speed=1;refresh()
 	arena.focus_my_square.call_deferred()
+func toggle_pause()->void:
+	if practice==null or practice.game.finished:return
+	practice.paused=not practice.paused;refresh()
+	if diagnostic():print("SS_NATIVE_LEGION_PAUSED ",str(practice.paused))
 func change_role_page(direction:int)->void:
 	if frame.is_empty():return
 	role_page=clampi(role_page+direction,0,maxi(0,ceili(float(frame.choices.size())/5)-1))
@@ -283,6 +287,7 @@ func report_intel_controls()->void:
 	if not is_instance_valid(intel_dialog) or not intel_dialog.visible:return
 	report_point("INTEL_TOGGLE",intel_toggle)
 	print("SS_NATIVE_LEGION_INTEL_TAB ",("raid" if intel_raid else "wave")," ",int(frame.wave)," ",int(frame.gold))
+	if not intel_raid and not SiegeLegionIntel.recap_text(frame).is_empty() and intel_dialog.dialog_text.begins_with(SiegeLegionIntel.recap_text(frame)):report_recap("INTEL")
 func refresh_intel()->void:
 	if not is_instance_valid(intel_dialog) or frame.is_empty():return
 	var unit:=own_selected()
@@ -383,6 +388,10 @@ func refresh()->void:
 		if frame.phase=="build":message="WAVE %d CLEAR • +%d G • +%d L • %d leaks"%[last_recap_wave,int(recap.gold_earned),int(recap.lumber_earned),int(recap.lane_leaks)]
 	if frame.finished:message=("VICTORY" if int(frame.winner)==int(frame.team) else ("DRAW" if int(frame.winner)==-1 else "DEFEAT"))+" • "+match_mode_text()+" • "+str(frame.wave)+"/"+str(frame.rounds)+" waves"+(" • Personal record saved" if record_saved() else "")
 	info.text=message
+	# The existing status row becomes a compact battle report; no extra
+	# HUD height or modal interrupts preparation.
+	var is_clear:=not recap.is_empty() and info.text.begins_with("WAVE %d CLEAR"%int(recap.wave))
+	info.add_theme_color_override("font_color",Color("#a4f2cb") if is_clear and int(recap.lane_leaks)==0 else (Color("#ffb083") if is_clear else Color("#f2e6cb")))
 	if is_instance_valid(intel_dialog) and intel_dialog.visible:
 		refresh_intel()
 	if diagnostic():
@@ -418,11 +427,23 @@ func report_selection()->void:
 	for k in mode_buttons:report_point("DRAFT_"+str(k).to_upper(),mode_buttons[k])
 	for k in length_buttons:report_point("LENGTH_"+str(k),length_buttons[k])
 	report_point("PLAY",play_button);report_point("PRIVATE",private_button);report_point("GUIDE",guide_button)
+func report_recap(surface:String)->void:
+	var r:Dictionary=frame.get("round_recap",{})
+	if r.is_empty():return
+	# Keep the HUD marker to the values that the compact row displays;
+	# detailed fields are reported only from the actual open Intel view.
+	if surface=="HUD":
+		var expected:="WAVE %d CLEAR • +%d G • +%d L • %d leaks"%[int(r.wave),int(r.gold_earned),int(r.lumber_earned),int(r.lane_leaks)]
+		if info.text!=expected:return
+		print("SS_NATIVE_LEGION_RECAP HUD ",int(r.wave)," ",int(r.gold_earned)," ",int(r.lumber_earned)," ",int(r.lane_leaks))
+	else:
+		print("SS_NATIVE_LEGION_RECAP INTEL ",int(r.wave)," ",int(r.gold_earned)," ",int(r.lumber_earned)," ",int(r.lane_leaks)," ",int(r.team_leaks)," ",int(r.king_damage)," ",int(r.fighters_alive)," ",int(r.fighters_total)," ",int(r.team_kills)," ",int(r.income_earned))
 func report_field()->void:
 	await get_tree().process_frame;await get_tree().process_frame
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree() or frame.is_empty():return
-	for pair in [["MY_SQUARE",my_square],["BOTH_CAMPS",camps_view],["ZOOM",zoom_button],["FULL_MAP",full_button],["BUILD",build_button],["FORGE",forge_button],["SELL",sell_button],["WORKER",worker_button],["RAID",send_button],["KING",king_button],["READY",ready_button],["PREV",prev_role],["NEXT",next_role],["GATE",gate_button],["MORE_RAIDS",page_button],["SPEED",speed_button]]:report_point(pair[0],pair[1])
+	for pair in [["MY_SQUARE",my_square],["BOTH_CAMPS",camps_view],["ZOOM",zoom_button],["FULL_MAP",full_button],["BUILD",build_button],["FORGE",forge_button],["SELL",sell_button],["WORKER",worker_button],["RAID",send_button],["KING",king_button],["READY",ready_button],["PREV",prev_role],["NEXT",next_role],["GATE",gate_button],["MORE_RAIDS",page_button],["SPEED",speed_button],["PAUSE",pause_button]]:report_point(pair[0],pair[1])
 	report_point("INTEL",intel_button)
+	if frame.phase=="build" and not frame.get("round_recap",{}).is_empty() and info.text.begins_with("WAVE %d CLEAR"%int(frame.round_recap.wave)):report_recap("HUD")
 	for side in king_status_buttons:report_point("KING_VIEW_"+str(side),king_status_buttons[side])
 	for key in seat_buttons:report_point("SEAT_%d_%d"%[key.x,key.y],seat_buttons[key])
 	if not arena.formation_preview.is_empty():
