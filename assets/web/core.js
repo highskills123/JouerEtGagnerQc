@@ -3,7 +3,7 @@ const MIN=500, MAX=10000, DAILY=50, GAME=25, DAILY_CAP=20, GOAL=3, GOAL_BONUS=75
 const utcDay=()=>new Date().toISOString().slice(0,10);
 const yesterday=day=>{const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
 const id=()=>globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-const initial=()=>({coins:120,cash:0,held:0,daily:'',streak:0,bestStreak:0,goalDay:'',playDay:'',todayPlays:0,plays:0,done:[],ledger:[],requests:[],gross:0,paid:0,ref:'PLAY-DEMO',code:'',currency:'USD',schema:2,owned:['classic'],equipped:'classic',dailyGames:[],offerProgress:{},supportTickets:[]});
+const initial=()=>({coins:120,cash:0,held:0,daily:'',streak:0,bestStreak:0,goalDay:'',playDay:'',todayPlays:0,plays:0,done:[],ledger:[],requests:[],gross:0,paid:0,ref:'PLAY-DEMO',code:'',currency:'USD',schema:2,owned:['classic'],equipped:'classic',dailyGames:[],offerProgress:{},supportTickets:[],savedOffers:[]});
 const copy=s=>JSON.parse(JSON.stringify(s));
 const catalog=[{id:'classic',name:'Classic',price:0,icon:'✦',desc:'The original violet look.'},{id:'mint',name:'Mint Rush',price:200,icon:'✿',desc:'Fresh green arcade theme.'},{id:'sunset',name:'Sunset',price:350,icon:'☀',desc:'Warm orange and pink theme.'},{id:'ocean',name:'Blue Wave',price:500,icon:'◈',desc:'Electric ocean-blue theme.'}];
 function event(s,label,kind,amount,day=utcDay()){s.ledger.unshift({id:id(),label,kind,amount,at:new Date().toISOString(),day});return s;}
@@ -25,6 +25,8 @@ const offers=[
  {id:'trial-demo',title:'Explore a free service',description:'Practice a no-purchase signup offer.',category:'Apps',time:'5 min',gross:200,reward:80,symbol:'↗'}
 ];
 const getOffer=id=>{const o=offers.find(o=>o.id===id);if(!o)throw Error('Unknown practice offer.');return o};
+const savedOffers=s=>[...new Set((Array.isArray(s.savedOffers)?s.savedOffers:[]).filter(id=>offers.some(o=>o.id===id)))];
+function toggleSavedOffer(s,id){getOffer(id);const next=copy(s),saved=savedOffers(s);next.savedOffers=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];return next}
 const offerStatus=(s,id)=>s.done.includes(id)?'credited':s.offerProgress?.[id]?.status||'available';
 function transition(s,id,from,to){getOffer(id);if(offerStatus(s,id)!==from)throw Error('This offer is not eligible for that action.');s=copy(s);s.offerProgress={...s.offerProgress,[id]:{...s.offerProgress?.[id],status:to,at:new Date().toISOString()}};return s}
 const startOffer=(s,id)=>transition(s,id,'available','started');
@@ -35,5 +37,5 @@ const supportReasons=['Missing reward','Tracking delay','Offer declined','Other 
 function openSupport(s,offerId,reason){getOffer(offerId);if(!['started','pending','declined','credited'].includes(offerStatus(s,offerId)))throw Error('Start a practice offer first.');if(!supportReasons.includes(reason))throw Error('Select a valid reason.');if((s.supportTickets||[]).some(t=>t.offerId===offerId&&t.status==='open'))throw Error('A demo ticket is already open for this offer.');s=copy(s);s.supportTickets=[{id:id(),offerId,reason,status:'open',at:new Date().toISOString()},...(s.supportTickets||[])].slice(0,50);return s}
 function closeSupport(s,ticketId){s=copy(s);const t=(s.supportTickets||[]).find(t=>t.id===ticketId);if(!t||t.status!=='open')throw Error('Open demo ticket not found.');t.status='closed';return s}
 const level=plays=>Math.floor((Number(plays)||0)/5)+1;
-const api={MIN,MAX,DAILY,GAME,DAILY_CAP,GOAL,GOAL_BONUS,utcDay,yesterday,initial,daily,game,adReward,goal,shop,catalog,offer,offerStatus,startOffer,submitOffer,resolveOffer,pendingOfferTotal,supportReasons,openSupport,closeSupport,request,resolve,money,esc,offers,level};if(typeof module!=='undefined')module.exports=api;else root.Core=api;
+const api={MIN,MAX,DAILY,GAME,DAILY_CAP,GOAL,GOAL_BONUS,utcDay,yesterday,initial,daily,game,adReward,goal,shop,catalog,offer,offerStatus,startOffer,submitOffer,resolveOffer,pendingOfferTotal,savedOffers,toggleSavedOffer,supportReasons,openSupport,closeSupport,request,resolve,money,esc,offers,level};if(typeof module!=='undefined')module.exports=api;else root.Core=api;
 })(globalThis);

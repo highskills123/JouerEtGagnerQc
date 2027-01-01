@@ -1,4 +1,4 @@
-name: Build Play and Earn V11 Reward Hub test APK
+name: Build Play and Earn V12 Reward Hub test APK
 on:
   push:
     branches: [play-earn-reward-hub]
@@ -34,10 +34,10 @@ jobs:
           flutter pub get
           flutter build apk --debug --target-platform android-arm64
           mkdir -p delivery
-          cp build/app/outputs/flutter-apk/app-debug.apk delivery/PlayAndEarn_V11_REWARD_HUB_TEST.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk delivery/PlayAndEarn_V12_REWARD_HUB_TEST.apk
       - name: Validate APK
         run: |
-          APK=delivery/PlayAndEarn_V11_REWARD_HUB_TEST.apk
+          APK=delivery/PlayAndEarn_V12_REWARD_HUB_TEST.apk
           test -s "$APK"
           unzip -t "$APK" | tail -1
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
@@ -45,8 +45,8 @@ jobs:
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: PlayAndEarn_V11_REWARD_HUB_TEST
-          path: delivery/PlayAndEarn_V11_REWARD_HUB_TEST.apk
+          name: PlayAndEarn_V12_REWARD_HUB_TEST
+          path: delivery/PlayAndEarn_V12_REWARD_HUB_TEST.apk
           compression-level: 0
           retention-days: 14
   installed-smoke:

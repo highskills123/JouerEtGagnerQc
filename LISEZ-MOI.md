@@ -1,4 +1,6 @@
-# Play & Earn — US V11 Reward Hub
+# Play & Earn — US V12 Reward Hub
+
+V12 : favoris locaux avec liste filtrée, reprise des offres commencées sur le tableau de bord, contrôle accessible de sauvegarde. Aucun changement de solde, aucun partenaire réel.
 
 V11 : tickets d’aide locaux pour offres déjà commencées (motifs structurés, ouverture et fermeture, aucun envoi externe), et catalogue CPX Research fictif lié à l’utilisateur, expiration 120 s, validation du lien sans l’exposer. 56 tests JavaScript réussis. Le scénario Android vérifie aussi ticket et recherche; pas encore exécuté pour V11. Aucun revenu réel.
 

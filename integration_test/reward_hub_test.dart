@@ -90,6 +90,16 @@ void main() {
     await click('[data-action="clear-offer-search"]');
     await until("document.querySelector('[data-action=\"offer:app-demo\"]')");
     print('PE_ANDROID_SEARCH_OK');
+    await click('[data-action="save-offer:research-demo"]');
+    await click('[data-action="show-saved"]');
+    await until("C.savedOffers(demo).includes('research-demo') && document.querySelector('[data-action=\"offer:research-demo\"]') && !document.querySelector('[data-action=\"offer:app-demo\"]')");
+    await click('[data-action="offer:research-demo"]');
+    await click('[data-action="start-offer:research-demo"]');
+    await click('[data-nav="home"]');
+    await until("document.querySelector('.resume-card [data-action=\"offer:research-demo\"]')");
+    await click('.resume-card [data-action="offer:research-demo"]');
+    await until("document.querySelector('#demo-offer-form') && demo.cash===120 && demo.held===500");
+    print('PE_ANDROID_SAVED_RESUME_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');
   });
