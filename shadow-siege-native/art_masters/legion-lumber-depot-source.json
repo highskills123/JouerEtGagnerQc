@@ -1,0 +1,25 @@
+{
+  "original_dimensions": [
+    1478,
+    1064
+  ],
+  "runtime_dimensions": [
+    768,
+    576
+  ],
+  "master_dimensions": [
+    4096,
+    2949
+  ],
+  "source_sha256": "fe6ede83ccc0ad57a8f4f062bb522666575f94f1c5c2dd0256e7224a4f9c1d63",
+  "runtime_sha256": "d9f66bd7e847f6d07f6be85d07329cd90db654c686800c321f371c38d243be13",
+  "master_sha256": "9e34bca4634eb5e4c4da9f7586825b26ebe13fcad9d5a1c8275885f92fe0e9f6",
+  "master_is_upscaled": true,
+  "source_crop": [
+    125,
+    73,
+    1381,
+    1006
+  ],
+  "master_note": "Original generated transparent timber supply rack, crate and lantern. Runtime is cropped and padded for clear small-scale rendering. Archival 4096-wide derivative enlarged from the original, not native 4K."
+}

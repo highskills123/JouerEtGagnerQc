@@ -23,6 +23,9 @@ var king_art:Texture2D
 const WORKER_ART:String="res://assets/legion-lumber-worker-atlas.webp"
 var worker_art:Texture2D
 var worker_diagnostic:Dictionary={}
+const DEPOT_ART:String="res://assets/legion-lumber-depot.webp"
+var depot_art:Texture2D
+var depot_diagnostic:Dictionary={}
 var king_diagnostic:Dictionary={}
 var king_threats:Array[Dictionary]=[]
 # A selected sector/King is a world target, not a camera coordinate
@@ -44,7 +47,7 @@ func setup_legion(g:Dictionary)->bool:
 	if not SiegeLegionWire.geometry(g):return false
 	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true;sector_fit=false
 	camera_anchor=Vector2(-1,-1);extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
-	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART);worker_art=load(WORKER_ART);worker_diagnostic.clear()
+	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART);worker_art=load(WORKER_ART);worker_diagnostic.clear();depot_art=load(DEPOT_ART);depot_diagnostic.clear()
 	# One backing rectangle, drawn before both terrain/actor pairs.
 	camp_background=ColorRect.new();camp_background.color=Color("#111625");camp_background.mouse_filter=Control.MOUSE_FILTER_IGNORE;camp_background.show_behind_parent=true
 	add_child(camp_background);camp_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -200,6 +203,41 @@ func focus_king(side:int)->bool:
 func focus_my_square()->void:
 	if legion_frame.is_empty():return
 	focus_camp_square(int(legion_frame.team),int(legion_frame.seat))
+# The public static depot uses only sector geometry, never the private
+# worker count. Every seat has the same small landmark from the beginning.
+# Canonical rim coordinates are rotated with their square and mirrored.
+func rim_world(side:int,lane:int,local:Vector2)->Vector2:
+	var p:=local
+	for rotation in range(lane):
+		var relative:=p-Vector2(SiegeLegionGeometry.CONVERGENCE)
+		p=Vector2(-relative.y,relative.x)+Vector2(SiegeLegionGeometry.CONVERGENCE)
+	return overview_cell(side,p)
+func depot_rows()->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	if camp_geometry.is_empty():return rows
+	for side in range(2):
+		for lane in range(int(camp_geometry.team_size)):
+			rows.append({"side":side,"seat":lane,"at":rim_world(side,lane,Vector2(5.65,0.0))})
+	return rows
+func depot_target(at:Vector2)->Rect2:
+	# Full textured bounds lie inside the one-cell non-recruitable rim
+	# in all four rotations; the 4:3 texture aspect is preserved.
+	var dimensions:=Vector2(.98,.735)*tile
+	return Rect2(point(at)-dimensions*.5,dimensions)
+func draw_lumber_depots()->void:
+	if depot_art==null or tile<=0:return
+	var viewport:=Rect2(Vector2.ZERO,size)
+	for row in depot_rows():
+		var bounds:=depot_target(row.at)
+		if not viewport.intersects(bounds):continue
+		var rect:=bounds
+		if row.side==1:rect.position.x+=rect.size.x;rect.size.x=-rect.size.x
+		draw_texture_rect(depot_art,rect,false)
+		if OS.is_debug_build() and OS.has_feature("android") and tile>=24.0 and viewport.encloses(bounds):
+			var key:=Vector2i(int(row.side),int(row.seat))
+			if not depot_diagnostic.has(key):
+				depot_diagnostic[key]=true
+				print("SS_NATIVE_LEGION_DEPOT_DRAW ",row.side," ",row.seat," ",DEPOT_ART)
 # Cosmetic rendering only: private count already authorised in the seat
 # projection. No rival wallet/worker state, no combat entity, no income tick.
 func worker_rows()->Array[Dictionary]:
@@ -214,10 +252,7 @@ func worker_rows()->Array[Dictionary]:
 		# Top outer rim of canonical 13x13; rotations preserve that rim.
 		# Neither an actual road cell nor a recruitable pad is occupied.
 		var point_local:=Vector2(4.2+float(i)*1.08+travel*.35,.49)
-		for rotation in range(lane):
-			var relative:=point_local-Vector2(SiegeLegionGeometry.CONVERGENCE)
-			point_local=Vector2(-relative.y,relative.x)+Vector2(SiegeLegionGeometry.CONVERGENCE)
-		rows.append({"index":i,"at":overview_cell(side,point_local),"pose":pose,"flip":(side==1)!=(step>=110)})
+		rows.append({"index":i,"at":rim_world(side,lane,point_local),"pose":pose,"flip":(side==1)!=(step>=110)})
 	return rows
 func worker_target(at:Vector2)->Rect2:
 	var unit:=tile*1.03
@@ -297,4 +332,5 @@ func _draw()->void:
 		var pose:=3 if builder_hammer>0 else (1+posmod(floori(builder_time*9),2) if not builder_at.is_equal_approx(builder_goal) else 0)
 		if builder_art!=null:draw_texture_rect_region(builder_art,Rect2(pos-Vector2(unit*.5,unit*.75),Vector2.ONE*unit),Rect2(Vector2(pose%2,floori(float(pose)/2.0))*512,Vector2.ONE*512))
 		draw_arc(pos,tile*.29,0,TAU,20,Color("#a9ffe8"),maxf(1.5,tile*.05),true)
+	draw_lumber_depots()
 	draw_worker_crew()

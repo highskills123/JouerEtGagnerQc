@@ -133,7 +133,7 @@ def run_offline(package,out):
     assert len(init["choices"])==5 and len(set(init["choices"]))==5
     assert set(init["choices"])&FRONT and set(init["choices"])&RANGED
     f.wait(r"SS_NATIVE_LEGION_CAMPS 57 36 ")
-    own_camera=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("02-my-square"),own_camera)
+    own_camera=f.camera(2,False);f.wait(r"SS_NATIVE_LEGION_DEPOT_DRAW 0 0 res://assets/legion-lumber-depot.webp");own_pixels=assert_own_zoom(f.shot("02-my-square"),own_camera)
     n=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,n)
     both_pixels=f.overview_shot("03-two-camps-eight-squares",overview)
     (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
@@ -219,7 +219,7 @@ def run_private(package,out):
     atexit.register(lambda:peer.terminate() if peer.poll() is None else None)
     s=f.state(mode="private",policy="free",team=1,seat=0,rounds=6,phase="build",gold=600)
     assert len(s["choices"])==12
-    own_camera=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("03-right-side-own-square"),own_camera)
+    own_camera=f.camera(2,False);f.wait(r"SS_NATIVE_LEGION_DEPOT_DRAW 1 0 res://assets/legion-lumber-depot.webp");own_pixels=assert_own_zoom(f.shot("03-right-side-own-square"),own_camera)
     mark=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,mark);both_pixels=f.overview_shot("04-real-two-camp-match",overview)
     (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
     n=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,n)
