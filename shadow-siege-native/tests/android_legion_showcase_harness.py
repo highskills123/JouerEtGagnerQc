@@ -26,7 +26,7 @@ def run_showcase(package,out):
     mark=len(f.logs());f.control("MINIMAP_1_0")
     f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=mark)
     f.camera(2,False,mark,focus=lambda x,y:x>15)
-    f.state(pad=-1,gold=600,owned=0);f.shot("05b-real-minimap-duel-focus")
+    f.state(pad=-1,gold=600,owned=0);f.minimap_shot("05b-real-minimap-duel-focus",mark,lambda x,y:x>15)
     mark=len(f.logs());f.control("SEAT_1_0");rival=f.camera(2,False,mark,focus=lambda x,y:x>own[0]+5)
     assert rival[0]>own[0]+5
     f.wait(r"SS_NATIVE_LEGION_DEPOT_DRAW 1 0 res://assets/legion-lumber-depot.webp")
@@ -81,4 +81,15 @@ def run_showcase(package,out):
     f.wait(r"SS_NATIVE_LEGION_WORKER_DRAW 1 0 0 0 3 wave res://assets/legion-lumber-worker-atlas.webp",after=mark)
     f.shot("12-real-original-combat")
     f.state(wave=1,phase="build")
-    (f.out/"verification.txt").write_text("PASS real installed Android 14 optional Legion guide, genuine own/rival/King camera, read-only exact intel/raid and actual legal paid army, mapped pads/rally, original Frostbow/Stormshot/Ironclad moving/attacking atlas, pose-2 arrows, true impacts and original purchased lumber worker visible in prep and working in battle. Emulator only.\n")
+    # Genuine independent undefended duel: let normal foes approach the
+    # King. Keep all previous combat screenshots and original log evidence.
+    (f.out/"showcase-main-logcat.txt").write_text(f.logs())
+    f.launch("king-alert-");f.control("SIZE_1");f.control("DRAFT_FREE");f.control("LENGTH_6");f.control("PLAY")
+    f.state(mode="offline",policy="free",gold=600,workers=0,owned=0,phase="build",wave=0)
+    mark=len(f.logs());f.control("READY");f.state(wave=1,phase="wave",owned=0)
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_ALERTS 0 [1-9]\d* \d+ \d+ \d+",after=mark)
+    f.shot("13-real-minimap-king-approaching")
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_ALERTS 0 \d+ [1-9]\d* \d+ \d+",after=mark)
+    f.shot("14-real-minimap-king-attacked")
+    f.state(owned=0,workers=0)
+    (f.out/"verification.txt").write_text("PASS real installed Android 14 optional Legion guide, genuine own/rival/King camera, read-only exact intel/raid and actual legal paid army, mapped pads/rally, original Frostbow/Stormshot/Ironclad moving/attacking atlas, pose-2 arrows, true impacts and original purchased lumber worker visible in prep and working in battle; actual undefended duel King approach/attack minimap indicators and real screen captures. Emulator only.\n")

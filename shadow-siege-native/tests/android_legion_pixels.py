@@ -8,7 +8,7 @@ def _paeth(a,b,c):
     p=a+b-c; pa=abs(p-a); pb=abs(p-b); pc=abs(p-c)
     return a if pa<=pb and pa<=pc else b if pb<=pc else c
 
-def decode_png(path):
+def decode_png(path,max_rows=None):
     raw=Path(path).read_bytes()
     assert raw[:8]==b"\x89PNG\r\n\x1a\n"
     offset=8; encoded=bytearray()
@@ -22,7 +22,7 @@ def decode_png(path):
     channels=4 if kind==6 else 3;stride=w*channels
     decoded=zlib.decompress(encoded);assert len(decoded)==h*(stride+1)
     rows=[];previous=bytearray(stride)
-    for y in range(h):
+    for y in range(h if max_rows is None else min(h,max_rows)):
         start=y*(stride+1);mode=decoded[start];row=bytearray(decoded[start+1:start+1+stride]);assert mode in range(5)
         if mode:
             for i in range(stride):
@@ -89,4 +89,26 @@ def assert_worker_pixels(before,after,camera_before,camera_after):
                 changed+=1;xs.add(ix);ys.add(iy)
     result={"changed_fraction":round(changed/1280,3),"columns":len(xs),"rows":len(ys)}
     assert changed>=70 and len(xs)>=8 and len(ys)>=13, f"Paid worker not visibly rendered on rim: {result}"
+    return result
+
+def assert_minimap_viewport(path,bounds):
+    """Require the actual bright ivory camera outline on all four edges.
+    The fixed owned-sector gold line and blue/red routes do not count.
+    A stale composited camera frame must fail until the new line is visible.
+    """
+    x0,y0,x1,y1=map(int,bounds)
+    w,h,ch,rows=decode_png(path,max_rows=y1+3)
+    assert 3<=x0<x1<=w-3 and 3<=y0<y1<=h-3 and min(x1-x0,y1-y0)>=10, bounds
+    def bright(x,y):
+        rgb=rows[y][x*ch:x*ch+3]
+        return min(rgb)>=220 and max(rgb)-min(rgb)<=36
+    def near(x,y):
+        return any(bright(px,py) for px in range(x-2,x+3) for py in range(y-2,y+3))
+    def points(a,b):return [round(a+(b-a)*i/10) for i in range(2,9)]
+    ratios=[sum(near(x,y0) for x in points(x0,x1))/7,
+            sum(near(x,y1) for x in points(x0,x1))/7,
+            sum(near(x0,y) for y in points(y0,y1))/7,
+            sum(near(x1,y) for y in points(y0,y1))/7]
+    result={name:round(value,3) for name,value in zip(("top","bottom","left","right"),ratios)}
+    assert min(ratios)>=5/7, f"Minimap camera outline not yet visibly composed: {result}, bounds={bounds}"
     return result

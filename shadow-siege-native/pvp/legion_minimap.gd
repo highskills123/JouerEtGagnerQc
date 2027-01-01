@@ -10,10 +10,11 @@ var touch_index:int=-1
 var mouse_held:bool=false
 var last_drawn:String=""
 var last_threat_drawn:String=""
+var last_viewport_drawn:String=""
 func _ready()->void:
 	mouse_filter=Control.MOUSE_FILTER_STOP;clip_contents=true
 	custom_minimum_size=Vector2(206,118)
-	tooltip_text="Tap or drag to move the camera. Blue: your camp. Red: rivals. Gold: your square and camera. Amber dots: enemies; pink diamonds: arrived paid raids. King ring: approaching/attacking enemies."
+	tooltip_text="Tap or drag to move the camera. Blue: your camp. Red: rivals. Gold: your build square. White: your camera. Amber dots: enemies; pink diamonds: arrived paid raids. King ring: approaching/attacking enemies."
 func setup(board:SiegeLegionArena)->void:
 	arena=board
 	resized.connect(rebuild_geometry)
@@ -140,13 +141,23 @@ func _draw()->void:
 					draw_rect(Rect2(at-Vector2(2,10),Vector2(txt_w+4,12)),Color("#161b29"))
 					draw_string(font,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,10,ink.lightened(.2))
 				draw_circle(p,3.5,Color("#121621"));draw_circle(p,2.6,team_color(row.side) if row.hp>0 else Color("#686c79"))
-	draw_rect(crop,Color("#ffe6a7"),false,1.6)
 	draw_rect(rect,Color("#8093ae"),false,1)
+	# White camera frame is intentionally distinct from the fixed gold
+	# owned-sector outline, even when both nearly coincide.
+	draw_rect(crop,Color("#f8f7ef"),false,2.0)
 	if OS.is_debug_build() and OS.has_feature("android"):
 		var key:=str([arena.legion_frame.phase,fighters,enemies,kings])
 		if key!=last_drawn:
 			last_drawn=key
 			print("SS_NATIVE_LEGION_MINIMAP_DRAW ",int(arena.camp_geometry.team_size)*2," ",kings," ",fighters," ",enemies," ",arena.legion_frame.phase)
+		var tl:=get_screen_transform()*crop.position
+		var br:=get_screen_transform()*crop.end
+		var crop_key:=str([arena.zoom_index,snappedf(arena.focus.x,.01),snappedf(arena.focus.y,.01),roundi(tl.x),roundi(tl.y),roundi(br.x),roundi(br.y)])
+		if crop_key!=last_viewport_drawn:
+			last_viewport_drawn=crop_key
+			# Exact screen rectangle of the line just drawn in this frame.
+			# Installed evidence must also find its white edges in screenshot.
+			print("SS_NATIVE_LEGION_MINIMAP_VIEWPORT ",arena.zoom_index," ",snappedf(arena.focus.x,.01)," ",snappedf(arena.focus.y,.01)," ",roundi(tl.x)," ",roundi(tl.y)," ",roundi(br.x)," ",roundi(br.y))
 		var threat_key:=str([arrived_raids,alert_counts])
 		if threat_key!=last_threat_drawn:
 			last_threat_drawn=threat_key

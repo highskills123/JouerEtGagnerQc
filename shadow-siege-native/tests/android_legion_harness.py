@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 from pathlib import Path
-from android_legion_pixels import assert_both_camps, assert_own_zoom
+from android_legion_pixels import assert_both_camps, assert_own_zoom, assert_minimap_viewport
 
 STATE = re.compile(r"SS_NATIVE_LEGION_STATE (offline|private) (random|free) (\d+) (\d+) (\d+) (\d+) (\w+) (\d+) (\d+) (\d+) (\d+) (true|false) (-?\d+) (true|false) ([a-z,]+)")
 FIELDS = "mode policy team seat rounds wave phase gold lumber workers owned ready pad raid choices".split()
@@ -58,6 +58,20 @@ class Legion:
             except AssertionError:
                 if time.monotonic()>=deadline:raise
                 time.sleep(.35)
+    def minimap_shot(self,name,after,focus):
+        # A genuine camera update can precede Android compositor frames.
+        # Require the actual white outline in all four exact screen edges.
+        row=self.wait(r"SS_NATIVE_LEGION_MINIMAP_VIEWPORT 2 (-?[\d.]+) (-?[\d.]+) (\d+) (\d+) (\d+) (\d+)",after=after,timeout=15,accept=lambda m:focus(float(m.group(1)),float(m.group(2))))
+        bounds=tuple(map(int,row.groups()[2:]))
+        deadline=time.monotonic()+8
+        while True:
+            try:
+                result=assert_minimap_viewport(self.shot(name),bounds)
+                with (self.out/"minimap-pixel-visibility.txt").open("a") as out:out.write(name+" "+str(bounds)+" "+str(result)+"\n")
+                return result
+            except AssertionError:
+                if time.monotonic()>=deadline:raise
+                time.sleep(.2)
     def paid_raid(self,mode,after,gate=1):
         row=self.wait(r"SS_NATIVE_LEGION_RAID_RECEIPT "+mode+rf" 2 armor {gate} 110 (\d+) (\d+)\b",after=after)
         before,remaining=map(int,row.groups());assert before-remaining==110 and 0<=remaining<before<=480
@@ -138,13 +152,13 @@ def run_offline(package,out):
     n=len(f.logs());f.control("MINIMAP_1_0")
     f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=n)
     f.camera(2,False,n,focus=lambda x,y:x>35)
-    f.state(gold=600,owned=0,pad=-1);f.shot("02b-minimap-rival-focus")
+    f.state(gold=600,owned=0,pad=-1);f.minimap_shot("02b-minimap-rival-focus",n,lambda x,y:x>35)
     start=f.wait(r"SS_NATIVE_TOUCH LEGION_MINIMAP_1_0 (\d+) (\d+)")
     end=f.wait(r"SS_NATIVE_TOUCH LEGION_MINIMAP_0_0 (\d+) (\d+)")
     n=len(f.logs());f.adb("shell","input","swipe",*start.groups(),*end.groups(),500)
     f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=n)
     f.camera(2,False,n,focus=lambda x,y:x<14)
-    f.state(gold=600,owned=0,pad=-1);f.shot("02c-minimap-drag-home")
+    f.state(gold=600,owned=0,pad=-1);f.minimap_shot("02c-minimap-drag-home",n,lambda x,y:x<14)
     n=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,n)
     both_pixels=f.overview_shot("03-two-camps-eight-squares",overview)
     (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
@@ -185,7 +199,9 @@ def run_offline(package,out):
     f.wait(r"SS_NATIVE_LEGION_SEND_BUTTON 1 2 true SEND • 1 QUEUED",after=before,timeout=15)
     f.shot("08-real-paid-raid")
     f.close_raid_picker(1,2,before)
-    f.control("READY");f.state(wave=2,phase="wave");f.control("SPEED")
+    arrival_mark=len(f.logs());f.control("READY");f.state(wave=2,phase="wave")
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_ALERTS [1-9]\d* \d+ \d+ \d+ \d+",after=arrival_mark)
+    f.shot("08b-arrived-raid-minimap");f.control("SPEED")
     # Complete the rest using only actual legal prep and earned resources.
     for wave in range(2,6):
         s=f.state(wave=wave,phase="build",timeout=360)
@@ -238,7 +254,7 @@ def run_private(package,out):
     n=len(f.logs());f.control("MINIMAP_0_0")
     f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=n)
     f.camera(2,False,n,focus=lambda x,y:x<14)
-    f.state(gold=600,owned=0,pad=-1);f.shot("04b-private-minimap-scout-left")
+    f.state(gold=600,owned=0,pad=-1);f.minimap_shot("04b-private-minimap-scout-left",n,lambda x,y:x<14)
     n=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,n)
     built=[]
     for pad,kind in [(10,"bulwark"),(20,"ranger"),(30,"arcanist"),(40,"vanguard")]:
@@ -255,7 +271,10 @@ def run_private(package,out):
     before=len(f.logs());f.control("SEND_ARMOR")
     f.paid_raid("private",before)
     f.wait(r"SS_NATIVE_LEGION_SEND_BUTTON 1 2 true SEND • 1 QUEUED",after=before,timeout=15)
-    f.shot("07-host-paid-rival-send");f.close_raid_picker(1,2,before);f.control("READY")
+    f.shot("07-host-paid-rival-send");f.close_raid_picker(1,2,before)
+    arrival_mark=len(f.logs());f.control("READY");f.state(wave=2,phase="wave")
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_ALERTS [1-9]\d* \d+ \d+ \d+ \d+",after=arrival_mark)
+    f.shot("07b-host-arrived-raid-minimap")
     for wave in range(2,6):
         s=f.state(wave=wave,phase="build",timeout=360)
         for pad in [45,55,60,65]:
