@@ -1,4 +1,6 @@
-# Play & Earn — US V9 Reward Hub
+# Play & Earn — US V9.1 Reward Hub
+
+V9.1 correctif de démarrage : le premier test Android installé V9 a échoué à l’affichage de l’accueil. Chargement natif des ressources intégrées sans accès fichier étendu, scripts protégés par hachage CSP et origine HTTPS locale réservée; traces console et état DOM disponibles uniquement au test. Le correctif reste à vérifier sur émulateur. 47 tests JavaScript réussis. Aucun paiement réel.
 
 V9 bloque visuellement les retraits lorsque le solde disponible est insuffisant ou qu’une demande est déjà en attente; plafond affiché selon le solde. 47 tests JavaScript réussis. Nouveau scénario d’intégration Flutter/Android 14 sur émulateur x86_64 (ouverture de la vraie WebView, offres simulées, validation, retrait simulé, verrou, aide). Le scénario est préparé mais pas encore exécuté; l’APK ARM64 livré reste distinct du build instrumenté x86_64. Aucun partenaire ni retrait réel activé.
 

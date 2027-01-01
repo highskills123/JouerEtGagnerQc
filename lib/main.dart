@@ -3,6 +3,8 @@ import 'ad_manager.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:crypto/crypto.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 void main() {
@@ -20,6 +22,30 @@ class _JgAppState extends State<JgApp> {
   String? failure;
   bool loading = true;
   static const asset = 'assets/web/index.html';
+  static const localBase = 'https://appassets.androidplatform.net/assets/web/index.html';
+  static const smoke = bool.fromEnvironment('JG_SMOKE_TEST');
+  bool _localDocumentLoaded = false;
+  // Load only our own packaged files. No network-dependent asset loading, no
+  // file-origin access relaxation, and scripts are all CSP hash-pinned.
+  Future<String> _bundleHtml() async {
+    String html = await rootBundle.loadString(asset);
+    final style = await rootBundle.loadString('assets/web/style.css');
+    if (style.toLowerCase().contains('</style')) throw StateError('Invalid packaged stylesheet');
+    html=html.replaceFirst('<link rel="stylesheet" href="style.css">','<style>$style</style>');
+    final hashes=<String>[];
+    const scripts=['config.js','core.js','tower-defense.js','tower-ui.js','app.js'];
+    for(final name in scripts){
+      final script=(await rootBundle.loadString('assets/web/$name')).replaceAll('\r\n','\n').replaceAll('\r','\n');
+      if(script.toLowerCase().contains('</script')) throw StateError('Invalid packaged script');
+      final marker='<script src="$name"></script>';
+      if(!html.contains(marker)) throw StateError('Missing packaged script');
+      hashes.add("'sha256-${base64Encode(sha256.convert(utf8.encode(script)).bytes)}'");
+      html=html.replaceFirst(marker,'<script>$script</script>');
+    }
+    final csp="default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    html=html.replaceFirst(RegExp(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">'),'<meta http-equiv="Content-Security-Policy" content="$csp">');
+    return html;
+  }
   static const projectUrl = String.fromEnvironment('JG_SUPABASE_URL');
   static const publishableKey = String.fromEnvironment('JG_SUPABASE_KEY');
   final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
@@ -35,19 +61,25 @@ class _JgAppState extends State<JgApp> {
     try {
       await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
       await controller.setBackgroundColor(const Color(0xff100f20));
+      if(smoke) await controller.setOnConsoleMessage((msg) => debugPrint('PE_WEB_CONSOLE ${msg.level}: ${msg.message}'));
       await controller.addJavaScriptChannel('JGAds', onMessageReceived: (msg) { unawaited(_adsBridge(msg.message)); });
       await controller.addJavaScriptChannel('JGBridge', onMessageReceived: (msg) { unawaited(_bridge(msg.message)); });
       await controller.setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) { if (mounted) setState(() => loading = false); },
+        onPageFinished: (url) async {
+          if(smoke) debugPrint('PE_WEB_FINISHED $url');
+          _localDocumentLoaded=true;
+          if (mounted) setState(() => loading = false);
+        },
         onNavigationRequest: (req) {
-          final uri = Uri.tryParse(req.url);
-          if (uri != null && (uri.scheme == 'file' || uri.scheme == 'flutter-asset') && uri.path.endsWith('/assets/web/index.html')) return NavigationDecision.navigate;
-          if (req.url == 'about:blank') return NavigationDecision.navigate;
+          if (!_localDocumentLoaded && (req.url == localBase || req.url == 'about:blank')) return NavigationDecision.navigate;
           return NavigationDecision.prevent;
         },
-        onWebResourceError: (e) { if (e.isForMainFrame == true && mounted) setState(() {failure=e.description; loading=false;}); },
+        onWebResourceError: (e) {
+          if(smoke) debugPrint('PE_WEB_ERROR ${e.errorCode}: ${e.description}');
+          if (e.isForMainFrame == true && mounted) setState(() {failure=e.description; loading=false;});
+        },
       ));
-      await controller.loadFlutterAsset(asset);
+      await controller.loadHtmlString(await _bundleHtml(), baseUrl: localBase);
     } catch (e) {
       if (mounted) setState(() { loading=false; failure=e.toString(); });
     }

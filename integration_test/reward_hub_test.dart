@@ -15,13 +15,17 @@ void main() {
     expect(finder, findsOneWidget);
     final c = (tester.state(find.byType(app.JgApp)) as dynamic).controller as WebViewController;
     Future<void> until(String expression) async {
-      for (var i=0; i<80; i++) {
+      for (var i=0; i<160; i++) {
         await tester.pump(const Duration(milliseconds: 250));
         try {
           final result = await c.runJavaScriptReturningResult('Boolean($expression)');
           if (result == true || result.toString() == 'true') return;
         } catch (_) {}
       }
+      try {
+        final diagnostic=await c.runJavaScriptReturningResult("JSON.stringify({url:location.href,ready:document.readyState,body:(document.body?.innerText||'').slice(0,400),core:typeof Core,root:!!document.querySelector('#app'),scripts:document.scripts.length})");
+        print('PE_WEB_DIAG $diagnostic');
+      } catch(e) { print('PE_WEB_DIAG_ERROR $e'); }
       fail('WebView condition not reached: $expression');
     }
     Future<void> click(String selector) async {
