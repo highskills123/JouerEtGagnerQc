@@ -19,12 +19,15 @@ var king_enemy_cd:Dictionary={}
 var king_attacks:int=0
 var king_damage_taken:int=0
 var king_attackers:Dictionary={}
+var round_king_leaks:Array[int]=[]
+var round_damage_start:int=0
 const CHAMPIONS:Array[String]=["sovereign","tempest","archivist","chronarch","rimedragon","prismoracle"]
 
 func _init(catalog:Dictionary,policy:String,seed_value:int,rounds:int=SiegeLegionDraft.FULL_WAVES,players:int=4)->void:
 	super(catalog,players,"classic",true)
 	assert(players in [1,4] and SiegeLegionDraft.valid_policy(policy) and rounds in [6,SiegeLegionDraft.FULL_WAVES])
 	draft_policy=policy;draft_seed=seed_value
+	round_king_leaks.resize(players);round_king_leaks.fill(0)
 	extent=SiegeLegionGeometry.EXTENT if players==4 else SiegeLegionGeometry.SOLO_EXTENT;shrine=SiegeLegionGeometry.SHRINE if players==4 else SiegeLegionGeometry.SOLO_SHRINE
 	map.name="Legion Camps" if players==4 else "Legion Duel";map.waves=rounds
 	map.waveQueues=[]
@@ -122,6 +125,7 @@ func fighter_deploying(f:Dictionary)->bool:return phase=="wave" and not bool(f.g
 func begin_wave()->bool:
 	king_cd=0;king_enemy_cd.clear();king_regen_clock=0
 	if not super():return false
+	round_king_leaks.fill(0);round_damage_start=king_damage_taken
 	# Towers become walking fighters on the owned pad. Movement actually
 	# traverses the field to the assigned lane before any combat can occur.
 	for f in fighters:
@@ -150,7 +154,9 @@ func advance_hero_combat(dt:float)->void:
 	var near:Dictionary={};var active:Array[Dictionary]=[]
 	for e in enemies:
 		if float(e.hp)>0 and at_king(e):
-			active.append(e);near[int(e.id)]=true;king_attackers[int(e.id)]=true
+			active.append(e);near[int(e.id)]=true
+			if not king_attackers.has(int(e.id)):
+				king_attackers[int(e.id)]=true;round_king_leaks[int(e.lane)]+=1
 	if not active.is_empty():
 		king_regen_clock=0
 		if king_cd<=0 and lives>0:

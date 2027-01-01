@@ -79,7 +79,7 @@ static func camp(c:Variant,g:Dictionary,side:int,f:Dictionary)->bool:
 static func frame(f:Variant,g:Dictionary)->bool:
 	var n:=int(g.get("team_size",0))
 	if n not in [1,4]:return false
-	if not fields(f,["protocol","tick","phase","finished","team","seat","rounds","wave","policy","build_ticks","ready","next_seq","gold","lumber","workers","worker_cost","lumber_rate","income","choices","own_fighters","raid","king_upgrade_prices","camps","winner"]) or f.protocol!=SiegeLegionProjection.PROTOCOL:return false
+	if not fields(f,["protocol","tick","phase","finished","team","seat","rounds","wave","policy","build_ticks","ready","next_seq","gold","lumber","workers","worker_cost","lumber_rate","income","choices","own_fighters","raid","king_upgrade_prices","camps","winner"],["round_recap"]) or f.protocol!=SiegeLegionProjection.PROTOCOL:return false
 	if not integer(f.rounds,int(g.rounds),int(g.rounds)) or not integer(f.tick,0,MAX_TICKS) or f.phase not in ["build","wave","finished"] or not f.finished is bool or f.finished!=(f.phase=="finished") or not integer(f.winner,-2,1) or f.finished!=(int(f.winner)!=-2):return false
 	if not integer(f.team,0,1) or not integer(f.seat,0,n-1) or not integer(f.wave,0,int(g.rounds)) or not f.policy is String or not SiegeLegionDraft.valid_policy(f.policy) or not integer(f.build_ticks,0,SiegeSharedMatch.BUILD_TICKS) or not f.ready is bool or not integer(f.next_seq,0,MAX_TICKS*SiegeSharedMatch.ACTIONS_PER_TICK):return false
 	if not integer(f.gold,0,1000000) or not integer(f.lumber,0,SiegeVanguardMatch.EMBER_CAP) or not integer(f.workers,0,SiegeVanguardMatch.WORKER_CAP) or not integer(f.lumber_rate,2+3*int(f.workers),2+3*int(f.workers)) or not integer(f.worker_cost,-1,300) or not integer(f.income,0,SiegeWarEconomyMatch.INCOME_CAP):return false
@@ -89,6 +89,7 @@ static func frame(f:Variant,g:Dictionary)->bool:
 		if k not in SiegeLegionDraft.POOL or choices.has(k):return false
 		choices[k]=true
 	if not f.camps is Array or f.camps.size()!=2 or not camp(f.camps[0],g,0,f) or not camp(f.camps[1],g,1,f):return false
+	if f.has("round_recap") and not recap(f.round_recap,f):return false
 	var own:Dictionary=f.camps[int(f.team)]
 	if int(own.wave)!=int(f.wave) or own.members[int(f.seat)].ready!=f.ready:return false
 	if not f.own_fighters is Array or f.own_fighters.size()>8:return false
@@ -115,6 +116,14 @@ static func frame(f:Variant,g:Dictionary)->bool:
 	if not raid.last.is_empty():
 		if not fields(raid.last,["wave","kind","gate","cost"]) or raid.last.kind not in SiegeTowerWarsMatch.PRICES or not integer(raid.last.wave,2,int(g.rounds)) or not integer(raid.last.gate,0,n-1) or not integer(raid.last.cost,SiegeTowerWarsMatch.PRICES[raid.last.kind],SiegeTowerWarsMatch.PRICES[raid.last.kind]):return false
 	return true
+## Opt-in extension; an old frame without the field is still valid.
+static func recap(r:Variant,f:Dictionary)->bool:
+	if not r is Dictionary:return false
+	if r.is_empty():return true
+	if not fields(r,["wave","gold_earned","income_earned","lumber_earned","team_kills","lane_leaks","team_leaks","king_damage","fighters_alive","fighters_total"]):return false
+	var n:=int(f.camps[0].team_size)
+	var last_wave:=int(f.wave)-(1 if f.phase=="wave" else 0)
+	return integer(r.wave,1,last_wave) and integer(r.gold_earned,0,1000000) and integer(r.income_earned,0,SiegeWarEconomyMatch.INCOME_CAP) and int(r.income_earned)<=int(r.gold_earned) and integer(r.lumber_earned,0,SiegeVanguardMatch.EMBER_CAP) and integer(r.team_kills,0,64*n) and integer(r.team_leaks,0,64*n) and integer(r.lane_leaks,0,mini(64,int(r.team_leaks))) and integer(r.king_damage,0,1000000) and integer(r.fighters_total,0,SiegeVanguardBoard.ROSTER_CAP) and integer(r.fighters_alive,0,int(r.fighters_total))
 static func result(r:Variant,f:Dictionary)->bool:
 	var n:=int(f.camps[0].team_size)
 	if n not in [1,4]:return false

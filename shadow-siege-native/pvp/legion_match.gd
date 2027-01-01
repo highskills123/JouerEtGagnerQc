@@ -36,6 +36,24 @@ func advance_tick()->void:
 			if forfeited.has(seat):continue
 			var amount:=mini(EMBER_CAP-embers[seat],ember_rate(seat))
 			embers[seat]+=amount;ember_earned[seat]+=amount
+## A recap is published only for an actually completed, surviving wave.
+## A leak is a distinct living foe entering King combat, not repeated hits.
+func complete_round_receipts()->void:
+	super()
+	for seat in range(team_size*2):
+		var board:=boards[team_of(seat)] as SiegeLegionBoard
+		var r:Dictionary=round_receipts[seat]
+		if r.is_empty() or int(r.wave)!=board.wave or forfeited.has(seat):continue
+		r["lane_leaks"]=board.round_king_leaks[seat%team_size]
+		var team_leaks:=0
+		for count in board.round_king_leaks:team_leaks+=count
+		r["team_leaks"]=team_leaks
+		r["king_damage"]=board.king_damage_taken-board.round_damage_start
+func recap(seat:int)->Dictionary:
+	if not valid_seat(seat):return {}
+	var r:Dictionary=round_receipts[seat]
+	if not r.has("lane_leaks"):return {}
+	return {"wave":r.wave,"gold_earned":r.gold_earned,"income_earned":r.income_earned,"lumber_earned":r.embers_earned,"team_kills":r.team_kills,"lane_leaks":r.lane_leaks,"team_leaks":r.team_leaks,"king_damage":r.king_damage,"fighters_alive":r.fighters_alive,"fighters_total":r.fighters_total}
 func submit(seat:int,command:Variant)->Dictionary:
 	if command is Dictionary and command.get("op")=="king_upgrade":return submit_king_upgrade(seat,command)
 	# The receipt is atomic with the authoritative purchase, not a

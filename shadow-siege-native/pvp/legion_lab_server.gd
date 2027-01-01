@@ -15,7 +15,7 @@ func send_to(id:int,payload:Dictionary)->void:
 	if payload.get("event") in ["registered","authenticated"]:
 		payload=payload.duplicate()
 		for k in ["arena_rulesets","ranked_mixed","ranked_forge","ranked_clockwork","queue_status","team_modes","team_mixed","team_party"]:payload.erase(k)
-		payload["legion_protocol"]=SiegeLegionProjection.PROTOCOL;payload["legion_duel"]=true
+		payload["legion_protocol"]=SiegeLegionProjection.PROTOCOL;payload["legion_duel"]=true;payload["legion_recap"]=true
 		if ranked_enabled():payload["legion_ranked"]=true
 	super(id,payload)
 func stop()->void:
@@ -34,7 +34,7 @@ func send_frame(mid:String,row:Dictionary,seat:int,event:String,resumed:bool=fal
 	var peer:=legion_peer(row,seat)
 	if peer<0:return
 	var game:SiegeLegionMatch=row.game
-	var payload:Dictionary={"event":event,"match_id":mid,"state":SiegeLegionProjection.snapshot(game,seat,public_frames),"ranked":bool(row.get("ranked",false))}
+	var payload:Dictionary={"event":event,"match_id":mid,"state":SiegeLegionProjection.snapshot(game,seat,public_frames,bool(peers[peer].get("legion_recap",false))),"ranked":bool(row.get("ranked",false))}
 	if event=="legion_start":
 		payload["geometry"]=row.geometry;payload["resumed"]=resumed
 		if not payload.ranked:payload["room"]=row.code
@@ -61,14 +61,15 @@ func handle(id:int,raw:Dictionary)->void:
 	var mid:=legion_match_for(account)
 	match op:
 		"legion_support":
-			if not SiegeLegionWire.fields(raw,["op","protocol"],["duel","ranked_client"]) or raw.protocol!=SiegeLegionProjection.PROTOCOL or (raw.has("duel") and raw.duel!=true) or (raw.has("ranked_client") and (raw.ranked_client!=true or not ranked_enabled())):send_error(id,"legion_update_required");return
-			var prior:=bool(p.get("legion_enabled",false));p["legion_enabled"]=true;p["legion_duel"]=raw.get("duel",false);p["legion_ranked"]=raw.get("ranked_client",false)
+			if not SiegeLegionWire.fields(raw,["op","protocol"],["duel","ranked_client","recap"]) or raw.protocol!=SiegeLegionProjection.PROTOCOL or (raw.has("recap") and raw.recap!=true) or (raw.has("duel") and raw.duel!=true) or (raw.has("ranked_client") and (raw.ranked_client!=true or not ranked_enabled())):send_error(id,"legion_update_required");return
+			var prior:=bool(p.get("legion_enabled",false));p["legion_enabled"]=true;p["legion_duel"]=raw.get("duel",false);p["legion_ranked"]=raw.get("ranked_client",false);p["legion_recap"]=raw.get("recap",false)
 			var resume:=false;var seat:=-1
 			if not mid.is_empty():
 				var row:Dictionary=legion_matches[mid];seat=row.accounts.find(account)
 				resume=(row.game.team_size!=1 or p.legion_duel) and (not row.get("ranked",false) or p.legion_ranked) and not row.game.forfeited.has(seat) and ((row.offline.has(seat) and int(row.offline[seat])>server_tick) or (prior and legion_peer(row,seat)==id))
 			var support:Dictionary={"event":"legion_support","protocol":SiegeLegionProjection.PROTOCOL,"ranked":false,"resumable":resume}
 			if p.legion_duel:support["duel"]=true
+			if p.legion_recap:support["recap"]=true
 			if p.legion_ranked:support["ranked_client"]=true
 			send_to(id,support)
 			if resume:

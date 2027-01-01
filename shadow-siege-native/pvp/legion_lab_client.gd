@@ -2,6 +2,8 @@ class_name SiegeLegionLabClient
 extends SiegeRankedClient
 var advertised:bool=false
 var duel_advertised:bool=false
+var recap_advertised:bool=false
+var recap_enabled:bool=false
 var duel_enabled:bool=false
 var ranked_advertised:bool=false
 var ranked_enabled:bool=false
@@ -21,7 +23,7 @@ var legion_seq:int=0
 func connect_endpoint(url:String,secure:bool)->Error:
 	if secure:return ERR_UNAVAILABLE
 	if url!=endpoint:opt_in=false;clear_legion();legion_result={}
-	enabled=false;advertised=false;duel_advertised=false;duel_enabled=false;ranked_advertised=false;ranked_enabled=false;queued={};requested={};legion_pending=false
+	enabled=false;advertised=false;recap_advertised=false;recap_enabled=false;duel_advertised=false;duel_enabled=false;ranked_advertised=false;ranked_enabled=false;queued={};requested={};legion_pending=false
 	return super(url,false)
 func clear_legion()->void:
 	legion_match_id="";legion_geometry={};legion_state={};legion_seq=0;legion_pending=false;ranked_match=false;ranked_receipt={}
@@ -30,6 +32,7 @@ func enable_legion()->bool:
 	opt_in=true
 	var packet:Dictionary={"op":"legion_support","protocol":SiegeLegionProjection.PROTOCOL}
 	if duel_advertised:packet["duel"]=true
+	if recap_advertised:packet["recap"]=true
 	if ranked_advertised:packet["ranked_client"]=true
 	return send(packet)
 func queue_legion(code:String,side:int,policy:String,rounds:int,size:int=4)->bool:
@@ -58,7 +61,7 @@ func action_legion(op:String,fields:Dictionary={})->bool:
 func receive(v:Dictionary)->void:
 	var event=v.get("event")
 	if event in ["registered","authenticated"]:
-		var prior:=opt_in;advertised=v.get("legion_protocol")==SiegeLegionProjection.PROTOCOL;duel_advertised=v.get("legion_duel",false)==true;ranked_advertised=v.get("legion_ranked",false)==true
+		var prior:=opt_in;advertised=v.get("legion_protocol")==SiegeLegionProjection.PROTOCOL;duel_advertised=v.get("legion_duel",false)==true;recap_advertised=v.get("legion_recap",false)==true;ranked_advertised=v.get("legion_ranked",false)==true
 		super(v)
 		if prior and advertised:enable_legion()
 		return
@@ -68,7 +71,7 @@ func receive(v:Dictionary)->void:
 	match event:
 		"legion_support":
 			if not opt_in or not advertised or v.get("protocol")!=SiegeLegionProjection.PROTOCOL or v.get("ranked")!=false or not v.get("resumable") is bool:return
-			enabled=true;duel_enabled=duel_advertised and v.get("duel",false)==true;ranked_enabled=ranked_advertised and v.get("ranked_client",false)==true
+			enabled=true;recap_enabled=recap_advertised and v.get("recap",false)==true;duel_enabled=duel_advertised and v.get("duel",false)==true;ranked_enabled=ranked_advertised and v.get("ranked_client",false)==true
 			if not v.resumable:clear_legion()
 		"legion_queued":
 			if not enabled or requested.is_empty() or v.get("ranked")!=bool(requested.get("ranked",false)):return
@@ -81,6 +84,7 @@ func receive(v:Dictionary)->void:
 		"legion_start":
 			var g=v.get("geometry");var f=v.get("state")
 			if not enabled or not v.get("ranked") is bool or not v.get("match_id") is String or v.match_id.length()!=32 or not v.get("resumed") is bool or not SiegeLegionWire.geometry(g) or not SiegeLegionWire.frame(f,g):return
+			if f.has("round_recap")!=recap_enabled:return
 			if v.ranked and (not ranked_enabled or int(g.rounds)!=30 or v.has("room")):return
 			if not v.ranked and not SiegeLegionWire.room(v.get("room")):return
 			if int(g.team_size)==1 and not duel_enabled:return
@@ -93,6 +97,7 @@ func receive(v:Dictionary)->void:
 		"legion_state","legion_end":
 			var f=v.get("state")
 			if v.get("ranked")!=ranked_match or legion_match_id.is_empty() or v.get("match_id")!=legion_match_id or not SiegeLegionWire.frame(f,legion_geometry) or f.team!=legion_state.team or f.seat!=legion_state.seat or f.policy!=legion_state.policy or int(f.tick)<int(legion_state.tick):return
+			if f.has("round_recap")!=recap_enabled:return
 			if event=="legion_end":
 				if not SiegeLegionWire.result(v.get("result"),f):return
 				if ranked_match:
@@ -119,6 +124,6 @@ func receive(v:Dictionary)->void:
 	event_received.emit(v)
 func poll()->void:
 	super()
-	if not connected:enabled=false;duel_enabled=false;ranked_enabled=false;queued={};legion_pending=false
+	if not connected:enabled=false;recap_enabled=false;duel_enabled=false;ranked_enabled=false;queued={};legion_pending=false
 func close()->void:
-	enabled=false;duel_enabled=false;ranked_enabled=false;queued={};legion_pending=false;super()
+	enabled=false;recap_enabled=false;duel_enabled=false;ranked_enabled=false;queued={};legion_pending=false;super()

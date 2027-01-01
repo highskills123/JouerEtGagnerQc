@@ -11,7 +11,7 @@ var human_response:Dictionary={}
 func _init(data:Dictionary,policy:String,rounds:int=30,seed_value:int=-1,players:int=4)->void:
 	var chosen_seed:=int(Crypto.new().generate_random_bytes(4).hex_encode().hex_to_int()) if seed_value<0 else seed_value
 	game=SiegeLegionMatch.new(data,policy,chosen_seed,rounds,players);records=SiegeCustomRecords.new()
-func frame()->Dictionary:return SiegeLegionProjection.snapshot(game,0)
+func frame()->Dictionary:return SiegeLegionProjection.snapshot(game,0,[],true)
 func human(op:String,fields:Dictionary={})->bool:
 	if paused or game.finished:return false
 	var command:=fields.duplicate();command.op=op;command.seq=game.next_seq[0]

@@ -39,6 +39,11 @@ static func army(frame:Dictionary)->Dictionary:
 		elif kind in SiegeLegionDraft.RANGED:result.ranged+=1
 		else:result.support+=1
 	return result
+static func recap_text(frame:Dictionary)->String:
+	var r:Dictionary=frame.get("round_recap",{})
+	if r.is_empty():return ""
+	var line:="WAVE %d CLEARED • +%d G • +%d L"%[int(r.wave),int(r.gold_earned),int(r.lumber_earned)]
+	return line+"\n%d escaped your lane • %d camp leaks • %d damage to King\n%d/%d fighters standing • %d camp KOs • %d G income included"%[int(r.lane_leaks),int(r.team_leaks),int(r.king_damage),int(r.fighters_alive),int(r.fighters_total),int(r.team_kills),int(r.income_earned)]
 static func text(catalog:Dictionary,frame:Dictionary,selected:String,level:int)->String:
 	if frame.is_empty():return ""
 	var players:=int(frame.camps[0].team_size)
@@ -50,6 +55,8 @@ static func text(catalog:Dictionary,frame:Dictionary,selected:String,level:int)-
 		lines.append("%dx / %dx  %s • %s"%[row.per_lane,row.per_camp,row.name,", ".join(row.traits)])
 	lines.append("%d regular enemies per lane • %d per camp"%[count,count*players])
 	lines.append("Rival-purchased enemies are hidden until they arrive.")
+	var recap:=recap_text(frame)
+	if not recap.is_empty():lines.append("");lines.append(recap)
 	lines.append("")
 	var summary:=army(frame)
 	lines.append("YOUR ARMY • %d G INVESTED • %d/%d FIGHTERS"%[summary.value,summary.count,SiegeVanguardBoard.ROSTER_CAP])
@@ -121,7 +128,7 @@ static func guide(players:int,policy:String)->String:
 		"",
 		"5  •  MOVE THE CAMERA",
 		"MY SQUARE returns to your build area. BOTH CAMPS shows both teams. Tap player or King cards to scout. ZOOM cycles detail; FULL MAP hides build controls. Drag or pinch to explore.",
-		"INTEL shows the regular next wave and exact warrior stats. RAID GUIDE shows monster costs and income. Rival purchased monsters stay hidden until arrival.",
+		"INTEL shows the regular next wave, last clear recap and exact warrior stats. RAID GUIDE shows monster costs and income. Rival purchased monsters stay hidden until arrival.",
 		"",
 		"Offline uses AI. Local private rooms and ranked tests require an actual local host; there is no public service yet."
 	]

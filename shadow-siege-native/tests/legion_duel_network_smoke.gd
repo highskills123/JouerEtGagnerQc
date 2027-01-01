@@ -31,10 +31,10 @@ func run()->void:
 	for i in range(2):assert(clients[i].register_player("Duel Seat %d"%i))
 	await until(func():return clients.all(func(c):return c.authenticated and c.advertised and c.duel_advertised))
 	# Exactly the old 4v4 capability request; cannot negotiate a solo room.
-	clients[1].duel_advertised=false
+	clients[1].duel_advertised=false;clients[0].recap_advertised=false
 	for c in clients:assert(c.enable_legion())
 	await until(func():return clients.all(func(c):return c.enabled))
-	assert(clients[0].duel_enabled and not clients[1].duel_enabled)
+	assert(clients[0].duel_enabled and not clients[1].duel_enabled and not clients[0].recap_enabled and clients[1].recap_enabled)
 	assert(not clients[1].queue_legion("DUEL",1,"free",6,1))
 	assert(clients[1].send({"op":"legion_queue","room":"DUEL","team":1,"policy":"free","rounds":6,"size":1}))
 	await until(func():return "legion_duel_unavailable" in errors)
@@ -63,6 +63,8 @@ func run()->void:
 			if clients.all(func(c):return not c.legion_result.is_empty()):break
 		elif m.phase=="build" and m.boards[0].wave>planned:
 			planned=m.boards[0].wave;await until(func():return clients.all(func(c):return int(c.legion_state.wave)==planned and c.legion_state.phase=="build"),true)
+			assert(not clients[0].legion_state.has("round_recap") and int(clients[1].legion_state.round_recap.wave)==planned)
+			assert(int(clients[1].legion_state.round_recap.lumber_earned)==int(m.recap(1).lumber_earned))
 			for c in clients:
 				var f:=c.legion_state;var cash:=int(f.gold);var owned:int=f.own_fighters.size()
 				if int(f.lumber)>=110:
