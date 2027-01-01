@@ -1,4 +1,6 @@
-# Play & Earn — US V10 Reward Hub
+# Play & Earn — US V11 Reward Hub
+
+V11 : tickets d’aide locaux pour offres déjà commencées (motifs structurés, ouverture et fermeture, aucun envoi externe), et catalogue CPX Research fictif lié à l’utilisateur, expiration 120 s, validation du lien sans l’exposer. 56 tests JavaScript réussis. Le scénario Android vérifie aussi ticket et recherche; pas encore exécuté pour V11. Aucun revenu réel.
 
 La correction native V9.1 (ressources embarquées et CSP par hachage, diagnostics du test Android) est intégrée. Correction de l’assertion texte V9.2 également intégrée (CSS majuscules). En attente de la validation complète sur émulateur V9.2 avant publication V10.
 

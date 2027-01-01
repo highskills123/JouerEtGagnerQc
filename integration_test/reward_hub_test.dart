@@ -75,6 +75,21 @@ void main() {
     await click('[data-action="help"]');
     await until("document.querySelector('#app').textContent.includes('Help center')");
     await until("JSON.parse(localStorage.getItem('play-earn-us-demo-v2')).held===500");
+    await until("document.querySelector('#support-form')");
+    await c.runJavaScript("document.querySelector('#support-form [name=offer]').value='survey-demo'; document.querySelector('#support-form [name=reason]').selectedIndex=1;");
+    await click('#support-form button[type=submit]');
+    await until("demo.supportTickets.length===1 && demo.supportTickets[0].status==='open'");
+    await click('[data-action^="close-support:"]');
+    await until("demo.supportTickets[0].status==='closed' && demo.held===500 && demo.cash===120");
+    print('PE_ANDROID_SUPPORT_OK');
+    await click('[data-nav="missions"]');
+    await until("document.querySelector('#offer-search')");
+    await c.runJavaScript("document.querySelector('#offer-search').value='OPINION'");
+    await click('#offer-search-form button[type=submit]');
+    await until("document.querySelector('[data-action=\"offer:survey-demo\"]') && !document.querySelector('[data-action=\"offer:app-demo\"]')");
+    await click('[data-action="clear-offer-search"]');
+    await until("document.querySelector('[data-action=\"offer:app-demo\"]')");
+    print('PE_ANDROID_SEARCH_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');
   });
