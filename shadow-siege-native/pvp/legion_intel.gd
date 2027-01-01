@@ -121,7 +121,7 @@ static func guide(players:int,policy:String)->String:
 		"",
 		"3  •  WORKERS AND RAIDS",
 		"WORKER spends earned gold for +3 lumber/s. Base production is 2 lumber/s.",
-		"Starting with wave 2, spend lumber via SEND ENEMIES during PREP. Tap a monster. It arrives on the next wave; sends also grow gold income.",
+		"Starting with wave 2, spend lumber via SEND ENEMIES during PREP. Tap a monster; QUEUED confirms the actual purchase. It arrives on the next wave; sends also grow gold income.",
 		("In 4v4, select which rival lane receives the raid. In 1v1 there is just one rival lane."),
 		"KING spends lumber to improve the team's actual King, not your fighter.",
 		"",

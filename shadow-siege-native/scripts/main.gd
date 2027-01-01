@@ -696,7 +696,7 @@ func show_menu()->void:
 	var secondary:=HBoxContainer.new()
 	secondary.add_theme_constant_override("separation",12)
 	root_box.add_child(secondary)
-	home_modes=btn(secondary,"GAME MODES",show_mode_menu)
+	home_modes=btn(secondary,"LEGION & MODES",show_mode_menu)
 	home_armory=btn(secondary,"ARMORY",show_armory_menu)
 	home_options=btn(secondary,"",show_options_menu)
 	home_options.tooltip_text="Options"

@@ -25,10 +25,11 @@ class Legion:
     def adb(*args):
         return subprocess.check_output(["adb",*map(str,args)])
     def logs(self):return self.adb("logcat","-d","-v","brief").decode(errors="replace")
-    def wait(self,pattern,timeout=180,after=0):
+    def wait(self,pattern,timeout=180,after=0,accept=None):
         end=time.monotonic()+timeout
         while time.monotonic()<end:
             m=list(re.finditer(pattern,self.logs()[after:]))
+            if accept is not None:m=[row for row in m if accept(row)]
             if m:return m[-1]
             time.sleep(.2)
         raise AssertionError("Missing actual Legion evidence: "+pattern)
@@ -108,10 +109,16 @@ class Legion:
         assert before["phase"]=="build" and not before["ready"],before
         self.control("BUILD")
         return self.state(owned=before["owned"]+1,gold=before["gold"]-cost)
-    def camera(self,zoom=None,full=None,after=0):
+    def camera(self,zoom=None,full=None,after=0,focus=None):
         pattern=r"SS_NATIVE_LEGION_CAMERA "+(str(zoom) if zoom is not None else r"\d+")+r" (-?[\d.]+) (-?[\d.]+) (\d+) (\d+) (\d+) (\d+) "+(str(full).lower() if full is not None else r"(?:true|false)")
-        row=self.wait(pattern,after=after)
+        row=self.wait(pattern,after=after,timeout=20,accept=(lambda m:focus(float(m.group(1)),float(m.group(2)))) if focus else None)
         return tuple(float(v) for v in row.groups())
+    def close_raid_picker(self,queued,wave,after):
+        self.wait(rf"SS_NATIVE_LEGION_SEND_BUTTON {queued} {wave} true SEND • {queued} QUEUED",after=after,timeout=15)
+        mark=len(self.logs())
+        self.control("RAID",after=after)
+        self.wait(rf"SS_NATIVE_LEGION_SEND_BUTTON {queued} {wave} false SEND • {queued} QUEUED",after=mark,timeout=15)
+        # The verified marker follows the actual coordinates of the newly laid-out controls.
     def result(self): return self.state(phase="finished",timeout=360)
 
 COST={"vanguard":100,"ranger":125,"bulwark":155,"arcanist":145,"dawnkeeper":160,"ironclad":180,"windrunner":95,"stormshot":160,"frostbow":140,"emberseer":170,"spearwarden":125,"runelord":200}
@@ -161,7 +168,9 @@ def run_offline(package,out):
     f.state(phase="build",wave=1,lumber=lambda x:x>=110)
     f.control("RAID");f.control("GATE");before=len(f.logs());f.control("SEND_ARMOR")
     f.paid_raid("offline",before)
+    f.wait(r"SS_NATIVE_LEGION_SEND_BUTTON 1 2 true SEND • 1 QUEUED",after=before,timeout=15)
     f.shot("08-real-paid-raid")
+    f.close_raid_picker(1,2,before)
     f.control("READY");f.state(wave=2,phase="wave");f.control("SPEED")
     # Complete the rest using only actual legal prep and earned resources.
     for wave in range(2,6):
@@ -225,7 +234,8 @@ def run_private(package,out):
     f.control("RAID");f.control("GATE")
     before=len(f.logs());f.control("SEND_ARMOR")
     f.paid_raid("private",before)
-    f.shot("07-host-paid-rival-send");f.control("READY")
+    f.wait(r"SS_NATIVE_LEGION_SEND_BUTTON 1 2 true SEND • 1 QUEUED",after=before,timeout=15)
+    f.shot("07-host-paid-rival-send");f.close_raid_picker(1,2,before);f.control("READY")
     for wave in range(2,6):
         s=f.state(wave=wave,phase="build",timeout=360)
         for pad in [45,55,60,65]:

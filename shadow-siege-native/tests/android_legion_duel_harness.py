@@ -62,6 +62,7 @@ def prove_clear_recap(f,wave,income):
     f.shot(f"recap-{wave}-intel")
     before=len(f.logs());f.adb("shell","input","keyevent","KEYCODE_BACK")
     f.wait(r"SS_NATIVE_LEGION_MODAL_BACK INTEL",after=before)
+    f.wait(r"SS_NATIVE_LEGION_ROLE_PAGE ",after=before,timeout=15)
     f.state(wave=wave,phase="build",gold=s["gold"],owned=s["owned"])
     before=len(f.logs());f.control("PAUSE");f.wait(r"SS_NATIVE_LEGION_PAUSED false",after=before)
     with (f.out/"clear-recap.txt").open("a") as out:
@@ -71,6 +72,7 @@ def prove_duel(f,private):
     s=f.state(mode="private" if private else "offline",policy="free" if private else "random",team=1 if private else 0,seat=0,rounds=6,phase="build",wave=0,gold=600)
     expected=12 if private else 5
     assert len(s["choices"])==expected and len(set(s["choices"]))==expected
+    f.wait(r"SS_NATIVE_LEGION_SEND_BUTTON 0 1 false SEND • WAVE 2",timeout=15)
     f.wait(r"SS_NATIVE_LEGION_CAMPS 29 23 \d+ \d+ 320 320 \d+ \d+")
     own=f.camera(2,False);own_pixels=assert_own_zoom(f.shot("02-full-owned-square"),own)
     at=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,at)
@@ -98,7 +100,9 @@ def prove_duel(f,private):
     next_round=f.state(wave=1,phase="build",lumber=lambda v:v>=110)
     if not private:assert len(next_round["choices"])==5 and set(next_round["choices"])!=set(choices)
     f.control("RAID");mark=len(f.logs());f.control("SEND_ARMOR");f.paid_raid("private" if private else "offline",mark,0)
+    f.wait(r"SS_NATIVE_LEGION_SEND_BUTTON 1 2 true SEND • 1 QUEUED",after=mark,timeout=15)
     f.shot("06-real-opposing-lane-raid")
+    f.close_raid_picker(1,2,mark)
     if not private:strengthen_random(f,f.state(phase="build",wave=1),army)
     f.control("READY")
     for wave in range(2,6):

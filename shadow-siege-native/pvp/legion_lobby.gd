@@ -371,12 +371,21 @@ func refresh()->void:
 	send_row.visible=prep and picker=="raid";king_row.visible=prep and picker=="king"
 	gate_button.visible=players>1;gate_button.text="RIVAL %d"%[gate+1];page_button.text="MORE ›" if send_page==0 else "‹ BACK"
 	var affordable:=false
+	var cheapest:=9999
 	for kind in send_cards:
 		var c:Button=send_cards[kind];var price:=int(frame.raid.prices[kind]);var unlocked:=int(frame.raid.next_wave)>=int(frame.raid.unlocks[kind])
 		c.visible=(kind in ["scout","armor","hound","shield"])==(send_page==0);var gain:=mini(SiegeWarEconomyMatch.INCOME_CAP,int(frame.income)+int(SiegeWarEconomyMatch.INCOME_STEP[kind]))-int(frame.income);c.text="%s\n%dL · +%dG"%[kind.capitalize(),price,gain]
 		c.disabled=not prep or not bool(frame.raid.available) or not unlocked or int(frame.lumber)<price
+		if unlocked:cheapest=mini(cheapest,price)
 		if not c.disabled:affordable=true
-	send_button.text="SEND ENEMIES" + (" ✓" if affordable else "")
+	# Distinguish an actual paid queued raid from a merely affordable option.
+	send_button.text="SEND ENEMIES"
+	var queued:=int(frame.raid.used)
+	if not prep:send_button.text="SEND • PREP ONLY"
+	elif queued>0:send_button.text="SEND • %d QUEUED"%queued
+	elif int(frame.raid.next_wave)<2:send_button.text="SEND • WAVE 2"
+	elif frame.raid.available and not affordable:send_button.text="SEND • %d L MIN"%cheapest
+	send_button.tooltip_text="Paid raids arrive next wave; %d of %d queued."%[queued,SiegeTowerWarsMatch.MAX_SENDS_PER_SEAT]
 	for kind in king_cards:
 		var c:Button=king_cards[kind];var price:=int(frame.king_upgrade_prices[kind]);c.text="%s %s"%[kind.capitalize(),("%d L"%price) if price>=0 else "MAX"];c.disabled=not prep or price<0 or int(frame.lumber)<price
 	ready_button.disabled=not prep and not frame.finished;ready_button.text="NEW GAME" if frame.finished else ("READY %ds"%ceili(float(frame.build_ticks)/30.0) if prep else ("WAITING" if frame.phase=="build" else "FIGHTING"))
@@ -463,6 +472,7 @@ func report_field()->void:
 		var p:=arena.point(arena.world_pad(slot))
 		if Rect2(Vector2.ZERO,arena.size).has_point(p):
 			var screen:=arena.get_screen_transform()*p;print("SS_NATIVE_LEGION_PAD ",slot," ",roundi(screen.x)," ",roundi(screen.y))
+	print("SS_NATIVE_LEGION_SEND_BUTTON ",int(frame.raid.used)," ",int(frame.raid.next_wave)," ",str(send_row.visible)," ",send_button.text)
 
 func report_raid_receipt(receipt:Dictionary)->void:
 	if not diagnostic() or frame.is_empty():return

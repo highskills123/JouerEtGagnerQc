@@ -42,6 +42,7 @@ func run()->void:
  assert(SiegeLegionWire.frame(SiegeLegionProjection.snapshot(m,0,[],true),g))
  var lobby:=SiegeLegionLobby.new();lobby.setup(data);root.add_child(lobby);lobby.size=Vector2(720,1280);await process_frame
  lobby.players=1;lobby.policy="free";lobby.rounds=6;lobby.start(1);lobby.set_process(false);await process_frame
+ assert(lobby.send_button.text=="SEND • WAVE 2")
  for pair in [[10,"bulwark"],[20,"ranger"],[30,"arcanist"],[40,"vanguard"]]:lobby.act("recruit",{"slot":pair[0],"kind":pair[1]})
  lobby.act("worker");lobby.act("ready")
  for i in range(10000):
@@ -58,14 +59,19 @@ func run()->void:
  lobby.pause_button.pressed.emit();assert(not lobby.practice.paused)
  while lobby.practice.game.embers[0]<65 and lobby.practice.game.phase=="build":lobby.practice.advance(1.0/30)
  assert(lobby.practice.game.phase=="build")
+ lobby.refresh()
+ assert(lobby.send_button.text=="SEND ENEMIES" and lobby.frame.raid.used==0)
+ lobby.send_button.pressed.emit();assert(lobby.send_row.visible)
  lobby.act("send",{"kind":"scout","gate":0})
- assert(lobby.practice.game.income_rates[0]==12)
+ assert(lobby.practice.game.income_rates[0]==12 and lobby.send_button.text=="SEND • 1 QUEUED" and lobby.frame.raid.used==1)
+ lobby.send_button.pressed.emit();assert(not lobby.send_row.visible and lobby.send_button.text=="SEND • 1 QUEUED")
  lobby.act("ready")
  for i in range(12000):
   lobby.practice.advance(1.0/30)
   if lobby.practice.game.phase=="build" and lobby.practice.game.boards[0].wave==2:break
  lobby.refresh()
  var second:Dictionary=lobby.frame.round_recap
+ assert(lobby.frame.raid.used==0 and not lobby.send_button.text.contains("QUEUED"))
  assert(second.wave==2 and second.income_earned==12 and second.gold_earned>=12 and lobby.info.text.contains("WAVE 2 CLEAR"))
  # A real match forfeit must not invent another completed wave.
  lobby.act("ready")

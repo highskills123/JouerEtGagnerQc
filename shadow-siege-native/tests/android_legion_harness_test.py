@@ -9,6 +9,13 @@ class TestLegionEvidence(unittest.TestCase):
         self.assertEqual(len(parse_state(a)["choices"]),5)
         r=parse_state(a+"\n"+b)
         self.assertEqual((r["team"],r["seat"],r["rounds"],r["owned"],r["ready"],len(r["choices"])),(1,2,30,5,True,12))
+    def test_camera_rejects_same_zoom_at_previous_focus(self):
+        class Fake(Legion):
+            def __init__(self): pass
+            def logs(self):
+                return "SS_NATIVE_LEGION_CAMERA 2 22.0 6.0 360 590 692 600 false\nSS_NATIVE_LEGION_CAMERA 2 22.0 18.0 360 590 692 600 false"
+        self.assertEqual(Fake().camera(2,False,focus=lambda x,y:x>15 and y>9)[:2],(22.0,18.0))
+        self.assertEqual(Fake().camera(2,False,focus=lambda x,y:y<9)[:2],(22.0,6.0))
     def test_incomplete_log_rejected(self):
         self.assertEqual(parse_state("SS_NATIVE_LEGION_STATE offline random 0 0"),{})
     def test_free_pick_pages_are_visited_in_both_directions(self):

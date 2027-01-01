@@ -21,13 +21,13 @@ def run_showcase(package,out):
     mark=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,mark)
     both=f.overview_shot("05-both-real-camps",overview,(29,23),13)
     (f.out/"pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both}))
-    mark=len(f.logs());f.control("SEAT_1_0");rival=f.camera(2,False,mark)
+    mark=len(f.logs());f.control("SEAT_1_0");rival=f.camera(2,False,mark,focus=lambda x,y:x>own[0]+5)
     assert rival[0]>own[0]+5
     f.state(pad=-1,gold=600,owned=0);f.shot("06-real-rival-scout")
-    mark=len(f.logs());f.control("KING_VIEW_1");king=f.camera(2,False,mark)
+    mark=len(f.logs());f.control("KING_VIEW_1");king=f.camera(2,False,mark,focus=lambda x,y:x>own[0]+5 and y>rival[1]+3)
     assert king[1]>rival[1]+3
     f.state(pad=-1,gold=600,owned=0);f.shot("07-actual-rival-king")
-    mark=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,mark)
+    mark=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,mark,focus=lambda x,y:abs(x-own[0])<.2 and abs(y-own[1])<.2)
     f.control("INTEL");f.wait(r"SS_NATIVE_LEGION_INTEL_TAB wave 0 600")
     f.shot("08-real-wave-intel")
     f.control("INTEL_TOGGLE");f.wait(r"SS_NATIVE_LEGION_INTEL_TAB raid 0 600")
