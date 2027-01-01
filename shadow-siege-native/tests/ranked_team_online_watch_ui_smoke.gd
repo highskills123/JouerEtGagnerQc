@@ -45,7 +45,20 @@ func play(size:int,group:Array[SiegeRankedClient])->void:
 	assert(lobby.get_viewport_rect().encloses(lobby.team_aid_button.get_global_rect()))
 	var own_seq:=game.next_sequence(0);var ally_seq:=game.next_sequence(1);var own_gold:int=game.board_for(0).gold;var ally_gold:int=game.board_for(1).gold
 	probe.events.clear()
-	lobby.team_aid_button.pressed.emit()
+	# Exercise an actual Control press across incoming live snapshots,
+	# rather than relying only on a synthetic pressed signal. Previously
+	# every refresh disabled and immediately re-enabled this button,
+	# cancelling a held touch even when the ally remained eligible.
+	await process_frame;await process_frame
+	lobby.team_aid_button.grab_focus()
+	assert(lobby.team_aid_button.has_focus())
+	var touch_down:=InputEventAction.new();touch_down.action="ui_accept";touch_down.pressed=true;touch_down.strength=1.0
+	root.push_input(touch_down,true);await process_frame
+	assert(lobby.team_aid_button.is_pressed(),"actual observer press did not start")
+	for i in range(12):await pump(true)
+	assert(lobby.team_aid_button.is_pressed() and not lobby.team_aid_button.disabled,"live snapshot cancelled an eligible held press")
+	var touch_up:=InputEventAction.new();touch_up.action="ui_accept";touch_up.pressed=false
+	root.push_input(touch_up,true);await process_frame
 	await until(func():return int(lobby.arena.state.get("seat",-1))==1,true)
 	assert(lobby.action_summary.text.contains("READ ONLY") and lobby.action_summary.text.contains("WATCH UI"))
 	await process_frame;await process_frame

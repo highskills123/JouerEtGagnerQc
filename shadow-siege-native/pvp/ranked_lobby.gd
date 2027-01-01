@@ -194,6 +194,7 @@ func report_touch(target:String,control:Control,local:Vector2=Vector2(-1,-1))->v
 	await get_tree().process_frame
 	await get_tree().create_timer(.3).timeout
 	if not is_instance_valid(control) or not control.is_inside_tree() or not control.is_visible_in_tree():return
+	if target=="PVP_ONLINE_WATCH" and (not control is Button or control.disabled):return
 	var pos:=control.size*.5 if local.x<0 else local
 	var screen:Vector2=control.get_screen_transform()*pos
 	print("SS_NATIVE_TOUCH ",target," ",roundi(screen.x)," ",roundi(screen.y))
@@ -1439,6 +1440,7 @@ func cycle_online_watch()->void:
 	var index:=seats.find(client.team_watch_target)+1
 	var target:=seats[index] if index<seats.size() else -1
 	if client.request_team_watch(target):
+		if OS.is_debug_build() and OS.has_feature("android"):print("SS_NATIVE_ONLINE_WATCH_REQUEST ",target)
 		selected_cell=Vector2i(-1,-1);mode="build";refresh_match()
 func select_team_aid()->void:
 	if team_practice!=null and team_practice.game.board_for(0).phase in ["won","lost"]:
@@ -1999,7 +2001,10 @@ func refresh_match()->void:
 	upgrade_button.disabled=upgrade_disabled;upgrade_button.text=upgrade_text;upgrade_button.tooltip_text=upgrade_tip;sell_button.text=sell_text
 	SiegeGuardianTierFX.update_upgrade_icon(upgrade_button,t.get("level"),int(t.get("upgrade_cost",-1)),s.phase in ["build","wave"] and not t.is_empty())
 	time_summary.text=time_text;update_hud_tint(time_summary,tint)
-	if team_battle and is_instance_valid(team_aid_button):
+	# During an ended personal defense, this same control is the live
+	# observer button. Do not briefly disable/relabel it on every server
+	# snapshot as an ordinary aid action: that cancels a held touch.
+	if team_battle and is_instance_valid(team_aid_button) and s.phase not in ["won","lost"]:
 		var support=s.get("support",{})
 		team_aid_button.visible=support is Dictionary and support.has("cost")
 		team_aid_button.disabled=battle_pending() or not battle_connected() or eligible_aid_seats().is_empty()
@@ -2016,13 +2021,20 @@ func refresh_match()->void:
 			update_hud_tint(action_summary,Color("#9de9b5"))
 		else:update_hud_tint(action_summary,Color("#f9e5ca"))
 	if team_battle and s.phase in ["won","lost"]:
-		for control in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button,team_aid_button]:
+		for control in [ready_button,upgrade_button,sell_button,priority_button,move_button,spell_button]:
 			if is_instance_valid(control):control.disabled=true
 		for control in roster.values():control.disabled=true
 		action_text="YOUR DEFENSE COMPLETE • TEAM STILL PLAYING"
 		var watchable:=practice_active_allies()
+		# Assign exactly one final disabled state per snapshot, including
+		# the no-candidate case. A held valid WATCH ALLY stays pressed.
+		if team_practice!=null:
+			team_aid_button.disabled=watchable.is_empty()
+			team_aid_button.visible=true
+			if watchable.is_empty():team_aid_button.text="TEAM DONE"
+		elif s.get("watch_supported",false)!=true:
+			team_aid_button.disabled=true;team_aid_button.text="TEAM DONE"
 		if not watchable.is_empty():
-			team_aid_button.disabled=false
 			team_aid_button.text="WATCH ALLY" if practice_spectator_seat<0 else ("NEXT ALLY" if watchable.find(practice_spectator_seat)<watchable.size()-1 else "OWN FIELD")
 			team_aid_button.tooltip_text="Watch an active bot teammate's true board. Read-only; no battle or rank actions."
 			if OS.is_debug_build() and OS.has_feature("android") and not practice_watch_reported:
@@ -2033,14 +2045,20 @@ func refresh_match()->void:
 		if team_practice==null and s.get("watch_supported",false)==true:
 			var live_allies:=client.team_watchable()
 			var current:=client.team_watch_target
+			team_aid_button.visible=true
 			team_aid_button.tooltip_text="Watch an active teammate's actual field. No actions or ranking change."
 			team_aid_button.disabled=client.team_watch_requested!=-2 or (live_allies.is_empty() and current<0)
-			team_aid_button.text="SWITCHING…" if client.team_watch_requested!=-2 else (("TEAM DONE" if live_allies.is_empty() else "WATCH ALLY") if current<0 else ("NEXT ALLY" if live_allies.find(current)<live_allies.size()-1 else "OWN FIELD"))
+			var active_other:=false
+			for member in s.members:
+				if int(member.team)==int(s.team) and int(member.seat)!=int(s.seat) and member.phase in ["build","wave"]:active_other=true;break
+			var inactive_caption:="RECONNECTING" if not battle_connected() else ("ALLY OFFLINE" if active_other else "TEAM DONE")
+			team_aid_button.text="SWITCHING…" if client.team_watch_requested!=-2 else ((inactive_caption if live_allies.is_empty() else "WATCH ALLY") if current<0 else ("NEXT ALLY" if live_allies.find(current)<live_allies.size()-1 else "OWN FIELD"))
 			if client.team_watch_requested!=-2:action_text="SWITCHING FIELD • READ ONLY"
 			elif online_watch:
 				action_text="WATCHING "+aid_partner_name(current).to_upper()+" • READ ONLY"
 				update_hud_tint(action_summary,Color("#9de9b5"))
 			elif current>=0:action_text="WAITING FOR ALLY FIELD • READ ONLY"
+			if team_aid_button.disabled or live_allies.is_empty():online_watch_button_reported=false
 			if not live_allies.is_empty() and not team_aid_button.disabled and OS.is_debug_build() and OS.has_feature("android"):
 				# Report the real enabled control once for installed evidence;
 				# switching produces a fresh coordinate after layout settles.
