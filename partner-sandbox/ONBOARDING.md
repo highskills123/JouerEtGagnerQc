@@ -7,9 +7,9 @@
 | Priorité | Réseau | Produit à demander | Ce qui existe en test | Blocage avant réel |
 |---|---|---|---|---|
 | 1 | [ayeT Studios](https://www.ayetstudios.com/products/offerwall) | Jeux, apps, offres Android | Vérification HMAC et annulations | Approbation écrite, exemples signés, rapprochement |
-| 2 | [BitLabs](https://developer.bitlabs.ai/docs/getting-started) | Sondages et offres | Callback d'offre stateful, pas celui des sondages | Approbation et spécification distincte des sondages |
+| After launch | [BitLabs](https://developer.bitlabs.ai/docs/getting-started) | Sondages et offres | Callback d'offre stateful, pas celui des sondages | Approbation et spécification distincte des sondages |
 | 3 | [Torox](https://torox.io/publisher-integration-guide/) | Offres multi-étapes | Quarantaine, jamais de crédit automatique | Signature couvrant l'événement ou rapport indépendant authentifié |
-| 4 | [CPX Research](https://publisher.cpx-research.com/index.php?page=register) | Sondages | Catalogue utilisateur fictif, expiration | Confirmation récompenses monétaires et callback signé |
+| 2 | [CPX Research](https://publisher.cpx-research.com/index.php?page=register) | Sondages | Catalogue utilisateur fictif, expiration | Confirmation récompenses monétaires et callback signé |
 
 Les liens et les détails techniques proviennent des sources officielles déjà répertoriées dans README.md. Les conditions commerciales et l'admissibilité doivent être confirmées **sur le compte effectivement approuvé**, sans présumer qu'un réseau acceptera Play & Earn. Le marché US est le projet actuel; le Canada et le Québec demandent une validation distincte (disponibilité des offres, retraits, devise, obligations et consentement).
 
@@ -34,3 +34,6 @@ Les liens et les détails techniques proviennent des sources officielles déjà 
 8. Publication et activation uniquement après autorisation explicite séparée du propriétaire.
 
 Une simulation réussie n'est ni un accord commercial ni un feu vert de production. Les quatre modules actuels sont des fixtures isolées, pas des endpoints utilisables en ligne.
+
+## Screening — 1 Jan 2027
+BitLabs application [current qualification](https://bitlabs.ai/contact) requires a live platform and at least 50,000 monthly active users; defer until qualified. [CPX publisher sign-up](https://publisher.cpx-research.com/index.php?page=register) includes an app-in-development path; public legal policies, accurate project details, fraud prevention and cash-incentive notification are necessary. [Torox publisher FAQ](https://torox.io/faq-monetise/) describes cash redemption; not proof of acceptance of this app. Current priority is ayeT, then CPX, then Torox.

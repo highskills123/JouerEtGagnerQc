@@ -1,4 +1,6 @@
-# Play & Earn — US V13 Reward Hub
+# Play & Earn — US V14 Reward Hub
+
+V14 : connexion par courriel vérifié, contrôle serveur de l’état du compte, blocages privés des récompenses/retraits suspects et contrôle de destinataire PayPal partagé. Nouveau schéma de test dédié uniquement; aucune migration ni activation sur serveur réel. Les versions antérieures de serveur sont bloquées par le client. Voir backend/SECURITY.md.
 
 V13 : illustrations vectorielles originales par catégorie et historique daté des transitions des offres, sans dates fabriquées pour les anciennes données. Voir le plan de raccordement partenaires dans partner-sandbox/ONBOARDING.md. Aucun partenaire réel ou paiement actif.
 

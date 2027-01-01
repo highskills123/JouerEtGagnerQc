@@ -17,6 +17,10 @@ create unique index unique_payment on jg_us_private.withdrawals(method,reference
 create table jg_us_private.offers(id uuid primary key default gen_random_uuid(),title text not null,description text not null,reward_cents integer not null check(reward_cents>0),category text not null default 'Apps' check(category in ('Surveys','Apps','Games')),duration_label text not null default 'Varies',enabled boolean not null default false);
 create table jg_us_private.eligible_users(uid uuid primary key references jg_us_private.accounts(uid),approved boolean not null default false,reviewed_by uuid not null references auth.users(id),reviewed_at timestamptz not null default now());
 alter table jg_us_private.eligible_users enable row level security;
+-- V14: operator-only holds; no client can write or release a hold.
+create table jg_us_private.risk_holds(uid uuid primary key references jg_us_private.accounts(uid),reason text not null check(length(reason) between 1 and 200),at timestamptz not null default now());
+alter table jg_us_private.risk_holds enable row level security;
+create index withdrawals_destination_review on jg_us_private.withdrawals(lower(trim(destination))) where status in ('pending','paid');
 create table jg_us_private.approved_providers(provider text primary key check(provider=lower(trim(provider))),enabled boolean not null default false);
 alter table jg_us_private.approved_providers enable row level security;
 alter table jg_us_private.settings enable row level security;
@@ -27,10 +31,23 @@ alter table jg_us_private.conversions enable row level security;
 alter table jg_us_private.withdrawals enable row level security;
 alter table jg_us_private.offers enable row level security;
 revoke all on all tables in schema jg_us_private from public,anon,authenticated;
+-- Use the server-owned Auth row, never editable user_metadata or client claims.
+create function jg_us_private.require_verified(p_uid uuid) returns void language plpgsql security definer set search_path='' as $$
+begin
+ if p_uid is null or not exists(select 1 from auth.users u where u.id=p_uid and u.email is not null and u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false) and (u.banned_until is null or u.banned_until<=now())) then
+  raise exception 'Verified email account required';
+ end if;
+end $$;
+create function jg_us_private.require_clear(p_uid uuid) returns void language plpgsql security definer set search_path='' as $$
+begin
+ perform jg_us_private.require_verified(p_uid);
+ if exists(select 1 from jg_us_private.risk_holds where uid=p_uid) then raise exception 'Account requires additional review'; end if;
+end $$;
 create function jg_us_private.me() returns uuid language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid();
 begin
  if u is null or coalesce((auth.jwt()->>'is_anonymous')::boolean,false) then raise exception 'Sign in required'; end if;
+ perform jg_us_private.require_verified(u);
  insert into jg_us_private.accounts(uid) values(u) on conflict(uid) do nothing;
  return u;
 end $$;
@@ -38,14 +55,14 @@ create function jg_us_private.must_admin() returns uuid language plpgsql securit
 declare u uuid:=jg_us_private.me();
 begin if not exists(select 1 from jg_us_private.admins where uid=u) then raise exception 'Admin access required'; end if; return u; end $$;
 create function jg_us_private.must_live() returns void language plpgsql security definer set search_path='' as $$
-begin if not (select live_enabled from jg_us_private.settings where singleton) then raise exception 'Real rewards disabled'; end if; end $$;
+begin if not coalesce((select live_enabled from jg_us_private.settings where singleton),false) then raise exception 'Real rewards disabled'; end if; end $$;
 create function jg_us_private.dashboard() returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=jg_us_private.me(); a jg_us_private.accounts%rowtype; is_admin boolean; active boolean; result jsonb;
 begin
  select * into a from jg_us_private.accounts where uid=u;
  select exists(select 1 from jg_us_private.admins where uid=u) into is_admin;
  select live_enabled into active from jg_us_private.settings where singleton;
- result:=jsonb_build_object('currency','USD','market','US','eligible',exists(select 1 from jg_us_private.eligible_users where uid=u and approved),'coins',a.coins,'cash',a.cash,'held',a.held,'plays',a.plays,'daily',a.daily,'streak',a.streak,'bestStreak',a.best_streak,'playDay',a.play_day,'todayPlays',a.today_plays,'goalDay',a.goal_day,'owned',a.owned,'equipped',a.equipped,'paid',coalesce((select sum(amount) from jg_us_private.withdrawals where uid=u and status='paid'),0),'ref',a.referral,
+ result:=jsonb_build_object('currency','USD','market','US','securityVersion',14,'emailVerified',true,'reviewHold',exists(select 1 from jg_us_private.risk_holds where uid=u),'eligible',exists(select 1 from jg_us_private.eligible_users where uid=u and approved),'coins',a.coins,'cash',a.cash,'held',a.held,'plays',a.plays,'daily',a.daily,'streak',a.streak,'bestStreak',a.best_streak,'playDay',a.play_day,'todayPlays',a.today_plays,'goalDay',a.goal_day,'owned',a.owned,'equipped',a.equipped,'paid',coalesce((select sum(amount) from jg_us_private.withdrawals where uid=u and status='paid'),0),'ref',a.referral,
  'code',(select referral from jg_us_private.accounts where uid=a.referred_by),'admin',is_admin,'active',active,
  'ledger',coalesce((select jsonb_agg(to_jsonb(l) order by l.at desc) from (select id,label,kind,amount,at from jg_us_private.ledger where uid=u order by at desc limit 100) l),'[]'::jsonb),
  'requests',coalesce((select jsonb_agg(to_jsonb(w) order by w.at desc) from (select id,amount,method,status,at from jg_us_private.withdrawals where uid=u order by at desc limit 100) w),'[]'::jsonb),
@@ -84,8 +101,14 @@ create function jg_us_private.withdraw(p_amount integer,p_method text,p_destinat
 declare u uuid:=jg_us_private.me(); rid uuid;
 begin
  perform jg_us_private.must_live();
+ perform 1 from jg_us_private.accounts where uid=u for update;
+ perform jg_us_private.require_clear(u);
  if not exists(select 1 from jg_us_private.eligible_users where uid=u and approved) then raise exception 'Account eligibility review required'; end if;
  if p_amount is null or p_amount not between 500 and 10000 or p_method is null or p_method not in ('PayPal') or p_destination is null or length(p_destination)>200 or p_destination !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then raise exception 'Invalid cash-out request'; end if;
+ -- PayPal email reuse across unrelated accounts needs review, not an automatic ban.
+ -- Serialize normalized destination checks so concurrent requests cannot bypass the rule.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(lower(trim(p_destination)),14));
+ if exists(select 1 from jg_us_private.withdrawals where lower(trim(destination))=lower(trim(p_destination)) and uid<>u and status in ('pending','paid')) then raise exception 'Payout requires additional review'; end if;
  update jg_us_private.accounts set cash=cash-p_amount,held=held+p_amount where uid=u and cash>=p_amount;
  if not found then raise exception 'Insufficient available cash'; end if;
  if exists(select 1 from jg_us_private.withdrawals where uid=u and status='pending') then raise exception 'A cash-out is already pending'; end if;
@@ -99,6 +122,8 @@ begin
  perform jg_us_private.must_live();
  if p_user is null or p_gross is null or p_gross not between 3 and 100000 or p_provider is null or length(trim(p_provider)) not between 1 and 80 or p_event is null or length(trim(p_event)) not between 1 and 160 then raise exception 'Invalid conversion'; end if;
  if not exists(select 1 from jg_us_private.approved_providers where provider=lower(trim(p_provider)) and enabled) then raise exception 'Partner is not approved'; end if;
+ perform 1 from jg_us_private.accounts where uid=p_user for update;
+ perform jg_us_private.require_clear(p_user);
  if not exists(select 1 from jg_us_private.eligible_users where uid=p_user and approved) then raise exception 'Account eligibility review required'; end if;
  reward:=(p_gross*40)/100;
  insert into jg_us_private.conversions(provider,event_id,uid,gross,reward,verified_by) values(lower(trim(p_provider)),trim(p_event),p_user,p_gross,reward,operator);
@@ -113,6 +138,12 @@ begin
  if p_status='paid' and (p_reference is null or length(trim(p_reference)) not between 1 and 160) then raise exception 'External payment reference required'; end if;
  select * into r from jg_us_private.withdrawals where id=p_id for update;
  if not found or r.status<>'pending' then raise exception 'Request not available'; end if;
+ if p_status='paid' then
+  perform jg_us_private.must_live();
+  perform 1 from jg_us_private.accounts where uid=r.uid for update;
+  perform jg_us_private.require_clear(r.uid);
+  if not exists(select 1 from jg_us_private.eligible_users where uid=r.uid and approved) then raise exception 'Account eligibility review required'; end if;
+ end if;
  update jg_us_private.accounts set held=held-r.amount,cash=cash+(case when p_status='rejected' then r.amount else 0 end) where uid=r.uid and held>=r.amount;
  if not found then raise exception 'Reserved balance is inconsistent'; end if;
  update jg_us_private.withdrawals set status=p_status,reference=case when p_status='paid' then trim(p_reference) else null end,resolved_by=operator,resolved_at=now() where id=p_id;

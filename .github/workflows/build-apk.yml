@@ -1,4 +1,4 @@
-name: Build Play and Earn V13 Reward Hub test APK
+name: Build Play and Earn V14 Reward Hub test APK
 on:
   push:
     branches: [play-earn-reward-hub]
@@ -34,10 +34,10 @@ jobs:
           flutter pub get
           flutter build apk --debug --target-platform android-arm64
           mkdir -p delivery
-          cp build/app/outputs/flutter-apk/app-debug.apk delivery/PlayAndEarn_V13_REWARD_HUB_TEST.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk delivery/PlayAndEarn_V14_REWARD_HUB_TEST.apk
       - name: Validate APK
         run: |
-          APK=delivery/PlayAndEarn_V13_REWARD_HUB_TEST.apk
+          APK=delivery/PlayAndEarn_V14_REWARD_HUB_TEST.apk
           test -s "$APK"
           unzip -t "$APK" | tail -1
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
@@ -45,8 +45,8 @@ jobs:
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: PlayAndEarn_V13_REWARD_HUB_TEST
-          path: delivery/PlayAndEarn_V13_REWARD_HUB_TEST.apk
+          name: PlayAndEarn_V14_REWARD_HUB_TEST
+          path: delivery/PlayAndEarn_V14_REWARD_HUB_TEST.apk
           compression-level: 0
           retention-days: 14
   installed-smoke:
@@ -84,3 +84,25 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: flutter test integration_test/reward_hub_test.dart -d emulator-5554 --dart-define=JG_SMOKE_TEST=true --reporter expanded
+
+  backend-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test SQL security against isolated Postgres (fake Auth rows)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat tests/sql/auth_stub.sql backend/setup.sql tests/sql/security_v14.sql | docker exec -i "$PG_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1
