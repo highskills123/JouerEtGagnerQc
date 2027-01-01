@@ -35,6 +35,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
     await until("document.querySelector('#app h1')?.textContent.trim()==='Earn your way.'");
+    await until("document.querySelectorAll('.category-art').length===3 && document.documentElement.scrollWidth<=innerWidth+1");
     print('PE_ANDROID_HOME_OK');
     await until("document.querySelector('#app').textContent.includes('PRACTICE MODE')");
     await click('[data-action="withdraw"]');
@@ -100,6 +101,12 @@ void main() {
     await click('.resume-card [data-action="offer:research-demo"]');
     await until("document.querySelector('#demo-offer-form') && demo.cash===120 && demo.held===500");
     print('PE_ANDROID_SAVED_RESUME_OK');
+    await until("document.querySelector('.timeline-started time') && C.offerTimeline(demo,'research-demo').length===1");
+    await c.runJavaScript("document.querySelector('[name=preference]').selectedIndex=1;document.querySelector('[name=duration]').selectedIndex=1");
+    await click('#demo-offer-form button[type=submit]');
+    await click('[data-action="offer:research-demo"]');
+    await until("document.querySelector('.timeline-pending time') && C.offerTimeline(demo,'research-demo').length===2 && demo.cash===120 && demo.held===500");
+    print('PE_ANDROID_TIMELINE_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');
   });

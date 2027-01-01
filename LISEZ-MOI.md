@@ -1,4 +1,6 @@
-# Play & Earn — US V12 Reward Hub
+# Play & Earn — US V13 Reward Hub
+
+V13 : illustrations vectorielles originales par catégorie et historique daté des transitions des offres, sans dates fabriquées pour les anciennes données. Voir le plan de raccordement partenaires dans partner-sandbox/ONBOARDING.md. Aucun partenaire réel ou paiement actif.
 
 V12 : favoris locaux avec liste filtrée, reprise des offres commencées sur le tableau de bord, contrôle accessible de sauvegarde. Aucun changement de solde, aucun partenaire réel.
 

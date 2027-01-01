@@ -28,7 +28,9 @@ const getOffer=id=>{const o=offers.find(o=>o.id===id);if(!o)throw Error('Unknown
 const savedOffers=s=>[...new Set((Array.isArray(s.savedOffers)?s.savedOffers:[]).filter(id=>offers.some(o=>o.id===id)))];
 function toggleSavedOffer(s,id){getOffer(id);const next=copy(s),saved=savedOffers(s);next.savedOffers=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];return next}
 const offerStatus=(s,id)=>s.done.includes(id)?'credited':s.offerProgress?.[id]?.status||'available';
-function transition(s,id,from,to){getOffer(id);if(offerStatus(s,id)!==from)throw Error('This offer is not eligible for that action.');s=copy(s);s.offerProgress={...s.offerProgress,[id]:{...s.offerProgress?.[id],status:to,at:new Date().toISOString()}};return s}
+const progressStates=['started','pending','credited','declined'];
+function offerTimeline(s,id){getOffer(id);const p=s.offerProgress?.[id],valid=e=>e&&progressStates.includes(e.status)&&typeof e.at==='string'&&Number.isFinite(Date.parse(e.at));if(!p)return [];if(Array.isArray(p.history)){const seen=new Set();return p.history.filter(e=>valid(e)&&!seen.has(e.status)&&seen.add(e.status)).slice(0,3).map(e=>({status:e.status,at:e.at}))}return valid(p)?[{status:p.status,at:p.at}]:[]}
+function transition(s,id,from,to){getOffer(id);if(offerStatus(s,id)!==from)throw Error('This offer is not eligible for that action.');s=copy(s);const at=new Date().toISOString(),history=[...offerTimeline(s,id),{status:to,at}];s.offerProgress={...s.offerProgress,[id]:{...s.offerProgress?.[id],status:to,at,history}};return s}
 const startOffer=(s,id)=>transition(s,id,'available','started');
 const submitOffer=(s,id)=>transition(s,id,'started','pending');
 function resolveOffer(s,id,decision){if(!['credited','declined'].includes(decision))throw Error('Invalid review decision.');const next=transition(s,id,'pending',decision);return decision==='credited'?offer(next,getOffer(id)):next}
@@ -37,5 +39,5 @@ const supportReasons=['Missing reward','Tracking delay','Offer declined','Other 
 function openSupport(s,offerId,reason){getOffer(offerId);if(!['started','pending','declined','credited'].includes(offerStatus(s,offerId)))throw Error('Start a practice offer first.');if(!supportReasons.includes(reason))throw Error('Select a valid reason.');if((s.supportTickets||[]).some(t=>t.offerId===offerId&&t.status==='open'))throw Error('A demo ticket is already open for this offer.');s=copy(s);s.supportTickets=[{id:id(),offerId,reason,status:'open',at:new Date().toISOString()},...(s.supportTickets||[])].slice(0,50);return s}
 function closeSupport(s,ticketId){s=copy(s);const t=(s.supportTickets||[]).find(t=>t.id===ticketId);if(!t||t.status!=='open')throw Error('Open demo ticket not found.');t.status='closed';return s}
 const level=plays=>Math.floor((Number(plays)||0)/5)+1;
-const api={MIN,MAX,DAILY,GAME,DAILY_CAP,GOAL,GOAL_BONUS,utcDay,yesterday,initial,daily,game,adReward,goal,shop,catalog,offer,offerStatus,startOffer,submitOffer,resolveOffer,pendingOfferTotal,savedOffers,toggleSavedOffer,supportReasons,openSupport,closeSupport,request,resolve,money,esc,offers,level};if(typeof module!=='undefined')module.exports=api;else root.Core=api;
+const api={MIN,MAX,DAILY,GAME,DAILY_CAP,GOAL,GOAL_BONUS,utcDay,yesterday,initial,daily,game,adReward,goal,shop,catalog,offer,offerStatus,offerTimeline,startOffer,submitOffer,resolveOffer,pendingOfferTotal,savedOffers,toggleSavedOffer,supportReasons,openSupport,closeSupport,request,resolve,money,esc,offers,level};if(typeof module!=='undefined')module.exports=api;else root.Core=api;
 })(globalThis);
