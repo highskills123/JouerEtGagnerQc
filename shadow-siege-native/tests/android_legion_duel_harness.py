@@ -91,7 +91,8 @@ def prove_duel(f,private):
     else:
         s=strengthen_random(f,s,army,initial=True)
         assert s["owned"]>=3
-    before=f.state(workers=0);f.control("WORKER");f.state(workers=1,gold=before["gold"]-60)
+    before=f.state(workers=0);mark=len(f.logs());f.control("WORKER");f.state(workers=1,gold=before["gold"]-60)
+    f.wait(rf"SS_NATIVE_LEGION_WORKER_DRAW 1 {1 if private else 0} 0 0 [0-3] build res://assets/legion-lumber-worker-atlas.webp",after=mark)
     f.shot("04-real-paid-duel-fighters")
     f.control("READY");f.state(wave=1,phase="wave")
     f.wait(r"SS_NATIVE_LEGION_CAMPS 29 23 [1-9]\d* [1-9]\d* \d+ \d+ [1-9]\d* [1-9]\d*")

@@ -20,6 +20,9 @@ var known:Dictionary={}
 var last_phase:String=""
 const KING_ART:String="res://assets/legion-king-atlas.webp"
 var king_art:Texture2D
+const WORKER_ART:String="res://assets/legion-lumber-worker-atlas.webp"
+var worker_art:Texture2D
+var worker_diagnostic:Dictionary={}
 var king_diagnostic:Dictionary={}
 var king_threats:Array[Dictionary]=[]
 # A selected sector/King is a world target, not a camera coordinate
@@ -34,7 +37,7 @@ func setup_legion(g:Dictionary)->bool:
 	if not SiegeLegionWire.geometry(g):return false
 	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true
 	camera_anchor=Vector2(-1,-1);extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
-	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART)
+	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART);worker_art=load(WORKER_ART);worker_diagnostic.clear()
 	# One backing rectangle, drawn before both terrain/actor pairs.
 	camp_background=ColorRect.new();camp_background.color=Color("#111625");camp_background.mouse_filter=Control.MOUSE_FILTER_IGNORE;camp_background.show_behind_parent=true
 	add_child(camp_background);camp_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -173,6 +176,43 @@ func focus_king(side:int)->bool:
 func focus_my_square()->void:
 	if legion_frame.is_empty():return
 	focus_camp_square(int(legion_frame.team),int(legion_frame.seat))
+# Cosmetic rendering only: private count already authorised in the seat
+# projection. No rival wallet/worker state, no combat entity, no income tick.
+func worker_rows()->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	if legion_frame.is_empty():return rows
+	var n:=clampi(int(legion_frame.workers),0,SiegeVanguardMatch.WORKER_CAP)
+	var side:=int(legion_frame.team);var lane:=int(legion_frame.seat)
+	for i in range(n):
+		var step:=posmod(int(legion_frame.tick)+i*21,120)
+		var pose:=0 if step<20 or step>=110 else (1 if step<44 else (2 if step<88 else 3))
+		var travel:=clampf(float(step-44)/44.0,0.0,1.0) if step<110 else 1.0-float(step-110)/10.0
+		# Top outer rim of canonical 13x13; rotations preserve that rim.
+		# Neither an actual road cell nor a recruitable pad is occupied.
+		var point_local:=Vector2(4.2+float(i)*1.08+travel*.35,.48)
+		for rotation in range(lane):
+			var relative:=point_local-Vector2(SiegeLegionGeometry.CONVERGENCE)
+			point_local=Vector2(-relative.y,relative.x)+Vector2(SiegeLegionGeometry.CONVERGENCE)
+		rows.append({"index":i,"at":overview_cell(side,point_local),"pose":pose,"flip":(side==1)!=(step>=110)})
+	return rows
+func draw_worker_crew()->void:
+	if worker_art==null or tile<=0:return
+	var rows:=worker_rows()
+	if rows.is_empty():return
+	var viewport:=Rect2(Vector2.ZERO,size)
+	for row in rows:
+		var feet:=point(row.at);var unit:=tile*1.05
+		var target:=Rect2(feet-Vector2(unit*.5,unit*.94),Vector2.ONE*unit)
+		if not viewport.intersects(target):continue
+		var pose:=int(row.pose);var source:=Rect2(Vector2(pose%2,floori(float(pose)/2.0))*512,Vector2.ONE*512)
+		draw_circle(feet,tile*.23,Color(.08,.13,.10,.50))
+		if row.flip:target.position.x+=target.size.x;target.size.x=-target.size.x
+		draw_texture_rect_region(worker_art,target,source)
+		if OS.is_debug_build() and OS.has_feature("android"):
+			var key:=str([rows.size(),int(row.index),pose,str(legion_frame.phase)])
+			if not worker_diagnostic.has(key):
+				worker_diagnostic[key]=true
+				print("SS_NATIVE_LEGION_WORKER_DRAW ",rows.size()," ",int(legion_frame.team)," ",int(legion_frame.seat)," ",int(row.index)," ",pose," ",str(legion_frame.phase)," ",WORKER_ART)
 func builder_visible()->bool:return not legion_frame.is_empty() and legion_frame.phase=="build" and not legion_frame.ready
 func _process(delta:float)->void:
 	if not builder_visible():return
@@ -231,3 +271,4 @@ func _draw()->void:
 		var pose:=3 if builder_hammer>0 else (1+posmod(floori(builder_time*9),2) if not builder_at.is_equal_approx(builder_goal) else 0)
 		if builder_art!=null:draw_texture_rect_region(builder_art,Rect2(pos-Vector2(unit*.5,unit*.75),Vector2.ONE*unit),Rect2(Vector2(pose%2,floori(float(pose)/2.0))*512,Vector2.ONE*512))
 		draw_arc(pos,tile*.29,0,TAU,20,Color("#a9ffe8"),maxf(1.5,tile*.05),true)
+	draw_worker_crew()

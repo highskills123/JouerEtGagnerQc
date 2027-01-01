@@ -43,7 +43,8 @@ def run_showcase(package,out):
         f.shot("10-real-preview-"+kind)
         f.control("BUILD");f.state(owned=before["owned"]+1,gold=before["gold"]-COST[kind])
     f.wait(r"SS_NATIVE_LEGION_ARMY 480 3 1 2 0")
-    f.control("WORKER");f.state(gold=60,workers=1,owned=3)
+    mark=len(f.logs());f.control("WORKER");f.state(gold=60,workers=1,owned=3)
+    f.wait(r"SS_NATIVE_LEGION_WORKER_DRAW 1 0 0 0 [0-3] build res://assets/legion-lumber-worker-atlas.webp",after=mark)
     f.shot("11-paid-army-value-and-worker")
     mark=len(f.logs());f.control("READY");f.state(wave=1,phase="wave")
     for kind in ("frostbow","stormshot","ironclad"):
@@ -54,6 +55,11 @@ def run_showcase(package,out):
         f.wait(rf"SS_NATIVE_VANGUARD_IMPACT \d+ {kind} \d+",after=mark)
     f.wait(r"SS_NATIVE_VANGUARD_MELEE_IMPACT \d+ ironclad \d+",after=mark)
     f.wait(r"SS_NATIVE_SHARED_DRAW_ARROW spirit",after=mark)
+    # Worker animation is also based on real battle ticks, so it remains
+    # visible after READY rather than simply becoming the Builder.
+    f.wait(r"SS_NATIVE_LEGION_WORKER_DRAW 1 0 0 0 2 wave res://assets/legion-lumber-worker-atlas.webp",after=mark)
+    f.shot("12b-real-working-crew-during-combat")
+    f.wait(r"SS_NATIVE_LEGION_WORKER_DRAW 1 0 0 0 3 wave res://assets/legion-lumber-worker-atlas.webp",after=mark)
     f.shot("12-real-original-combat")
     f.state(wave=1,phase="build")
-    (f.out/"verification.txt").write_text("PASS real installed Android 14 optional Legion guide, genuine own/rival/King camera, read-only exact intel/raid and actual legal paid army, mapped pads/rally, original Frostbow/Stormshot/Ironclad moving/attacking atlas, pose-2 arrows and true impacts. Emulator only.\n")
+    (f.out/"verification.txt").write_text("PASS real installed Android 14 optional Legion guide, genuine own/rival/King camera, read-only exact intel/raid and actual legal paid army, mapped pads/rally, original Frostbow/Stormshot/Ironclad moving/attacking atlas, pose-2 arrows, true impacts and original purchased lumber worker visible in prep and working in battle. Emulator only.\n")

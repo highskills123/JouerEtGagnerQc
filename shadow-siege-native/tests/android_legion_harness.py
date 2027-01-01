@@ -157,8 +157,10 @@ def run_offline(package,out):
     for pad,kind in zip([10,20,30,40],options):
         f.build(pad,kind,COST[kind]);built.append(pad)
     f.shot("05-builder-paid-towers")
-    before=f.state(workers=0);f.control("WORKER")
+    before=f.state(workers=0);mark=len(f.logs());f.control("WORKER")
     f.state(workers=1,gold=before["gold"]-60)
+    f.wait(r"SS_NATIVE_LEGION_WORKER_DRAW 1 0 0 0 [0-3] build res://assets/legion-lumber-worker-atlas.webp",after=mark)
+    f.shot("05b-real-4v4-lumber-worker")
     f.control("READY")
     f.state(phase="wave",wave=1)
     f.shot("06-real-fighting")
@@ -224,7 +226,8 @@ def run_private(package,out):
     built=[]
     for pad,kind in [(10,"bulwark"),(20,"ranger"),(30,"arcanist"),(40,"vanguard")]:
         f.build(pad,kind,COST[kind]);built.append(pad)
-    before=f.state(workers=0);f.control("WORKER");f.state(workers=1,gold=before["gold"]-60)
+    before=f.state(workers=0);mark=len(f.logs());f.control("WORKER");f.state(workers=1,gold=before["gold"]-60)
+    f.wait(r"SS_NATIVE_LEGION_WORKER_DRAW 1 1 0 0 [0-3] build res://assets/legion-lumber-worker-atlas.webp",after=mark)
     assert "SS_NATIVE_TOUCH LEGION_SPEED " not in f.logs()
     f.shot("05-paid-confirmed-right-camp-builder")
     f.control("READY");f.state(wave=1,phase="wave")

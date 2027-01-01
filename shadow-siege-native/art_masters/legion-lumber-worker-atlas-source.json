@@ -1,0 +1,25 @@
+{
+  "original_dimensions": [
+    1254,
+    1254
+  ],
+  "runtime_dimensions": [
+    1024,
+    1024
+  ],
+  "master_dimensions": [
+    4096,
+    4096
+  ],
+  "source_sha256": "733d074c2397fe2c0df51c836b582cfef05cd2c4dc409e53a6bf003a4bfb67c1",
+  "runtime_sha256": "9693e5aad8ab76d550272cab79db44bdea3915d1979bb53d77aca51f47ea1f2e",
+  "master_sha256": "20b7b2909bb2a07ccd8e859277c307d5a1f93fdc6a1a689f010fcc6330255504",
+  "master_is_upscaled": true,
+  "poses": [
+    "idle",
+    "lift",
+    "carry",
+    "deposit"
+  ],
+  "master_note": "Original transparent generated wood artisan, same scale and feet alignment across all four poses. Runtime 512px transparent cells; archival 4096 derivative is enlarged from the original, not native 4K."
+}
