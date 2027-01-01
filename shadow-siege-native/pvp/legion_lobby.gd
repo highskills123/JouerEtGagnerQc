@@ -7,6 +7,7 @@ signal private_requested(policy:String,rounds:int,players:int)
 var catalog:Dictionary={}
 var practice:SiegeLegionPractice
 var arena:SiegeLegionArena
+var minimap:SiegeLegionMinimap
 var layout:VBoxContainer
 var panel:VBoxContainer
 var cards:HBoxContainer
@@ -176,14 +177,20 @@ func start_field(geometry:Dictionary)->void:
 		var k:=button(king_row_status,"",func():focus_king_card(side),15)
 		k.custom_minimum_size.y=34;king_status_buttons[side]=k
 	economy=label("",17);layout.add_child(economy)
-	var nav:=HBoxContainer.new();layout.add_child(nav)
-	my_square=button(nav,"MY SQUARE",func():focus_camp_card(int(frame.team),int(frame.seat)),15,true)
-	camps_view=button(nav,"BOTH CAMPS",func():seat_focus=Vector2i(-1,-1);arena.set_zoom(0);refresh_seat_strip(),15)
-	zoom_button=button(nav,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),15)
-	full_button=button(nav,"FULL MAP",toggle_full,15)
-	# Compact actual sector shortcuts. Own-team seats first, rival seats
-	# second; each button reflects only publicly visible readiness/foes.
-	seat_strip=HBoxContainer.new();seat_strip.add_theme_constant_override("separation",3);layout.add_child(seat_strip);seat_buttons.clear()
+	# Keep the map outside the playable arena so it never covers a pad.
+	# Reuse the existing camera controls in two compact rows beside it.
+	var tactical:=HBoxContainer.new();tactical.add_theme_constant_override("separation",5);layout.add_child(tactical)
+	minimap=SiegeLegionMinimap.new();tactical.add_child(minimap)
+	var controls:=VBoxContainer.new();controls.size_flags_horizontal=Control.SIZE_EXPAND_FILL;controls.add_theme_constant_override("separation",3);tactical.add_child(controls)
+	var nav:=HBoxContainer.new();nav.add_theme_constant_override("separation",3);controls.add_child(nav)
+	my_square=button(nav,"MY SQUARE",func():focus_camp_card(int(frame.team),int(frame.seat)),14,true)
+	camps_view=button(nav,"BOTH CAMPS",func():seat_focus=Vector2i(-1,-1);arena.set_zoom(0);refresh_seat_strip(),14)
+	var nav2:=HBoxContainer.new();nav2.add_theme_constant_override("separation",3);controls.add_child(nav2)
+	zoom_button=button(nav2,"ZOOM +",func():arena.set_zoom((arena.zoom_index+1)%3),14)
+	full_button=button(nav2,"FULL MAP",toggle_full,14)
+	for b in [my_square,camps_view,zoom_button,full_button]:b.custom_minimum_size.y=36
+	# Keep quick sector shortcuts adjacent to the interactive minimap.
+	seat_strip=HBoxContainer.new();seat_strip.add_theme_constant_override("separation",2);controls.add_child(seat_strip);seat_buttons.clear()
 	seat_focus=Vector2i(int(frame.team),int(frame.seat))
 	for rel in range(2):
 		var side:=int(frame.team) if rel==0 else 1-int(frame.team)
@@ -194,6 +201,7 @@ func start_field(geometry:Dictionary)->void:
 			seat_buttons[Vector2i(side,lane)]=c
 	arena=SiegeLegionArena.new();arena.size_flags_vertical=Control.SIZE_EXPAND_FILL;layout.add_child(arena)
 	arena.setup_legion(geometry);arena.apply_legion(frame)
+	minimap.setup(arena);minimap.focus_requested.connect(focus_minimap_at)
 	arena.cell_pressed.connect(select_pad)
 	arena.camera_changed.connect(func():
 		if is_instance_valid(zoom_button):zoom_button.text=["ZOOM +","ZOOM ++","OVERVIEW"][arena.zoom_index]
@@ -255,9 +263,17 @@ func focus_camp_card(side:int,lane:int)->void:
 	if side!=int(frame.team) or lane!=int(frame.seat):
 		selected_pad=-1;arena.set_pad(-1)
 		message="Scouting %s %d • return to MY SQUARE to build."%["ally" if side==int(frame.team) else "rival",lane+1]
-	elif message.begins_with("Scouting ") or message.begins_with("Viewing "):
+	elif message.begins_with("Scouting ") or message.begins_with("Viewing ") or message.begins_with("Mini-map"):
 		message="Your construction square • choose a pad and BUILD." if frame.phase=="build" else "Your fighters are defending this lane."
 	refresh()
+func focus_minimap_at(world:Vector2)->void:
+	if not is_instance_valid(arena) or frame.is_empty():return
+	var reset:=selected_pad>=0 or seat_focus!=Vector2i(-1,-1) or not message.begins_with("Mini-map")
+	selected_pad=-1;arena.set_pad(-1);seat_focus=Vector2i(-1,-1)
+	if reset:
+		message="Mini-map • camera only. MY SQUARE returns to your field."
+		refresh()
+	arena.focus_minimap(world)
 func refresh_seat_strip()->void:
 	if frame.is_empty():return
 	for key in seat_buttons:
@@ -351,6 +367,7 @@ func refresh()->void:
 	frame=current_frame()
 	if frame.is_empty():return
 	arena.apply_legion(frame)
+	if is_instance_valid(minimap):minimap.refresh()
 	refresh_seat_strip();refresh_king_status()
 	if shown_choices!=frame.choices:shown_choices=frame.choices.duplicate();role_page=0;refresh_roles()
 	for kind in role_buttons:role_buttons[kind].set_pressed_no_signal(kind==selected_role)
@@ -454,6 +471,12 @@ func report_field()->void:
 	if not is_instance_valid(arena) or not arena.is_visible_in_tree() or frame.is_empty():return
 	for pair in [["MY_SQUARE",my_square],["BOTH_CAMPS",camps_view],["ZOOM",zoom_button],["FULL_MAP",full_button],["BUILD",build_button],["FORGE",forge_button],["SELL",sell_button],["WORKER",worker_button],["RAID",send_button],["KING",king_button],["READY",ready_button],["PREV",prev_role],["NEXT",next_role],["GATE",gate_button],["MORE_RAIDS",page_button],["SPEED",speed_button],["PAUSE",pause_button]]:report_point(pair[0],pair[1])
 	report_point("INTEL",intel_button)
+	if is_instance_valid(minimap) and minimap.is_visible_in_tree() and minimap.map_rect().size.x>0:
+		for side in range(2):
+			for lane in range(players):
+				var center:=Vector2(SiegeLegionGeometry.sector(lane).get_center())
+				var point:=minimap.get_screen_transform()*minimap.map_point(arena.overview_cell(side,center))
+				print("SS_NATIVE_TOUCH LEGION_MINIMAP_",side,"_",lane," ",roundi(point.x)," ",roundi(point.y))
 	if frame.phase=="build" and not frame.get("round_recap",{}).is_empty() and info.text.begins_with("WAVE %d CLEAR"%int(frame.round_recap.wave)):report_recap("HUD")
 	for side in king_status_buttons:report_point("KING_VIEW_"+str(side),king_status_buttons[side])
 	for key in seat_buttons:report_point("SEAT_%d_%d"%[key.x,key.y],seat_buttons[key])

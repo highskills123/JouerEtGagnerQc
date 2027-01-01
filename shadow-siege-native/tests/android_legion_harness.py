@@ -134,6 +134,17 @@ def run_offline(package,out):
     assert set(init["choices"])&FRONT and set(init["choices"])&RANGED
     f.wait(r"SS_NATIVE_LEGION_CAMPS 57 36 ")
     own_camera=f.camera(2,False);f.wait(r"SS_NATIVE_LEGION_DEPOT_DRAW 0 0 res://assets/legion-lumber-depot.webp");own_pixels=assert_own_zoom(f.shot("02-my-square"),own_camera)
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_DRAW 8 2 \d+ 0 build")
+    n=len(f.logs());f.control("MINIMAP_1_0")
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=n)
+    f.camera(2,False,n,focus=lambda x,y:x>35)
+    f.state(gold=600,owned=0,pad=-1);f.shot("02b-minimap-rival-focus")
+    start=f.wait(r"SS_NATIVE_TOUCH LEGION_MINIMAP_1_0 (\d+) (\d+)")
+    end=f.wait(r"SS_NATIVE_TOUCH LEGION_MINIMAP_0_0 (\d+) (\d+)")
+    n=len(f.logs());f.adb("shell","input","swipe",*start.groups(),*end.groups(),500)
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=n)
+    f.camera(2,False,n,focus=lambda x,y:x<14)
+    f.state(gold=600,owned=0,pad=-1);f.shot("02c-minimap-drag-home")
     n=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,n)
     both_pixels=f.overview_shot("03-two-camps-eight-squares",overview)
     (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
@@ -163,6 +174,7 @@ def run_offline(package,out):
     f.shot("05b-real-4v4-lumber-worker")
     f.control("READY")
     f.state(phase="wave",wave=1)
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_DRAW 8 2 \d+ [1-9]\d* wave")
     f.shot("06-real-fighting")
     next_round=f.state(phase="build",wave=1,raid=True)
     assert set(next_round["choices"])!=set(choices) and len(next_round["choices"])==5
@@ -222,6 +234,11 @@ def run_private(package,out):
     own_camera=f.camera(2,False);f.wait(r"SS_NATIVE_LEGION_DEPOT_DRAW 1 0 res://assets/legion-lumber-depot.webp");own_pixels=assert_own_zoom(f.shot("03-right-side-own-square"),own_camera)
     mark=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,mark);both_pixels=f.overview_shot("04-real-two-camp-match",overview)
     (f.out/"camp-pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both_pixels}))
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_DRAW 8 2 \d+ 0 build")
+    n=len(f.logs());f.control("MINIMAP_0_0")
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=n)
+    f.camera(2,False,n,focus=lambda x,y:x<14)
+    f.state(gold=600,owned=0,pad=-1);f.shot("04b-private-minimap-scout-left")
     n=len(f.logs());f.control("MY_SQUARE");f.camera(2,False,n)
     built=[]
     for pad,kind in [(10,"bulwark"),(20,"ranger"),(30,"arcanist"),(40,"vanguard")]:

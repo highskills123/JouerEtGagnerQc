@@ -45,6 +45,15 @@ func run()->void:
 	await until(func():return lobby.active and not rival.legion_match_id.is_empty(),1)
 	for i in range(5):await pump()
 	assert(lobby.arena.extent==Vector2i(29,23) and lobby.players==1 and int(lobby.frame.team)==1 and not lobby.speed_button.is_visible_in_tree() and not lobby.pause_button.is_visible_in_tree())
+	# The same real mini-map is present for the private right-side
+	# client. Scout the other camp without sending a host action.
+	var seq:int=lobby.frame.next_seq;var scout:=lobby.minimap.map_point(Vector2(6,6))
+	var press:=InputEventScreenTouch.new();press.index=0;press.position=scout;press.pressed=true;lobby.minimap._gui_input(press)
+	press.pressed=false;lobby.minimap._gui_input(press)
+	for i in range(5):await pump()
+	assert(lobby.arena.focus.x<14 and lobby.frame.next_seq==seq and int(lobby.frame.gold)==600 and not lobby.client.legion_pending)
+	lobby.my_square.pressed.emit()
+	assert(lobby.arena.focus.x>15)
 	var rp:=lobby.arena.world_pad(10)
 	assert(rp.x>15 and lobby.arena.owned_pad_at(Vector2i(rp))==10 and lobby.arena.owned_pad_at(Vector2i(28-int(rp.x),int(rp.y)))==-1)
 	lobby.select_pad(Vector2i(rp));lobby.role_buttons.vanguard.pressed.emit();lobby.build_button.pressed.emit()

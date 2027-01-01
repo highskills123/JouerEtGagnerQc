@@ -192,6 +192,16 @@ func touch_drag(index:int,at:Vector2,delta:Vector2)->void:
 func focus_anchor(at:Vector2,fit_square:bool=false)->void:
 	camera_anchor=at;sector_fit=fit_square
 	super.set_zoom(2,at)
+## A mini-map gesture is free camera navigation, never sector selection
+## or pad input. Keep the existing magnification when already zoomed.
+func focus_minimap(world:Vector2)->void:
+	if extent.x<=0:return
+	camera_anchor=Vector2(-1,-1)
+	var target:=world.clamp(Vector2.ZERO,Vector2(extent-Vector2i.ONE))
+	if zoom_index==0:
+		sector_fit=true;super.set_zoom(2,target)
+	else:
+		focus=target;cancel_gesture();update_camera()
 func focus_camp_square(side:int,seat:int)->bool:
 	if legion_frame.is_empty() or side not in [0,1] or seat not in range(int(camp_geometry.team_size)):return false
 	var center:=Vector2(SiegeLegionGeometry.sector(seat).get_center())

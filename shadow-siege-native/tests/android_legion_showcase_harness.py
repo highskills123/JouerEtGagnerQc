@@ -22,6 +22,11 @@ def run_showcase(package,out):
     mark=len(f.logs());f.control("BOTH_CAMPS");overview=f.camera(0,False,mark)
     both=f.overview_shot("05-both-real-camps",overview,(29,23),13)
     (f.out/"pixel-visibility.txt").write_text(str({"own":own_pixels,"both":both}))
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_DRAW 2 2 \d+ 0 build")
+    mark=len(f.logs());f.control("MINIMAP_1_0")
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_FOCUS [\d.]+ [\d.]+",after=mark)
+    f.camera(2,False,mark,focus=lambda x,y:x>15)
+    f.state(pad=-1,gold=600,owned=0);f.shot("05b-real-minimap-duel-focus")
     mark=len(f.logs());f.control("SEAT_1_0");rival=f.camera(2,False,mark,focus=lambda x,y:x>own[0]+5)
     assert rival[0]>own[0]+5
     f.wait(r"SS_NATIVE_LEGION_DEPOT_DRAW 1 0 res://assets/legion-lumber-depot.webp")
@@ -60,6 +65,7 @@ def run_showcase(package,out):
             time.sleep(.25)
     (f.out/"worker-pixel-visibility.txt").write_text(str(visible_worker))
     mark=len(f.logs());f.control("READY");f.state(wave=1,phase="wave")
+    f.wait(r"SS_NATIVE_LEGION_MINIMAP_DRAW 2 2 \d+ [1-9]\d* wave",after=mark)
     for kind in ("frostbow","stormshot","ironclad"):
         f.wait(rf"SS_NATIVE_VANGUARD_ATLAS_DRAW {kind} walk [0-3] res://assets/legion-{kind}-atlas.webp \d+ \d+ 512 512",after=mark)
         f.wait(rf"SS_NATIVE_VANGUARD_ATLAS_DRAW {kind} attack [0-3] res://assets/legion-{kind}-atlas.webp \d+ \d+ 512 512",after=mark)
