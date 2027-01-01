@@ -25,7 +25,11 @@ func run()->void:
 			var f:=SiegeLegionProjection.snapshot(m,own)
 			assert(a.apply_legion(f))
 			var rows:=a.worker_rows();assert(rows.size()==1 and f.workers==1)
+			a.focus_my_square()
 			var r:=rows[0];observed[r.pose]=true
+			# The whole original pose, not just an intersecting sliver, must
+			# be visible from the regular MY SQUARE shortcut.
+			assert(Rect2(Vector2.ZERO,a.size).encloses(a.worker_target(r.at)))
 			if i==0:initial_at=r.at
 			if i==65:assert(r.at.distance_to(initial_at)>.1)
 			var cell:=Vector2i(Vector2(r.at).round())
@@ -34,7 +38,9 @@ func run()->void:
 			var other_frame:=SiegeLegionProjection.snapshot(m,other)
 			assert(a.apply_legion(other_frame))
 			rows=a.worker_rows();assert(rows.size()==2 and not other_frame.camps[0].has("workers") and not other_frame.camps[1].has("workers"))
+			a.focus_my_square()
 			for row in rows:
+				assert(Rect2(Vector2.ZERO,a.size).encloses(a.worker_target(row.at)))
 				var mirrored:=a.overview_cell(1,row.at)
 				var local_cell:=Vector2i(mirrored.round())
 				assert(a.owned_pad_at(Vector2i(Vector2(row.at).round()))==-1 and SiegeLegionGeometry.owner_at(local_cell)==other%players)

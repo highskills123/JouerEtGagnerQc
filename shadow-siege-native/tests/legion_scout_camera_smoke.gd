@@ -29,12 +29,14 @@ func run()->void:
 	# the center (Android screenshot x=8.17 initially versus x=6 later).
 	var original:=duel.arena.size
 	duel.arena.size=Vector2(692,360);duel.arena.update_camera()
-	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.x>6)
+	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.distance_to(Vector2(6,6))<.1)
+	assert(is_equal_approx(duel.arena.tile,360.0/13.0))
 	duel.arena.size=original;duel.arena.update_camera()
 	assert(duel.arena.focus.distance_to(Vector2(6,6))<.1)
 	# Free dragging releases the anchor and must not snap back on layout.
+	var sector_tile:=duel.arena.tile
 	duel.arena.pan_by(Vector2(-120,0));var freely_moved:=duel.arena.focus
-	assert(duel.arena.camera_anchor.x<0 and freely_moved.x>6)
+	assert(duel.arena.camera_anchor.x<0 and freely_moved.x>6 and is_equal_approx(duel.arena.tile,sector_tile))
 	duel.arena.update_camera();assert(duel.arena.focus.distance_to(freely_moved)<.1)
 	duel.my_square.pressed.emit();await settle()
 	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.distance_to(Vector2(6,6))<.1)
@@ -45,6 +47,12 @@ func run()->void:
 	duel.my_square.pressed.emit();await settle()
 	assert(duel.arena.camera_anchor==Vector2(6,6) and duel.arena.focus.distance_to(Vector2(6,6))<.1 and duel.message.begins_with("Your construction square"))
 	assert(duel.frame.gold==600 and duel.selected_pad==-1 and duel.build_button.disabled)
+	# A true pinch-in from the fitted square enters the closer camera.
+	var center:=duel.arena.size*.5;var fit_tile:=duel.arena.tile
+	duel.arena.touch_press(0,center-Vector2(50,0));duel.arena.touch_press(1,center+Vector2(50,0))
+	duel.arena.touch_drag(1,center+Vector2(100,0),Vector2(50,0))
+	assert(not duel.arena.sector_fit and duel.arena.zoom_index==2 and duel.arena.tile>fit_tile and duel.arena.camera_anchor.x<0)
+	duel.arena.touch_release(0,center-Vector2(50,0));duel.arena.touch_release(1,center+Vector2(100,0))
 	duel.arena.zoom_about(1,duel.arena.size*.5,duel.arena.size*.5);assert(duel.arena.camera_anchor.x<0 and duel.arena.zoom_index==1)
 	duel.my_square.pressed.emit();await settle()
 	duel.zoom_button.pressed.emit();assert(duel.arena.camera_anchor.x<0 and duel.arena.zoom_index==0)

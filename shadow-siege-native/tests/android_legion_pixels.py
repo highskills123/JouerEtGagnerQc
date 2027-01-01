@@ -68,3 +68,25 @@ def assert_own_zoom(path,camera):
     v=sampled_luma(decode_png(path),(cx-w*.35,cy-h*.35,cx+w*.35,cy+h*.35))
     assert v["median"]>=35 and v["bright_fraction"]>=.58, f"Own square terrain hidden: {v}"
     return v
+
+def assert_worker_pixels(before,after,camera_before,camera_after):
+    """Actual paid artisan alters pixels in its known, road-free rim.
+    Use world-relative sampling so small HUD layout changes cannot shift
+    the comparison into a nearby road, button or another fighter.
+    """
+    a,b=decode_png(before),decode_png(after)
+    def rgb(image,camera,x,y):
+        _,_,cx,cy,w,h=camera;unit=min(w,h)/13
+        px=round(cx+(x-6)*unit);py=round(cy+(y-6)*unit)
+        iw,ih,ch,rows=image
+        assert 0<=px<iw and 0<=py<ih
+        return rows[py][px*ch:px*ch+3]
+    changed=0;xs=set();ys=set()
+    for iy in range(32):
+        for ix in range(40):
+            x=3.65+1.5*ix/39;y=-.40+1.40*iy/31
+            if sum(abs(u-v) for u,v in zip(rgb(a,camera_before,x,y),rgb(b,camera_after,x,y)))>66:
+                changed+=1;xs.add(ix);ys.add(iy)
+    result={"changed_fraction":round(changed/1280,3),"columns":len(xs),"rows":len(ys)}
+    assert changed>=70 and len(xs)>=8 and len(ys)>=13, f"Paid worker not visibly rendered on rim: {result}"
+    return result

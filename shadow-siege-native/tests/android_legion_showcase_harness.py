@@ -1,6 +1,7 @@
 """Real installed Legion mobile guide, tactical preview and original combat art."""
 from android_legion_harness import Legion,COST
-from android_legion_pixels import assert_both_camps,assert_own_zoom
+from android_legion_pixels import assert_both_camps,assert_own_zoom,assert_worker_pixels
+import time
 
 def run_showcase(package,out):
     f=Legion(package,out);f.launch()
@@ -43,9 +44,20 @@ def run_showcase(package,out):
         f.shot("10-real-preview-"+kind)
         f.control("BUILD");f.state(owned=before["owned"]+1,gold=before["gold"]-COST[kind])
     f.wait(r"SS_NATIVE_LEGION_ARMY 480 3 1 2 0")
+    pre_worker_camera=f.camera(2,False,focus=lambda x,y:abs(x-6)<.2 and abs(y-6)<.2)
+    pre_worker=f.shot("10b-real-rim-before-paid-worker")
     mark=len(f.logs());f.control("WORKER");f.state(gold=60,workers=1,owned=3)
     f.wait(r"SS_NATIVE_LEGION_WORKER_DRAW 1 0 0 0 [0-3] build res://assets/legion-lumber-worker-atlas.webp",after=mark)
-    f.shot("11-paid-army-value-and-worker")
+    worker_camera=f.camera(2,False,after=mark,focus=lambda x,y:abs(x-6)<.2 and abs(y-6)<.2)
+    deadline=time.monotonic()+8
+    while True:
+        try:
+            visible_worker=assert_worker_pixels(pre_worker,f.shot("11-paid-army-value-and-worker"),pre_worker_camera,worker_camera)
+            break
+        except AssertionError:
+            if time.monotonic()>=deadline:raise
+            time.sleep(.25)
+    (f.out/"worker-pixel-visibility.txt").write_text(str(visible_worker))
     mark=len(f.logs());f.control("READY");f.state(wave=1,phase="wave")
     for kind in ("frostbow","stormshot","ironclad"):
         f.wait(rf"SS_NATIVE_VANGUARD_ATLAS_DRAW {kind} walk [0-3] res://assets/legion-{kind}-atlas.webp \d+ \d+ 512 512",after=mark)

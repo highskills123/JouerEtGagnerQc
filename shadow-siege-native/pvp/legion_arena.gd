@@ -29,13 +29,20 @@ var king_threats:Array[Dictionary]=[]
 # clamped to a temporary viewport during Control layout. Manual gestures
 # release the target, so dragging or pinch remains free.
 var camera_anchor:=Vector2(-1,-1)
+# A sector shortcut frames the entire real 13×13 square at the largest
+# fitting scale, including its economic rim. Explicit manual zoom keeps
+# the original closer magnification, and a pan preserves the fitted scale.
+var sector_fit:bool=false
 func zoom_scale(index:int)->float:
+	if index==2 and sector_fit and extent.x>0 and size.x>0 and size.y>0:
+		var base:=minf(size.x/extent.x,size.y/extent.y)
+		return minf(size.x,size.y)/float(SiegeLegionGeometry.SECTOR_SIDE)/base
 	return ([1.0,1.45,2.55] if int(camp_geometry.get("team_size",4))==1 else [1.0,2.7,5.0])[clampi(index,0,2)]
 func overview_cell(side:int,cell:Vector2)->Vector2:return cell if side==0 else Vector2(float(extent.x-1)-cell.x,cell.y)
 func right_coord(raw:Array)->Array:return [float(camp_geometry.extent[0])-1.0-float(raw[0]),float(raw[1])]
 func setup_legion(g:Dictionary)->bool:
 	if not SiegeLegionWire.geometry(g):return false
-	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true
+	camp_geometry=g.duplicate(true);geometry=g.duplicate(true);auto_zoom_on_drag=true;sector_fit=false
 	camera_anchor=Vector2(-1,-1);extent=Vector2i(int(g.combined[0]),int(g.combined[1]));shrine=Vector2i(extent/2);focus=Vector2(extent-Vector2i.ONE)*.5;zoom_index=0;cancel_gesture()
 	builder_art=load(SiegeVanguardArena.BUILDER_ART);king_art=load(KING_ART);worker_art=load(WORKER_ART);worker_diagnostic.clear()
 	# One backing rectangle, drawn before both terrain/actor pairs.
@@ -50,6 +57,11 @@ func setup_legion(g:Dictionary)->bool:
 		var terr:=SiegeLegionTerrain.new();terr.show_behind_parent=true;add_child(terr);terr.setup(raw);camp_terrains.append(terr)
 		var actors_node:=SiegeLegionActors.new();actors_node.show_behind_parent=true;add_child(actors_node);actors_node.setup(raw);camp_actors.append(actors_node)
 	update_camera();return true
+func clamp_origin(origin:Vector2,board_size:Vector2)->Vector2:
+	# A pinned outer sector may need a little neutral letterbox space
+	# beside the actual board. Never crop its cells merely to avoid that.
+	if sector_fit and camera_anchor.x>=0 and zoom_index==2:return origin
+	return super.clamp_origin(origin,board_size)
 func update_camera()->void:
 	if camera_anchor.x>=0 and zoom_index==2:focus=camera_anchor
 	super()
@@ -154,21 +166,33 @@ func draw_formation_preview()->void:
 	draw_string(font,label_at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,px,ink)
 ## A scout camera target is read-only. No pad selection or gameplay action.
 func set_zoom(index:int,at:Vector2=Vector2(-1,-1))->void:
-	camera_anchor=Vector2(-1,-1)
+	camera_anchor=Vector2(-1,-1);sector_fit=false
 	super.set_zoom(index,at)
 func pan_by(delta:Vector2)->void:
 	if not delta.is_zero_approx() and zoom_index>0:camera_anchor=Vector2(-1,-1)
 	super.pan_by(delta)
 func zoom_about(index:int,old_center:Vector2,new_center:Vector2)->void:
-	camera_anchor=Vector2(-1,-1)
+	camera_anchor=Vector2(-1,-1);sector_fit=false
 	super.zoom_about(index,old_center,new_center)
-func focus_anchor(at:Vector2)->void:
-	camera_anchor=at
+func touch_drag(index:int,at:Vector2,delta:Vector2)->void:
+	# From fit-to-sector, a further deliberate pinch-in enters the
+	# existing close zoom instead of silently hitting the old ceiling.
+	if sector_fit and zoom_index==2 and pinching and touch_points.size()==2 and touch_points.has(index):
+		var other:Vector2=touch_points.values()[0] if touch_points.keys()[0]!=index else touch_points.values()[1]
+		var span:=at.distance_to(other)
+		if span>=pinch_span*PINCH_IN:
+			touch_points[index]=at
+			var center:Vector2=(at+other)*.5
+			zoom_about(2,pinch_center,center);pinch_span=span;pinch_center=center
+			return
+	super.touch_drag(index,at,delta)
+func focus_anchor(at:Vector2,fit_square:bool=false)->void:
+	camera_anchor=at;sector_fit=fit_square
 	super.set_zoom(2,at)
 func focus_camp_square(side:int,seat:int)->bool:
 	if legion_frame.is_empty() or side not in [0,1] or seat not in range(int(camp_geometry.team_size)):return false
 	var center:=Vector2(SiegeLegionGeometry.sector(seat).get_center())
-	focus_anchor(overview_cell(side,center));return true
+	focus_anchor(overview_cell(side,center),true);return true
 func focus_king(side:int)->bool:
 	if legion_frame.is_empty() or side not in [0,1]:return false
 	var throne:=Vector2(float(camp_geometry.shrine[0]),float(camp_geometry.shrine[1]))
@@ -189,26 +213,28 @@ func worker_rows()->Array[Dictionary]:
 		var travel:=clampf(float(step-44)/44.0,0.0,1.0) if step<110 else 1.0-float(step-110)/10.0
 		# Top outer rim of canonical 13x13; rotations preserve that rim.
 		# Neither an actual road cell nor a recruitable pad is occupied.
-		var point_local:=Vector2(4.2+float(i)*1.08+travel*.35,.48)
+		var point_local:=Vector2(4.2+float(i)*1.08+travel*.35,.49)
 		for rotation in range(lane):
 			var relative:=point_local-Vector2(SiegeLegionGeometry.CONVERGENCE)
 			point_local=Vector2(-relative.y,relative.x)+Vector2(SiegeLegionGeometry.CONVERGENCE)
 		rows.append({"index":i,"at":overview_cell(side,point_local),"pose":pose,"flip":(side==1)!=(step>=110)})
 	return rows
+func worker_target(at:Vector2)->Rect2:
+	var unit:=tile*1.03
+	return Rect2(point(at)-Vector2(unit*.5,unit*.94),Vector2.ONE*unit)
 func draw_worker_crew()->void:
 	if worker_art==null or tile<=0:return
 	var rows:=worker_rows()
 	if rows.is_empty():return
 	var viewport:=Rect2(Vector2.ZERO,size)
 	for row in rows:
-		var feet:=point(row.at);var unit:=tile*1.05
-		var target:=Rect2(feet-Vector2(unit*.5,unit*.94),Vector2.ONE*unit)
+		var feet:=point(row.at);var target:=worker_target(row.at)
 		if not viewport.intersects(target):continue
 		var pose:=int(row.pose);var source:=Rect2(Vector2(pose%2,floori(float(pose)/2.0))*512,Vector2.ONE*512)
 		draw_circle(feet,tile*.23,Color(.08,.13,.10,.50))
 		if row.flip:target.position.x+=target.size.x;target.size.x=-target.size.x
 		draw_texture_rect_region(worker_art,target,source)
-		if OS.is_debug_build() and OS.has_feature("android"):
+		if OS.is_debug_build() and OS.has_feature("android") and viewport.encloses(worker_target(row.at)):
 			var key:=str([rows.size(),int(row.index),pose,str(legion_frame.phase)])
 			if not worker_diagnostic.has(key):
 				worker_diagnostic[key]=true
