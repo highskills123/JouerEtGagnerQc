@@ -1,8 +1,8 @@
-# Play & Earn — US V9.2 Reward Hub
+# Play & Earn — US V10 Reward Hub
 
-V9.2 corrige l’assertion du scénario Android : les diagnostics V9.1 ont confirmé le document chargé, les cinq scripts et le texte de l’accueil. Le test échouait car innerText reflétait les majuscules CSS. Utilisation du texte DOM de #app, étapes tracées; validation complète encore à exécuter. Pas de gain réel.
+La correction native V9.1 (ressources embarquées et CSP par hachage, diagnostics du test Android) est intégrée. Correction de l’assertion texte V9.2 également intégrée (CSS majuscules). En attente de la validation complète sur émulateur V9.2 avant publication V10.
 
-V9.1 correctif de démarrage : le premier test Android installé V9 a échoué à l’affichage de l’accueil. Chargement natif des ressources intégrées sans accès fichier étendu, scripts protégés par hachage CSP et origine HTTPS locale réservée; traces console et état DOM disponibles uniquement au test. Le correctif reste à vérifier sur émulateur. 47 tests JavaScript réussis. Aucun paiement réel.
+V10 ajoute la recherche par titre, catégorie, description et durée des offres, combinable aux filtres existants. Préparation Torox : les callbacks à signature partielle restent obligatoirement en quarantaine jusqu’à réconciliation indépendante; aucun crédit. 52 tests JavaScript réussis. Scénario Android hérité de V9 non exécuté localement. Aucun gain réel.
 
 V9 bloque visuellement les retraits lorsque le solde disponible est insuffisant ou qu’une demande est déjà en attente; plafond affiché selon le solde. 47 tests JavaScript réussis. Nouveau scénario d’intégration Flutter/Android 14 sur émulateur x86_64 (ouverture de la vraie WebView, offres simulées, validation, retrait simulé, verrou, aide). Le scénario est préparé mais pas encore exécuté; l’APK ARM64 livré reste distinct du build instrumenté x86_64. Aucun partenaire ni retrait réel activé.
 

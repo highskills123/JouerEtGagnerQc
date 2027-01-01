@@ -124,3 +124,5 @@ body[data-hub="true"] .tabbar{background:#142238;border-color:#304357}body[data-
 .hub-faq summary{cursor:pointer;font-weight:700;padding:3px 0}.hub-faq p{color:var(--muted);margin-top:12px;font-size:13px;line-height:1.5}.hub-faq[open]{border-color:#3b786d}
 
 .hub-progress-metrics .card{margin:0;text-align:center;padding:12px 7px}.hub-progress-metrics h3{font-size:20px;margin-top:4px}.hub-progress-metrics small{font-size:11px}
+
+.hub-search{margin:14px 0 8px}.hub-search label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}.hub-search .actions{display:flex;gap:6px;align-items:center}.hub-search input{flex:1;min-width:0;width:100%;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}.hub-search .btn{flex:0 0 auto;min-height:40px;padding:9px 11px}
