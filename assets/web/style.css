@@ -122,3 +122,5 @@ body[data-hub="true"] .tabbar{background:#142238;border-color:#304357}body[data-
 @media(max-width:420px){body[data-hub="true"] #app{padding:14px 13px 95px}.hub-offer .offer-desc{display:none}.hub-offer .glyph{width:40px;height:40px}.hub-cats button{padding:11px 8px}.hub-welcome h1{font-size:30px}}
 
 .hub-faq summary{cursor:pointer;font-weight:700;padding:3px 0}.hub-faq p{color:var(--muted);margin-top:12px;font-size:13px;line-height:1.5}.hub-faq[open]{border-color:#3b786d}
+
+.hub-progress-metrics .card{margin:0;text-align:center;padding:12px 7px}.hub-progress-metrics h3{font-size:20px;margin-top:4px}.hub-progress-metrics small{font-size:11px}

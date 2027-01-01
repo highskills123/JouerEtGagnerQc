@@ -1,4 +1,6 @@
-# Play & Earn — US V7 Reward Hub
+# Play & Earn — US V8 Reward Hub
+
+V8 ajoute les compteurs et filtres par état du suivi des missions, et un adaptateur serveur de test des offres BitLabs avec validation de signature, états pending/completed/reconciled, rejet des conflits et annulations terminales. 46 tests JavaScript réussis. Aucun gain réel ni accès partenaire activé. APK V8 à compiler. Voir `partner-sandbox/README.md`.
 
 V7 ajoute un centre d’aide dans l’app et un adaptateur de callbacks ayeT uniquement pour tests serveur : vérification HMAC, anti-doublons, détection de conflits, annulations et calcul du partage en centimes. Voir `partner-sandbox/README.md`. Aucun compte réel, partenaire raccordé, paiement ou base de production modifiée. 41 tests JavaScript réussis. APK V7 non encore compilé. Les indications V6 restent historiques.
 
