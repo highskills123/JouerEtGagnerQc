@@ -1,4 +1,6 @@
-# Play & Earn — US V14 Reward Hub
+# Play & Earn — US V15 Reward Hub
+
+V15 : choix PayPal ou exemples de cartes-cadeaux à montant fixe, catalogue US/USD uniquement. Canada indiqué non disponible jusqu’à un catalogue CAD distinct approuvé. Aucun code ni paiement réel. Prévision de réserve isolée, voir partner-sandbox/payout-capacity.cjs.
 
 V14 : connexion par courriel vérifié, contrôle serveur de l’état du compte, blocages privés des récompenses/retraits suspects et contrôle de destinataire PayPal partagé. Nouveau schéma de test dédié uniquement; aucune migration ni activation sur serveur réel. Les versions antérieures de serveur sont bloquées par le client. Voir backend/SECURITY.md.
 

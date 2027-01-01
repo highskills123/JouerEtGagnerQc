@@ -107,6 +107,22 @@ void main() {
     await click('[data-action="offer:research-demo"]');
     await until("document.querySelector('.timeline-pending time') && C.offerTimeline(demo,'research-demo').length===2 && demo.cash===120 && demo.held===500");
     print('PE_ANDROID_TIMELINE_OK');
+    await click('[data-nav="profile"]');
+    await click('[data-action="admin"]');
+    await click('[data-resolve] button[value="rejected"]');
+    await until("demo.cash===620 && demo.held===0");
+    await click('[data-nav="wallet"]');
+    await click('[data-action="withdraw"]');
+    await click('[data-payout-method="Gift card"]');
+    await until("document.querySelectorAll('[data-gift]').length===4 && document.querySelector('[data-gift=\"retail-us-10\"]').disabled");
+    await c.runJavaScript("document.querySelector('#gift-region').value='CA';document.querySelector('#gift-region').dispatchEvent(new Event('change',{bubbles:true}))");
+    await until("!document.querySelector('[data-gift]') && !document.querySelector('#withdraw-form')");
+    await c.runJavaScript("document.querySelector('#gift-region').value='US';document.querySelector('#gift-region').dispatchEvent(new Event('change',{bubbles:true}))");
+    await click('[data-gift="gaming-us-5"]');
+    await until("document.querySelector('#withdraw-form [name=sku]').value==='gaming-us-5'");
+    await click('#withdraw-form button[type=submit]');
+    await until("demo.requests[0].productId==='gaming-us-5' && demo.cash===120 && demo.held===500");
+    print('PE_ANDROID_GIFT_CATALOG_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');
   });
