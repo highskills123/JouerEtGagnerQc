@@ -1,4 +1,6 @@
-# Play & Earn — US V9.1 Reward Hub
+# Play & Earn — US V9.2 Reward Hub
+
+V9.2 corrige l’assertion du scénario Android : les diagnostics V9.1 ont confirmé le document chargé, les cinq scripts et le texte de l’accueil. Le test échouait car innerText reflétait les majuscules CSS. Utilisation du texte DOM de #app, étapes tracées; validation complète encore à exécuter. Pas de gain réel.
 
 V9.1 correctif de démarrage : le premier test Android installé V9 a échoué à l’affichage de l’accueil. Chargement natif des ressources intégrées sans accès fichier étendu, scripts protégés par hachage CSP et origine HTTPS locale réservée; traces console et état DOM disponibles uniquement au test. Le correctif reste à vérifier sur émulateur. 47 tests JavaScript réussis. Aucun paiement réel.
 

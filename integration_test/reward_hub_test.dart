@@ -34,10 +34,11 @@ void main() {
       await c.runJavaScript('document.querySelector($q).click()');
       await tester.pump(const Duration(milliseconds: 300));
     }
-    await until("document.body.innerText.includes('Earn your way.')");
-    await until("document.body.innerText.includes('PRACTICE MODE')");
+    await until("document.querySelector('#app h1')?.textContent.trim()==='Earn your way.'");
+    print('PE_ANDROID_HOME_OK');
+    await until("document.querySelector('#app').textContent.includes('PRACTICE MODE')");
     await click('[data-action="withdraw"]');
-    await until("document.body.innerText.includes('You need') && !document.querySelector('#withdraw-form')");
+    await until("document.querySelector('#app').textContent.includes('You need') && !document.querySelector('#withdraw-form')");
     for (final id in ['survey-demo','app-demo','game-demo']) {
       await click('[data-nav="missions"]');
       await click('[data-action="offer:$id"]');
@@ -50,9 +51,10 @@ void main() {
         await c.runJavaScript("document.querySelector('[name=confirm]').checked=true");
       }
       await click('#demo-offer-form button[type=submit]');
-      await until("document.body.innerText.includes('Your progress')");
+      await until("document.querySelector('#app').textContent.includes('Your progress')");
     }
     await until("C.pendingOfferTotal(demo)===620 && demo.cash===0");
+    print('PE_ANDROID_PENDING_OK');
     await click('[data-nav="profile"]');
     await click('[data-action="admin"]');
     for (final id in ['survey-demo','app-demo','game-demo']) {
@@ -60,16 +62,18 @@ void main() {
       await until("C.offerStatus(demo,'$id')==='credited'");
     }
     await until("demo.cash===620 && C.pendingOfferTotal(demo)===0");
+    print('PE_ANDROID_APPROVAL_OK');
     await click('[data-nav="wallet"]');
     await click('[data-action="withdraw"]');
     await until("document.querySelector('#withdraw-form input[name=amount]').max==='6.20'");
     await click('#withdraw-form button[type=submit]');
     await until("demo.cash===120 && demo.held===500");
+    print('PE_ANDROID_CASHOUT_OK');
     await click('[data-action="withdraw"]');
-    await until("document.body.innerText.includes('already awaiting review') && !document.querySelector('#withdraw-form')");
+    await until("document.querySelector('#app').textContent.includes('already awaiting review') && !document.querySelector('#withdraw-form')");
     await click('[data-nav="profile"]');
     await click('[data-action="help"]');
-    await until("document.body.innerText.includes('Help center')");
+    await until("document.querySelector('#app').textContent.includes('Help center')");
     await until("JSON.parse(localStorage.getItem('play-earn-us-demo-v2')).held===500");
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');

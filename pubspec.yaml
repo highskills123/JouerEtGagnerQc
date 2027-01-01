@@ -1,7 +1,7 @@
 name: jouer_et_gagner
 description: Play and Earn - US rewards hub and optional arcade.
 publish_to: none
-version: 9.0.1+9
+version: 9.0.2+9
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
