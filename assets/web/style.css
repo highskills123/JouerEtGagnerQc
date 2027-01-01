@@ -120,3 +120,5 @@ body[data-hub="true"] .eyebrow{font-size:11px;font-weight:800;color:#6cdbbf;lett
 .hub-review h2{font-size:33px;color:#71e8bc;margin:5px 0}.hub-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hub-steps span{font-size:12px;padding:8px;background:var(--panel2);border-radius:8px;color:var(--muted)}.hub-steps .reached{color:#86e8c8;border:1px solid #356c64}
 body[data-hub="true"] .tabbar{background:#142238;border-color:#304357}body[data-hub="true"] .tabbar .active{color:#76e3c4}
 @media(max-width:420px){body[data-hub="true"] #app{padding:14px 13px 95px}.hub-offer .offer-desc{display:none}.hub-offer .glyph{width:40px;height:40px}.hub-cats button{padding:11px 8px}.hub-welcome h1{font-size:30px}}
+
+.hub-faq summary{cursor:pointer;font-weight:700;padding:3px 0}.hub-faq p{color:var(--muted);margin-top:12px;font-size:13px;line-height:1.5}.hub-faq[open]{border-color:#3b786d}
