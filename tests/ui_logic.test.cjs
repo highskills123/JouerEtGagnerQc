@@ -11,7 +11,7 @@ function harness(store={}){
  return {app,ctx,click,submit,val,store,read:expr=>vm.runInContext(expr,ctx)};
 }
 test('all six games, goal, cosmetic shop, session data',async()=>{
- let h=harness();assert.match(h.app.innerHTML,/Ready to play/);await h.click({action:'daily'});assert.equal(h.val().coins,170);await h.click({action:'daily'});assert.equal(h.val().coins,170);
+ let h=harness();assert.match(h.app.innerHTML,/Earn your way/);await h.click({action:'daily'});assert.equal(h.val().coins,170);await h.click({action:'daily'});assert.equal(h.val().coins,170);
  for(const type of ['math','sequence','word','color','trivia']){await h.click({game:type});for(let i=0;i<5;i++){let q=h.read('game.q.correct');await h.click({answer:String(q)})}assert.match(h.app.innerHTML,/Game complete!/);await h.click({action:'finish'});await h.click({action:'finish'});}
  await h.click({game:'memory'});let deck=h.read('game.deck');for(const x of new Set(deck)){let indices=deck.map((v,i)=>v===x?i:-1).filter(i=>i>=0);for(const i of indices)await h.click({match:String(i)})}
  await h.click({action:'finish'});assert.equal(h.val().plays,6);assert.equal(h.val().coins,320);assert.equal(h.val().cash,0);
@@ -22,8 +22,8 @@ test('all six games, goal, cosmetic shop, session data',async()=>{
 });
 test('offer filters, practice forms, wallet, admin and account lock',async()=>{
  let h=harness();await h.click({nav:'missions'});await h.click({filter:'Surveys'});assert.match(h.app.innerHTML,/Quick opinion survey/);assert.doesNotMatch(h.app.innerHTML,/Explore a new app/);
- for(const id of ['survey-demo','app-demo','game-demo','research-demo','trial-demo']){await h.click({action:'offer:'+id});assert.match(h.app.innerHTML,/Practice a partner activity/);await h.submit('demo-offer-form',{preference:'Puzzle',duration:'Under 5 minutes',confirm:'on'});}
- assert.equal(h.val().cash,820);await h.click({action:'offer:survey-demo'});await h.submit('demo-offer-form',{preference:'Puzzle',duration:'Under 5 minutes'});assert.equal(h.val().cash,820);
+ for(const id of ['survey-demo','app-demo','game-demo','research-demo','trial-demo']){await h.click({action:'offer:'+id});assert.match(h.app.innerHTML,/Practice activity/);await h.click({action:'start-offer:'+id});await h.submit('demo-offer-form',{preference:'Puzzle',duration:'Under 5 minutes',confirm:'on'});}
+ assert.equal(h.val().cash,0);assert.equal(h.read('C.pendingOfferTotal(demo)'),820);await h.click({action:'withdraw'});await h.submit('withdraw-form',{amount:'5',method:'PayPal',destination:'demo@example.com'});assert.equal(h.val().cash,0);assert.equal(h.val().held,0);await h.click({action:'admin'});for(const id of ['survey-demo','app-demo','game-demo','research-demo','trial-demo'])await h.click({action:'demo-approve:'+id});assert.equal(h.val().cash,820);await h.click({action:'offer:survey-demo'});await h.submit('demo-offer-form',{preference:'Puzzle',duration:'Under 5 minutes'});assert.equal(h.val().cash,820);
  await h.click({action:'withdraw'});await h.submit('withdraw-form',{amount:'5',method:'PayPal',destination:'demo@example.com'});assert.equal(h.val().cash,320);assert.equal(h.val().held,500);
  await h.click({action:'admin'});await h.submit('',{},{resolve:h.val().requests[0].id},'rejected');assert.equal(h.val().cash,820);
  await h.click({action:'withdraw'});await h.submit('withdraw-form',{amount:'5',method:'Gift card',destination:'demo@example.com'});await h.click({action:'admin'});await h.submit('',{},{resolve:h.val().requests[0].id},'paid');assert.equal(h.val().paid,500);

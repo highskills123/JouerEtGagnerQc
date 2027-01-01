@@ -1,4 +1,8 @@
-# Play & Earn — US V5 Manga — Ascension
+# Play & Earn — US V6 Reward Hub
+
+La V6 est une refonte indépendante de Shadow Siege. Accueil orienté offres, catalogue filtrable et triable, suivi des tâches, vérification simulée par le tableau admin, portefeuille USD séparé des jetons arcades. Les cinq offres sont fictives. Aucune somme réelle, API de partenaire ou service de paiement n’est activé. Les offres en attente ne sont pas retirables. Les données de démo V5 sont conservées dans un même profil WebView; les APK de test utilisent des identifiants distincts. Le code de version 6 est réservé au test. Les sections historiques V5 ci-dessous documentent les fonctionnalités conservées.
+
+Tests : `node --test tests/*.test.cjs` (35 tests réussis localement). Le test navigateur et la compilation Android doivent être exécutés dans un environnement équipé; aucune validation d’émulateur ou de téléphone n’a encore été effectuée pour V6.
 Reconstruction américaine de Jouer et Gagner. Identifiant Android conservé : **com.bproy.joueretgagner**.
 Nouveau nom affiché proposé : Play & Earn (nom commercial provisoire, disponibilité non vérifiée).
 

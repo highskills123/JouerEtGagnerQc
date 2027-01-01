@@ -7,9 +7,10 @@ with sync_playwright() as p:
     errors=[]
     page.on("pageerror",lambda err: errors.append(str(err)))
     page.goto("http://127.0.0.1:8765/")
+    page.screenshot(path="/tmp/PlayAndEarn_V6_home.png",full_page=True)
+    page.locator('button[data-action="games"]').click()
     page.locator('button[data-action="daily"]').click()
     assert page.get_by_text("50 arcade coins added!",exact=True).is_visible()
-    page.locator('nav [data-nav="games"]').click()
     assert page.locator('[data-game]').count()==7
     page.locator('[data-game="tower"]').click()
     page.get_by_role('button',name=re.compile('Sakura Gate')).click()
@@ -27,13 +28,25 @@ with sync_playwright() as p:
         page.locator(f'[data-answer="{answer}"]').click()
     page.locator('[data-action="finish"]').click()
     page.locator('nav [data-nav="missions"]').click()
+    page.screenshot(path="/tmp/PlayAndEarn_V6_offers.png",full_page=True)
     for key in ['survey-demo','app-demo','game-demo','research-demo','trial-demo']:
+        page.locator('nav [data-nav="missions"]').click()
         page.locator(f'[data-action="offer:{key}"]').click()
+        page.locator(f'[data-action="start-offer:{key}"]').click()
         if key in ['survey-demo','research-demo']:
             page.locator('select[name="preference"]').select_option('Puzzle')
             page.locator('select[name="duration"]').select_option('Under 5 minutes')
         else: page.locator('input[name="confirm"]').check()
         page.locator('#demo-offer-form button').click()
+    page.locator('nav [data-nav="wallet"]').click()
+    assert '$0.00' in page.locator('.amount').inner_text()
+    assert '$8.20' in page.locator('.card.listrow').filter(has_text='Pending offer rewards').inner_text()
+    page.locator('nav [data-nav="tracking"]').click()
+    page.screenshot(path="/tmp/PlayAndEarn_V6_progress.png",full_page=True)
+    page.locator('nav [data-nav="profile"]').click()
+    page.locator('[data-action="admin"]').click()
+    for key in ['survey-demo','app-demo','game-demo','research-demo','trial-demo']:
+        page.locator(f'[data-action="demo-approve:{key}"]').click()
     page.locator('nav [data-nav="wallet"]').click()
     assert '$8.20' in page.locator('.amount').inner_text()
     page.locator('[data-action="withdraw"]').click()
