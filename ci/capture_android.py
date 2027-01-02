@@ -1,7 +1,7 @@
 """Capture known synthetic test-app states from the actual Flutter reporter stream."""
 import pathlib, re, struct, subprocess, sys
 out=pathlib.Path('android-preview');out.mkdir(exist_ok=True)
-marker=re.compile(r'PE_WEB_CONSOLE .*?\bPE_CAPTURE_(HOME|GUIDE|OFFERS|GIFTS|PAYOUTS)\b')
+marker=re.compile(r'PE_WEB_CONSOLE .*?\bPE_CAPTURE_(HOME|GUIDE|OFFERS|GIFTS|PAYOUTS|ACCOUNT)\b')
 seen=set()
 for line in sys.stdin:
     print(line,end='',flush=True)

@@ -201,3 +201,12 @@ body[data-route="payouts"] .payout-card{padding:13px}
 body[data-route="payouts"] .payout-card .listrow{gap:8px}
 body[data-route="payouts"] .payout-steps{margin:12px 0 8px}
 body[data-route="payouts"] .payout-card small{overflow-wrap:anywhere}
+
+/* V26: native-readable account status and explicit local reset */
+.account-status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.account-status-row:first-of-type{margin-top:10px}
+.account-status-row strong{text-align:right;overflow-wrap:anywhere;max-width:55%}
+.account-status .hint{margin:12px 0 0}
+.account-reset .field span{display:flex;align-items:flex-start;gap:9px;line-height:1.45}
+.account-reset input[type=checkbox]{flex:none;margin:3px 0 0;width:18px;height:18px}
+.account-reset p{margin-top:6px}

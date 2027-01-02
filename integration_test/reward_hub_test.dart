@@ -163,5 +163,17 @@ void main() {
     print('PE_ANDROID_PAYOUT_HISTORY_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');
+    await click('.tabbar [data-nav="profile"]');
+    await click('[data-action="accountData"]');
+    await until("document.body.dataset.route==='accountData' && document.querySelector('.tabbar [data-nav=\"profile\"]').classList.contains('active') && document.querySelectorAll('.account-status-row').length===4 && demo.cash===120 && demo.held===500");
+    await until("document.querySelector('#reset-practice-form input').required && !document.querySelector('#reset-practice-form input').checked");
+    await capture('ACCOUNT');
+    await click('#reset-practice-form button[type=submit]');
+    await until("document.body.dataset.route==='accountData' && demo.cash===120 && demo.held===500");
+    await click('#reset-practice-form input');
+    await click('#reset-practice-form button[type=submit]');
+    await until("document.body.dataset.route==='home' && demo.cash===0 && demo.held===0 && demo.requests.length===0 && Object.keys(demo.offerProgress).length===0 && JSON.parse(localStorage.getItem('play-earn-us-demo-v2')).cash===0 && document.querySelector('.welcome-guide')");
+    print('PE_ANDROID_PRACTICE_RESET_OK');
+
   });
 }

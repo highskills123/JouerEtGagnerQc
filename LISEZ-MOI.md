@@ -1,4 +1,6 @@
-# Play & Earn — US V25 Reward Hub
+# Play & Earn — US V26 Reward Hub
+
+V26 : écran de statut du compte, contrôle explicite de réinitialisation locale des récompenses de pratique. Aucune suppression de compte réel.
 
 V25 : les RPC refusent les sessions absentes ou révoquées et celles d’un autre compte. Contrat à vérifier sur PostgreSQL CI; aucun compte réel ni backend déployé.
 
