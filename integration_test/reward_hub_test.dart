@@ -51,14 +51,14 @@ void main() {
     await click('[data-action="first-offer"]');
     await until("document.querySelector('#offer-search') && demo.guideDismissed===true && demo.cash===0");
     await capture('OFFERS');
-    await click('[data-nav="home"]');
+    await click('.tabbar [data-nav="home"]');
     await until("!document.querySelector('.welcome-guide') && demo.cash===0");
     print('PE_ANDROID_GUIDE_OK');
     await until("document.querySelector('#app').textContent.includes('PRACTICE MODE')");
     await click('[data-action="withdraw"]');
     await until("document.querySelector('#app').textContent.includes('You need') && !document.querySelector('#withdraw-form')");
     for (final id in ['survey-demo','app-demo','game-demo']) {
-      await click('[data-nav="missions"]');
+      await click('.tabbar [data-nav="missions"]');
       await click('[data-action="offer:$id"]');
       await click('[data-action="start-offer:$id"]');
       await until("document.querySelector('#demo-offer-form')");
@@ -73,7 +73,7 @@ void main() {
     }
     await until("C.pendingOfferTotal(demo)===620 && demo.cash===0");
     print('PE_ANDROID_PENDING_OK');
-    await click('[data-nav="profile"]');
+    await click('.tabbar [data-nav="profile"]');
     await click('[data-action="admin"]');
     for (final id in ['survey-demo','app-demo','game-demo']) {
       await click('[data-action="demo-approve:$id"]');
@@ -81,7 +81,7 @@ void main() {
     }
     await until("demo.cash===620 && C.pendingOfferTotal(demo)===0");
     print('PE_ANDROID_APPROVAL_OK');
-    await click('[data-nav="wallet"]');
+    await click('.tabbar [data-nav="wallet"]');
     await click('[data-action="withdraw"]');
     await until("document.querySelector('#withdraw-form input[name=amount]').max==='6.20'");
     await click('#withdraw-form button[type=submit]');
@@ -89,7 +89,7 @@ void main() {
     print('PE_ANDROID_CASHOUT_OK');
     await click('[data-action="withdraw"]');
     await until("document.querySelector('#app').textContent.includes('already awaiting review') && !document.querySelector('#withdraw-form')");
-    await click('[data-nav="profile"]');
+    await click('.tabbar [data-nav="profile"]');
     await click('[data-action="help"]');
     await until("document.querySelector('#app').textContent.includes('Help center')");
     await until("JSON.parse(localStorage.getItem('play-earn-us-demo-v2')).held===500");
@@ -107,7 +107,7 @@ void main() {
     await click('#support-triage button[type=submit]');
     await until("document.querySelector('.support-result').dataset.supportRoute==='account' && demo.supportTickets.length===1 && demo.cash===120 && demo.held===500");
     print('PE_ANDROID_SUPPORT_TRIAGE_OK');
-    await click('[data-nav="missions"]');
+    await click('.tabbar [data-nav="missions"]');
     await until("document.querySelector('#offer-search')");
     await c.runJavaScript("document.querySelector('#offer-search').value='OPINION'");
     await click('#offer-search-form button[type=submit]');
@@ -120,7 +120,7 @@ void main() {
     await until("C.savedOffers(demo).includes('research-demo') && document.querySelector('[data-action=\"offer:research-demo\"]') && !document.querySelector('[data-action=\"offer:app-demo\"]')");
     await click('[data-action="offer:research-demo"]');
     await click('[data-action="start-offer:research-demo"]');
-    await click('[data-nav="home"]');
+    await click('.tabbar [data-nav="home"]');
     await until("document.querySelector('.resume-card [data-action=\"offer:research-demo\"]')");
     await click('.resume-card [data-action="offer:research-demo"]');
     await until("document.querySelector('#demo-offer-form') && demo.cash===120 && demo.held===500");
@@ -131,11 +131,11 @@ void main() {
     await click('[data-action="offer:research-demo"]');
     await until("document.querySelector('.timeline-pending time') && C.offerTimeline(demo,'research-demo').length===2 && demo.cash===120 && demo.held===500");
     print('PE_ANDROID_TIMELINE_OK');
-    await click('[data-nav="profile"]');
+    await click('.tabbar [data-nav="profile"]');
     await click('[data-action="admin"]');
     await click('[data-resolve] button[value="rejected"]');
     await until("demo.cash===620 && demo.held===0");
-    await click('[data-nav="wallet"]');
+    await click('.tabbar [data-nav="wallet"]');
     await click('[data-action="withdraw"]');
     await click('[data-payout-method="Gift card"]');
     await until("document.querySelectorAll('[data-gift]').length===4 && document.querySelector('[data-gift=\"retail-us-10\"]').disabled");
@@ -149,10 +149,10 @@ void main() {
     await click('#withdraw-form button[type=submit]');
     await until("demo.requests[0].productId==='gaming-us-5' && demo.cash===120 && demo.held===500");
     print('PE_ANDROID_GIFT_CATALOG_OK');
-    await click('[data-nav="wallet"]');
+    await click('.tabbar [data-nav="wallet"]');
     await until("document.querySelectorAll('.payout-card').length===2 && document.querySelector('.payout-badge.pending') && document.querySelector('.payout-badge.rejected')");
     await click('[data-action="payouts"]');
-    await until("document.body.dataset.route==='payouts' && document.querySelectorAll('.payout-card').length===2 && document.querySelector('[data-nav=\"wallet\"]').classList.contains('active')");
+    await until("document.body.dataset.route==='payouts' && document.querySelectorAll('.payout-card').length===2 && document.querySelector('.tabbar [data-nav=\"wallet\"]').classList.contains('active')");
     await click('[data-cashout-filter="Declined"]');
     await until("document.querySelectorAll('.payout-card').length===1 && document.querySelector('.payout-card').textContent.includes('Balance restored')");
     await click('[data-cashout-filter="In review"]');
