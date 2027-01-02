@@ -14,3 +14,6 @@ Trusted database-only helpers require the receipt and exact provider/event/user/
 
 ## V21: independent transaction validation (CI only)
 The Python runner creates synthetic accounts in the same disposable Postgres 16 fixture, uses distinct psql sessions, verifies actual blocking via pg_blocking_pids before commit, and asserts exact balances, count of requests, credit history and reversal review. It does not connect to a hosted Supabase tenant, authenticate real users or process real funds. All six races must pass with PE_SQL_CONCURRENCY_OK.
+
+## V24: client session isolation
+Supabase session guidance: https://supabase.com/docs/guides/auth/sessions . The client keeps tokens in memory, rejects refresh responses with changed account ID, clears cached account data on authorization or dashboard compatibility failure, discards late responses after session change, and does not retry ambiguous authenticated mutations. These tests mock transport; actual email delivery, login, refresh rotation, server-side revocation and short JWT expiry must be validated in a dedicated approved QA tenant. Client cleanup is not a substitute for server-side authorization or session revocation.

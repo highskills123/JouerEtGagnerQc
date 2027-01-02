@@ -1,4 +1,6 @@
-# Play & Earn — US V23 Reward Hub
+# Play & Earn — US V24 Reward Hub
+
+V24 : session en mémoire, renouvellement limité au même compte, données distantes effacées sur échec d’accès et absence de répétition automatique des opérations monétaires. Tests avec transport simulé, aucun véritable compte connecté.
 
 V23 : accès direct à un écran dédié à l’historique des retraits, navigation Wallet conservée et filtres en haut de l’écran. Données de livraison toujours masquées.
 
