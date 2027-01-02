@@ -138,3 +138,20 @@ body[data-hub="true"] .tabbar{background:#142238;border-color:#304357}body[data-
 
 /* V17: compact first-session guidance, no intrusive tutorial or fake earnings. */
 .welcome-guide{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:start;gap:10px;padding:14px 12px;margin:14px 0;border-radius:16px;border:1px solid #487e74;background:linear-gradient(135deg,#204340,#17283d);box-shadow:0 6px 16px #08162233}.guide-art{color:#9cebdd;background:#294d4d;border-radius:16px;width:58px;height:58px;display:grid;place-items:center}.guide-art svg{width:49px;height:49px}.welcome-guide .eyebrow{font-size:10px;font-weight:800;letter-spacing:.13em;color:#98e3c9}.welcome-guide h3{color:var(--text);font-size:17px;margin:3px 0 5px}.welcome-guide p{font-size:12px;color:#c7dfdf;line-height:1.4}.guide-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px}.guide-actions .btn{min-height:42px;padding:8px 6px;font-size:12px}.guide-dismiss{grid-column:1/-1;font-size:12px;min-height:28px;text-decoration:underline;color:var(--muted)}.guide-step{display:flex;gap:13px;align-items:flex-start}.guide-step-number{min-width:38px;color:#79e1c4;font-size:22px;font-weight:850;line-height:1.2}.guide-step p{margin:5px 0 0;color:var(--muted);line-height:1.45;font-size:13px}
+
+/* Cash-out history: explicit state, separate from spendable balance. */
+.payout-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}
+.payout-summary>span{display:grid;gap:6px;padding:12px;border:1px solid rgba(147,178,210,.2);border-radius:12px;background:rgba(63,99,136,.10)}
+.payout-summary strong{font-size:18px}
+.payout-badge{font-size:11px;font-weight:800;padding:6px 9px;border-radius:30px;color:#b8cbe2;background:#24374c;white-space:nowrap}
+.payout-badge.pending{color:#fcd98a;background:#4c3b1e}
+.payout-badge.paid{color:#9cf6c9;background:#163c30}
+.payout-badge.rejected{color:#ffd0c2;background:#503230}
+.payout-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;list-style:none;gap:6px;margin:15px 0 10px}
+.payout-steps li{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px}
+.payout-steps li>b{border-radius:50%;width:25px;height:25px;display:grid;place-items:center;background:#273a50;color:#bdd0e9}
+.payout-steps li.done>b,.payout-steps li.paid>b{background:#164c3a;color:#9cf6c9}
+.payout-steps li.current>b{background:#4c3b1e;color:#fcd98a}
+.payout-steps li.rejected>b{background:#503230;color:#ffd0c2}
+.payout-steps li small{display:block;font-size:10px;overflow-wrap:anywhere;margin-top:4px}
+.payout-note{font-size:12px;line-height:1.45;margin:8px 0 0}

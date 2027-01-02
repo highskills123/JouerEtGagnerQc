@@ -1,4 +1,6 @@
-# Play & Earn — US V17 Reward Hub
+# Play & Earn — US V18 Reward Hub
+
+V18 : historique des retraits, états de révision / paiement / refus, restitution visible et date de résolution locale. Les données de destination ne sont pas affichées, les anciens retraits ne reçoivent aucune date inventée. Aucun paiement réel.
 
 V17 : accueil des nouveaux utilisateurs avec guide facultatif et accès rapide aux offres, reprise du guide depuis le profil, aucun crédit créé par le tutoriel. Capture d’écran instrumentée prévue en CI Android, à vérifier avant diffusion.
 

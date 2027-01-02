@@ -140,6 +140,15 @@ void main() {
     await click('#withdraw-form button[type=submit]');
     await until("demo.requests[0].productId==='gaming-us-5' && demo.cash===120 && demo.held===500");
     print('PE_ANDROID_GIFT_CATALOG_OK');
+    await click('[data-nav="wallet"]');
+    await until("document.querySelectorAll('.payout-card').length===2 && document.querySelector('.payout-badge.pending') && document.querySelector('.payout-badge.rejected')");
+    await click('[data-cashout-filter="Declined"]');
+    await until("document.querySelectorAll('.payout-card').length===1 && document.querySelector('.payout-card').textContent.includes('Balance restored')");
+    await click('[data-cashout-filter="In review"]');
+    await until("document.querySelectorAll('.payout-card').length===1 && document.querySelector('.payout-card').textContent.includes('Gaming gift card') && !document.querySelector('.payout-card').textContent.includes('demo@example.com')");
+    await c.runJavaScript("document.querySelector('.payout-summary').scrollIntoView({block:'start'})");
+    await capture('PAYOUTS');
+    print('PE_ANDROID_PAYOUT_HISTORY_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');
   });
