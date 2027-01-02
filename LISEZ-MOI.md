@@ -1,4 +1,6 @@
-# Play & Earn — US V20 Reward Hub
+# Play & Earn — US V21 Reward Hub
+
+V21 : six scénarios de concurrence en CI PostgreSQL isolé (retraits simultanés, destination partagée, crédit doublon, annulation avant/après crédit, rapprochement de deux comptes). Le test exige un blocage réel par une deuxième connexion; aucun accès à un projet actif.
 
 V20 : accueil orienté offres, catégories visibles avant le guide et le seuil de retrait, éléments compacts sur téléphone, boutons du catalogue rapprochés. Aucun changement financier.
 
