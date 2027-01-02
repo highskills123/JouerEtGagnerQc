@@ -28,7 +28,7 @@ select set_config('test.uid','00000000-0000-0000-0000-000000000005',false);
 select public.test_expect_error('select public.jg_us_dashboard()','Verified email account required');
 select set_config('test.uid','00000000-0000-0000-0000-000000000001',false);
 select public.test_expect_true((public.jg_us_dashboard()->>'emailVerified')::boolean,'verified account');
-select public.test_expect_true((public.jg_us_dashboard()->>'securityVersion')::integer=14,'version');
+select public.test_expect_true((public.jg_us_dashboard()->>'securityVersion')::integer=16,'version');
 select public.test_expect_error('select * from jg_us_private.accounts','permission denied');
 select public.test_expect_error('select public.jg_us_admin_credit(''00000000-0000-0000-0000-000000000001'',''ayet'',''evt1'',2000)','Admin access required');
 select public.test_expect_error('select public.jg_us_withdraw(500,''PayPal'',''alice@example.invalid'')','Real rewards disabled');
@@ -45,6 +45,8 @@ insert into jg_us_private.admins(uid) values('00000000-0000-0000-0000-0000000000
 insert into jg_us_private.eligible_users(uid,approved,reviewed_by) values
 ('00000000-0000-0000-0000-000000000001',true,'00000000-0000-0000-0000-000000000006'),
 ('00000000-0000-0000-0000-000000000002',true,'00000000-0000-0000-0000-000000000006');
+select jg_us_private.record_settlement('ayet','evt1','00000000-0000-0000-0000-000000000001',2000,'ci-cleared-receipt-1');
+select jg_us_private.record_settlement('ayet','evt2','00000000-0000-0000-0000-000000000002',2000,'ci-cleared-receipt-2');
 set role authenticated;
 select public.jg_us_admin_credit('00000000-0000-0000-0000-000000000001','ayet','evt1',2000);
 select public.test_expect_error('select public.jg_us_admin_credit(''00000000-0000-0000-0000-000000000001'',''ayet'',''evt1'',2000)','duplicate key');

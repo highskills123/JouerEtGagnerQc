@@ -1,4 +1,6 @@
-# Play & Earn — US V15 Reward Hub
+# Play & Earn — US V16 Reward Hub
+
+V16 : rapprochement indépendant obligatoire avant crédit, preuves privées de règlement, annulations terminales et blocage de compte après annulation d’un gain déjà crédité. Schéma et tests isolés uniquement; aucun service, intégration ni argent réel activé.
 
 V15 : choix PayPal ou exemples de cartes-cadeaux à montant fixe, catalogue US/USD uniquement. Canada indiqué non disponible jusqu’à un catalogue CAD distinct approuvé. Aucun code ni paiement réel. Prévision de réserve isolée, voir partner-sandbox/payout-capacity.cjs.
 

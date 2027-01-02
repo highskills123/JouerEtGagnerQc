@@ -22,6 +22,24 @@ create table jg_us_private.risk_holds(uid uuid primary key references jg_us_priv
 alter table jg_us_private.risk_holds enable row level security;
 create index withdrawals_destination_review on jg_us_private.withdrawals(lower(trim(destination))) where status in ('pending','paid');
 create table jg_us_private.approved_providers(provider text primary key check(provider=lower(trim(provider))),enabled boolean not null default false);
+-- V16: private settlement evidence and reversal tombstones; no client writes.
+-- Each receipt may cover several events. A single provider/event may be credited once.
+create table jg_us_private.settled_events(
+ provider text not null references jg_us_private.approved_providers(provider),
+ event_id text not null check(length(event_id) between 1 and 160 and event_id=trim(event_id)),
+ uid uuid not null references jg_us_private.accounts(uid),
+ net_cents integer not null check(net_cents between 3 and 100000),
+ receipt_ref text not null check(length(receipt_ref) between 1 and 160 and receipt_ref=trim(receipt_ref)),
+ settled_at timestamptz not null default now(),primary key(provider,event_id));
+create table jg_us_private.reversed_events(
+ provider text not null references jg_us_private.approved_providers(provider),
+ event_id text not null check(length(event_id) between 1 and 160 and event_id=trim(event_id)),
+ uid uuid not null references jg_us_private.accounts(uid),
+ net_cents integer not null check(net_cents between 3 and 100000),
+ reversal_ref text not null check(length(reversal_ref) between 1 and 160 and reversal_ref=trim(reversal_ref)),
+ at timestamptz not null default now(),primary key(provider,event_id));
+alter table jg_us_private.settled_events enable row level security;
+alter table jg_us_private.reversed_events enable row level security;
 alter table jg_us_private.approved_providers enable row level security;
 alter table jg_us_private.settings enable row level security;
 alter table jg_us_private.accounts enable row level security;
@@ -62,12 +80,12 @@ begin
  select * into a from jg_us_private.accounts where uid=u;
  select exists(select 1 from jg_us_private.admins where uid=u) into is_admin;
  select live_enabled into active from jg_us_private.settings where singleton;
- result:=jsonb_build_object('currency','USD','market','US','securityVersion',14,'emailVerified',true,'reviewHold',exists(select 1 from jg_us_private.risk_holds where uid=u),'eligible',exists(select 1 from jg_us_private.eligible_users where uid=u and approved),'coins',a.coins,'cash',a.cash,'held',a.held,'plays',a.plays,'daily',a.daily,'streak',a.streak,'bestStreak',a.best_streak,'playDay',a.play_day,'todayPlays',a.today_plays,'goalDay',a.goal_day,'owned',a.owned,'equipped',a.equipped,'paid',coalesce((select sum(amount) from jg_us_private.withdrawals where uid=u and status='paid'),0),'ref',a.referral,
+ result:=jsonb_build_object('currency','USD','market','US','securityVersion',16,'emailVerified',true,'reviewHold',exists(select 1 from jg_us_private.risk_holds where uid=u),'eligible',exists(select 1 from jg_us_private.eligible_users where uid=u and approved),'coins',a.coins,'cash',a.cash,'held',a.held,'plays',a.plays,'daily',a.daily,'streak',a.streak,'bestStreak',a.best_streak,'playDay',a.play_day,'todayPlays',a.today_plays,'goalDay',a.goal_day,'owned',a.owned,'equipped',a.equipped,'paid',coalesce((select sum(amount) from jg_us_private.withdrawals where uid=u and status='paid'),0),'ref',a.referral,
  'code',(select referral from jg_us_private.accounts where uid=a.referred_by),'admin',is_admin,'active',active,
  'ledger',coalesce((select jsonb_agg(to_jsonb(l) order by l.at desc) from (select id,label,kind,amount,at from jg_us_private.ledger where uid=u order by at desc limit 100) l),'[]'::jsonb),
  'requests',coalesce((select jsonb_agg(to_jsonb(w) order by w.at desc) from (select id,amount,method,status,at from jg_us_private.withdrawals where uid=u order by at desc limit 100) w),'[]'::jsonb),
  'offers',case when active then coalesce((select jsonb_agg(to_jsonb(o)) from (select id,title,description,reward_cents,category,duration_label as "time" from jg_us_private.offers where enabled limit 100) o),'[]'::jsonb) else '[]'::jsonb end);
- if is_admin then result:=result||jsonb_build_object('gross',coalesce((select sum(gross) from jg_us_private.conversions),0),'awarded',coalesce((select sum(reward) from jg_us_private.conversions),0),'total_held',coalesce((select sum(held) from jg_us_private.accounts),0),'total_paid',coalesce((select sum(amount) from jg_us_private.withdrawals where status='paid'),0),
+ if is_admin then result:=result||jsonb_build_object('gross',coalesce((select sum(gross) from jg_us_private.conversions),0),'awarded',coalesce((select sum(reward) from jg_us_private.conversions),0),'reconciled_count',(select count(*) from jg_us_private.settled_events),'reversed_count',(select count(*) from jg_us_private.reversed_events),'total_held',coalesce((select sum(held) from jg_us_private.accounts),0),'total_paid',coalesce((select sum(amount) from jg_us_private.withdrawals where status='paid'),0),
  'admin_requests',coalesce((select jsonb_agg(to_jsonb(w)) from (select id,uid,amount,method,destination,status,at from jg_us_private.withdrawals order by (status='pending') desc,at desc limit 100) w),'[]'::jsonb)); end if;
  return result;
 end $$;
@@ -116,6 +134,51 @@ begin
  insert into jg_us_private.ledger(uid,label,kind,amount) values(u,'Cash-out requested','cash',-p_amount);
  return rid;
 end $$;
+-- The following two helpers are SECURITY INVOKER and are never granted to
+-- anon/authenticated. A trusted reconciler must independently authenticate
+-- the report/receipt or reversal and match it to the original offer first.
+-- They do not fetch reports, verify provider signatures or accept client input.
+create function jg_us_private.event_lock(p_provider text,p_event text) returns void language sql security invoker set search_path='' as $$
+ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(jsonb_build_array(p_provider,p_event)::text,16));
+$$;
+create function jg_us_private.record_settlement(p_provider text,p_event text,p_user uuid,p_net integer,p_receipt text) returns void language plpgsql security invoker set search_path='' as $$
+declare prior jg_us_private.settled_events%rowtype;
+begin
+ if p_provider is null or p_provider<>lower(trim(p_provider)) or p_event is null or p_event<>trim(p_event) or length(p_event) not between 1 and 160 or p_user is null or p_net is null or p_net not between 3 and 100000 or p_receipt is null or p_receipt<>trim(p_receipt) or length(p_receipt) not between 1 and 160 then raise exception 'Invalid settlement'; end if;
+ perform 1 from jg_us_private.accounts where uid=p_user for update;
+ if not found then raise exception 'Account not found'; end if;
+ perform jg_us_private.event_lock(p_provider,p_event);
+ if not exists(select 1 from jg_us_private.approved_providers where provider=p_provider and enabled) then raise exception 'Partner is not approved'; end if;
+ if exists(select 1 from jg_us_private.reversed_events where provider=p_provider and event_id=p_event) then raise exception 'Reversed event cannot settle'; end if;
+ select * into prior from jg_us_private.settled_events where provider=p_provider and event_id=p_event;
+ if found then
+  if prior.uid<>p_user or prior.net_cents<>p_net or prior.receipt_ref<>p_receipt then raise exception 'Conflicting settlement'; end if;
+  return;
+ end if;
+ insert into jg_us_private.settled_events(provider,event_id,uid,net_cents,receipt_ref) values(p_provider,p_event,p_user,p_net,p_receipt);
+end $$;
+create function jg_us_private.record_reversal(p_provider text,p_event text,p_user uuid,p_net integer,p_ref text) returns void language plpgsql security invoker set search_path='' as $$
+declare prior jg_us_private.reversed_events%rowtype; settled jg_us_private.settled_events%rowtype;
+begin
+ if p_provider is null or p_provider<>lower(trim(p_provider)) or p_event is null or p_event<>trim(p_event) or length(p_event) not between 1 and 160 or p_user is null or p_net is null or p_net not between 3 and 100000 or p_ref is null or p_ref<>trim(p_ref) or length(p_ref) not between 1 and 160 then raise exception 'Invalid reversal'; end if;
+ perform 1 from jg_us_private.accounts where uid=p_user for update;
+ if not found then raise exception 'Account not found'; end if;
+ perform jg_us_private.event_lock(p_provider,p_event);
+ select * into prior from jg_us_private.reversed_events where provider=p_provider and event_id=p_event;
+ if found then
+  if prior.uid<>p_user or prior.net_cents<>p_net or prior.reversal_ref<>p_ref then raise exception 'Conflicting reversal'; end if;
+  return;
+ end if;
+ select * into settled from jg_us_private.settled_events where provider=p_provider and event_id=p_event;
+ if found and (settled.uid<>p_user or settled.net_cents<>p_net) then raise exception 'Reversal does not match settlement'; end if;
+ if exists(select 1 from jg_us_private.conversions where provider=p_provider and event_id=p_event and (uid<>p_user or gross<>p_net)) then raise exception 'Reversal does not match credit'; end if;
+ insert into jg_us_private.reversed_events(provider,event_id,uid,net_cents,reversal_ref) values(p_provider,p_event,p_user,p_net,p_ref);
+ -- A previously credited reversal is a review signal, not proof of user fraud.
+ -- Do not create debt, delete history, or silently claw back a paid reward.
+ if exists(select 1 from jg_us_private.conversions where provider=p_provider and event_id=p_event) then
+  insert into jg_us_private.risk_holds(uid,reason) values(p_user,'Partner reversal requires reconciliation') on conflict(uid) do nothing;
+ end if;
+end $$;
 create function jg_us_private.admin_credit(p_user uuid,p_provider text,p_event text,p_gross integer) returns void language plpgsql security definer set search_path='' as $$
 declare operator uuid:=jg_us_private.must_admin(); reward integer;
 begin
@@ -125,6 +188,9 @@ begin
  perform 1 from jg_us_private.accounts where uid=p_user for update;
  perform jg_us_private.require_clear(p_user);
  if not exists(select 1 from jg_us_private.eligible_users where uid=p_user and approved) then raise exception 'Account eligibility review required'; end if;
+ perform jg_us_private.event_lock(lower(trim(p_provider)),trim(p_event));
+ if exists(select 1 from jg_us_private.reversed_events where provider=lower(trim(p_provider)) and event_id=trim(p_event)) then raise exception 'Partner event reversed'; end if;
+ if not exists(select 1 from jg_us_private.settled_events where provider=lower(trim(p_provider)) and event_id=trim(p_event) and uid=p_user and net_cents=p_gross) then raise exception 'Independent settlement required'; end if;
  reward:=(p_gross*40)/100;
  insert into jg_us_private.conversions(provider,event_id,uid,gross,reward,verified_by) values(lower(trim(p_provider)),trim(p_event),p_user,p_gross,reward,operator);
  update jg_us_private.accounts set cash=cash+reward where uid=p_user;
