@@ -1,4 +1,6 @@
-# Play & Earn — US V26 Reward Hub
+# Play & Earn — US V27 Reward Hub
+
+V27 : identifiants opaques distincts par partenaire pour les scénarios locaux; vérification des callbacks et rapprochement sans exposer l’identifiant interne. Aucun partenaire connecté.
 
 V26 : écran de statut du compte, contrôle explicite de réinitialisation locale des récompenses de pratique. Aucune suppression de compte réel.
 
