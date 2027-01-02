@@ -1,0 +1,17 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const A=require('../partner-sandbox/ayet.cjs'),S=require('../partner-sandbox/settlement-plan.cjs');
+const config={fixture:true,callbackKey:'synthetic-callback-only-key',statementKey:'synthetic-statement-only-key',receiptKey:'synthetic-cleared-only-key',adslot:'123',users:new Set(['demo-user','other-user'])};
+function callback(event='abc-123',amount='20.00',user='demo-user',reverse=false){
+ const q=new URLSearchParams({callback_type:reverse?'chargeback':'conversion',transaction_id:(reverse?'r-':'')+event,payout_usd:(reverse?'-':'')+amount,external_identifier:user,adslot_id:'123',is_chargeback:reverse?'1':'0'}).toString();
+ return {query:q,signature:A.signature(q,config.callbackKey)};
+}
+function fixture(rows=[{event:'abc-123',user:'demo-user',netCents:2000}],callbacks=[callback()]){
+ const statement={fixture:true,provider:'ayet',currency:'USD',statementId:'demo-statement',rows};
+ const receipt={fixture:true,currency:'USD',statementId:statement.statementId,receiptId:'demo-receipt',clearedCents:rows.reduce((v,r)=>v+r.netCents,0),cleared:true};
+ return signed({fixture:true,statement,receipt,callbacks});
+}
+function signed(f){return {...f,statementSignature:S.signStatement(f.statement,config.statementKey),receiptSignature:S.signReceipt(f.receipt,config.receiptKey)}}
+test('three-way match yields read-only candidate, replay does not multiply it, no real credit',()=>{const f=fixture(undefined,[callback(),callback(),callback('later-001','3.00')]);const p=S.plan(f,config);assert.equal(p.status,'MATCHED_FIXTURE');assert.equal(p.candidateCount,1);assert.equal(p.potentialShareCents,800);assert.deepEqual(p.unsettledEvents,['later-001']);assert.equal(p.withdrawableCents,0);assert.equal(p.productionCreditAllowed,false);assert.deepEqual(S.plan(f,config),p);});
+test('receipt must be cleared, independently signed, and linked to exact statement total',()=>{let f=fixture();f.receipt.cleared=false;assert.throws(()=>S.plan(signed(f),config),/not cleared/);f=fixture();f.receipt.clearedCents=1999;assert.throws(()=>S.plan(signed(f),config),/total/);f=fixture();f.receipt.statementId='unrelated';assert.throws(()=>S.plan(signed(f),config),/wrong statement/);f=fixture();f.receipt.clearedCents=1999;assert.throws(()=>S.plan(f,config),/signature/);assert.throws(()=>S.plan(f,{...config,receiptKey:config.statementKey}),/distinct/);});
+test('missing, wrong-user, fractional-cent and reversed callbacks block entire batch',()=>{const rows=[{event:'abc-123',user:'demo-user',netCents:2000},{event:'def-456',user:'demo-user',netCents:400}];for(const [callbacks,reason] of [[[callback()],'missing_callback'],[[callback(),callback('def-456','4','other-user')],'wrong_user'],[[callback(),callback('def-456','4.001')],'amount_mismatch_or_fractional_cent'],[[callback(),callback('def-456','4','demo-user',true),callback('def-456','4')],'reversed']]){const p=S.plan(fixture(rows,callbacks),config);assert.equal(p.status,'REVIEW');assert.equal(p.candidateCount,0);assert.equal(p.potentialShareCents,0);assert.equal(p.withdrawableCents,0);assert.equal(p.issues[0].reason,reason);}});
+test('duplicate report row and conflicting signed callbacks rejected',()=>{const row={event:'abc-123',user:'demo-user',netCents:2000};assert.throws(()=>fixture([row,row]),/duplicate/);assert.throws(()=>S.plan(fixture(undefined,[callback(),callback('abc-123','21.00')]),config),/Conflicting/);assert.throws(()=>S.plan({...fixture(),fixture:false},config),/Sandbox/);});

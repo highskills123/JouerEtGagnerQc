@@ -1,4 +1,6 @@
-# Play & Earn — US V21 Reward Hub
+# Play & Earn — US V22 Reward Hub
+
+V22 : rapprochement hors ligne de trois preuves synthétiques (callback, détail de compte et reçu encaissé); toute incohérence bloque le lot, aucun crédit réellement exécuté.
 
 V21 : six scénarios de concurrence en CI PostgreSQL isolé (retraits simultanés, destination partagée, crédit doublon, annulation avant/après crédit, rapprochement de deux comptes). Le test exige un blocage réel par une deuxième connexion; aucun accès à un projet actif.
 
