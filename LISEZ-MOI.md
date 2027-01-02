@@ -1,4 +1,6 @@
-# Play & Earn — US V19 Reward Hub
+# Play & Earn — US V20 Reward Hub
+
+V20 : accueil orienté offres, catégories visibles avant le guide et le seuil de retrait, éléments compacts sur téléphone, boutons du catalogue rapprochés. Aucun changement financier.
 
 V19 : aide guidée en simulation, suivi absent, attente de revue et problèmes de compte/retrait séparés. Pas de ticket envoyé au partenaire.
 

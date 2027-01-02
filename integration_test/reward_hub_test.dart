@@ -41,6 +41,8 @@ void main() {
     await until("document.querySelector('#app h1')?.textContent.trim()==='Earn your way.'");
     await until("document.querySelectorAll('.category-art').length===3 && document.documentElement.scrollWidth<=innerWidth+1");
     print('PE_ANDROID_HOME_OK');
+    await until("document.querySelector('.hub-cats').getBoundingClientRect().bottom<=document.querySelector('.tabbar').getBoundingClientRect().top && document.querySelector('.hub-cats').getBoundingClientRect().top>=0");
+    print('PE_ANDROID_OFFER_FIRST_OK');
     await until("document.querySelector('.welcome-guide') && demo.cash===0");
     await capture('HOME');
     await click('.welcome-guide [data-action="guide"]');
@@ -137,7 +139,7 @@ void main() {
     await click('[data-action="withdraw"]');
     await click('[data-payout-method="Gift card"]');
     await until("document.querySelectorAll('[data-gift]').length===4 && document.querySelector('[data-gift=\"retail-us-10\"]').disabled");
-    await c.runJavaScript("document.querySelector('.redemption-methods').scrollIntoView({block:'start'})");
+    await c.runJavaScript("window.scrollTo(0,document.querySelector('.redemption-methods').getBoundingClientRect().top+window.scrollY);");
     await capture('GIFTS');
     await c.runJavaScript("document.querySelector('#gift-region').value='CA';document.querySelector('#gift-region').dispatchEvent(new Event('change',{bubbles:true}))");
     await until("!document.querySelector('[data-gift]') && !document.querySelector('#withdraw-form')");
@@ -153,7 +155,8 @@ void main() {
     await until("document.querySelectorAll('.payout-card').length===1 && document.querySelector('.payout-card').textContent.includes('Balance restored')");
     await click('[data-cashout-filter="In review"]');
     await until("document.querySelectorAll('.payout-card').length===1 && document.querySelector('.payout-card').textContent.includes('Gaming gift card') && !document.querySelector('.payout-card').textContent.includes('demo@example.com')");
-    await c.runJavaScript("document.querySelector('.payout-summary').scrollIntoView({block:'start'})");
+    await c.runJavaScript("window.scrollTo(0,document.querySelector('.payout-summary').getBoundingClientRect().top+window.scrollY);");
+    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 500)); });
     await capture('PAYOUTS');
     print('PE_ANDROID_PAYOUT_HISTORY_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.

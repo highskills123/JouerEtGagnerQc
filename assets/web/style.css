@@ -158,3 +158,31 @@ body[data-hub="true"] .tabbar{background:#142238;border-color:#304357}body[data-
 
 .support-result{border:1px solid rgba(95,213,178,.5);background:rgba(31,89,79,.13)}
 .support-result p{font-size:13px;line-height:1.5;margin:8px 0 12px}
+
+/* V20: put the earning categories above the fold on real phone viewports. */
+body[data-hub="true"] .top{margin-bottom:12px}
+body[data-route="home"] .hub-welcome h1{font-size:clamp(23px,6.6vw,32px);margin:3px 0 5px}
+body[data-route="home"] .hub-welcome .sub{font-size:13px;line-height:1.35;margin-bottom:8px}
+body[data-route="home"] .hero{padding:13px 14px;margin:8px 0;border-radius:16px}
+body[data-route="home"] .hero .amount{font-size:35px}
+body[data-route="home"] .hero .smallrow{margin-top:10px;padding-top:10px}
+body[data-route="home"] .hero .smallrow h2{font-size:19px}
+body[data-route="home"] .demo-strip{margin:8px 0;padding:7px 10px;font-size:11px}
+body[data-route="home"] .section{margin:14px 0 8px}
+body[data-route="home"] .hub-cats button{min-height:96px;padding:9px 8px!important}
+body[data-route="home"] .hub-cats button .category-art{width:32px;height:32px;margin-bottom:3px}
+body[data-route="home"] .hub-cats button small{font-size:10px;margin-top:0}
+body[data-route="home"] .hub-progress{padding:10px 12px;margin:10px 0}
+body[data-route="missions"] h1{font-size:clamp(23px,6.5vw,31px);margin-bottom:6px}
+body[data-route="missions"] .sub{font-size:13px;margin-bottom:8px}
+body[data-route="missions"] .hub-search{margin:7px 0}
+body[data-route="missions"] .hub-search input{padding:9px}
+body[data-route="missions"] .saved-toggle{margin:8px 0}
+body[data-route="missions"] .saved-toggle button{padding:7px 8px;min-height:40px}
+body[data-route="missions"] .hub-sort{margin:6px 0 9px}
+body[data-route="missions"] .hub-sort select{min-height:38px}
+body[data-route="missions"] .hub-offer .value{display:grid;grid-template-columns:auto auto;align-items:center;gap:6px}
+body[data-route="missions"] .hub-offer .value strong{grid-column:1/-1;text-align:right}
+body[data-route="missions"] .hub-offer .save-offer{min-height:36px;min-width:36px}
+body[data-route="missions"] .hub-offer .btn{min-height:36px}
+@media(max-width:340px){body[data-route="missions"] .hub-offer .value{display:flex}body[data-route="home"] .hub-cats button small{font-size:9px}}
