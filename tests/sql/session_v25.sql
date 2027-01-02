@@ -1,0 +1,31 @@
+-- Isolated test-only Auth fixture. No live database or real identities.
+-- Run transactionally so preceding fixture and following races remain unchanged.
+begin;
+set role authenticated;
+select set_config('test.uid','00000000-0000-0000-0000-000000000002',false);
+select set_config('test.session_id','',false);
+select public.test_expect_error('select public.jg_us_dashboard()','Active session required');
+select set_config('test.session_id','not-a-uuid',false);
+select public.test_expect_error('select public.jg_us_dashboard()','Active session required');
+select set_config('test.session_id','10000000-0000-0000-0000-000000000001',false);
+select public.test_expect_error('select public.jg_us_dashboard()','Active session required');
+select set_config('test.session_id','10000000-0000-0000-0000-000000000002',false);
+select public.test_expect_true((public.jg_us_dashboard()->>'emailVerified')::boolean,'matching session');
+select public.test_expect_error('select * from auth.sessions','permission denied');
+reset role;
+delete from auth.sessions where id='10000000-0000-0000-0000-000000000002';
+set role authenticated;
+select public.test_expect_error('select public.jg_us_dashboard()','Active session required');
+select public.test_expect_error('select public.jg_us_withdraw(500,''PayPal'',''revoked@example.invalid'')','Active session required');
+select set_config('test.uid','00000000-0000-0000-0000-000000000006',false);
+select set_config('test.session_id','10000000-0000-0000-0000-000000000006',false);
+select public.test_expect_true((public.jg_us_dashboard()->>'admin')::boolean,'operator session');
+reset role;
+delete from auth.sessions where id='10000000-0000-0000-0000-000000000006';
+set role authenticated;
+select public.test_expect_error('select public.jg_us_admin_credit(''00000000-0000-0000-0000-000000000002'',''ayet'',''revoked-fixture'',2000)','Active session required');
+reset role;
+select public.test_expect_true(not exists(select 1 from jg_us_private.withdrawals where destination='revoked@example.invalid'),'no revoked withdrawal');
+select public.test_expect_true(not exists(select 1 from jg_us_private.conversions where event_id='revoked-fixture'),'no revoked credit');
+rollback;
+select 'PE_SQL_SESSION_REVOCATION_OK' as result;

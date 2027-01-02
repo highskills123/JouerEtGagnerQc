@@ -30,7 +30,7 @@ async function api(path,body=null,auth=true,method='POST'){
  if(auth&&epoch!==authEpoch)throw Error('Session changed. Previous response discarded.');
  let data;try{data=JSON.parse(r.body)}catch{data=r.body}
  if(auth&&r.status>=500){clearSession();throw Error('Request outcome uncertain. Sign in again and check your activity before repeating a request.')}
- if(auth&&[401,403].includes(r.status)){clearSession();throw Error('Session or account access denied. Please sign in again.')}
+ if(auth&&([401,403].includes(r.status)||data?.code==='28000')){clearSession();throw Error('Session or account access denied. Please sign in again.')}
  if(r.status<200||r.status>=300)throw Error(data?.msg||data?.message||data?.error_description||'Server error ('+r.status+')');return data;
 }
 function setSession(a,expectedId=null){
@@ -45,7 +45,7 @@ function setSession(a,expectedId=null){
 const rpc=(name,body={})=>api('/rest/v1/rpc/'+name,body);
 async function refresh(){
  const epoch=authEpoch;
- try{const data=await rpc('jg_us_dashboard');if(epoch!==authEpoch)throw Error('Session changed.');if(data?.currency!=='USD'||data?.market!=='US')throw Error('Connect to the separate US backend. Legacy funds cannot be relabeled.');if(data.securityVersion!==16||data.emailVerified!==true)throw Error('Account security upgrade required. Live mode is unavailable.');remote=data;}
+ try{const data=await rpc('jg_us_dashboard');if(epoch!==authEpoch)throw Error('Session changed.');if(data?.currency!=='USD'||data?.market!=='US')throw Error('Connect to the separate US backend. Legacy funds cannot be relabeled.');if(data.securityVersion!==25||data.emailVerified!==true)throw Error('Account security upgrade required. Live mode is unavailable.');remote=data;}
  catch(e){if(epoch===authEpoch)clearSession();throw e}
 }
 const state=()=>mode==='demo'?demo:remote||C.initial();

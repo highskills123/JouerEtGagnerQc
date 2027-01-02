@@ -62,10 +62,18 @@ begin
  if exists(select 1 from jg_us_private.risk_holds where uid=p_uid) then raise exception 'Account requires additional review'; end if;
 end $$;
 create function jg_us_private.me() returns uuid language plpgsql security definer set search_path='' as $$
-declare u uuid:=auth.uid();
+declare u uuid:=auth.uid(); sid_text text:=auth.jwt()->>'session_id';
 begin
  if u is null or coalesce((auth.jwt()->>'is_anonymous')::boolean,false) then raise exception 'Sign in required'; end if;
  perform jg_us_private.require_verified(u);
+ -- The JWT signature is validated by the gateway. Require the signed
+ -- session's current server-owned row and ownership before any RPC action.
+ if sid_text is null or sid_text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+  raise exception 'Active session required' using errcode='28000';
+ end if;
+ if not exists(select 1 from auth.sessions s where s.id=sid_text::uuid and s.user_id=u) then
+  raise exception 'Active session required' using errcode='28000';
+ end if;
  insert into jg_us_private.accounts(uid) values(u) on conflict(uid) do nothing;
  return u;
 end $$;
@@ -80,7 +88,7 @@ begin
  select * into a from jg_us_private.accounts where uid=u;
  select exists(select 1 from jg_us_private.admins where uid=u) into is_admin;
  select live_enabled into active from jg_us_private.settings where singleton;
- result:=jsonb_build_object('currency','USD','market','US','securityVersion',16,'emailVerified',true,'reviewHold',exists(select 1 from jg_us_private.risk_holds where uid=u),'eligible',exists(select 1 from jg_us_private.eligible_users where uid=u and approved),'coins',a.coins,'cash',a.cash,'held',a.held,'plays',a.plays,'daily',a.daily,'streak',a.streak,'bestStreak',a.best_streak,'playDay',a.play_day,'todayPlays',a.today_plays,'goalDay',a.goal_day,'owned',a.owned,'equipped',a.equipped,'paid',coalesce((select sum(amount) from jg_us_private.withdrawals where uid=u and status='paid'),0),'ref',a.referral,
+ result:=jsonb_build_object('currency','USD','market','US','securityVersion',25,'emailVerified',true,'reviewHold',exists(select 1 from jg_us_private.risk_holds where uid=u),'eligible',exists(select 1 from jg_us_private.eligible_users where uid=u and approved),'coins',a.coins,'cash',a.cash,'held',a.held,'plays',a.plays,'daily',a.daily,'streak',a.streak,'bestStreak',a.best_streak,'playDay',a.play_day,'todayPlays',a.today_plays,'goalDay',a.goal_day,'owned',a.owned,'equipped',a.equipped,'paid',coalesce((select sum(amount) from jg_us_private.withdrawals where uid=u and status='paid'),0),'ref',a.referral,
  'code',(select referral from jg_us_private.accounts where uid=a.referred_by),'admin',is_admin,'active',active,
  'ledger',coalesce((select jsonb_agg(to_jsonb(l) order by l.at desc) from (select id,label,kind,amount,at from jg_us_private.ledger where uid=u order by at desc limit 100) l),'[]'::jsonb),
  'requests',coalesce((select jsonb_agg(to_jsonb(w) order by w.at desc) from (select id,amount,method,status,at from jg_us_private.withdrawals where uid=u order by at desc limit 100) w),'[]'::jsonb),

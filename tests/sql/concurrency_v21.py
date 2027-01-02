@@ -30,8 +30,11 @@ def truth(sql, label):
 def user(n):
     return f"00000000-0000-0000-0000-{n:012d}"
 
+def session(n):
+    return f"10000000-0000-0000-0000-{n:012d}"
+
 def auth(n, sql):
-    return f"set role authenticated; select set_config('test.uid','{user(n)}',false); {sql};"
+    return f"set role authenticated; select set_config('test.uid','{user(n)}',false); select set_config('test.session_id','{session(n)}',false); {sql};"
 
 def credit(n, event, cents=2000):
     return auth(6, f"select public.jg_us_admin_credit('{user(n)}','ayet','{event}',{cents})")
@@ -87,6 +90,7 @@ def race(label, first, second, error=None):
 truth("select exists(select 1 from auth.users where email='operator@example.invalid') and (select live_enabled from jg_us_private.settings)", "CI fixture not loaded")
 for n in range(21, 28):
     run(f"insert into auth.users(id,email,email_confirmed_at,is_anonymous) values('{user(n)}','race{n}@example.invalid',now(),false);"
+        f"insert into auth.sessions(id,user_id) values('{session(n)}','{user(n)}');"
         f"insert into jg_us_private.accounts(uid) values('{user(n)}');"
         f"insert into jg_us_private.eligible_users(uid,approved,reviewed_by) values('{user(n)}',true,'{user(6)}');")
 for n in (21, 22, 23):

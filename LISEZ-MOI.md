@@ -1,4 +1,6 @@
-# Play & Earn — US V24 Reward Hub
+# Play & Earn — US V25 Reward Hub
+
+V25 : les RPC refusent les sessions absentes ou révoquées et celles d’un autre compte. Contrat à vérifier sur PostgreSQL CI; aucun compte réel ni backend déployé.
 
 V24 : session en mémoire, renouvellement limité au même compte, données distantes effacées sur échec d’accès et absence de répétition automatique des opérations monétaires. Tests avec transport simulé, aucun véritable compte connecté.
 

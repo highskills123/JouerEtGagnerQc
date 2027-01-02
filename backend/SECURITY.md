@@ -17,3 +17,14 @@ The Python runner creates synthetic accounts in the same disposable Postgres 16 
 
 ## V24: client session isolation
 Supabase session guidance: https://supabase.com/docs/guides/auth/sessions . The client keeps tokens in memory, rejects refresh responses with changed account ID, clears cached account data on authorization or dashboard compatibility failure, discards late responses after session change, and does not retry ambiguous authenticated mutations. These tests mock transport; actual email delivery, login, refresh rotation, server-side revocation and short JWT expiry must be validated in a dedicated approved QA tenant. Client cleanup is not a substitute for server-side authorization or session revocation.
+
+## V25: revoked session guard (isolated SQL contract)
+Each authenticated RPC passes through the private me() helper, verifying the trusted
+JWT session_id UUID against auth.sessions.id and user_id before reading or mutating
+the app account. The Auth user verification and risk checks remain. The check
+blocks tokens whose session row was deleted before the request; it does not
+cancel an already-authorized in-flight transaction, replace JWT signature/expiry
+validation, or prove all configured inactivity/time-box limits have elapsed.
+Official guidance: https://supabase.com/docs/guides/auth/sessions .
+The CI stub is synthetic, not a real Auth service. No live migration. Validate
+session revocation and gateway error handling on an authorized QA tenant before use.
