@@ -34,9 +34,24 @@ void main() {
       await c.runJavaScript('document.querySelector($q).click()');
       await tester.pump(const Duration(milliseconds: 300));
     }
+    Future<void> capture(String key) async {
+      await c.runJavaScript("console.log('PE_CAPTURE_$key')");
+      await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 1800)); });
+    }
     await until("document.querySelector('#app h1')?.textContent.trim()==='Earn your way.'");
     await until("document.querySelectorAll('.category-art').length===3 && document.documentElement.scrollWidth<=innerWidth+1");
     print('PE_ANDROID_HOME_OK');
+    await until("document.querySelector('.welcome-guide') && demo.cash===0");
+    await capture('HOME');
+    await click('.welcome-guide [data-action="guide"]');
+    await until("document.querySelectorAll('.guide-step').length===3");
+    await capture('GUIDE');
+    await click('[data-action="first-offer"]');
+    await until("document.querySelector('#offer-search') && demo.guideDismissed===true && demo.cash===0");
+    await capture('OFFERS');
+    await click('[data-nav="home"]');
+    await until("!document.querySelector('.welcome-guide') && demo.cash===0");
+    print('PE_ANDROID_GUIDE_OK');
     await until("document.querySelector('#app').textContent.includes('PRACTICE MODE')");
     await click('[data-action="withdraw"]');
     await until("document.querySelector('#app').textContent.includes('You need') && !document.querySelector('#withdraw-form')");
@@ -115,6 +130,8 @@ void main() {
     await click('[data-action="withdraw"]');
     await click('[data-payout-method="Gift card"]');
     await until("document.querySelectorAll('[data-gift]').length===4 && document.querySelector('[data-gift=\"retail-us-10\"]').disabled");
+    await c.runJavaScript("document.querySelector('.redemption-methods').scrollIntoView({block:'start'})");
+    await capture('GIFTS');
     await c.runJavaScript("document.querySelector('#gift-region').value='CA';document.querySelector('#gift-region').dispatchEvent(new Event('change',{bubbles:true}))");
     await until("!document.querySelector('[data-gift]') && !document.querySelector('#withdraw-form')");
     await c.runJavaScript("document.querySelector('#gift-region').value='US';document.querySelector('#gift-region').dispatchEvent(new Event('change',{bubbles:true}))");

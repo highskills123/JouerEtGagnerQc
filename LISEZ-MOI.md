@@ -1,4 +1,6 @@
-# Play & Earn — US V16 Reward Hub
+# Play & Earn — US V17 Reward Hub
+
+V17 : accueil des nouveaux utilisateurs avec guide facultatif et accès rapide aux offres, reprise du guide depuis le profil, aucun crédit créé par le tutoriel. Capture d’écran instrumentée prévue en CI Android, à vérifier avant diffusion.
 
 V16 : rapprochement indépendant obligatoire avant crédit, preuves privées de règlement, annulations terminales et blocage de compte après annulation d’un gain déjà crédité. Schéma et tests isolés uniquement; aucun service, intégration ni argent réel activé.
 
