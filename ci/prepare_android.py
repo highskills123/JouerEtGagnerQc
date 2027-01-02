@@ -5,7 +5,7 @@ ns='http://schemas.android.com/apk/res/android'
 ET.register_namespace('android',ns)
 m=Path('android/app/src/main/AndroidManifest.xml')
 tree=ET.parse(m);root=tree.getroot();a=root.find('application')
-a.set('{'+ns+'}label','Play & Earn V22 Reward Hub Test')
+a.set('{'+ns+'}label','Play & Earn V23 Reward Hub Test')
 a.set('{'+ns+'}icon','@drawable/play_earn_icon')
 if not any(e.get('{'+ns+'}name')=='android.permission.INTERNET' for e in root.findall('uses-permission')):
  root.insert(0,ET.Element('uses-permission',{'{'+ns+'}name':'android.permission.INTERNET'}))
@@ -17,5 +17,5 @@ gradle=Path('android/app/build.gradle.kts');s=gradle.read_text()
 assert re.search(r'applicationId\s*=\s*"com\.bproy\.joueretgagner"',s)
 s=re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion','minSdk = 24',s)
 assert 'buildTypes {' in s
-s=s.replace('buildTypes {','buildTypes {\n        debug { applicationIdSuffix = ".testv22" }',1)
+s=s.replace('buildTypes {','buildTypes {\n        debug { applicationIdSuffix = ".testv23" }',1)
 gradle.write_text(s)

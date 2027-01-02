@@ -151,13 +151,15 @@ void main() {
     print('PE_ANDROID_GIFT_CATALOG_OK');
     await click('[data-nav="wallet"]');
     await until("document.querySelectorAll('.payout-card').length===2 && document.querySelector('.payout-badge.pending') && document.querySelector('.payout-badge.rejected')");
+    await click('[data-action="payouts"]');
+    await until("document.body.dataset.route==='payouts' && document.querySelectorAll('.payout-card').length===2 && document.querySelector('[data-nav=\"wallet\"]').classList.contains('active')");
     await click('[data-cashout-filter="Declined"]');
     await until("document.querySelectorAll('.payout-card').length===1 && document.querySelector('.payout-card').textContent.includes('Balance restored')");
     await click('[data-cashout-filter="In review"]');
     await until("document.querySelectorAll('.payout-card').length===1 && document.querySelector('.payout-card').textContent.includes('Gaming gift card') && !document.querySelector('.payout-card').textContent.includes('demo@example.com')");
-    await c.runJavaScript("window.scrollTo(0,document.querySelector('.payout-summary').getBoundingClientRect().top+window.scrollY);");
-    await tester.runAsync(() async { await Future<void>.delayed(const Duration(milliseconds: 500)); });
+    await until("document.querySelector('.payout-card').getBoundingClientRect().top>=0 && document.querySelector('.payout-card').getBoundingClientRect().bottom<=document.querySelector('.tabbar').getBoundingClientRect().top");
     await capture('PAYOUTS');
+    print('PE_ANDROID_PAYOUT_DETAIL_OK');
     print('PE_ANDROID_PAYOUT_HISTORY_OK');
     // All credits and withdrawals remain strictly fictitious; no partner contact.
     print('PE_ANDROID_SMOKE_OK wallet=120 held=500 practice=true');

@@ -186,3 +186,18 @@ body[data-route="missions"] .hub-offer .value strong{grid-column:1/-1;text-align
 body[data-route="missions"] .hub-offer .save-offer{min-height:36px;min-width:36px}
 body[data-route="missions"] .hub-offer .btn{min-height:36px}
 @media(max-width:340px){body[data-route="missions"] .hub-offer .value{display:flex}body[data-route="home"] .hub-cats button small{font-size:9px}}
+
+/* V23: dedicated cash-out detail screen; no need to scroll a long wallet. */
+.payout-shortcut{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;margin:10px 0;background:linear-gradient(135deg,#204641,#1c3446);border:1px solid #458c7e;border-radius:14px;color:var(--text)}
+.payout-shortcut-icon{display:grid;place-items:center;flex:0 0 37px;height:37px;border-radius:11px;background:#2b5b52;color:#a5f6dd;font-size:24px}
+.payout-shortcut strong,.payout-shortcut small{display:block}
+.payout-shortcut small{font-size:11px;color:var(--muted);margin-top:3px}
+.payout-shortcut>b{font-size:26px;color:#8ce7c6}
+.payout-shortcut:focus-visible{outline:2px solid #78ebd1;outline-offset:2px}
+body[data-route="payouts"] h1{font-size:clamp(23px,6.2vw,30px);margin:6px 0}
+body[data-route="payouts"] .sub{font-size:13px;margin-bottom:9px}
+body[data-route="payouts"] .payout-summary>span{padding:9px 11px}
+body[data-route="payouts"] .payout-card{padding:13px}
+body[data-route="payouts"] .payout-card .listrow{gap:8px}
+body[data-route="payouts"] .payout-steps{margin:12px 0 8px}
+body[data-route="payouts"] .payout-card small{overflow-wrap:anywhere}

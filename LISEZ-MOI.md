@@ -1,4 +1,6 @@
-# Play & Earn — US V22 Reward Hub
+# Play & Earn — US V23 Reward Hub
+
+V23 : accès direct à un écran dédié à l’historique des retraits, navigation Wallet conservée et filtres en haut de l’écran. Données de livraison toujours masquées.
 
 V22 : rapprochement hors ligne de trois preuves synthétiques (callback, détail de compte et reçu encaissé); toute incohérence bloque le lot, aucun crédit réellement exécuté.
 
