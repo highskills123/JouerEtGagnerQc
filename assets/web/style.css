@@ -155,3 +155,6 @@ body[data-hub="true"] .tabbar{background:#142238;border-color:#304357}body[data-
 .payout-steps li.rejected>b{background:#503230;color:#ffd0c2}
 .payout-steps li small{display:block;font-size:10px;overflow-wrap:anywhere;margin-top:4px}
 .payout-note{font-size:12px;line-height:1.45;margin:8px 0 0}
+
+.support-result{border:1px solid rgba(95,213,178,.5);background:rgba(31,89,79,.13)}
+.support-result p{font-size:13px;line-height:1.5;margin:8px 0 12px}

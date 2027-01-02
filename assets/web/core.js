@@ -45,9 +45,24 @@ const startOffer=(s,id)=>transition(s,id,'available','started');
 const submitOffer=(s,id)=>transition(s,id,'started','pending');
 function resolveOffer(s,id,decision){if(!['credited','declined'].includes(decision))throw Error('Invalid review decision.');const next=transition(s,id,'pending',decision);return decision==='credited'?offer(next,getOffer(id)):next}
 const pendingOfferTotal=s=>offers.filter(o=>offerStatus(s,o.id)==='pending').reduce((sum,o)=>sum+o.reward,0);
+// Practice-only support triage, not a provider status API or ticket submission.
+const supportIssues=['Missing offer tracking','Reward pending','Account or withdrawal'];
+function supportRoute(s,issue,offerId,now=Date.now()){
+ if(!supportIssues.includes(issue))throw Error('Choose a support topic.');
+ if(issue==='Account or withdrawal')return {route:'account',title:'Play & Earn account support',detail:'Check your Wallet or Profile first. A provider cannot resolve your account, login or withdrawal. No support service is connected yet.'};
+ const st=offerStatus(s,offerId);
+ if(st==='available')return {route:'not-started',title:'Start the practice offer first',detail:'There is no started activity to diagnose.'};
+ if(st==='pending')return {route:'settlement',title:'Tracked, awaiting review',detail:'Your simulated completion is recorded. A pending reward cannot be spent. An offer ticket does not accelerate settlement.'};
+ if(st==='credited')return {route:'wallet',title:'Reward credited in practice',detail:'Check the Wallet activity and available balance.'};
+ if(st==='declined')return {route:'provider',title:'Review the offer requirements',detail:'A future approved provider may handle a disputed decline from the original offer. No provider is connected.'};
+ const first=offerTimeline(s,offerId).find(e=>e.status==='started'),when=first?Date.parse(first.at):NaN;
+ if(!Number.isFinite(when)||!Number.isFinite(now)||now<when)return {route:'wait',title:'Tracking time not verified',detail:'No reliable tracking start time is available. Check the activity rather than opening a ticket.'};
+ if(now-when<86400000)return {route:'wait',title:'Allow time for tracking',detail:'In the ayeT example workflow, wait at least 24 hours before reporting a missing offer. This practice timer starts when the sample begins; actual provider rules may differ.'};
+ return {route:'provider',title:'Provider Reward Status',detail:'In the planned ayeT workflow, open Reward Status for the original offer after the tracking delay. This is a preview only; no provider ticket or data is sent.'};
+}
 const supportReasons=['Missing reward','Tracking delay','Offer declined','Other offer issue'];
 function openSupport(s,offerId,reason){getOffer(offerId);if(!['started','pending','declined','credited'].includes(offerStatus(s,offerId)))throw Error('Start a practice offer first.');if(!supportReasons.includes(reason))throw Error('Select a valid reason.');if((s.supportTickets||[]).some(t=>t.offerId===offerId&&t.status==='open'))throw Error('A demo ticket is already open for this offer.');s=copy(s);s.supportTickets=[{id:id(),offerId,reason,status:'open',at:new Date().toISOString()},...(s.supportTickets||[])].slice(0,50);return s}
 function closeSupport(s,ticketId){s=copy(s);const t=(s.supportTickets||[]).find(t=>t.id===ticketId);if(!t||t.status!=='open')throw Error('Open demo ticket not found.');t.status='closed';return s}
 const level=plays=>Math.floor((Number(plays)||0)/5)+1;
-const api={MIN,MAX,DAILY,GAME,DAILY_CAP,GOAL,GOAL_BONUS,utcDay,yesterday,initial,daily,game,adReward,goal,shop,catalog,offer,offerStatus,offerTimeline,dismissGuide,startOffer,submitOffer,resolveOffer,pendingOfferTotal,savedOffers,toggleSavedOffer,supportReasons,openSupport,closeSupport,giftOptions,giftProduct,request,resolve,money,esc,offers,level};if(typeof module!=='undefined')module.exports=api;else root.Core=api;
+const api={MIN,MAX,DAILY,GAME,DAILY_CAP,GOAL,GOAL_BONUS,utcDay,yesterday,initial,daily,game,adReward,goal,shop,catalog,offer,offerStatus,offerTimeline,dismissGuide,startOffer,submitOffer,resolveOffer,pendingOfferTotal,savedOffers,toggleSavedOffer,supportIssues,supportRoute,supportReasons,openSupport,closeSupport,giftOptions,giftProduct,request,resolve,money,esc,offers,level};if(typeof module!=='undefined')module.exports=api;else root.Core=api;
 })(globalThis);

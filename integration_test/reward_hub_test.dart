@@ -98,6 +98,13 @@ void main() {
     await click('[data-action^="close-support:"]');
     await until("demo.supportTickets[0].status==='closed' && demo.held===500 && demo.cash===120");
     print('PE_ANDROID_SUPPORT_OK');
+    await c.runJavaScript("document.querySelector('#support-triage [name=issue]').value='Reward pending'; document.querySelector('#support-triage [name=offer]').value='survey-demo'");
+    await click('#support-triage button[type=submit]');
+    await until("document.querySelector('.support-result') && document.querySelector('.support-result').dataset.supportRoute==='wallet' && demo.supportTickets.length===1");
+    await c.runJavaScript("document.querySelector('#support-triage [name=issue]').value='Account or withdrawal'");
+    await click('#support-triage button[type=submit]');
+    await until("document.querySelector('.support-result').dataset.supportRoute==='account' && demo.supportTickets.length===1 && demo.cash===120 && demo.held===500");
+    print('PE_ANDROID_SUPPORT_TRIAGE_OK');
     await click('[data-nav="missions"]');
     await until("document.querySelector('#offer-search')");
     await c.runJavaScript("document.querySelector('#offer-search').value='OPINION'");

@@ -1,4 +1,6 @@
-# Play & Earn — US V18 Reward Hub
+# Play & Earn — US V19 Reward Hub
+
+V19 : aide guidée en simulation, suivi absent, attente de revue et problèmes de compte/retrait séparés. Pas de ticket envoyé au partenaire.
 
 V18 : historique des retraits, états de révision / paiement / refus, restitution visible et date de résolution locale. Les données de destination ne sont pas affichées, les anciens retraits ne reçoivent aucune date inventée. Aucun paiement réel.
 
